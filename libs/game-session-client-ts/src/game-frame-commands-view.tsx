@@ -18,6 +18,7 @@ import { Show } from 'solid-js';
 import { createFrameChoices, FrameChoiceRow } from './game-frame-choice';
 import { recordPlayed } from './game-frame-moves-view';
 import type { FramePlaceProps } from './game-session-screen-view';
+import type { RailCommands } from './use-rail-commands';
 
 type Props = FramePlaceProps;
 
@@ -107,18 +108,36 @@ function EndingCommands(props: {
   );
 }
 
-/**
- * The game's commands while it is played, each a row: offering a draw,
- * looking back at the moves or the space's history, and, apart and
- * confirmed first, resigning or cancelling. They drop down from the
- * "Game menu" button itself, so the board stays in view and a press
- * outside closes it: back to the game.
- */
-export function FrameGameMenu(props: Props): JSX.Element {
+function MenuCommands(props: Props): JSX.Element {
   const choices = createFrameChoices(() => props.onClose());
   const ending = (): boolean => props.play.canResign || props.play.canCancel;
   const looking = (): boolean =>
     recordPlayed(props.record) || props.record?.history === true;
+  return (
+    <>
+      {props.otherGame}
+      <Show when={props.play.canOfferDraw || props.play.offerAgainLater}>
+        <DrawCommand
+          choices={choices}
+          play={props.play}
+          onChoose={props.onChoose}
+        />
+      </Show>
+      <Show when={looking()}>
+        <LookingCommands
+          record={props.record}
+          onOpen={props.onOpen}
+          onOpenHistory={props.onOpenHistory}
+        />
+      </Show>
+      <Show when={ending()}>
+        <EndingCommands play={props.play} onConfirm={props.onConfirm} />
+      </Show>
+    </>
+  );
+}
+
+function CommandsMenu(props: Props): JSX.Element {
   return (
     <Popover
       label={t`Game menu`}
@@ -145,24 +164,7 @@ export function FrameGameMenu(props: Props): JSX.Element {
       )}
     >
       <StackVertical gap="md">
-        {props.otherGame}
-        <Show when={props.play.canOfferDraw || props.play.offerAgainLater}>
-          <DrawCommand
-            choices={choices}
-            play={props.play}
-            onChoose={props.onChoose}
-          />
-        </Show>
-        <Show when={looking()}>
-          <LookingCommands
-            record={props.record}
-            onOpen={props.onOpen}
-            onOpenHistory={props.onOpenHistory}
-          />
-        </Show>
-        <Show when={ending()}>
-          <EndingCommands play={props.play} onConfirm={props.onConfirm} />
-        </Show>
+        <MenuCommands {...props} />
         <Button
           title={<Trans>Back to the game</Trans>}
           variant="solid"
@@ -171,5 +173,30 @@ export function FrameGameMenu(props: Props): JSX.Element {
         />
       </StackVertical>
     </Popover>
+  );
+}
+
+/**
+ * The game's commands while it is played, each a row: offering a draw,
+ * looking back at the moves or the space's history, and, apart and
+ * confirmed first, resigning or cancelling. Where the sidebar has room
+ * they stand in it, stacked, each one press away. Where it has none they
+ * drop down from the "Game menu" button itself, so the board stays in
+ * view and a press outside closes it: back to the game.
+ */
+export function FrameGameMenu(
+  props: Props & { readonly rail: RailCommands }
+): JSX.Element {
+  return (
+    <>
+      <Show when={props.rail.inline()} fallback={<CommandsMenu {...props} />}>
+        <StackVertical
+          gap="md"
+          dataSet={{ testid: 'game-session-commands-inline' }}
+        >
+          <MenuCommands {...props} />
+        </StackVertical>
+      </Show>
+    </>
   );
 }

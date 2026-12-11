@@ -28,6 +28,7 @@ import {
   GameSessionBoardLayout,
 } from './game-session-board-layout';
 import type { FramePlaceProps } from './game-session-screen-view';
+import { createRailCommands } from './use-rail-commands';
 
 type Props = FramePlaceProps;
 
@@ -137,6 +138,7 @@ function LivePrimaryAction(props: Props): JSX.Element {
 }
 
 function StoppedActions(props: Props): JSX.Element {
+  const rail = createRailCommands();
   return (
     <GameActionBar items={[]} aria-label={t`Game actions`} width="content">
       <Button
@@ -147,7 +149,7 @@ function StoppedActions(props: Props): JSX.Element {
         dataSet={{ testid: 'game-session-reopen' }}
       />
       <Show when={commandsOffered(props)}>
-        <FrameGameMenu {...props} />
+        <FrameGameMenu {...props} rail={rail} />
       </Show>
     </GameActionBar>
   );
@@ -165,6 +167,7 @@ function PlayActions(props: Props): JSX.Element {
 }
 
 function LiveActions(props: Props): JSX.Element {
+  const rail = createRailCommands();
   return (
     <GameActionBar
       aria-label={t`Game actions`}
@@ -185,7 +188,11 @@ function LiveActions(props: Props): JSX.Element {
           operation={() => props.onChoose({ operation: 'reject' })}
         />
       </Show>
-      <Show when={props.play.canOfferDraw && !props.menuMatchCommands}>
+      <Show
+        when={
+          props.play.canOfferDraw && !props.menuMatchCommands && !rail.inline()
+        }
+      >
         <GameActionButton
           title={<Trans>Offer draw</Trans>}
           icon={ArrowLeftRightIcon}
@@ -197,7 +204,8 @@ function LiveActions(props: Props): JSX.Element {
         when={
           props.play.canResign &&
           !props.play.canAnswerDraw &&
-          !props.menuMatchCommands
+          !props.menuMatchCommands &&
+          !rail.inline()
         }
       >
         <Button
@@ -211,7 +219,7 @@ function LiveActions(props: Props): JSX.Element {
       </Show>
       <HeldActions {...props} />
       <Show when={commandsOffered(props)}>
-        <FrameGameMenu {...props} />
+        <FrameGameMenu {...props} rail={rail} />
       </Show>
     </GameActionBar>
   );
