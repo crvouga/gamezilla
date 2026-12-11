@@ -1,0 +1,344 @@
+{
+  "tlc": "apalache-0.56.1 tlc2.TLC",
+  "modules": {
+    "delivery.tla": "Delivery claims and their fencing: drainers lease due deliveries (leaseDueDeliveries), lock each claim and run its handler in one transaction (lockDeliveryClaim, runDelivery, markDeliveryProcessed, failDelivery), prepare outside the transaction for prepared consumers (prepareClaimOutsideTx, parkClaimInTx), reschedule transient conflicts (rescheduleConflict), run post-commit observers (runPostCommitObservers), and release unreached claims when a drain throws (releaseLeases). Rows hold processed_at, available_at (due), claimed_until (a per-lease token), attempts.",
+    "rounds.tla": "Drain rounds and materialization: writers append events whose transactions commit after a lag and insert write-time deliveries only for the consumers in outbox_subscriptions (Outbox.send); a scheduled round takes the round lease (acquireRound), syncs subscriptions, appends recurring slot events (ensureRecurringOutboxEvents), materializes missing deliveries for events created since its window start (findMissingDeliveries with LIMIT), checks for any still missing (hasMissingDeliveries) and releases, advancing reconciled_until to its start only when nothing was missing (releaseRound)."
+  },
+  "checks": [
+    {
+      "id": "OUTBOX-TLA-01",
+      "module": "delivery.tla",
+      "config": "delivery-safe-faults.cfg",
+      "kind": "safety",
+      "properties": [
+        "TypeOK",
+        "AtMostOnce",
+        "StaleHolderNeverCompletes",
+        "StaleHolderNeverWrites",
+        "NoLeaseStolen",
+        "RunsOnlyWhenDue",
+        "PostCommitOnce",
+        "ProcessedOnlyByHandler"
+      ],
+      "expect": "pass"
+    },
+    {
+      "id": "OUTBOX-TLA-02",
+      "module": "delivery.tla",
+      "config": "delivery-safe-release.cfg",
+      "kind": "safety",
+      "properties": [
+        "TypeOK",
+        "AtMostOnce",
+        "StaleHolderNeverCompletes",
+        "StaleHolderNeverWrites",
+        "NoLeaseStolen",
+        "RunsOnlyWhenDue",
+        "PostCommitOnce",
+        "ProcessedOnlyByHandler"
+      ],
+      "expect": "pass"
+    },
+    {
+      "id": "OUTBOX-TLA-03",
+      "module": "delivery.tla",
+      "config": "delivery-liveness-crash.cfg",
+      "kind": "liveness",
+      "properties": ["AllDelivered"],
+      "expect": "pass"
+    },
+    {
+      "id": "OUTBOX-TLA-04",
+      "module": "delivery.tla",
+      "config": "delivery-liveness-retry.cfg",
+      "kind": "liveness",
+      "properties": ["AllDelivered"],
+      "expect": "pass"
+    },
+    {
+      "id": "OUTBOX-TLA-05",
+      "module": "delivery.tla",
+      "config": "delivery-redundant-lock-attempts.cfg",
+      "kind": "redundant",
+      "properties": [
+        "TypeOK",
+        "AtMostOnce",
+        "StaleHolderNeverCompletes",
+        "StaleHolderNeverWrites",
+        "NoLeaseStolen",
+        "RunsOnlyWhenDue",
+        "PostCommitOnce",
+        "ProcessedOnlyByHandler"
+      ],
+      "expect": "pass"
+    },
+    {
+      "id": "OUTBOX-TLA-06",
+      "module": "delivery.tla",
+      "config": "delivery-mutant-lock-no-token.cfg",
+      "kind": "mutant",
+      "violates": "StaleHolderNeverCompletes",
+      "violationMessage": "Invariant StaleHolderNeverCompletes is violated",
+      "expect": "violation"
+    },
+    {
+      "id": "OUTBOX-TLA-07",
+      "module": "delivery.tla",
+      "config": "delivery-mutant-lock-no-processed.cfg",
+      "kind": "mutant",
+      "violates": "AtMostOnce",
+      "violationMessage": "Invariant AtMostOnce is violated",
+      "expect": "violation"
+    },
+    {
+      "id": "OUTBOX-TLA-08",
+      "module": "delivery.tla",
+      "config": "delivery-mutant-lock-no-due.cfg",
+      "kind": "mutant",
+      "violates": "RunsOnlyWhenDue",
+      "violationMessage": "Invariant RunsOnlyWhenDue is violated",
+      "expect": "violation"
+    },
+    {
+      "id": "OUTBOX-TLA-09",
+      "module": "delivery.tla",
+      "config": "delivery-mutant-lease-no-recheck.cfg",
+      "kind": "mutant",
+      "violates": "NoLeaseStolen",
+      "violationMessage": "Invariant NoLeaseStolen is violated",
+      "expect": "violation"
+    },
+    {
+      "id": "OUTBOX-TLA-10",
+      "module": "delivery.tla",
+      "config": "delivery-mutant-reschedule-no-token.cfg",
+      "kind": "mutant",
+      "violates": "StaleHolderNeverWrites",
+      "violationMessage": "Invariant StaleHolderNeverWrites is violated",
+      "expect": "violation"
+    },
+    {
+      "id": "OUTBOX-TLA-11",
+      "module": "delivery.tla",
+      "config": "delivery-mutant-release-no-token.cfg",
+      "kind": "mutant",
+      "violates": "StaleHolderNeverWrites",
+      "violationMessage": "Invariant StaleHolderNeverWrites is violated",
+      "expect": "violation"
+    },
+    {
+      "id": "OUTBOX-TLA-12",
+      "module": "delivery.tla",
+      "config": "delivery-mutant-lease-never-expires.cfg",
+      "kind": "mutant",
+      "violates": "AllDelivered",
+      "violationMessage": "Temporal properties were violated",
+      "expect": "violation"
+    },
+    {
+      "id": "OUTBOX-TLA-13",
+      "module": "delivery.tla",
+      "config": "delivery-mutant-no-fairness.cfg",
+      "kind": "mutant",
+      "violates": "AllDelivered",
+      "violationMessage": "Temporal properties were violated",
+      "expect": "violation"
+    },
+    {
+      "id": "OUTBOX-TLA-14",
+      "module": "delivery.tla",
+      "config": "delivery-finding-commit-retry-replays-post-commit.cfg",
+      "kind": "finding",
+      "violates": "PostCommitOnce",
+      "violationMessage": "Invariant PostCommitOnce is violated",
+      "expect": "violation"
+    },
+    {
+      "id": "OUTBOX-TLA-15",
+      "module": "delivery.tla",
+      "config": "delivery-reliance-handler-reruns.cfg",
+      "kind": "reliance",
+      "violates": "HandlerInvokedOnce",
+      "violationMessage": "Invariant HandlerInvokedOnce is violated",
+      "expect": "violation"
+    },
+    {
+      "id": "OUTBOX-TLA-16",
+      "module": "delivery.tla",
+      "config": "delivery-reliance-prepare-reruns.cfg",
+      "kind": "reliance",
+      "violates": "PrepareOnce",
+      "violationMessage": "Invariant PrepareOnce is violated",
+      "expect": "violation"
+    },
+    {
+      "id": "OUTBOX-TLA-17",
+      "module": "rounds.tla",
+      "config": "rounds-safe-watermark.cfg",
+      "kind": "safety",
+      "properties": [
+        "TypeOK",
+        "WatermarkSound",
+        "RoundsExclusive",
+        "RecurringOncePerSlot"
+      ],
+      "expect": "pass"
+    },
+    {
+      "id": "OUTBOX-TLA-18",
+      "module": "rounds.tla",
+      "config": "rounds-safe-recurring.cfg",
+      "kind": "safety",
+      "properties": [
+        "TypeOK",
+        "WatermarkSound",
+        "RoundsExclusive",
+        "RecurringOncePerSlot"
+      ],
+      "expect": "pass"
+    },
+    {
+      "id": "OUTBOX-TLA-19",
+      "module": "rounds.tla",
+      "config": "rounds-liveness.cfg",
+      "kind": "liveness",
+      "properties": ["AllMaterialized"],
+      "expect": "pass"
+    },
+    {
+      "id": "OUTBOX-TLA-20",
+      "module": "rounds.tla",
+      "config": "rounds-liveness-recurring.cfg",
+      "kind": "liveness",
+      "properties": ["AllMaterialized"],
+      "expect": "pass"
+    },
+    {
+      "id": "OUTBOX-TLA-21",
+      "module": "rounds.tla",
+      "config": "rounds-mutant-window-from-now.cfg",
+      "kind": "mutant",
+      "violates": "WatermarkSound",
+      "violationMessage": "Invariant WatermarkSound is violated",
+      "expect": "violation"
+    },
+    {
+      "id": "OUTBOX-TLA-22",
+      "module": "rounds.tla",
+      "config": "rounds-mutant-advance-without-check.cfg",
+      "kind": "mutant",
+      "violates": "WatermarkSound",
+      "violationMessage": "Invariant WatermarkSound is violated",
+      "expect": "violation"
+    },
+    {
+      "id": "OUTBOX-TLA-23",
+      "module": "rounds.tla",
+      "config": "rounds-mutant-lag-exceeds-window.cfg",
+      "kind": "mutant",
+      "violates": "WatermarkSound",
+      "violationMessage": "Invariant WatermarkSound is violated",
+      "expect": "violation"
+    },
+    {
+      "id": "OUTBOX-TLA-24",
+      "module": "rounds.tla",
+      "config": "rounds-mutant-release-no-holder.cfg",
+      "kind": "mutant",
+      "violates": "RoundsExclusive",
+      "violationMessage": "Invariant RoundsExclusive is violated",
+      "expect": "violation"
+    },
+    {
+      "id": "OUTBOX-TLA-25",
+      "module": "rounds.tla",
+      "config": "rounds-mutant-acquire-ignores-lease.cfg",
+      "kind": "mutant",
+      "violates": "RoundsExclusive",
+      "violationMessage": "Invariant RoundsExclusive is violated",
+      "expect": "violation"
+    },
+    {
+      "id": "OUTBOX-TLA-26",
+      "module": "rounds.tla",
+      "config": "rounds-mutant-slot-keyed-by-now.cfg",
+      "kind": "mutant",
+      "violates": "RecurringOncePerSlot",
+      "violationMessage": "Invariant RecurringOncePerSlot is violated",
+      "expect": "violation"
+    },
+    {
+      "id": "OUTBOX-TLA-27",
+      "module": "rounds.tla",
+      "config": "rounds-mutant-no-reconcile.cfg",
+      "kind": "mutant",
+      "violates": "AllMaterialized",
+      "violationMessage": "Temporal properties were violated",
+      "expect": "violation"
+    },
+    {
+      "id": "OUTBOX-TLA-28",
+      "module": "rounds.tla",
+      "config": "rounds-finding-shared-recurring-type.cfg",
+      "kind": "finding",
+      "violates": "RecurringOncePerSlot",
+      "violationMessage": "Invariant RecurringOncePerSlot is violated",
+      "expect": "violation"
+    },
+    {
+      "id": "OUTBOX-TLA-29",
+      "module": "rounds.tla",
+      "config": "rounds-guard-refuses-shared-recurring-type.cfg",
+      "kind": "guard",
+      "violates": "RefuseSharedRecurring",
+      "violationMessage": "Assumption line",
+      "expect": "violation"
+    }
+  ],
+  "mutants": {
+    "delivery-mutant-lock-no-token.cfg": "lockDeliveryClaim without `claimed_until = claim.claimed_until`: a drainer whose lease expired while it stalled, and was taken over, still locks and commits the delivery under the new holder.",
+    "delivery-mutant-lock-no-processed.cfg": "lockDeliveryClaim without `processed_at IS NULL`. On Postgres the lease UPDATE runs at READ COMMITTED; when it waits on a row another drainer is delivering, it re-checks only its outer `unleased` condition on the committed row (claimed_until is now NULL), not the `IN (subquery)` conditions, so it leases a row that was just processed. Without this guard the second drainer delivers it again. No stall is needed.",
+    "delivery-mutant-lock-no-due.cfg": "lockDeliveryClaim without `available_at <= now`: the READ COMMITTED re-lease above also picks up a row whose handler just failed and was given a retry time, and the second drainer runs it before its backoff.",
+    "delivery-mutant-lease-no-recheck.cfg": "leaseDueDeliveries without the outer `unleased` condition: a drainer that read the row as free overwrites a lease another drainer took in the meantime.",
+    "delivery-mutant-reschedule-no-token.cfg": "rescheduleConflict without `claimed_until = claim.claimed_until`: a stalled drainer whose transaction hit a serialization failure pushes back and unleases a delivery another drainer now holds.",
+    "delivery-mutant-release-no-token.cfg": "releaseLeases without `claimed_until = claims[0].claimed_until`: a drain that throws after its leases expired releases deliveries other drainers hold.",
+    "delivery-mutant-lease-never-expires.cfg": "`unleased` without `claimed_until <= now`: deliveries a crashed drainer leased are never leased again.",
+    "delivery-mutant-no-fairness.cfg": "No fairness: drainers may stop for ever, so delivery is not guaranteed. Shows AllDelivered depends on drainers continuing to run.",
+    "rounds-mutant-window-from-now.cfg": "Each round reconciles events from `now - window` instead of from the last reconciled watermark. A consumer whose write-time deliveries were missed loses them once rounds stop for longer than the window. This was the shipped behaviour before outbox-new-consumer-missed-after-cron-outage.",
+    "rounds-mutant-advance-without-check.cfg": "releaseRound advances reconciled_until without hasMissingDeliveries: a round that materialized only part of what was missing (LIMIT) moves the window past the rest.",
+    "rounds-mutant-lag-exceeds-window.cfg": "The assumption, not a code guard: a writer transaction that commits more than the reconciliation window after its created_at lands behind the watermark.",
+    "rounds-mutant-release-no-holder.cfg": "releaseRound without `holder = $holder`: a round that stalled past its lease releases the lease of the round that took over, so a third round starts while that one runs.",
+    "rounds-mutant-acquire-ignores-lease.cfg": "acquireRound without `held_until <= now`: two rounds run at once.",
+    "rounds-mutant-no-reconcile.cfg": "No materialization of missing deliveries: a delivery missed at write time (subscriptions not yet synced, or the insert skipped) is never created.",
+    "rounds-mutant-slot-keyed-by-now.cfg": "The recurring event id carries the current time instead of its slot: two rounds in one slot append two events for it."
+  },
+  "findings": {
+    "delivery-finding-commit-retry-replays-post-commit.cfg": "The shipped code (ResetPerAttempt = FALSE). Production drains use a conflict-retrying SqlClient (retryingConflicts), which re-runs a delivery transaction in place after a serialization failure. The handler outputs the drain collects (afterCommit observers, notifyUserIds) were kept across attempts, so after a commit-time serialization failure and a successful retry, the rolled-back attempt's afterCommit observer ran too, and its notify ids were published. Fixed by clearing them at the start of each attempt; known bug outbox-retried-commit-replays-post-commit-work.",
+    "rounds-finding-shared-recurring-type.cfg": "The shipped registry (RefuseSharedRecurring = FALSE) accepted two recurring consumers of one message type. Each appends its own slot event (`recurring:<consumer>:<slot>`), and Outbox.send delivers every event to every consumer of the type, so each consumer ran twice for the slot. Latent: production registers one recurring consumer. The registry now refuses it; known bug outbox-recurring-slot-shared-type-runs-twice."
+  },
+  "reliance": {
+    "delivery-reliance-handler-reruns.cfg": "With every guard in place a handler can be invoked more than once for one delivery: a serialization failure rolls the attempt back and the in-place retry (or the rescheduled retry) runs it again. Only one invocation ever commits (AtMostOnce), so database effects inside ctx.tx happen once; anything a handler does outside its transaction (HTTP calls, object-store writes, metrics) must be safe to repeat.",
+    "delivery-reliance-prepare-reruns.cfg": "prepareAndBind runs outside the delivery transaction and before the lock, so it can run again on retry, and two drainers can both prepare one delivery when a lease expires mid-prepare. Only one of them passes the lock. A consumer's prepare step must be safe to run more than once; membership discovery's prepare calls payment providers and settles closed customers this way."
+  },
+  "bounds": [
+    "delivery: two drainers and two deliveries, one with a prepared consumer. The faults config allows one crash, one stall past the lease, one handler failure and one serialization failure with one in-place retry. The release config allows two stalls, a failure, a conflict, a failed reschedule transaction and an afterDelivery throw. Both use drainer symmetry.",
+    "delivery liveness: two drainers without symmetry; crash config one crash, one stall and one conflict; retry config one failure, one conflict with one in-place retry and one failed reschedule.",
+    "A lease is a token unique to that lease. Lease expiry is an action that any held lease can take, budgeted when a live drainer holds it and free when its holder has crashed. Backoff is an action that makes a failed delivery due again.",
+    "The lease is two steps (read the candidates, then UPDATE re-checking only `unleased`) to model Postgres READ COMMITTED for the autocommit lease statement. SQLite and the SERIALIZABLE lease transaction are special cases of these interleavings.",
+    "A delivery transaction (lock, handler, mark processed or failed, commit) is one atomic step whose outcome is commit, handler failure, or a serialization failure in the handler or at commit.",
+    "rounds: two rounds sharing the lease, time 0..4 (recurring config 0..6), reconciliation window two ticks, commit lag one tick, one crash and one stall (recurring config two of each). The watermark config has two events, two consumers and one consumer missing from the initial subscriptions; the recurring config has one recurring consumer with a period of two (three) ticks.",
+    "rounds liveness runs one round with one crash and one stall; round exclusion and the stale-round cases are checked by the two-round safety configs.",
+    "Write-time delivery inserts are all or nothing per event over the subscriptions read at commit; materialization inserts either everything missing in the window or a single row (LIMIT)."
+  ],
+  "notEstablished": [
+    "Nothing here is an unbounded proof: verdicts hold for the bounds above only.",
+    "At-most-once holds for a delivery's committed transaction. Effects outside ctx.tx (in handlers or prepare steps) run at least once and may repeat; see the reliance witnesses. A crash after commit and before post-commit observers loses those observers.",
+    "Liveness assumes handlers eventually succeed, serialization failures, crashes and stalls eventually stop, and payloads parse: an unreadable or invalid payload is set aside for a year (failDelivery with permanent), which the model does not include.",
+    "claimed_until is a timestamp, not a unique token. Two leases of one row in the same millisecond share a value; the model gives each lease a distinct token. The attempts guards in lockDeliveryClaim and rescheduleConflict are redundant under unique tokens (delivery-redundant-lock-attempts passes) and are kept as defence against such collisions.",
+    "The READ COMMITTED re-lease of a just-processed row follows Postgres's documented re-check of a waiting UPDATE: only the target row's qualifiers are re-evaluated against the committed version, and the LIMIT subquery's result comes from the original snapshot. It has not been reproduced on a real server. On the mockingbird emulator the waiting lease UPDATE re-evaluates the whole statement after the other transaction commits and leases nothing (checked by hand while writing this model), so the emulator cannot exercise this path. The model's two-step lease covers both behaviours, and the delivery-fencing tests in outbox-harness-ts replay its effect directly.",
+    "Clock skew is not modelled. Lease expiry assumes host clocks agree to well within the five-minute lease; the reconciliation watermark assumes skew plus writer commit lag stays under the one-hour window (rounds-mutant-lag-exceeds-window shows what happens otherwise).",
+    "Mixed-version deploys are not modelled: an older worker's registry retires newer consumers' subscriptions and advances the watermark without checking them.",
+    "Soft-deleted events and deliveries, erasure, scoped (eventIds and causationIds) drains, and the order in which claims are delivered are not modelled.",
+    "Which consumers a row of findMissingDeliveries owes, the slot arithmetic and the subscription diff are proved in formal/lean, not here."
+  ]
+}

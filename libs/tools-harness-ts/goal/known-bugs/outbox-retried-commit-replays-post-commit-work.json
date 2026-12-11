@@ -1,0 +1,4 @@
+{
+  "summary": "A delivery whose transaction was retried in place after a serialization failure (production drains use the conflict-retrying SqlClient) kept the rolled-back attempt's afterCommit observer and notify ids, so after the retry committed, that attempt's post-commit work ran too: membership discovery reported its reconciliation round twice for one slot, and users from rolled-back attempts were notified. Each attempt now starts with empty outputs. Found by the TLA+ delivery model (delivery-finding-commit-retry-replays-post-commit).",
+  "regressionTest": "pkgs/outbox-harness-ts/tests/delivery-commit-retry.test.ts"
+}
