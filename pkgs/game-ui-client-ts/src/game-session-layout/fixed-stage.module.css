@@ -428,6 +428,20 @@
       gap: var(--ui-space-3);
     }
   }
+  .fixed[data-puzzle-attempt]
+    [data-board-workspace="true"]
+    > [data-game-board]:not(
+      :has(
+        [data-board-sizing="width"],
+        [data-board-scores],
+        [data-component="PadPlayfield"]
+      )
+    ) {
+    container: puzzle-board-room / size;
+    & [data-game-board-content] {
+      --board-fit-block-size: max(10rem, 100cqb - var(--ui-space-3) * 2);
+    }
+  }
 }
 
 .commands[data-empty="true"] {
