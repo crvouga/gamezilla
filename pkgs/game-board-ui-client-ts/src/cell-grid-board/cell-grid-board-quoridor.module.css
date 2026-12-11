@@ -35,7 +35,7 @@
 
 [data-game-fixed="true"]
   [data-game-board-stage]:has(.board[data-board-theme="quoridor"]) {
-  gap: var(--ui-space-1);
+  row-gap: var(--ui-space-1);
 }
 [data-game-fixed="true"]
   [data-game-board-stage]:has(.board[data-board-theme="quoridor"])
@@ -74,38 +74,21 @@
   white-space: nowrap;
 }
 @container game-column (min-width: 880px) {
-  [data-game-fixed="true"]
-    [data-game-slot="stage"]
-    > [data-game-board-stage]:has(> [data-game-players]):has(
-      [data-quoridor-mode="hill"]
-    ) {
-    display: grid;
-    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
-    grid-template-rows: auto minmax(0, 1fr);
-    align-items: center;
-  }
-  [data-game-fixed="true"]
-    [data-game-board-stage]:has([data-quoridor-mode="hill"])
-    > [data-game-players]
-    + :has(> [data-component="GameStageStatus"]) {
-    flex-direction: column;
-    align-items: stretch;
-  }
-  [data-game-fixed="true"]
-    [data-game-board-stage]:has(> [data-game-players]):has(
-      [data-quoridor-mode="hill"]
-    )
-    > [data-game-board] {
-    grid-column: 1 / -1;
-    align-self: stretch;
-  }
-
   [data-quoridor-mode]:has(> [data-quoridor-surface]:first-child) {
-    --quoridor-tool-room: calc(var(--ui-control-size-md) + var(--ui-space-4));
+    --quoridor-tool-room: calc(
+      var(--ui-control-size-md) *
+      2 +
+      var(--ui-space-6)
+    );
     display: grid;
     grid-template-columns: max-content repeat(2, minmax(0, 1fr));
     align-items: start;
     column-gap: var(--ui-space-3);
+  }
+  [data-game-fixed="true"]
+    [data-board-workspace="true"]
+    [data-game-board-content]:has([data-quoridor-surface]) {
+    margin-block: 0 auto;
   }
   [data-quoridor-mode] > [data-quoridor-surface] {
     grid-column: 1 / -1;

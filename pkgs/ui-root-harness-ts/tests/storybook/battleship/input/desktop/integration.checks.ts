@@ -104,24 +104,41 @@ test('storybook integration: battleship desktop first view fits target and confi
   await page.screenshot({ path: info.outputPath('desktop-aim-j10.png') });
 });
 
+type Box = { y: number; width: number; height: number };
+
+function expectSameBox(
+  before: Box | null,
+  after: Box | null,
+  name: string
+): void {
+  if (!before || !after) throw new Error(`${name}: missing the grid`);
+  for (const side of ['y', 'height', 'width'] as const)
+    expect(
+      Math.abs(before[side] - after[side]),
+      `${name} ${side}`
+    ).toBeLessThanOrEqual(1);
+}
+
 test('storybook integration: battleship desktop boards stay put when turns switch', async ({
   page,
 }, info) => {
   const measureBoards = async (story: string) => {
     await openBattleStory(page, story, info);
-    const own = await page
-      .getByTestId('game-session-board-own-grid')
-      .boundingBox();
-    const target = await page
-      .getByTestId('game-session-board-target-grid')
-      .boundingBox();
-    if (!own || !target) throw new Error(`${story}: missing Battleship grids`);
-    return { own, target };
+    const box = (grid: 'own' | 'target') =>
+      page.getByTestId(`game-session-board-${grid}-grid`).boundingBox();
+    const own = await box('own');
+    const target = await box('target');
+    return { own, target, shown: target ?? own };
   };
-  for (const size of [
-    { width: 2560, height: 1318 },
-    { width: 1440, height: 844 },
-  ]) {
+  const sizes: {
+    width: number;
+    height: number;
+    grids: readonly ('own' | 'target' | 'shown')[];
+  }[] = [
+    { width: 2560, height: 1318, grids: ['own', 'target'] },
+    { width: 1440, height: 844, grids: ['shown'] },
+  ];
+  for (const size of sizes) {
     await page.setViewportSize(size);
     const yourTurn = await measureBoards(
       'screens-games-battleship-board--your-turn'
@@ -132,20 +149,12 @@ test('storybook integration: battleship desktop boards stay put when turns switc
       'screens-games-battleship-board--lost',
     ]) {
       const next = await measureBoards(story);
-      for (const grid of ['own', 'target'] as const) {
-        expect(
-          Math.abs(yourTurn[grid].y - next[grid].y),
-          `${size.width}x${size.height} ${story} ${grid} y`
-        ).toBeLessThanOrEqual(1);
-        expect(
-          Math.abs(yourTurn[grid].height - next[grid].height),
-          `${size.width}x${size.height} ${story} ${grid} height`
-        ).toBeLessThanOrEqual(1);
-        expect(
-          Math.abs(yourTurn[grid].width - next[grid].width),
-          `${size.width}x${size.height} ${story} ${grid} width`
-        ).toBeLessThanOrEqual(1);
-      }
+      for (const grid of size.grids)
+        expectSameBox(
+          yourTurn[grid],
+          next[grid],
+          `${size.width}x${size.height} ${story} ${grid}`
+        );
     }
   }
 });

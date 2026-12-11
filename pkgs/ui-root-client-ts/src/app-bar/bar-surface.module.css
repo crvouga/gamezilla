@@ -1,47 +1,11 @@
-.surface {
+.bar {
   position: relative;
-  isolation: isolate;
   display: flex;
-  min-width: 0;
-  color: var(--ui-color-text);
-  background-color: var(--ui-color-surface);
-  background-image: var(--ui-finish-surface);
-  box-shadow: var(--ui-elev-bar);
-}
-
-.surface[data-shape="bar"] {
   align-items: center;
   gap: var(--ui-space-sm);
+  min-width: 0;
   min-height: var(--ui-bar-height);
-  padding-inline: var(--ui-space-sm);
-  border-radius: var(--ui-radius-bar);
-}
-
-.surface[data-shape="sheet"] {
-  flex-direction: column;
-  gap: var(--ui-space-md);
-  padding: var(--ui-space-lg);
-  border-radius: var(--ui-radius-sheet);
-}
-
-.surface[data-accent] {
-  background-color: var(--ui-color-surface-elevated);
-  background-image: var(--ui-finish-bar-accent);
-}
-.surface[data-accent="primary"] {
-  --ui-accent: var(--ui-color-primary);
-}
-.surface[data-accent="amber"] {
-  --ui-accent: var(--ui-color-amber);
-}
-.surface[data-accent="coral"] {
-  --ui-accent: var(--ui-color-coral);
-}
-.surface[data-accent="mint"] {
-  --ui-accent: var(--ui-color-mint);
-}
-.surface[data-accent="sky"] {
-  --ui-accent: var(--ui-color-sky);
+  color: var(--ui-color-text);
 }
 
 .appBarBrand {

@@ -709,6 +709,121 @@
         "hex": "#15803d"
       }
     },
+    "moveBrilliant": {
+      "$description": "The mark a reviewed move wears.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.0784, 0.6588, 0.6118],
+        "alpha": 1,
+        "hex": "#14a89c"
+      }
+    },
+    "moveGreat": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.2392, 0.5098, 0.8392],
+        "alpha": 1,
+        "hex": "#3d82d6"
+      }
+    },
+    "moveBest": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.3608, 0.6039, 0.2275],
+        "alpha": 1,
+        "hex": "#5c9a3a"
+      }
+    },
+    "moveExcellent": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.4353, 0.6471, 0.3176],
+        "alpha": 1,
+        "hex": "#6fa551"
+      }
+    },
+    "moveGood": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.4863, 0.6196, 0.4784],
+        "alpha": 1,
+        "hex": "#7c9e7a"
+      }
+    },
+    "moveBook": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.6275, 0.4784, 0.3451],
+        "alpha": 1,
+        "hex": "#a07a58"
+      }
+    },
+    "moveForced": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.4902, 0.4784, 0.5882],
+        "alpha": 1,
+        "hex": "#7d7a96"
+      }
+    },
+    "moveInaccuracy": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.8902, 0.6471, 0.102],
+        "alpha": 1,
+        "hex": "#e3a51a"
+      }
+    },
+    "moveMistake": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.9098, 0.5137, 0.2275],
+        "alpha": 1,
+        "hex": "#e8833a"
+      }
+    },
+    "moveMiss": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.8863, 0.4078, 0.3725],
+        "alpha": 1,
+        "hex": "#e2685f"
+      }
+    },
+    "moveBlunder": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.8392, 0.2314, 0.2039],
+        "alpha": 1,
+        "hex": "#d63b34"
+      }
+    },
+    "moveOnMark": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [1, 1, 1],
+        "alpha": 1,
+        "hex": "#ffffff"
+      }
+    },
+    "reviewFirstSeat": {
+      "$description": "The first seat's share of a reviewed game.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.9569, 0.9451, 0.9843],
+        "alpha": 1,
+        "hex": "#f4f1fb"
+      }
+    },
+    "reviewSecondSeat": {
+      "$description": "The second seat's share of a reviewed game.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.2275, 0.2078, 0.3294],
+        "alpha": 1,
+        "hex": "#3a3554"
+      }
+    },
     "boardLight": {
       "$description": "Light square of the chessboard: cream maple.",
       "$value": {

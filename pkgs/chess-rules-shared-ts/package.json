@@ -15,6 +15,7 @@
     "test": "bun test tests"
   },
   "dependencies": {
+    "@pkgs/turn-game-shared-ts": "workspace:*",
     "chess.js": "catalog:"
   },
   "devDependencies": {

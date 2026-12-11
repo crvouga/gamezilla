@@ -66,6 +66,7 @@ type BoardState = {
   readonly orientation: Accessor<GameSide>;
   readonly syncKey: Accessor<number>;
   readonly arrival: Accessor<GameArrival | null>;
+  readonly suggested: Accessor<string | null>;
   readonly onAction: (action: string) => void;
 };
 
@@ -147,6 +148,9 @@ function frameBoardStateProps(state: BoardState) {
     get arrival() {
       return state.arrival();
     },
+    get suggested() {
+      return state.suggested();
+    },
     onAction: state.onAction,
     testId: BOARD_TEST_ID,
   };
@@ -174,7 +178,8 @@ function useFrameBoardProps(
 export function useFrameBoard(
   model: GameSessionScreenModel,
   review: GameSessionReview,
-  arrival: Accessor<GameArrival | null>
+  arrival: Accessor<GameArrival | null>,
+  suggested: Accessor<string | null>
 ): FrameBoard {
   const presentation = useGamePresentation();
   const cues = useGameCuePort();
@@ -196,6 +201,7 @@ export function useFrameBoard(
     orientation,
     syncKey: reset,
     arrival,
+    suggested,
     onAction: (action) => {
       void model.choose(gestureChoice(model, action)).catch(() => {
         cues.play('refused');

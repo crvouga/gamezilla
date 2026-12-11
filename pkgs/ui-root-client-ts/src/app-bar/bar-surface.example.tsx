@@ -1,9 +1,4 @@
-import {
-  AppBar,
-  type BarAccent,
-  BarSurface,
-  LiveSpacePill,
-} from '@pkgs/ui-root-client-ts/app-bar';
+import { AppBar, Bar, LiveSpacePill } from '@pkgs/ui-root-client-ts/app-bar';
 import { AppLogo } from '@pkgs/ui-root-client-ts/app-logo';
 import { BottomTabBar } from '@pkgs/ui-root-client-ts/bottom-tab-bar';
 import { Button } from '@pkgs/ui-root-client-ts/button';
@@ -16,10 +11,9 @@ import {
   UserIcon,
   UsersIcon,
 } from '@pkgs/ui-root-client-ts/icons';
-import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
+import { StackHorizontal } from '@pkgs/ui-root-client-ts/stack';
 import { P } from '@pkgs/ui-root-client-ts/text';
 import type { JSX } from '@solidjs/web';
-import { For } from 'solid-js';
 import { ExampleRoot } from '../../storybook/fixtures/example-root';
 import { ExampleSection } from '../../storybook/fixtures/example-section';
 
@@ -32,48 +26,10 @@ const NAV = [
   { id: 'profile', label: 'Profile', icon: UserIcon, active: false },
 ].map((item) => ({ ...item, onClick: noop }));
 
-const ACCENTS: readonly BarAccent[] = [
-  'primary',
-  'amber',
-  'coral',
-  'mint',
-  'sky',
-];
-
-function SurfaceSections(): JSX.Element {
-  return (
-    <>
-      <ExampleSection title="BarSurface: a bar and a sheet in the table's plastic">
-        <StackVertical gap="lg">
-          <BarSurface shape="bar">
-            <P variant="bodyBold">{'A bar'}</P>
-            <P variant="caption">{'Text and its secondary role'}</P>
-          </BarSurface>
-          <BarSurface shape="sheet">
-            <P variant="bodyBold">{'A sheet'}</P>
-            <P>{"Text, icons and focus keep the app's roles."}</P>
-          </BarSurface>
-        </StackVertical>
-      </ExampleSection>
-      <ExampleSection title="A space's bar: raised plastic washed with its accent">
-        <StackVertical gap="lg">
-          <For each={ACCENTS}>
-            {(accent) => (
-              <BarSurface shape="bar" accent={accent}>
-                <P variant="bodyBold">{`Accent: ${accent}`}</P>
-              </BarSurface>
-            )}
-          </For>
-        </StackVertical>
-      </ExampleSection>
-    </>
-  );
-}
-
 function BarKeysSection(): JSX.Element {
   return (
-    <ExampleSection title="Keys on a bar: secondary plastic, and coral outline to end">
-      <BarSurface shape="bar">
+    <ExampleSection title="A bar is flat: its keys sit straight on the page">
+      <Bar>
         <StackHorizontal gap="sm" align="center" wrap grow>
           <Button
             title="People"
@@ -108,17 +64,8 @@ function BarKeysSection(): JSX.Element {
             disabled
           />
         </StackHorizontal>
-      </BarSurface>
+      </Bar>
     </ExampleSection>
-  );
-}
-
-function MaterialSections(): JSX.Element {
-  return (
-    <>
-      <SurfaceSections />
-      <BarKeysSection />
-    </>
   );
 }
 
@@ -185,7 +132,7 @@ function LivePillSection(): JSX.Element {
 
 function PhoneTabBarSection(): JSX.Element {
   return (
-    <ExampleSection title="Phone: the tab bar, the pill floating above it">
+    <ExampleSection title="Phone: the tab bar, the live pill above it">
       <BottomTabBar
         aria-label="Navigation"
         dock={
@@ -223,7 +170,7 @@ function ShellSections(): JSX.Element {
 export default function BarSurfaceExample(): JSX.Element {
   return (
     <ExampleRoot gap="xl">
-      <MaterialSections />
+      <BarKeysSection />
       <ShellSections />
     </ExampleRoot>
   );

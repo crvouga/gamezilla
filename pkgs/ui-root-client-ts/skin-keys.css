@@ -273,45 +273,6 @@
     --ui-on-fg-muted: var(--ui-color-text-secondary);
   }
 
-  :where([data-bar]) .clickable.btn[data-face="neutral-outline"] {
-    border-color: transparent;
-    background-color: var(--ui-color-surface-elevated);
-    background-image: var(--ui-finish-raised);
-    box-shadow: var(--ui-elev-button);
-    --ui-lip: var(--ui-color-secondary-lip);
-  }
-
-  :where([data-bar])
-    .clickable.btn:is(
-      [data-face="neutral-outline"],
-      [data-face="disabled-outline"]
-    )[data-pressed="true"],
-  :where([data-bar])
-    .clickable.btn[data-face="neutral-outline"]:enabled:active {
-    border-color: var(--ui-color-focus-ring);
-    box-shadow: var(--ui-elev-button-pressed);
-  }
-
-  @media (prefers-reduced-motion: no-preference) {
-    @media (hover: hover) and (pointer: fine) {
-      :where([data-bar])
-        .btn[data-face="neutral-outline"]:enabled:hover:not(:active):not(
-          [data-pressed="true"]
-        ) {
-        transform: var(--ui-motion-lift);
-      }
-    }
-
-    :where([data-bar])
-      .btn:is(
-        [data-face="neutral-outline"],
-        [data-face="disabled-outline"]
-      )[data-pressed="true"],
-    :where([data-bar]) .btn[data-face="neutral-outline"]:enabled:active {
-      transform: var(--ui-motion-press);
-    }
-  }
-
   .btn[data-face="locked"] {
     color: var(--ui-color-text-secondary);
     --ui-on-fg: var(--ui-color-text-secondary);
