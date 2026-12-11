@@ -24,9 +24,11 @@ import {
 } from '@libs/permissions-client-ts/use-can';
 import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
 import { unfinishedGamesOffer } from '@libs/permissions-shared-ts/unfinished-games-permission';
+import { useSpaceMutationControl } from '@libs/spaces-client-ts/use-space-mutation-control';
 import { useSpaceRoomSelector } from '@libs/spaces-client-ts/use-space-room-selector';
 import { useClock } from '@pkgs/clock-client-ts/solid';
 import type { Decision } from '@pkgs/permissions-shared-ts/decision';
+import { useSpaceSessionStatus } from '@pkgs/space-ui-client-ts/space-shell';
 import { useMutationClient } from '@pkgs/sync-engine-client-ts/mutation-client-context';
 import {
   useSyncEngine,
@@ -118,8 +120,13 @@ function useCommands(
   const createId = useCreateId();
   const sync = useSyncEngine();
   const clock = useClock();
-  const send = async <A>(mutation: Mutation<A>, args: A): Promise<void> =>
-    refusals.accept(await client.mutate(mutation, args));
+  const session = useSpaceSessionStatus();
+  const captureControl = useSpaceMutationControl();
+  const send = async <A>(mutation: Mutation<A>, args: A): Promise<void> => {
+    if (session?.readOnly)
+      throw new Error('Use this device before changing the game.');
+    await refusals.accept(await client.mutate(mutation, captureControl(args)));
+  };
   return {
     send,
     spaceId: () => data.spaceId() ?? '',
@@ -136,12 +143,13 @@ function useCommands(
 }
 
 function useMoves(data: MultiplayerData, commands: OptimisticCommandPort) {
+  const session = useSpaceSessionStatus();
   const cues = useGameCuePort();
   const rules = useTurnGames();
   const [boardSync, setBoardSync] = createSignal(0);
   const [moving, setMoving] = createSignal(false);
   const play = async (uci: string) => {
-    if (data.rawGame() === null || moving()) return;
+    if (session?.readOnly || data.rawGame() === null || moving()) return;
     setMoving(true);
     try {
       const outcome = await runOptimisticMove(data, commands, rules, uci);

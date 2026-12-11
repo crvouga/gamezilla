@@ -1,4 +1,5 @@
 import { useMyId } from '@libs/auth-client-ts/use-current-user';
+import { SpaceDeviceControlAttr } from '@libs/spaces-shared-ts/space-device-state';
 import { SpaceMembersRoomAttr } from '@libs/spaces-shared-ts/space-members-messages';
 import { isViewingSpaceClient } from '@libs/spaces-shared-ts/space-presence-client-id';
 import {
@@ -76,8 +77,7 @@ function collectSpacePeople(args: {
   }
 }
 
-/** People and idle marks for every space this device still has open. */
-export function SpacePresenceProbes(): JSX.Element {
+function useSpacePresenceReadings() {
   const myId = useMyId();
   const entries = useSpaceOpenRoomEntries();
   const hosts = createQuery(
@@ -110,7 +110,17 @@ export function SpacePresenceProbes(): JSX.Element {
     );
     const people = new Set<string>();
     const idle = new Set<string>();
+    const controls: { spaceId: string; clientId: string; token: string }[] = [];
     for (const [spaceId, entry] of entries()) {
+      const control = SpaceDeviceControlAttr.controls.from(
+        entry.room.getSnapshot()
+      )[myId()];
+      if (control !== undefined)
+        controls.push({
+          spaceId,
+          clientId: entry.clientId,
+          token: control.token,
+        });
       collectSpacePeople({
         state: entry.room.getSnapshot(),
         roster: entry.room.getRoster(),
@@ -120,9 +130,19 @@ export function SpacePresenceProbes(): JSX.Element {
         idle,
       });
     }
-    return { people: listed(people), idle: listed(idle) };
+    return {
+      people: listed(people),
+      idle: listed(idle),
+      controls: JSON.stringify(controls),
+    };
   });
 
+  return reading;
+}
+
+/** People and idle marks for every space this device still has open. */
+export function SpacePresenceProbes(): JSX.Element {
+  const reading = useSpacePresenceReadings();
   return (
     <Show when={reading()}>
       {(read) => (
@@ -132,6 +152,9 @@ export function SpacePresenceProbes(): JSX.Element {
           </SpaceProbe>
           <SpaceProbe testId={Handles.spacePresenceIdle}>
             {read().idle}
+          </SpaceProbe>
+          <SpaceProbe testId="space-device-control-proofs">
+            {read().controls}
           </SpaceProbe>
         </>
       )}

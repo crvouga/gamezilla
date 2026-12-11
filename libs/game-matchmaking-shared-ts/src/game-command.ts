@@ -14,6 +14,10 @@ import type { MultiplayerGame } from './game-state';
 import { runLiveMatchCommand } from './live-match-command';
 import { isMatchIntentKind, type MatchDecision } from './match-intent';
 import { settleMultiplayerClock } from './multiplayer-clock';
+import {
+  multiplayerSpaceControl,
+  requireMultiplayerDeviceControl,
+} from './multiplayer-device-control';
 import { readMultiplayerSetups } from './multiplayer-setup';
 import {
   requireMultiplayerParticipant,
@@ -24,6 +28,7 @@ export const gameCommandArgs = z.object({
   spaceId: z.string().min(1),
   gameId: z.string().min(1),
   requestId: z.string().min(1),
+  spaceControl: multiplayerSpaceControl.optional(),
 });
 
 export type GameCommandArgs = z.infer<typeof gameCommandArgs>;
@@ -141,6 +146,7 @@ export async function runGameCommand(
   ]);
   requireInMutationSnapshot(permissions, permission);
   if (repository.checkReceipt(receipt, args.gameId, args.kind)) return;
+  if (args.kind !== 'settle') await requireMultiplayerDeviceControl(ctx, args);
   if (args.kind === 'settle' && stored.outcome !== 'ongoing') return;
   requireGameNotPaused(stored);
   const rules = requireTurnGames(ctx.env);

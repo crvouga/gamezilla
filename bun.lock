@@ -1682,6 +1682,7 @@
         "@libs/permissions-shared-ts": "workspace:*",
         "@libs/profile-client-ts": "workspace:*",
         "@libs/spaces-client-ts": "workspace:*",
+        "@libs/spaces-shared-ts": "workspace:*",
         "@libs/sub-client-ts": "workspace:*",
         "@lingui/core": "catalog:",
         "@pkgs/async-root-client-ts": "workspace:*",
@@ -1697,6 +1698,7 @@
         "@pkgs/permissions-shared-ts": "workspace:*",
         "@pkgs/room-root-client-ts": "workspace:*",
         "@pkgs/room-root-shared-ts": "workspace:*",
+        "@pkgs/space-ui-client-ts": "workspace:*",
         "@pkgs/sql-root-shared-ts": "workspace:*",
         "@pkgs/sync-engine-client-ts": "workspace:*",
         "@pkgs/sync-engine-shared-ts": "workspace:*",
@@ -4256,6 +4258,7 @@
       "name": "@libs/spaces-shared-ts",
       "version": "0.0.0",
       "dependencies": {
+        "@libs/game-simulation-shared-ts": "workspace:*",
         "@libs/moderation-shared-ts": "workspace:*",
         "@libs/observability-shared-ts": "workspace:*",
         "@libs/permissions-shared-ts": "workspace:*",

@@ -16,10 +16,16 @@ import {
   multiplayerView,
   shownMultiplayerClock,
 } from '@libs/game-matchmaking-harness-ts/multiplayer-reads';
-import { actorUi } from '@libs/harness-ts/actor-ui';
+import { turnHarnessGameOf } from '@libs/game-session-harness-ts/harness-game-of';
+import { actorUi, scenarioAction } from '@libs/harness-ts/actor-ui';
 import { Given, Then, When } from '@libs/harness-ts/define';
 import type { ProductHarness } from '@libs/harness-ts/harness';
 import type { HarnessWorld } from '@libs/harness-ts/spec-world';
+import {
+  deviceControlStatus,
+  useThisDevice,
+} from '@libs/spaces-harness-ts/space-device-control-ui';
+import { turnGameOf } from './game-world';
 import {
   actOnOtherDevice,
   firstMoveOf,
@@ -28,6 +34,18 @@ import {
   told,
 } from './matched-game';
 import { openOn } from './matched-game-shown.steps';
+
+const makeMatchedBoardMove = scenarioAction({
+  name: 'makeMatchedBoardMove',
+  act: async (s, actor: string, gameId: string, move: string) => {
+    await turnHarnessGameOf(s, gameId).shared.automation.turns.perform(
+      await actorUi(s, actor),
+      'multiplayer-board',
+      move
+    );
+    await s.session.waitForIdle();
+  },
+});
 
 export async function watcherBoard(s: ProductHarness, actor: string) {
   const board = await multiplayerBoardShown(s, actor);
@@ -137,7 +155,16 @@ When(
     const device = await deviceWithGame(w, actor);
     actOnOtherDevice(w, actor, device);
     await openOn(w, device);
-    await move(w, device, firstMoveOf(w, actor));
+    await w.s.until((s) => deviceControlStatus(s, device), {
+      pred: (status) => status === 'controlling',
+      maxMs: 15_000,
+    });
+    await w.s.apply(
+      makeMatchedBoardMove,
+      device,
+      turnGameOf(w).shared.id,
+      firstMoveOf(w, actor)
+    );
   }
 );
 Given(
@@ -146,6 +173,11 @@ Given(
     await pairedAt(w, actor, 'bob');
     const device = await deviceWithGame(w, actor);
     await openOn(w, device);
+    await w.s.apply(useThisDevice, device);
+    await w.s.until((s) => deviceControlStatus(s, device), {
+      pred: (status) => status === 'controlling',
+      maxMs: 15_000,
+    });
     expect((await move(w, device, firstMoveOf(w, actor))).result.ok).toBe(true);
     const [first, second] = pairOf(w);
     expect(

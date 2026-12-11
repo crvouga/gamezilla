@@ -4,21 +4,27 @@ import {
   type GameSession,
   GameSessionsAttr,
 } from '@libs/game-session-shared-ts/game-session-state';
-import { LocalSimulationSession } from '@libs/game-session-shared-ts/simulation-local-session';
-import { simulationBotsOf } from '@libs/game-session-shared-ts/simulation-room-selection';
 import {
-  ClaimSimulationControl,
-  SimulationSteeringChanged,
-} from '@libs/game-session-shared-ts/simulation-steering';
+  type LocalSimulationRoom,
+  LocalSimulationSession,
+} from '@libs/game-session-shared-ts/simulation-local-session';
+import { simulationBotsOf } from '@libs/game-session-shared-ts/simulation-room-selection';
+import { SimulationSteeringChanged } from '@libs/game-session-shared-ts/simulation-steering';
 import {
   simulationFrameMeasures,
   simulationReplicaMeasures,
 } from '@libs/game-session-shared-ts/simulation-telemetry';
 import {
+  RequestSimulationSnapshot,
+  type SimulationSnapshotPayload,
+  SimulationStateChanged,
+} from '@libs/game-simulation-shared-ts/simulation-messages';
+import {
   type SimulationOrigin,
   UNKNOWN_SIMULATION_ORIGIN,
 } from '@libs/game-simulation-shared-ts/simulation-replica-origin';
 import type { SpaceOpenRoomEntry } from '@libs/spaces-client-ts/space-open-rooms-store';
+import { SpaceDeviceControlAttr } from '@libs/spaces-shared-ts/space-device-control';
 import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { Clock, Timers } from '@pkgs/clock-shared-ts/types';
 import { RoomMetaAttr } from '@pkgs/room-root-client-ts/room-meta';
@@ -32,9 +38,11 @@ import {
 } from './simulation-presentation-session';
 
 type RoomSimulationOptions = {
-  readonly room: SpaceOpenRoomEntry['room'];
+  readonly room: LocalSimulationRoom &
+    Pick<SpaceOpenRoomEntry['room'], 'sendSignal' | 'subscribeSignal'>;
   readonly game: GameSession;
   readonly owner: string;
+  readonly clientId: string;
   readonly rules: TurnGames;
   readonly clock: Clock;
   readonly timers: Timers;
@@ -47,6 +55,7 @@ type RoomSimulationOptions = {
     stale: boolean;
   }) => void;
   readonly failed: (error: unknown) => void;
+  readonly latestSnapshot?: () => SimulationSnapshotPayload | undefined;
   readonly steered?: (steering: Readonly<Record<string, string>>) => void;
 };
 
@@ -56,10 +65,15 @@ type RoomSignalReceiver = Parameters<
 
 function startLocalSimulation(
   options: RoomSimulationOptions,
-  rules: TurnGames
+  rules: TurnGames,
+  ownsControl: () => boolean
 ): LocalSimulationSession | null {
   const { room, game, clock, timers, createId } = options;
-  if (!soloGameSession(game, rules) || game.creator !== options.owner)
+  if (
+    !ownsControl() ||
+    !soloGameSession(game, rules) ||
+    game.creator !== options.owner
+  )
     return null;
   return new LocalSimulationSession({
     room,
@@ -70,12 +84,23 @@ function startLocalSimulation(
     clock,
     timers,
     createId,
-    onError: options.failed,
+    onError: (error) => {
+      if (ownsControl()) options.failed(error);
+    },
+    ownsControl,
+    controlToken: present(
+      SpaceDeviceControlAttr.controls.from(room.getSnapshot())[options.owner]
+        ?.token,
+      'local controller token'
+    ),
+    ...(options.latestSnapshot === undefined
+      ? {}
+      : { latestSnapshot: options.latestSnapshot }),
   });
 }
 
 function roomExecutionGeneration(
-  room: SpaceOpenRoomEntry['room']
+  room: RoomSimulationOptions['room']
 ): string | undefined {
   const execution = GameSessionsAttr.from(room.getSnapshot()).current
     ?.execution;
@@ -85,7 +110,7 @@ function roomExecutionGeneration(
 }
 
 function roomSimulationOrigin(
-  room: SpaceOpenRoomEntry['room']
+  room: RoomSimulationOptions['room']
 ): SimulationOrigin {
   const current = GameSessionsAttr.from(room.getSnapshot()).current;
   return current === null
@@ -94,7 +119,7 @@ function roomSimulationOrigin(
 }
 
 function subscribeSimulationSignals(
-  room: SpaceOpenRoomEntry['room'],
+  room: RoomSimulationOptions['room'],
   local: LocalSimulationSession | null,
   steered: RoomSimulationOptions['steered']
 ): (receive: RoomSignalReceiver) => () => void {
@@ -107,13 +132,16 @@ function subscribeSimulationSignals(
     });
 }
 
-export function connectRoomSimulation(options: RoomSimulationOptions) {
+function connectSimulationDevice(
+  options: RoomSimulationOptions,
+  ownsControl: () => boolean
+) {
   const { room, game, rules, clock } = options;
   const definition = present(
     rules.simulation(rules.forPosition(game.fen).id),
     'rules.simulation(rules.forPosition(game.fen).id)'
   );
-  const local = startLocalSimulation(options, rules);
+  const local = startLocalSimulation(options, rules, ownsControl);
   const stopForwarding =
     local === null ? () => {} : forwardLocalSimulation(local, room);
   const mode = local === null ? 'room' : 'local';
@@ -131,28 +159,82 @@ export function connectRoomSimulation(options: RoomSimulationOptions) {
       local === null
         ? RoomMetaAttr.isSynced.from(room.getSnapshot())
         : local.isReady(),
-    send: local === null ? room.sendSignal.bind(room) : local.send.bind(local),
+    send: (message) => {
+      if (!RequestSimulationSnapshot.is(message) && !ownsControl()) return null;
+      return local === null ? room.sendSignal(message) : local.send(message);
+    },
     subscribeSignal: subscribeSimulationSignals(room, local, options.steered),
     subscribeRoom: room.subscribe.bind(room),
     changed: options.changed,
     measure: simulationReplicaMeasures(mode),
   });
   if (local === null) connection.refresh();
-  else local.flush().then(connection.refresh, options.failed);
+  else
+    local.flush().then(connection.refresh, (error) => {
+      if (ownsControl()) options.failed(error);
+    });
   return {
     replica: connection.replica,
     chooseLocal: (choice: GameSessionChoice) => local?.choose(choice) ?? null,
     runsElsewhere: () => local?.runsElsewhere() ?? false,
-    claim:
-      local === null
-        ? () => {
-            room.sendSignal(ClaimSimulationControl({ version: 1 }));
-          }
-        : undefined,
     dispose: () => {
       stopForwarding();
       connection.dispose();
       local?.dispose();
+    },
+  };
+}
+
+export function connectRoomSimulation(options: RoomSimulationOptions) {
+  const control = () =>
+    SpaceDeviceControlAttr.controls.from(options.room.getSnapshot())[
+      options.owner
+    ];
+  const token = () =>
+    control()?.clientId === options.clientId ? control()?.token : undefined;
+  let latest: SimulationSnapshotPayload | undefined;
+  const remember = (snapshot: SimulationSnapshotPayload) => {
+    if (snapshot.epoch !== roomExecutionGeneration(options.room)) return;
+    if (latest?.epoch !== snapshot.epoch || snapshot.tick >= latest.tick)
+      latest = snapshot;
+  };
+  const stopSnapshots = options.room.subscribeSignal((message) => {
+    if (SimulationStateChanged.is(message)) remember(message.payload);
+  });
+  let disposed = false;
+  let generation = token();
+  let connection: ReturnType<typeof connectSimulationDevice>;
+  const connect = () => {
+    const lease = generation;
+    return connectSimulationDevice(
+      { ...options, latestSnapshot: () => latest },
+      () => !disposed && lease !== undefined && token() === lease
+    );
+  };
+  const unsubscribe = options.room.subscribe(() => {
+    if (disposed || token() === generation) return;
+    generation = token();
+    connection.dispose();
+    options.steered?.({});
+    connection = connect();
+  });
+  connection = connect();
+  const ownsControl = () => !disposed && token() !== undefined;
+  return {
+    replica: {
+      control: (...args: Parameters<typeof connection.replica.control>) =>
+        ownsControl() && connection.replica.control(...args),
+      release: () => connection.replica.release(),
+    },
+    chooseLocal: (choice: GameSessionChoice) =>
+      ownsControl() ? connection.chooseLocal(choice) : null,
+    runsElsewhere: () => !ownsControl() || connection.runsElsewhere(),
+    dispose: () => {
+      if (disposed) return;
+      unsubscribe();
+      stopSnapshots();
+      connection.dispose();
+      disposed = true;
     },
   };
 }

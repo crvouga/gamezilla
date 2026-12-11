@@ -39,6 +39,17 @@ import {
   spaceActivityEventReducer,
   spaceActivityEvtNs,
 } from './space-activity';
+import {
+  SpaceDeviceControlAttr,
+  UseSpaceDevice,
+  unwrapSpaceDeviceCommand,
+  useSpaceDevice,
+} from './space-device-control';
+import { deviceControlledRuntime } from './space-device-runtime';
+import {
+  spaceDeviceEventReducer,
+  spaceDeviceEvtNs,
+} from './space-device-state';
 import type { SpaceFeedProjector } from './space-feed';
 import {
   spaceLogCmdNs,
@@ -155,6 +166,7 @@ function buildEventReducer(
 ) {
   return createComposedMessageRouter<RoomState, void, RoomState>([
     classroomEvents,
+    { namespace: spaceDeviceEvtNs, router: spaceDeviceEventReducer },
     { namespace: spaceLogEvtNs, router: spaceLogEventReducer },
     { namespace: spaceActivityEvtNs, router: spaceActivityEventReducer },
     { namespace: spaceQuietEvtNs, router: spaceQuietEventReducer },
@@ -218,7 +230,9 @@ function composedRuntime(
   );
   if (live.length > 1)
     throw new Error('one shared execution owns the space room');
-  return live[0] === undefined ? {} : { createRuntime: live[0] };
+  return live[0] === undefined
+    ? {}
+    : { createRuntime: deviceControlledRuntime(live[0]) };
 }
 
 function spaceConnectionView(grants: readonly string[]): RoomConnectionView {
@@ -256,7 +270,18 @@ function handleSpaceCommand(
   command: RoomCommand,
   identity: string
 ): HandleResult {
-  const msg = isMessageEnvelope(command.payload) ? command.payload : null;
+  if (UseSpaceDevice.is(command.payload))
+    return useSpaceDevice(state, command, identity);
+  const checked = unwrapSpaceDeviceCommand(
+    state,
+    command,
+    identity,
+    !route.authority && SpaceDeviceControlAttr.roster.from(state).length === 0
+  );
+  if (checked.error !== null) return reject(checked.error);
+  const msg = isMessageEnvelope(checked.command.payload)
+    ? checked.command.payload
+    : null;
   if (msg === null) {
     return reject({
       type: ROOM_ERROR_TYPE.invalidCommand,

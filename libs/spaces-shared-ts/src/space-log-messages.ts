@@ -8,6 +8,7 @@ import type { HandleResult, RoomState } from '@pkgs/room-root-shared-ts/types';
 import { ROOM_ERROR_TYPE } from '@pkgs/room-root-shared-ts/types';
 
 import type { GameCommandContext } from './game';
+import { SpaceDeviceControlAttr } from './space-device-state';
 import { SpaceMembersRoomAttr } from './space-members-messages';
 
 function isNonEmptyString(v: unknown): v is string {
@@ -89,5 +90,7 @@ export const spaceLogEventReducer: MessageRouter<RoomState, void, RoomState> =
     .on(SpaceEnded, (state) => ({
       ...state,
       ...SpaceMembersRoomAttr.stopped(true),
+      ...SpaceDeviceControlAttr.controls({}),
+      ...SpaceDeviceControlAttr.roster([]),
       ...SpaceMembersRoomAttr.seats({}),
     }));

@@ -6,6 +6,7 @@ import {
 import type { MessageRouter } from '@pkgs/message-shared-ts/router';
 import { createMessageRouter } from '@pkgs/message-shared-ts/router';
 import type { RoomState } from '@pkgs/room-root-shared-ts/types';
+import { SpaceDeviceControlAttr } from './space-device-state';
 
 function isNonEmptyString(v: unknown): v is string {
   return typeof v === 'string' && v.trim().length > 0;
@@ -80,6 +81,9 @@ export function spaceRestrictionPairs(
 const seatsNs = createAttrNamespace('space', 'members');
 
 export const SpaceMembersRoomAttr = {
+  hostMemberId: seatsNs.textOrNull('host', (value) =>
+    typeof value === 'string' && value.length > 0 ? value : null
+  ),
   seats: seatsNs.json('seats', parseSeats),
   stopped: seatsNs.boolean('ended', (value) => value === true),
   away: seatsNs.json('away', parseAway),
@@ -87,6 +91,10 @@ export const SpaceMembersRoomAttr = {
 } as const;
 
 export const spaceMembersEvtNs = createMessageNamespace('space-members-evt');
+export const SpaceHostObserved = spaceMembersEvtNs(
+  'host-observed',
+  validateMemberPayload
+);
 export const SpaceSeatJoined = spaceMembersEvtNs(
   'seat-joined',
   validateMemberPayload
@@ -116,6 +124,10 @@ export function createSpaceMembersEventReducer(
   now: () => number
 ): MessageRouter<RoomState, void, RoomState> {
   return createMessageRouter<RoomState, void, RoomState>(spaceMembersEvtNs)
+    .on(SpaceHostObserved, (state, _ctx, evt) => ({
+      ...state,
+      ...SpaceMembersRoomAttr.hostMemberId(evt.payload.memberId),
+    }))
     .on(SpaceSeatJoined, (state, _ctx, evt) => {
       const seats = { ...readSeats(state) };
       if (seats[evt.payload.memberId] === undefined) {
@@ -128,12 +140,20 @@ export function createSpaceMembersEventReducer(
     .on(SpaceSeatLeft, (state, _ctx, evt) => {
       const seats = { ...readSeats(state) };
       delete seats[evt.payload.memberId];
+      const controls = { ...SpaceDeviceControlAttr.controls.from(state) };
+      delete controls[evt.payload.memberId];
       const away = { ...SpaceMembersRoomAttr.away.from(state) };
       const wasAway = Object.hasOwn(away, evt.payload.memberId);
       delete away[evt.payload.memberId];
       return {
         ...state,
         ...SpaceMembersRoomAttr.seats(seats),
+        ...SpaceDeviceControlAttr.controls(controls),
+        ...SpaceDeviceControlAttr.roster(
+          SpaceDeviceControlAttr.roster
+            .from(state)
+            .filter((actor) => actor.id !== evt.payload.memberId)
+        ),
         ...(wasAway ? SpaceMembersRoomAttr.away(away) : {}),
       };
     })

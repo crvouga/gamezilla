@@ -84,6 +84,9 @@ export function assembleClientEnv(args: AssembleClientEnvArgs): ClientEnv {
     canSubscribe: args.canSubscribe ?? canSubscribeToTopic,
     openSqlClient: args.openSqlClient,
     syncLease: args.syncLease,
+    ...(args.sessionIdentity === undefined
+      ? {}
+      : { sessionIdentity: args.sessionIdentity }),
     kv: args.kv,
     secureStorage: args.secureStorage,
     room: args.room,

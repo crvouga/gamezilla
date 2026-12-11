@@ -127,6 +127,7 @@ export function useSpaceRoomConnection(args: UseSpaceRoomConnectionArgs) {
         kv: args.kv,
         module: deps.module,
         transport,
+        clientId: args.clientId,
       }),
     transportFor: (session, clientId) =>
       deps.createTransport({

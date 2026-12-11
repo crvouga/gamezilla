@@ -132,6 +132,10 @@ export class RoomServer<
       module: this.dispatch,
       state: () => this.committedState,
       roster: () => this.getRoster(),
+      authorities: () =>
+        [...this.connections.values()]
+          .filter((connection) => connection.view.mode === 'authority')
+          .map((connection) => connection.actor.id),
       now: () => this.clock.now(),
       identity: ROOM_PRESENCE_IDENTITY,
       enqueue: (work) => this.enqueue(work),

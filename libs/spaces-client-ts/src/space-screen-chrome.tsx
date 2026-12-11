@@ -26,6 +26,7 @@ import {
 } from 'solid-js';
 import { spaceBackName } from './space-back-name';
 import { SpaceHostOfflineNotice } from './space-connection-notice';
+import { SpaceDeviceControlProvider } from './space-device-control-bar';
 import type { SpacePerson } from './space-person-view';
 import { useSpacePresenceFaces } from './space-presence-strip';
 import { SpaceRefusedChangeNotice } from './space-refused-change-notice';
@@ -301,7 +302,9 @@ export function SpaceScreenChromeProvider(
   return (
     <SpaceScreenChromeContext value={value}>
       <SpaceLiveNoticeContext value={true}>
-        {props.children}
+        <SpaceDeviceControlProvider>
+          {props.children}
+        </SpaceDeviceControlProvider>
       </SpaceLiveNoticeContext>
       <SpaceScreenOverlays
         spaceId={sources.spaceId()}

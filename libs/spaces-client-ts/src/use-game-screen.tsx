@@ -4,6 +4,7 @@ import {
   SelectGame,
   ShowGameScreen,
 } from '@libs/spaces-shared-ts/games';
+import { useSpaceSessionStatus } from '@pkgs/space-ui-client-ts/space-shell';
 import type { JSX } from '@solidjs/web';
 import {
   type Accessor,
@@ -57,14 +58,15 @@ type ShownScreen = {
 const ArrivalContext = createContext<Accessor<GameScreenArrival> | null>(null);
 
 export function createScreenArrival(
-  screen: Accessor<string>
+  screen: Accessor<string>,
+  chooses: Accessor<boolean> = () => true
 ): Accessor<GameScreenArrival> {
   const shown = createMemo<ShownScreen>((previous) => {
     const next = screen();
     if (previous === undefined) return { screen: next, arrival: 'restored' };
     return previous.screen === next
       ? previous
-      : { screen: next, arrival: 'chosen' };
+      : { screen: next, arrival: chooses() ? 'chosen' : 'restored' };
   });
   return () => shown().arrival;
 }
@@ -109,6 +111,7 @@ export function GameScreenProvider(props: {
   readonly children: JSX.Element;
 }): JSX.Element {
   const shared = useSharedGameScreen();
+  const session = useSpaceSessionStatus();
   const space = useSpaceRoomSessionId();
   const history = useSpaceOpenRooms().history;
   const [personal, setPersonal] = createSignal<string | null>(() => {
@@ -117,9 +120,18 @@ export function GameScreenProvider(props: {
     props.game;
     return null;
   });
-  const screen = createMemo(() => personal() ?? shared.screen());
+  createEffect(
+    () => session?.readOnly ?? false,
+    (following) => {
+      if (following) setPersonal(null);
+    }
+  );
+  const screen = createMemo(() =>
+    session?.readOnly ? shared.screen() : (personal() ?? shared.screen())
+  );
   useRecordShownScreen(screen, () => props.game, space);
   const show = (next: string): void => {
+    if (session?.readOnly) return;
     if (personal() === null) shared.show(next);
     else setPersonal(next === shared.screen() ? null : next);
   };
@@ -128,16 +140,18 @@ export function GameScreenProvider(props: {
     show,
     showChoices: () => show(GAME_HOME_SCREEN),
     showInRoom: (next: string) => {
+      if (session?.readOnly) return;
       setPersonal(null);
       if (next !== shared.screen()) shared.show(next);
     },
     backFromBoard: (onlyHere: boolean) => {
+      if (session?.readOnly) return;
       const next = history.back(space() ?? '', props.game, screen());
       if (onlyHere) setPersonal(next);
       else show(next);
     },
   };
-  const arrival = createScreenArrival(screen);
+  const arrival = createScreenArrival(screen, () => !session?.readOnly);
   return (
     <ScreenContext value={navigation}>
       <ArrivalContext value={arrival}>{props.children}</ArrivalContext>

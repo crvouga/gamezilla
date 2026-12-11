@@ -25,3 +25,11 @@ test('a screen reached from the choices on this device is chosen', () => {
   menu.show('vs-bot');
   expect(menu.arrival()).toBe('chosen');
 });
+
+test('a screen followed from another device restores its current game instead of opening fresh setup', () => {
+  const [screen, setScreen] = createSignal('home');
+  const arrival = createRoot(() => createScreenArrival(screen, () => false));
+  setScreen('vs-bot');
+  flush();
+  expect(arrival()).toBe('restored');
+});
