@@ -48,6 +48,7 @@ function giftRemark(fact: MoveFact): CoachRemark | null {
           t`Careless from them. What can you take?`,
         ],
         {
+          patience: fact.piece === 'p' ? 4 : 2,
           again: [
             t`Another loose piece over there. Same question: what can you take?`,
             t`They've done it again. Have a look around.`,
@@ -85,7 +86,7 @@ function giftRemarks(verdict: ChessVerdict): readonly CoachRemark[] {
 export function ownRemarks(verdict: ChessVerdict): readonly CoachRemark[] {
   return isRegretted(verdict.grade)
     ? slipRemarks(verdict)
-    : [...praiseRemarks(verdict), ...openingRemarks(verdict)];
+    : [...openingRemarks(verdict), ...praiseRemarks(verdict)];
 }
 
 export function theirRemarks(verdict: ChessVerdict): readonly CoachRemark[] {
@@ -190,26 +191,26 @@ function balancePlanLines(kind: GamePlan['kind']): Lines | null {
   }
 }
 
-function planLines(plan: GamePlan): Lines {
-  switch (plan.kind) {
+function planLines(goal: GamePlan): Lines {
+  switch (goal.kind) {
     case 'push passed pawn':
       return [
-        t`Your pawn on ${plan.square} has no pawns in its way. Support it and push.`,
-        t`That passed pawn on ${plan.square} is worth a lot. Keep it moving.`,
+        t`Your pawn on ${goal.square} has no pawns in its way. Support it and push.`,
+        t`That passed pawn on ${goal.square} is worth a lot. Keep it moving.`,
       ];
     case 'stop passed pawn':
       return [
-        t`Their pawn on ${plan.square} wants to promote. Get a piece in front of it.`,
+        t`Their pawn on ${goal.square} wants to promote. Get a piece in front of it.`,
       ];
     case 'weak pawn':
       return [
-        t`Their pawn on ${plan.square} has no pawns beside it to guard it. Aim there.`,
-        t`Put pressure on ${plan.square}. That pawn is hard to defend.`,
+        t`Their pawn on ${goal.square} has no pawns beside it to guard it. Aim there.`,
+        t`Put pressure on ${goal.square}. That pawn is hard to defend.`,
       ];
     case 'open file':
       return [
-        t`The ${plan.file}-file is wide open. A rook would like it there.`,
-        t`Your rooks want an open road. Try the ${plan.file}-file.`,
+        t`The ${goal.file}-file is wide open. A rook would like it there.`,
+        t`Your rooks want an open road. Try the ${goal.file}-file.`,
       ];
     case 'attack centre king':
       return [
@@ -218,8 +219,8 @@ function planLines(plan: GamePlan): Lines {
       ];
     default:
       return (
-        openingPlanLines(plan.kind) ??
-        balancePlanLines(plan.kind) ?? [
+        openingPlanLines(goal.kind) ??
+        balancePlanLines(goal.kind) ?? [
           t`Before each move: checks, captures, threats.`,
           t`Find your laziest piece and give it a better square.`,
           t`What does their last move want? Start there.`,
@@ -229,23 +230,27 @@ function planLines(plan: GamePlan): Lines {
 }
 
 export function planChess(position: string, viewer: GameSide): CoachRemark {
-  const plan = planFor(position, viewer === 'white' ? 'w' : 'b');
+  const goal = planFor(position, viewer === 'white' ? 'w' : 'b');
   return {
-    topic: `plan ${plan.kind}`,
+    topic: `plan ${goal.kind}`,
     tone: 'guide',
     mood: 'calm',
     patience: 0,
-    lines: planLines(plan),
+    lines: planLines(goal),
   };
 }
 
 function habitLines(habit: string): Lines | null {
   switch (habit) {
+    case SLIP.sacrifice:
+      return [
+        t`Some bold sacrifices last time. Let's make sure they pay off today.`,
+      ];
     case SLIP.loose:
       return [
         t`Some pieces were left unguarded last time. Let's keep them covered.`,
       ];
-    case SLIP.free:
+    case SLIP.unclaimed:
       return [
         t`A few free pieces got away last time. Check every capture today.`,
       ];

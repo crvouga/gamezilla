@@ -35,7 +35,7 @@ function aimLine(fact: MoveFact): string | null {
     case 'castles':
       return t`It gets the king to safety.`;
     case 'checks':
-      return t`It's check, so the king must be answered first.`;
+      return t`It comes with check.`;
     case 'passed pawn':
       return t`It makes a passed pawn.`;
     case 'open file':
@@ -225,7 +225,7 @@ function placeTold(fact: MoveFact): Told | null {
       ]);
     case 'seventh rank':
       return told('seventh rank', [
-        t`A rook on the seventh rank pins the king to its back row.`,
+        t`A rook on the seventh rank, right among their pawns.`,
       ]);
     case 'outpost':
       return told('outpost', [
@@ -272,6 +272,8 @@ export function ideaTold(fact: MoveFact): Told | null {
       return told('centre', [
         t`That stakes a claim in the center.`,
         t`More space in the middle.`,
+        t`Another pawn joins the fight for the center.`,
+        t`The middle of the board is where games are won.`,
       ]);
     default:
       return placeTold(fact);

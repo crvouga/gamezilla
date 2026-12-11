@@ -20,7 +20,11 @@ function chosen(id: string, lines: Lines): string {
   return lines[hashed(id) % lines.length] ?? '';
 }
 
-type Story = { readonly lines: Lines; readonly mood: CoachMood };
+type Story = {
+  readonly lines: Lines;
+  readonly mood: CoachMood;
+  readonly steady?: true;
+};
 
 type Shape = {
   readonly low: number;
@@ -58,6 +62,7 @@ function wonStory({ low }: Shape): Story {
   if (low >= 0.42)
     return {
       mood: 'delighted',
+      steady: true,
       lines: [
         t`In control from start to finish.`,
         t`A clean win. They never really got going.`,
@@ -161,9 +166,11 @@ function turningPoint(request: RecapRequest): string | null {
 
 function lessonLine(topic: string): string | null {
   switch (topic) {
+    case SLIP.sacrifice:
+      return t`Next time: before you give up a piece, find the move that wins it back.`;
     case SLIP.loose:
       return t`Next time: check what each move leaves unguarded.`;
-    case SLIP.free:
+    case SLIP.unclaimed:
       return t`Next time: look for free pieces before anything else.`;
     case SLIP.missedMate:
       return t`Next time: try every check before you settle on a move.`;
@@ -204,7 +211,7 @@ export function recapChess(request: RecapRequest): CoachWords {
   const story = storyOf(request);
   const parts = [
     chosen(request.id, story.lines),
-    turningPoint(request),
+    story.steady === true ? null : turningPoint(request),
     request.outcome === 'won'
       ? (highlight(request) ?? lessonOf(request))
       : (lessonOf(request) ?? highlight(request)),

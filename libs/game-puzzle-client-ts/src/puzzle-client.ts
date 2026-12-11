@@ -1,6 +1,7 @@
 import type { PuzzleCompletion } from '@libs/game-puzzle-shared-ts/completion';
 import type { HintStage } from '@libs/game-puzzle-shared-ts/hint-stage';
 import type { SolveStatus } from '@libs/game-puzzle-shared-ts/solve-status';
+import type { CoachMood } from '@pkgs/turn-game-shared-ts/game-coach';
 import type { GameBoardProps } from '@pkgs/turn-game-shared-ts/game-presentation';
 import type { PuzzleMarks } from '@pkgs/turn-game-shared-ts/game-puzzles';
 import type { GameSide } from '@pkgs/turn-game-shared-ts/game-rules';
@@ -70,6 +71,7 @@ export type PuzzleAttempt = {
 
 export type PuzzleCoachLine = {
   readonly kind: string;
+  readonly mood: CoachMood;
   readonly purpose: string;
   readonly puzzleId: string;
   readonly positionKey: string;

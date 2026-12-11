@@ -1,4 +1,4 @@
-import type { CoachHabits, CoachRemark } from './game-coach';
+import type { CoachHabits, CoachRemark, CoachWords } from './game-coach';
 
 export type CoachMemory = {
   readonly told: Readonly<Record<string, number>>;
@@ -91,6 +91,23 @@ export function inWords(
   const lines = (heard ? remark.again : undefined) ?? remark.lines;
   const told = memory.told[remark.topic] ?? 0;
   return { remark, message: lines[told % lines.length] ?? '' };
+}
+
+const TURNS_PER_WORDING = 6;
+
+export function standingWords(
+  remark: CoachRemark,
+  game: string,
+  turn: number
+): CoachWords {
+  const seed = [...game].reduce(
+    (sum, letter) => sum + letter.charCodeAt(0),
+    Math.floor(turn / TURNS_PER_WORDING)
+  );
+  return {
+    message: remark.lines[seed % remark.lines.length] ?? '',
+    mood: remark.mood,
+  };
 }
 
 function counted(
