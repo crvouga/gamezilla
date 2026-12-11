@@ -1,6 +1,6 @@
 // @io-wall-ok filesystem
 
-import { existsSync, mkdirSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { TLA_DIR, TLC_WORK_DIR } from './paths';
 import { runTool, toolHome } from './tool-run';
@@ -29,13 +29,29 @@ export function runTlc(config: string): TlcRun | { readonly error: string } {
     };
   }
   const java = toolHome('java', 'JAVA_HOME');
-  const metadir = join(TLC_WORK_DIR, config.replace(/\.cfg$/, ''));
-  mkdirSync(metadir, { recursive: true });
+  mkdirSync(TLC_WORK_DIR, { recursive: true });
+  const metadir = mkdtempSync(
+    join(TLC_WORK_DIR, `${config.replace(/\.cfg$/, '')}-`)
+  );
+  try {
+    return tlcIn(java, jar, config, metadir);
+  } finally {
+    rmSync(metadir, { recursive: true, force: true });
+  }
+}
+
+function tlcIn(
+  java: string | null,
+  jar: string,
+  config: string,
+  metadir: string
+): TlcRun {
   const result = runTool(
     java === null ? 'java' : join(java, 'bin', 'java'),
     [
       '-Xmx1024m',
       '-XX:+UseParallelGC',
+      `-Djava.io.tmpdir=${metadir}`,
       '-cp',
       jar,
       'tlc2.TLC',
