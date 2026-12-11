@@ -177,6 +177,8 @@ async function commitLockedTx(
   extra: Pick<ProcessClaimsArgs, 'preparedHandler' | 'preloadedEvent'> = {}
 ): Promise<{ processed: number; exhausted: number }> {
   return args.deps.db.transaction(async (tx) => {
+    args.notifyUserIds.clear();
+    args.afterCommit.length = 0;
     const nowIso = new Date(args.deps.clock.now()).toISOString();
     const state = await lockAndLoadClaim(
       tx,
