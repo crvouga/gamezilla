@@ -139,6 +139,11 @@ class WallCarrier {
   }
 }
 
+/**
+ * Displays remaining Quoridor walls and controlled orientation choices.
+ * Enabled pieces can be selected or dragged onto the nearby board, emitting
+ * preview and placement callbacks; the caller owns selection and game state.
+ */
 export function WallTray(props: WallTrayProps): JSX.Element {
   const carrier = new WallCarrier(props);
   onCleanup(() => carrier.cancel());
