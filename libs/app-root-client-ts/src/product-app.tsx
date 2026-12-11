@@ -52,6 +52,9 @@ export type ProductAppProps = {
   readonly children: JSX.Element;
 };
 
+const LAYOUT_SHIFT = deferredModule(
+  () => import('@pkgs/assert-root-shared-ts/layout-shift')
+);
 const ENGLISH_MESSAGES = deferredModule(
   () => import('@libs/app-root-shared-ts/en-messages')
 );
@@ -88,12 +91,10 @@ function PrefetchAfterOpening(props: {
       if (props.installPerfAssertions) {
         disposeLongTasks ??= installLongTaskPerfAssertion();
         if (areHotAssertsEnabled())
-          void import('@pkgs/assert-root-shared-ts/layout-shift').then(
-            (shift) => {
-              if (!disposed)
-                disposeLayoutShifts ??= shift.installLayoutShiftAssertion();
-            }
-          );
+          void LAYOUT_SHIFT.load().then((shift) => {
+            if (!disposed)
+              disposeLayoutShifts ??= shift.installLayoutShiftAssertion();
+          });
       }
       reportAppUsable();
       void Promise.allSettled([
