@@ -120,7 +120,7 @@ function SpeechBubbleText(props: {
         <div
           class={
             props.open
-              ? 'box absolute -inset-x-4 top-0 z-1 flex-row items-start gap-2 rounded-b-card bg-surface-muted px-4 pb-3'
+              ? 'box absolute -inset-x-4 top-0 z-1 flex-row items-start gap-2 rounded-b-card bg-surface-elevated in-data-[component=ModalContent]:bg-surface-muted in-data-[component=ModalContent]:bg-none px-4 pb-3'
               : 'box flex-row items-center gap-2'
           }
         >
@@ -182,10 +182,10 @@ export function SpeechBubble(props: SpeechBubbleProps): JSX.Element {
   return (
     <div class="box flex-1 flex-row items-center" data-component="SpeechBubble">
       <div
-        class="box size-3 -me-2 rotate-45 bg-surface-muted"
+        class="box size-3 -me-2 rotate-45 bg-surface-elevated in-data-[component=ModalContent]:bg-surface-muted in-data-[component=ModalContent]:bg-none"
         aria-hidden="true"
       />
-      <div class="box flex-1 rounded-card bg-surface-muted px-4 py-3">
+      <div class="box flex-1 rounded-card bg-surface-elevated in-data-[component=ModalContent]:bg-surface-muted in-data-[component=ModalContent]:bg-none px-4 py-3">
         <Show when={props.header !== undefined}>
           <div class="box min-h-9 justify-center">{props.header}</div>
         </Show>

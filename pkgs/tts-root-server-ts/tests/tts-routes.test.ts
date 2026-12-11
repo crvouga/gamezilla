@@ -110,6 +110,18 @@ function registerSynthesizeSuccessTests(): void {
     expect(provider.callCount).toBe(1);
   });
 
+  test('POST /tts/synthesize: speaks with the catalog voice, whatever id and model the client names', async () => {
+    const { app, provider } = createFixture();
+    const res = await app.fetch(
+      jsonRequest('/tts/synthesize', {
+        ...VALID_BODY,
+        voice: { ...Voices.David, voiceId: 'someone-else', model: 'costly' },
+      })
+    );
+    expect(res.status).toBe(200);
+    expect(provider.lastInput?.voice).toEqual(Voices.David);
+  });
+
   test('POST /tts/synthesize: second call hits the cache', async () => {
     const { app, provider } = createFixture();
     const first = await app.fetch(jsonRequest('/tts/synthesize', VALID_BODY));

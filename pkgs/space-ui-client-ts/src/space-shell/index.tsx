@@ -1,6 +1,6 @@
 import { createHeldValue } from '@pkgs/game-ui-client-ts/held-value';
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
-import { type BarAccent, BarSurface } from '@pkgs/ui-root-client-ts/app-bar';
+import { Bar } from '@pkgs/ui-root-client-ts/app-bar';
 import {
   useAppFrameGlobalStatus,
   useAppFrameNotifications,
@@ -159,8 +159,6 @@ export function SpaceShell(props: SpaceShellProps): JSX.Element {
 export type SpaceBarProps = SpaceShellChrome & {
   /** See `SpaceShellProps.nameAs`. */
   nameAs?: 'heading' | 'context' | undefined;
-  /** The space's accent: the tint of its sheet. */
-  accent?: BarAccent | undefined;
 };
 
 type BarButtonProps = {
@@ -398,11 +396,11 @@ function Where(props: SpaceBarProps): JSX.Element {
  * space is open (the two never stack, so the board keeps its height): back
  * and its notifications bell (an invitation is never invisible mid-game),
  * the app's status after them so its reserved slot never opens a gap between
- * the two, then People, Settings, Minimize and Stop (or Leave). It is the app bar's
- * plastic, but the lighter raised plate washed with the space's accent, so
- * a person always knows they are inside a space. It draws no
- * title: the stage below says what the space is showing. The heading and
- * the space's name stay for assistive technology.
+ * the two, then People, Settings, Minimize and Stop (or Leave). Flat, as every
+ * bar is. Over a game on a wide screen it carries the game's name, so the
+ * board and its sidebar are the only thing under it; elsewhere the stage
+ * says what the space is showing, and the name stays for assistive
+ * technology.
  */
 export function SpaceBar(props: SpaceBarProps): JSX.Element {
   const { t } = useLingui();
@@ -410,10 +408,8 @@ export function SpaceBar(props: SpaceBarProps): JSX.Element {
   const notifications = useAppFrameNotifications();
   return (
     <div class={styles['spaceBarFrame']}>
-      <BarSurface
-        shape="bar"
+      <Bar
         as="header"
-        accent={props.accent ?? 'primary'}
         dataSet={{ component: 'SpaceBar', 'space-row': 'actions' }}
       >
         <div class={styles['spaceBarContext']}>
@@ -430,7 +426,7 @@ export function SpaceBar(props: SpaceBarProps): JSX.Element {
           {globalStatus()}
         </div>
         <SpaceTools {...props} />
-      </BarSurface>
+      </Bar>
     </div>
   );
 }

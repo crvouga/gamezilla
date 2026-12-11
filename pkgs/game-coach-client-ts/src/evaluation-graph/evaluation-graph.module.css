@@ -1,0 +1,57 @@
+.graph {
+  position: relative;
+  height: var(--ui-space-20, 80px);
+  border-radius: var(--ui-radius-sm);
+  background: var(--ui-color-review-second-seat);
+  &[data-size="sm"] {
+    height: var(--ui-space-9, 36px);
+  }
+  & svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border-radius: inherit;
+  }
+  & path {
+    fill: var(--ui-color-review-first-seat);
+  }
+  & line {
+    stroke: var(--ui-color-move-forced);
+    stroke-width: 1;
+    vector-effect: non-scaling-stroke;
+  }
+  &:has(:focus-visible) {
+    outline: 2px solid var(--ui-color-primary);
+    outline-offset: 2px;
+  }
+}
+
+.cursor {
+  position: absolute;
+  inset-block: 0;
+  width: 2px;
+  margin-inline-start: -1px;
+  background: var(--ui-color-primary);
+}
+
+.dot {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--ui-color-move-on-mark);
+  border-radius: 50%;
+  translate: -50% -50%;
+  background: var(--grade-color);
+}
+
+.seek {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+  touch-action: pan-y;
+}

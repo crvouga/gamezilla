@@ -48,10 +48,10 @@ for (const id of screens) {
         }
       }
       if (id === 'screens-puzzles-stage--hint') {
-        await expect(portrait).toHaveAttribute('width', '32');
+        await expect(portrait).toHaveAttribute('width', '64');
         await page
-          .getByText('Coach', { exact: true })
-          .locator('../..')
+          .locator('[data-component="CoachFace"]:visible')
+          .first()
           .screenshot({ path: info.outputPath(`coach--${width}.png`) });
       }
     });

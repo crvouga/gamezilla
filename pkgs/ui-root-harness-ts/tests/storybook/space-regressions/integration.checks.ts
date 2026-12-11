@@ -170,7 +170,8 @@ test('screens-space-home--host-choosing regression space-canvas-restarts-in-cont
     const actions = page.locator('[data-space-row="actions"]');
     await expectCanvasBehind(launcher);
     await expect(actions).toHaveAttribute('data-component', 'SpaceBar');
-    await expect(actions).not.toHaveCSS('background-image', 'none');
+    await expect(actions).toHaveCSS('background-image', 'none');
+    await expect(actions).toHaveCSS('box-shadow', 'none');
 
     const row = await launcher.boundingBox();
     if (!row) throw new Error('Missing space launcher');

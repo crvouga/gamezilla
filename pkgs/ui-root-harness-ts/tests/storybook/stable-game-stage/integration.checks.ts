@@ -20,9 +20,15 @@ async function frame(page: Page) {
   const board = await rect(page.locator('[data-game-board]'));
   const host = await rect(page.locator('[data-game-column]'));
   const actions = await rect(page.locator('[data-game-slot="controls"]'));
-  expect(board.width).toBeCloseTo(host.width, 0);
-  expect(board.x).toBeCloseTo(host.x, 0);
-  expect(board.y + board.height).toBeLessThanOrEqual(actions.y + 1);
+  const sidebar = actions.x >= board.x + board.width;
+  if (sidebar) {
+    expect(board.y + board.height).toBeCloseTo(host.y + host.height, 0);
+    expect(board.width).toBeGreaterThan(host.width * 0.55);
+  } else {
+    expect(board.width).toBeCloseTo(host.width, 0);
+    expect(board.x).toBeCloseTo(host.x, 0);
+    expect(board.y + board.height).toBeLessThanOrEqual(actions.y + 1);
+  }
   expect(actions.y + actions.height).toBeLessThanOrEqual(
     await page.evaluate(() => innerHeight + 1)
   );
@@ -32,8 +38,10 @@ async function frame(page: Page) {
     )
     .all()) {
     const info = await band.boundingBox();
-    if (info && info.height > 0)
-      expect(info.y + info.height).toBeLessThanOrEqual(board.y + 1);
+    if (!info || info.height <= 0) continue;
+    if (sidebar)
+      expect(info.x).toBeGreaterThanOrEqual(board.x + board.width - 1);
+    else expect(info.y + info.height).toBeLessThanOrEqual(board.y + 1);
   }
   return { board, actions };
 }
@@ -69,7 +77,11 @@ test('stable game stage keeps the reported Quoridor positions on phone and table
       ).toBeVisible();
       const boxes = await frame(page);
       const grid = await rect(page.getByTestId('game-session-board'));
-      expect(grid.width).toBeCloseTo(boxes.board.width, 0);
+      expect(grid.x + grid.width / 2).toBeCloseTo(
+        boxes.board.x + boxes.board.width / 2,
+        0
+      );
+      expect(grid.width).toBeGreaterThan(boxes.board.width * 0.9);
       const cell = await rect(
         page.getByTestId('game-session-board').locator('[data-cell]').first()
       );

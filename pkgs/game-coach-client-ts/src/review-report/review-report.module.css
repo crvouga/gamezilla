@@ -1,0 +1,43 @@
+.report {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--ui-font-sans);
+  & th,
+  & td {
+    padding-block: var(--ui-space-1);
+    text-align: center;
+    font-weight: inherit;
+  }
+  & th[scope="row"] {
+    width: 40%;
+    text-align: start;
+  }
+}
+
+.name,
+.grade {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-2);
+  min-width: 0;
+}
+
+.name {
+  justify-content: center;
+}
+
+.count,
+.none {
+  font-size: var(--ui-text-body-size);
+  font-weight: var(--ui-font-weight-bold);
+  font-variant-numeric: tabular-nums;
+}
+
+.count {
+  color: var(--grade-color);
+}
+
+.none {
+  color: var(--ui-color-text-secondary);
+  font-weight: var(--ui-font-weight-regular);
+}

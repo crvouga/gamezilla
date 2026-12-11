@@ -16,6 +16,8 @@
     "pkgs/ui-testing-solid-dom-shared-ts/tests",
     "pkgs/ui-testing-solid-dom-client-ts/tests",
     "pkgs/ui-root-shared-ts/src",
+    "pkgs/game-coach-client-ts/src",
+    "pkgs/game-coach-client-ts",
     "pkgs/game-ui-client-ts/src",
     "pkgs/game-ui-client-ts",
     "pkgs/game-ui-client-ts/tests",

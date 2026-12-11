@@ -1,5 +1,5 @@
 import type { TtsAudioFormat } from './tts-types';
-import type { Voice } from './tts-voice';
+import type { Voice, VoiceSettings } from './tts-voice';
 
 export type TtsCacheKeyInput = {
   readonly providerId: string;
@@ -10,6 +10,16 @@ export type TtsCacheKeyInput = {
 
 const HASH_HEX_LEN = 32;
 
+function settingsKey(settings: VoiceSettings): string {
+  return [
+    settings.stability,
+    settings.similarityBoost,
+    settings.style,
+    settings.speed,
+    settings.speakerBoost,
+  ].join('/');
+}
+
 function canonicalJson(input: TtsCacheKeyInput): string {
   const ordered = {
     format: input.format,
@@ -18,6 +28,7 @@ function canonicalJson(input: TtsCacheKeyInput): string {
     voiceModel: input.voice.model,
     voiceName: input.voice.name,
     voiceProvider: input.voice.provider,
+    voiceSettings: settingsKey(input.voice.settings),
     voiceVoiceId: input.voice.voiceId,
   };
   return JSON.stringify(ordered);
