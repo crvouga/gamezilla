@@ -129,7 +129,7 @@ function SpeechBubbleText(props: {
             role="status"
             aria-live="polite"
             aria-atomic="true"
-            class={`text min-w-0 flex-1 text-text`}
+            class="text min-w-0 flex-1 text-text"
             style={{
               'line-height': `${BUBBLE_LINE_HEIGHT}px`,
               'overflow-wrap': 'anywhere',
