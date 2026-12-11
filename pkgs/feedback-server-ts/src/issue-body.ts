@@ -243,7 +243,7 @@ export function bugReportIssue(
     `Bug report \`${report.id}\` from reporter \`${report.reporterId}\` at ${report.createdAt}.`,
   ].join('\n');
   return {
-    title: `Bug report: ${bugReportTitle(report.description)}`,
+    title: `Feedback: ${bugReportTitle(report.description)}`,
     body: body.slice(0, MAX_ISSUE_BODY),
   };
 }

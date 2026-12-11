@@ -18,17 +18,17 @@ export type BugReportNotice =
   | 'attachment-too-large';
 
 const NOTICE: Record<BugReportNotice, string> = {
-  describe: 'Describe the bug before sending.',
-  sent: 'Thank you. The team has your bug report.',
+  describe: 'Write your feedback before sending.',
+  sent: 'Thank you. The team has your feedback.',
   offline:
-    'You are offline. Your bug report will be sent when you are back online.',
-  later: 'Your bug report is kept and will be sent later.',
+    'You are offline. Your feedback will be sent when you are back online.',
+  later: 'Your feedback is kept and will be sent later.',
   limit:
-    'You have reached today’s bug report limit. Your bug report is kept and will be sent tomorrow.',
+    'You have reached today’s feedback limit. Your feedback is kept and will be sent tomorrow.',
   failed:
-    'Your bug report could not be sent. Try again, or remove a screenshot or attachment first.',
-  'too-many': `A bug report carries at most ${MAX_SCREENSHOTS} screenshots. Remove one to add another.`,
-  'too-many-attachments': `A bug report carries at most ${MAX_ATTACHMENTS} attachments. Remove one to add another.`,
+    'Your feedback could not be sent. Try again, or remove a screenshot or attachment first.',
+  'too-many': `Feedback carries at most ${MAX_SCREENSHOTS} screenshots. Remove one to add another.`,
+  'too-many-attachments': `Feedback carries at most ${MAX_ATTACHMENTS} attachments. Remove one to add another.`,
   'too-large':
     'That picture is too large. Pictures can be up to 5 MB. Choose a smaller one.',
   'attachment-too-large': `That file is too large. A file can be up to ${MAX_ATTACHMENT_MB} MB. Choose a smaller one.`,
@@ -64,29 +64,38 @@ export function refusalNotice(
 
 export function waitingText(count: number): string {
   return count === 1
-    ? '1 bug report is waiting to be sent.'
-    : `${count} bug reports are waiting to be sent.`;
+    ? '1 piece of feedback is waiting to be sent.'
+    : `${count} pieces of feedback are waiting to be sent.`;
 }
 
 export const DESCRIPTION_FULL = `Your description is full at ${MAX_DESCRIPTION_LENGTH.toLocaleString('en-US')} characters.`;
 
 export function screenshotsText(count: number): string {
   return count === 1
-    ? 'This bug report has 1 screenshot.'
-    : `This bug report has ${count} screenshots.`;
+    ? 'Your feedback has 1 screenshot.'
+    : `Your feedback has ${count} screenshots.`;
 }
 
 export function attachmentsText(count: number): string {
   return count === 1
-    ? 'This bug report has 1 attachment.'
-    : `This bug report has ${count} attachments.`;
+    ? 'Your feedback has 1 attachment.'
+    : `Your feedback has ${count} attachments.`;
 }
+
+export const FORM = {
+  title: 'Send feedback',
+  send: 'Send feedback',
+  sending: 'Sending…',
+  label: 'Your feedback',
+  placeholder:
+    'A bug, an idea, anything at all. What happened, or what would make it better?',
+} as const;
 
 export const DROP = {
   label: 'Add files',
-  hint: 'Drop pictures, videos or any other file anywhere on this bug report, or choose them.',
-  over: 'Drop to add to your bug report',
-  refused: 'These files cannot be added to your bug report',
+  hint: 'Drop pictures, videos or any other file here, or choose them.',
+  over: 'Drop to add to your feedback',
+  refused: 'These files cannot be added to your feedback',
   add: 'Add files',
 } as const;
 
@@ -105,11 +114,11 @@ export const DISCARD = {
 } as const;
 
 export const DEBUG_INFO_NOTE =
-  'This bug report includes debug info: where you went and what you chose in the last 5 minutes, any trouble the app ran into, your device and the app version. It never includes what you typed.';
+  'Your feedback includes debug info: where you went and what you chose in the last 5 minutes, any trouble the app ran into, your device and the app version. It never includes what you typed.';
 
 export const CONTEXT_MENU = {
   label: 'Actions',
-  reportBug: 'Report a bug about this',
+  reportBug: 'Send feedback about this',
   copy: 'Copy',
   cut: 'Cut',
   paste: 'Paste',

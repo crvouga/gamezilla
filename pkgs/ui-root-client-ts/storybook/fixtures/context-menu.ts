@@ -5,11 +5,11 @@ import type {
 import {
   ArrowLeftIcon,
   ArrowRightIcon,
-  BugIcon,
   ClipboardPasteIcon,
   CopyIcon,
   DownloadIcon,
   ExternalLinkIcon,
+  FeedbackIcon,
   ImageIcon,
   LinkIcon,
   PrinterIcon,
@@ -35,7 +35,7 @@ function item(
 const REPORT: ContextMenuGroup = {
   id: 'report',
   items: [
-    item('report-bug', 'Report a bug about this', BugIcon, {
+    item('report-bug', 'Send feedback about this', FeedbackIcon, {
       shortcut: 'mod+shift+b',
     }),
   ],

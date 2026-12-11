@@ -17,10 +17,12 @@ terms:
       by reporting a bug about one thing on the screen. A bug report from a
       signed-in person tells the team which account sent it, and a guest's
       says it came from a guest. The team has a bug report once it is on the
-      team's list of work.
+      team's list of work. The app calls it feedback, and offers it as "Send
+      feedback", because a person sends the team ideas through it as well as
+      bugs.
     forms:
       [bug reports, bug report's, report a bug, reports a bug, reporting a bug]
-    avoid: [feedback, ticket, support request, issue]
+    avoid: [ticket, support request, issue]
   - term: the team's list of work
     definition: >-
       Where the team keeps everything it has to do. A bug report that reaches
@@ -104,7 +106,7 @@ terms:
   - term: report a bug about
     definition: >-
       Start a bug report about one thing on the screen, on a computer: a
-      right-click on that thing, with the mouse, offers "Report a bug about
+      right-click on that thing, with the mouse, offers "Send feedback about
       this". The team's bug report says which thing it is about, and its
       screenshot marks that thing. A bug report opened any other way is about
       nothing in particular. What a person typed into the thing is never
