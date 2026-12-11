@@ -6,7 +6,7 @@ import {
   type Meta,
   type StoryObj,
 } from 'storybook-solidjs-vite';
-import { SignedOutNoticeBannerView } from './signed-out-notice-banner-view';
+import { SignedOutNoticeBannerView } from './signed-out-notice-banner';
 
 const withBannerHost = createJSXDecorator((Story) => (
   <DismissibleBannerPortalProvider>
