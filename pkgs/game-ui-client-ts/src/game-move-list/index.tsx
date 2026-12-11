@@ -1,3 +1,4 @@
+import type { MoveGrade } from '@pkgs/turn-game-shared-ts/game-coach';
 import { observeElementResize } from '@pkgs/ui-root-client-ts/observe-element-resize';
 import { useUiCue } from '@pkgs/ui-root-client-ts/theme-context';
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
@@ -6,12 +7,14 @@ import type { JSX } from '@solidjs/web';
 import { Button as SdkButton } from '@ui-sdk/solid/button';
 import { createEffect, createMemo, For, onSettled, Show } from 'solid-js';
 import { type GameSeatLook, GameSeatSwatch } from '../game-seat-swatch/index';
+import { MoveGradeMark } from '../move-grade/index';
 import styles from './game-move-list.module.css';
 
 export type GameMoveListEntry = {
   readonly ply: number;
   readonly label: string;
   readonly swatch?: GameSeatLook | undefined;
+  readonly grade?: MoveGrade | undefined;
   readonly accessibleName: string;
   readonly testId?: string | undefined;
 };
@@ -135,6 +138,9 @@ function MoveButton(props: {
         }}
       >
         {props.move.label}
+        <Show when={props.move.grade}>
+          {(grade) => <MoveGradeMark grade={grade()} size="sm" />}
+        </Show>
       </SdkButton>
     </span>
   );

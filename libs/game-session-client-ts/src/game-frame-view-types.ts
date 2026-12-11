@@ -1,3 +1,4 @@
+import type { CoachLineProps } from '@pkgs/game-ui-client-ts/coach-line';
 import type { GameActionItem } from '@pkgs/game-ui-client-ts/game-action-bar';
 import type {
   GamePlayerState,
@@ -179,6 +180,17 @@ export type FramePlay = {
   readonly boardActions: readonly GameActionItem[];
   readonly leadingBoardActions: readonly GameActionItem[];
   readonly sessionActions: readonly GameActionItem[];
+};
+
+export type FrameCoach = {
+  readonly on: boolean;
+  readonly line: Pick<
+    CoachLineProps,
+    'message' | 'contextKey' | 'move' | 'mood' | 'thinking'
+  >;
+  readonly canHint: boolean;
+  readonly onHint: () => void;
+  readonly onToggle: () => void;
 };
 
 export type FrameStanding = {

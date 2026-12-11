@@ -1,0 +1,128 @@
+.face {
+  position: relative;
+  display: block;
+  flex: none;
+  transform-origin: 50% 90%;
+  transition: rotate var(--ui-duration-slow) var(--ui-easing-spring);
+  &[data-mood="thinking"] {
+    rotate: -5deg;
+  }
+  &[data-mood="concerned"] {
+    rotate: 4deg;
+  }
+  &[data-speaking="true"] {
+    animation: coach-talk var(--ui-duration-wobble) var(--ui-easing-standard)
+      infinite alternate;
+  }
+  &[data-nod="odd"][data-speaking="false"] {
+    animation: coach-nod-odd var(--ui-duration-wobble) var(--ui-easing-standard);
+  }
+  &[data-nod="even"][data-speaking="false"] {
+    animation: coach-nod-even var(--ui-duration-wobble)
+      var(--ui-easing-standard);
+  }
+  &[data-mood="pleased"][data-nod="odd"][data-speaking="false"] {
+    animation-name: coach-hop-odd;
+  }
+  &[data-mood="pleased"][data-nod="even"][data-speaking="false"] {
+    animation-name: coach-hop-even;
+  }
+}
+
+.lid {
+  position: absolute;
+  top: 35%;
+  width: 12%;
+  height: 19%;
+  background-image: var(--coach-art);
+  background-position: 47.7% 43.2%;
+  background-size: 833.333% 526.316%;
+  transform: scaleY(0);
+  transform-origin: 50% 0;
+  transition: transform var(--ui-duration-fast) var(--ui-easing-standard);
+  &[data-eye="left"] {
+    left: 28%;
+  }
+  &[data-eye="right"] {
+    left: 61%;
+  }
+}
+
+.face[data-mood="pleased"] .lid {
+  transform: scaleY(0.42);
+  transform-origin: 50% 100%;
+}
+
+.face[data-mood="concerned"] .lid {
+  transform: scaleY(0.4);
+}
+
+.face[data-mood="thinking"] .lid {
+  transform: scaleY(0.34);
+}
+
+.face[data-blink="odd"] .lid {
+  animation: coach-blink-odd calc(var(--ui-duration-fast) * 2)
+    var(--ui-easing-standard);
+}
+
+.face[data-blink="even"] .lid {
+  animation: coach-blink-even calc(var(--ui-duration-fast) * 2)
+    var(--ui-easing-standard);
+}
+
+@keyframes coach-blink-odd {
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes coach-blink-even {
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes coach-nod-odd {
+  45% {
+    transform: translateY(3%) scale(1.02, 0.98);
+  }
+}
+
+@keyframes coach-nod-even {
+  45% {
+    transform: translateY(3%) scale(1.02, 0.98);
+  }
+}
+
+@keyframes coach-hop-odd {
+  20% {
+    transform: scale(1.04, 0.95);
+  }
+  55% {
+    transform: translateY(-7%) scale(0.98, 1.03);
+  }
+}
+
+@keyframes coach-hop-even {
+  20% {
+    transform: scale(1.04, 0.95);
+  }
+  55% {
+    transform: translateY(-7%) scale(0.98, 1.03);
+  }
+}
+
+@keyframes coach-talk {
+  to {
+    transform: translateY(-1.5%) scale(0.99, 1.02);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .face,
+  .face .lid {
+    animation: none !important;
+    transition: none;
+  }
+}

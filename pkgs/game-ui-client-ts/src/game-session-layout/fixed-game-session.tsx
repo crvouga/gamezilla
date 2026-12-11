@@ -29,6 +29,10 @@ export type GameSessionAllMoves = {
 export type FixedGameSessionProps = {
   readonly children: (information: JSX.Element) => JSX.Element;
   readonly status?: JSX.Element;
+  /** The coach's words already say it: `status` is for a listener only. */
+  readonly statusSpokenOnly?: boolean | undefined;
+  /** The coach: over the board on a phone, beside it on a wide screen. */
+  readonly coach?: JSX.Element;
   readonly history?: JSX.Element;
   readonly allMoves?: GameSessionAllMoves | undefined;
   readonly primaryAction?: JSX.Element;
@@ -81,9 +85,13 @@ function StageInformation(props: StageInformationProps): JSX.Element {
   const { t } = useLingui();
   return (
     <div class={styles['information']}>
+      <Show when={props.source.statusSpokenOnly}>
+        <div class="sr-only">{props.source.status}</div>
+      </Show>
       <Show
         when={
-          'status' in props.source ||
+          ('status' in props.source &&
+            props.source.statusSpokenOnly !== true) ||
           (props.outcome.present() && !props.dialog.open())
         }
       >
@@ -107,6 +115,21 @@ function StageInformation(props: StageInformationProps): JSX.Element {
       </Show>
       <HistoryStrip {...props.source} />
     </div>
+  );
+}
+
+function StageCoach(props: { readonly children?: JSX.Element }): JSX.Element {
+  const coach = createScreenSlot(() => props.children);
+  return (
+    <Show when={coach.present()}>
+      <div
+        class={styles['coach']}
+        data-game-slot="coach"
+        data-component="GameStageCoach"
+      >
+        {coach.content()}
+      </div>
+    </Show>
   );
 }
 
@@ -211,6 +234,7 @@ export function FixedGameSession(props: FixedGameSessionProps): JSX.Element {
       data-game-fixed="true"
       {...dataAttrs({ component: 'GameSessionLayout', ...props.dataSet })}
     >
+      <StageCoach>{props.coach}</StageCoach>
       <div
         class={`${styles['stage']} ${layoutStyles['compactStage']}`}
         data-game-slot="stage"

@@ -65,6 +65,7 @@
   },
   "category": "client",
   "gameApi": [
+    "coach-review-story.example",
     "game-frame-table.example"
   ],
   "language": "typescript"

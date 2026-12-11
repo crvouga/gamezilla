@@ -1335,6 +1335,7 @@
         "@lingui/core": "catalog:",
         "@pkgs/async-root-client-ts": "workspace:*",
         "@pkgs/chess-board-root-client-ts": "workspace:*",
+        "@pkgs/chess-rules-shared-ts": "workspace:*",
         "@pkgs/lingui-solid-client-ts": "workspace:*",
         "@pkgs/turn-game-shared-ts": "workspace:*",
         "@solidjs/web": "catalog:",
@@ -5298,6 +5299,7 @@
       "name": "@pkgs/chess-rules-shared-ts",
       "version": "0.0.0",
       "dependencies": {
+        "@pkgs/turn-game-shared-ts": "workspace:*",
         "chess.js": "catalog:",
       },
       "devDependencies": {
@@ -5984,6 +5986,7 @@
         "@pkgs/assert-root-shared-ts": "workspace:*",
         "@pkgs/clock-client-ts": "workspace:*",
         "@pkgs/lingui-solid-client-ts": "workspace:*",
+        "@pkgs/turn-game-shared-ts": "workspace:*",
         "@pkgs/ui-root-client-ts": "workspace:*",
         "@pkgs/ui-root-shared-ts": "workspace:*",
         "@solidjs/web": "catalog:",

@@ -1,10 +1,12 @@
 import { t } from '@lingui/core/macro';
+import { CoachLine } from '@pkgs/game-ui-client-ts/coach-line';
 import {
   GameResultCard,
   type GameResultCardProps,
 } from '@pkgs/game-ui-client-ts/game-stage-overlay';
 import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
+import { reviewHeadline, reviewRead } from './coach-review-view';
 import { FrameResultView } from './game-frame-result-view';
 import type { FrameResult } from './game-frame-view-types';
 import type { FramePlaceProps } from './game-session-screen-view';
@@ -87,6 +89,15 @@ export function FrameOutcomeCard(props: Props): JSX.Element {
       titleDataSet={{ testid: 'game-session-result-headline' }}
       dataSet={{ testid: 'game-session-outcome' }}
     >
+      <Show when={props.coachReview}>
+        {(review) => (
+          <CoachLine
+            message={reviewHeadline(review())}
+            contextKey={`${review().id}:result`}
+            thinking={!reviewRead(review())}
+          />
+        )}
+      </Show>
       <Show when={props.result}>
         {(result) => (
           <FrameResultView result={result()} people={props.people} />

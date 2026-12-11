@@ -110,6 +110,7 @@
 .moveButton {
   display: inline-flex;
   align-items: center;
+  gap: var(--ui-space-1);
   min-width: 32px;
   min-height: 32px;
   padding-inline: var(--ui-space-2);
