@@ -1,0 +1,4 @@
+{
+  "summary": "Choosing Play against bots (or Play with a friend) from the game menu opened the space's last game when it was already over, covering the board with its result instead of showing setup for a new game. A play screen chosen on this device now shows the entry for a game that ended before it was chosen; reopening the app on a finished game still shows its result.",
+  "regressionTest": "libs/game-session-client-ts/tests/game-session-opened-over.test.tsx"
+}
