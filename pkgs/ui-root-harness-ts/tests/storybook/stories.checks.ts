@@ -75,7 +75,7 @@ test('storybook integration: product-bug-report--describe-and-send dark', async 
     390
   );
   await expect(
-    page.getByRole('textbox', { name: 'What happened?' })
+    page.getByRole('textbox', { name: 'Your feedback' })
   ).toHaveValue('It froze');
   await page.screenshot({
     path: info.outputPath('feedback-draft.png'),

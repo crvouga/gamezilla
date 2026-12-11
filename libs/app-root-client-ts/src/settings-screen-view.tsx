@@ -3,9 +3,9 @@ import { SoundPreferenceRows } from '@pkgs/design-system-client-ts/sound-control
 import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import {
   ActivityIcon,
-  BugIcon,
   ChevronRightIcon,
   CreditCardIcon,
+  FeedbackIcon,
   InfoIcon,
   UserIcon,
   WifiIcon,
@@ -127,18 +127,18 @@ function HelpSection(props: SettingsScreenViewProps): JSX.Element {
   const { t } = useLingui();
   const waiting = (): string =>
     props.bugReportsWaiting === 1
-      ? t`1 bug report is waiting to be sent`
-      : t`${props.bugReportsWaiting} bug reports are waiting to be sent`;
+      ? t`1 piece of feedback is waiting to be sent`
+      : t`${props.bugReportsWaiting} pieces of feedback are waiting to be sent`;
   return (
     <MenuSection title={t`Help and about`}>
       <MenuRow
-        title={t`Report a bug`}
+        title={t`Send feedback`}
         caption={
           props.bugReportsWaiting > 0
             ? waiting()
-            : t`A screenshot and debug info go with it`
+            : t`A bug, an idea, anything. A screenshot and debug info go with it`
         }
-        leading={<BugIcon />}
+        leading={<FeedbackIcon />}
         onClick={props.onReportBug}
         dataSet={{ testid: Handles.settingsReportBug }}
       />

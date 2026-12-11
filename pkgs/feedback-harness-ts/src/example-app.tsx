@@ -85,7 +85,11 @@ function providersOf(
 }
 
 function reportOffer(layout: Layout): HTMLElement {
-  const button = layout.control('button', 'example-report-bug', 'Report a bug');
+  const button = layout.control(
+    'button',
+    'example-report-bug',
+    'Send feedback'
+  );
   button.addEventListener('click', () => requestBugReport(document));
   return button;
 }

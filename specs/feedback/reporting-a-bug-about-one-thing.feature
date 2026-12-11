@@ -52,7 +52,7 @@ Feature: Report a bug about one thing on the screen
   Rule: A bug report about one thing opens even when the app is unusable
     No counter-example: trouble in the app never takes away reporting a bug.
 
-    Scenario: Reporting a bug about Report a bug on an app that has crashed opens a bug report
+    Scenario: Reporting a bug about Send feedback on an app that has crashed opens a bug report
       Given Alice's app has crashed
-      When Alice reports a bug about "Report a bug"
+      When Alice reports a bug about "Send feedback"
       Then Alice has one bug report open

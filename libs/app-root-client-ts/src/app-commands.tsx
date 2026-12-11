@@ -87,7 +87,7 @@ function PerformanceCommands(): JSX.Element {
 function BugReportCommands(): JSX.Element {
   const { t } = useLingui();
   useRegisterCommands(() => [
-    bugReportCommand({ title: t`Report a bug`, category: t`Help` }),
+    bugReportCommand({ title: t`Send feedback`, category: t`Help` }),
   ]);
   return null;
 }
