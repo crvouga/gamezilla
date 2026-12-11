@@ -268,7 +268,7 @@
   }
   [data-hearts-table] [data-table-felt][role="group"] {
     --card-w: 46px;
-    min-height: clamp(16rem, 38dvh, 21rem);
+    min-height: clamp(16rem, 100dvh - 36.5rem, 21rem);
   }
 }
 @media (max-height: 700px) {
@@ -296,6 +296,9 @@
     height: 1px;
     overflow: hidden;
     clip-path: inset(50%);
+  }
+  [data-hearts-table] > :nth-child(2) {
+    --guide-h: 1.25rem;
   }
   [data-hearts-table] [data-table-felt][role="group"] {
     --card-w: 36px;

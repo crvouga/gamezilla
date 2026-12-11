@@ -322,7 +322,7 @@
     display: grid;
     grid-area: 1 / 1 / -1 / -1;
     grid-template: subgrid / subgrid;
-    row-gap: 0;
+    gap: 0 var(--ui-space-3);
     overflow: visible;
     padding: 0;
   }
