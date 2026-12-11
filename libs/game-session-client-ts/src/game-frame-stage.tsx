@@ -22,7 +22,7 @@ function seatInforms(seat: FramePlaySeat): boolean {
 function coached(props: Props): boolean {
   return props.place.screen === 'moves'
     ? props.coachReview != null
-    : props.coach?.on === true;
+    : props.coach != null;
 }
 
 function seatsGoWithoutSaying(props: Props): boolean {

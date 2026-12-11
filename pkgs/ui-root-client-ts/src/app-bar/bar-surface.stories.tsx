@@ -1,19 +1,19 @@
 import { expect, within } from 'storybook/test';
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
 import Example from './bar-surface.example';
-import { BarSurface } from './index';
+import { Bar } from './index';
 
 const meta = {
   id: 'foundations-bar-surface',
-  title: 'Foundations/BarSurface',
-  component: BarSurface,
+  title: 'Foundations/Bar',
+  component: Bar,
   tags: ['autodocs'],
 } satisfies Meta;
 export default meta;
 
 /**
- * The bar material and every shell surface made of it: the app bar, a
- * space's bar, the live pill and the phone's tab bar.
+ * The flat bar and everything made of it: the app bar, a space's bar, the
+ * live pill and the phone's tab bar.
  */
 export const States: StoryObj = {
   parameters: { controls: { disable: true } },

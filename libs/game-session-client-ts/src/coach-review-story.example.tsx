@@ -145,17 +145,13 @@ export function renderCoachReview(
 }
 
 export type CoachedGameStoryArgs = FrameCoach['line'] & {
-  readonly on: boolean;
   readonly canHint: boolean;
   readonly onHint: () => void;
-  readonly onToggle: () => void;
 };
 
 export const COACHED_GAME_ARGS = {
-  on: true,
   canHint: true,
   onHint: fn(),
-  onToggle: fn(),
 };
 
 const WHITE = { sideLabel: 'White', swatch: { mark: '○' } };

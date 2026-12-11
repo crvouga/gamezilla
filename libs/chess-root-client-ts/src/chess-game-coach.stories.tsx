@@ -72,6 +72,3 @@ export const HintMove: Story = {
     canHint: false,
   },
 };
-
-/** The coach is hidden: the game's own status line is back. */
-export const Hidden: Story = { args: { on: false } };

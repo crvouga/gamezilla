@@ -8,7 +8,6 @@ import { GameActionButton } from '@pkgs/game-ui-client-ts/game-action-button';
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import {
-  BotIcon,
   CrownIcon,
   FlagIcon,
   LightbulbIcon,
@@ -91,19 +90,12 @@ function coachItems(coach: Props['coach']): readonly GameActionItem[] {
       onPress: coach.onHint,
       disabled: !coach.canHint,
     },
-    {
-      id: 'coach',
-      label: coach.on ? t`Hide coach` : t`Show coach`,
-      icon: BotIcon,
-      testId: 'play-bots-coach',
-      onPress: coach.onToggle,
-    },
   ];
 }
 
 function quietStatus(props: Props): boolean {
   return (
-    props.coach?.on === true &&
+    props.coach != null &&
     props.status?.plainTurn === true &&
     props.connection !== 'offline-local' &&
     !frameStageHeldUp(props)
@@ -171,7 +163,7 @@ export function PlayBotsStagePlace(props: Props): JSX.Element {
       facts={<FrameFactsView status={props.status} />}
       statusSpokenOnly={quietStatus(props)}
       coachLine={
-        <Show when={props.coach?.on === true ? props.coach : null}>
+        <Show when={props.coach}>
           {(coach) => <CoachLine {...coach().line} />}
         </Show>
       }

@@ -183,14 +183,12 @@ export type FramePlay = {
 };
 
 export type FrameCoach = {
-  readonly on: boolean;
   readonly line: Pick<
     CoachLineProps,
     'message' | 'contextKey' | 'move' | 'mood' | 'thinking'
   >;
   readonly canHint: boolean;
   readonly onHint: () => void;
-  readonly onToggle: () => void;
 };
 
 export type FrameStanding = {

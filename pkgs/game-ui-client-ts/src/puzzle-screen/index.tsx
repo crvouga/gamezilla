@@ -144,7 +144,6 @@ export function PuzzleScreen(props: PuzzleScreenProps): JSX.Element {
           data-board-sizing={props.boardSizing ?? 'fit'}
         >
           <PuzzleTitle title={props.title} facts={props.facts} />
-          <div class={styles['panelCard']} aria-hidden="true" />
           <PuzzleHeader header={props.header} info={props.info} />
           <div class={`${styles['well']} ${own['boardColumn']}`}>
             <div

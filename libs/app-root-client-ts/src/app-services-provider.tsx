@@ -6,7 +6,7 @@ import { useKv } from '@pkgs/kv-root-client-ts/solid';
 import { LlmContextProvider } from '@pkgs/llm-root-client-ts/solid';
 import { ObjectStoreProvider } from '@pkgs/object-store-root-client-ts/solid';
 import { createSpeak, TtsProvider } from '@pkgs/tts-root-client-ts/solid';
-import { CoachVoiceProvider } from '@pkgs/ui-root-client-ts/speaking-avatar';
+import { CoachVoiceProvider } from '@pkgs/ui-root-client-ts/coach-voice';
 import type { JSX } from '@solidjs/web';
 
 function AppLlm(props: { readonly children: JSX.Element }): JSX.Element {

@@ -12,7 +12,6 @@ import {
   type MoveVerdict,
 } from '@pkgs/turn-game-shared-ts/game-coach';
 import type { GameSide } from '@pkgs/turn-game-shared-ts/game-rules';
-import { useCoachPresent } from '@pkgs/ui-root-client-ts/speaking-avatar';
 import {
   type Accessor,
   createEffect,
@@ -175,10 +174,9 @@ function coachedGame(model: CoachedModel): Coached | null {
 }
 
 export function useLiveCoach(model: CoachedModel) {
-  const [present, setPresent] = useCoachPresent();
   const coached = createMemo(() => coachedGame(model));
   const coach = useLoadedCoach(coached);
-  const verdict = useLastVerdict(() => (present() ? coached() : null), coach);
+  const verdict = useLastVerdict(coached, coach);
   const [asked, setAsked] = createSignal<Hint | null>(null);
   const hint = createMemo(() => {
     const found = coached();
@@ -187,7 +185,7 @@ export function useLiveCoach(model: CoachedModel) {
   });
   const warning = createMemo(() => {
     const found = coached();
-    return found !== null && present() && myTurn(found)
+    return found !== null && myTurn(found)
       ? (coach()?.warn(found.game.fen) ?? null)
       : null;
   });
@@ -208,18 +206,13 @@ export function useLiveCoach(model: CoachedModel) {
       const found = coached();
       if (found === null || coach() === null) return null;
       return {
-        on: present(),
         line: coachLine(found, {
           hint: hint(),
           verdict: verdict(),
           warning: warning(),
         }),
         canHint: myTurn(found) && hint()?.shown !== true,
-        onHint: () => {
-          setPresent(true);
-          ask();
-        },
-        onToggle: () => setPresent((now) => !now),
+        onHint: ask,
       };
     }),
     pointed: (): string | null => {

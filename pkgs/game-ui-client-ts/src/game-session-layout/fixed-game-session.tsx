@@ -12,6 +12,7 @@ import type { JSX } from '@solidjs/web';
 import { children, createSignal, Show } from 'solid-js';
 import { GameCommandBar } from '../game-action-bar/index';
 import { GameActions } from '../game-section/index';
+import sidebar from './fixed-sidebar.module.css';
 import styles from './fixed-stage.module.css';
 import {
   createGameResultDialog,
@@ -31,7 +32,7 @@ export type FixedGameSessionProps = {
   readonly status?: JSX.Element;
   /** The coach's words already say it: `status` is for a listener only. */
   readonly statusSpokenOnly?: boolean | undefined;
-  /** The coach: over the board on a phone, beside it on a wide screen. */
+  /** The coach: over the board on a phone, heading the sidebar on a wide screen. */
   readonly coach?: JSX.Element;
   readonly history?: JSX.Element;
   readonly allMoves?: GameSessionAllMoves | undefined;
@@ -84,7 +85,7 @@ type StageInformationProps = {
 function StageInformation(props: StageInformationProps): JSX.Element {
   const { t } = useLingui();
   return (
-    <div class={styles['information']}>
+    <div class={styles['information']} data-game-information>
       <Show when={props.source.statusSpokenOnly}>
         <div class="sr-only">{props.source.status}</div>
       </Show>
@@ -212,8 +213,10 @@ function StageControls(props: StageControlsProps): JSX.Element {
 }
 
 /**
- * Viewport-locked game stage with bottom command bar, docked status strip,
- * result dialog, and floating alert stack.
+ * A game in play, never scrolled. On a wide screen the board takes all the
+ * room it can and one sidebar beside it holds everything else: the coach,
+ * the players, the status, the moves and the commands. On a phone they sit
+ * over and under the board. The result is a dialog, and alerts float.
  */
 export function FixedGameSession(props: FixedGameSessionProps): JSX.Element {
   const outcome = createScreenSlot(() => props.sheet);
@@ -230,7 +233,7 @@ export function FixedGameSession(props: FixedGameSessionProps): JSX.Element {
   const alerts = children(() => props.notices);
   return (
     <div
-      class={`${styles['fixed']} ${layoutStyles['compactFixed']}`}
+      class={`${styles['fixed']} ${sidebar['fixed']} ${layoutStyles['compactFixed']}`}
       data-game-fixed="true"
       {...dataAttrs({ component: 'GameSessionLayout', ...props.dataSet })}
     >

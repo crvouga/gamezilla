@@ -2,7 +2,6 @@ import { asKeyword } from '@pkgs/keyword-shared-ts/keyword';
 import { createKvState } from '@pkgs/kv-root-client-ts/solid';
 import { booleanKvCodec } from '@pkgs/kv-root-shared-ts/kv-state-codec';
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
-import { defineContext } from '@pkgs/solid-context-client-ts/define-context';
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
@@ -15,12 +14,23 @@ import {
   Show,
   untrack,
 } from 'solid-js';
+import {
+  type SpeakingAvatarSpeaker,
+  type SpeakingAvatarSpeech,
+  type SpeakingAvatarSpeechArgs,
+  useCoachVoice,
+} from '../coach-voice';
 import type { SoundIndicatorState } from '../sound-indicator/index';
 import { SoundIndicator } from '../sound-indicator/index';
 import { SpeechBubble } from '../speech-bubble/index';
 import { useUiCue } from '../theme-context/index';
 import { CoachFace, type CoachFaceProps } from './coach-face';
 
+export type {
+  SpeakingAvatarSpeaker,
+  SpeakingAvatarSpeech,
+  SpeakingAvatarSpeechArgs,
+} from '../coach-voice';
 export type { CoachMood } from './coach-face';
 
 const MUTED_ROW_KEY = asKeyword('ui/speaking-avatar-muted');
@@ -29,29 +39,6 @@ const MUTED_CODEC = booleanKvCodec(MUTED_VALUE_ATTR);
 
 const DEFAULT_AVATAR_SIZE = 64;
 const SOUND_BADGE_SIZE = 10;
-
-export type SpeakingAvatarSpeechArgs = {
-  readonly text: string;
-  readonly contextKey?: string | undefined;
-  readonly enabled: boolean;
-};
-
-export type SpeakingAvatarSpeech = {
-  readonly isLoading: Accessor<boolean>;
-  readonly isSpeaking: Accessor<boolean>;
-};
-
-export type SpeakingAvatarSpeaker = (
-  args: Accessor<SpeakingAvatarSpeechArgs>
-) => SpeakingAvatarSpeech;
-
-const CoachVoiceContext = defineContext<SpeakingAvatarSpeaker>('CoachVoice');
-
-export const CoachVoiceProvider = CoachVoiceContext.Provider;
-
-export function useCoachVoice(): SpeakingAvatarSpeaker | undefined {
-  return CoachVoiceContext.useOptional();
-}
 
 export type SpeakingAvatarProps = Omit<
   JSX.HTMLAttributes<HTMLDivElement>,
@@ -185,16 +172,6 @@ const MUTED_STATE = {
   default: false,
   codec: MUTED_CODEC,
 };
-
-const PRESENT_STATE = {
-  key: asKeyword('ui/coach-present'),
-  default: true,
-  codec: MUTED_CODEC,
-};
-
-export function useCoachPresent() {
-  return createKvState<boolean>(PRESENT_STATE);
-}
 
 export function useCoachMuted() {
   return createKvState<boolean>(MUTED_STATE);

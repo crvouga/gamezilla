@@ -220,17 +220,6 @@ describe('the coach in a game against a bot', () => {
     expect(slipped.line().message).toBe('about A');
   });
 
-  test('a hidden coach stays hidden until a hint is asked for', async () => {
-    const live = await coached(botGame(['a', 'b']));
-    live.coach().onToggle();
-    flush();
-    expect(live.coach().on).toBe(false);
-    live.coach().onHint();
-    flush();
-    expect(live.coach().on).toBe(true);
-    expect(live.line().message).toBe('look here');
-  });
-
   test('a game between people has no coach', async () => {
     const live = await coached({
       ...botGame(['a']),
