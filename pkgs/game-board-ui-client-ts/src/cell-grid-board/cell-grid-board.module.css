@@ -135,7 +135,7 @@
 .board[data-board-theme="quoridor"] .cell {
   container-type: inline-size;
   border-radius: 0;
-  --color-border: var(--ui-color-game-quoridor-muted);
+  --color-border: var(--ui-color-game-quoridor-groove);
 }
 .board[data-board-theme="quoridor"] .cell[data-tone="occupied"] .glyph {
   font-size: 72cqw;

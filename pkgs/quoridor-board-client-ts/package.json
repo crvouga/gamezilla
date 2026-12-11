@@ -6,7 +6,8 @@
     "**/*.css"
   ],
   "exports": {
-    "./surface": "./src/surface.tsx"
+    "./surface": "./src/surface.tsx",
+    "./wall-tray": "./src/wall-tray.tsx"
   },
   "scripts": {
     "lint": "bun run ../../libs/tools-harness-ts/scripts/lint-package.ts",
