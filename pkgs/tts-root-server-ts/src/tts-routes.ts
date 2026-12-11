@@ -10,10 +10,11 @@ import {
   TTS_AUDIO_FORMATS,
   ttsContentTypeFor,
 } from '@pkgs/tts-root-shared-ts/tts-types';
-import type { Voice } from '@pkgs/tts-root-shared-ts/tts-voice';
+import type { Voice, VoiceName } from '@pkgs/tts-root-shared-ts/tts-voice';
 import {
   VOICE_NAMES,
   VOICE_PROVIDERS,
+  voiceNamed,
 } from '@pkgs/tts-root-shared-ts/tts-voice';
 import { Hono } from 'hono';
 import { synthesizeWithCache, ttsObjectKey } from './tts-synthesize';
@@ -63,7 +64,9 @@ function isOneOf<const T extends string>(
   );
 }
 
-function isVoiceFields(fields: VoiceFields): fields is Voice {
+function isVoiceFields(
+  fields: VoiceFields
+): fields is VoiceFields & { readonly name: VoiceName } {
   return (
     isOneOf(VOICE_PROVIDERS, fields.provider) &&
     isOneOf(VOICE_NAMES, fields.name) &&
@@ -126,7 +129,7 @@ function parseVoice(raw: unknown): Voice | { readonly error: string } {
   if (!isVoiceFields(fields)) {
     return { error: voiceFieldError(raw) };
   }
-  return fields;
+  return voiceNamed(fields.name);
 }
 
 function parseSynthesizeBody(raw: unknown): ParsedSynthesizeBody {
