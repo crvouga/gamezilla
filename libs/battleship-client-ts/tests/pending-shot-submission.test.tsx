@@ -47,7 +47,7 @@ test('while the frame submits J10 the firing line stays and the cells are not of
   expect(byTestId('sending-hint').textContent).toContain('Tap a cell to fire');
 });
 
-test('a viewer who cannot act, with no shot pending, still inspects', () => {
+test('a watcher, who cannot act, still inspects', () => {
   renderBoard(() => (
     <BattleshipBoard
       position={encodeBattleshipPosition(['a1:miss'])}
@@ -55,7 +55,7 @@ test('a viewer who cannot act, with no shot pending, still inspects', () => {
       interactive={false}
       sound={false}
       syncKey={0}
-      setup={fleet}
+      setup={null}
       hand={null}
       committed={[]}
       commitment={null}
