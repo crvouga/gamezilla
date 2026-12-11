@@ -499,8 +499,6 @@
     "pkgs/observability-root-shared-ts/src/**/*.tsx",
     "pkgs/observability-root-server-ts/src/**/*.tsx",
     "pkgs/observability-root-harness-ts/src/**/*.tsx",
-    "pkgs/distributed-lock-server-ts/src/**/*.ts",
-    "pkgs/distributed-lock-shared-ts/src/**/*.ts",
     "pkgs/ndjson-client-ts/src/**/*.ts",
     "pkgs/ndjson-server-ts/src/**/*.ts",
     "pkgs/ndjson-shared-ts/src/**/*.ts",

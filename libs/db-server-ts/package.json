@@ -16,11 +16,7 @@
   "dependencies": {
     "@libs/db-shared-ts": "workspace:*",
     "@pkgs/database-url-policy-server-ts": "workspace:*",
-    "@pkgs/distributed-lock-server-ts": "workspace:*",
-    "@pkgs/distributed-lock-shared-ts": "workspace:*",
     "@pkgs/http-client-shared-ts": "workspace:*",
-    "@pkgs/keyword-shared-ts": "workspace:*",
-    "@pkgs/kv-postgres-shared-ts": "workspace:*",
     "@pkgs/logger-shared-ts": "workspace:*",
     "@pkgs/sql-client-postgres-server-ts": "workspace:*",
     "@pkgs/sql-root-shared-ts": "workspace:*"

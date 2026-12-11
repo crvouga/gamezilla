@@ -19,9 +19,10 @@ const EVIDENCE = '.cache/evidence';
 const ARCHITECTURE = '.cache/architecture';
 const PROOF = '.cache/proof';
 const FORMAL_PACKAGES = [
-  'room-formal-harness-ts',
-  'db-schema-root-harness-ts',
-  'matchmaking-formal-harness-ts',
+  'pkgs/room-formal-harness-ts',
+  'pkgs/db-schema-root-harness-ts',
+  'libs/game-session-formal-harness-ts',
+  'pkgs/matchmaking-formal-harness-ts',
 ];
 const INFRA_MAP = 'libs/infra-shared-ts/.cache/infra-map.html';
 const PACKAGE_GRAPH = 'tmp/package-deps-graph.html';
@@ -103,11 +104,11 @@ function collectSpecs(root: string, baseRef: string) {
   };
 }
 
-function collectFormal(root: string, name: string) {
-  const directory = `pkgs/${name}/formal`;
+function collectFormal(root: string, packageDirectory: string) {
+  const directory = `${packageDirectory}/formal`;
   const files = filesIn(root, directory);
   return {
-    package: name,
+    package: packageDirectory.slice(packageDirectory.lastIndexOf('/') + 1),
     tla: countSuffix(files, '.tla'),
     lean: countSuffix(files, '.lean'),
     certificate: assuranceSummary(
@@ -149,7 +150,7 @@ export function collectProofBundle(root: string, baseRef = 'origin/main') {
   return {
     schemaVersion: 1,
     specs: collectSpecs(root, baseRef),
-    formal: FORMAL_PACKAGES.map((name) => collectFormal(root, name)),
+    formal: FORMAL_PACKAGES.map((directory) => collectFormal(root, directory)),
     guardrails: guardrailSummary(
       readJson(root, 'libs/tools-harness-ts/p10-coverage.json')
     ),

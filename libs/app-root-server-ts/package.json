@@ -23,6 +23,7 @@
     "@libs/db-shared-ts": "workspace:*",
     "@libs/moderation-shared-ts": "workspace:*",
     "@libs/observability-shared-ts": "workspace:*",
+    "@libs/permissions-server-ts": "workspace:*",
     "@libs/permissions-shared-ts": "workspace:*",
     "@libs/product-identity-shared-ts": "workspace:*",
     "@libs/pubsub-server-ts": "workspace:*",

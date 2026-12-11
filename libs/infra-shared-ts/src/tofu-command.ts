@@ -137,6 +137,26 @@ export function outputArgs(
   ];
 }
 
+export function statePullArgs(
+  paths: TofuPaths,
+  target: Target
+): readonly string[] {
+  return [chdir(paths, target), 'state', 'pull', ...varFileArgs(paths, target)];
+}
+
+export function statePushFromStdinArgs(
+  paths: TofuPaths,
+  target: Target
+): readonly string[] {
+  return [
+    chdir(paths, target),
+    'state',
+    'push',
+    ...varFileArgs(paths, target),
+    '-',
+  ];
+}
+
 const STATE_CREDENTIALS: Readonly<Record<string, string>> = {
   AWS_ACCESS_KEY_ID: 'TOFU_STATE_ACCESS_KEY_ID',
   AWS_SECRET_ACCESS_KEY: 'TOFU_STATE_SECRET_ACCESS_KEY',

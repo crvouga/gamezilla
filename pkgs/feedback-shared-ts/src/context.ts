@@ -21,3 +21,25 @@ export function recordFeedbackTrace(traceId: string): void {
   traces.push(traceId);
   if (traces.length > 20) traces.shift();
 }
+
+export type FeedbackCredentials = () => Readonly<Record<string, string>>;
+
+const credentials = new Set<FeedbackCredentials>();
+
+export function registerFeedbackCredentials(
+  provider: FeedbackCredentials
+): () => void {
+  credentials.add(provider);
+  return () => {
+    credentials.delete(provider);
+  };
+}
+
+export function feedbackCredentials(): Readonly<Record<string, string>> {
+  const latest = [...credentials].at(-1);
+  try {
+    return latest?.() ?? {};
+  } catch {
+    return {};
+  }
+}

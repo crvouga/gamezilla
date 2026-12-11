@@ -15,8 +15,9 @@ import {
   type TofuState,
 } from '@libs/infra-shared-ts/renamed-database-state';
 import {
-  chdir,
   initArgs,
+  statePullArgs,
+  statePushFromStdinArgs,
   type Target,
   type TofuPaths,
 } from '@libs/infra-shared-ts/tofu-command';
@@ -56,7 +57,7 @@ async function init(context: Context, stateKey?: string): Promise<void> {
 function pull(context: Context): TofuState | undefined {
   const result = spawnTool(
     'tofu',
-    [chdir(context.paths, context.target), 'state', 'pull'],
+    statePullArgs(context.paths, context.target),
     { env: context.env, capture: true }
   );
   if (result.status !== 0)
@@ -69,7 +70,7 @@ function pull(context: Context): TofuState | undefined {
 function push(context: Context, state: TofuState): void {
   const result = spawnTool(
     'tofu',
-    [chdir(context.paths, context.target), 'state', 'push', '-'],
+    statePushFromStdinArgs(context.paths, context.target),
     { env: context.env, stdin: JSON.stringify(state), capture: true }
   );
   if (result.status !== 0)
