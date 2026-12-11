@@ -97,8 +97,7 @@ function seatFacts(
     plural(held, { one: '# card', other: '# cards' }),
     t`Score ${score}`,
   ];
-  if (position.phase === 'play' && view.dealPoints)
-    facts.push(t`Deal points ${taken}`);
+  if (view.dealPoints) facts.push(t`Deal points ${taken}`);
   return facts;
 }
 

@@ -92,6 +92,11 @@
   margin-inline-start: auto;
 }
 
+.spaceBarSlot {
+  display: contents;
+  visibility: hidden;
+}
+
 @container space-bar (max-width: 600px) {
   .spaceBarTools {
     gap: var(--ui-space-none);

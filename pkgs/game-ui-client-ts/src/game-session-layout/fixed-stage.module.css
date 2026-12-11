@@ -25,15 +25,20 @@
 [data-game-column]:has(> .fixed) > [data-game-heading] {
   align-content: center;
   justify-content: flex-start;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
+  row-gap: var(--ui-space-1);
   min-height: 40px;
   & > * {
     min-width: 0;
   }
-  & > :last-child {
+  & > :last-child:not(:first-child) {
+    flex: 1 1 12rem;
     flex-wrap: nowrap;
     overflow: hidden;
   }
+}
+[data-game-column]:has(> .fixed) > [data-game-heading],
+.status {
   & :is([data-component="GameTurnPill"], [data-component="GameTurnPillBody"]),
   & [data-component="GameTurnPill"] > * {
     flex-wrap: nowrap;

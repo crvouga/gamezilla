@@ -306,6 +306,43 @@ function ActivityButton(props: SpaceBarProps): JSX.Element {
   );
 }
 
+function SpaceEndButton(props: SpaceBarProps): JSX.Element {
+  const { t } = useLingui();
+  return (
+    <>
+      <BarButton
+        action="leave"
+        label={t`Leave space`}
+        shortLabel={t`Leave`}
+        icon={LogOutIcon}
+        destructive
+        onPress={props.onStop ? undefined : props.onLeave}
+        testId={props.testIds?.leave}
+      />
+      <BarButton
+        action="end"
+        label={t`Stop space`}
+        shortLabel={t`Stop`}
+        icon={PowerIcon}
+        destructive
+        onPress={props.onStop}
+        testId={props.testIds?.stop}
+      />
+      <Show when={props.onStop === undefined && props.onLeave === undefined}>
+        <span class={styles['spaceBarSlot']} aria-hidden="true" inert>
+          <BarButton
+            action="slot"
+            label={t`Leave space`}
+            shortLabel={t`Leave`}
+            icon={LogOutIcon}
+            onPress={() => undefined}
+          />
+        </span>
+      </Show>
+    </>
+  );
+}
+
 function SpaceTools(props: SpaceBarProps): JSX.Element {
   const { t } = useLingui();
   return (
@@ -339,24 +376,7 @@ function SpaceTools(props: SpaceBarProps): JSX.Element {
         onPress={props.onMinimize}
         testId={props.testIds?.minimize}
       />
-      <BarButton
-        action="leave"
-        label={t`Leave space`}
-        shortLabel={t`Leave`}
-        icon={LogOutIcon}
-        destructive
-        onPress={props.onStop ? undefined : props.onLeave}
-        testId={props.testIds?.leave}
-      />
-      <BarButton
-        action="end"
-        label={t`Stop space`}
-        shortLabel={t`Stop`}
-        icon={PowerIcon}
-        destructive
-        onPress={props.onStop}
-        testId={props.testIds?.stop}
-      />
+      <SpaceEndButton {...props} />
     </div>
   );
 }

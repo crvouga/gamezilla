@@ -40,7 +40,7 @@
   overflow-wrap: anywhere;
 }
 .pass {
-  max-width: calc(3 * var(--card-w) + 2 * var(--ui-space-1) + 1rem);
+  max-width: 100%;
 }
 .pass .passLabel {
   white-space: normal;
@@ -82,9 +82,6 @@
     --card-w: clamp(44px, 10cqw, 56px);
     gap: var(--ui-space-2) var(--ui-space-3);
     min-height: clamp(16rem, 100dvh - 30rem, 20rem);
-  }
-  .pass {
-    max-width: calc(3 * var(--card-w) + 2 * var(--ui-space-1) + 2rem);
   }
 }
 

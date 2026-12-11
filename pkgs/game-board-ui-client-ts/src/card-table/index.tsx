@@ -257,14 +257,28 @@ export function handSpan(suits: readonly string[]): number {
   return Math.max(1, ...suits.map((_, at) => handPlace(at, suits).step));
 }
 
+const NARROW_ROW = 5;
+
+export function handNarrowPlace(
+  index: number,
+  count: number
+): { readonly row: number; readonly step: number } {
+  const row = Math.floor(index / NARROW_ROW);
+  const inRow = Math.min(NARROW_ROW, count - row * NARROW_ROW);
+  return { row, step: (NARROW_ROW - inRow) / 2 + (index % NARROW_ROW) };
+}
+
 function handCardStyle(
   index: number,
   suits: readonly string[]
 ): JSX.CSSProperties {
   const place = handPlace(index, suits);
+  const narrow = handNarrowPlace(index, suits.length);
   return {
     '--hand-row': String(place.row),
     '--hand-step': String(place.step),
+    '--hand-narrow-row': String(narrow.row),
+    '--hand-narrow-step': String(narrow.step),
   };
 }
 

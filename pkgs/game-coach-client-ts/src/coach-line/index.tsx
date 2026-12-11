@@ -26,8 +26,9 @@ export type CoachLineProps = Pick<
   | 'mood'
   | 'hushed'
   | 'numberOfLines'
+  | 'fixedHeight'
 > & {
-  /** The move it talks about; `null` keeps the line's room while there is none. */
+  /** The move it talks about; its line keeps its room while there is none. */
   readonly move?: CoachLineMove | null | undefined;
   /** The coach is still thinking. */
   readonly thinking?: boolean | undefined;
@@ -69,7 +70,9 @@ function CoachLineHeader(props: { readonly move: CoachLineMove }): JSX.Element {
 
 /**
  * The coach beside a board: its portrait, what it says, and over that the
- * move it is talking about with how good it was.
+ * move it is talking about with how good it was. It keeps its height as its
+ * words and move change (`fixedHeight`, the move's line always held), so the
+ * board under it never moves.
  *
  * @example
  * ```tsx
@@ -91,15 +94,14 @@ export function CoachLine(props: CoachLineProps): JSX.Element {
         }
         hushed={props.hushed}
         numberOfLines={props.numberOfLines}
+        fixedHeight={props.fixedHeight ?? true}
         dataSet={{ testid: 'coach-line', ...props.dataSet }}
         header={
-          props.move === undefined ? undefined : (
-            <div class={styles['header']}>
-              <Show when={props.move}>
-                {(move) => <CoachLineHeader move={move()} />}
-              </Show>
-            </div>
-          )
+          <div class={styles['header']}>
+            <Show when={props.move}>
+              {(move) => <CoachLineHeader move={move()} />}
+            </Show>
+          </div>
         }
       />
     </div>

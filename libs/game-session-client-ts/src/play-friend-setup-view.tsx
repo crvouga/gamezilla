@@ -78,6 +78,7 @@ function SeatFacts(props: { readonly seat: FrameSetupSeat }): JSX.Element {
           </Text>
         )}
       </Show>
+      <SeatState seat={props.seat} />
     </StackHorizontal>
   );
 }
@@ -153,7 +154,6 @@ function SeatRow(
           </Text>
           <StackHorizontal gap="sm" align="center">
             <SeatTags seat={props.seat} />
-            <SeatState seat={props.seat} />
           </StackHorizontal>
         </StackHorizontal>
       }

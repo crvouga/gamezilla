@@ -16,7 +16,7 @@ import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { P, Text } from '@pkgs/ui-root-client-ts/text';
 import { ToastStack } from '@pkgs/ui-root-client-ts/toast-stack';
 import type { JSX } from '@solidjs/web';
-import { For, Match, Show, Switch } from 'solid-js';
+import { createMemo, For, Match, Show, Switch } from 'solid-js';
 import type { SpaceCardData } from './space-card-view';
 import {
   SpaceBadgeView,
@@ -167,10 +167,26 @@ function SpaceJoinInvitation(props: {
   readonly space: SpaceCardData;
   readonly host: SpaceJoinHost;
 }): JSX.Element {
+  const shown = createMemo(() => JSON.stringify([props.space, props.host]));
+  return (
+    <Card>
+      <Show when={shown()} keyed>
+        {(_shown) => (
+          <SpaceJoinInvitationBody space={props.space} host={props.host} />
+        )}
+      </Show>
+    </Card>
+  );
+}
+
+function SpaceJoinInvitationBody(props: {
+  readonly space: SpaceCardData;
+  readonly host: SpaceJoinHost;
+}): JSX.Element {
   const here = (): readonly SpacePerson[] =>
     spaceJoinPeopleHere(props.space, props.host);
   return (
-    <Card>
+    <>
       <StackVertical gap="lg" align="center" paddingY="md">
         <SpaceCardMark space={props.space} size="xl" />
         <StackVertical gap="sm" align="center">
@@ -203,7 +219,7 @@ function SpaceJoinInvitation(props: {
           <SpaceJoinWhoIsHere people={here()} />
         </Show>
       </StackVertical>
-    </Card>
+    </>
   );
 }
 

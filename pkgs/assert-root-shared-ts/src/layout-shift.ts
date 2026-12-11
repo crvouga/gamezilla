@@ -37,11 +37,15 @@ export function observeLayoutShifts(
     const owner = label(
       element?.parentElement?.closest('[data-testid], [data-component]')
     );
+    const words = (element?.textContent ?? '').trim().slice(0, 24);
+    const mark = [...(element?.attributes ?? [])].find((each) =>
+      each.name.startsWith('data-')
+    );
     const name =
       label(element) ??
       (element === null
         ? 'removed content'
-        : `${element.tagName.toLowerCase()}${owner === null ? '' : ` in ${owner}`}`);
+        : `${element.tagName.toLowerCase()}${mark === undefined ? '' : `[${mark.name}]`}${words === '' ? '' : ` "${words}"`}${owner === null ? '' : ` in ${owner}`}`);
     return `${name} ${place(field(source, 'previousRect'))} → ${place(field(source, 'currentRect'))}`;
   };
   const observer = new PerformanceObserver((list) => {

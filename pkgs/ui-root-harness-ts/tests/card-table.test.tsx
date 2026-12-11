@@ -6,6 +6,7 @@ import { renderWithI18n as render } from '@pkgs/bun-test-solid-client-ts/render'
 import { ClockProvider } from '@pkgs/clock-client-ts/solid';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
 import {
+  handNarrowPlace,
   handPlace,
   handSpan,
   handSplit,
@@ -194,12 +195,11 @@ test('a hand of thirteen cards lies in two rows of whole cards that never overla
   expect(card).toMatch(
     /--step:\s*calc\(var\(--card-w\) \+ var\(--hand-gap\)\);/
   );
-  expect(card).toMatch(
-    /margin-top:\s*calc\(\s*var\(--hand-row\) \*\s*\(var\(--card-w\) \* 1\.4 \+ var\(--hand-row-gap\)\)\s*\);/
-  );
-  expect(card).toMatch(
-    /margin-inline-start:\s*calc\(var\(--hand-step\) \* var\(--step\)\);/
-  );
+  expect(card).toMatch(/margin:\s*0;/);
+  expect(card).toMatch(/translate:\s*calc\(/);
+  expect(card).toMatch(/var\(--hand-step\) \*\s*var\(--step\)/);
+  expect(card).toMatch(/var\(--hand-row\) \* \(var\(--card-w\) \* 1\.4/);
+  expect(sheet).not.toMatch(/margin-(top|inline-start):[^;]*--hand-/);
   expect(card).not.toMatch(/rotate|--fan/);
   const chosen = rule(sheet, 'button.card[aria-pressed="true"] {');
   expect(chosen).toMatch(/transform:\s*var\(--ui-motion-raise\);/);
@@ -217,6 +217,9 @@ test('a hand of thirteen cards lies in two rows of whole cards that never overla
   expect(width(532)).toBe(72);
   expect(handSpan(one(8))).toBe(3.5);
   expect(handPlace(6, one(7))).toEqual({ row: 0, step: 6 });
+  expect(handNarrowPlace(0, 13)).toEqual({ row: 0, step: 0 });
+  expect(handNarrowPlace(10, 13)).toEqual({ row: 2, step: 1 });
+  expect(handNarrowPlace(12, 13)).toEqual({ row: 2, step: 3 });
   example();
   const hand = document.querySelector<HTMLElement>('[role="toolbar"]');
   if (hand === null) throw new Error('No hand');
