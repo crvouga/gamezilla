@@ -1,4 +1,4 @@
 {
-  "summary": "On the Profile screen the Match stats, Recent match activity and Match leaderboard sections drew nothing while their code downloaded, then appeared and pushed everything below them down. The deferred sections now draw the same placeholders from the first frame, so the page holds still on slow connections.",
+  "summary": "On the Profile screen the Match stats, Recent match activity and Match leaderboard sections drew nothing while their code downloaded, then appeared and pushed everything below them down. Lightweight cards now reserve space during the download. The final height still depends on match history.",
   "regressionTest": "libs/game-matchmaking-client-ts/tests/profile-match-slots-hold-place.test.tsx"
 }
