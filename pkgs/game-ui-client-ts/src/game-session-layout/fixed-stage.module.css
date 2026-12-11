@@ -41,22 +41,6 @@
   max-width: 100%;
   translate: -50% 0;
 }
-[data-game-column]:has(> .fixed) > [data-game-heading],
-.status {
-  & [data-component="GameTurnPill"] {
-    align-items: flex-start;
-  }
-  & :is([data-component="GameTurnPill"], [data-component="GameTurnPillBody"]),
-  & [data-component="GameTurnPill"] > * {
-    flex-wrap: nowrap;
-    min-width: 0;
-  }
-  & [data-component="GameTurnPillWords"] {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-}
 [data-game-column]:has(> .fixed) > [data-game-heading] > :first-child {
   max-width: 100%;
 }

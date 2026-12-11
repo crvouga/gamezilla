@@ -92,15 +92,9 @@ function SeatName(props: {
         }
       >
         <Text variant="inherit" testId="multiplayer-opponent">
-<<<<<<< HEAD
-          {`${props.viewer.opponentName} (${props.viewer.opponentRating})`}
-||||||| c1a1077ba9
-          {props.viewer.opponentName} ({props.viewer.opponentRating})
-=======
           <SwapText>
             {`${props.viewer.opponentName} (${props.viewer.opponentRating})`}
           </SwapText>
->>>>>>> origin/t3/enforce-layout-shift
         </Text>
       </Show>
       <SeatRatingDiff diff={diff()} side={props.side} />
