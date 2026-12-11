@@ -46,6 +46,7 @@ import { KvProvider } from '@pkgs/kv-root-client-ts/solid';
 import { KvImplInMemory } from '@pkgs/kv-root-shared-ts/impl-in-memory';
 import { LoggerProvider } from '@pkgs/logger-client-ts/solid';
 import { createLogger } from '@pkgs/logger-shared-ts/logger';
+import { RoomMetaAttr } from '@pkgs/room-root-client-ts/room-meta';
 import { SecureStorageStoreProvider } from '@pkgs/secure-storage-root-client-ts/solid';
 import { SecureStorageStore } from '@pkgs/secure-storage-root-shared-ts/secure-storage-store';
 import type { SpaceRole } from '@pkgs/space-ui-client-ts/space-types';
@@ -238,6 +239,7 @@ async function openHostSpaceRoom() {
   return Object.assign(base, {
     getSnapshot: () => ({
       ...baseSnapshot(),
+      ...RoomMetaAttr.isSynced(true),
       ...GamesRoomAttr.selected(selected),
       ...GamesRoomAttr.screen(shownScreen),
     }),
