@@ -12,6 +12,8 @@ import styles from './embedded-screen.module.css';
 export type EmbeddedScreenProps = {
   /** Stable screen identifier rendered as `data-screen` (spec / dev tooling). */
   screenId: string;
+  /** Restore the scroller when returning to this view within the same path. */
+  scrollScope?: string | undefined;
   /** Body title (`h1`). Omit when the host's bar already names this screen. */
   title?: JSX.Element | undefined;
   /** One quiet line under the title. */
@@ -129,6 +131,7 @@ function EmbeddedScroller(props: ScrolledProps): JSX.Element {
         props.setRoot(el);
       }}
       grow
+      scrollScope={props.scrollScope}
       self="stretch"
       width="full"
       dataSet={{
