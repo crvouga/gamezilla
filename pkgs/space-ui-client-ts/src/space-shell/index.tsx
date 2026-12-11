@@ -212,6 +212,7 @@ export function SpaceShell(props: SpaceShellProps): JSX.Element {
       <main
         class={styles['stage']}
         data-space-row="stage"
+        data-settles="together"
         data-scroll={props.stage ?? 'scroll'}
         {...keyboardScroll()}
       >
