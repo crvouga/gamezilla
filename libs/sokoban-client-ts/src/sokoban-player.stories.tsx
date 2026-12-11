@@ -117,12 +117,6 @@ export const Stuck: Story = {
   args: { state: playedTwoCrates(['right', 'right', 'right']) },
 };
 
-/** The same board on the light theme. */
-export const LightTheme: Story = {
-  globals: { theme: 'light' },
-  args: { state: playedTwoCrates(SOLVING_MOVES.slice(0, 2)) },
-};
-
 /** While the shared player is not taking moves, the board stays still. */
 export const Disabled: Story = { args: { disabled: true } };
 

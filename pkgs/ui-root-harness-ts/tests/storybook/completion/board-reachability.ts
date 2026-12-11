@@ -112,6 +112,7 @@ export async function expectActionBelowBoard(action: Locator, board: Locator) {
   if (!actionBox || !boardBox) throw new Error('Missing board or action');
   const bottom = boardBox.y + boardBox.height;
   if (actionBox.y >= bottom) return;
+  if (actionBox.x >= boardBox.x + boardBox.width) return;
   const geometry = await board.evaluate((rack) => {
     const rows = [];
     let node: Element | null = rack;

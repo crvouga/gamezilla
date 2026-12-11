@@ -56,6 +56,15 @@
     & > :last-child:not([data-game-board]) {
       margin-block-end: auto;
     }
+    &:is([data-seat-count="3"], [data-seat-count="4"]) {
+      & > .information {
+        margin-block-end: 0;
+      }
+      & > [data-game-players="far"],
+      & > [data-game-board]:last-child {
+        margin-block-end: auto;
+      }
+    }
     & > [data-game-board] {
       flex: 0 1 auto;
       align-self: center;
@@ -147,6 +156,9 @@
   gap: var(--ui-space-2);
   font-weight: var(--ui-font-weight-bold);
   text-align: center;
+  & > [data-component="GameTurnPill"] {
+    flex-shrink: 1;
+  }
   & > [data-component="Notice"] {
     flex: 1 1 100%;
     min-width: 0;

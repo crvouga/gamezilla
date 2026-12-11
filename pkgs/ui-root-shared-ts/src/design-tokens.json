@@ -1203,17 +1203,21 @@
       }
     },
     "gameQuoridorGoal": {
-      "$description": "Quoridor board only: the wash over a goal square.",
-      "$value": "{color.gameQuoridorAccent}",
-      "$extensions": {
-        "ui.alpha": 0.22
+      "$description": "Quoridor board only: a goal square of the flat wood board.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.4588, 0.3412, 0.2235],
+        "alpha": 1,
+        "hex": "#755739"
       }
     },
     "gameQuoridorHover": {
-      "$description": "Quoridor board only: the wash over a square under the pointer.",
-      "$value": "{color.gameQuoridorInk}",
-      "$extensions": {
-        "ui.alpha": 0.14
+      "$description": "Quoridor board only: a square under the pointer.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.4588, 0.3647, 0.2745],
+        "alpha": 1,
+        "hex": "#755d46"
       }
     },
     "gameQuoridorOne": {

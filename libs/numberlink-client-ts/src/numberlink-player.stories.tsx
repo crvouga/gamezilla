@@ -278,12 +278,6 @@ export const SolvedBoard: Story = {
   ),
 };
 
-/** The same board on the light theme. */
-export const LightTheme: Story = {
-  ...InProgress,
-  globals: { theme: 'light' },
-};
-
 /** Long matching labels remain meaningful without distinct pair colors. */
 export const LongLabels: Story = {
   render: (args) => <DrawPathsAttempt puzzle={LONG_LABEL_PUZZLE} args={args} />,

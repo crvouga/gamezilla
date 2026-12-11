@@ -42,7 +42,7 @@ export async function expectBoardFirst(
   await expect(box.left).toBeGreaterThanOrEqual(0);
   await expect(box.right).toBeLessThanOrEqual(view.innerWidth);
   await expect(box.top).toBeLessThan(
-    terminal ? 440 : view.innerWidth < 880 ? 380 : 280
+    terminal ? 440 : view.innerWidth < 880 ? 420 : 280
   );
   return { canvas, view, board };
 }

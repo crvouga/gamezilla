@@ -79,6 +79,17 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
+  .playerRail:has(> :nth-child(3):last-child) .chipFacts {
+    height: calc(var(--ui-space-xl) * 2);
+    row-gap: 0;
+  }
+  .playerRail:has(> :nth-child(3):last-child)
+    .chipFacts
+    > [data-component="GameSeatStat"] {
+    flex: 1 0 100%;
+    order: 1;
+    max-width: 100%;
+  }
   .playerRail:has(> :nth-child(3)) .chipFrame {
     gap: var(--ui-space-1);
     padding-inline: calc(var(--ui-space-1) + var(--ui-space-hairline) * 2);

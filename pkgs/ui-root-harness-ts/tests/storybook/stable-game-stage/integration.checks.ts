@@ -16,25 +16,46 @@ async function rect(node: Locator) {
   return box;
 }
 
+async function visibleBoxes(nodes: Locator) {
+  const boxes = await Promise.all(
+    (await nodes.all()).map((node) => node.boundingBox())
+  );
+  return boxes.flatMap((box) => (box && box.height > 0 ? [box] : []));
+}
+
 async function frame(page: Page) {
   const board = await rect(page.locator('[data-game-board]'));
   const host = await rect(page.locator('[data-game-column]'));
   const actions = await rect(page.locator('[data-game-slot="controls"]'));
-  expect(board.width).toBeCloseTo(host.width, 0);
-  expect(board.x).toBeCloseTo(host.x, 0);
-  expect(board.y + board.height).toBeLessThanOrEqual(actions.y + 1);
+  const besideBoard = (box: { x: number }) =>
+    box.x >= board.x + board.width - 1;
+  const aboveBoard = (box: { y: number; height: number }) =>
+    box.y + box.height <= board.y + 1;
+  const aboveActions = (box: { y: number; height: number }) =>
+    besideBoard(actions) || box.y + box.height <= actions.y + 1;
+  expect(aboveActions(board)).toBe(true);
   expect(actions.y + actions.height).toBeLessThanOrEqual(
     await page.evaluate(() => innerHeight + 1)
   );
-  for (const band of await page
-    .locator(
-      '[data-game-players] > *, [data-component="GameStageStatus"], [data-game-slot="history"]'
+  const information = await visibleBoxes(
+    page.locator(
+      '[data-component="GameStageStatus"], [data-game-slot="history"]'
     )
-    .all()) {
-    const info = await band.boundingBox();
-    if (info && info.height > 0)
-      expect(info.y + info.height).toBeLessThanOrEqual(board.y + 1);
+  );
+  const railed = information.some(besideBoard);
+  if (!railed) {
+    expect(board.width).toBeCloseTo(host.width, 0);
+    expect(board.x).toBeCloseTo(host.x, 0);
   }
+  for (const box of information)
+    expect(besideBoard(box) || aboveBoard(box), JSON.stringify(box)).toBe(true);
+  for (const box of await visibleBoxes(page.locator('[data-game-players] > *')))
+    expect(
+      besideBoard(box) ||
+        aboveBoard(box) ||
+        (box.y >= board.y + board.height - 1 && aboveActions(box)),
+      JSON.stringify(box)
+    ).toBe(true);
   return { board, actions };
 }
 

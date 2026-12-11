@@ -78,10 +78,6 @@ test('storybook responsive tags own phone and desktop evidence for game componen
       slice: 'battleship-target-layout',
     },
     { id: 'product-wordtileworkbench--recovery', slice: 'word-tile-workbench' },
-    {
-      id: 'product-wordtileworkbench--secondary-tools',
-      slice: 'word-tile-workbench',
-    },
   ];
   for (const { id, slice } of stories) {
     const story = {

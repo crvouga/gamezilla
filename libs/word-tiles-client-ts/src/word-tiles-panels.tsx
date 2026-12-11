@@ -111,6 +111,7 @@ export function WordTilesBlankChooser(props: {
         </WordTileLetterChoices>
         <Button
           title={t`Cancel blank placement`}
+          intent="neutral"
           variant="outline"
           onClick={props.onCancel}
         />

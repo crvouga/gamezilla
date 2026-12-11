@@ -126,9 +126,11 @@ export async function expectQuoridorGoalMarker(
   if (!view) throw new Error('The story requires a browser window');
   await expect(goal).toHaveAttribute('data-goal', 'true');
   await expect(goal).toHaveAttribute('data-outlined', 'false');
-  await expect(view.getComputedStyle(goal).backgroundImage).toContain(
-    'linear-gradient'
-  );
+  const plain = canvasElement.querySelector('[data-cell]:not([data-goal])');
+  if (!plain) throw new Error('The board has no ordinary square');
+  await expect(
+    luminance(view.getComputedStyle(goal).backgroundColor)
+  ).toBeGreaterThan(luminance(view.getComputedStyle(plain).backgroundColor));
 }
 
 export async function expectQuoridorCellHierarchy(canvasElement: HTMLElement) {

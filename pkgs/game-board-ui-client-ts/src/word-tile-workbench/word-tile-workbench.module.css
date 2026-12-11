@@ -13,10 +13,6 @@
   overflow-wrap: anywhere;
 }
 
-.secondary {
-  padding-block: var(--ui-space-2);
-}
-
 .letters {
   display: flex;
   flex-wrap: wrap;
