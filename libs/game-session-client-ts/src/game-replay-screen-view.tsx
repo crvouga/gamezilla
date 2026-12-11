@@ -357,9 +357,8 @@ function ReplayPlayers(
     readonly place: 'over' | 'under';
   }
 ): JSX.Element {
-  const phone = createMediaQuery(PHONE_QUERY);
   const shown = createMemo(() => {
-    if (props.review && phone()) return [];
+    if (props.review) return [];
     const viewer = props.players.some((player) => player.you);
     return props.players.filter((player, index) =>
       viewer

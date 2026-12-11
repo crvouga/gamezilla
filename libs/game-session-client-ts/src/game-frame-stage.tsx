@@ -15,7 +15,29 @@ import type { FramePlaceProps } from './game-session-screen-view';
 
 type Props = FramePlaceProps;
 
+function seatInforms(seat: FramePlaySeat): boolean {
+  return seat.stat !== null || seat.clock !== null || seat.reclaim;
+}
+
+function coached(props: Props): boolean {
+  return props.place.screen === 'moves'
+    ? props.coachReview != null
+    : props.coach?.on === true;
+}
+
+function seatsGoWithoutSaying(props: Props): boolean {
+  const { near, others, shape } = props.table;
+  return (
+    shape === 'strip' &&
+    props.viewerSide !== null &&
+    (props.mode === 'vs-bot' || coached(props)) &&
+    ![near, ...others].some((seat) => seat !== null && seatInforms(seat))
+  );
+}
+
 function stageTable(props: Props): FrameTable {
+  if (seatsGoWithoutSaying(props))
+    return { ...props.table, shape: 'none', near: null, others: [] };
   const table = props.table;
   const still = (seat: FramePlaySeat): FramePlaySeat =>
     seat.deciding ? { ...seat, deciding: false } : seat;
