@@ -24,10 +24,15 @@ export type ChessVerdict = {
   readonly whiteShare: number;
   readonly shareBefore: number;
   readonly shareAfter: number;
+  readonly retakes: boolean;
   readonly opening: string | null;
   readonly score: string;
   readonly accuracy: number;
-  readonly better: { readonly uci: string; readonly san: string } | null;
+  readonly better: {
+    readonly uci: string;
+    readonly san: string;
+    readonly merits: readonly MoveFact[];
+  } | null;
   readonly faults: readonly MoveFact[];
   readonly merits: readonly MoveFact[];
 };
@@ -102,7 +107,11 @@ function betterMove(
   played: boolean
 ): ChessVerdict['better'] {
   if (played || best === '') return null;
-  return { uci: best, san: new Chess(before).move(best).san };
+  return {
+    uci: best,
+    san: new Chess(before).move(best).san,
+    merits: meritsOf({ before, uci: best }),
+  };
 }
 
 type Weighed = {
@@ -173,10 +182,15 @@ function verdictOf(judgement: Judgement, weighed: Weighed): ChessVerdict {
     whiteShare,
     shareBefore: judgement.shareBefore,
     shareAfter: judgement.shareAfter,
+    retakes: judgement.recapture,
     opening: weighed.opening,
     score: writtenScore(whiteShare, after, !white),
     accuracy: moveAccuracy(judgement.lost),
-    better: betterMove(move.before, weighed.before.best, judgement.playedBest),
+    better: betterMove(
+      move.before,
+      weighed.before.best,
+      judgement.playedBest || judgement.book
+    ),
     faults: judgement.lost < 0.05 ? [] : faultsOf(facts),
     merits: meritsOf(facts),
   };

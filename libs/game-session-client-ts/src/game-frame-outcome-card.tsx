@@ -10,7 +10,7 @@ import {
 } from '@pkgs/game-ui-client-ts/game-stage-overlay';
 import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
-import { reviewHeadline, reviewRead } from './coach-review-view';
+import { reviewRead } from './coach-review-view';
 import { FrameHolderAvatar, FrameHolderName } from './game-frame-people';
 import { FrameResultView } from './game-frame-result-view';
 import type {
@@ -130,9 +130,10 @@ export function FrameOutcomeCard(props: Props): JSX.Element {
       <Show when={props.coachReview}>
         {(review) => (
           <CoachLine
-            message={reviewHeadline(review())}
+            message={review().summary.message}
+            mood={review().summary.mood}
             contextKey={`${review().id}:result`}
-            thinking={!reviewRead(review())}
+            hushed={!reviewRead(review())}
           />
         )}
       </Show>

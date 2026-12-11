@@ -1,9 +1,11 @@
 import { useTimers } from '@pkgs/clock-client-ts/solid';
 import { useGamePresentation } from '@pkgs/turn-game-client-ts/turn-games-context';
 import type {
+  CoachWords,
   GameCoach,
   GameReviewer,
   MoveVerdict,
+  ReviewedOutcome,
 } from '@pkgs/turn-game-shared-ts/game-coach';
 import type {
   GameSide,
@@ -22,11 +24,13 @@ export type ReviewedGame = {
   readonly position: string;
   readonly moves: readonly RecordedMove[];
   readonly viewer: GameSide | null;
+  readonly outcome: ReviewedOutcome | null;
 };
 
 export type CoachReading = {
   readonly total: number;
   readonly verdicts: readonly MoveVerdict[];
+  readonly summary: CoachWords;
 };
 
 const READ_EVERY_MS = 1;
@@ -36,13 +40,18 @@ type Timers = ReturnType<typeof useTimers>;
 export function readInTurns(
   timers: Timers,
   reviewer: GameReviewer,
-  onVerdict: (verdict: MoveVerdict) => void
+  onVerdict: (verdict: MoveVerdict) => void,
+  onRead: () => void = () => undefined
 ): () => void {
   const handle = timers.setInterval(() => {
     if (!reviewer.think()) return;
     const verdict = reviewer.next();
-    if (verdict === null) timers.clearInterval(handle);
-    else onVerdict(verdict);
+    if (verdict !== null) {
+      onVerdict(verdict);
+      return;
+    }
+    timers.clearInterval(handle);
+    onRead();
   }, READ_EVERY_MS);
   return () => timers.clearInterval(handle);
 }
@@ -74,7 +83,7 @@ export function useCoachReading(
   const presentation = useGamePresentation();
   const subject = createMemo(game, { equals: sameGame });
   const [verdicts, setVerdicts] = createSignal<readonly MoveVerdict[]>([]);
-  const [unread, setUnread] = createSignal(false);
+  const [coach, setCoach] = createSignal<GameCoach | null>(null);
   const wanted = createMemo(() => {
     const reviewed = subject();
     if (reviewed === null || reviewed.moves.length === 0) return null;
@@ -86,16 +95,18 @@ export function useCoachReading(
   };
   createEffect(wanted, (found) => {
     setVerdicts([]);
-    setUnread(false);
+    setCoach(null);
     if (found === null) return undefined;
     let stop = (): void => undefined;
     let left = false;
-    const begin = (coach: GameCoach): void => {
+    const begin = (loaded: GameCoach): void => {
       if (left) return;
-      const read = () => readInTurns(timers, coach.review(found.reviewed), add);
+      setCoach(loaded);
+      const read = () =>
+        readInTurns(timers, loaded.review(found.reviewed), add);
       stop = readAfter(timers, untrack(startAfterMs), read);
     };
-    found.load().then(begin, () => setUnread(true));
+    found.load().then(begin, () => undefined);
     return () => {
       left = true;
       stop();
@@ -103,8 +114,17 @@ export function useCoachReading(
   });
   return createMemo(() => {
     const found = wanted();
-    return found === null || unread()
-      ? null
-      : { total: found.reviewed.moves.length, verdicts: verdicts() };
+    const loaded = coach();
+    if (found === null || loaded === null) return null;
+    const { id, moves, viewer, outcome } = found.reviewed;
+    const read = verdicts();
+    return {
+      total: moves.length,
+      verdicts: read,
+      summary:
+        read.length < moves.length
+          ? loaded.reading(id)
+          : loaded.recap({ id, viewer, outcome, verdicts: read }),
+    };
   });
 }

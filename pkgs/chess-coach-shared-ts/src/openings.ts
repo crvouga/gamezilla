@@ -8,9 +8,12 @@ const OPENINGS: readonly Opening[] = [
   ['Evans Gambit', 'e4 e5 Nf3 Nc6 Bc4 Bc5 b4 Bxb4 c3'],
   ['Two Knights Defense', 'e4 e5 Nf3 Nc6 Bc4 Nf6 d3'],
   ['Fried Liver Attack', 'e4 e5 Nf3 Nc6 Bc4 Nf6 Ng5 d5 exd5 Nxd5 Nxf7'],
+  ['Ruy Lopez', 'e4 e5 Nf3 Nc6 Bb5'],
   ['Ruy Lopez', 'e4 e5 Nf3 Nc6 Bb5 a6 Ba4 Nf6 O-O Be7 Re1 b5 Bb3 d6 c3 O-O'],
   ['Ruy Lopez, Exchange Variation', 'e4 e5 Nf3 Nc6 Bb5 a6 Bxc6 dxc6'],
   ['Ruy Lopez, Berlin Defense', 'e4 e5 Nf3 Nc6 Bb5 Nf6 O-O Nxe4'],
+  ['Two Knights Defense', 'e4 e5 Nf3 Nc6 Bc4 Nf6 Ng5 d5 exd5 Nxd5 d4'],
+  ['Two Knights Defense', 'e4 e5 Nf3 Nc6 Bc4 Nf6 Ng5 d5 exd5 Na5'],
   ['Scotch Game', 'e4 e5 Nf3 Nc6 d4 exd4 Nxd4 Nf6 Nc3 Bb4'],
   ['Four Knights Game', 'e4 e5 Nf3 Nc6 Nc3 Nf6 Bb5 Bb4'],
   ['Petrov Defense', 'e4 e5 Nf3 Nf6 Nxe5 d6 Nf3 Nxe4 d4 d5'],
@@ -18,7 +21,9 @@ const OPENINGS: readonly Opening[] = [
   ["King's Gambit", 'e4 e5 f4 exf4 Nf3 g5'],
   ['Vienna Game', 'e4 e5 Nc3 Nf6 f4 d5'],
   ["Bishop's Opening", 'e4 e5 Bc4 Nf6 d3'],
+  ['Center Game', 'e4 e5 d4 exd4 Qxd4'],
   ['Danish Gambit', 'e4 e5 d4 exd4 c3 dxc3 Bc4'],
+  ['Sicilian Defense', 'e4 c5'],
   ['Sicilian Defense', 'e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3'],
   [
     'Sicilian, Najdorf Variation',
@@ -32,10 +37,12 @@ const OPENINGS: readonly Opening[] = [
   ['Sicilian Defense', 'e4 c5 Nf3 e6 d4 cxd4 Nxd4 a6'],
   ['Sicilian, Closed Variation', 'e4 c5 Nc3 Nc6 g3 g6 Bg2 Bg7'],
   ['Sicilian, Alapin Variation', 'e4 c5 c3 d5 exd5 Qxd5 d4'],
+  ['French Defense', 'e4 e6'],
   ['French Defense', 'e4 e6 d4 d5 Nc3 Nf6 Bg5 Be7'],
   ['French, Advance Variation', 'e4 e6 d4 d5 e5 c5 c3 Nc6 Nf3'],
   ['French, Exchange Variation', 'e4 e6 d4 d5 exd5 exd5'],
   ['French, Tarrasch Variation', 'e4 e6 d4 d5 Nd2 Nf6 e5 Nfd7'],
+  ['Caro-Kann Defense', 'e4 c6'],
   ['Caro-Kann Defense', 'e4 c6 d4 d5 Nc3 dxe4 Nxe4 Bf5 Ng3 Bg6'],
   ['Caro-Kann, Advance Variation', 'e4 c6 d4 d5 e5 Bf5 Nf3 e6'],
   ['Caro-Kann, Exchange Variation', 'e4 c6 d4 d5 exd5 cxd5 Bd3 Nc6'],
@@ -45,12 +52,16 @@ const OPENINGS: readonly Opening[] = [
   ['Alekhine Defense', 'e4 Nf6 e5 Nd5 d4 d6'],
   ["Queen's Pawn Game", 'd4 d5 Nf3 Nf6 e3 e6 Bd3 c5 c3'],
   ["Queen's Gambit", 'd4 d5 c4'],
+  ["Queen's Gambit Declined", 'd4 d5 c4 e6'],
+  ["Queen's Gambit Declined", 'd4 Nf6 c4 e6 Nc3 d5'],
+  ["Queen's Gambit Declined", 'd4 Nf6 c4 e6 Nf3 d5'],
   ["Queen's Gambit Declined", 'd4 d5 c4 e6 Nc3 Nf6 Bg5 Be7 e3 O-O Nf3 h6'],
   [
     "Queen's Gambit Declined, Exchange Variation",
     'd4 d5 c4 e6 Nc3 Nf6 cxd5 exd5 Bg5 Be7',
   ],
   ["Queen's Gambit Accepted", 'd4 d5 c4 dxc4 Nf3 Nf6 e3 e6 Bxc4 c5'],
+  ['Slav Defense', 'd4 d5 c4 c6'],
   ['Slav Defense', 'd4 d5 c4 c6 Nf3 Nf6 Nc3 dxc4 a4 Bf5'],
   ['Semi-Slav Defense', 'd4 d5 c4 c6 Nf3 Nf6 Nc3 e6 e3 Nbd7'],
   ['London System', 'd4 d5 Bf4 Nf6 e3 c5 c3 Nc6 Nd2'],
@@ -82,20 +93,42 @@ export function inBook(labels: readonly string[]): boolean {
   return OPENINGS.some(({ line }) => startsWith(line, played));
 }
 
+const NAMED_FROM = 3;
+
+function sharedWith(opening: Opening, labels: readonly string[]): number {
+  const line = opening.line.split(' ');
+  const parted = line.findIndex((move, index) => labels[index] !== move);
+  return parted < 0 ? line.length : parted;
+}
+
+function reached(labels: readonly string[]): string | null {
+  const played = labels.join(' ');
+  return (
+    OPENINGS.reduce<Opening | null>(
+      (furthest, opening) =>
+        startsWith(played, opening.line) &&
+        opening.line.length > (furthest?.line.length ?? 0)
+          ? opening
+          : furthest,
+      null
+    )?.name ?? null
+  );
+}
+
+function unmistakable(labels: readonly string[]): string | null {
+  const shared = OPENINGS.map((opening) => sharedWith(opening, labels));
+  const most = Math.max(...shared);
+  if (most < NAMED_FROM) return null;
+  const names = new Set(
+    OPENINGS.filter((_, index) => shared[index] === most).map(
+      ({ name }) => name
+    )
+  );
+  const [name = null] = names;
+  return names.size === 1 ? name : null;
+}
+
 export function openingName(labels: readonly string[]): string | null {
-  let name: string | null = null;
-  let most = 2;
-  for (const opening of OPENINGS) {
-    const line = opening.line.split(' ');
-    let shared = 0;
-    for (const [index, move] of line.entries()) {
-      if (labels[index] !== move) break;
-      shared += 1;
-    }
-    if (shared > most) {
-      most = shared;
-      name = opening.name;
-    }
-  }
-  return name;
+  if (labels.length < NAMED_FROM) return null;
+  return unmistakable(labels) ?? reached(labels);
 }

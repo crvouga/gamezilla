@@ -74,8 +74,30 @@ export async function tryAcquireSyncOwnerLease(
   });
 }
 
+type HideablePage = {
+  readonly visibilityState: DocumentVisibilityState;
+  addEventListener(type: 'visibilitychange', listener: () => void): void;
+};
+
+export function releaseLeaseOnceHidden(
+  page: HideablePage,
+  lease: SyncOwnerLease
+): SyncOwnerLease {
+  const reportsSuspension = 'onfreeze' in page;
+  if (reportsSuspension || !lease.isOwner) return lease;
+  page.addEventListener('visibilitychange', () => {
+    if (page.visibilityState === 'hidden') lease.release();
+  });
+  return lease;
+}
+
 export function wallWebSyncLeasePort(): SyncLeasePort {
   return {
-    acquire: (dbName) => tryAcquireSyncOwnerLease(dbName),
+    acquire: async (dbName) => {
+      const lease = await tryAcquireSyncOwnerLease(dbName);
+      return typeof document === 'undefined'
+        ? lease
+        : releaseLeaseOnceHidden(document, lease);
+    },
   };
 }

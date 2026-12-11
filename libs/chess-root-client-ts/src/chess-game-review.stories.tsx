@@ -19,7 +19,7 @@ const meta: Meta<Args> = {
 export default meta;
 type Story = StoryObj<Args>;
 
-/** The review opens on the coach's report: how it went, the swing of the game and every grade. */
+/** The review opens on the coach's report: the story of the game, where it turned, and every grade. */
 export const Report: Story = { args: { report: true } };
 
 /** The coach is still reading the game; the report fills in as it goes. */

@@ -61,7 +61,7 @@ function statusMood(
   correct: boolean | undefined
 ): CoachMood {
   if (kind === 'solved' || correct === true) return 'pleased';
-  return kind === 'failed' ? 'concerned' : 'calm';
+  return kind === 'failed' ? 'kind' : 'calm';
 }
 
 /**
@@ -87,7 +87,7 @@ export function PuzzleStatusLine(
       contextKey={props.coach.contextKey}
       bubbleResolving={props.coachResolving}
       speaker={props.speaker}
-      mood={statusMood(props.statusKind, props.correct)}
+      mood={props.coach.mood ?? statusMood(props.statusKind, props.correct)}
       dataSet={handles() ? { testid: 'puzzle-assistant' } : undefined}
       data-observation={handles()?.observation}
       data-purpose={handles()?.purpose}

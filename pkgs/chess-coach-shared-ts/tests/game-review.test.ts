@@ -1,18 +1,15 @@
 import { expect, test } from 'bun:test';
-import {
-  loosePieceOfMover,
-  suggestChessMove,
-} from '@pkgs/chess-rules-shared-ts/coach-suggestion';
+import { suggestChessMove } from '@pkgs/chess-coach-shared-ts/coach-suggestion';
 import {
   ChessGameReviewer,
   type ChessVerdict,
   moveAccuracy,
-} from '@pkgs/chess-rules-shared-ts/game-review';
+} from '@pkgs/chess-coach-shared-ts/game-review';
 import {
   faultsOf,
   gainfulCapture,
-} from '@pkgs/chess-rules-shared-ts/move-facts';
-import { openingName } from '@pkgs/chess-rules-shared-ts/openings';
+} from '@pkgs/chess-coach-shared-ts/move-facts';
+import { openingName } from '@pkgs/chess-coach-shared-ts/openings';
 import { Chess } from 'chess.js';
 
 function review(pgn: string): ReadonlyMap<string, ChessVerdict> {
@@ -133,13 +130,6 @@ test('a suggestion names the piece to move and what the move gains', () => {
   expect(suggestChessMove('7k/5Q2/6K1/8/8/8/8/8 b - - 0 1')).toBeNull();
 });
 
-test('an undefended piece of the side to move is pointed out, a defended one is not', () => {
-  const loose = 'rnbqkbnr/pppp1ppp/8/4p3/3N4/8/PPP1PPPP/RNBQKB1R w KQkq - 0 2';
-  expect(loosePieceOfMover(loose)).toBeNull();
-  const open = 'rnbqkbnr/pppp1ppp/8/4p1N1/8/8/PPPPPPPP/RNBQKB1R w KQkq - 0 2';
-  expect(loosePieceOfMover(open)).toEqual({ piece: 'n', square: 'g5' });
-});
-
 test('accuracy falls as winning chances are given away, from 100 to 0', () => {
   expect(moveAccuracy(0)).toBe(100);
   expect(moveAccuracy(0.1)).toBeLessThan(moveAccuracy(0.05));
@@ -149,6 +139,11 @@ test('accuracy falls as winning chances are given away, from 100 to 0', () => {
 test('an opening is named once the game has followed it', () => {
   expect(openingName(['e4', 'e5', 'Nf3', 'Nc6', 'Bb5'])).toBe('Ruy Lopez');
   expect(openingName(['e4', 'e5'])).toBeNull();
+  expect(openingName(['d4', 'Nf6', 'c4', 'g6'])).toBeNull();
+  expect(openingName(['d4', 'Nf6', 'c4', 'g6', 'Nc3', 'Bg7'])).toBe(
+    "King's Indian Defense"
+  );
+  expect(openingName(['e4', 'c5', 'Nf3'])).toBe('Sicilian Defense');
   expect(openingName(['a3', 'a6', 'h3', 'h6'])).toBeNull();
 });
 

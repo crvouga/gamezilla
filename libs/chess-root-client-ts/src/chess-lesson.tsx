@@ -64,12 +64,12 @@ export const chessLesson: GameLesson = [
     before: [],
     action: 'e2e4',
     id: 'advance-a-pawn',
-    objective: () => t`Take the centre with a pawn’s opening move.`,
+    objective: () => t`Take the center with a pawn’s opening move.`,
     title: () => t`Advance a pawn`,
     explanation: () =>
       t`Pawns move straight forward one square at a time, except on their first move when they may advance one or two squares if both are empty. Claiming central squares early opens lines for your other pieces.`,
     prompt: () =>
-      t`Open the centre. Select the white pawn on e2, then select e4.`,
+      t`Open the center. Select the white pawn on e2, then select e4.`,
     success: () =>
       t`A pawn can advance two squares on its first move when both are clear.`,
   }),
@@ -89,14 +89,14 @@ export const chessLesson: GameLesson = [
     id: 'develop-a-knight',
     before: ['e2e4', 'e7e5'],
     action: 'g1f3',
-    objective: () => t`Jump over pieces to attack the centre.`,
+    objective: () => t`Jump over pieces to attack the center.`,
     title: () => t`Develop a knight`,
     explanation: () =>
       t`Knights move in an L shape—two squares in one direction and one square sideways—and are the only pieces that can leap over other pieces in their path.`,
     prompt: () =>
       t`Knights jump in an L shape. Move the knight on g1 to f3 to attack the pawn on e5.`,
     success: () =>
-      t`Your knight jumped over its own pawns and now attacks the centre.`,
+      t`Your knight jumped over its own pawns and now attacks the center.`,
   }),
   guidedMove({
     id: 'open-a-diagonal',
@@ -118,7 +118,7 @@ export const chessLesson: GameLesson = [
     objective: () => t`Move your king to safety with its rook.`,
     title: () => t`Castle your king`,
     explanation: () =>
-      t`When neither your king nor rook has moved and the squares between them are clear and not under attack, castling tucks your king safely to the side and brings your rook into the centre in one turn.`,
+      t`When neither your king nor rook has moved and the squares between them are clear and not under attack, castling tucks your king safely to the side and brings your rook into the center in one turn.`,
     prompt: () =>
       t`Your king and rook have a clear path. Move the king two squares from e1 to g1 to castle.`,
     mistakePrompt: (action) =>

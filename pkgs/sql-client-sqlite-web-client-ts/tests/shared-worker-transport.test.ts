@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, test } from 'bun:test';
 import type { Timers } from '@pkgs/clock-shared-ts/types';
 import { createNoopLogger } from '@pkgs/logger-shared-ts/logger';
+import type { LivenessLocks } from '@pkgs/sql-client-sqlite-web-client-ts/broker-liveness';
 import type {
   OwnerRuntime,
   TransportOwnerRuntimeFactory,
@@ -8,7 +9,6 @@ import type {
 import {
   canUseSharedWorker,
   createSharedWorkerTransport,
-  type LivenessLocks,
   type WebSqlTransport,
 } from '@pkgs/sql-client-sqlite-web-client-ts/shared-worker-transport';
 import {

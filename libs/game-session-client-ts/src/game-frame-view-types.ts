@@ -182,7 +182,7 @@ export type FramePlay = {
 export type FrameCoach = {
   readonly line: Pick<
     CoachLineProps,
-    'message' | 'contextKey' | 'move' | 'mood' | 'thinking'
+    'message' | 'contextKey' | 'move' | 'mood' | 'thinking' | 'hushed'
   >;
   readonly canHint: boolean;
   readonly onHint: () => void;
