@@ -216,6 +216,7 @@ export function ContentLibraryScreen(): JSX.Element {
   const player = useContentPlay();
   return (
     <PuzzlePacksHomeScreenView
+      gameId={game.id}
       status={data.isLoading() ? 'loading' : 'ready'}
       place={contentPlaceOf(game.section, nav.place())}
       onOpen={nav.open}

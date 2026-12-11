@@ -6,6 +6,7 @@
       "dependsOn": [
         "@libs/app-root-server-ts#src",
         "@libs/auth-shared-ts#src",
+        "@libs/game-matchmaking-search-shared-ts#src",
         "@libs/game-matchmaking-shared-ts#src",
         "@libs/harness-ts#src",
         "@libs/notifications-harness-ts#src",

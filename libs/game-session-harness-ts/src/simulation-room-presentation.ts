@@ -5,15 +5,21 @@ import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { Session } from '@pkgs/harness-root-shared-ts/runtime-types';
 import type { RoomFaultProfile } from '@pkgs/room-root-harness-ts/network';
 import { createTurnGames } from '@pkgs/turn-game-shared-ts/game-rules';
+import { simulationDeviceRoom } from './simulation-device-room';
 
 export function connectSimulationRoomFixture(
   game: GameRegistration,
-  options: Omit<Parameters<typeof connectRoomSimulation>[0], 'game' | 'rules'>
+  options: Omit<
+    Parameters<typeof connectRoomSimulation>[0],
+    'game' | 'rules' | 'clientId'
+  >
 ) {
   const current = GameSessionsAttr.from(options.room.getSnapshot()).current;
   if (current === null) throw new Error('The simulation room has no game');
   return connectRoomSimulation({
     ...options,
+    clientId: options.owner,
+    room: simulationDeviceRoom(options.room, options.owner),
     frames: options.frames ?? virtualFrames(options),
     game: current,
     rules: createTurnGames([game.registration]),

@@ -3,7 +3,10 @@ import type {
   ClientEnv,
 } from '@libs/app-env-client-ts/client-env';
 import type { DevMenuItem, DevMenuPort } from '@libs/app-root-shared-ts/ports';
-import { createAlwaysOwnerSyncLease } from '@libs/app-root-shared-ts/sync-lease-port';
+import {
+  createAlwaysOwnerSyncLease,
+  createInMemorySyncLeasePort,
+} from '@libs/app-root-shared-ts/sync-lease-port';
 import type { Clock, Timers } from '@pkgs/clock-shared-ts/types';
 import { createRecordingClipboard } from '@pkgs/device-shared-ts/clipboard';
 import { createRecordingHaptics } from '@pkgs/device-shared-ts/haptics';
@@ -12,6 +15,7 @@ import { createInMemoryNetworkStatePort } from '@pkgs/device-shared-ts/network-s
 import { ObjectStoreImplInMemory } from '@pkgs/object-store-root-shared-ts/impl-in-memory';
 import { createInMemoryAudioPlaybackPort } from '@pkgs/sounds-shared-ts/in-memory-audio-playback-port';
 import { alwaysOnLifecycle } from '@pkgs/sync-engine-shared-ts/app-lifecycle';
+import { createSessionIdentityPort } from '@pkgs/uuid-shared-ts/session-identity';
 
 const DEFAULT_FRAME_MS = 16;
 
@@ -26,6 +30,7 @@ export type InMemoryClientPorts = Pick<
   | 'devMenu'
   | 'objectStore'
   | 'syncLease'
+  | 'sessionIdentity'
   | 'frame'
   | 'origin'
   | 'hardReload'
@@ -80,6 +85,8 @@ export function createInMemoryClientPorts(options?: {
   readonly origin?: string;
 }): InMemoryClientPorts {
   const originValue = options?.origin ?? 'http://localhost';
+  const identities = new Map<string, string>();
+  const claims = createInMemorySyncLeasePort();
   return {
     motion: createMotionPreference(),
     network: createInMemoryNetworkStatePort(),
@@ -90,6 +97,17 @@ export function createInMemoryClientPorts(options?: {
     devMenu: createInMemoryDevMenuPort(),
     objectStore: new ObjectStoreImplInMemory(),
     syncLease: createAlwaysOwnerSyncLease(),
+    sessionIdentity: createSessionIdentityPort({
+      storage: {
+        read: (key) => Promise.resolve(identities.get(key) ?? null),
+        write: (key, value) => {
+          if (value === null) identities.delete(key);
+          else identities.set(key, value);
+          return Promise.resolve();
+        },
+      },
+      claim: claims.acquire,
+    }),
     frame:
       options?.clock !== undefined && options.timers !== undefined
         ? createTimerAnimationFramePort(options.clock, options.timers)

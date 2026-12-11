@@ -37,7 +37,7 @@ Feature: Play a matched game together
     Scenario: A different move on another device still showing an earlier board is refused
       Given Bob has made his first move
       When Alice makes a different first move on her other device still showing the starting board
-      Then Alice is told her board has changed
+      Then Alice's other device says another device controls
       And both people still see the two moves played
 
   Rule: Once both people have made their first move, either person may resign an unfinished matched game

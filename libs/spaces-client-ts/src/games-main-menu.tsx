@@ -6,7 +6,9 @@ import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { isDeferredDownloadError } from '@pkgs/async-root-client-ts/deferred-component';
 import { createOriginAvailabilitySnapshot } from '@pkgs/http-client-client-ts/solid';
 import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
+import { RoomMetaAttr } from '@pkgs/room-root-client-ts/room-meta';
 import { createSubscriptionSignal } from '@pkgs/solid-context-client-ts/subscription-signal';
+import { useSpaceSessionStatus } from '@pkgs/space-ui-client-ts/space-shell';
 import { useSyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-context';
 import { useLocalSearchParams } from '@pkgs/ui-root-client-ts/app-router';
 import { ErrorState } from '@pkgs/ui-root-client-ts/error-state';
@@ -47,10 +49,19 @@ function useOpenLinkedGame(
   onSelectGame: (game: SelectedGameId) => void
 ): void {
   const params = useLocalSearchParams<{ game?: string | undefined }>();
+  const session = useSpaceSessionStatus();
+  const synced = useSpaceRoomSelector(RoomMetaAttr.isSynced.from);
+  const engine = useSyncEngine();
   createEffect(
     () => {
       const game = params()[SPACE_GAME_PARAM];
-      if (game === undefined || !canSelectGame()) return undefined;
+      if (
+        game === undefined ||
+        !canSelectGame() ||
+        session?.readOnly ||
+        (engine.status().online && !synced())
+      )
+        return undefined;
       return games.find((g) => g.id === game)?.id;
     },
     (linked) => {

@@ -13,6 +13,7 @@ import { resolveUnlockRef } from '@pkgs/permissions-shared-ts/decision';
 import { policyAt } from '@pkgs/permissions-shared-ts/policy';
 import type { MutateResult } from '@pkgs/sync-engine-shared-ts/mutations-types';
 import { describeCommandWait } from './multiplayer-command-wait';
+import { multiplayerDeviceControl } from './multiplayer-device-control';
 import { multiplayerSpaceId } from './multiplayer-spaces';
 import { holdOpponentPool } from './opponent-pool-hold';
 
@@ -50,10 +51,11 @@ export const sendMultiplayerCommand = scenarioAction({
     const mutation = MULTIPLAYER_MUTATIONS.find((m) => m.name === command.name);
     if (mutation === undefined)
       throw new Error(`Unknown game command ${command.name}`);
-    const commandArgs = async () => ({
-      spaceId: (await multiplayerSpaceId(s, actor)) ?? 'no-space',
-      ...command.args,
-    });
+    const commandArgs = async () => {
+      const spaceId = (await multiplayerSpaceId(s, actor)) ?? 'no-space';
+      const spaceControl = await multiplayerDeviceControl(s, actor, spaceId);
+      return { spaceId, spaceControl, ...command.args };
+    };
     const device = s.actors.get(actor)?.mutations;
     if (device === undefined)
       throw new Error(`${actor} has no launched device for ${command.name}`);

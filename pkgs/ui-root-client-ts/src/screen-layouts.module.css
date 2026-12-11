@@ -437,7 +437,8 @@
 }
 
 .puzzle[data-board-sizing="width"] {
-  overflow: auto;
+  overflow-x: hidden;
+  overflow-y: auto;
 }
 .puzzle[data-board-sizing="width"] > .well {
   flex: 1 0 auto;

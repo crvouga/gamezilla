@@ -20,6 +20,7 @@ export type RoomServerConfig<
   E extends RoomEvent,
   Identity,
 > = {
+  readRoom?: ((topic: string) => Promise<RoomState>) | undefined;
   topic: string;
   module: RoomModule<S, C, E, Identity>;
   storage: RoomStorage;

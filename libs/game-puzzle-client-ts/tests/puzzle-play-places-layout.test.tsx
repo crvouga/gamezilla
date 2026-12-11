@@ -7,6 +7,7 @@ import {
   region,
   SOLVED,
   shownIds,
+  VIEW,
 } from './puzzle-play-view-fixture';
 
 afterEach(cleanup);
@@ -322,4 +323,18 @@ test('a desktop puzzle retains its board when the column is measured again', () 
   frame.dispatchEvent(new Event('ui-testing:element-layout'));
   flush();
   expect(screen.getByTestId('board') === board).toBe(true);
+});
+
+// regression: puzzle-result-facts-scrollbar
+test('result: a long list of themes wraps under the puzzle rating, never widening the panel into a scrollbar', () => {
+  mountPlay('result', {
+    ...SOLVED,
+    result: {
+      ...VIEW.result,
+      puzzleRating: 1702,
+      themes: ['mate', 'mate', 'mate', 'mate', 'mate', 'mate', 'mate', 'mate'],
+    },
+  });
+  const themes = screen.getByTestId('chess-puzzle-feed-puzzle-themes');
+  expect(themes.parentElement?.className).toContain('flex-wrap');
 });

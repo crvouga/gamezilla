@@ -23,7 +23,7 @@ export function useContentAttempts(gameId: Accessor<string>) {
   );
   const completions = createQuery(
     () =>
-      sql<ContentCompletion>`SELECT c.* FROM puzzle_content_completions c INNER JOIN puzzle_content_attempts a ON a.id = c.attempt_id WHERE a.game_id = ${gameId()} AND c.owner_id = ${myId()} AND c.deleted_at IS NULL`
+      sql<ContentCompletion>`SELECT * FROM puzzle_content_completions WHERE owner_id = ${myId()} AND deleted_at IS NULL`
   );
   const library = createMemo<AttemptLibrary>(() =>
     engine.paintReady()

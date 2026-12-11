@@ -1,12 +1,22 @@
 import { afterEach, beforeEach, expect, test } from 'bun:test';
+import { PuzzlePacksHomeScreenView } from '@libs/game-puzzle-client-ts/puzzle-packs-home-screen-view';
 import { present } from '@pkgs/assert-root-shared-ts/present';
+import { renderWithI18n } from '@pkgs/bun-test-solid-client-ts/render';
+import {
+  createScrollMemory,
+  ScreenKeyContext,
+  ScrollMemoryContext,
+} from '@pkgs/ui-root-client-ts/scroll';
+import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
 import { cleanup, fireEvent, screen } from '@solidjs/testing-library';
+import { createSignal, flush, Show } from 'solid-js';
 import {
   OWN,
   PLACES,
   PUBLISHED_PUZZLE,
   renderPlace,
   renderWide,
+  VIEW,
 } from './content-library-fixtures';
 
 const observers: {
@@ -283,4 +293,49 @@ test('every list still loading shows a spinner, not its empty state', () => {
     expect(screen.getAllByRole('status')).toHaveLength(1);
     cleanup();
   }
+});
+
+test('returning from a pack restores the library scroll for its game and space', () => {
+  const [game, setGame] = createSignal('game-one');
+  const [space, setSpace] = createSignal('/space/one');
+  const [open, setOpen] = createSignal(false);
+  renderWithI18n(() => (
+    <ScrollMemoryContext value={createScrollMemory(24)}>
+      <ScreenKeyContext value={space}>
+        <ThemeProvider fixedLayout={{ width: 414, height: 714 }}>
+          <Show when={!open()} fallback={<p>Pack details</p>}>
+            <PuzzlePacksHomeScreenView
+              {...VIEW}
+              gameId={game()}
+              onOpenEdition={() => setOpen(true)}
+            />
+          </Show>
+        </ThemeProvider>
+      </ScreenKeyContext>
+    </ScrollMemoryContext>
+  ));
+  const library = screen.getByTestId('content-library');
+  library.scrollTop = 120;
+  fireEvent.scroll(library);
+  fireEvent.click(screen.getByTestId('content-bundled-bundled-1'));
+  expect(screen.queryByTestId('content-library')).toBeNull();
+  setSpace('/space/one?puzzle-trail=pack');
+  flush();
+
+  setSpace('/space/one?puzzle-place=packs');
+  setOpen(false);
+  flush();
+  expect(screen.getByTestId('content-library').scrollTop).toBe(120);
+
+  setGame('game-two');
+  flush();
+  expect(screen.getByTestId('content-library').scrollTop).toBe(0);
+
+  setGame('game-one');
+  flush();
+  expect(screen.getByTestId('content-library').scrollTop).toBe(120);
+
+  setSpace('/space/two');
+  flush();
+  expect(screen.getByTestId('content-library').scrollTop).toBe(0);
 });

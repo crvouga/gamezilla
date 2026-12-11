@@ -95,7 +95,7 @@ function withReadyGate(
 
 function createTopicEntry(
   topic: string,
-  env: EnvTime,
+  env: EnvTime & { readonly readRoom: (topic: string) => Promise<RoomState> },
   module: SpaceModule,
   games: readonly GameDefinition[]
 ): TopicEntry {
@@ -110,6 +110,7 @@ function createTopicEntry(
     topic,
     module,
     storage,
+    readRoom: env.readRoom,
     clock: env.clock,
     authorize: createSpaceRoomAuthorizer(games),
     timers: env.timers,
@@ -153,7 +154,21 @@ function createTopicRegistry(args: {
       topic.startsWith(`${item.name}:`)
     );
     if (module === undefined) throw new Error(`Unknown room topic ${topic}`);
-    const entry = createTopicEntry(topic, args.env, module, args.games);
+    const entry = createTopicEntry(
+      topic,
+      {
+        ...args.env,
+        readRoom: async (sourceTopic) => {
+          const source = topics.get(sourceTopic);
+          if (source === undefined)
+            throw new Error('source room is unavailable');
+          await source.ready;
+          return source.server.readCommittedState();
+        },
+      },
+      module,
+      args.games
+    );
     topics.set(topic, entry);
     args.onCreated();
     return entry;

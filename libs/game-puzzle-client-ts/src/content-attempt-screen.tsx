@@ -21,7 +21,6 @@ import { ContentAttemptControls } from './content-attempt-controls';
 import {
   ContentAttemptNext,
   ContentAttemptNextButton,
-  ContentNextPackButton,
   useNextPuzzle,
   usePackCompleted,
 } from './content-attempt-next';
@@ -371,13 +370,12 @@ function AttemptBody(props: {
       next={
         standing.next() !== null ? (
           <ContentAttemptNextButton attempt={props.attempt} complete />
-        ) : standing.packComplete() ? (
-          <ContentNextPackButton attempt={props.attempt} />
         ) : undefined
       }
       {...attemptPlaySlots(slots)}
       {...attemptControlSlots(slots)}
       onRetryChange={standing.writer.retry}
+      onNextPack={game.openPacks}
       onReturnToLibrary={() => game.open({ kind: 'library' })}
     />
   );

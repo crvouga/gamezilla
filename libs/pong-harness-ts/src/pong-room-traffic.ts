@@ -1,3 +1,4 @@
+import { simulationDevicePayload } from '@libs/game-session-harness-ts/simulation-device-room';
 import {
   SimulationStateChanged,
   SubmitSimulationInput,
@@ -59,7 +60,10 @@ export class PongRoomTraffic {
       this.add(this.snapshots, bytes);
       if (firstDelivery) this.add(this.snapshotPublications, bytes);
     }
-    if (!server && SubmitSimulationInput.is(wire.payload))
+    if (
+      !server &&
+      SubmitSimulationInput.is(simulationDevicePayload(wire.payload))
+    )
       this.add(this.inputs, bytes);
   }
 

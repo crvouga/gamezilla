@@ -1,3 +1,4 @@
+import type { SpaceDeviceControls } from '@libs/spaces-shared-ts/space-device-control';
 import { createMessageNamespace } from '@pkgs/message-shared-ts/message';
 import type { RoomActor } from '@pkgs/room-root-shared-ts/types';
 import type { GameSide } from '@pkgs/turn-game-shared-ts/game-rules';
@@ -27,12 +28,21 @@ export class SimulationSteering {
   private readonly steering = new Map<string, string>();
   private actors: readonly RoomActor[] = [];
 
-  presence(actors: readonly RoomActor[], people: readonly string[]): boolean {
+  presence(
+    actors: readonly RoomActor[],
+    people: readonly string[],
+    controls: SpaceDeviceControls = {}
+  ): boolean {
     this.actors = actors;
     let changed = false;
     for (const person of new Set([...this.steering.keys(), ...people])) {
       const devices = actors
-        .filter((actor) => actor.id === person)
+        .filter(
+          (actor) =>
+            actor.id === person &&
+            (controls[person] === undefined ||
+              controls[person].clientId === actor.clientId)
+        )
         .map((actor) => actor.clientId);
       const current = this.steering.get(person);
       if (

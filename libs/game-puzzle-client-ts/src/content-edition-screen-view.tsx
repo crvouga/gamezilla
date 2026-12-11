@@ -96,6 +96,7 @@ export function ContentEditionScreenView(
       {(edition) => (
         <EmbeddedScreen
           screenId="puzzle-pack-edition"
+          scrollScope={`puzzle-edition:${edition().id}`}
           dataSet={{
             testid: 'content-edition',
             revisionid: edition().id,

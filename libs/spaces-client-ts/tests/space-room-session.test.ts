@@ -1,8 +1,8 @@
 import { expect, spyOn, test } from 'bun:test';
 import { createSpaceRoomSession } from '@libs/spaces-client-ts/space-room-session';
 import { spaceStageLoading } from '@libs/spaces-client-ts/space-stage-loading';
+import type { SpaceRoomConnectionBootstrap } from '@libs/spaces-device-shared-ts/space-room-connection-bootstrap';
 import { GameSelected, GamesRoomAttr } from '@libs/spaces-shared-ts/games';
-import type { SpaceRoomConnectionBootstrap } from '@libs/spaces-shared-ts/space-room-connection-bootstrap';
 import { RoomMetaAttr } from '@pkgs/room-root-client-ts/room-meta';
 import { RoomCacheInvalidated } from '@pkgs/room-root-shared-ts/cache-invalidation';
 import type { ClientTransport } from '@pkgs/room-root-shared-ts/transport';

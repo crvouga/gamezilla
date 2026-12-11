@@ -1,9 +1,9 @@
+import { opponentSearchRange } from '@libs/game-matchmaking-search-shared-ts/search-config';
 import { matchChoiceOf } from '@libs/game-matchmaking-shared-ts/match-choice';
 import {
   formatMultiplayerRating,
   NEW_MULTIPLAYER_RATING,
 } from '@libs/game-matchmaking-shared-ts/multiplayer-rating';
-import { opponentSearchRange } from '@libs/game-matchmaking-shared-ts/search-config';
 import { timeControlOf } from '@libs/game-matchmaking-shared-ts/time-control';
 import { useGamesRegistry } from '@libs/spaces-client-ts/games-registry-context';
 import { createTimedValue } from '@pkgs/clock-client-ts/solid';

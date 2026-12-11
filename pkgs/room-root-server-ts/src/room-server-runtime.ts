@@ -76,6 +76,7 @@ export class RoomServerRuntime<
       const config = this.config;
       this.session = create({
         ...this.ports,
+        ...(config.readRoom === undefined ? {} : { readRoom: config.readRoom }),
         clock: config.clock,
         get timers() {
           if (config.timers === undefined)

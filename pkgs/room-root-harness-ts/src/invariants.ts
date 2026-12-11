@@ -18,11 +18,9 @@ export type RoomInvariantViolation = {
 
 export type RoomClientInvariantSlot = {
   readonly key: string;
-  readonly room: RoomClient<
-    RoomState,
-    RoomCommandPayload,
-    RoomEvent,
-    string
+  readonly room: Pick<
+    RoomClient<RoomState, RoomCommandPayload, RoomEvent, string>,
+    'getPendingQueueIds'
   > | null;
   readonly clientStorage: InMemoryClientStorage;
   readonly crashed: boolean;

@@ -50,14 +50,18 @@ export function usePackCompleted(
     const current = attempt();
     const id = current.pack_revision_id;
     if (id === null || current.mode === 'playtest' || !complete()) return false;
-    const items =
-      packProgress({
-        content: data.content(),
-        play: data.play(),
-        packRevisionId: id,
-      })?.items ?? [];
-    if (items.length === 0) return false;
-    return items.every(
+    const progress = packProgress({
+      content: data.content(),
+      play: data.play(),
+      packRevisionId: id,
+    });
+    if (
+      progress === null ||
+      progress.items.length !== progress.total ||
+      !progress.items.some((item) => item.revisionId === current.source_id)
+    )
+      return false;
+    return progress.items.every(
       (item) =>
         item.revisionId === current.source_id || item.status === 'completed'
     );
@@ -119,36 +123,20 @@ export function ContentAttemptNextButton(props: {
   );
 }
 
-/**
- * The way on from a finished pack: the next unfinished pack's own screen,
- * or the list of packs once every one is done.
- */
-export function ContentNextPackButton(props: {
-  attempt: ContentAttempt;
-  fullWidth?: boolean | undefined;
-}): JSX.Element {
+function NextPackButton(): JSX.Element {
   const { t } = useLingui();
   const game = useContentGame();
-  const pack = useNextPack(() => props.attempt.pack_revision_id);
   return (
     <Button
-      title={pack() === null ? t`All packs` : t`Next pack`}
+      title={t`Next pack`}
       icon={ArrowRightIcon}
-      aria-label={
-        pack() === null ? undefined : t`Next pack: ${pack()?.title ?? ''}`
-      }
       size="md"
-      fullWidth={props.fullWidth}
+      fullWidth
       keyHint="N"
       shortcuts={NEXT_PUZZLE_SHORTCUTS}
-      onClick={() => {
-        const next = pack();
-        game.open(
-          next === null
-            ? { kind: 'library' }
-            : { kind: 'edition', revisionId: next.id, packRevisionId: null }
-        );
-      }}
+      onClick={() =>
+        game.openPacks ? game.openPacks() : game.open({ kind: 'library' })
+      }
       dataSet={{ testid: 'content-next-pack' }}
     />
   );
@@ -184,7 +172,8 @@ function PackOverviewButton(props: { attempt: ContentAttempt }): JSX.Element {
 /**
  * An attempt's way on, on its progress screen: a pack puzzle's next
  * puzzle (once this one is solved, the one filled command) or, with the
- * pack finished, the next pack, and the pack's overview, or a playtest's way back to its builder.
+ * pack finished, the packs to choose the next from, and the pack's overview,
+ * or a playtest's way back to its builder.
  */
 export function ContentAttemptNext(props: {
   attempt: ContentAttempt;
@@ -237,7 +226,7 @@ export function ContentAttemptNext(props: {
         )}
       </Show>
       <Show when={packCompleted()}>
-        <ContentNextPackButton attempt={props.attempt} fullWidth />
+        <NextPackButton />
       </Show>
       <PackOverviewButton attempt={props.attempt} />
     </>

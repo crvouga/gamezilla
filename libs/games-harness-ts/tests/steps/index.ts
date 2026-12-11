@@ -5,6 +5,7 @@ import '@libs/game-matchmaking-harness-ts/matched-game-app.steps';
 import '@libs/friends-harness-ts/spaces.steps';
 import '@libs/friends-harness-ts/space-offline.steps';
 import '@libs/friends-harness-ts/space-idle.steps';
+import '@libs/friends-harness-ts/space-device-control.steps';
 import '@libs/friends-harness-ts/space-unreachable.steps';
 import '@libs/friends-harness-ts/friends.steps';
 import '@libs/profile-harness-ts/profile.steps';
