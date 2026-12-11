@@ -113,8 +113,8 @@ async function restartProductActor(
   if (existing !== undefined) {
     if (storage !== undefined)
       storage.reopenPath = await existing.handle.currentPath();
-    await closeActorEntry(existing);
     entries.delete(id);
+    await closeActorEntry(existing);
   }
   surface.actors.delete(id);
   await surface.harness.dropClient(id);
@@ -136,8 +136,8 @@ async function resetProductActor(
   } = wiring;
   const existing = entries.get(id);
   if (existing !== undefined) {
-    await closeActorEntry(existing);
     entries.delete(id);
+    await closeActorEntry(existing);
   }
   surface.actors.delete(id);
   await surface.harness.resetClient(id);
@@ -150,9 +150,9 @@ async function resetProductActor(
 async function disposeProductResources(wiring: ProductWiring): Promise<void> {
   const { surface, disposeHooks, entries, browserDevices } = wiring;
   const extra = productExtra(surface);
-  for (const entry of entries.values()) {
-    await closeActorEntry(entry);
-  }
+  const closed = await Promise.allSettled(
+    [...entries.values()].map(closeActorEntry)
+  );
   entries.clear();
   for (const storage of browserDevices.values()) await storage.cleanup();
   browserDevices.clear();
@@ -163,4 +163,6 @@ async function disposeProductResources(wiring: ProductWiring): Promise<void> {
   for (const hook of disposeHooks) {
     await hook();
   }
+  const failure = closed.find((result) => result.status === 'rejected');
+  if (failure !== undefined) throw failure.reason;
 }

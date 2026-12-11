@@ -1,9 +1,5 @@
-import {
-  expect,
-  type Locator,
-  type Page,
-  type TestInfo,
-} from '@playwright/test';
+import type { Locator, Page, TestInfo } from '@playwright/test';
+import { expect } from '../../../storybook/browser-test';
 
 async function activate(page: Page, id: string) {
   const target = page.getByTestId(`game-session-board-${id}`);

@@ -7,13 +7,18 @@ import {
 import { WebTracerProvider } from '@opentelemetry/sdk-trace-web';
 import { ATTR } from '@pkgs/observability-root-shared-ts/attributes';
 import { withSpan } from '@pkgs/observability-root-shared-ts/span';
-import { WEB_VITAL_EVENT } from '@pkgs/observability-root-shared-ts/web-vital';
+import {
+  LAYOUT_STABILITY_EVENT,
+  WEB_VITAL_EVENT,
+} from '@pkgs/observability-root-shared-ts/web-vital';
 import type {
   TelemetryOptions,
   TelemetryRuntime,
 } from '@pkgs/observability-runtime-shared-ts/options';
 import { createProviderConfig } from '@pkgs/observability-runtime-shared-ts/provider-options';
 import { createSignals } from '@pkgs/observability-runtime-shared-ts/signals';
+
+const BROWSER_EVENTS = [WEB_VITAL_EVENT, LAYOUT_STABILITY_EVENT] as const;
 
 export const CONTEXT_CAPABILITY = 'callback' as const;
 
@@ -74,9 +79,9 @@ export function createBrowserTelemetry(
     {
       ...options,
       eventContracts: [
-        WEB_VITAL_EVENT,
+        ...BROWSER_EVENTS,
         ...(options.eventContracts ?? []).filter(
-          (event) => event.name !== WEB_VITAL_EVENT.name
+          (event) => !BROWSER_EVENTS.some(({ name }) => name === event.name)
         ),
       ],
     },

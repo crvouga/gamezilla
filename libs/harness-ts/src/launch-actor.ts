@@ -6,6 +6,7 @@ import {
 } from '@libs/auth-shared-ts/auth-storage-keys';
 import { wallClock, wallTimers } from '@pkgs/clock-shared-ts/wall';
 import type { HarnessSystemSnapshot } from '@pkgs/harness-console-shared-ts/system-snapshot';
+import { isLayoutStabilityError } from '@pkgs/layout-stability-shared-ts/layout-stability';
 import { createLogger } from '@pkgs/logger-shared-ts/logger';
 import {
   executeSqlStatements,
@@ -442,18 +443,27 @@ const closeLogger = createLogger({
   now: () => wallClock.now(),
 });
 
-async function closeStep(what: string, step: () => Promise<void>) {
+async function closeStep(
+  what: string,
+  step: () => Promise<void>
+): Promise<unknown> {
   try {
     await step();
+    return null;
   } catch (error) {
     closeLogger.error('actor close step failed', {
       what,
       error: String(error),
     });
+    return error;
   }
 }
 
 export async function closeActorEntry(entry: ActorEntry): Promise<void> {
-  await closeStep('driver', () => entry.raw.close());
-  await closeStep('resources', () => entry.closeResources());
+  const failures = [
+    await closeStep('driver', () => entry.raw.close()),
+    await closeStep('resources', () => entry.closeResources()),
+  ];
+  const shifted = failures.find(isLayoutStabilityError);
+  if (shifted !== undefined) throw shifted;
 }

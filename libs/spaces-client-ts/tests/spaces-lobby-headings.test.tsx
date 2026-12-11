@@ -1,4 +1,5 @@
-import { afterEach, expect, test } from 'bun:test';
+import { afterEach, beforeAll, expect, test } from 'bun:test';
+import { preloadSpaceCards } from '@libs/spaces-client-ts/space-card-details';
 import { SpacesScreenView } from '@libs/spaces-client-ts/spaces-screen-view';
 import { LOBBY_SPACES } from '@libs/spaces-client-ts/spaces-story.example';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
@@ -12,6 +13,7 @@ import { TestViewportProvider } from '@pkgs/ui-root-client-ts/test-viewport';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
 import { cleanup, screen } from '@solidjs/testing-library';
 
+beforeAll(() => preloadSpaceCards());
 afterEach(cleanup);
 
 const router: AppRouter = {

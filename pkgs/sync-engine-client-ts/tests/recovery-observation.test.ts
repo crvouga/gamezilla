@@ -244,3 +244,39 @@ test('stalled qualification becomes unknown and late completion cannot report su
     stop();
   }
 });
+
+test('a recovery the app was backgrounded during is discarded, not judged', async () => {
+  const targets = recording();
+  let now = 0;
+  const stop = installSyncPerformance(() => now);
+  const { observation, resolve } = deferredBacklog();
+  try {
+    observation.start(['scope']);
+    resolve([]);
+    await flush();
+    observation.discard();
+    now = 90_000;
+    observation.scopesStarted(['scope']);
+    observation.scopeSettled('scope');
+    expect(targets).toEqual([]);
+  } finally {
+    stop();
+  }
+});
+
+test('a recovery discarded before qualification neither counts nor starts', async () => {
+  const targets = recording();
+  const stop = installSyncPerformance(() => 0);
+  const { observation, resolve } = deferredBacklog();
+  try {
+    observation.start(['scope']);
+    observation.discard();
+    resolve([]);
+    await flush();
+    observation.scopesStarted(['scope']);
+    observation.scopeSettled('scope');
+    expect(targets).toEqual([]);
+  } finally {
+    stop();
+  }
+});

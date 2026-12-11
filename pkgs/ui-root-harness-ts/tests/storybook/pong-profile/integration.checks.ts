@@ -1,4 +1,4 @@
-import { test } from '@playwright/test';
+import { test } from '../../../storybook/browser-test';
 import { cpuProfileOf } from '../cpu-profile';
 import { openPong } from '../pong-overhaul/evidence';
 import { logSummary } from '../pong-overhaul/log-evidence';

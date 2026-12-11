@@ -39,7 +39,7 @@ function SeatFace(props: GameTableSeatProps): JSX.Element {
   const tags = createScreenSlot(() => props.tags);
   const nameTag = createScreenSlot(() => props.nameTag);
   return (
-    <>
+    <span class={styles['held']}>
       <span class={styles['avatar']} aria-hidden="true">
         <Show
           when={props.avatar}
@@ -62,7 +62,7 @@ function SeatFace(props: GameTableSeatProps): JSX.Element {
           {tags.content()}
         </span>
       </span>
-    </>
+    </span>
   );
 }
 

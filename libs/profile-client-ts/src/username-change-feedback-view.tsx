@@ -85,7 +85,11 @@ export function UsernameChangeFeedbackView(props: {
       <Match
         when={props.change?.status === 'pending' ? props.change : undefined}
       >
-        {(pending) => <PendingUsernameNotice change={pending()} />}
+        {(pending) => (
+          <ToastStack>
+            <PendingUsernameNotice change={pending()} />
+          </ToastStack>
+        )}
       </Match>
       <Match
         when={props.change?.status === 'rejected' ? props.change : undefined}

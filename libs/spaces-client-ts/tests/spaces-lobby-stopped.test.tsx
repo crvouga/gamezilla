@@ -1,4 +1,5 @@
-import { afterEach, expect, test } from 'bun:test';
+import { afterEach, beforeAll, expect, test } from 'bun:test';
+import { preloadSpaceCards } from '@libs/spaces-client-ts/space-card-details';
 import { SpacesLobbyView } from '@libs/spaces-client-ts/spaces-lobby-view';
 import {
   HOSTED_SPACE,
@@ -10,6 +11,7 @@ import { renderWithI18n } from '@pkgs/bun-test-solid-client-ts/render';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
 import { cleanup, fireEvent, screen } from '@solidjs/testing-library';
 
+beforeAll(() => preloadSpaceCards());
 afterEach(cleanup);
 
 function mount(spaces: typeof STOPPED_SPACES, stopped: typeof STOPPED_SPACES) {

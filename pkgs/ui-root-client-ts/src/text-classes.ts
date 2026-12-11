@@ -13,6 +13,11 @@ export type TextStyleProps = {
   align?: TextAlign | undefined;
   /** Clamp to this many lines (was `line-clamp-*`). */
   lines?: TextLines | undefined;
+  /**
+   * Hold room for this many lines, so block text whose words change (a
+   * hint, a refusal, a status) never moves what follows it.
+   */
+  holds?: TextLines | undefined;
   /** Scoreboard figures: ratings, clocks, prices, counts (was `textNumeral`). */
   numeral?: boolean | undefined;
   wrap?: TextWrap | undefined;
@@ -52,6 +57,14 @@ const LINES: Readonly<Record<TextLines, string>> = {
   6: 'line-clamp-6',
 };
 
+const HOLDS: Readonly<Record<TextLines, string>> = {
+  1: 'holdsLines1',
+  2: 'holdsLines2',
+  3: 'holdsLines3',
+  4: 'holdsLines4',
+  6: 'holdsLines6',
+};
+
 const WRAP: Readonly<Record<TextWrap, string>> = {
   normal: 'whitespace-pre-wrap',
   nowrap: 'whitespace-nowrap',
@@ -72,6 +85,7 @@ export function textStyleClass(style: TextStyleProps): string {
     toneClass(style.tone),
     style.align === undefined ? undefined : ALIGN[style.align],
     style.lines === undefined ? undefined : LINES[style.lines],
+    style.holds === undefined ? undefined : HOLDS[style.holds],
     style.numeral === true ? 'textNumeral' : undefined,
     style.wrap === undefined ? undefined : WRAP[style.wrap],
     selectClass(style.selectable),

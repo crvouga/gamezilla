@@ -1,5 +1,5 @@
 import type { PerfSnapshot } from '@libs/app-root-shared-ts/types';
-import { InFlowBanner } from '@pkgs/ui-root-client-ts/dismissible-top-banner';
+import { EdgeBanner } from '@pkgs/ui-root-client-ts/dismissible-top-banner';
 import { Divider } from '@pkgs/ui-root-client-ts/divider';
 import { Pressable } from '@pkgs/ui-root-client-ts/pressable';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
@@ -113,7 +113,7 @@ export function PerfHudOverlayView(
       : `${String(props.snap.maxLongTaskMs)}ms`;
 
   return (
-    <InFlowBanner
+    <EdgeBanner
       position="top"
       visible={props.visible}
       sheet="paper"
@@ -142,6 +142,6 @@ export function PerfHudOverlayView(
       <Show when={expanded()}>
         <ExpandedMetrics snap={props.snap} onHide={() => props.onHide()} />
       </Show>
-    </InFlowBanner>
+    </EdgeBanner>
   );
 }

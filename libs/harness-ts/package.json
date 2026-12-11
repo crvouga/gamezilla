@@ -65,6 +65,7 @@
     "@pkgs/kv-postgres-shared-ts": "workspace:*",
     "@pkgs/kv-root-shared-ts": "workspace:*",
     "@pkgs/kv-web-client-ts": "workspace:*",
+    "@pkgs/layout-stability-shared-ts": "workspace:*",
     "@pkgs/llm-openai-shared-ts": "workspace:*",
     "@pkgs/logger-shared-ts": "workspace:*",
     "@pkgs/matchmaking-sql-shared-ts": "workspace:*",

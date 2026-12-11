@@ -22,7 +22,7 @@ import type {
   GameTurnPillTone,
 } from '@pkgs/game-ui-client-ts/game-turn-pill';
 import { GameTurnPill } from '@pkgs/game-ui-client-ts/game-turn-pill';
-import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
+import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { countdownCue } from '@pkgs/turn-game-client-ts/game-cue-moments';
 import { useGameCuePort } from '@pkgs/turn-game-client-ts/game-cue-port';
 import { useGamePresentation } from '@pkgs/turn-game-client-ts/turn-games-context';
@@ -31,7 +31,7 @@ import { Badge } from '@pkgs/ui-root-client-ts/badge';
 import { Text } from '@pkgs/ui-root-client-ts/text';
 import { VisuallyHidden } from '@pkgs/ui-root-client-ts/visually-hidden';
 import type { JSX } from '@solidjs/web';
-import { Match, Show, Switch } from 'solid-js';
+import { createMemo, Match, Show, Switch } from 'solid-js';
 import type { MultiplayerViewer } from './multiplayer-seat';
 import { timeLeftWords } from './multiplayer-time-left';
 import { timeControlText } from './time-control-name';
@@ -627,10 +627,12 @@ function tone(props: StatusProps): GameTurnPillTone {
 function emphasis(props: StatusProps): GameTurnPillEmphasis {
   if (props.game.outcome !== 'ongoing' || !props.viewer.participant)
     return 'neutral';
-  return props.game.turn === props.viewer.myId ? 'yours' : 'thinking';
+  if (props.game.turn === props.viewer.myId) return 'yours';
+  return awaitingFirstMoves(props) ? 'neutral' : 'thinking';
 }
 
 function FirstMoveCountdown(props: StatusProps): JSX.Element {
+  const { t } = useLingui();
   const offlineSince = useOfflineSince();
   const cues = useGameCuePort();
   const setupPhase = () => awaitingSetups(props.game);
@@ -667,6 +669,12 @@ function FirstMoveCountdown(props: StatusProps): JSX.Element {
           </Show>
         </Show>
       }
+      labelRoom={[
+        t`Waiting for the first move`,
+        t`Make your first move`,
+        t`Waiting for private setup`,
+        t`Finish your setup`,
+      ]}
       dataSet={{ testid: 'multiplayer-first-move-countdown' }}
     />
   );
@@ -711,12 +719,30 @@ export function MultiplayerStatusTitle(props: StatusProps): JSX.Element {
   );
 }
 
+function createTitleWords(props: StatusProps): () => string {
+  const turnStatus = useFrameTurnStatus(props);
+  const turnName = useShownName(() => props.game.turn);
+  return createMemo(() =>
+    [
+      props.game.outcome,
+      String(props.game.paused_at_ms !== null),
+      props.game.turn,
+      turnName(),
+      turnStatus() ?? '',
+      props.winnerName,
+      props.viewer.participant ? props.viewer.opponentName : '',
+      props.lowOnTime?.side ?? '',
+    ].join('|')
+  );
+}
+
 /**
  * Where the game stands, in one line under the board: whose turn, or how it
  * ended and why. It is the screen's live announcement, so a listener hears
  * colour, turn, offers and the result as they change.
  */
 export function MultiplayerStatus(props: StatusProps): JSX.Element {
+  const titleWords = createTitleWords(props);
   return (
     <GameTurnPill
       live
@@ -729,7 +755,20 @@ export function MultiplayerStatus(props: StatusProps): JSX.Element {
       title={
         <Show
           when={drawOfferedToMe(props)}
-          fallback={<MultiplayerStatusTitle {...props} />}
+          fallback={
+            <Show
+              when={awaitingFirstMoves(props)}
+              fallback={
+                <Show when={titleWords()} keyed>
+                  {(_words) => <MultiplayerStatusTitle {...props} />}
+                </Show>
+              }
+            >
+              <VisuallyHidden>
+                <MultiplayerStatusTitle {...props} />
+              </VisuallyHidden>
+            </Show>
+          }
         >
           <VisuallyHidden>
             <MultiplayerStatusTitle {...props} />{' '}

@@ -1,14 +1,24 @@
 import { ATTR } from '@pkgs/observability-root-shared-ts/attributes';
-import { validateEvent } from '@pkgs/observability-root-shared-ts/event-contract';
+import {
+  type EventContract,
+  validateEvent,
+} from '@pkgs/observability-root-shared-ts/event-contract';
 import { EXPERIENCE_TARGET_METRIC } from '@pkgs/observability-root-shared-ts/experience-metrics';
 import {
   type MetricContract,
   SYNC_TARGET_METRIC,
 } from '@pkgs/observability-root-shared-ts/metric-contract';
 import { allowlistedAttributes } from '@pkgs/observability-root-shared-ts/redaction';
-import { WEB_VITAL_EVENT } from '@pkgs/observability-root-shared-ts/web-vital';
+import {
+  LAYOUT_STABILITY_EVENT,
+  WEB_VITAL_EVENT,
+} from '@pkgs/observability-root-shared-ts/web-vital';
 
 type RecordValue = Record<string, unknown>;
+const BROWSER_EVENTS: readonly EventContract[] = [
+  WEB_VITAL_EVENT,
+  LAYOUT_STABILITY_EVENT,
+];
 const VITAL_UNITS: Readonly<Record<string, string>> = {
   'web.vital.inp': 'ms',
   'web.vital.lcp': 'ms',
@@ -140,7 +150,8 @@ function sanitizeScope(
 }
 
 function sanitizeLog(input: RecordValue): unknown {
-  if (input['eventName'] === WEB_VITAL_EVENT.name) return sanitizeVital(input);
+  const event = BROWSER_EVENTS.find(({ name }) => name === input['eventName']);
+  if (event !== undefined) return sanitizeEvent(event, input);
   const attributes: Record<string, string> = {};
   for (const item of Array.isArray(input['attributes'])
     ? input['attributes'].slice(0, 32)
@@ -166,7 +177,7 @@ function sanitizeLog(input: RecordValue): unknown {
   };
 }
 
-function sanitizeVital(input: RecordValue): unknown {
+function sanitizeEvent(event: EventContract, input: RecordValue): unknown {
   const attributes: RecordValue = {};
   for (const item of Array.isArray(input['attributes'])
     ? input['attributes'].slice(0, 32)
@@ -178,19 +189,19 @@ function sanitizeVital(input: RecordValue): unknown {
     )
       continue;
     const key = item['key'];
-    if (!Object.hasOwn(WEB_VITAL_EVENT.attributes, key)) continue;
+    if (!Object.hasOwn(event.attributes, key)) continue;
     const value = item['value'];
     attributes[key] =
       value['stringValue'] ??
       value['doubleValue'] ??
       otlpInteger(value['intValue']);
   }
-  if (!validateEvent(WEB_VITAL_EVENT, attributes))
-    throw new Error('Invalid Web Vital observation');
+  if (!validateEvent(event, attributes))
+    throw new Error(`Invalid ${event.name} observation`);
   return {
     ...safeLogContext(input),
-    eventName: WEB_VITAL_EVENT.name,
-    body: { stringValue: WEB_VITAL_EVENT.name },
+    eventName: event.name,
+    body: { stringValue: event.name },
     attributes: Object.entries(attributes).map(([key, value]) => ({
       key,
       value:

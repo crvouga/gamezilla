@@ -17,7 +17,7 @@ const PICTURE = `data:image/svg+xml,${encodeURIComponent(
 )}`;
 const MISSING = 'data:image/png;base64,AAAA';
 
-const RATIOS: readonly ImageRatio[] = ['square', '4:3', '16:9', 'auto'];
+const RATIOS: readonly ImageRatio[] = ['square', '4:3', '16:9'];
 const FITS: readonly ImageFit[] = ['cover', 'contain'];
 const SIZES: readonly ImageSize[] = ['sm', 'md', 'lg'];
 

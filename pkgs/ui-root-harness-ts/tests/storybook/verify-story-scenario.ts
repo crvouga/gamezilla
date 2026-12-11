@@ -1,4 +1,5 @@
-import { expect, type Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
+import { expect } from '../../storybook/browser-test';
 import type { visualScenarios } from '../../storybook/scenarios';
 import { expectNoDepthUnderFlatTheme } from './flat-theme-check';
 import { expectUsableGeometry } from './geometry-check';

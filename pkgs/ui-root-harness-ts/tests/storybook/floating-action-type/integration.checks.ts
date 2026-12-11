@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../../../storybook/browser-test';
 
 // regression: fab-host-reset-overrides-size
 test('storybook integration: New space keeps its token type through the host reset', async ({

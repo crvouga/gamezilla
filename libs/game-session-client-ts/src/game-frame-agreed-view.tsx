@@ -328,6 +328,7 @@ export function FramePrivateSetupPlace(
       dock={
         <GameLobbyDock
           status={<PrivateSetupStatus complete={props.own.complete} />}
+          statusLines={1}
         >
           <Show when={offered()}>
             <PrivateSetupReady {...props} ready={ready()} />

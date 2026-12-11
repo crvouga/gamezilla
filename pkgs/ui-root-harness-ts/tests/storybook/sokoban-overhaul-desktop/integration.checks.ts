@@ -1,4 +1,4 @@
-import { test } from '@playwright/test';
+import { test } from '../../../storybook/browser-test';
 import { timingTrace } from '../../../storybook/timing-trace';
 import { solveAndRecover } from '../sokoban-overhaul/solve-and-recover';
 

@@ -16,6 +16,21 @@ import {
 import { technicalKey } from '@libs/product-identity-shared-ts/technical-names';
 import { bugReportEndpoint } from '@pkgs/feedback-client-ts/sender';
 import { bootBrowserBugReports } from '@pkgs/feedback-client-ts/wall';
+import {
+  describeLayoutShift,
+  LAYOUT_STABILITY_GLOBAL,
+  LayoutStabilityError,
+} from '@pkgs/layout-stability-shared-ts/layout-stability';
+import { installLayoutStabilityMonitor } from '@pkgs/layout-stability-shared-ts/layout-stability-monitor';
+
+const layoutStability = installLayoutStabilityMonitor(
+  window,
+  LAYOUT_STABILITY_GLOBAL
+);
+if (import.meta.env.DEV)
+  layoutStability.subscribe((shift) =>
+    reportError(new LayoutStabilityError([describeLayoutShift(shift)]))
+  );
 
 warmLocalDatabase();
 

@@ -7,8 +7,18 @@ import {
   categoryScores,
   lighthouseFailures,
   performanceDiagnostics,
-  startDistServer,
 } from './lighthouse-audit';
+import { startDistServer } from './lighthouse-dist-server';
+import {
+  auditRuns,
+  ENTRY_POINTS,
+  layoutShiftFailures,
+} from './lighthouse-layout-shift';
+import {
+  ROUTE_SIZES,
+  routeShiftFailures,
+  routeVisits,
+} from './lighthouse-route-shift';
 
 test('a Lighthouse report fails any category under 90', () => {
   const scores = categoryScores({
@@ -182,5 +192,59 @@ test('a failing performance audit shows when the main thread was busy and what t
     'busy 12-13 s 50 ms',
     'console /assets/main-a.js:7 SharedWorker handshake timed out',
     'requests 0 of which 0 hashed scripts totalling 0 B',
+  ]);
+});
+
+function auditedWith(shift: number | undefined) {
+  return auditRuns().map(({ name }, index) => ({
+    name,
+    report: {
+      audits: {
+        'cumulative-layout-shift':
+          index === 1 && shift === undefined
+            ? {}
+            : { numericValue: index === 1 ? (shift ?? 0) : 0 },
+      },
+    },
+  }));
+}
+
+test('a layout shift of exactly zero in every run passes', () => {
+  expect(layoutShiftFailures(auditedWith(0))).toEqual([]);
+});
+
+test('any raw layout shift in any one run fails, however small', () => {
+  expect(layoutShiftFailures(auditedWith(0.0000001))).toEqual([
+    '/ mobile run 2 has a cumulative layout shift of 1e-7, not 0',
+  ]);
+  expect(layoutShiftFailures(auditedWith(-0.1))).toHaveLength(1);
+});
+
+test('a run that did not measure layout shift, or never ran, fails', () => {
+  expect(layoutShiftFailures(auditedWith(undefined))).toEqual([
+    '/ mobile run 2 did not measure cumulative-layout-shift',
+  ]);
+  expect(layoutShiftFailures(auditedWith(Number.NaN))).toHaveLength(1);
+  expect(layoutShiftFailures([])).toHaveLength(auditRuns().length);
+  expect(
+    layoutShiftFailures(auditRuns().map(({ name }) => ({ name, report: {} })))
+  ).toHaveLength(auditRuns().length);
+});
+
+test('every entry point is audited, home repeatedly and on both form factors', () => {
+  const runs = auditRuns();
+  for (const path of ENTRY_POINTS)
+    expect(runs.some((run) => run.path === path)).toBe(true);
+  expect(
+    runs.filter(({ path, form }) => path === '/' && form === 'mobile')
+  ).toHaveLength(3);
+  expect(runs.some(({ form }) => form === 'desktop')).toBe(true);
+  expect(new Set(runs.map(({ file }) => file)).size).toBe(runs.length);
+});
+
+test('every route is visited at every size, and visiting none fails', async () => {
+  expect(routeVisits(['/', '/more'])).toHaveLength(2 * ROUTE_SIZES.length);
+  expect(await routeShiftFailures('http://127.0.0.1:1', [])).toEqual([
+    'no app route was visited',
   ]);
 });

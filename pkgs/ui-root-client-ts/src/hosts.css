@@ -1,6 +1,7 @@
 @import "../skin-keys.css";
 @import "../skin.css";
 @import "./text-entry.css";
+@import "./held-room.css";
 @import "./motion.css";
 
 @layer components {
@@ -101,6 +102,17 @@
     align-self: stretch;
     border-bottom: 0;
     border-left: 1px solid var(--ui-color-border);
+  }
+
+  .btnReserve {
+    visibility: hidden;
+    height: 0;
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  .btnReserve::before {
+    content: attr(data-reserve);
   }
 
   .box {
@@ -374,11 +386,16 @@
     overscroll-behavior: contain;
     contain: layout style;
     -webkit-overflow-scrolling: touch;
-    scrollbar-gutter: auto;
+    scrollbar-gutter: stable;
     scrollbar-color: var(--ui-color-outline) transparent;
   }
 
+  .scroll:has([data-game-column]) {
+    scrollbar-gutter: auto;
+  }
+
   .scrollHorizontal {
+    scrollbar-gutter: auto;
     overflow-x: auto;
     overflow-y: hidden;
   }

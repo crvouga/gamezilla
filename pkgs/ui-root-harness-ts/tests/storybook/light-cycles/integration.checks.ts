@@ -1,5 +1,6 @@
-import { expect, type Page, type TestInfo, test } from '@playwright/test';
+import type { Page, TestInfo } from '@playwright/test';
 import axe from 'axe-core';
+import { expect, test } from '../../../storybook/browser-test';
 import { markStorybookHighlightReady, messageKeyOf } from '../axe-support';
 import { verifySharedSwipeCapture } from '../light-cycles-pointer';
 import { verifyStoryScenario } from '../verify-story-scenario';

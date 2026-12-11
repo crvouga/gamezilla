@@ -12,9 +12,13 @@ import {
 } from '@libs/spaces-client-ts/use-space-column';
 import { useSpaceHostUsername } from '@libs/spaces-client-ts/use-space-host-username';
 import { useHasSpaceUserLocal } from '@libs/spaces-client-ts/use-space-join-access-flags';
+import { renderWithI18n } from '@pkgs/bun-test-solid-client-ts/render';
+import { ClockProvider } from '@pkgs/clock-client-ts/solid';
+import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
 import { SyncEngineProvider } from '@pkgs/sync-engine-client-ts/sync-engine-context';
 import { INITIAL_SYNC_STATUS } from '@pkgs/sync-engine-client-ts/sync-status';
-import { cleanup, render, screen } from '@solidjs/testing-library';
+import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
+import { cleanup, screen } from '@solidjs/testing-library';
 import type { JSX } from '@solidjs/web';
 import { flush } from 'solid-js';
 import { syncEngineDouble, watchRows } from './sync-engine-double';
@@ -60,7 +64,7 @@ function localDatabase(rows: readonly Row[]) {
 
 function mount(rows: readonly Row[], probe: () => JSX.Element) {
   const db = localDatabase(rows);
-  render(() => (
+  renderWithI18n(() => (
     <SyncEngineProvider value={db.engine}>
       <ModerationProvider rules={shippedModerationRules()}>
         {probe()}
@@ -207,11 +211,16 @@ describe('space reads before the local database answers', () => {
 
 describe('a friend row trailing control', () => {
   test('shows no default until the local database has answered', () => {
+    const time = createHarnessClock();
     const db = mount([], () => (
-      <FriendLiveSpaceJoin
-        hostAccountId={FRIEND}
-        fallback={<span data-testid="chevron" />}
-      />
+      <ClockProvider clock={time.clock} timers={time.timers}>
+        <ThemeProvider fixedLayout={{ width: 390, height: 844 }}>
+          <FriendLiveSpaceJoin
+            hostAccountId={FRIEND}
+            fallback={<span data-testid="chevron" />}
+          />
+        </ThemeProvider>
+      </ClockProvider>
     ));
     expect(screen.queryByTestId('chevron')).toBeNull();
     db.answer();

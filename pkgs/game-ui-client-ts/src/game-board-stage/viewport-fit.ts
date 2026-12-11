@@ -1,4 +1,7 @@
-import { createFrameResizeObserver } from '@pkgs/ui-root-client-ts/observe-element-resize';
+import {
+  createFitObserver,
+  settleBeforePaint,
+} from '@pkgs/ui-root-client-ts/observe-element-resize';
 import { BREAKPOINT_MIN_TABLET } from '@pkgs/ui-root-shared-ts/breakpoints';
 import { spacing } from '@pkgs/ui-root-shared-ts/scale';
 import { maxWidth } from '@pkgs/ui-root-shared-ts/sizes';
@@ -61,7 +64,7 @@ export function createViewportSquareFit(
         const rect = stage.getBoundingClientRect();
         if (view.innerWidth < BREAKPOINT_MIN_TABLET || rect.width <= 0) {
           setLimit(undefined);
-          return;
+          return undefined;
         }
         const box = regionBox?.offsetHeight ?? 0;
         const drawn = drawnBoard?.offsetHeight ?? 0;
@@ -70,10 +73,13 @@ export function createViewportSquareFit(
         const below = belowStage(stage, rect);
         const available =
           height - contentTop(stage) - chrome - below - spacing[4];
-        setLimit(Math.max(maxWidth.form, Math.floor(available)));
+        const fit = Math.max(maxWidth.form, Math.floor(available));
+        setLimit(fit);
+        return fit;
       };
       read();
-      const observer = createFrameResizeObserver(view, read);
+      const cancelSettle = settleBeforePaint(view, read);
+      const observer = createFitObserver(view, read);
       for (const target of layoutTargets(stage)) observer?.observe(target);
       for (const row of followingSiblingsOf(stage.parentElement))
         observer?.observe(row);
@@ -81,6 +87,7 @@ export function createViewportSquareFit(
       view.visualViewport?.addEventListener('resize', read);
       stage.addEventListener('ui-testing:element-layout', read);
       return () => {
+        cancelSettle();
         observer?.disconnect();
         view.removeEventListener('resize', read);
         view.visualViewport?.removeEventListener('resize', read);
