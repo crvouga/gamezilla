@@ -54,6 +54,9 @@
 .chipFacts:empty {
   display: none;
 }
+.playerRail .chipFacts:empty {
+  display: flex;
+}
 .chipFacts > * {
   flex: none;
 }

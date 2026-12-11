@@ -87,7 +87,6 @@ function useControlCopy(props: DeviceControlProps) {
   const host = () => props.hostName || t`The host`;
   const title = () => {
     if (props.following) return t`Spectating`;
-    if (props.checking) return t`Connecting`;
     if (props.hostOffline) return t`Paused`;
     if (!props.online) return t`Offline`;
     return '';
