@@ -18,7 +18,9 @@ export async function retainReleaseAssets(
       throw new Error(`Release asset is not a versioned file: ${file.name}`);
     return key;
   });
-  for (let offset = 0; offset < names.length; offset += UPLOAD_CONCURRENCY) {
+  const batches = Math.ceil(names.length / UPLOAD_CONCURRENCY);
+  for (let batch = 0; batch < batches; batch++) {
+    const offset = batch * UPLOAD_CONCURRENCY;
     const results = await Promise.allSettled(
       names.slice(offset, offset + UPLOAD_CONCURRENCY).map(async (key) => {
         if (await store.head(key)) return;
