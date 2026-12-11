@@ -9,7 +9,10 @@ import { changedPresence } from './room-server-connections';
 import type { RoomDispatch } from './room-server-dispatch';
 
 export type PresencePorts<S extends RoomState, Identity> = {
-  readonly module: Pick<RoomDispatch<S, Identity>, 'presenceCommand'>;
+  readonly module: Pick<
+    RoomDispatch<S, Identity>,
+    'presenceCommand' | 'presentActor'
+  >;
   readonly state: () => S;
   readonly roster: () => readonly RoomActor[];
   readonly now: () => number;
@@ -37,7 +40,12 @@ export class RoomPresenceSync<S extends RoomState, Identity> {
   }
 
   private async sync(): Promise<void> {
-    const change = changedPresence(this.key, this.ports.roster());
+    const { presentActor } = this.ports.module;
+    const roster = this.ports.roster();
+    const change = changedPresence(
+      this.key,
+      presentActor === undefined ? roster : roster.filter(presentActor)
+    );
     if (change === null) return;
     const payload = this.ports.module.presenceCommand?.(
       this.ports.state(),

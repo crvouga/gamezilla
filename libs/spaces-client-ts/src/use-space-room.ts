@@ -5,7 +5,10 @@ import {
   useGetFreshAuthToken,
 } from '@libs/auth-client-ts/use-fresh-auth-token';
 import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
-import { spacePresenceClientId } from '@libs/spaces-shared-ts/space-presence-client-id';
+import {
+  type SpaceClientPlace,
+  spacePresenceClientId,
+} from '@libs/spaces-shared-ts/space-presence-client-id';
 import type { SpaceRoomConnectionBootstrap } from '@libs/spaces-shared-ts/space-room-connection-bootstrap';
 import { useKv } from '@pkgs/kv-root-client-ts/solid';
 import type { RoomClient } from '@pkgs/room-root-client-ts/room-client';
@@ -77,13 +80,12 @@ function useSpaceRoomIdentity(
       clientId: client,
     };
   });
+  const place = (): SpaceClientPlace => {
+    if (rooms.viewingIds().has(resolveId(spaceId))) return 'viewing';
+    return hostsSpace() ? 'hosting-from-lobby' : 'lobby';
+  };
   const clientId = createMemo(() =>
-    sessionId()
-      ? spacePresenceClientId(
-          sessionId(),
-          rooms.viewingIds().has(resolveId(spaceId))
-        )
-      : ''
+    sessionId() ? spacePresenceClientId(sessionId(), place()) : ''
   );
   return { clientId, bootstrap };
 }

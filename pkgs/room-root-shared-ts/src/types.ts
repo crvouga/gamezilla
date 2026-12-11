@@ -122,6 +122,7 @@ export type RoomModule<
   recoverEffects(state: S): readonly RoomEffect[];
   hash(state: S): string;
   presenceCommand?(state: S, present: readonly string[]): C | null;
+  presentActor?(actor: RoomActor): boolean;
   availabilityChange?(
     state: S,
     available: boolean,
