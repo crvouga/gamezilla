@@ -1138,6 +1138,15 @@
         "hex": "#cbb89c"
       }
     },
+    "gameQuoridorGroove": {
+      "$description": "Quoridor board only: quiet groove line between squares, held at 3:1 against the walnut so walls and pawns lead.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.5451, 0.4863, 0.4039],
+        "alpha": 1,
+        "hex": "#8b7c67"
+      }
+    },
     "gameQuoridorAccent": {
       "$description": "Quoridor board only: candlelit amber wall and accent.",
       "$value": {
