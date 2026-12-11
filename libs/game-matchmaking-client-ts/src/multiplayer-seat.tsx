@@ -67,7 +67,7 @@ function SeatName(props: {
       ? null
       : props.game[`${props.side}_rating_diff`];
   return (
-    <span>
+    <Text variant="inherit">
       <Show
         when={!props.own && !props.multiple}
         fallback={
@@ -98,7 +98,7 @@ function SeatName(props: {
         </Text>
       </Show>
       <SeatRatingDiff diff={diff()} side={props.side} />
-    </span>
+    </Text>
   );
 }
 
