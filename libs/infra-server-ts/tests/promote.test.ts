@@ -456,3 +456,29 @@ test('the traffic switch is never retried', async () => {
   await expect(promote(ports, REQUEST)).rejects.toThrow('timeout');
   expect(posts).toBe(1);
 });
+
+test('a timed out full switch proceeds only when the full deployment is live', async () => {
+  for (const applied of [true, false]) {
+    const w = world({ relation: 'ahead', schedules: [] });
+    let writes = 0;
+    const ports: PromotePorts = {
+      ...w.ports,
+      call: async (method, path, body) => {
+        if (method === 'POST' && ++writes === 2) {
+          if (applied) await w.ports.call(method, path, body);
+          throw new DOMException('timeout', 'TimeoutError');
+        }
+        return w.ports.call(method, path, body);
+      },
+    };
+    const outcome = promote(ports, REQUEST);
+    if (applied) {
+      expect(await outcome).toEqual({ kind: 'promoted', from: OLD_VERSION });
+      expect(w.puts).toHaveLength(1);
+    } else {
+      await expect(outcome).rejects.toThrow('timeout');
+      expect(w.puts).toHaveLength(0);
+    }
+    expect(writes).toBe(2);
+  }
+});
