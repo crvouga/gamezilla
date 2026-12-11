@@ -1,14 +1,14 @@
 import { expect, test } from 'bun:test';
 import { SpaceRoomFactory } from '@libs/spaces-client-ts/create-space-room';
+import {
+  SpaceDeviceControlChanged,
+  SpaceDeviceRosterChanged,
+} from '@libs/spaces-device-shared-ts/space-device-state';
 import { CounterRoomAttr, Increment } from '@libs/spaces-shared-ts/counter';
 import {
   SpaceDeviceCommand,
   UseSpaceDevice,
 } from '@libs/spaces-shared-ts/space-device-control';
-import {
-  SpaceDeviceControlChanged,
-  SpaceDeviceRosterChanged,
-} from '@libs/spaces-shared-ts/space-device-state';
 import { createSpaceModule } from '@libs/spaces-shared-ts/space-module';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
 import { KvImplInMemory } from '@pkgs/kv-root-shared-ts/impl-in-memory';

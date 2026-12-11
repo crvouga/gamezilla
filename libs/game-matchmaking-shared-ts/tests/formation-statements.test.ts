@@ -1,11 +1,11 @@
 import { expect, test } from 'bun:test';
+import { opponentPoolSignature } from '@libs/game-matchmaking-search-shared-ts/search-config';
 import { offeredMatchChoices } from '@libs/game-matchmaking-shared-ts/match-choice';
 import {
   acceptGameMatch,
   formGameMatches,
 } from '@libs/game-matchmaking-shared-ts/match-handoff';
 import { MULTIPLAYER_TABLES } from '@libs/game-matchmaking-shared-ts/multiplayer-tables';
-import { opponentPoolSignature } from '@libs/game-matchmaking-shared-ts/search-config';
 import { openConformanceDb } from '@libs/permissions-shared-ts/world';
 import {
   matchmakingActivePartitions,

@@ -1,3 +1,13 @@
+import { replayOpponentSearchReceipt } from '@libs/game-matchmaking-search-shared-ts/opponent-search-receipt';
+import {
+  OPPONENT_POOL_KEY,
+  OPPONENT_RATING_KEY,
+  OPPONENT_SEARCH_FORMULAS,
+  OPPONENT_SEARCH_SCHEMA,
+  OPPONENT_TIME_CONTROL_KEY,
+  opponentPool,
+  opponentPoolSignature,
+} from '@libs/game-matchmaking-search-shared-ts/search-config';
 import { requireMatchedGameLimitsInMutation } from '@libs/permissions-shared-ts/matched-game-allowance';
 import {
   readMutationPermissionSnapshot,
@@ -24,18 +34,8 @@ import {
 } from './multiplayer-device-control';
 import { requireMultiplayerSpace } from './multiplayer-space-access';
 import { OpponentRequested } from './opponent-requested';
-import { replayOpponentSearchReceipt } from './opponent-search-receipt';
 import { MultiplayerRatingRepository } from './rating-repository';
 import { reconcileLiveGames } from './reconcile-live-games';
-import {
-  OPPONENT_POOL_KEY,
-  OPPONENT_RATING_KEY,
-  OPPONENT_SEARCH_FORMULAS,
-  OPPONENT_SEARCH_SCHEMA,
-  OPPONENT_TIME_CONTROL_KEY,
-  opponentPool,
-  opponentPoolSignature,
-} from './search-config';
 import { projectOpponentSearch } from './search-projection';
 import { searchRating } from './synthetic-search-rating';
 

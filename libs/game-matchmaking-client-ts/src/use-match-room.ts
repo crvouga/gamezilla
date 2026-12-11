@@ -18,7 +18,7 @@ import {
   useSpaceRoomSessionId,
 } from '@libs/spaces-client-ts/space-room-context';
 import { useSpaceRoomSelector } from '@libs/spaces-client-ts/use-space-room-selector';
-import { SpaceDeviceControlAttr } from '@libs/spaces-shared-ts/space-device-state';
+import { SpaceDeviceControlAttr } from '@libs/spaces-device-shared-ts/space-device-state';
 import { useClock, useTimers } from '@pkgs/clock-client-ts/solid';
 import { useKv } from '@pkgs/kv-root-client-ts/solid';
 import type { Message } from '@pkgs/message-shared-ts/message';

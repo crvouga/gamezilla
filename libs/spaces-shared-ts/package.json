@@ -19,6 +19,7 @@
     "@libs/moderation-shared-ts": "workspace:*",
     "@libs/observability-shared-ts": "workspace:*",
     "@libs/permissions-shared-ts": "workspace:*",
+    "@libs/spaces-device-shared-ts": "workspace:*",
     "@libs/sub-shared-ts": "workspace:*",
     "@pkgs/assert-root-shared-ts": "workspace:*",
     "@pkgs/attribute-shared-ts": "workspace:*",

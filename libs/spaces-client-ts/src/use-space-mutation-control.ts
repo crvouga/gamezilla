@@ -1,5 +1,5 @@
 import { useMyId } from '@libs/auth-client-ts/use-current-user';
-import { SpaceDeviceControlAttr } from '@libs/spaces-shared-ts/space-device-state';
+import { SpaceDeviceControlAttr } from '@libs/spaces-device-shared-ts/space-device-state';
 import {
   useSpaceRoomClientId,
   useSpaceRoomSessionId,

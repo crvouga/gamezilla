@@ -17,6 +17,7 @@
   "dependencies": {
     "@libs/app-root-server-ts": "workspace:*",
     "@libs/auth-shared-ts": "workspace:*",
+    "@libs/game-matchmaking-search-shared-ts": "workspace:*",
     "@libs/game-matchmaking-shared-ts": "workspace:*",
     "@libs/harness-ts": "workspace:*",
     "@libs/notifications-harness-ts": "workspace:*",

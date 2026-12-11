@@ -1,3 +1,5 @@
+import { replayOpponentSearchReceipt } from '@libs/game-matchmaking-search-shared-ts/opponent-search-receipt';
+import { OPPONENT_SEARCH_SCHEMA } from '@libs/game-matchmaking-search-shared-ts/search-config';
 import { requireInMutation } from '@libs/permissions-shared-ts/mutation-permission';
 import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
 import { present } from '@pkgs/assert-root-shared-ts/present';
@@ -10,8 +12,6 @@ import {
   multiplayerSpaceControl,
   requireOwnedMultiplayerDeviceControl,
 } from './multiplayer-device-control';
-import { replayOpponentSearchReceipt } from './opponent-search-receipt';
-import { OPPONENT_SEARCH_SCHEMA } from './search-config';
 import { projectOpponentSearch } from './search-projection';
 
 export const stopFindingOpponentMutation = defineMutation({

@@ -1,4 +1,4 @@
-import { SpaceDeviceControlAttr } from '@libs/spaces-shared-ts/space-device-state';
+import { SpaceDeviceControlAttr } from '@libs/spaces-device-shared-ts/space-device-state';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import {
   type MutationCtx,

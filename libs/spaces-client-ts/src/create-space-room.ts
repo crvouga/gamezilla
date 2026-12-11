@@ -1,8 +1,8 @@
-import { UseSpaceDevice } from '@libs/spaces-shared-ts/space-device-control';
 import {
   initialSpaceDeviceToken,
   SpaceDeviceControlAttr,
-} from '@libs/spaces-shared-ts/space-device-state';
+} from '@libs/spaces-device-shared-ts/space-device-state';
+import { UseSpaceDevice } from '@libs/spaces-shared-ts/space-device-control';
 import { SpaceMembersRoomAttr } from '@libs/spaces-shared-ts/space-members-messages';
 import type { Clock, Timers } from '@pkgs/clock-shared-ts/types';
 import type { Kv } from '@pkgs/kv-root-shared-ts/interface';

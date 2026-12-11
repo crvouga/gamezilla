@@ -1,6 +1,6 @@
+import { OPPONENT_RATING_KEY } from '@libs/game-matchmaking-search-shared-ts/search-config';
 import type { SqlTx } from '@pkgs/sql-client-root-shared-ts/interface';
 import sql from '@pkgs/sql-root-shared-ts/sql';
-import { OPPONENT_RATING_KEY } from './search-config';
 
 export async function searchRating(
   tx: SqlTx,

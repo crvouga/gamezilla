@@ -1,4 +1,4 @@
-import { isViewingSpaceClient } from '@libs/spaces-shared-ts/space-presence-client-id';
+import { isViewingSpaceClient } from '@libs/spaces-device-shared-ts/space-presence-client-id';
 import { RoomMetaAttr } from '@pkgs/room-root-client-ts/room-meta';
 import { useSyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-context';
 import type { JSX } from '@solidjs/web';

@@ -1,5 +1,10 @@
 import { RequestSimulationSnapshot } from '@libs/game-simulation-shared-ts/simulation-messages';
 import {
+  SpaceDeviceControlAttr,
+  SpaceDeviceControlChanged,
+} from '@libs/spaces-device-shared-ts/space-device-state';
+import { isViewingSpaceClient } from '@libs/spaces-device-shared-ts/space-presence-client-id';
+import {
   createMessageNamespace,
   isMessageEnvelope,
   isPlainRecord,
@@ -14,19 +19,14 @@ import {
   type RoomState,
 } from '@pkgs/room-root-shared-ts/types';
 import { NoteActivity } from './space-activity';
-import {
-  SpaceDeviceControlAttr,
-  SpaceDeviceControlChanged,
-} from './space-device-state';
 import { AnnounceMemberJoined } from './space-log-messages';
-import { isViewingSpaceClient } from './space-presence-client-id';
 import { MarkQuiet } from './space-quiet';
 
 export type {
   SpaceDeviceControl,
   SpaceDeviceControls,
-} from './space-device-state';
-export { SpaceDeviceControlAttr } from './space-device-state';
+} from '@libs/spaces-device-shared-ts/space-device-state';
+export { SpaceDeviceControlAttr } from '@libs/spaces-device-shared-ts/space-device-state';
 
 const nonempty = (value: unknown): value is string =>
   typeof value === 'string' && value.length > 0;

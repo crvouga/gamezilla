@@ -1,3 +1,4 @@
+import { OPPONENT_SEARCH_RADIUS } from '@libs/game-matchmaking-search-shared-ts/search-config';
 import { findOpponentMutation } from '@libs/game-matchmaking-shared-ts/find-opponent-mutation';
 import { MultiplayerGameRepository } from '@libs/game-matchmaking-shared-ts/game-repository';
 import { formGameMatches } from '@libs/game-matchmaking-shared-ts/match-handoff';
@@ -5,7 +6,6 @@ import { scheduleMultiplayerDeadline } from '@libs/game-matchmaking-shared-ts/mu
 import { multiplayerPeople } from '@libs/game-matchmaking-shared-ts/multiplayer-roster';
 import { publishMatchGame } from '@libs/game-matchmaking-shared-ts/publish-match-game';
 import { MultiplayerRatingRepository } from '@libs/game-matchmaking-shared-ts/rating-repository';
-import { OPPONENT_SEARCH_RADIUS } from '@libs/game-matchmaking-shared-ts/search-config';
 import type { MultiplayerRatingPool } from '@libs/game-matchmaking-shared-ts/time-control';
 import { scenarioAction } from '@libs/harness-ts/actor-ui';
 import type { ProductHarness } from '@libs/harness-ts/harness';

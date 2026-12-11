@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { SpaceDeviceControlAttr } from '@libs/spaces-shared-ts/space-device-state';
+import { SpaceDeviceControlAttr } from '@libs/spaces-device-shared-ts/space-device-state';
 import { SpaceMembersRoomAttr } from '@libs/spaces-shared-ts/space-members-messages';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
 import type { RoomState } from '@pkgs/room-root-shared-ts/types';

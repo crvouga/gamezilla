@@ -1,6 +1,6 @@
-import { SpaceDeviceControlAttr } from '@libs/spaces-shared-ts/space-device-state';
+import { SpaceDeviceControlAttr } from '@libs/spaces-device-shared-ts/space-device-state';
+import { isViewingSpaceClient } from '@libs/spaces-device-shared-ts/space-presence-client-id';
 import { SpaceMembersRoomAttr } from '@libs/spaces-shared-ts/space-members-messages';
-import { isViewingSpaceClient } from '@libs/spaces-shared-ts/space-presence-client-id';
 import type { Message } from '@pkgs/message-shared-ts/message';
 import type { RoomRuntimePorts } from '@pkgs/room-root-shared-ts/runtime';
 import type { RoomState } from '@pkgs/room-root-shared-ts/types';

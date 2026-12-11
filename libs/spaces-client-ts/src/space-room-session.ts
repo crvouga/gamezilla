@@ -1,4 +1,4 @@
-import type { SpaceRoomConnectionBootstrap } from '@libs/spaces-shared-ts/space-room-connection-bootstrap';
+import type { SpaceRoomConnectionBootstrap } from '@libs/spaces-device-shared-ts/space-room-connection-bootstrap';
 import type { Logger } from '@pkgs/logger-shared-ts/logger';
 import { plainDeepEqual } from '@pkgs/room-root-shared-ts/plain-deep-equal';
 import type { ClientTransport } from '@pkgs/room-root-shared-ts/transport';
