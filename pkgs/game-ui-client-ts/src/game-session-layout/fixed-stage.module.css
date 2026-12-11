@@ -442,3 +442,8 @@
     flex-wrap: nowrap;
   }
 }
+@container game-column (max-width: 879.98px) {
+  .statusLine [data-shown-position] > :first-child {
+    line-height: var(--ui-space-5);
+  }
+}

@@ -45,7 +45,11 @@ function BuildSection(props: {
               value={p().shortHash}
               dataSet={{ testid: 'about-commit' }}
             />
-            <MenuRow title={t`Committed`} value={p().committedAt} />
+            <MenuRow
+              title={t`Committed`}
+              value={p().committedAt}
+              valueLines={2}
+            />
           </>
         )}
       </Show>
@@ -101,7 +105,7 @@ export function AboutScreenView(props: AboutScreenViewProps): JSX.Element {
       <MenuSection title={<Trans>Security</Trans>}>
         <MenuRow
           title={t`Report a security problem`}
-          value={props.securityContact}
+          caption={props.securityContact}
           href={`mailto:${props.securityContact}`}
           dataSet={{ testid: Handles.aboutSecurityContact }}
         />
