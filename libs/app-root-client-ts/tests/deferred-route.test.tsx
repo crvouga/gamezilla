@@ -1,7 +1,6 @@
 import { afterEach, expect, spyOn, test } from 'bun:test';
 import { AppThemeProvider } from '@libs/app-root-client-ts/app-theme-provider';
 import { BootLoadingShell } from '@libs/app-root-client-ts/boot-loading-shell';
-import { installDeferredModuleRecovery } from '@libs/app-root-client-ts/crash-recovery';
 import { RootErrorBoundary } from '@libs/app-root-client-ts/root-error-boundary';
 import { PRODUCT } from '@libs/product-identity-shared-ts/product-identity';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
@@ -129,145 +128,63 @@ test('an ordinary screen load error can be retried in place', async () => {
 });
 
 // regression: lazy-route-retry-stale-module
-test('a missing Chess board chunk reloads the current route once and keeps saved data', async () => {
+test('a failed board download waits for an explicit reload and keeps saved data', async () => {
   const reload = spyOn(globalThis.location, 'reload').mockImplementation(
     () => undefined
   );
   const route = globalThis.location.href;
   const saved = '{"pendingMoves":[{"cell":7,"value":3}]}';
   localStorage.setItem('lazy-route-regression-work', saved);
-  sessionStorage.clear();
-  const removeRecovery = installDeferredModuleRecovery({
-    document,
-    storage: () => sessionStorage,
-    reload: () => globalThis.location.reload(),
-  });
   try {
-    const failBoardLoad = async () => {
-      const space = deferredSpace();
-      const app = mountApp(space);
-      await waitFor(() => expect(visible()).toBe('Spaces'));
-      app.open('/space/s1');
-      await waitFor(() => expect(space.attempts()).toBe(1));
-      space.fail(
-        new TypeError(
-          `Failed to fetch dynamically imported module: https://www.${PRODUCT.brand.domain}/assets/chess-board-B11ikE-J.js`
-        )
-      );
-      return space;
-    };
-
-    await failBoardLoad();
-    await waitFor(() => expect(reload).toHaveBeenCalledTimes(1));
-    cleanup();
-
-    const space = await failBoardLoad();
+    const space = deferredSpace();
+    const app = mountApp(space);
+    await waitFor(() => expect(visible()).toBe('Spaces'));
+    app.open('/space/s1');
+    await waitFor(() => expect(space.attempts()).toBe(1));
+    space.fail(
+      new TypeError(
+        `Failed to fetch dynamically imported module: https://www.${PRODUCT.brand.domain}/assets/chess-board-B11ikE-J.js`
+      )
+    );
     const primary = await screen.findByRole('button', { name: 'Reload app' });
     expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
     expect(screen.getByRole('alert').textContent).toContain(
       'Check your connection'
     );
-    expect(reload).toHaveBeenCalledTimes(1);
+    expect(reload).not.toHaveBeenCalled();
     primary.click();
-    expect(reload).toHaveBeenCalledTimes(2);
+    expect(reload).toHaveBeenCalledTimes(1);
     expect(space.attempts()).toBe(1);
     expect(globalThis.location.href).toBe(route);
     expect(localStorage.getItem('lazy-route-regression-work')).toBe(saved);
   } finally {
-    removeRecovery();
     reload.mockRestore();
-    sessionStorage.clear();
     localStorage.removeItem('lazy-route-regression-work');
   }
 });
 
-test('a missing board stylesheet leaves the current document open while offline', () => {
+// regression: silent-reload-on-screen-download
+test('download failures on successive screens never restart the app automatically', async () => {
   const reload = spyOn(globalThis.location, 'reload').mockImplementation(
     () => undefined
   );
-  let online = false;
-  Object.defineProperty(globalThis.navigator, 'onLine', {
-    configurable: true,
-    get: () => online,
-  });
-  sessionStorage.clear();
-  const removeRecovery = installDeferredModuleRecovery({
-    document,
-    storage: () => sessionStorage,
-    reload: () => globalThis.location.reload(),
-  });
-  const report = () =>
-    document.dispatchEvent(
-      new CustomEvent('product-crash', {
-        detail: new Error('Unable to preload CSS for /assets/board.css'),
-      })
-    );
   try {
-    report();
-    expect(reload).not.toHaveBeenCalled();
-    online = true;
-    report();
-    expect(reload).toHaveBeenCalledTimes(1);
+    for (const failure of [
+      'Unable to preload CSS for /assets/board-12345678.css',
+      'Failed to fetch dynamically imported module: /assets/account-abcdefgh.js',
+      'Importing a module script failed',
+    ]) {
+      const space = deferredSpace();
+      const app = mountApp(space);
+      await waitFor(() => expect(visible()).toBe('Spaces'));
+      app.open('/space/s1');
+      await waitFor(() => expect(space.attempts()).toBe(1));
+      space.fail(new TypeError(failure));
+      await screen.findByRole('button', { name: 'Reload app' });
+      expect(reload).not.toHaveBeenCalled();
+      cleanup();
+    }
   } finally {
-    removeRecovery();
-    Reflect.deleteProperty(globalThis.navigator, 'onLine');
     reload.mockRestore();
-    sessionStorage.clear();
-  }
-});
-
-test('a later deploy in the same tab still auto-reloads a missing route chunk without showing a crash screen', async () => {
-  const reload = spyOn(globalThis.location, 'reload').mockImplementation(
-    () => undefined
-  );
-  sessionStorage.clear();
-  let removeRecovery = installDeferredModuleRecovery({
-    document,
-    storage: () => sessionStorage,
-    reload: () => globalThis.location.reload(),
-    build: 'a0c9c02a38',
-  });
-  const failAccountLoad = async () => {
-    const account = deferredSpace();
-    const app = mountApp(account);
-    await waitFor(() => expect(visible()).toBe('Spaces'));
-    app.open('/space/s1');
-    await waitFor(() => expect(account.attempts()).toBe(1));
-    account.fail(
-      new TypeError(
-        `Failed to fetch dynamically imported module: https://www.${PRODUCT.brand.domain}/assets/account-2x9ns3OB.js`
-      )
-    );
-  };
-  try {
-    await failAccountLoad();
-    await waitFor(() => expect(reload).toHaveBeenCalledTimes(1));
-    await waitFor(() =>
-      expect(screen.queryByRole('alert') === null).toBe(true)
-    );
-    cleanup();
-    removeRecovery();
-
-    removeRecovery = installDeferredModuleRecovery({
-      document,
-      storage: () => sessionStorage,
-      reload: () => globalThis.location.reload(),
-      build: 'b41f476d03',
-    });
-    await failAccountLoad();
-    await waitFor(() => expect(reload).toHaveBeenCalledTimes(2));
-    await waitFor(() =>
-      expect(screen.queryByRole('alert') === null).toBe(true)
-    );
-    cleanup();
-
-    await failAccountLoad();
-    const primary = await screen.findByRole('button', { name: 'Reload app' });
-    expect(primary).toBeTruthy();
-    expect(reload).toHaveBeenCalledTimes(2);
-  } finally {
-    removeRecovery();
-    reload.mockRestore();
-    sessionStorage.clear();
   }
 });

@@ -1,0 +1,4 @@
+{
+  "summary": "An open tab requested lazily loaded game files from an older deployment and received 404s because only the current Worker asset manifest was served. Release uploads now retain hashed assets in the existing object store before publishing, and the Worker serves those exact bytes when its current asset binding misses.",
+  "regressionTest": "apps/product-ts/tests/retained-assets.test.ts"
+}
