@@ -81,9 +81,8 @@
     padding-left: var(--ui-space-md);
     padding-right: var(--ui-space-md);
     border-radius: var(--ui-radius-control);
-    border: 1px solid var(--ui-color-outline);
-    background: var(--ui-finish-raised) var(--ui-color-surface);
-    box-shadow: var(--ui-elev-button);
+    border: 2px solid transparent;
+    background: var(--ui-color-surface-overlay);
     color: var(--ui-color-text);
     font-family: var(--ui-font-sans);
     font-size: var(--ui-font-size-sm);
@@ -99,23 +98,22 @@
     .clickable.chip:not(:disabled):not([aria-pressed="true"]):not(
         [aria-checked="true"]
       ):hover {
-      border-color: var(--ui-color-text-secondary);
+      background-color: var(--ui-color-surface-elevated);
     }
   }
 
   .clickable.chip[aria-pressed="true"],
   .clickable.chip[aria-checked="true"] {
     border-color: var(--ui-color-primary-strong);
-    background: var(--ui-finish-slot) var(--ui-color-tint-subtle);
+    background: var(--ui-color-tint-subtle);
     color: var(--ui-color-on-primary-soft);
     --ui-on-fg: var(--ui-color-on-primary-soft);
     --ui-on-fg-muted: var(--ui-color-on-primary-soft);
     --ui-on-icon: var(--ui-color-on-primary-soft);
   }
 
-  .clickable.chip:enabled:active,
-  .clickable.chip:is([aria-pressed="true"], [aria-checked="true"]) {
-    box-shadow: var(--ui-elev-button-pressed);
+  .clickable.chip:enabled:active {
+    background-color: var(--ui-color-surface-elevated);
   }
 
   .chip:disabled {

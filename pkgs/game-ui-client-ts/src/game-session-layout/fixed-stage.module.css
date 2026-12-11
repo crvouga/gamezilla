@@ -193,13 +193,13 @@
   display: flex;
   flex: none;
   align-items: center;
-  margin: var(--ui-space-xs)
-    calc(var(--ui-space-xs) + env(safe-area-inset-right, 0px))
+  margin: var(--ui-space-none);
+  padding: var(--ui-space-xs)
+    calc(var(--ui-space-sm) + env(safe-area-inset-right, 0px))
     calc(var(--ui-space-xs) + env(safe-area-inset-bottom, 0px))
-    calc(var(--ui-space-xs) + env(safe-area-inset-left, 0px));
-  padding: var(--ui-space-xs) var(--ui-space-sm);
-  border-radius: var(--ui-radius-bar);
-  background-color: var(--ui-color-surface-elevated);
+    calc(var(--ui-space-sm) + env(safe-area-inset-left, 0px));
+  border-radius: var(--ui-radius-none);
+  background-color: var(--ui-color-surface);
   background-image: var(--ui-finish-bar-accent);
   box-shadow: var(--ui-elev-bar);
   overflow: visible;
@@ -223,6 +223,7 @@
   margin: var(--ui-space-sm) var(--ui-space-none) var(--ui-space-none);
   padding: var(--ui-space-xs) var(--ui-space-sm);
   min-height: var(--ui-bar-height);
+  border-radius: var(--ui-radius-bar);
 }
 
 @container game-column (max-width: 30rem) {

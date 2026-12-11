@@ -12,15 +12,16 @@
 }
 
 .shell[data-layout="compact"] {
-  gap: var(--ui-space-xs);
+  gap: var(--ui-space-none);
 }
 .shell[data-layout="compact"] > :first-child {
-  padding: calc(var(--ui-space-xs) + env(safe-area-inset-top, 0px))
-    calc(var(--ui-space-xs) + env(safe-area-inset-right, 0px))
-    var(--ui-space-none)
-    calc(var(--ui-space-xs) + env(safe-area-inset-left, 0px));
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
+    var(--ui-space-none) env(safe-area-inset-left, 0px);
+  background-color: var(--ui-color-surface);
 }
 .shell[data-layout="compact"] > :first-child > * {
+  border-radius: var(--ui-radius-none);
+  box-shadow: 0 1px 0 var(--ui-color-border);
   min-height: calc(var(--ui-control-size-md) + 2 * var(--ui-space-xs));
 }
 

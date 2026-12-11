@@ -90,7 +90,7 @@
     --ui-key-face: var(--ui-finish-raised);
     --ui-key-ink: var(--ui-color-text);
     --ui-lip: var(--ui-color-secondary-lip);
-    background-color: var(--ui-color-surface-elevated);
+    background-color: var(--ui-color-surface-overlay);
   }
 
   :is(.btn, .fab)[data-face="danger"] {
@@ -183,12 +183,12 @@
   }
 
   .btn[data-face="primary-outline"] {
-    border-color: var(--ui-color-tint);
+    background-color: var(--ui-color-tint-subtle);
     color: var(--ui-color-tint);
   }
 
   .btn[data-face="reward-outline"] {
-    border-color: var(--ui-color-reward);
+    background-color: var(--ui-color-reward-surface);
     color: var(--ui-color-reward);
     --ui-on-fg: var(--ui-color-reward);
     --ui-on-icon: var(--ui-color-reward);
@@ -196,7 +196,7 @@
   }
 
   .btn[data-face="danger-outline"] {
-    border-color: var(--ui-color-destructive);
+    background-color: var(--ui-color-destructive-surface);
     color: var(--ui-color-destructive);
     --ui-on-fg: var(--ui-color-destructive);
     --ui-on-icon: var(--ui-color-destructive);
@@ -204,7 +204,9 @@
   }
 
   .btn[data-face="neutral-outline"] {
-    border-color: var(--ui-color-outline);
+    --ui-lip: var(--ui-color-secondary-lip);
+    background-color: var(--ui-color-surface-overlay);
+    box-shadow: var(--ui-elev-button);
     color: var(--ui-color-text);
     --ui-on-fg: var(--ui-color-text);
     --ui-on-icon: var(--ui-color-icon);
@@ -225,7 +227,6 @@
     [data-face="reward-outline"]
   ):enabled:active {
     border-color: var(--ui-color-focus-ring);
-    background-color: var(--ui-color-interactive-press);
   }
 
   .btn:is(
@@ -275,7 +276,7 @@
 
   :where([data-bar]) .clickable.btn[data-face="neutral-outline"] {
     border-color: transparent;
-    background-color: var(--ui-color-surface-elevated);
+    background-color: var(--ui-color-surface-overlay);
     background-image: var(--ui-finish-raised);
     box-shadow: var(--ui-elev-button);
     --ui-lip: var(--ui-color-secondary-lip);
@@ -322,7 +323,6 @@
   .btn[data-face="disabled"],
   .fab[data-face="disabled"] {
     background: var(--ui-color-disabled);
-    box-shadow: var(--ui-elev-inset);
     color: var(--ui-color-text-secondary);
     --ui-on-fg: var(--ui-color-text-secondary);
     --ui-on-fg-muted: var(--ui-color-text-secondary);
@@ -338,6 +338,6 @@
   }
 
   .btn[data-face="disabled-outline"] {
-    border-color: var(--ui-color-border);
+    background-color: var(--ui-color-disabled);
   }
 }

@@ -25,7 +25,7 @@
 }
 
 .surface[data-accent] {
-  background-color: var(--ui-color-surface-elevated);
+  background-color: var(--ui-color-surface);
   background-image: var(--ui-finish-bar-accent);
 }
 .surface[data-accent="primary"] {
@@ -99,10 +99,8 @@
 }
 
 .appBarItem[aria-current="page"] {
-  background-color: var(--ui-color-primary);
-  background-image: var(--ui-finish-action-primary);
-  box-shadow: var(--ui-elev-piece);
-  color: var(--ui-color-on-primary);
+  background-color: var(--ui-color-tint-subtle);
+  color: var(--ui-color-text);
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -269,7 +267,13 @@
   gap: var(--ui-space-sm);
   flex: none;
   contain: layout style;
-  padding: var(--ui-space-sm) var(--ui-space-sm) var(--ui-space-sm);
+  background-color: var(--ui-color-surface);
+  box-shadow: 0 -1px 0 var(--ui-color-border);
+}
+
+.tabBarDock > .surface {
+  border-radius: var(--ui-radius-none);
+  box-shadow: none;
 }
 
 .tabBarItems {
@@ -293,10 +297,7 @@
 }
 
 .tabBarIndicator[data-current="true"] {
-  --ui-lip: var(--ui-color-primary-lip);
-  background-color: var(--ui-color-primary);
-  background-image: var(--ui-finish-action-primary);
-  box-shadow: var(--ui-elev-button);
+  background-color: var(--ui-color-tint-subtle);
 }
 
 @media (prefers-reduced-motion: no-preference) {
