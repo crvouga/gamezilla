@@ -2,7 +2,7 @@ import {
   createBoardArrival,
   useGameBoardPreview,
 } from '@pkgs/game-ui-client-ts/game-board-stage/board-presentation';
-import { SwapText } from '@pkgs/ui-root-client-ts/swap-text';
+import { SwapText } from '@pkgs/ui-root-client-ts/text';
 import { useUiCue } from '@pkgs/ui-root-client-ts/theme-context';
 import { ariaBoolean } from '@pkgs/ui-root-shared-ts/aria-boolean';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';

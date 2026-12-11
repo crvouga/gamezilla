@@ -17,8 +17,7 @@ import {
 import { PairedPanels } from '@pkgs/ui-root-client-ts/paired-panels';
 import { ProgressBar } from '@pkgs/ui-root-client-ts/progress-bar';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
-import { SwapText } from '@pkgs/ui-root-client-ts/swap-text';
-import { P } from '@pkgs/ui-root-client-ts/text';
+import { P, SwapText } from '@pkgs/ui-root-client-ts/text';
 import { VisuallyHidden } from '@pkgs/ui-root-client-ts/visually-hidden';
 import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';

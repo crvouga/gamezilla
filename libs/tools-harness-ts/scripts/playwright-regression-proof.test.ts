@@ -30,6 +30,14 @@ test('a plain label updates the preview', async ({ page }) => {
     ).toEqual([]);
   });
 
+  test("accepts the harness's Playwright test, which adds layout stability to it", () => {
+    expect(
+      check(`import { expect, test } from '../../../storybook/browser-test';
+// regression: controls
+test('text control', async ({ page }) => { await page.goto('/'); });`)
+    ).toEqual([]);
+  });
+
   test('accepts an imported test alias', () => {
     expect(
       check(`import { test as browserTest } from '@playwright/test';
@@ -43,6 +51,7 @@ browserTest('text control', async ({ page }) => { await page.goto('/'); });`)
       '// regression: controls\nexport const example = true;',
       "import type { test } from '@playwright/test';\n// regression: controls\ntest('x', async () => {});",
       "import { test } from 'bun:test';\n// regression: controls\ntest('x', async () => {});",
+      "import { test } from '../../../storybook/other-test';\n// regression: controls\ntest('x', async () => {});",
     ])
       expect(check(body).join('\n')).toContain('literal Playwright test');
   });

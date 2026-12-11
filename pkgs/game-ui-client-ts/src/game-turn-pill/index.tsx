@@ -1,4 +1,4 @@
-import { SwapText } from '@pkgs/ui-root-client-ts/swap-text';
+import { SwapText } from '@pkgs/ui-root-client-ts/text';
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';

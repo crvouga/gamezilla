@@ -4,13 +4,15 @@ import {
   validateEvent,
 } from '@pkgs/observability-root-shared-ts/event-contract';
 import { EXPERIENCE_TARGET_METRIC } from '@pkgs/observability-root-shared-ts/experience-metrics';
-import { LAYOUT_STABILITY_EVENT } from '@pkgs/observability-root-shared-ts/layout-stability-event';
 import {
   type MetricContract,
   SYNC_TARGET_METRIC,
 } from '@pkgs/observability-root-shared-ts/metric-contract';
 import { allowlistedAttributes } from '@pkgs/observability-root-shared-ts/redaction';
-import { WEB_VITAL_EVENT } from '@pkgs/observability-root-shared-ts/web-vital';
+import {
+  LAYOUT_STABILITY_EVENT,
+  WEB_VITAL_EVENT,
+} from '@pkgs/observability-root-shared-ts/web-vital';
 
 type RecordValue = Record<string, unknown>;
 const BROWSER_EVENTS: readonly EventContract[] = [
