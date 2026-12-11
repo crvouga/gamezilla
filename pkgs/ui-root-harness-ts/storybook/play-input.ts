@@ -44,7 +44,7 @@ async function sendKeys(send: Bridge, text: string): Promise<void> {
   await nextTask();
 }
 
-async function press(
+async function sendPress(
   times: 1 | 2,
   simulate: typeof simulated.click,
   ...args: Parameters<typeof simulated.click>
@@ -60,17 +60,17 @@ async function press(
   await nextTask();
 }
 
-function click(...args: Parameters<typeof simulated.click>): Promise<void> {
-  return press(1, simulated.click, ...args);
+function playClick(...args: Parameters<typeof simulated.click>): Promise<void> {
+  return sendPress(1, simulated.click, ...args);
 }
 
-function dblClick(
+function playDblClick(
   ...args: Parameters<typeof simulated.dblClick>
 ): Promise<void> {
-  return press(2, simulated.dblClick, ...args);
+  return sendPress(2, simulated.dblClick, ...args);
 }
 
-async function keyboard(
+async function playKeyboard(
   ...args: Parameters<typeof simulated.keyboard>
 ): Promise<void> {
   const [text, options] = args;
@@ -82,14 +82,16 @@ async function keyboard(
   await sendKeys(send, text);
 }
 
-async function type(...args: Parameters<typeof simulated.type>): Promise<void> {
+async function playType(
+  ...args: Parameters<typeof simulated.type>
+): Promise<void> {
   const [element, text, options] = args;
   const send = bridge();
   if (send === undefined || options !== undefined) {
     await simulated.type(...args);
     return;
   }
-  await click(element);
+  await playClick(element);
   if (element.ownerDocument.activeElement !== element) {
     await simulated.type(...args);
     return;
@@ -97,7 +99,9 @@ async function type(...args: Parameters<typeof simulated.type>): Promise<void> {
   await sendKeys(send, `{End}${text}`);
 }
 
-async function tab(...args: Parameters<typeof simulated.tab>): Promise<void> {
+async function playTab(
+  ...args: Parameters<typeof simulated.tab>
+): Promise<void> {
   const send = bridge();
   if (send === undefined) {
     await simulated.tab(...args);
@@ -106,4 +110,11 @@ async function tab(...args: Parameters<typeof simulated.tab>): Promise<void> {
   await sendKeys(send, args[0]?.shift ? '{Shift>}{Tab}{/Shift}' : '{Tab}');
 }
 
-export const userEvent = { ...simulated, click, dblClick, keyboard, type, tab };
+export const userEvent = {
+  ...simulated,
+  click: playClick,
+  dblClick: playDblClick,
+  keyboard: playKeyboard,
+  type: playType,
+  tab: playTab,
+};

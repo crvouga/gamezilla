@@ -34,22 +34,26 @@ function isPlayKey(value: unknown): value is PlayKey {
   );
 }
 
+function isClickInput(value: object): boolean {
+  return (
+    'x' in value &&
+    typeof value.x === 'number' &&
+    'y' in value &&
+    typeof value.y === 'number' &&
+    'times' in value &&
+    (value.times === 1 || value.times === 2)
+  );
+}
+
+function isKeysInput(value: object): boolean {
+  return (
+    'keys' in value && Array.isArray(value.keys) && value.keys.every(isPlayKey)
+  );
+}
+
 export function isPlayInput(value: unknown): value is PlayInput {
   if (typeof value !== 'object' || value === null || !('kind' in value))
     return false;
-  if (value.kind === 'click')
-    return (
-      'x' in value &&
-      typeof value.x === 'number' &&
-      'y' in value &&
-      typeof value.y === 'number' &&
-      'times' in value &&
-      (value.times === 1 || value.times === 2)
-    );
-  return (
-    value.kind === 'keys' &&
-    'keys' in value &&
-    Array.isArray(value.keys) &&
-    value.keys.every(isPlayKey)
-  );
+  if (value.kind === 'click') return isClickInput(value);
+  return value.kind === 'keys' && isKeysInput(value);
 }
