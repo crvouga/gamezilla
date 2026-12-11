@@ -9,8 +9,10 @@ import {
   useSpaceRoomSessionId,
 } from '@libs/spaces-client-ts/space-room-context';
 import { useSpaceRoomSelector } from '@libs/spaces-client-ts/use-space-room-selector';
-import { PreviewPuzzlePath } from '@libs/spaces-shared-ts/puzzle-path-preview';
-import { SpaceDeviceControlAttr } from '@libs/spaces-shared-ts/space-device-control';
+import {
+  PreviewPuzzlePath,
+  SpaceDeviceControlAttr,
+} from '@libs/spaces-shared-ts/space-device-control';
 import { useTimers } from '@pkgs/clock-client-ts/solid';
 import { RoomMetaAttr } from '@pkgs/room-root-client-ts/room-meta';
 import { createEffect, createMemo, createSignal, onCleanup } from 'solid-js';

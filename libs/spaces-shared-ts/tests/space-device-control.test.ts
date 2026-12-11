@@ -18,9 +18,9 @@ import {
 } from '@pkgs/room-root-shared-ts/types';
 import { Increment } from '../src/counter';
 import { SelectGame } from '../src/games';
-import { PreviewPuzzlePath } from '../src/puzzle-path-preview';
 import { NoteActivity } from '../src/space-activity';
 import {
+  PreviewPuzzlePath,
   SpaceDeviceCommand,
   SpaceDeviceControlAttr,
   UseSpaceDevice,

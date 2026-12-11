@@ -5,8 +5,10 @@ import {
   type RoomModule,
   type RoomState,
 } from '@pkgs/room-root-shared-ts/types';
-import { PreviewPuzzlePath } from './puzzle-path-preview';
-import { unwrapSpaceDeviceCommand } from './space-device-control';
+import {
+  PreviewPuzzlePath,
+  unwrapSpaceDeviceCommand,
+} from './space-device-control';
 
 type Factory = NonNullable<
   RoomModule<RoomState, Message, Message, string>['createRuntime']
