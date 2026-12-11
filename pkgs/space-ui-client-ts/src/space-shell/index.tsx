@@ -322,7 +322,7 @@ function SpaceTools(props: SpaceBarProps): JSX.Element {
         label={t`People in this space`}
         shortLabel={t`People`}
         icon={UsersIcon}
-        onPress={session?.following ? undefined : props.onMembers}
+        onPress={props.onMembers}
         testId={props.testIds?.people}
       />
       <ActivityButton {...props} />

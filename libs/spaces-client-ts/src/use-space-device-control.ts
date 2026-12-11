@@ -105,7 +105,6 @@ export function useSpaceDeviceControl() {
     online,
     network,
     ...useGuestConnections(online),
-    devices: () => (online() ? devices().size : 0),
     controllerAbsent: () =>
       online() && following() && !devices().has(control()?.clientId ?? ''),
     takeControl: () => {

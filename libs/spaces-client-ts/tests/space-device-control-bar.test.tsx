@@ -51,12 +51,12 @@ function renderGuestSession() {
           following={following()}
           checking={checking()}
           hostOffline={hostOffline()}
-          devices={2}
           onTakeControl={() => {}}
         >
           <SpaceShell
             role="guest"
             spaceName="Game"
+            onMembers={() => {}}
             onBack={() => {}}
             onLeave={() => {}}
           >
@@ -94,6 +94,9 @@ test('a guest cannot play while disconnected, checking the host or spectating', 
   setFollowing(true);
   flush();
   expect(screen.getByText('Control moved to another device.')).toBeTruthy();
+  expect(
+    screen.getByRole('button', { name: 'People in this space' })
+  ).toBeTruthy();
   expect(screen.queryByRole('button', { name: 'Leave space' })).toBeNull();
   expect(disabled()).toBe(true);
   setHostOffline(true);
@@ -117,7 +120,6 @@ test('the follower has an explicit handoff and cannot take control offline', () 
         <SpaceDeviceControlBar
           online={online()}
           following={following()}
-          devices={2}
           onTakeControl={() => {
             claims++;
           }}
@@ -157,7 +159,9 @@ test('the follower has an explicit handoff and cannot take control offline', () 
   expect(
     screen.queryByRole('button', { name: 'Take over on this device' })
   ).toBeNull();
-  expect(screen.getByText('In control')).toBeTruthy();
+  expect(screen.getByTestId('space-device-control-status').textContent).toBe(
+    ''
+  );
 });
 
 test('mirrored game status remains readable while game buttons are disabled', () => {

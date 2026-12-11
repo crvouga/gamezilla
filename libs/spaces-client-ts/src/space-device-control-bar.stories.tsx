@@ -18,7 +18,10 @@ import { AVERY, GAMES, JORDAN, MORGAN } from './spaces-story.example';
 type SessionArgs = Parameters<typeof SpaceDeviceControlBar>[0];
 
 function SessionStory(
-  args: SessionArgs & { readonly activity?: SpaceActivityPill }
+  args: SessionArgs & {
+    readonly activity?: SpaceActivityPill;
+    readonly singleDevice?: boolean;
+  }
 ) {
   const guest = args.role === 'guest';
   const people = () =>
@@ -33,7 +36,14 @@ function SessionStory(
       }));
   return (
     <SpaceControlSession {...args} hostName={AVERY.name}>
-      <StorySpaceFrame guest={guest} people={people()} activity={args.activity}>
+      <StorySpaceFrame
+        guest={guest}
+        people={people()}
+        activity={args.activity}
+        multipleDevices={!args.singleDevice && !args.controllerAbsent}
+        controllerAbsent={args.controllerAbsent}
+        disconnected={!args.online || !!args.hostOffline}
+      >
         <SpaceHomeScreenView
           games={GAMES}
           canSelectGame={!guest}
@@ -71,7 +81,7 @@ const meta = {
   component: SpaceDeviceControlBar,
   tags: ['autodocs'],
   parameters: { appRouter: true },
-  args: { following: true, online: true, devices: 2, onTakeControl: fn() },
+  args: { following: true, online: true, onTakeControl: fn() },
   render: (args) => <SessionStory {...args} />,
 } satisfies Meta<typeof SpaceDeviceControlBar>;
 export default meta;
@@ -83,12 +93,15 @@ export const Following: Story = {};
 /** This device plays, with another one connected. */
 export const InControl: Story = { args: { following: false } };
 
-export const HostOneDevice: Story = { args: { following: false, devices: 1 } };
+export const HostOneDevice: Story = {
+  args: { following: false },
+  render: (args) => <SessionStory {...args} singleDevice />,
+};
 export const ControllerDisconnected: Story = {
-  args: { devices: 1, controllerAbsent: true },
+  args: { controllerAbsent: true },
 };
 export const HostOfflineSolo: Story = {
-  args: { following: false, online: false, devices: 0 },
+  args: { following: false, online: false },
 };
 export const GuestSpectating: Story = { args: { role: 'guest' } };
 export const GuestInControl: Story = {
@@ -137,7 +150,9 @@ export const ControlMovedElsewhere: Story = {
   render: (args) => <TransitionStory {...args} event="handoff" />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(await canvas.findByText('In control')).toBeVisible();
+    await expect(
+      await canvas.findByTestId('space-device-control-status')
+    ).toBeEmptyDOMElement();
     advanceStoryTime(canvasElement, 600);
     await expect(
       await canvas.findByText('Control moved to another device.')
@@ -190,7 +205,11 @@ export const TakeControl: Story = {
     );
     await expect(args.onTakeControl).toHaveBeenCalled();
     await expect(
-      await within(canvasElement).findByText('In control')
+      await within(canvasElement).findByText('Control moved here.')
     ).toBeVisible();
+    advanceStoryTime(canvasElement, 5000);
+    await expect(
+      within(canvasElement).queryByText('Control moved here.')
+    ).toBeNull();
   },
 };

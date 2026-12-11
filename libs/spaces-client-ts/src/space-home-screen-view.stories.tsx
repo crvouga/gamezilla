@@ -167,7 +167,6 @@ export const GuestHostOffline: Story = {
       hostOffline
       online
       following={false}
-      devices={1}
       onTakeControl={fn()}
     >
       <StorySpaceFrame guest people={[]}>

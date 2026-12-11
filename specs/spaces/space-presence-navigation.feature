@@ -3,6 +3,15 @@ Feature: Look at the people in a space
   When people are in a space, they want to view its presence and return to
   what they were doing, so they can see who is with them without leaving.
 
+  People shows one avatar and one online or idle status per account.
+  Only distinct viewing sessions count as devices. A host who remains in
+  the lobby is marked In lobby. Device counts update as connections change;
+  neither raw identifiers nor device fingerprints are shown. A person can
+  distinguish their own viewing device from the controller, even when the
+  controller disconnects. A mirror can open People but not share or remove.
+  An offline host sees only themselves, marked Offline. Guests without a
+  live host see unavailable presence, not a stale list or an invitation.
+
   Rule: Presence counts only people currently in the space
     No counter-example: presence reports who is there; people cannot choose to keep someone showing after disconnection.
 

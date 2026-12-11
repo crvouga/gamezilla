@@ -8,7 +8,6 @@ import { Button } from '@pkgs/ui-root-client-ts/button';
 import { Icon } from '@pkgs/ui-root-client-ts/icon';
 import {
   ActivityIcon,
-  CircleCheckIcon,
   EyeIcon,
   WifiOffIcon,
 } from '@pkgs/ui-root-client-ts/icons';
@@ -27,7 +26,6 @@ type DeviceControlProps = {
   readonly checking?: boolean;
   readonly following: boolean;
   readonly online: boolean;
-  readonly devices: number;
   readonly controllerAbsent?: boolean;
   readonly offlineGuests?: string;
   readonly pending?: boolean;
@@ -92,7 +90,7 @@ function useControlCopy(props: DeviceControlProps) {
     if (props.checking) return t`Connecting`;
     if (props.hostOffline) return t`Paused`;
     if (!props.online) return t`Offline`;
-    return props.devices > 1 ? t`In control` : role();
+    return '';
   };
   const detail = () => {
     if (props.hostOffline) return t`${host()} is offline`;
@@ -164,10 +162,6 @@ function DeviceNotice(props: DeviceControlProps): JSX.Element {
 export function SpaceDeviceControlBar(props: DeviceControlProps): JSX.Element {
   const copy = useControlCopy(props);
   const { t } = useLingui();
-  const intent = () =>
-    waiting(props) ? 'warning' : props.following ? 'info' : 'success';
-  const icon = () =>
-    waiting(props) ? WifiOffIcon : props.following ? EyeIcon : CircleCheckIcon;
   return (
     <StackHorizontal
       role="status"
@@ -183,27 +177,26 @@ export function SpaceDeviceControlBar(props: DeviceControlProps): JSX.Element {
           : 'controlling',
       }}
     >
-      <StackVertical>
-        <Badge label={copy.title()} intent={intent()} icon={icon()} />
-      </StackVertical>
-      <VisuallyHidden>
-        {copy.role()}{' '}
-        <Show
-          when={props.following}
-          fallback={
-            <Show when={!spaceReadOnly(props)}>
-              <Trans>This device is in control.</Trans>
+      <Show when={copy.title()}>
+        <StackVertical>
+          <Badge
+            label={copy.title()}
+            intent={waiting(props) ? 'warning' : 'info'}
+            icon={waiting(props) ? WifiOffIcon : EyeIcon}
+          />
+        </StackVertical>
+        <VisuallyHidden>
+          {copy.role()}{' '}
+          <Show when={props.following}>
+            <Show
+              when={props.online}
+              fallback={<Trans>Reconnect to use this device.</Trans>}
+            >
+              <Trans>Another device is in control.</Trans>
             </Show>
-          }
-        >
-          <Show
-            when={props.online}
-            fallback={<Trans>Reconnect to use this device.</Trans>}
-          >
-            <Trans>Another device is in control.</Trans>
           </Show>
-        </Show>
-      </VisuallyHidden>
+        </VisuallyHidden>
+      </Show>
       <Show when={props.following}>
         <Button
           title={props.pending ? t`Switching…` : t`Take over`}
@@ -257,7 +250,6 @@ export function SpaceDeviceControlProvider(props: {
       }
       following={control.following()}
       online={control.online()}
-      devices={control.devices()}
       controllerAbsent={control.controllerAbsent()}
       hostWaiting={control.hostWaiting()}
       offlineGuests={control.offlineGuests()}

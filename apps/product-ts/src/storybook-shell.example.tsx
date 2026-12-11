@@ -97,7 +97,6 @@ function StoryDevice(props: {
       hostName={guestDevice(props.device) ? 'jordan_plays' : 'avery'}
       online
       following={mirror() && !claimed()}
-      devices={mirror() || props.device === 'control' ? 2 : 1}
       hostOffline={props.device === 'hostOffline'}
       offlineGuests={props.device === 'guestOffline' ? 'robin_42' : ''}
       onTakeControl={() => setClaimed(true)}
@@ -128,6 +127,12 @@ function MinimizableSpace(props: {
     >
       <StorySpaceFrame
         guest={guestDevice(props.device)}
+        multipleDevices={
+          props.device === 'mirror' ||
+          props.device === 'guestMirror' ||
+          props.device === 'control'
+        }
+        disconnected={props.device === 'hostOffline'}
         title={props.title}
         onMinimize={() => setMinimized(true)}
       >

@@ -41,6 +41,7 @@ export function PeopleExample(
     readonly onClose: () => void;
     readonly settings?: boolean;
     readonly guest?: boolean;
+    readonly presenceOnly?: boolean;
     readonly onRename?: (() => void) | undefined;
   }
 ): JSX.Element {
@@ -59,13 +60,21 @@ export function PeopleExample(
       spaceName={HOSTED_SPACE.title}
       onRename={props.onRename}
       canManage={manages()}
+      presenceOnly={props.presenceOnly}
       people={
         <SpaceMemberRosterView
           {...props}
-          onShare={() => {
-            props.onShare?.();
-            navigate({ area: page().area, tab: 'sharing' });
-          }}
+          onRemove={
+            props.presenceOnly || props.guest ? undefined : props.onRemove
+          }
+          onShare={
+            props.presenceOnly
+              ? undefined
+              : () => {
+                  props.onShare?.();
+                  navigate({ area: page().area, tab: 'sharing' });
+                }
+          }
         />
       }
       sharing={

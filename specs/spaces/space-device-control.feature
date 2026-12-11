@@ -9,14 +9,12 @@ Feature: One controlling device per person in a space
   replace the control each request saw; two requests based on the same
   control have exactly one winner.
 
-  Every stage keeps the mode in the toolbar. A single active device shows
-  Host or Guest. With multiple devices, the active one says In control;
-  mirrors show Spectating and Take over. During play a mirror shows the
+  Normal control needs no badge, even with several devices connected.
+  Mirrors show Spectating and Take over. During play a mirror shows the
   board and whose turn it is, not a personal turn prompt or play commands.
   Keyboard, touch and real-time inputs cannot queue up for a later takeover.
   Control is per person, not ownership of the space or entitlement to a
-  turn. Only the
-  host chooses the game. A guest can control their own actions, never
+  turn. Only the host chooses the game. A guest can control their own actions, never
   the host's. A spectator sees shared changes and activity but cannot
   act on the board. Leaving or stopping is an account-level decision,
   not a way to close a mirror. Back and minimize remain available.
@@ -27,7 +25,7 @@ Feature: One controlling device per person in a space
   connected mirror is still one present person. Their mirror explains
   why play is waiting and offers a handoff. Other people see no device IDs.
   The two affected devices announce the switch for five seconds, then
-  keep their new mode visible. The former controller closes management
+  only the spectator keeps a badge. The former controller closes management
   dialogs. Spectators can still read activity and minimize the space.
   While play is disconnected even a guest's mirror offers account-wide
   Leave with confirmation; it never enables a handoff while paused.

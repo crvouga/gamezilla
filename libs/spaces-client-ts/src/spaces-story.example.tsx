@@ -177,7 +177,11 @@ export const MEMBERS: readonly SpaceMemberRow[] = faces([
 ]).map((face, index) => ({
   ...face,
   isYou: index === 0,
-  isThisTab: index === 0,
+  devices: {
+    count: 1,
+    here: index === 0,
+    controller: index === 0 ? 'here' : 'other',
+  },
   idle: index === 2,
   isHost: index === 0,
 }));
