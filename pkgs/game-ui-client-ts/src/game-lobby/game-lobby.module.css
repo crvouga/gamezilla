@@ -11,12 +11,7 @@
   flex-direction: column;
   gap: var(--ui-space-4);
   min-width: 0;
-  padding: var(--ui-space-4);
-  border: 1px solid var(--ui-color-border);
-  border-radius: var(--ui-radius-card);
-  background: var(--ui-color-surface);
-  background-image: var(--ui-finish-surface);
-  box-shadow: var(--ui-elev-card);
+  padding: var(--ui-space-2) var(--ui-space-1);
 }
 .modeWords {
   display: flex;
@@ -64,11 +59,8 @@
   gap: var(--ui-space-3);
   min-width: 0;
   padding: var(--ui-space-4);
-  border: 1px solid var(--ui-color-border);
   border-radius: var(--ui-radius-card);
   background: var(--ui-color-surface);
-  background-image: var(--ui-finish-surface);
-  box-shadow: var(--ui-elev-card);
 }
 .opponentHead {
   display: flex;

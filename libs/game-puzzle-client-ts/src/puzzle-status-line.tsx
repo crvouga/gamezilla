@@ -79,7 +79,7 @@ export function PuzzleStatusLine(
           trailing={<StatusLineTrailing {...props} />}
         />
       }
-      numberOfLines={compact() ? 1 : 2}
+      numberOfLines={2}
       fixedHeight={compact()}
     />
   );

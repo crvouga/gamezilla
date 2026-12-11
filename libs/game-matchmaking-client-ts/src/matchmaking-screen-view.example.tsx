@@ -121,7 +121,7 @@ export function storyCommands(): MultiplayerGameCommands {
   };
 }
 
-function StoryAvatar(props: {
+export function StoryAvatar(props: {
   readonly who: 'alice' | 'bob';
   readonly size: AvatarSizeName;
 }): JSX.Element {

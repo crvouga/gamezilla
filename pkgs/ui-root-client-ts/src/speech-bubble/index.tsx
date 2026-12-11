@@ -7,6 +7,7 @@ import { ELEMENT_LAYOUT_EVENT } from '../measure';
 import { observeElementResize } from '../observe-element-resize';
 import { useUiCue } from '../theme-context/index';
 import { TypingDots } from '../typing-dots/index';
+import styles from './speech-bubble.module.css';
 
 const BUBBLE_LINE_HEIGHT = 24;
 const DEFAULT_NUMBER_OF_LINES = 2;
@@ -120,7 +121,7 @@ function SpeechBubbleText(props: {
         <div
           class={
             props.open
-              ? 'box absolute -inset-x-4 top-0 z-1 flex-row items-start gap-2 rounded-b-card bg-surface-muted px-4 pb-3'
+              ? `box absolute -inset-x-4 top-0 z-1 flex-row items-start gap-2 rounded-b-card px-4 pb-3 ${styles['whole']}`
               : 'box flex-row items-center gap-2'
           }
         >
@@ -129,7 +130,7 @@ function SpeechBubbleText(props: {
             role="status"
             aria-live="polite"
             aria-atomic="true"
-            class="text text-text min-w-0 flex-1"
+            class={`text min-w-0 flex-1 ${styles['words']}`}
             style={{
               'line-height': `${BUBBLE_LINE_HEIGHT}px`,
               'overflow-wrap': 'anywhere',
@@ -160,7 +161,10 @@ function SpeechBubbleText(props: {
   );
 }
 
-/** Words stay readable while speech loads. The live region remains mounted
+/** What someone says, as a white bubble in both schemes: a light island
+ * (`data-theme`), so everything in it takes the light palette.
+ *
+ * Words stay readable while speech loads. The live region remains mounted
  * as messages change; its minimum height reserves space without truncating
  * words, and shorter words sit in its middle, level with the speaker. */
 export function SpeechBubble(props: SpeechBubbleProps): JSX.Element {
@@ -180,12 +184,18 @@ export function SpeechBubble(props: SpeechBubbleProps): JSX.Element {
   const open = () => fixed() && cut() && opened();
 
   return (
-    <div class="box flex-1 flex-row items-center" data-component="SpeechBubble">
+    <div
+      class="box flex-1 flex-row items-center min-w-0"
+      data-component="SpeechBubble"
+      data-theme="light"
+    >
       <div
-        class="box size-3 -me-2 rotate-45 bg-surface-muted"
+        class={`box size-4 -me-2 rotate-45 rounded-sm ${styles['tail']}`}
         aria-hidden="true"
       />
-      <div class="box flex-1 rounded-card bg-surface-muted px-4 py-3">
+      <div
+        class={`box flex-1 min-w-0 rounded-card px-4 py-3 ${styles['body']}`}
+      >
         <Show when={props.header !== undefined}>
           <div class="box min-h-9 justify-center">{props.header}</div>
         </Show>

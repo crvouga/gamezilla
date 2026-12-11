@@ -1,8 +1,7 @@
 import type { PuzzleStatusKind } from '@libs/game-puzzle-shared-ts/status-kind';
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
-import { Badge } from '@pkgs/ui-root-client-ts/badge';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
-import { P } from '@pkgs/ui-root-client-ts/text';
+import { P, Text } from '@pkgs/ui-root-client-ts/text';
 import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
 import { PuzzleStatusIcon } from './puzzle-status-icons';
@@ -109,15 +108,14 @@ export function PuzzleStatusHeader(
             }
           >
             {(side) => (
-              <Badge
-                intent={props.correct === true ? 'success' : 'brand'}
-                tone="solid"
-                label={yourTurnLabel(side(), props.correct === true)}
-                dataSet={{
-                  testid: 'chess-puzzle-your-move',
-                  correct: String(props.correct === true),
-                }}
-              />
+              <Text
+                variant="bodyBold"
+                tone={props.correct === true ? 'success' : undefined}
+                testId="chess-puzzle-your-move"
+                dataSet={{ correct: String(props.correct === true) }}
+              >
+                {yourTurnLabel(side(), props.correct === true)}
+              </Text>
             )}
           </Show>
         </P>

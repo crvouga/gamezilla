@@ -12,15 +12,15 @@ import { AutomationArt } from '../illustration/index';
 import type { SoundIndicatorState } from '../sound-indicator/index';
 import { SoundIndicator } from '../sound-indicator/index';
 import { SpeechBubble } from '../speech-bubble/index';
-import { Text } from '../text/index';
 import { useUiCue } from '../theme-context/index';
+import { VisuallyHidden } from '../visually-hidden/index';
 
 const MUTED_ROW_KEY = asKeyword('ui/speaking-avatar-muted');
 const MUTED_VALUE_ATTR = asKeyword('ui/value');
 const MUTED_CODEC = booleanKvCodec(MUTED_VALUE_ATTR);
 
-const DEFAULT_AVATAR_SIZE = 32;
-const SOUND_BADGE_SIZE = 10;
+const DEFAULT_AVATAR_SIZE = 56;
+const SOUND_BADGE_SIZE = 12;
 
 export type SpeakingAvatarSpeechArgs = {
   readonly text: string;
@@ -166,9 +166,9 @@ function SpeakingAvatarColumn(props: {
           testId={props.testId}
         />
       </Show>
-      <Text variant="caption">
+      <VisuallyHidden>
         <Trans>Coach</Trans>
-      </Text>
+      </VisuallyHidden>
     </div>
   );
 }
@@ -221,7 +221,7 @@ export function SpeakingAvatar(props: SpeakingAvatarProps): JSX.Element {
 
   return (
     <div
-      class="box flex-row items-center px-4 gap-1 min-w-0"
+      class="box flex-row items-center px-3 py-2 gap-2 min-w-0"
       {...rest}
       data-muted={String(muted())}
       data-speaking={String(speech.isSpeaking())}

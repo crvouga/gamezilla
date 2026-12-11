@@ -1,12 +1,21 @@
 import { t } from '@lingui/core/macro';
 import {
+  type GameResultPlayer,
+  GameResultPlayers,
+} from '@pkgs/game-ui-client-ts/game-result/game-result-players';
+import {
   GameResultCard,
   type GameResultCardProps,
 } from '@pkgs/game-ui-client-ts/game-stage-overlay';
 import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
+import { FrameHolderAvatar, FrameHolderName } from './game-frame-people';
 import { FrameResultView } from './game-frame-result-view';
-import type { FrameResult } from './game-frame-view-types';
+import type {
+  FramePeople,
+  FrameResult,
+  FrameStanding,
+} from './game-frame-view-types';
 import type { FramePlaceProps } from './game-session-screen-view';
 
 type Props = FramePlaceProps;
@@ -39,15 +48,6 @@ function eyebrow(props: Props): string | undefined {
   return t`Final result`;
 }
 
-function scoreLine(result: Props['result']): string {
-  const rows = result?.standings ?? [];
-  const [first, second] = rows;
-  if (rows.length !== 2 || !first || !second) return '';
-  if (first.score === null || second.score === null) return '';
-  const name = (row: typeof first): string => (row.you ? t`You` : row.name);
-  return t`${name(first)} ${first.score}, ${name(second)} ${second.score}.`;
-}
-
 function outcomeReason(props: Props): string {
   if (props.phase === 'cancelled')
     return t`Nobody won; the game was stopped before it finished.`;
@@ -60,10 +60,48 @@ function outcomeReason(props: Props): string {
 
 function outcomeCaption(props: Props): string | undefined {
   const note = props.result?.note ?? '';
-  const caption = [outcomeReason(props), scoreLine(props.result), note]
+  const caption = [outcomeReason(props), note]
     .filter((part) => part !== '')
     .join(' ');
   return caption === '' ? undefined : caption;
+}
+
+function duelScore(standing: FrameStanding, tied: boolean): string {
+  if (standing.score !== null) return standing.score;
+  if (tied) return '½';
+  return standing.place === 1 ? '1' : '0';
+}
+
+function duelists(
+  result: FrameResult,
+  people: FramePeople | undefined
+): readonly [GameResultPlayer, GameResultPlayer] | null {
+  const [one, two] = [...result.standings].sort(
+    (a, b) => Number(b.you) - Number(a.you)
+  );
+  if (!one || !two || result.standings.length !== 2) return null;
+  const tied = one.place === two.place;
+  const player = (standing: FrameStanding): GameResultPlayer => ({
+    id: standing.id,
+    name: (
+      <FrameHolderName
+        holder={standing.holder}
+        plainName={standing.name}
+        people={people}
+      />
+    ),
+    avatar: (
+      <FrameHolderAvatar
+        holder={standing.holder}
+        plainName={standing.name}
+        size="lg"
+        people={people}
+      />
+    ),
+    score: duelScore(standing, tied),
+    winner: !tied && standing.place === 1,
+  });
+  return [player(one), player(two)];
 }
 
 /**
@@ -89,7 +127,17 @@ export function FrameOutcomeCard(props: Props): JSX.Element {
     >
       <Show when={props.result}>
         {(result) => (
-          <FrameResultView result={result()} people={props.people} />
+          <>
+            <Show when={duelists(result(), props.people)}>
+              {(players) => (
+                <GameResultPlayers
+                  players={players()}
+                  aria-label={t`Final score`}
+                />
+              )}
+            </Show>
+            <FrameResultView result={result()} people={props.people} />
+          </>
         )}
       </Show>
     </GameResultCard>

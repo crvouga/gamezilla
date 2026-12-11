@@ -80,17 +80,6 @@
   [data-game-column]:has(> .compactFixed) > [data-game-heading] {
     min-height: 28px;
   }
-  @container game-column (min-width: 24rem) {
-    .compactStage [data-seat-count="2"] > [data-game-players] {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: var(--ui-space-1);
-      & > * {
-        min-width: 0;
-        margin-inline: 0;
-      }
-    }
-  }
 }
 
 @container game-column (min-width: 56rem) {

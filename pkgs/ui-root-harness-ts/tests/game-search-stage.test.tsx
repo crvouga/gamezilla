@@ -5,7 +5,7 @@ import { screen } from '@solidjs/testing-library';
 import { mustQuery, renderUi } from './render';
 
 describe('GameSearchStage', () => {
-  test('the wait is one state on a board-sized area, over the seat strip', () => {
+  test('the wait is laid out as the game: the opponent's place, the board's, then the seat strip', () => {
     renderUi(() => (
       <GameSearchStage
         motif="discs"
@@ -17,12 +17,14 @@ describe('GameSearchStage', () => {
     ));
     const stage = mustQuery('[data-component="GameSearchStage"]');
     const board = mustQuery('[data-game-slot="search-board"]');
-    expect(stage.children[0]).toBe(board);
-    expect(board.querySelector('[data-motif="discs"]')).toBeTruthy();
-    expect(stage.children[1]?.contains(screen.getByTestId('seat'))).toBe(true);
     expect(
-      board.contains(screen.getByRole('heading', { name: 'Searching…' }))
+      stage.children[0]?.contains(
+        screen.getByRole('heading', { name: 'Searching…' })
+      )
     ).toBe(true);
+    expect(stage.children[1]).toBe(board);
+    expect(board.querySelector('[data-motif="discs"]')).toBeTruthy();
+    expect(stage.children[2]?.contains(screen.getByTestId('seat'))).toBe(true);
     expect(
       screen.getByText('Looking for an opponent.').getAttribute('role')
     ).toBe('status');

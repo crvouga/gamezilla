@@ -1,5 +1,9 @@
 import { t } from '@lingui/core/macro';
 import {
+  type GameResultPlayer,
+  GameResultPlayers,
+} from '@pkgs/game-ui-client-ts/game-result/game-result-players';
+import {
   GameResultCard,
   type GameResultCardProps,
 } from '@pkgs/game-ui-client-ts/game-stage-overlay';
@@ -14,6 +18,8 @@ export type MultiplayerResultShown = {
   readonly title: JSX.Element;
   readonly caption?: JSX.Element | undefined;
   readonly rating?: JSX.Element | undefined;
+  /** The two sides, the viewer's first; absent at a bigger table. */
+  readonly players?: readonly [GameResultPlayer, GameResultPlayer] | undefined;
 };
 
 function headline(result: MultiplayerResultShown): string {
@@ -41,16 +47,22 @@ export function MultiplayerResultCard(props: {
         <GameResultCard
           live
           tone={result().tone}
-          eyebrow={
-            <StackHorizontal align="center" gap="sm">
-              {headline(result())}
-              {result().rating}
-            </StackHorizontal>
-          }
+          eyebrow={headline(result())}
           title={result().title}
           caption={result().caption}
           dataSet={{ testid: 'multiplayer-announcement' }}
         >
+          <Show when={result().players}>
+            {(players) => (
+              <GameResultPlayers
+                players={players()}
+                aria-label={t`Final score`}
+              />
+            )}
+          </Show>
+          <Show when={result().rating}>
+            <StackHorizontal justify="center">{result().rating}</StackHorizontal>
+          </Show>
           {props.children}
         </GameResultCard>
       )}

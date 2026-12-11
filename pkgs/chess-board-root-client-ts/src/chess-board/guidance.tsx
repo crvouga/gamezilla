@@ -58,7 +58,7 @@ function PositionLine(props: {
 
 function KeyboardHelp(): JSX.Element {
   return (
-    <Collapsible class={styles['keyboardHelp']}>
+    <Collapsible>
       <CollapsibleTrigger
         class={`text textCaption ${styles['keyboardTrigger']}`}
       >
@@ -78,7 +78,10 @@ function KeyboardHelp(): JSX.Element {
   );
 }
 
-/** Visible equivalents of board orientation and keyboard/check affordances. */
+/**
+ * Board orientation, check and keyboard affordances in words: read aloud, and
+ * drawn over the board's foot only while the keyboard is in them.
+ */
 export function ChessBoardGuidance(props: {
   readonly props: ChessBoardProps;
   readonly ctrl: BoardController;

@@ -21,9 +21,9 @@ export type GameBoardStageProps = {
   seatCount?: number | undefined;
   /** The other players, above the board. */
   others?: JSX.Element;
-  /** Whose turn it is, between the other players and the person's own strip. */
+  /** Whose turn it is, after the other players. */
   turn?: JSX.Element;
-  /** The person holding the device, over the board with the others. */
+  /** The person holding the device, under the board: nearest their hands. */
   own?: JSX.Element;
   children: JSX.Element;
   /**
@@ -54,8 +54,9 @@ export type GameBoardStageProps = {
    * it scrolls inside its box when taller (`data-board-workspace`).
    */
   workspace?: boolean | undefined;
+  /** The status and the moves, over everything; beside the board when wide. */
   information?: JSX.Element;
-  /** Tools for the current position, immediately below the board. */
+  /** Tools for the current position, below the board and the own seat. */
   tools?: JSX.Element;
   dataSet?: ComponentDataSet | undefined;
 };
@@ -75,40 +76,24 @@ function createBoardFit(
   );
   const narrowed = (): boolean => {
     const roomLimit = room();
-    const cell = root()?.parentElement;
-    return (
-      roomLimit !== undefined && !!cell && roomLimit < cell.clientWidth - 1
-    );
+    const box = surface();
+    return roomLimit !== undefined && !!box && roomLimit < box.clientWidth - 1;
   };
   return { setRoot, setSurface, setContent, limit, room, narrowed };
 }
 
 type StageSlot = ReturnType<typeof createScreenSlot>;
 
+/** One side's seats, over (`far`) or under (`near`) the board. */
 function StageSeats(props: {
-  information: JSX.Element | undefined;
-  others: StageSlot;
-  turn: StageSlot;
-  own: StageSlot;
+  place: 'far' | 'near';
+  slots: readonly StageSlot[];
 }): JSX.Element {
-  const players = () => (
-    <>
-      {props.others.content()}
-      {props.turn.content()}
-      {props.own.content()}
-    </>
-  );
   return (
-    <Show when={props.information !== undefined} fallback={players()}>
-      <Show
-        when={
-          props.others.present() || props.own.present() || props.turn.present()
-        }
-      >
-        <div class={componentStyles['players']} data-game-players>
-          {players()}
-        </div>
-      </Show>
+    <Show when={props.slots.some((slot) => slot.present())}>
+      <div class={componentStyles['players']} data-game-players={props.place}>
+        {props.slots.map((slot) => slot.content())}
+      </div>
     </Show>
   );
 }
@@ -118,6 +103,7 @@ export function GameBoardStage(props: GameBoardStageProps): JSX.Element {
   const others = createScreenSlot(() => props.others);
   const turn = createScreenSlot(() => props.turn);
   const own = createScreenSlot(() => props.own);
+  const tools = createScreenSlot(() => props.tools);
   const overlay = createScreenSlot(() => props.overlay);
   const feedback = createScreenSlot(() => props.feedback);
   const preview = (): boolean => props.preview === true;
@@ -145,13 +131,8 @@ export function GameBoardStage(props: GameBoardStageProps): JSX.Element {
       data-board-workspace={workspace() ? 'true' : undefined}
       {...dataAttrs({ component: 'GameBoardStage', ...props.dataSet })}
     >
-      <StageSeats
-        information={props.information}
-        others={others}
-        turn={turn}
-        own={own}
-      />
       {props.information}
+      <StageSeats place="far" slots={[others, turn]} />
       <BoardRegion
         surface={setSurface}
         content={setContent}
@@ -161,7 +142,12 @@ export function GameBoardStage(props: GameBoardStageProps): JSX.Element {
       >
         {props.children}
       </BoardRegion>
-      {props.tools}
+      <StageSeats place="near" slots={[own]} />
+      <Show when={tools.present()}>
+        <div class={componentStyles['tools']} data-game-tools>
+          {tools.content()}
+        </div>
+      </Show>
       <Show when={props.preview === true && props.previewLabel}>
         <p class={`${styles['previewLabel']} text textFootnote`}>
           {props.previewLabel}
