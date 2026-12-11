@@ -148,6 +148,7 @@ function CourtSummary(props: {
   const live = createMemo(
     () =>
       props.state.phase === 'playing' &&
+      (props.controls?.sides.length ?? 0) > 0 &&
       !props.controls?.paused &&
       !props.controls?.stale
   );

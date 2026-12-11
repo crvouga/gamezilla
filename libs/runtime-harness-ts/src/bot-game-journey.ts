@@ -100,7 +100,7 @@ async function observeStartedGame(ui: Driver, game: BotGame): Promise<void> {
     .get(game.readyControl)
     .expect.visible({ timeoutMs: JOURNEY_WAIT_MS });
   await ui
-    .get('game-session-commands')
+    .get('game-session-content')
     .expect.visible({ timeoutMs: JOURNEY_WAIT_MS });
   const board = ui.get('game-session-board');
   await board.expect.visible({ timeoutMs: JOURNEY_WAIT_MS });

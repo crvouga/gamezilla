@@ -2,6 +2,7 @@ import { useOptionalClientEnv } from '@libs/app-env-client-ts/client-env-context
 import { useMyId } from '@libs/auth-client-ts/use-current-user';
 import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
 import { createHeldValue } from '@pkgs/game-ui-client-ts/held-value';
+import { useSpaceSessionStatus } from '@pkgs/space-ui-client-ts/space-shell';
 import type { JSX } from '@solidjs/web';
 import { createMemo, createSignal, Show } from 'solid-js';
 import { RemoveSpacePersonModal } from './remove-space-person-modal';
@@ -69,20 +70,29 @@ function SpaceSharingTab(props: {
  * person asks in a dialog of its own, over the page.
  */
 export function SpaceManagement(props: Props): JSX.Element {
+  const session = useSpaceSessionStatus();
+  const presenceOnly = () =>
+    session?.following || (props.page.area === 'people' && session?.paused);
   const [removing, setRemoving] = createSignal<SpacePerson | null>(null);
   const removed = createHeldValue(removing);
   return (
     <>
       <SpaceManagementView
         {...props}
+        presenceOnly={presenceOnly()}
         people={
           <SpaceMemberRoster
             spaceId={props.spaceId}
             visible={props.page.tab === 'people'}
-            onShare={() =>
-              props.onNavigate({ area: props.page.area, tab: 'sharing' })
+            onShare={
+              session?.readOnly
+                ? undefined
+                : () =>
+                    props.onNavigate({ area: props.page.area, tab: 'sharing' })
             }
-            onRemove={(person) => setRemoving(person)}
+            onRemove={
+              session?.readOnly ? undefined : (person) => setRemoving(person)
+            }
           />
         }
         sharing={

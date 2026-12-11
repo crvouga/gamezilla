@@ -38,6 +38,35 @@
 .controls {
   display: contents;
 }
+.controls:disabled {
+  pointer-events: none;
+}
+.viewActions {
+  flex: none;
+  padding: var(--ui-space-xs) var(--ui-space-sm)
+    calc(var(--ui-space-xs) + env(safe-area-inset-bottom, 0px));
+}
+.shell:has(.viewActions)
+  [data-game-information]:not(:has(p, [data-game-slot="history"] > *)),
+.shell:not(:has([data-game-fixed])) .viewActions,
+.shell:not(:has([data-can-flip="true"]))
+  .viewActions
+  [data-action="flip-board"],
+.shell:has(.viewActions) [data-game-fixed] > [data-game-slot="controls"],
+.shell:has([data-action="focus-board"][aria-pressed="true"])
+  :is(
+    [data-game-heading],
+    [data-game-players],
+    [data-game-information],
+    [data-game-slot="coach"]
+  ) {
+  display: none;
+}
+.shell:has([data-action="focus-board"][aria-pressed="true"])
+  [data-game-board-stage]
+  > [data-game-board] {
+  margin-block: auto;
+}
 .stage[data-scroll="fixed"] {
   overflow: hidden;
 }
@@ -49,6 +78,7 @@
 
 .spaceBarContext {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--ui-space-xs);
   flex: 0 1 auto;
@@ -178,5 +208,14 @@
 @container space-bar (max-width: 600px) {
   .spaceBarTools {
     min-width: 0;
+  }
+}
+
+.shell:has([data-action="focus-board"][aria-pressed="true"]) [data-game-fixed] {
+  &::before {
+    display: none;
+  }
+  & [data-game-board-stage] > [data-game-board] {
+    grid-column: 1 / -1;
   }
 }

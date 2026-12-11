@@ -19,7 +19,7 @@ function guestLinkWhileDark(args: {
   hostWasGone: boolean;
   dropConfirmed: boolean;
 }): HostLink | null {
-  if (!args.online) return args.hostWasGone ? 'host-offline' : 'offline';
+  if (!args.online) return 'offline';
   if (args.inRoom) return null;
   return args.dropConfirmed || args.hostWasGone ? 'host-offline' : 'loading';
 }
@@ -59,8 +59,8 @@ export function useSpaceHostConnection(): Accessor<HostLink> {
       dropConfirmed: dropConfirmed(),
     });
     if (dark !== null) return dark;
-    hostOfflineKnown = absent();
-    if (hostOfflineKnown && !confirmedAbsent()) return 'loading';
+    hostOfflineKnown = absent() && confirmedAbsent();
+    if (absent() && !hostOfflineKnown) return 'loading';
     if (hostOfflineKnown) return 'host-offline';
     return synced() ? 'ready' : 'loading';
   });

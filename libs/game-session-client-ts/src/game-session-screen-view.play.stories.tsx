@@ -43,11 +43,6 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/**
- * The viewer's turn ten drops in: their seat below the board says so, the
- * board takes a move, and the only command beside the board's own is Game
- * menu.
- */
 export const YourTurn: Story = {
   args: { record: record(YOUR_TURN_RECORD) },
   render: (args) => onBoard(YOUR_TURN_MOVES)(args),
@@ -306,15 +301,13 @@ export const LongContent: Story = {
   },
 };
 
-/** Game menu is the one way to every other command: it opens the commands place. */
-export const OpenGameMenu: Story = {
+export const ReviewMoves: Story = {
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement);
-    await userEvent.click(await canvas.findByTestId('game-session-commands'));
-    await expect(args.onOpen).toHaveBeenCalledWith({ screen: 'commands' });
-    await expect(
-      await canvas.findByTestId('game-session-resign')
-    ).toBeVisible();
+    await userEvent.click(
+      await canvas.findByTestId('game-session-review-moves')
+    );
+    await expect(args.onOpen).toHaveBeenCalledWith({ screen: 'moves' });
   },
 };
 
@@ -334,7 +327,7 @@ export const OpenMove: Story = {
 export const ResignAsked: Story = {
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement.ownerDocument.body);
-    await userEvent.click(await canvas.findByTestId('game-session-resign-now'));
+    await userEvent.click(await canvas.findByTestId('game-session-resign'));
     await canvas.findByText(/^You lose this game\./);
     await expect(
       await canvas.findByTestId('game-session-resign-confirm')
@@ -438,10 +431,6 @@ const BOT_GAME: Partial<GameSessionScreenViewProps> = {
   record: record(YOUR_TURN_RECORD),
 };
 
-/**
- * Play Bots' own board on the viewer's turn: Resign and Game menu, no draw
- * to offer, and the game's facts over the board.
- */
 export const BotGameYourTurn: Story = {
   args: BOT_GAME,
   render: (args) => onBoard(YOUR_TURN_MOVES, PlayBotsScreenView)(args),

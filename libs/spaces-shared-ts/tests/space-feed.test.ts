@@ -113,6 +113,24 @@ test('someone sent away by another person is a removal, not a departure', () => 
   ]);
 });
 
+test('a departed guest is not announced as back on the next presence update', () => {
+  const items = createSpaceFeed()(
+    log(
+      SpaceAwayChanged({ away: { bob: 5, carol: 9 } }),
+      SpaceSeatLeft({ memberId: 'bob' }),
+      MemberLeft({ memberId: 'bob' }),
+      SpaceAwayChanged({ away: {} })
+    )
+  );
+  expect(
+    items.filter((item) => item.event.kind === 'back').map((item) => item.event)
+  ).toEqual([{ kind: 'back', personId: 'carol' }]);
+  expect(spaceFeedImportant({ kind: 'back', personId: 'carol' })).toBe(true);
+  expect(spaceFeedImportant({ kind: 'game-chosen', game: 'game-a' })).toBe(
+    true
+  );
+});
+
 test('stepping away and coming back follow the room’s away list', () => {
   const items = createSpaceFeed()(
     log(

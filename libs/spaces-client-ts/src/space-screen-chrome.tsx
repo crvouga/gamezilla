@@ -177,6 +177,7 @@ function usePersonAction(
 }
 
 export type SpaceScreenChromeProviderProps = {
+  readonly checkingHost?: boolean;
   readonly hostOffline: boolean;
   readonly status: SpaceDetailStatus;
   readonly children: JSX.Element;
@@ -302,17 +303,22 @@ export function SpaceScreenChromeProvider(
   return (
     <SpaceScreenChromeContext value={value}>
       <SpaceLiveNoticeContext value={true}>
-        <SpaceDeviceControlProvider>
+        <SpaceDeviceControlProvider
+          role={value.role}
+          hostName={value.hostName}
+          hostOffline={value.hostOffline}
+          checking={props.status === 'loading' || props.checkingHost === true}
+        >
           {props.children}
+          <SpaceScreenOverlays
+            spaceId={sources.spaceId()}
+            spaceName={sources.title()}
+            canManage={sources.canManage()}
+            overlays={sources.overlays}
+            feed={sources.feed}
+          />
         </SpaceDeviceControlProvider>
       </SpaceLiveNoticeContext>
-      <SpaceScreenOverlays
-        spaceId={sources.spaceId()}
-        spaceName={sources.title()}
-        canManage={sources.canManage()}
-        overlays={sources.overlays}
-        feed={sources.feed}
-      />
     </SpaceScreenChromeContext>
   );
 }
@@ -351,7 +357,7 @@ export function SpaceScreenNotice(): JSX.Element {
   const live = useContext(SpaceLiveNoticeContext);
   return (
     <>
-      <Show when={chrome.hostOffline && chrome.role === 'guest'}>
+      <Show when={!live && chrome.hostOffline && chrome.role === 'guest'}>
         <SpaceHostOfflineNotice />
       </Show>
       <Show when={live}>

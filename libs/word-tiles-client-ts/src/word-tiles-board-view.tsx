@@ -7,6 +7,7 @@ import {
   WordTileWorkbench,
   WordTileWorkspace,
 } from '@pkgs/game-board-ui-client-ts/word-tile-workbench';
+import { useSpaceSessionStatus } from '@pkgs/space-ui-client-ts/space-shell';
 import type { GameFrameBoardSession } from '@pkgs/turn-game-shared-ts/game-frame';
 import type { GameBoardProps } from '@pkgs/turn-game-shared-ts/game-presentation';
 import { Button } from '@pkgs/ui-root-client-ts/button';
@@ -136,6 +137,7 @@ function SeatWorkspace(props: {
   look: WordTilesLook;
   board: () => JSX.Element;
 }): JSX.Element {
+  const device = useSpaceSessionStatus();
   return (
     <Show
       when={props.draft.props.hand !== null}
@@ -163,18 +165,22 @@ function SeatWorkspace(props: {
           />
         }
         actions={
-          <WordTilesInset>
-            <WordTileWorkbench>
-              <LocalActions draft={props.draft} random={props.random} />
-            </WordTileWorkbench>
-          </WordTilesInset>
+          device?.readOnly ? undefined : (
+            <WordTilesInset>
+              <WordTileWorkbench>
+                <LocalActions draft={props.draft} random={props.random} />
+              </WordTileWorkbench>
+            </WordTilesInset>
+          )
         }
         feedback={
-          <WordTilesInset>
-            <WordTileWorkbench>
-              <DraftControls draft={props.draft} position={props.position} />
-            </WordTileWorkbench>
-          </WordTilesInset>
+          device?.readOnly ? undefined : (
+            <WordTilesInset>
+              <WordTileWorkbench>
+                <DraftControls draft={props.draft} position={props.position} />
+              </WordTileWorkbench>
+            </WordTilesInset>
+          )
         }
         board={props.board()}
       />

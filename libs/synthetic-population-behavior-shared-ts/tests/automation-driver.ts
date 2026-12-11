@@ -110,7 +110,11 @@ class ScriptedNode implements DriverNode {
   }
 
   async wait(state: WaitState | WaitTextCondition): Promise<void> {
-    expect(this.surface.visible.has(this.id)).toBe(state === 'visible');
+    expect(this.surface.visible.has(this.id)).toBe(
+      state === 'visible' || state === 'enabled'
+    );
+    if (state === 'enabled')
+      expect(await this.attribute('disabled')).toBeNull();
   }
 
   async input(value: string): Promise<void> {

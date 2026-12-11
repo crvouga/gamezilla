@@ -18,6 +18,7 @@ export type PresenceRosterRow = {
   readonly isThisTab?: boolean;
   readonly isHost?: boolean;
   readonly idle?: boolean;
+  readonly offline?: boolean;
   readonly badges?: JSX.Element;
   readonly dataSet?: Record<string, string> | undefined;
 };
@@ -52,7 +53,9 @@ export function PresenceRosterList(
                   {props.renderAvatar(row.client, 'sm')}
                 </ParticipantColorRing>
                 <StatusDot
-                  status={row.idle === true ? 'warning' : 'online'}
+                  status={
+                    row.offline ? 'offline' : row.idle ? 'warning' : 'online'
+                  }
                   size="sm"
                 />
               </div>
