@@ -1,0 +1,4 @@
+{
+  "summary": "On a very wide window the two Battleship boards were each centred in a half of the whole screen, leaving a wide gap between them. Side-by-side paired panels now have a max width and sit next to each other.",
+  "regressionTest": "pkgs/ui-root-harness-ts/tests/phone-puzzle-layout-css.test.ts"
+}

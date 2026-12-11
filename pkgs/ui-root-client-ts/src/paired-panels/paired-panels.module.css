@@ -6,6 +6,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--ui-space-2);
+  --paired-panel-max: 48rem;
 }
 .panel {
   display: grid;
@@ -31,8 +32,15 @@
 }
 @container (min-width: 44rem) {
   .pair:not([data-side-by-side="wide"]) {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, var(--paired-panel-max)));
+    justify-content: center;
     column-gap: var(--ui-space-4);
+  }
+  .pair:not([data-side-by-side="wide"]) > .panel:first-of-type {
+    justify-items: end;
+  }
+  .pair:not([data-side-by-side="wide"]) > .panel:last-of-type {
+    justify-items: start;
   }
   .pair:not([data-side-by-side="wide"]) > .switch {
     display: none;
@@ -46,8 +54,15 @@
 }
 @container (min-width: 48rem) {
   .pair[data-side-by-side="wide"] {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, var(--paired-panel-max)));
+    justify-content: center;
     column-gap: var(--ui-space-4);
+  }
+  .pair[data-side-by-side="wide"] > .panel:first-of-type {
+    justify-items: end;
+  }
+  .pair[data-side-by-side="wide"] > .panel:last-of-type {
+    justify-items: start;
   }
   .pair[data-side-by-side="wide"] > .switch {
     display: none;
