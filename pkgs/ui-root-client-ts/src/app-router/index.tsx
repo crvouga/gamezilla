@@ -31,7 +31,11 @@ import {
   ScrollMemoryContext,
 } from '../scroll';
 
-import { DeviceBackContext, prepareDeviceBack } from './device-back';
+import {
+  armDeviceBackBuffer,
+  DeviceBackContext,
+  prepareDeviceBack,
+} from './device-back';
 
 export { useDeviceBack } from './device-back';
 
@@ -124,7 +128,17 @@ type HistoryCursor = {
   poppingFromApp: boolean;
   deviceBack: (() => void) | undefined;
   depth: number;
+  buffered: number;
+  skipBuffer: () => void;
 };
+
+function skipBufferOnLeave(
+  event: BeforeLeaveEventArgs,
+  cursor: HistoryCursor
+): void {
+  if (event.to === -1 && cursor.depth > 0 && cursor.buffered === cursor.depth)
+    cursor.skipBuffer();
+}
 
 function leaveGuard(
   event: BeforeLeaveEventArgs,
@@ -142,8 +156,10 @@ function leaveGuard(
       return;
     }
   }
-  if (cursor.confirmed || event.defaultPrevented || !navigation?.blocked())
+  if (cursor.confirmed || event.defaultPrevented || !navigation?.blocked()) {
+    skipBufferOnLeave(event, cursor);
     return;
+  }
   event.preventDefault();
   navigation.request(() => event.retry(true));
 }
@@ -180,10 +196,11 @@ function createAppRouter(parts: AppRouterParts): AppRouter {
     },
     back() {
       if (cursor.depth === 0) return;
+      const steps = cursor.buffered === cursor.depth ? 2 : 1;
       confirmNavigation(() => {
-        parts.moveDepth(-1);
+        parts.moveDepth(-steps);
         cursor.poppingFromApp = true;
-        go(-1);
+        go(-steps);
       });
     },
     canGoBack: parts.canGoBack,
@@ -198,9 +215,16 @@ function registerDeviceBack(
   options: { readonly documentHistory?: boolean | undefined }
 ): DeviceBackRegister {
   return (handler, fallback) => {
-    if (cursor.depth === 0 && options.documentHistory) {
-      prepareDeviceBack(fallback);
-      moveDepth(1);
+    if (options.documentHistory) {
+      if (cursor.depth === 0) {
+        prepareDeviceBack(fallback);
+        moveDepth(1);
+      }
+      if (cursor.buffered !== cursor.depth) {
+        armDeviceBackBuffer();
+        moveDepth(1);
+        cursor.buffered = cursor.depth;
+      }
     }
     cursor.deviceBack = handler;
     return () => {
@@ -219,6 +243,8 @@ function createRouterRuntime(props: AppRouterProviderProps) {
     poppingFromApp: false,
     deviceBack: undefined,
     depth: 0,
+    buffered: 0,
+    skipBuffer: () => undefined,
   };
   const go = (to: string | number, options?: GoOptions): void => {
     cursor.confirmed = true;
@@ -238,7 +264,12 @@ function createRouterRuntime(props: AppRouterProviderProps) {
   const [canGoBack, setCanGoBack] = createSignal(false);
   const moveDepth = (delta: number): void => {
     cursor.depth += delta;
+    if (cursor.depth < cursor.buffered) cursor.buffered = 0;
     setCanGoBack(cursor.depth > 0);
+  };
+  cursor.skipBuffer = () => {
+    moveDepth(-2);
+    window.history.go(-1);
   };
   const scrollMemory = createScrollMemory(REMEMBERED_SCREEN_SCROLLS);
   const router = createAppRouter({
