@@ -6,9 +6,9 @@ import {
   type ContextMenuGroup,
 } from '@pkgs/ui-root-client-ts/context-menu';
 import {
-  BugIcon,
   ClipboardPasteIcon,
   CopyIcon,
+  FeedbackIcon,
 } from '@pkgs/ui-root-client-ts/icons';
 import { SurfaceStackProvider } from '@pkgs/ui-root-client-ts/surface-stack';
 import { fireEvent, screen, within } from '@solidjs/testing-library';
@@ -42,8 +42,8 @@ function groups(spy: {
       items: [
         {
           id: 'report-bug',
-          label: 'Report a bug about this',
-          icon: BugIcon,
+          label: 'Send feedback about this',
+          icon: FeedbackIcon,
           shortcut: 'mod+shift+b',
           onSelect: spy.report,
         },
