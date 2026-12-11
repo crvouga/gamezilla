@@ -70,7 +70,6 @@ export async function navigateLiveDevice(
   throw new Error('the reopened app never replaced the previous page');
 }
 
-const PROBE_INSTALL = `(() => { if (globalThis.__ro) return; globalThis.__ro = []; const t0 = performance.now(); const nm = (e) => e.tagName.toLowerCase() + '[' + (e.dataset.component ?? e.dataset.testid ?? String(e.className).slice(0, 24)) + ']' + (e.parentElement ? '<' + (e.parentElement.dataset.component ?? String(e.parentElement.className).slice(0,16)) : ''); const seen = new WeakSet(); const ro = new ResizeObserver((es) => { for (const x of es) { const b = x.target.getBoundingClientRect(); globalThis.__ro.push(Math.round(performance.now() - t0) + ' ' + nm(x.target) + ' y=' + b.y.toFixed(1) + ' h=' + b.height.toFixed(1) + ' w=' + b.width.toFixed(1)); } }); const scan = () => { for (const e of document.querySelectorAll('[data-game-column] *')) { const d = e.getBoundingClientRect(); if (!seen.has(e) && e.tagName !== 'svg' && !e.closest('svg') && d.width > 60) { seen.add(e); ro.observe(e); } } }; scan(); new MutationObserver(scan).observe(document.body, { childList: true, subtree: true }); })()`;
 export async function actOnLiveDevice(
   devices: LiveDevices,
   device: Device,
@@ -79,14 +78,9 @@ export async function actOnLiveDevice(
 ): Promise<void> {
   devices.shown = device;
   await device.view.cdp('Page.bringToFront', {});
-  await device.view.evaluate(PROBE_INSTALL).catch(() => undefined);
   try {
     await gestures(device.driver);
-    const seen = await device.view.evaluate('JSON.stringify(globalThis.__ro?.filter((l) => / y=(1[4-9]\\d|2[0-5]\\d)\\./.test(l)).slice(-80))').catch(() => null);
-    console.error('PROBEOK', name, seen);
   } catch (error) {
-    const log = await device.view.evaluate('JSON.stringify(globalThis.__ro?.slice(-150))').catch(() => null);
-    console.error('PROBE', name, log);
     if (name === undefined) throw error;
     throw new Error(`${name}: ${String(error)}`, { cause: error });
   }
