@@ -123,7 +123,9 @@ export function changedPresence(
   roster: readonly RoomActor[]
 ): { readonly key: string; readonly present: readonly string[] } | null {
   const present = [...new Set(roster.map((actor) => actor.id))].sort();
-  const key = JSON.stringify(present);
+  const key = JSON.stringify(
+    roster.map(({ id, clientId }) => JSON.stringify([id, clientId])).sort()
+  );
   return key === previous ? null : { key, present };
 }
 

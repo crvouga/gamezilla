@@ -21,6 +21,7 @@ import {
   SelectGame,
   ShowGameScreen,
 } from './games';
+import { SpaceDeviceCommand } from './space-device-control';
 import { AnnounceRenamed } from './space-log-messages';
 import {
   ApplySpaceMembership,
@@ -126,7 +127,18 @@ export function createSpaceRoomAuthorizer(
   return (identity, topic, command, grants) => {
     if (isUnjoinedSender(identity, topic, grants, matchRooms))
       return Promise.resolve(NOT_JOINED_REFUSAL);
-    const msg = isMessageEnvelope(command.payload) ? command.payload : null;
+    let msg = isMessageEnvelope(command.payload) ? command.payload : null;
+    if (msg?.type === SpaceDeviceCommand.type) {
+      if (
+        !SpaceDeviceCommand.is(msg) ||
+        msg.payload.command.type === SpaceDeviceCommand.type
+      )
+        return Promise.resolve({
+          ok: false,
+          reason: 'invalid device command envelope',
+        });
+      msg = msg.payload.command;
+    }
     if (msg === null) return Promise.resolve({ ok: true });
     if (isServiceCommand(msg)) return Promise.resolve(serviceVerdict(grants));
     const required = requiredGrantFor(msg, topic, modules);

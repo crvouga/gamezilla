@@ -65,6 +65,7 @@ export async function processRoomCommand(
     id: commandId,
     ts: args.now(),
     payload: args.parsed.payload,
+    clientId: conn.actor.clientId,
   };
   if (await refuseUnadmitted(args, conn, command)) return;
   const result = args.handle(command);

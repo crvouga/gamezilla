@@ -14,6 +14,7 @@ export type PresencePorts<S extends RoomState, Identity> = {
     'presenceCommand' | 'presentActor'
   >;
   readonly state: () => S;
+  readonly authorities?: () => readonly string[];
   readonly roster: () => readonly RoomActor[];
   readonly now: () => number;
   readonly identity: Identity | string;
@@ -41,15 +42,16 @@ export class RoomPresenceSync<S extends RoomState, Identity> {
 
   private async sync(): Promise<void> {
     const { presentActor } = this.ports.module;
-    const roster = this.ports.roster();
-    const change = changedPresence(
-      this.key,
-      presentActor === undefined ? roster : roster.filter(presentActor)
-    );
+    const connected = this.ports.roster();
+    const roster =
+      presentActor === undefined ? connected : connected.filter(presentActor);
+    const change = changedPresence(this.key, roster);
     if (change === null) return;
     const payload = this.ports.module.presenceCommand?.(
       this.ports.state(),
-      change.present
+      change.present,
+      roster,
+      this.ports.authorities?.()
     );
     if (payload === null || payload === undefined) {
       this.key = change.key;

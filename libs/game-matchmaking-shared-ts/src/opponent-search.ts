@@ -1,3 +1,13 @@
+import { replayOpponentSearchReceipt } from '@libs/game-matchmaking-search-shared-ts/opponent-search-receipt';
+import {
+  OPPONENT_POOL_KEY,
+  OPPONENT_RATING_KEY,
+  OPPONENT_SEARCH_FORMULAS,
+  OPPONENT_SEARCH_SCHEMA,
+  OPPONENT_TIME_CONTROL_KEY,
+  opponentPool,
+  opponentPoolSignature,
+} from '@libs/game-matchmaking-search-shared-ts/search-config';
 import { requireMatchedGameLimitsInMutation } from '@libs/permissions-shared-ts/matched-game-allowance';
 import {
   readMutationPermissionSnapshot,
@@ -18,23 +28,18 @@ import {
 import { MultiplayerGameRepository } from './game-repository';
 import type { MatchChoice } from './match-choice';
 import { offeredMatchChoices } from './match-choice';
+import {
+  type MultiplayerControlArgs,
+  requireMultiplayerDeviceControl,
+} from './multiplayer-device-control';
 import { requireMultiplayerSpace } from './multiplayer-space-access';
 import { OpponentRequested } from './opponent-requested';
 import { MultiplayerRatingRepository } from './rating-repository';
 import { reconcileLiveGames } from './reconcile-live-games';
-import {
-  OPPONENT_POOL_KEY,
-  OPPONENT_RATING_KEY,
-  OPPONENT_SEARCH_FORMULAS,
-  OPPONENT_SEARCH_SCHEMA,
-  OPPONENT_TIME_CONTROL_KEY,
-  opponentPool,
-  opponentPoolSignature,
-} from './search-config';
 import { projectOpponentSearch } from './search-projection';
 import { searchRating } from './synthetic-search-rating';
 
-type SearchInput = {
+type SearchInput = MultiplayerControlArgs & {
   readonly requestId: string;
   readonly timeControl: string;
   readonly spaceId: string;
@@ -154,9 +159,11 @@ export async function beginOpponentSearch(
 ): Promise<void> {
   const permissions = await readMutationPermissionSnapshot(ctx);
   requireInMutationSnapshot(permissions, PERMISSION.matchmakingUse);
+  if (await replayOpponentSearchReceipt(ctx, input.requestId, 'begin')) return;
   await refuseWhenAlreadyLooking(ctx);
   const scope = await requireMultiplayerSpace(ctx, input.spaceId, permissions);
   requireInMutationSnapshot(permissions, PERMISSION.spacesSelectGame, scope);
+  await requireMultiplayerDeviceControl(ctx, input);
   const control = requireOfferedMatchChoice(
     input.timeControl,
     requireTurnGames(ctx.env)

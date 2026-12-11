@@ -37,6 +37,7 @@ import { createNamespacedWebSecureStorage } from '@pkgs/secure-storage-web-clien
 import { createControllableLifecycle } from '@pkgs/sync-engine-shared-ts/app-lifecycle';
 import { createSeededCreateId } from '@pkgs/uuid-shared-ts/seeded-create-id';
 import { createSeededRng } from '@pkgs/uuid-shared-ts/seeded-rng';
+import { createSessionIdentityPort } from '@pkgs/uuid-shared-ts/session-identity';
 import type { HarnessAccountReadyDelays } from './account-ready-delay';
 import { accountReadyDelayFetch } from './account-ready-delay';
 import type { HarnessAppBuilds } from './app-build';
@@ -98,6 +99,15 @@ function clientSecureStorage(ns: string): ClientEnv['secureStorage'] {
       ? createNamespacedWebSecureStorage(ns)
       : createInMemorySecureStorage()
   );
+}
+
+function clientSessionIdentity(storage: ClientEnv['secureStorage']) {
+  return createSessionIdentityPort({
+    storage: {
+      read: (key) => storage.storage.getItem(key),
+      write: (key, value) => storage.write(key, value),
+    },
+  });
 }
 
 function clientServerFetch(deps: HarnessClientEnvDeps, id: string) {
@@ -377,6 +387,7 @@ export function makeHarnessClientEnv(
   const { setForeground, ...basePorts } = harnessBasePorts(deps, id);
   const env = assembleClientEnv({
     ...basePorts,
+    sessionIdentity: clientSessionIdentity(secureStorage),
     createId: createSeededCreateId(
       createSeededRng(`${seed.toString()}:client:${ns}`).random
     ),

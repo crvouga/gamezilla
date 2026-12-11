@@ -1,7 +1,7 @@
 import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
+import { isViewingSpaceClient } from '@libs/spaces-device-shared-ts/space-presence-client-id';
 import { NoteActivity } from '@libs/spaces-shared-ts/space-activity';
 import type { SpaceFeedItem } from '@libs/spaces-shared-ts/space-feed';
-import { isViewingSpaceClient } from '@libs/spaces-shared-ts/space-presence-client-id';
 import { useClock } from '@pkgs/clock-client-ts/solid';
 import { createHeldValue } from '@pkgs/game-ui-client-ts/held-value';
 import type { JSX } from '@solidjs/web';

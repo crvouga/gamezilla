@@ -1,3 +1,4 @@
+import { simulationDeviceRoom } from '@libs/game-session-harness-ts/simulation-device-room';
 import {
   simulationRoomCourt,
   simulationRoomFixture,
@@ -104,8 +105,12 @@ function addPeer(
       'MODEL_GAMES[arena.game].registration.simulation'
     ),
     clock: session.ports.clock,
-    send: (message) =>
-      kit.clients.get(person)?.room()?.sendSignal(message) ?? null,
+    send: (message) => {
+      const room = kit.clients.get(person)?.room();
+      return room == null
+        ? null
+        : simulationDeviceRoom(room, person).sendSignal(message);
+    },
     measure: () => {},
   });
   const peer: ModelPeer = { person, replica, latest: null };

@@ -59,6 +59,7 @@ import {
   createWallOpenAuthSession,
   type OpenAuthSession,
 } from './wall-open-auth-session';
+import { wallSessionIdentity } from './wall-session-identity';
 import { createWallTracedHttp, wallCreateId } from './wall-startup';
 
 export {
@@ -299,6 +300,7 @@ export function wallClientEnv(args: WallClientEnvArgs): ClientEnv {
     openSqlClient: (openArgs) =>
       openWallSqlClient(args.platform, openArgs?.userId),
     syncLease: wallWebSyncLeasePort(),
+    sessionIdentity: wallSessionIdentity(args.platform?.secureStorage),
     kv,
     room: args.room,
     devMenu: createNoopDevMenuPort(),

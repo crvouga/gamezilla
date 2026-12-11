@@ -35,6 +35,7 @@
         "@pkgs/room-root-client-ts#src",
         "@pkgs/secure-storage-root-client-ts#src",
         "@pkgs/solid-context-client-ts#src",
+        "@pkgs/space-ui-client-ts#src",
         "@pkgs/sql-root-shared-ts#src",
         "@pkgs/sync-engine-client-ts#src",
         "@pkgs/tts-root-client-ts#src",

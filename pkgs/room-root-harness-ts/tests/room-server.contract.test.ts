@@ -234,11 +234,13 @@ describe('room server: presence', () => {
 describe('room server: who counts as present', () => {
   test('a connection the module does not count leaves the person absent', async () => {
     const seen: (readonly string[])[] = [];
+    const devices: string[][] = [];
     const rig = await startServer({
       module: {
         ...gameRoomModule,
-        presenceCommand: (_state, present) => {
+        presenceCommand: (_state, present, roster) => {
           seen.push(present);
+          devices.push((roster ?? []).map((actor) => actor.clientId).sort());
           return null;
         },
         presentActor: (actor) => !actor.clientId.startsWith('lobby:'),
@@ -260,9 +262,31 @@ describe('room server: who counts as present', () => {
       { grants: [] }
     );
     await rig.server.readCommittedState();
+    rig.server.registerConnection(
+      'bob-phone',
+      () => {},
+      { id: 'bob', clientId: 'bob-phone' },
+      { grants: [] }
+    );
+    await rig.server.readCommittedState();
+    rig.server.unregisterConnection('bob-phone');
+    await rig.server.readCommittedState();
     rig.server.unregisterConnection('bob-viewing');
     await rig.server.readCommittedState();
-    expect(seen).toEqual([['alice'], ['alice', 'bob'], ['alice']]);
+    expect(seen).toEqual([
+      ['alice'],
+      ['alice', 'bob'],
+      ['alice', 'bob'],
+      ['alice', 'bob'],
+      ['alice'],
+    ]);
+    expect(devices).toEqual([
+      ['alice'],
+      ['alice', 'bob'],
+      ['alice', 'bob', 'bob-phone'],
+      ['alice', 'bob'],
+      ['alice'],
+    ]);
   });
 });
 

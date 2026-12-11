@@ -2,6 +2,10 @@ import { expect, test } from 'bun:test';
 import { withSimulationBots } from '@libs/game-simulation-shared-ts/simulation-bots';
 import { FixedStepSimulation } from '@libs/game-simulation-shared-ts/simulation-engine';
 import { SubmitSimulationInput } from '@libs/game-simulation-shared-ts/simulation-messages';
+import {
+  SpaceDeviceControlChanged,
+  SpaceDeviceRosterChanged,
+} from '@libs/spaces-device-shared-ts/space-device-state';
 import { raceStep, simulationOptions } from './reference-simulation';
 import {
   parseRaceInput,
@@ -43,8 +47,22 @@ test('real room transport delivers authoritative tick/state/acks to players and 
       '1:first:1:4',
       '1:second:1:7',
     ]);
-    expect(await rig.storage.loadEventsAfter('race:1', 0)).toHaveLength(0);
-    expect(alice.getLog()).toHaveLength(0);
+    expect(
+      (await rig.storage.loadEventsAfter('race:1', 0)).filter(
+        (entry) =>
+          !SpaceDeviceControlChanged.is(entry.event) &&
+          !SpaceDeviceRosterChanged.is(entry.event)
+      )
+    ).toHaveLength(0);
+    expect(
+      alice
+        .getLog()
+        .filter(
+          (entry) =>
+            !SpaceDeviceControlChanged.is(entry.event) &&
+            !SpaceDeviceRosterChanged.is(entry.event)
+        )
+    ).toHaveLength(0);
     expect(rig.errors).toEqual([]);
   } finally {
     rig.dispose();
@@ -76,7 +94,13 @@ test('spectators, another seat, stale rounds and malformed controls never enter 
     expect(rig.simulation.snapshot().state.inputs).toEqual([]);
     expect(rig.errors).toHaveLength(4);
     expect(rig.processingMs).toEqual([]);
-    expect(await rig.storage.loadEventsAfter('race:1', 0)).toHaveLength(0);
+    expect(
+      (await rig.storage.loadEventsAfter('race:1', 0)).filter(
+        (entry) =>
+          !SpaceDeviceControlChanged.is(entry.event) &&
+          !SpaceDeviceRosterChanged.is(entry.event)
+      )
+    ).toHaveLength(0);
   } finally {
     rig.dispose();
   }

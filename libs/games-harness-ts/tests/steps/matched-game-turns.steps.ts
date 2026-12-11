@@ -97,6 +97,3 @@ Then('{actor} is told that move is not allowed', async (w, actor: string) =>
     ? told(w, actor, 'CHESS_ILLEGAL_MOVE')
     : toldOf(w, actor, await refusedGameSessionMoveReason(w, actor))
 );
-Then('{actor} is told her board has changed', (w, actor: string) =>
-  told(w, actor, 'CHESS_BOARD_CHANGED')
-);

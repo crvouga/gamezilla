@@ -24,11 +24,28 @@ import { VisuallyHidden } from '@pkgs/ui-root-client-ts/visually-hidden';
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
-import { Show } from 'solid-js';
+import { createContext, Show, useContext } from 'solid-js';
 import { spaceDataSet } from '../space-data-set';
 import type { SpacePersonCapability } from '../space-person-actions';
 import type { SpaceActivityPill, SpaceRole } from '../space-types';
 import styles from './space-shell.module.css';
+
+type SpaceSessionStatus = {
+  readonly content: JSX.Element;
+  readonly readOnly: boolean;
+};
+
+const Context = createContext<SpaceSessionStatus | null>(null);
+
+export function SpaceSessionStatusProvider(
+  props: SpaceSessionStatus & { readonly children: JSX.Element }
+): JSX.Element {
+  return <Context value={props}>{props.children}</Context>;
+}
+
+export function useSpaceSessionStatus(): SpaceSessionStatus | null {
+  return useContext(Context);
+}
 
 export type SpaceShellTestIds = {
   back?: string | undefined;
@@ -110,6 +127,7 @@ export type SpaceShellProps = SpaceShellChrome & {
  */
 export function SpaceShell(props: SpaceShellProps): JSX.Element {
   const mode = useLayoutMode();
+  const session = useSpaceSessionStatus();
   return (
     <div
       class={styles['shell']}
@@ -118,6 +136,7 @@ export function SpaceShell(props: SpaceShellProps): JSX.Element {
       {...dataAttrs({ component: 'SpaceShell', ...props.dataSet })}
     >
       <SpaceBar {...props} />
+      {session?.content}
       <ToastStack dataSet={{ component: 'SpaceNotice' }}>
         {props.notice}
       </ToastStack>
@@ -126,7 +145,12 @@ export function SpaceShell(props: SpaceShellProps): JSX.Element {
         data-space-row="stage"
         data-scroll={props.stage ?? 'scroll'}
       >
-        {props.children}
+        <fieldset
+          disabled={session?.readOnly ?? false}
+          class={styles['controls']}
+        >
+          {props.children}
+        </fieldset>
       </main>
     </div>
   );

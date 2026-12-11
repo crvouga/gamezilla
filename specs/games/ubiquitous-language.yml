@@ -1474,6 +1474,11 @@ terms:
   - term: space
     from: spaces
 
+  - term: controlling device
+    from: spaces
+  - term: Use this device
+    from: spaces
+
   - term: host
     from: spaces
 

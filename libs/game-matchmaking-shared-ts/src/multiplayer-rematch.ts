@@ -19,6 +19,10 @@ import { MultiplayerGameRepository } from './game-repository';
 import type { MultiplayerGame } from './game-state';
 import { isFinished, otherPerson } from './game-state';
 import {
+  type MultiplayerControlArgs,
+  requireOwnedMultiplayerDeviceControl,
+} from './multiplayer-device-control';
+import {
   multiplayerPeople,
   multiplayerSides,
   multiplayerVotes,
@@ -189,7 +193,7 @@ async function decideRematch(
 
 export async function answerRematch(
   ctx: MutationCtx,
-  args: {
+  args: MultiplayerControlArgs & {
     readonly gameId: string;
     readonly requestId: string;
     readonly answer: RematchAnswer;
@@ -201,6 +205,7 @@ export async function answerRematch(
   const nowMs = serverNow().getTime();
   const repository = new MultiplayerGameRepository(ctx.tx);
   let game = await repository.owned(args.gameId, ctx.env.actorId, nowMs);
+  await requireOwnedMultiplayerDeviceControl(ctx, args);
   if (
     game.outcome === 'ongoing' &&
     requireTurnGames(ctx.env).simulation(

@@ -361,9 +361,8 @@ export class RoomDurableObjectAdapterBase<S extends RoomState, Env>
     if (raw.length === 0) return errorResponse(400, 'missing module');
     const name = parseRoomModuleName(raw);
     if (name === null) return errorResponse(400, `invalid module: ${raw}`);
-    if (!this.config.modulesByName.has(name)) {
+    if (!this.config.modulesByName.has(name))
       return errorResponse(400, `unknown module: ${raw}`);
-    }
     return name;
   }
 
@@ -405,17 +404,13 @@ export class RoomDurableObjectAdapterBase<S extends RoomState, Env>
     server = new RoomServer({
       topic,
       module: moduleImpl,
+      readRoom: this.config.readRoom?.bind(null, this._env),
       storage,
       clock: this.config.clock,
       ...(this.config.timers === undefined
         ? {}
         : { timers: this.config.timers }),
-      onError: (error) =>
-        this.ctx.waitUntil(
-          observeRoomLiveError(error, moduleName).finally(() =>
-            this.flushTelemetry()
-          )
-        ),
+      onError: (error) => this.reportLiveError(error, moduleName),
       ...(this.config.authorize === undefined
         ? {}
         : { authorize: this.config.authorize }),
@@ -426,6 +421,14 @@ export class RoomDurableObjectAdapterBase<S extends RoomState, Env>
     this.servers.set(moduleName, server);
     this.scheduleFire.set(moduleName, schedule.fireDue);
     return server;
+  }
+
+  private reportLiveError(error: unknown, moduleName: RoomModuleName): void {
+    this.ctx.waitUntil(
+      observeRoomLiveError(error, moduleName).finally(
+        this.flushTelemetry.bind(this)
+      )
+    );
   }
 
   private async getOrCreateServer(

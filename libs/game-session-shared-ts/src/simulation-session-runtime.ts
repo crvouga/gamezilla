@@ -32,6 +32,7 @@ import {
   SimulationRetirement,
 } from './simulation-retirement';
 import {
+  beginningSimulationExecution,
   decodeCheckpoint,
   simulationWithBots,
 } from './simulation-session-launch';
@@ -148,27 +149,12 @@ export class SessionSimulation
   }
 
   private beginningExecution(view: SimulationSessionView): SimulationExecution {
-    const generation = (view.execution?.generation ?? 0) + 1;
     const missing = this.missing(view);
-    const decoded = decodeCheckpoint(view);
-    const phase = view.simulation.phase?.(decoded) ?? 'running';
-    const live = missing.length === 0 || continuesWhenAbsent(view.simulation);
-    return {
-      epoch: `${view.id}:${generation}`,
-      generation,
-      inputGeneration: 0,
-      tick: view.execution?.tick ?? 0,
-      acknowledged: {},
-      phase: live ? phase : 'paused',
-      started:
-        view.execution?.started === true || (live && phase === 'running'),
+    return beginningSimulationExecution(
+      view,
       missing,
-      expiresAt: this.deadline(
-        view,
-        missing,
-        view.execution?.expiresAt ?? null
-      ),
-    };
+      this.deadline(view, missing, view.execution?.expiresAt ?? null)
+    );
   }
 
   private launch(
@@ -246,6 +232,28 @@ export class SessionSimulation
     return this.authority.receive(command, identity);
   }
 
+  resetInputs(publish = true): void {
+    if (
+      this.engine === null ||
+      this.execution === null ||
+      this.authority === null ||
+      this.view === null
+    )
+      return;
+    this.execution = {
+      ...this.execution,
+      inputGeneration: this.execution.inputGeneration + 1,
+    };
+    const snapshot = this.engine.snapshot();
+    this.engine.restore({
+      ...snapshot,
+      state:
+        this.view.simulation.resetInputs?.(snapshot.state) ?? snapshot.state,
+    });
+    this.authority.resetInputEpoch(this.inputEpoch());
+    if (publish) this.authority.publish();
+  }
+
   project(state: RoomState): RoomState {
     if (
       this.binding.project === undefined ||
@@ -287,17 +295,11 @@ export class SessionSimulation
     }
     this.execution = {
       ...this.execution,
-      inputGeneration: this.execution.inputGeneration + 1,
       missing,
       phase: missing.length === 0 ? 'running' : 'paused',
       expiresAt: this.deadline(view, missing, null),
     };
-    const snapshot = this.engine.snapshot();
-    this.engine.restore({
-      ...snapshot,
-      state: view.simulation.resetInputs?.(snapshot.state) ?? snapshot.state,
-    });
-    this.authority.resetInputEpoch(this.inputEpoch());
+    this.resetInputs(false);
     this.authority.setPaused(missing.length !== 0);
     this.authority.publish();
   }

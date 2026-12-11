@@ -11,9 +11,7 @@ export function networkObservation(s: NetworkSurface) {
     authority: GameSessionsAttr.from(s.kit.server.getCommittedState()).current
       ?.fen,
     errors: s.errors,
-    stale: [...s.connections.values()].map((connection) =>
-      connection.replica.isStale()
-    ),
+    stale: [...s.stale.values()],
   };
 }
 

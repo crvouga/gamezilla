@@ -4,6 +4,10 @@ import {
   SimulationSteeringChanged,
 } from '@libs/game-session-shared-ts/simulation-steering';
 import { SubmitSimulationInput } from '@libs/game-simulation-shared-ts/simulation-messages';
+import {
+  SpaceDeviceControlAttr,
+  UseSpaceDevice,
+} from '@libs/spaces-shared-ts/space-device-control';
 import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { Message } from '@pkgs/message-shared-ts/message';
 import type { RoomClient } from '@pkgs/room-root-client-ts/room-client';
@@ -52,8 +56,7 @@ async function steerThroughDevices(
   expect(await applied()).toBe(0);
   await turn(first);
   expect(await applied()).toBe(1);
-  other.sendSignal(ClaimSimulationControl({ version: 1 }));
-  await rig.settle();
+  await useDevice(rig, other, 'alice-phone');
   expect(steering.at(-1)).toMatchObject({ white: 'alice-phone' });
   await turn(first);
   expect(await applied()).toBe(1);
@@ -61,10 +64,10 @@ async function steerThroughDevices(
   expect(await applied()).toBe(2);
   expect(rig.errors).toEqual([
     expect.objectContaining({
-      reason: 'another of your devices steers this game',
+      reason: 'this device no longer controls the space',
     }),
     expect.objectContaining({
-      reason: 'another of your devices steers this game',
+      reason: 'this device no longer controls the space',
     }),
   ]);
   const phone = present(
@@ -74,22 +77,24 @@ async function steerThroughDevices(
   phone.closeFromServer();
   await rig.settle();
   await turn(first);
-  expect(await applied()).toBe(3);
+  expect(await applied()).toBe(2);
   await phone.connect();
   await rig.settle();
   await other.untilSynced();
   await requestState(other);
-  expect(steering.at(-1)).toMatchObject({ white: 'alice' });
+  expect(steering.at(-1)).toMatchObject({ white: 'alice-phone' });
   await turn(other);
   expect(await applied()).toBe(3);
-  other.sendSignal(ClaimSimulationControl({ version: 1 }));
+  first.sendSignal(ClaimSimulationControl({ version: 1 }));
   await rig.settle();
-  await turn(other);
+  expect(steering.at(-1)).toMatchObject({ white: 'alice-phone' });
+  await useDevice(rig, first, 'alice');
+  await turn(first);
   expect(await applied()).toBe(4);
-  expect(rig.errors).toHaveLength(3);
+  expect(rig.errors).toHaveLength(4);
 }
 
-test("one of a person's devices steers their seat until another of theirs claims it", async () => {
+test('the explicit space controller steers the seat across disconnects and transfers', async () => {
   const rig = await liveSessionRoom(false, arenaGame);
   try {
     const first = await rig.connect('alice');
@@ -106,3 +111,68 @@ test("one of a person's devices steers their seat until another of theirs claims
     rig.dispose();
   }
 });
+
+test('a controller transfer invalidates inputs already queued by the former device', async () => {
+  const rig = await liveSessionRoom();
+  try {
+    const first = await rig.connect('alice');
+    await rig.connect('bob');
+    const phone = await rig.connect('alice', undefined, 'alice-phone');
+    const before = await requestState(first);
+    first.sendSignal(
+      SubmitSimulationInput({
+        version: 1,
+        epoch: before.epoch,
+        playerId: 'white',
+        sequence: 1,
+        tick: before.tick + 5,
+        value: 7,
+      })
+    );
+    await rig.settle();
+    phone.dispatch(
+      UseSpaceDevice({
+        clientId: 'alice-phone',
+        expectedToken:
+          SpaceDeviceControlAttr.controls.from(phone.getSnapshot())['alice']
+            ?.token ?? null,
+      })
+    );
+    await rig.settle();
+    const transferred = await requestState(phone);
+    expect(transferred.epoch).not.toBe(before.epoch);
+    expect(transferred.paused).toBe(false);
+    await rig.advance(7);
+    const after = await requestState(phone);
+    expect(after.acknowledged).toEqual({});
+    expect(after.state).not.toContain(':white:1:7');
+    phone.sendSignal(
+      SubmitSimulationInput({
+        version: 1,
+        epoch: after.epoch,
+        playerId: 'white',
+        sequence: 1,
+        tick: after.tick + 1,
+        value: 3,
+      })
+    );
+    await rig.settle();
+    await rig.advance(1);
+    expect((await requestState(phone)).acknowledged).toEqual({ white: 1 });
+    expect(rig.errors).toEqual([]);
+  } finally {
+    rig.dispose();
+  }
+});
+
+async function useDevice(rig: Rig, client: Client, clientId: string) {
+  client.dispatch(
+    UseSpaceDevice({
+      clientId,
+      expectedToken:
+        SpaceDeviceControlAttr.controls.from(client.getSnapshot())['alice']
+          ?.token ?? null,
+    })
+  );
+  await rig.settle();
+}

@@ -1,3 +1,4 @@
+import { simulationDevicePayload } from '@libs/game-session-harness-ts/simulation-device-room';
 import {
   type SimulationInputPayload,
   type SimulationSnapshotPayload,
@@ -147,16 +148,13 @@ export class LightCyclesWireTap {
     ids.add(ingress.connectionId);
     this.connectionIds.set(client, ids);
     const wire = ingress.payload;
-    if (
-      !isClientWire(wire) ||
-      wire.kind !== 'signal' ||
-      !SubmitSimulationInput.is(wire.payload)
-    )
-      return;
+    if (!isClientWire(wire) || wire.kind !== 'signal') return;
+    const message = simulationDevicePayload(wire.payload);
+    if (!SubmitSimulationInput.is(message)) return;
     this.inputs.push({
       client,
       connectionId: ingress.connectionId,
-      input: wire.payload.payload,
+      input: message.payload,
       atMs: this.now(),
     });
   }
