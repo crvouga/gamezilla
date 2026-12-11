@@ -175,6 +175,9 @@ export function AccountScreenView(props: AccountScreenViewProps): JSX.Element {
       ]}
     >
       {props.identity}
+      <Show when={!props.signedIn}>
+        <AccountSignInAction onSignIn={props.onSignIn} />
+      </Show>
       <AccountSecuritySection
         signedIn={props.signedIn}
         onOpenDevices={props.onOpenDevices}
@@ -192,9 +195,6 @@ export function AccountScreenView(props: AccountScreenViewProps): JSX.Element {
           onCancelRemoveMethod={props.onCancelRemoveMethod}
           onConfirmRemoveMethod={props.onConfirmRemoveMethod}
         />
-      </Show>
-      <Show when={!props.signedIn}>
-        <AccountSignInAction onSignIn={props.onSignIn} />
       </Show>
       <Show when={props.signedIn}>
         <SignOutEverywhereConfirm

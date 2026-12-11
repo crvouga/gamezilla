@@ -1,5 +1,6 @@
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { Plural, Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
+import { CollectionScreen } from '@pkgs/ui-root-client-ts/collection-screen';
 import type { ClipboardCopy } from '@pkgs/ui-root-client-ts/copy-to-clipboard-field';
 import { CopyToClipboardField } from '@pkgs/ui-root-client-ts/copy-to-clipboard-field';
 import { EmptyState } from '@pkgs/ui-root-client-ts/empty-state';
@@ -11,7 +12,7 @@ import { MenuSection } from '@pkgs/ui-root-client-ts/menu-section';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { Text } from '@pkgs/ui-root-client-ts/text';
 import type { JSX } from '@solidjs/web';
-import { For, Match, Switch } from 'solid-js';
+import { For, Match, Show, Switch } from 'solid-js';
 import { AccountDeviceMenuRow } from './account-device-menu-row';
 import type { AccountDeviceView } from './account-device-view';
 import { AccountSyncErrorNotice } from './account-sync-error-notice';
@@ -86,6 +87,34 @@ function AccountDevicesList(props: AccountDevicesScreenViewProps): JSX.Element {
   );
 }
 
+const DEVICES_TRAIL = () => [
+  { name: <Trans>Profile</Trans>, href: '/profile' as const },
+  { name: <Trans>Settings</Trans>, href: '/more' as const },
+  { name: <Trans>Account</Trans>, href: '/more/account' as const },
+  { name: <Trans>Devices</Trans> },
+];
+
+function DevicesPlaceholder(props: AccountDevicesScreenViewProps): JSX.Element {
+  return (
+    <Switch
+      fallback={
+        <EmptyState
+          icon={DeviceArt}
+          title={<Trans>No devices yet</Trans>}
+          body={<Trans>Devices appear here after they sign in.</Trans>}
+        />
+      }
+    >
+      <Match when={props.status === 'signedOut'}>
+        <DevicesSignInPrompt onSignIn={props.onSignIn} />
+      </Match>
+      <Match when={props.status === 'loading'}>
+        <LoadingState caption={<Trans>Loading your devices…</Trans>} />
+      </Match>
+    </Switch>
+  );
+}
+
 /**
  * `/more/account/devices`, presentational: every install signed into the
  * account, or why none are listed (signed out, loading, none yet).
@@ -95,33 +124,20 @@ export function AccountDevicesScreenView(
   props: AccountDevicesScreenViewProps
 ): JSX.Element {
   return (
-    <MenuScreen
-      screenId="account-devices"
-      breadcrumbs={[
-        { name: <Trans>Profile</Trans>, href: '/profile' },
-        { name: <Trans>Settings</Trans>, href: '/more' },
-        {
-          name: <Trans>Account</Trans>,
-          href: '/more/account',
-        },
-        { name: <Trans>Devices</Trans> },
-      ]}
+    <Show
+      when={props.status === 'ready' && props.devices.length > 0}
+      fallback={
+        <CollectionScreen
+          screenId="account-devices"
+          breadcrumbs={DEVICES_TRAIL()}
+        >
+          <DevicesPlaceholder {...props} />
+        </CollectionScreen>
+      }
     >
-      <Switch fallback={<AccountDevicesList {...props} />}>
-        <Match when={props.status === 'signedOut'}>
-          <DevicesSignInPrompt onSignIn={props.onSignIn} />
-        </Match>
-        <Match when={props.status === 'loading'}>
-          <LoadingState caption={<Trans>Loading your devices…</Trans>} />
-        </Match>
-        <Match when={props.devices.length === 0}>
-          <EmptyState
-            icon={DeviceArt}
-            title={<Trans>No devices yet</Trans>}
-            body={<Trans>Devices appear here after they sign in.</Trans>}
-          />
-        </Match>
-      </Switch>
-    </MenuScreen>
+      <MenuScreen screenId="account-devices" breadcrumbs={DEVICES_TRAIL()}>
+        <AccountDevicesList {...props} />
+      </MenuScreen>
+    </Show>
   );
 }

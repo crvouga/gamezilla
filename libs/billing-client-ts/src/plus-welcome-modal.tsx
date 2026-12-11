@@ -1,6 +1,7 @@
 import { PRODUCT_NAME } from '@libs/product-identity-shared-ts/product-identity';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
+import { VictoryArt } from '@pkgs/ui-root-client-ts/illustration';
 import { ModalBackdrop } from '@pkgs/ui-root-client-ts/modal-backdrop';
 import { ModalContent } from '@pkgs/ui-root-client-ts/modal-content';
 import {
@@ -31,6 +32,9 @@ export function PlusWelcomeModal(props: {
           <ModalHeader title={<Trans>Welcome to Plus</Trans>} />
           <ModalBody>
             <StackVertical gap="sm">
+              <StackVertical align="center" paddingBottom="sm">
+                <VictoryArt size="2xl" />
+              </StackVertical>
               <P>
                 <Trans>You're a Plus member. Here's what you can do now.</Trans>
               </P>

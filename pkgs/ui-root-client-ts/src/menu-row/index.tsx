@@ -34,6 +34,11 @@ export type MenuRowSubmit = {
 
 export type MenuRowProps = {
   title: JSX.Element;
+  /**
+   * Lines the `title` may wrap to before it ends in an ellipsis. Default
+   * `1`; a row that is a sentence (a plan's benefit) takes more.
+   */
+  titleLines?: TextLines | undefined;
   caption?: JSX.Element | undefined;
   /** Rendered before the title (e.g. an icon or avatar). */
   leading?: JSX.Element | undefined;
@@ -187,7 +192,7 @@ function MenuRowBody(
         <div class="box flex-1 min-w-0 items-start">
           <div
             class={[
-              'text textBody textRowTitle line-clamp-1 max-w-full',
+              `text textBody textRowTitle max-w-full ${textStyleClass({ lines: props.titleLines ?? 1 })}`,
               {
                 'text-tint': selected(),
                 'text-destructive': !selected() && destructive(),

@@ -1,8 +1,11 @@
 import { PRODUCT_NAME } from '@libs/product-identity-shared-ts/product-identity';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
+import { Badge } from '@pkgs/ui-root-client-ts/badge';
+import { CheckIcon } from '@pkgs/ui-root-client-ts/icons';
 import { MenuRow } from '@pkgs/ui-root-client-ts/menu-row';
 import { MenuSection } from '@pkgs/ui-root-client-ts/menu-section';
+import { StackHorizontal } from '@pkgs/ui-root-client-ts/stack';
 import { Text } from '@pkgs/ui-root-client-ts/text';
 import type { JSX } from '@solidjs/web';
 import { For, Match, Show, Switch } from 'solid-js';
@@ -64,24 +67,26 @@ function PriceRow(props: {
       caption={
         <Text variant="inherit" testId={Handles.billingPriceTerms}>
           <PriceTerms price={props.price} perMonth={perMonth()} />
-          <Show when={props.price.savingsPercent}>
-            {(percent) => (
-              <Text
-                variant="inherit"
-                tone="success"
-                testId={Handles.billingPriceSaving}
-              >
-                {' '}
-                <Trans>Save {percent()}%</Trans>
-              </Text>
-            )}
-          </Show>
         </Text>
       }
       trailing={
-        <Text variant="bodyBold" numeral testId={Handles.billingPriceAmount}>
-          {amount()}
-        </Text>
+        <StackHorizontal align="center" gap="md">
+          <Show when={props.price.savingsPercent}>
+            {(percent) => (
+              <Badge
+                intent="success"
+                label={
+                  <Text variant="inherit" testId={Handles.billingPriceSaving}>
+                    <Trans>Save {percent()}%</Trans>
+                  </Text>
+                }
+              />
+            )}
+          </Show>
+          <Text variant="bodyBold" numeral testId={Handles.billingPriceAmount}>
+            {amount()}
+          </Text>
+        </StackHorizontal>
       }
       selected={props.current}
       current={props.current}
@@ -122,6 +127,17 @@ export function BillingPricing(props: {
   );
 }
 
+function Benefit(props: { readonly title: JSX.Element }): JSX.Element {
+  return (
+    <MenuRow
+      title={props.title}
+      titleLines={2}
+      leading={<CheckIcon size="md" />}
+      iconTone="success"
+    />
+  );
+}
+
 export function BillingBenefits(): JSX.Element {
   const productName = PRODUCT_NAME;
   return (
@@ -129,16 +145,16 @@ export function BillingBenefits(): JSX.Element {
       title={<Trans>What Plus includes</Trans>}
       dataSet={{ testid: Handles.billingBenefits }}
     >
-      <MenuRow
+      <Benefit
         title={<Trans>Unlimited access to {productName} servers</Trans>}
       />
-      <MenuRow title={<Trans>Host as many spaces as you like at once</Trans>} />
-      <MenuRow
+      <Benefit title={<Trans>Host as many spaces as you like at once</Trans>} />
+      <Benefit
         title={
           <Trans>Everything in the free plan, synced across your devices</Trans>
         }
       />
-      <MenuRow
+      <Benefit
         title={<Trans>Manage or cancel anytime from the billing portal</Trans>}
       />
     </MenuSection>
