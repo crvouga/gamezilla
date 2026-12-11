@@ -62,10 +62,11 @@ function presentationLagOf(
   const view = peer.view;
   if (view === null || view.position === null) return 'presents nothing';
   if (view.stale || view.paused) return 'presents a stale or paused arena';
+  const confirmed = peer.connection?.replica.confirmedPosition() ?? null;
   const recent = new Set(world.tap.emissions.slice(-16).map((e) => e.state));
-  return recent.has(view.position)
+  return confirmed !== null && recent.has(confirmed)
     ? null
-    : 'presents an arena the authority did not just publish';
+    : 'confirmed an arena the authority did not just publish';
 }
 
 type SimulationResult = NonNullable<ReturnType<typeof simulationRoomResult>>;

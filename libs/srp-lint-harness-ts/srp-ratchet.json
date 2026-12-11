@@ -255,9 +255,6 @@
     "SRP-PKG-FILES": 1,
     "SRP-PKG-PREFIX-CLUSTER": 1
   },
-  "libs/game-simulation-shared-ts": {
-    "SRP-PKG-COHESION": 1
-  },
   "libs/games-harness-ts": {
     "SRP-MOD-EXPORTS": 1,
     "SRP-PKG-DEPS": 1

@@ -1,0 +1,205 @@
+{
+  "tlc": "apalache-0.56.1 tlc2.TLC",
+  "checks": [
+    {
+      "id": "MM-TLA-01",
+      "module": "matchmaking.tla",
+      "config": "safe.cfg",
+      "kind": "safety",
+      "properties": [
+        "TypeOK",
+        "NoTwoGames",
+        "NoSearchTwice",
+        "LeftNeverMatched",
+        "MatchAtomic",
+        "MatchesCompatible",
+        "AvailabilityTracksGames",
+        "FormationNeverThrows"
+      ],
+      "expect": "pass"
+    },
+    {
+      "id": "MM-TLA-02",
+      "module": "matchmaking.tla",
+      "config": "safe-wide.cfg",
+      "kind": "safety",
+      "properties": [
+        "TypeOK",
+        "NoTwoGames",
+        "NoSearchTwice",
+        "LeftNeverMatched",
+        "MatchAtomic",
+        "MatchesCompatible",
+        "AvailabilityTracksGames",
+        "FormationNeverThrows"
+      ],
+      "expect": "pass"
+    },
+    {
+      "id": "MM-TLA-03",
+      "module": "matchmaking.tla",
+      "config": "defence-in-depth.cfg",
+      "kind": "safety",
+      "properties": ["NoTwoGames", "NoSearchTwice", "FormationNeverThrows"],
+      "expect": "pass"
+    },
+    {
+      "id": "MM-TLA-04",
+      "module": "matchmaking.tla",
+      "config": "liveness.cfg",
+      "kind": "liveness",
+      "properties": ["CompatibleEventuallyMatched"],
+      "expect": "pass"
+    },
+    {
+      "id": "MM-TLA-05",
+      "module": "partitions.tla",
+      "config": "partitions-safe.cfg",
+      "kind": "safety",
+      "properties": ["TypeOK", "ListedWhileWaiting"],
+      "expect": "pass"
+    },
+    {
+      "id": "MM-TLA-06",
+      "module": "matchmaking.tla",
+      "config": "mutant-keep-available-in-game.cfg",
+      "kind": "mutant",
+      "violates": "FormationNeverThrows",
+      "violationMessage": "Invariant FormationNeverThrows is violated",
+      "expect": "violation"
+    },
+    {
+      "id": "MM-TLA-07",
+      "module": "matchmaking.tla",
+      "config": "mutant-match-left-searches.cfg",
+      "kind": "mutant",
+      "violates": "LeftNeverMatched",
+      "violationMessage": "Invariant LeftNeverMatched is violated",
+      "expect": "violation"
+    },
+    {
+      "id": "MM-TLA-08",
+      "module": "matchmaking.tla",
+      "config": "mutant-no-availability-check-or-assert.cfg",
+      "kind": "mutant",
+      "violates": "NoTwoGames",
+      "violationMessage": "Invariant NoTwoGames is violated",
+      "expect": "violation"
+    },
+    {
+      "id": "MM-TLA-09",
+      "module": "matchmaking.tla",
+      "config": "mutant-no-availability-check.cfg",
+      "kind": "mutant",
+      "violates": "FormationNeverThrows",
+      "violationMessage": "Invariant FormationNeverThrows is violated",
+      "expect": "violation"
+    },
+    {
+      "id": "MM-TLA-10",
+      "module": "matchmaking.tla",
+      "config": "mutant-no-rating-window.cfg",
+      "kind": "mutant",
+      "violates": "MatchesCompatible",
+      "violationMessage": "Invariant MatchesCompatible is violated",
+      "expect": "violation"
+    },
+    {
+      "id": "MM-TLA-11",
+      "module": "matchmaking.tla",
+      "config": "mutant-no-restore-on-end.cfg",
+      "kind": "mutant",
+      "violates": "AvailabilityTracksGames",
+      "violationMessage": "Invariant AvailabilityTracksGames is violated",
+      "expect": "violation"
+    },
+    {
+      "id": "MM-TLA-12",
+      "module": "matchmaking.tla",
+      "config": "mutant-no-restriction.cfg",
+      "kind": "mutant",
+      "violates": "MatchesCompatible",
+      "violationMessage": "Invariant MatchesCompatible is violated",
+      "expect": "violation"
+    },
+    {
+      "id": "MM-TLA-13",
+      "module": "matchmaking.tla",
+      "config": "mutant-no-retry.cfg",
+      "kind": "mutant",
+      "violates": "CompatibleEventuallyMatched",
+      "violationMessage": "Temporal properties were violated",
+      "expect": "violation"
+    },
+    {
+      "id": "MM-TLA-14",
+      "module": "matchmaking.tla",
+      "config": "mutant-no-transaction.cfg",
+      "kind": "mutant",
+      "violates": "MatchAtomic",
+      "violationMessage": "Invariant MatchAtomic is violated",
+      "expect": "violation"
+    },
+    {
+      "id": "MM-TLA-15",
+      "module": "partitions.tla",
+      "config": "mutant-prune-autocommit.cfg",
+      "kind": "mutant",
+      "violates": "ListedWhileWaiting",
+      "violationMessage": "Invariant ListedWhileWaiting is violated",
+      "expect": "violation"
+    },
+    {
+      "id": "MM-TLA-16",
+      "module": "matchmaking.tla",
+      "config": "mutant-read-committed.cfg",
+      "kind": "mutant",
+      "violates": "LeftNeverMatched",
+      "violationMessage": "Invariant LeftNeverMatched is violated",
+      "expect": "violation"
+    },
+    {
+      "id": "MM-TLA-17",
+      "module": "matchmaking.tla",
+      "config": "mutant-rematch-any-game.cfg",
+      "kind": "mutant",
+      "violates": "NoTwoGames",
+      "violationMessage": "Invariant NoTwoGames is violated",
+      "expect": "violation"
+    }
+  ],
+  "mutants": {
+    "mutant-keep-available-in-game.cfg": "createMultiplayerGame does not mark its people unavailable (changeAvailabilities(people, false)), so their other searches stay eligible and a later pass pairs them into a second game.",
+    "mutant-match-left-searches.cfg": "The candidate query drops its live-search filter (ended_at / deleted_at IS NULL), so a search the player already left is paired.",
+    "mutant-no-availability-check-or-assert.cfg": "As mutant-no-availability-check, and acceptGameMatch also skips its unfinished-games assertion: a player ends up in two ongoing games.",
+    "mutant-no-availability-check.cfg": "Neither beginOpponentSearch nor the candidate query checks that the player is available, so a player already in a game is paired again and acceptGameMatch's unfinished-games assertion throws, failing the whole delivery.",
+    "mutant-no-rating-window.cfg": "Pairing ignores the rating window, so players further apart than the current search radius are matched.",
+    "mutant-no-restore-on-end.cfg": "A finished game does not restore its players' availability, so they stay unavailable with no ongoing game and can never search again.",
+    "mutant-no-restriction.cfg": "Pairing ignores the per-player restriction (block list), so two players who blocked each other are matched.",
+    "mutant-no-retry.cfg": "scheduleFormationRetry is removed: a pass that finds no pair (radius still too small) never runs again once no new event arrives, so compatible players wait forever.",
+    "mutant-no-transaction.cfg": "Match formation writes the match rows, the search withdrawals and the game as separate autocommit statements: a crash between them leaves a match recorded while its searches are still live (or the reverse).",
+    "mutant-prune-autocommit.cfg": "The partition prune runs as a bare autocommit UPDATE (the shipped code before this change): a join that commits between the prune's NOT EXISTS read and its row update is missed, the partition is unlisted while a search waits in it, and tick never visits it again. Found by this model.",
+    "mutant-read-committed.cfg": "Match formation runs at READ COMMITTED instead of SERIALIZABLE: a pass reads a search as live, the player leaves and commits, and the pass still writes the match from its stale read.",
+    "mutant-rematch-any-game.cfg": "Rematch skips requireBothFree / currentGameOf, so a rematch of an old game starts while a player is already in a newer one."
+  },
+  "bounds": [
+    "Three players; p3 is rated high (outside the window of the others until the radius widens once) and p1 and p2 block each other. Ratings are abstracted to low/high and the radius to 0..MaxRadius = 1, so the window guard and its widening over time are both exercised.",
+    "safe: one pool, two formation workers with worker symmetry, up to three searches, two games, one leave, one crash, one account withdrawal and one rematch. safe-wide: two pools (a player may search in both at once), two workers, three searches, two games, one leave, one crash. defence-in-depth: one pool, two workers, four searches, two games, with the current-search filter and the second-search refusal both removed.",
+    "liveness: one pool, one worker, three searches, one game, one leave and one crash, under weak fairness of Tick, of each worker's Start and of each worker step; joins, leaves, crashes, game ends and rematches have no fairness and may stop at any time.",
+    "Match formation is one transaction of five steps (plan, per-pool skip, write, delete, game creation, commit) with every other action interleaved between steps; a crash may abort it at any step. SERIALIZABLE is modelled as abort-on-conflict: any concurrent commit that touches what an open pass read marks it dirty and it aborts at write or commit, as Postgres SSI does with 40001, and the retry runs a fresh pass.",
+    "Outbox delivery is modelled as events (begin, stop, availability change) plus the retry token; a worker claims one, runs a pass, and a crash returns it for redelivery.",
+    "partitions.tla: two partitions, five searches, two concurrent pickers and two leaves; the prune is either one atomic transaction or a scan followed later by an apply that re-checks only the partition row, as a READ COMMITTED UPDATE does after waiting on a row lock."
+  ],
+  "notEstablished": [
+    "Nothing here is an unbounded proof: verdicts hold for the bounds above only.",
+    "Group size is two in the TLA+ model. Larger groups are covered only by the Lean proofs of the pure planner (formal/lean), not by the concurrency model.",
+    "Ratings and the search radius are abstracted to two levels; the floating-point window arithmetic in pairMatch is tested, not proved.",
+    "The unfinished-games limit in requireSearchLimits (policy limit 1) is an additional guard at begin that the model does not include; the model shows the other guards are enough without it.",
+    "Disconnects: the server has no disconnect hook, so a disconnected searcher stays queued and may still be matched. This is the code's behaviour, not a property; the model covers it only in that player actions have no fairness.",
+    "Outbox delivery is assumed to deliver every event eventually and to retry failed deliveries; a parked (dead-lettered) delivery would stop formation for its pool. The liveness result assumes this.",
+    "SERIALIZABLE is assumed to give serial equivalence as Postgres SSI documents; the abort-on-conflict model is that guarantee, not Postgres's implementation. SQLite runs one writer at a time, which is stronger.",
+    "The retry is scheduled with a wall-clock delay; liveness assumes the scheduler eventually runs it, whatever clock skew exists between hosts.",
+    "A deploy that removes a guard between a read and a write in the same pass is not modelled.",
+    "The emulated Postgres (mockingbird) used by the TypeScript tests serializes transactions in process, so the READ COMMITTED interleaving behind the prune bug is shown by the model and by a structural regression test (the prune runs in a transaction), not replayed against the database."
+  ]
+}

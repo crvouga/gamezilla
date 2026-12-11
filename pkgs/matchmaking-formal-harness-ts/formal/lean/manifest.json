@@ -1,0 +1,84 @@
+{
+  "toolchain": "4.36.0",
+  "model": "Candidates are a list of distinct values of any type and acceptsPair is an arbitrary boolean relation (not assumed symmetric or transitive). completeGroup extends a one-member group depth first, filtering the remaining candidates by acceptance with the newest member and skipping a branch when too few remain, and planGroups walks the candidates in order, skipping taken ones, completing a group for each from the later untaken candidates it accepts, until maxGroups groups are planned. This mirrors planGroups and completeGroup in @pkgs/matchmaking-root-shared-ts/groups.",
+  "theorems": [
+    {
+      "id": "MM-LEAN-01",
+      "name": "mmproofs.extend_sound",
+      "file": "mmproofs/extend.lean",
+      "class": "lemma",
+      "claim": "If the depth-first extension returns a group, it is the starting group followed by exactly n further candidates, taken in order from the remaining list, that pairwise accept each other."
+    },
+    {
+      "id": "MM-LEAN-02",
+      "name": "mmproofs.extend_complete",
+      "file": "mmproofs/extend.lean",
+      "class": "lemma",
+      "claim": "If the remaining list contains n candidates (as a sublist) that pairwise accept each other, the depth-first extension finds some group: its pruning by remaining-count never discards a branch that could succeed."
+    },
+    {
+      "id": "MM-LEAN-03",
+      "name": "mmproofs.plan_members",
+      "file": "mmproofs/plan.lean",
+      "class": "safety",
+      "claim": "Every member of every planned group is one of the candidates and none was already taken by an earlier group, so the planner never invents or reuses a player."
+    },
+    {
+      "id": "MM-LEAN-04",
+      "name": "mmproofs.plan_accepted",
+      "file": "mmproofs/plan.lean",
+      "class": "safety",
+      "claim": "Every planned group is pairwise accepted: each pair in it passes acceptsPair (game, mode, rating window and restrictions), so the planner never produces an incompatible match."
+    },
+    {
+      "id": "MM-LEAN-05",
+      "name": "mmproofs.plan_group_size",
+      "file": "mmproofs/plan.lean",
+      "class": "safety",
+      "claim": "Every planned group has exactly the requested size: the planner never produces a short or oversized match."
+    },
+    {
+      "id": "MM-LEAN-06",
+      "name": "mmproofs.plan_bounded",
+      "file": "mmproofs/plan.lean",
+      "class": "safety",
+      "claim": "The planner returns at most maxGroups groups, the per-pass frame bound."
+    },
+    {
+      "id": "MM-LEAN-07",
+      "name": "mmproofs.plan_disjoint",
+      "file": "mmproofs/plan.lean",
+      "class": "safety",
+      "claim": "Given distinct candidates, no player appears in two planned groups of the same pass, so one pass never puts a player in two matches."
+    },
+    {
+      "id": "MM-LEAN-08",
+      "name": "mmproofs.plan_complete",
+      "file": "mmproofs/plan.lean",
+      "class": "progress",
+      "claim": "If some untaken set of candidates of the requested size pairwise accept each other, the planner returns at least one group: it never reports no match when one exists."
+    },
+    {
+      "id": "MM-LEAN-09",
+      "name": "mmproofs.planGroups_sound",
+      "file": "mmproofs/plan.lean",
+      "class": "safety",
+      "claim": "planGroups, as called by the matcher, returns groups of the requested size, pairwise accepted, drawn from the candidates, pairwise disjoint, and at most maxGroups of them."
+    },
+    {
+      "id": "MM-LEAN-10",
+      "name": "mmproofs.planGroups_finds_group",
+      "file": "mmproofs/plan.lean",
+      "class": "progress",
+      "claim": "planGroups with a frame bound of at least one returns a group whenever the candidates contain a pairwise-accepted set of the requested size."
+    }
+  ],
+  "conformance": "mmproofs/vectors.lean enumerates every acceptance relation over up to five candidates (every bit mask of ordered pairs), group sizes two to four and frame bounds zero to three, 13,200 cases in all, and the TypeScript test checks that planGroups in @pkgs/matchmaking-root-shared-ts returns exactly the groups the Lean definition does on every one.",
+  "notProved": [
+    "That acceptsPair encodes the product rules (same game and mode, rating window, restrictions): pairMatch and its floating-point radius arithmetic are tested, not proved.",
+    "The search-work frame bound and throw path in the TypeScript planner for large inputs: the Lean model has no step budget, and the vectors only reach five candidates.",
+    "Which candidates reach the planner (live, available, current searches in the pass's partition): that is SQL and is covered by the TLA+ model in formal/tla and the simulation tests, not here.",
+    "Concurrency, crashes and atomicity of match creation: covered by the TLA+ model in formal/tla, not here.",
+    "Fairness across passes: the planner is greedy in candidate order, so a group found earlier can prevent a larger total; maximality is not claimed."
+  ]
+}

@@ -1,4 +1,4 @@
-// @io-wall-ok timers network filesystem environment clock
+// @io-wall-ok timers network filesystem environment clock locale
 import { appendFileSync, readFileSync } from 'node:fs';
 import {
   type CanaryPolicy,
@@ -203,15 +203,43 @@ async function maybeRunCanary(
   );
 }
 
+async function switchToFullTraffic(
+  ports: PromotePorts,
+  request: PromoteRequest
+): Promise<void> {
+  const message = promotionMessage(request.commit);
+  try {
+    await switchTraffic(ports, request, {
+      versions: [{ version_id: request.versionId, percentage: 100 }],
+      message,
+    });
+  } catch (error) {
+    if (!(error instanceof DOMException && error.name === 'TimeoutError')) {
+      throw error;
+    }
+    const deployments = deploymentsOf(
+      await ports.call('GET', deploymentsPath(request))
+    );
+    const latest = [...deployments].sort((a, b) =>
+      b.created_on.localeCompare(a.created_on)
+    )[0];
+    if (
+      latest?.annotations?.[MESSAGE] !== message ||
+      latest.versions.length !== 1 ||
+      latest.versions[0]?.version_id !== request.versionId ||
+      latest.versions[0]?.percentage !== 100
+    ) {
+      throw error;
+    }
+  }
+}
+
 async function promoteToFull(
   ports: PromotePorts,
   request: PromoteRequest,
   previousVersionId: string | undefined
 ): Promise<PromoteOutcome> {
-  await switchTraffic(ports, request, {
-    versions: [{ version_id: request.versionId, percentage: 100 }],
-    message: promotionMessage(request.commit),
-  });
+  await switchToFullTraffic(ports, request);
   ports.log(
     `Version ${request.versionId} has 100% of traffic; smoke-checking.`
   );

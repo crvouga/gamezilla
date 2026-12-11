@@ -1,0 +1,5 @@
+name = "mmproofs"
+defaultTargets = ["mmproofs"]
+
+[[lean_lib]]
+name = "mmproofs"

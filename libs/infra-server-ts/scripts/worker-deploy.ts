@@ -35,6 +35,7 @@ import {
   type ReleasePorts,
   type ReleaseRequest,
   type ReleaseResult,
+  type ReleaseRoute,
   type Upload,
   uploadVersion,
   type WranglerResult,
@@ -191,13 +192,17 @@ export function uploadedRelease(appDir: string): Upload {
   return readUploadRecord(appDir).upload;
 }
 
+type ReleaseOptions = {
+  readonly appDir: string;
+  readonly secrets: Readonly<Record<string, string>>;
+  readonly resources?: WorkerResources;
+  readonly message: string;
+  readonly handover?: boolean;
+  readonly route?: ReleaseRoute;
+};
+
 async function withRequest<T>(
-  options: {
-    readonly appDir: string;
-    readonly secrets: Readonly<Record<string, string>>;
-    readonly resources?: WorkerResources;
-    readonly message: string;
-  },
+  options: ReleaseOptions,
   use: (ports: ReleasePorts, request: ReleaseRequest) => Promise<T>
 ): Promise<T> {
   requireConfiguredIdentity(process.env['PRODUCT_IDENTITY_JSON'], PRODUCT);
@@ -216,21 +221,25 @@ async function withRequest<T>(
       secretsFile,
       message: options.message,
       healthUrls: healthUrls(env),
+      ...(options.route === undefined ? {} : { route: options.route }),
     });
   } finally {
     rmSync(secretsFile, { force: true });
   }
 }
 
-export async function uploadAppWorker(options: {
-  readonly appDir: string;
-  readonly secrets: Readonly<Record<string, string>>;
-  readonly resources?: WorkerResources;
-  readonly message: string;
-}): Promise<Upload> {
+export async function uploadAppWorker(
+  options: ReleaseOptions
+): Promise<Upload> {
   return withRequest(options, async (ports, request) => {
     const previous = await currentVersionId(ports, request.workerName);
-    const upload = await uploadVersion(ports, request);
+    const upload: Upload = options.handover
+      ? { mode: 'migration' }
+      : await uploadVersion(ports, request);
+    if (options.handover)
+      ports.log(
+        `${request.workerName} is taking over from the Worker it replaces: it ships with \`wrangler deploy\`.`
+      );
     const record: UploadRecord = {
       message: options.message,
       previous: previous ?? null,
@@ -241,12 +250,9 @@ export async function uploadAppWorker(options: {
   });
 }
 
-export async function goLiveAppWorker(options: {
-  readonly appDir: string;
-  readonly secrets: Readonly<Record<string, string>>;
-  readonly resources?: WorkerResources;
-  readonly message: string;
-}): Promise<ReleaseResult> {
+export async function goLiveAppWorker(
+  options: ReleaseOptions
+): Promise<ReleaseResult> {
   const record = readUploadRecord(options.appDir);
   if (record.message !== options.message) {
     throw new Error(

@@ -45,7 +45,7 @@ type RawDeliveryRow = {
   readonly existing_consumer_id: string | null;
 };
 
-function groupMissingFromRows(
+export function groupMissingFromRows(
   rows: readonly RawDeliveryRow[],
   registry: DrainOutboxDeps['registry'],
   limit: number

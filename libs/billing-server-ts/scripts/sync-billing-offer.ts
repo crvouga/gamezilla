@@ -1,7 +1,7 @@
 // @io-wall-ok process environment
 import { syncBillingOffer } from '@libs/billing-shared-ts/sync-billing-offer';
 import { isProductionEnv } from '@libs/infra-shared-ts/env-file';
-import { envFile } from '@libs/infra-shared-ts/envs';
+import { LOCAL_SECRETS_ENV, secretsEnv } from '@libs/infra-shared-ts/envs';
 import {
   MEMBERSHIP_PROVIDER_MODULES,
   membershipSecretReader,
@@ -16,7 +16,7 @@ const cliHttp = createGlobalHttpClient();
 
 await syncBillingOffer({
   production: isProductionEnv(
-    envFile(process.env['SECRETS_ENV']?.trim() || 'dev')
+    secretsEnv(process.env['SECRETS_ENV']?.trim() || LOCAL_SECRETS_ENV)
   ),
   createSecretReader: async () =>
     membershipSecretReader(

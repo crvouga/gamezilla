@@ -14,7 +14,7 @@ import { TURN_GAMES } from '@libs/game-catalog-shared-ts/turn-games';
 import { seedStarterContent } from '@libs/game-puzzle-shared-ts/starter-content';
 import { GAME_DEFINITIONS } from '@libs/games-shared-ts/game-plugins';
 import { isProductionEnv } from '@libs/infra-shared-ts/env-file';
-import { envFile, PRODUCTION_ENV_NAMES } from '@libs/infra-shared-ts/envs';
+import { PRODUCTION_ENV_NAMES, secretsEnv } from '@libs/infra-shared-ts/envs';
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';
 import { wallClock, wallTimers } from '@pkgs/clock-shared-ts/wall';
 import { KvImplPostgres } from '@pkgs/kv-postgres-shared-ts/impl-postgres';
@@ -125,11 +125,11 @@ async function resolveDatabaseUrlForMigrate(
 }
 
 async function assertMigrateDatabasePolicy(databaseUrl: string): Promise<void> {
-  const secretsEnv = await resolveSecretsEnvForMigrate();
-  if (isProductionEnv(envFile(secretsEnv))) return;
+  const secretsEnvName = await resolveSecretsEnvForMigrate();
+  if (isProductionEnv(secretsEnv(secretsEnvName))) return;
   await assertNonProdDatabaseUrlForTooling(databaseUrl, PRODUCTION_ENV_NAMES, {
     surface: 'api:db:migrate',
-    secretsEnv,
+    secretsEnv: secretsEnvName,
   });
 }
 

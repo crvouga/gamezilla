@@ -110,6 +110,7 @@
         "@pkgs/billing-root-shared-ts": "workspace:*",
         "@pkgs/clock-shared-ts": "workspace:*",
         "@pkgs/feedback-server-ts": "workspace:*",
+        "@pkgs/feedback-shared-ts": "workspace:*",
         "@pkgs/http-client-shared-ts": "workspace:*",
         "@pkgs/logger-shared-ts": "workspace:*",
         "@pkgs/observability-root-server-ts": "workspace:*",
@@ -126,7 +127,6 @@
         "@libs/chess-puzzle-server-ts": "workspace:*",
         "@libs/db-server-ts": "workspace:*",
         "@libs/games-shared-ts": "workspace:*",
-        "@libs/infra-server-ts": "workspace:*",
         "@libs/infra-shared-ts": "workspace:*",
         "@libs/permissions-server-ts": "workspace:*",
         "@libs/permissions-shared-ts": "workspace:*",
@@ -710,6 +710,7 @@
         "@libs/db-shared-ts": "workspace:*",
         "@libs/moderation-shared-ts": "workspace:*",
         "@libs/observability-shared-ts": "workspace:*",
+        "@libs/permissions-server-ts": "workspace:*",
         "@libs/permissions-shared-ts": "workspace:*",
         "@libs/product-identity-shared-ts": "workspace:*",
         "@libs/pubsub-server-ts": "workspace:*",
@@ -1477,11 +1478,7 @@
       "dependencies": {
         "@libs/db-shared-ts": "workspace:*",
         "@pkgs/database-url-policy-server-ts": "workspace:*",
-        "@pkgs/distributed-lock-server-ts": "workspace:*",
-        "@pkgs/distributed-lock-shared-ts": "workspace:*",
         "@pkgs/http-client-shared-ts": "workspace:*",
-        "@pkgs/keyword-shared-ts": "workspace:*",
-        "@pkgs/kv-postgres-shared-ts": "workspace:*",
         "@pkgs/logger-shared-ts": "workspace:*",
         "@pkgs/sql-client-postgres-server-ts": "workspace:*",
         "@pkgs/sql-root-shared-ts": "workspace:*",
@@ -2114,6 +2111,19 @@
         "typescript": "catalog:",
       },
     },
+    "libs/game-session-formal-harness-ts": {
+      "name": "@libs/game-session-formal-harness-ts",
+      "version": "0.0.0",
+      "dependencies": {
+        "@libs/game-session-shared-ts": "workspace:*",
+        "@pkgs/room-root-shared-ts": "workspace:*",
+      },
+      "devDependencies": {
+        "@types/bun": "catalog:",
+        "@typescript/native": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
     "libs/game-session-harness-ts": {
       "name": "@libs/game-session-harness-ts",
       "version": "0.0.0",
@@ -2284,7 +2294,6 @@
       "name": "@libs/game-simulation-shared-ts",
       "version": "0.0.0",
       "dependencies": {
-        "@pkgs/assert-root-shared-ts": "workspace:*",
         "@pkgs/clock-shared-ts": "workspace:*",
         "@pkgs/message-shared-ts": "workspace:*",
         "@pkgs/observability-root-shared-ts": "workspace:*",
@@ -3254,6 +3263,7 @@
         "@pkgs/clock-shared-ts": "workspace:*",
         "@pkgs/pubsub-root-shared-ts": "workspace:*",
         "@pkgs/sql-client-root-shared-ts": "workspace:*",
+        "@pkgs/sql-root-shared-ts": "workspace:*",
         "@pkgs/sync-engine-server-ts": "workspace:*",
       },
       "devDependencies": {
@@ -5728,37 +5738,6 @@
         "typescript": "catalog:",
       },
     },
-    "pkgs/distributed-lock-server-ts": {
-      "name": "@pkgs/distributed-lock-server-ts",
-      "version": "0.0.0",
-      "dependencies": {
-        "@pkgs/assert-root-shared-ts": "workspace:*",
-        "@pkgs/distributed-lock-shared-ts": "workspace:*",
-        "@pkgs/uuid-shared-ts": "workspace:*",
-      },
-      "devDependencies": {
-        "@pkgs/keyword-shared-ts": "workspace:*",
-        "@pkgs/kv-root-shared-ts": "workspace:*",
-        "@types/bun": "catalog:",
-        "@typescript/native": "catalog:",
-        "typescript": "catalog:",
-      },
-    },
-    "pkgs/distributed-lock-shared-ts": {
-      "name": "@pkgs/distributed-lock-shared-ts",
-      "version": "0.0.0",
-      "dependencies": {
-        "@pkgs/assert-root-shared-ts": "workspace:*",
-        "@pkgs/attribute-shared-ts": "workspace:*",
-        "@pkgs/keyword-shared-ts": "workspace:*",
-        "@pkgs/kv-root-shared-ts": "workspace:*",
-      },
-      "devDependencies": {
-        "@types/bun": "catalog:",
-        "@typescript/native": "catalog:",
-        "typescript": "catalog:",
-      },
-    },
     "pkgs/dmn-server-ts": {
       "name": "@pkgs/dmn-server-ts",
       "version": "0.0.0",
@@ -6402,6 +6381,25 @@
         "typescript": "catalog:",
       },
     },
+    "pkgs/matchmaking-formal-harness-ts": {
+      "name": "@pkgs/matchmaking-formal-harness-ts",
+      "version": "0.0.0",
+      "dependencies": {
+        "@pkgs/matchmaking-root-harness-ts": "workspace:*",
+        "@pkgs/matchmaking-root-shared-ts": "workspace:*",
+        "@pkgs/matchmaking-sql-server-ts": "workspace:*",
+        "@pkgs/os-server-ts": "workspace:*",
+        "@pkgs/property-shared-ts": "workspace:*",
+        "@pkgs/sql-client-root-shared-ts": "workspace:*",
+        "@pkgs/sql-root-shared-ts": "workspace:*",
+        "fast-check": "catalog:",
+      },
+      "devDependencies": {
+        "@types/bun": "catalog:",
+        "@typescript/native": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
     "pkgs/matchmaking-root-harness-ts": {
       "name": "@pkgs/matchmaking-root-harness-ts",
       "version": "0.0.0",
@@ -6899,6 +6897,20 @@
       "name": "@pkgs/os-shared-ts",
       "version": "0.0.0",
       "devDependencies": {
+        "@types/bun": "catalog:",
+        "@typescript/native": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
+    "pkgs/outbox-formal-harness-ts": {
+      "name": "@pkgs/outbox-formal-harness-ts",
+      "version": "0.0.0",
+      "dependencies": {
+        "@pkgs/fs-server-ts": "workspace:*",
+        "@pkgs/outbox-shared-ts": "workspace:*",
+      },
+      "devDependencies": {
+        "@pkgs/message-shared-ts": "workspace:*",
         "@types/bun": "catalog:",
         "@typescript/native": "catalog:",
         "typescript": "catalog:",
@@ -9196,6 +9208,8 @@
 
     "@libs/game-session-client-ts": ["@libs/game-session-client-ts@workspace:libs/game-session-client-ts"],
 
+    "@libs/game-session-formal-harness-ts": ["@libs/game-session-formal-harness-ts@workspace:libs/game-session-formal-harness-ts"],
+
     "@libs/game-session-harness-ts": ["@libs/game-session-harness-ts@workspace:libs/game-session-harness-ts"],
 
     "@libs/game-session-server-ts": ["@libs/game-session-server-ts@workspace:libs/game-session-server-ts"],
@@ -9738,10 +9752,6 @@
 
     "@pkgs/device-shared-ts": ["@pkgs/device-shared-ts@workspace:pkgs/device-shared-ts"],
 
-    "@pkgs/distributed-lock-server-ts": ["@pkgs/distributed-lock-server-ts@workspace:pkgs/distributed-lock-server-ts"],
-
-    "@pkgs/distributed-lock-shared-ts": ["@pkgs/distributed-lock-shared-ts@workspace:pkgs/distributed-lock-shared-ts"],
-
     "@pkgs/dmn-server-ts": ["@pkgs/dmn-server-ts@workspace:pkgs/dmn-server-ts"],
 
     "@pkgs/dmn-shared-ts": ["@pkgs/dmn-shared-ts@workspace:pkgs/dmn-shared-ts"],
@@ -9820,6 +9830,8 @@
 
     "@pkgs/logger-shared-ts": ["@pkgs/logger-shared-ts@workspace:pkgs/logger-shared-ts"],
 
+    "@pkgs/matchmaking-formal-harness-ts": ["@pkgs/matchmaking-formal-harness-ts@workspace:pkgs/matchmaking-formal-harness-ts"],
+
     "@pkgs/matchmaking-root-harness-ts": ["@pkgs/matchmaking-root-harness-ts@workspace:pkgs/matchmaking-root-harness-ts"],
 
     "@pkgs/matchmaking-root-server-ts": ["@pkgs/matchmaking-root-server-ts@workspace:pkgs/matchmaking-root-server-ts"],
@@ -9883,6 +9895,8 @@
     "@pkgs/os-server-ts": ["@pkgs/os-server-ts@workspace:pkgs/os-server-ts"],
 
     "@pkgs/os-shared-ts": ["@pkgs/os-shared-ts@workspace:pkgs/os-shared-ts"],
+
+    "@pkgs/outbox-formal-harness-ts": ["@pkgs/outbox-formal-harness-ts@workspace:pkgs/outbox-formal-harness-ts"],
 
     "@pkgs/outbox-harness-ts": ["@pkgs/outbox-harness-ts@workspace:pkgs/outbox-harness-ts"],
 

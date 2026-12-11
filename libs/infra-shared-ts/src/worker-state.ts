@@ -7,11 +7,21 @@ const namespaceSchema = z.object({
   script: z.string(),
   class: z.string(),
 });
-const domainSchema = z.object({ hostname: z.string(), service: z.string() });
+const domainSchema = z.object({
+  hostname: z.string(),
+  service: z.string(),
+  zone_id: z.string(),
+});
 const bindingSchema = z.object({
   name: z.string(),
   type: z.string(),
   namespace_id: z.string().optional(),
+});
+const writeEnvelopeSchema = z.object({
+  success: z.boolean(),
+  errors: z
+    .array(z.object({ code: z.number(), message: z.string() }))
+    .catch([]),
 });
 const NAMESPACE_PAGE_SIZE = 100;
 const MAX_NAMESPACE_PAGES = 1000;
@@ -20,6 +30,13 @@ const missingWorkerSchema = z.object({
   success: z.literal(false),
   errors: z.array(z.object({ code: z.number() })),
 });
+
+function originOf(domain: WorkerDomain): {
+  readonly hostname: string;
+  readonly zone_id: string;
+} {
+  return { hostname: domain.hostname, zone_id: domain.zone_id };
+}
 
 export class WorkerState {
   constructor(
@@ -47,6 +64,64 @@ export class WorkerState {
       .object({ success: z.literal(true), result: z.unknown() })
       .parse(await response.json());
     return envelope.result;
+  }
+
+  private async write(
+    method: 'PUT' | 'POST' | 'DELETE',
+    path: string,
+    body?: unknown
+  ): Promise<void> {
+    const response = await this.http.fetch(
+      `https://api.cloudflare.com/client/v4/accounts/${this.accountId}/${path}`,
+      {
+        method,
+        headers: {
+          Authorization: `Bearer ${this.token}`,
+          ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
+        },
+        ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+      }
+    );
+    const envelope = writeEnvelopeSchema.safeParse(
+      await response.json().catch(() => null)
+    );
+    if (!response.ok || !envelope.success || !envelope.data.success) {
+      const errors = envelope.success
+        ? envelope.data.errors.map((item) => `${item.code}: ${item.message}`)
+        : [];
+      throw new Error(
+        [`Cloudflare ${method} ${path}: HTTP ${String(response.status)}`]
+          .concat(errors)
+          .join('; ')
+      );
+    }
+  }
+
+  async checkDomains(
+    script: string,
+    domains: readonly WorkerDomain[]
+  ): Promise<void> {
+    await this.write(
+      'POST',
+      `workers/scripts/${script}/domains/changeset?replace_state=true`,
+      domains.map(originOf)
+    );
+  }
+
+  async pointDomains(
+    script: string,
+    domains: readonly WorkerDomain[]
+  ): Promise<void> {
+    await this.write('PUT', `workers/scripts/${script}/domains/records`, {
+      override_scope: true,
+      override_existing_origin: true,
+      override_existing_dns_record: true,
+      origins: domains.map(originOf),
+    });
+  }
+
+  async deleteScript(script: string): Promise<void> {
+    await this.write('DELETE', `workers/scripts/${script}?force=true`);
   }
 
   async namespaces(): Promise<readonly WorkerNamespace[]> {

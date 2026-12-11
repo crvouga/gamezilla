@@ -1,4 +1,5 @@
 import type { Timers } from '@pkgs/clock-shared-ts/types';
+import { feedbackCredentials } from '@pkgs/feedback-shared-ts/context';
 import type {
   BugReportFiles,
   BugReportSubmission,
@@ -71,6 +72,7 @@ export function createBugReportSender(options: {
           options.http.fetch(options.endpoint, {
             method: 'POST',
             body: form,
+            headers: feedbackCredentials(),
             credentials: 'omit',
             signal: controller.signal,
           })

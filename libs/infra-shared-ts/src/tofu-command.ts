@@ -60,7 +60,7 @@ export function varFileArgs(paths: TofuPaths, target: Target): string[] {
   return varFiles(target).map((file) => `-var-file=${varsDir(paths)}/${file}`);
 }
 
-function chdir(paths: TofuPaths, target: Target): string {
+export function chdir(paths: TofuPaths, target: Target): string {
   return `-chdir=${stackDir(paths, target.stack)}`;
 }
 
@@ -134,6 +134,26 @@ export function outputArgs(
     'output',
     '-json',
     ...varFileArgs(paths, target),
+  ];
+}
+
+export function statePullArgs(
+  paths: TofuPaths,
+  target: Target
+): readonly string[] {
+  return [chdir(paths, target), 'state', 'pull', ...varFileArgs(paths, target)];
+}
+
+export function statePushFromStdinArgs(
+  paths: TofuPaths,
+  target: Target
+): readonly string[] {
+  return [
+    chdir(paths, target),
+    'state',
+    'push',
+    ...varFileArgs(paths, target),
+    '-',
   ];
 }
 
