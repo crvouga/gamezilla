@@ -405,8 +405,8 @@ export class BugReportController {
 
   private async sendInTurn(report: KeptBugReport): Promise<SendAttempt> {
     if (this.current.waiting > 0) await this.flush();
-    if (this.current.waiting > 0 && this.held !== null)
-      return { outcome: this.held, keptAs: null };
+    if (this.current.waiting > 0 && this.held === 'limit')
+      return { outcome: 'limit', keptAs: null };
     const keptAs = await this.options.storage.keep(report).catch(() => null);
     if (keptAs === null) return { outcome: 'failed', keptAs };
     return {
@@ -483,10 +483,15 @@ export class BugReportController {
     for (const id of await storage.waitingIds()) {
       if (this.disposed || !connection.online()) break;
       const outcome = await this.sendKept(id);
-      if (outcome === 'limit' || outcome === 'later') {
+      if (outcome === 'limit') {
         this.held = outcome;
-        next = this.retryDelayAfter(outcome);
+        next = this.untilLimitStartsAgain();
         break;
+      }
+      if (outcome === 'later') {
+        this.held = outcome;
+        next = Math.min(this.retryMs * 2, MAX_RETRY_MS);
+        continue;
       }
       await storage.dropWaiting(id);
     }
@@ -496,14 +501,12 @@ export class BugReportController {
 
   private async sendKept(id: string): Promise<SendOutcome> {
     const { storage, send } = this.options;
-    const kept = await storage.readWaiting(id);
-    return kept ? send(kept.submission, kept.files) : 'failed';
-  }
-
-  private retryDelayAfter(outcome: 'limit' | 'later'): number {
-    return outcome === 'limit'
-      ? this.untilLimitStartsAgain()
-      : Math.min(this.retryMs * 2, MAX_RETRY_MS);
+    try {
+      const kept = await storage.readWaiting(id);
+      return kept ? await send(kept.submission, kept.files) : 'failed';
+    } catch {
+      return 'later';
+    }
   }
 
   async settled(): Promise<void> {

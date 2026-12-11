@@ -23,6 +23,7 @@ const FORMAL_PACKAGES = [
   'pkgs/db-schema-root-harness-ts',
   'libs/game-session-formal-harness-ts',
   'pkgs/matchmaking-formal-harness-ts',
+  'pkgs/outbox-formal-harness-ts',
 ];
 const INFRA_MAP = 'libs/infra-shared-ts/.cache/infra-map.html';
 const PACKAGE_GRAPH = 'tmp/package-deps-graph.html';

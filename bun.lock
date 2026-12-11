@@ -6902,6 +6902,20 @@
         "typescript": "catalog:",
       },
     },
+    "pkgs/outbox-formal-harness-ts": {
+      "name": "@pkgs/outbox-formal-harness-ts",
+      "version": "0.0.0",
+      "dependencies": {
+        "@pkgs/fs-server-ts": "workspace:*",
+        "@pkgs/outbox-shared-ts": "workspace:*",
+      },
+      "devDependencies": {
+        "@pkgs/message-shared-ts": "workspace:*",
+        "@types/bun": "catalog:",
+        "@typescript/native": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
     "pkgs/outbox-harness-ts": {
       "name": "@pkgs/outbox-harness-ts",
       "version": "0.0.0",
@@ -9881,6 +9895,8 @@
     "@pkgs/os-server-ts": ["@pkgs/os-server-ts@workspace:pkgs/os-server-ts"],
 
     "@pkgs/os-shared-ts": ["@pkgs/os-shared-ts@workspace:pkgs/os-shared-ts"],
+
+    "@pkgs/outbox-formal-harness-ts": ["@pkgs/outbox-formal-harness-ts@workspace:pkgs/outbox-formal-harness-ts"],
 
     "@pkgs/outbox-harness-ts": ["@pkgs/outbox-harness-ts@workspace:pkgs/outbox-harness-ts"],
 
