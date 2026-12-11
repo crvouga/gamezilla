@@ -266,7 +266,7 @@
     flex-wrap: nowrap;
     height: 40px;
     & > .status {
-      flex: 0 1 auto;
+      flex: 1 1 0;
       height: 100%;
       font-size: var(--ui-text-caption-size);
     }
