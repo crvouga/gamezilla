@@ -1,6 +1,7 @@
 // @io-wall-ok clock timers
-import { expect, type Page, type TestInfo } from '@playwright/test';
+import type { Page, TestInfo } from '@playwright/test';
 import axe from 'axe-core';
+import { expect } from '../../../storybook/browser-test';
 import { auditQuoridorAccessibility } from './accessibility';
 
 export async function observeQuoridorInput(page: Page): Promise<void> {

@@ -1,4 +1,5 @@
-import { expect, type Locator, type Page, test } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
+import { expect, test } from '../../../storybook/browser-test';
 
 // regression: denial-only-explanation-truncated
 test('storybook integration: the complete multiplayer refusal fits at 320 pixels', async ({

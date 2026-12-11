@@ -24,11 +24,8 @@ const QUERY_AVAILABILITY = new Set([
 ]);
 const NOT_PRODUCT_SOURCE =
   /(^|\/)(tests|stories)\/|\.(test|stories|example)\.tsx?$/;
-const SWAPPING_FONT_DISPLAY =
-  /font-display\s*:\s*(?:swap|auto|fallback|block)/i;
-
 const HOLD_THE_PLACE =
-  'show LoadingState (or a Spinner where a value or avatar belongs) so the wait is visible and the page does not move when it settles, or say why nothing can move with <AbsentWhilePending reason="…" />';
+  'show LoadingState (or a Spinner where a value or avatar belongs) so the wait is visible and the page does not move when it settles';
 
 type Decided = 'pending' | 'settled';
 type Signal = Decided | null;
@@ -304,6 +301,25 @@ function report(context: Context, node: ts.Node, what: string): string {
   return `${context.path}:${lineOf(context.source, node)}: ${what} while its data is pending, so everything after it jumps when it settles — ${HOLD_THE_PLACE}`;
 }
 
+const OVERLAY = /(?:Modal|Dialog|Popover|Sheet|Tooltip|Toast)$/;
+
+function drawsOnlyOverlays(
+  node: ts.JsxElement | ts.JsxSelfClosingElement
+): boolean {
+  if (!ts.isJsxElement(node)) return false;
+  const drawn = node.children.filter(
+    (child) => !ts.isJsxText(child) || child.text.trim() !== ''
+  );
+  return (
+    drawn.length > 0 &&
+    drawn.every(
+      (child) =>
+        (ts.isJsxElement(child) || ts.isJsxSelfClosingElement(child)) &&
+        OVERLAY.test(openingElement(child).tagName.getText())
+    )
+  );
+}
+
 function showViolation(
   context: Context,
   node: ts.JsxElement | ts.JsxSelfClosingElement
@@ -313,6 +329,7 @@ function showViolation(
   const when = attributeExpression(jsxAttribute(opening.attributes, 'when'));
   if (when === undefined || !gatesOnSettled(when, context.aliases)) return null;
   if (!fallbackDrawsNothing(opening.attributes)) return null;
+  if (drawsOnlyOverlays(node)) return null;
   return report(context, node, '<Show> draws nothing');
 }
 
@@ -463,24 +480,13 @@ function sourceViolations(file: StabilitySource): readonly string[] {
   return out;
 }
 
-function fontViolations(file: StabilitySource): readonly string[] {
-  return file.text
-    .split('\n')
-    .flatMap((line, index) =>
-      SWAPPING_FONT_DISPLAY.test(line)
-        ? [
-            `${file.path}:${index + 1}: a font that swaps in after first paint reflows the text it carries — use \`font-display: optional\`, which never swaps`,
-          ]
-        : []
-    );
-}
-
 export function layoutStabilityViolations(
   files: readonly StabilitySource[]
 ): readonly string[] {
   return files
-    .filter((file) => !NOT_PRODUCT_SOURCE.test(file.path))
-    .flatMap((file) =>
-      file.path.endsWith('.css') ? fontViolations(file) : sourceViolations(file)
-    );
+    .filter(
+      (file) =>
+        !file.path.endsWith('.css') && !NOT_PRODUCT_SOURCE.test(file.path)
+    )
+    .flatMap(sourceViolations);
 }

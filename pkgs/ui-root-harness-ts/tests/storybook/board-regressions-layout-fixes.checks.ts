@@ -1,4 +1,4 @@
-import { test } from '@playwright/test';
+import { test } from '../../storybook/browser-test';
 import { verifyBoardRegression } from './board-regression-verifier';
 
 // regression: word-tiles-blank-letter-content-overflow

@@ -4,7 +4,6 @@ import type {
   SignInMethodId,
 } from '@pkgs/auth-root-shared-ts/sign-in-method';
 import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
-import { LoadingState } from '@pkgs/ui-root-client-ts/loading-state';
 import { MenuRow } from '@pkgs/ui-root-client-ts/menu-row';
 import { MenuSection } from '@pkgs/ui-root-client-ts/menu-section';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
@@ -50,12 +49,7 @@ export function SignInMethodsSection(
       </AccountSyncErrorNotice>
       <Show
         when={props.methods.status === 'ready'}
-        fallback={
-          <LoadingState
-            variant="compact"
-            caption={<Trans>Loading sign-in methods…</Trans>}
-          />
-        }
+        fallback={<MethodsArriving providers={props.methods.providers} />}
       >
         <MenuSection
           title={<Trans>Sign-in methods</Trans>}
@@ -63,15 +57,13 @@ export function SignInMethodsSection(
           footer={<RemoveMethodFooter removable={removable()} />}
           footerInside
         >
-          <Show when={identities().find((row) => row.provider === 'email')}>
-            {(identity) => (
-              <EmailMethodRow
-                identity={identity()}
-                removable={removable()}
-                onRemove={() => props.onRemove('email')}
-              />
-            )}
-          </Show>
+          <EmailMethodRow
+            identity={
+              identities().find((row) => row.provider === 'email') ?? null
+            }
+            removable={removable()}
+            onRemove={() => props.onRemove('email')}
+          />
           <For each={props.methods.providers}>
             {(provider) => (
               <SignInMethodRow
@@ -93,6 +85,30 @@ export function SignInMethodsSection(
         onConfirm={props.onConfirmRemove}
       />
     </StackVertical>
+  );
+}
+
+function MethodsArriving(props: {
+  readonly providers: readonly OauthProviderId[];
+}): JSX.Element {
+  const { i18n } = useLingui();
+  return (
+    <MenuSection
+      title={<Trans>Sign-in methods</Trans>}
+      description={<Trans>How you sign in</Trans>}
+      footer={<RemoveMethodFooter removable={false} />}
+      footerInside
+    >
+      <For each={['email' as const, ...props.providers]}>
+        {(method) => (
+          <MenuRow
+            title={providerName(i18n(), method)}
+            caption={<Trans>Loading sign-in methods…</Trans>}
+            hideChevron
+          />
+        )}
+      </For>
+    </MenuSection>
   );
 }
 
@@ -118,22 +134,24 @@ function RemoveMethodFooter(props: {
 }
 
 function EmailMethodRow(props: {
-  readonly identity: LinkedIdentity;
+  readonly identity: LinkedIdentity | null;
   readonly removable: boolean;
   readonly onRemove: () => void;
 }): JSX.Element {
-  const { i18n } = useLingui();
+  const { i18n, t } = useLingui();
   return (
     <MenuRow
       title={providerName(i18n(), 'email')}
-      caption={props.identity.email ?? ''}
+      caption={props.identity?.email ?? t`Not connected`}
       hideChevron
       trailing={
-        <RemoveMethodControl
-          method="email"
-          removable={props.removable}
-          onRemove={props.onRemove}
-        />
+        <Show when={props.identity}>
+          <RemoveMethodControl
+            method="email"
+            removable={props.removable}
+            onRemove={props.onRemove}
+          />
+        </Show>
       }
       dataSet={{
         testid: Handles.accountSignInMethod('email'),

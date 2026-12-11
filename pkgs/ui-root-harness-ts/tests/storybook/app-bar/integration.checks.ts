@@ -1,4 +1,5 @@
-import { expect, type Locator, test } from '@playwright/test';
+import type { Locator } from '@playwright/test';
+import { expect, test } from '../../../storybook/browser-test';
 
 async function expectUnclipped(control: Locator) {
   await expect(control).toBeVisible();

@@ -9,6 +9,7 @@ import { MenuRow } from '@pkgs/ui-root-client-ts/menu-row';
 import { MenuSection } from '@pkgs/ui-root-client-ts/menu-section';
 import { Notice } from '@pkgs/ui-root-client-ts/notice';
 import { P } from '@pkgs/ui-root-client-ts/text';
+import { ToastStack } from '@pkgs/ui-root-client-ts/toast-stack';
 import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
 
@@ -56,14 +57,18 @@ function OwnerRows(props: ContentEditionScreenViewProps): JSX.Element {
   );
 }
 
-function WithdrawnNotice(): JSX.Element {
+function WithdrawnNotice(props: { available: boolean }): JSX.Element {
   return (
-    <Notice dataSet={{ testid: 'content-edition-withdrawn' }}>
-      <Trans>
-        This publication is withdrawn. You can continue saved attempts from your
-        library.
-      </Trans>
-    </Notice>
+    <ToastStack>
+      <Show when={!props.available}>
+        <Notice dataSet={{ testid: 'content-edition-withdrawn' }}>
+          <Trans>
+            This publication is withdrawn. You can continue saved attempts from
+            your library.
+          </Trans>
+        </Notice>
+      </Show>
+    </ToastStack>
   );
 }
 
@@ -109,9 +114,6 @@ export function ContentEditionScreenView(
               : edition().description || undefined
           }
         >
-          <Show when={!props.available}>
-            <WithdrawnNotice />
-          </Show>
           <Show when={edition().kind === 'puzzle' && edition().description}>
             {(description) => <P>{description()}</P>}
           </Show>
@@ -129,6 +131,7 @@ export function ContentEditionScreenView(
             {(denial) => <DenialSurfaceView denial={denial()} />}
           </Show>
           <OwnerRows {...props} />
+          <WithdrawnNotice available={props.available} />
         </EmbeddedScreen>
       )}
     </Show>

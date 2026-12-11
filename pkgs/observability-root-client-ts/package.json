@@ -23,6 +23,7 @@
     "@opentelemetry/sdk-trace-base": "catalog:",
     "@opentelemetry/sdk-trace-web": "catalog:",
     "@pkgs/http-client-shared-ts": "workspace:*",
+    "@pkgs/layout-stability-shared-ts": "workspace:*",
     "@pkgs/observability-root-shared-ts": "workspace:*",
     "@pkgs/observability-runtime-shared-ts": "workspace:*"
   },

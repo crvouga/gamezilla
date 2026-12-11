@@ -85,10 +85,10 @@ function WindowManagerTabLabel(props: {
   return (
     <span
       class={[
-        'text line-clamp-1 shrink pointer-events-none',
+        'text textLabel line-clamp-1 shrink pointer-events-none',
         {
-          'textLabel text-text': props.active,
-          'textBody text-text-secondary': !props.active,
+          'text-text': props.active,
+          'text-text-secondary': !props.active,
         },
       ]}
     >

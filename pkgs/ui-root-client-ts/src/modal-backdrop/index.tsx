@@ -61,13 +61,11 @@ export function ModalBackdrop(props: ModalBackdropProps): JSX.Element {
           onClick={onScrimClick}
         />
         <div
+          data-modal-placement={
+            props.edge === 'side' ? undefined : (props.edge ?? 'center')
+          }
           class={[
-            'box flex-1 w-full h-full',
-            props.edge === 'side'
-              ? 'items-end'
-              : props.edge === 'bottom'
-                ? 'justify-end'
-                : 'justify-center items-center p-4',
+            { 'box flex-1 w-full h-full items-end': props.edge === 'side' },
             { boxNone: true },
           ]}
         >

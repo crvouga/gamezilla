@@ -1,4 +1,4 @@
-import { test } from '@playwright/test';
+import { test } from '../../../storybook/browser-test';
 import { inspectWarehouse } from './inspect-warehouse';
 
 const viewport = { width: 390, height: 844 };

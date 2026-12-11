@@ -20,6 +20,7 @@ import {
   ChevronsRightIcon,
   ListChecksIcon,
 } from '@pkgs/ui-root-client-ts/icons';
+import { ScrollView } from '@pkgs/ui-root-client-ts/scroll-view';
 import { Select } from '@pkgs/ui-root-client-ts/select';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { P } from '@pkgs/ui-root-client-ts/text';
@@ -131,29 +132,34 @@ function RecordMoves(
 
 function RecordOutline(props: { readonly record: FrameRecord }): JSX.Element {
   return (
-    <StackHorizontal
-      gap="sm"
-      wrap
-      shrink
-      dataSet={{ 'record-outline': 'true' }}
-      testId="game-session-record-outline"
+    <ScrollView
+      horizontal
+      hideScrollbar
+      role="group"
+      aria-label={t`Moves`}
+      dataSet={{
+        'record-outline': 'true',
+        testid: 'game-session-record-outline',
+      }}
     >
-      <For each={props.record.outline ?? []}>
-        {(step) => (
-          <StackHorizontal align="center" justify="between" gap="sm">
-            <StackHorizontal align="center" gap="sm">
-              <P variant="caption" tone="secondary">
-                {step.label}
-              </P>
-              <P variant={step.current ? 'label' : 'body'}>{step.detail}</P>
+      <StackHorizontal gap="sm">
+        <For each={props.record.outline ?? []}>
+          {(step) => (
+            <StackHorizontal align="center" justify="between" gap="sm">
+              <StackHorizontal align="center" gap="sm">
+                <P variant="caption" tone="secondary">
+                  {step.label}
+                </P>
+                <P variant={step.current ? 'label' : 'body'}>{step.detail}</P>
+              </StackHorizontal>
+              <Show when={step.current}>
+                <Badge label={<Trans>Now</Trans>} intent="brand" size="sm" />
+              </Show>
             </StackHorizontal>
-            <Show when={step.current}>
-              <Badge label={<Trans>Now</Trans>} intent="brand" size="sm" />
-            </Show>
-          </StackHorizontal>
-        )}
-      </For>
-    </StackHorizontal>
+          )}
+        </For>
+      </StackHorizontal>
+    </ScrollView>
   );
 }
 

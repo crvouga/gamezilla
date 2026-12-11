@@ -26,7 +26,9 @@ test('a long name beside the turn and an inline tag keeps one line and a floor o
   expect(rule(LINE_CSS, '.name')).toContain('min-width: 3ch');
   expect(rule(LINE_CSS, '.name,\n.name *')).toContain('white-space: nowrap');
   expect(rule(LINE_CSS, '.who')).toContain('row nowrap');
-  expect(rule(LINE_CSS, '.line')).toContain('row wrap');
+  expect(rule(LINE_CSS, '.line')).toContain(
+    'minmax(0, max-content) minmax(auto, 1fr) minmax(0, max-content)'
+  );
   renderUi(
     () => (
       <GamePlayerBar
@@ -43,8 +45,10 @@ test('a long name beside the turn and an inline tag keeps one line and a floor o
   const shown = screen.getByTitle(name);
   expect(shown.textContent).toBe(name);
   const who = shown.parentElement;
-  expect(who?.textContent).toBe(`${name}Your move`);
-  expect(who?.nextElementSibling?.textContent).toBe('You play White');
+  expect(who?.textContent).toBe(name);
+  const tag = who?.nextElementSibling;
+  expect(tag?.textContent).toBe('You play White');
+  expect(tag?.nextElementSibling?.textContent).toBe('Your move');
 });
 
 test("a 'line' seat keeps its tag on the name's line at every width", () => {

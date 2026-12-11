@@ -89,7 +89,8 @@ function FloatingActionHost(props: {
     <div
       class="box absolute right-4 z-10"
       style={{
-        bottom: `${FLOATING_ACTION_MARGIN + props.extraBottomInset}px`,
+        bottom: `${FLOATING_ACTION_MARGIN}px`,
+        translate: `0 ${-props.extraBottomInset}px`,
       }}
     >
       {props.children}

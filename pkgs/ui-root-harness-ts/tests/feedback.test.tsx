@@ -2,7 +2,7 @@ import { describe, expect, mock, test } from 'bun:test';
 import {
   DismissibleBanner,
   DismissibleBannerPortalProvider,
-  InFlowBanner,
+  EdgeBanner,
 } from '@pkgs/ui-root-client-ts/dismissible-top-banner';
 import { EmptyState } from '@pkgs/ui-root-client-ts/empty-state';
 import { ErrorState } from '@pkgs/ui-root-client-ts/error-state';
@@ -470,14 +470,14 @@ describe('Tooltip', () => {
   });
 });
 
-describe('InFlowBanner', () => {
+describe('EdgeBanner', () => {
   test('portals custom chrome into the in-flow host', () => {
     renderUi(() => (
       <DismissibleBannerPortalProvider>
         <p data-testid="body">{'body'}</p>
-        <InFlowBanner>
+        <EdgeBanner>
           <div data-testid="custom-banner">{'perf'}</div>
-        </InFlowBanner>
+        </EdgeBanner>
       </DismissibleBannerPortalProvider>
     ));
     const banner = screen.getByTestId('custom-banner');

@@ -4,7 +4,6 @@ import { AvatarGroup } from '@pkgs/ui-root-client-ts/avatar-group';
 import { FriendsArt } from '@pkgs/ui-root-client-ts/illustration';
 
 import { MenuRow } from '@pkgs/ui-root-client-ts/menu-row';
-import { Spinner } from '@pkgs/ui-root-client-ts/spinner';
 import { Text } from '@pkgs/ui-root-client-ts/text';
 import type { JSX } from '@solidjs/web';
 import { For, Show } from 'solid-js';
@@ -25,7 +24,10 @@ const FACES_SHOWN = 4;
 export function ProfileFriendsCount(): JSX.Element {
   const friendsState = useFriends();
   return (
-    <Show when={!friendsState.isLoading()} fallback={<Spinner size="sm" />}>
+    <Show
+      when={!friendsState.isLoading()}
+      fallback={<Text variant="label">–</Text>}
+    >
       <Text variant="label" numeral testId={Handles.profileFriendsCount}>
         {String(friendsState.friends().length)}
       </Text>
@@ -46,6 +48,7 @@ export function ProfileFriendsStats(): JSX.Element {
     <MenuRow
       leading={<FriendsArt />}
       title={<Trans>All friends</Trans>}
+      valueArrives
       value={
         <Show when={friendsState.friends().length > 0}>
           <AvatarGroup

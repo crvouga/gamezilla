@@ -2,6 +2,7 @@ import styles from '@pkgs/game-ui-client-ts/game-search-stage/game-search-stage.
 import { Avatar } from '@pkgs/ui-root-client-ts/avatar';
 import { createScreenSlot } from '@pkgs/ui-root-client-ts/screen-slot';
 import { Spinner } from '@pkgs/ui-root-client-ts/spinner';
+import { SwapText } from '@pkgs/ui-root-client-ts/text';
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
@@ -71,7 +72,6 @@ function SearchBoard(props: {
  */
 export function GameSearchStage(props: GameSearchStageProps): JSX.Element {
   const seat = createScreenSlot(() => props.seat);
-  const detail = createScreenSlot(() => props.detail);
   const active = () => props.mark === undefined;
   return (
     <section
@@ -96,7 +96,7 @@ export function GameSearchStage(props: GameSearchStageProps): JSX.Element {
               role="timer"
               aria-live="off"
             >
-              {props.elapsed}
+              <SwapText>{props.elapsed}</SwapText>
             </div>
           </div>
           <div
@@ -106,11 +106,9 @@ export function GameSearchStage(props: GameSearchStageProps): JSX.Element {
           >
             {props.description}
           </div>
-          <Show when={detail.present()}>
-            <div class={`text textCaption ${styles['line']}`}>
-              {detail.content()}
-            </div>
-          </Show>
+          <div class={`text textCaption ${styles['line']}`}>
+            <SwapText>{props.detail}</SwapText>
+          </div>
         </div>
       </div>
       <SearchBoard motif={props.motif} active={active()} />

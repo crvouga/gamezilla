@@ -1,11 +1,6 @@
 // @io-wall-ok clock timers
-import {
-  expect,
-  type Locator,
-  type Page,
-  type TestInfo,
-  test,
-} from '@playwright/test';
+import type { Locator, Page, TestInfo } from '@playwright/test';
+import { expect, test } from '../../../storybook/browser-test';
 import { timingTrace } from '../../../storybook/timing-trace';
 import { openPong, recordPong } from '../pong-overhaul/evidence';
 import { logSummary, logVideo } from '../pong-overhaul/log-evidence';

@@ -17,7 +17,7 @@ import {
 import { PairedPanels } from '@pkgs/ui-root-client-ts/paired-panels';
 import { ProgressBar } from '@pkgs/ui-root-client-ts/progress-bar';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
-import { P } from '@pkgs/ui-root-client-ts/text';
+import { P, SwapText } from '@pkgs/ui-root-client-ts/text';
 import { VisuallyHidden } from '@pkgs/ui-root-client-ts/visually-hidden';
 import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
@@ -155,7 +155,7 @@ export function LockOnStatus(props: LockOnStatusProps): JSX.Element {
           aria-atomic
           testId={`${props.testId}-${stage()}`}
         >
-          {lockOnText(props)}
+          <SwapText>{lockOnText(props)}</SwapText>
         </P>
       </Show>
       <Show when={stage() === 'lock-on'}>
@@ -267,6 +267,7 @@ export function BattlePanels(props: {
   activeTarget: string | null;
   onAim: (cell: string) => void;
   ships: boolean;
+  seated: boolean;
   inspect: boolean;
   finished: boolean;
   confirmation: (region: () => string) => JSX.Element;
@@ -304,7 +305,7 @@ export function BattlePanels(props: {
           onAim={props.onAim}
           inspect={props.inspect}
           finished={props.finished}
-          reserveConfirmation={props.ships}
+          reserveConfirmation={props.seated}
           confirmation={props.confirmation}
         />
       }

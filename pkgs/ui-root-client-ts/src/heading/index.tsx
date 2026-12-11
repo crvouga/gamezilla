@@ -23,6 +23,8 @@ export type HeadingProps = {
   align?: TextAlign | undefined;
   /** Clamp to this many lines. */
   lines?: TextLines | undefined;
+  /** Hold room for this many lines while the words are still on their way. */
+  holds?: TextLines | undefined;
   /** Scoreboard figures: ratings, clocks, prices, counts. */
   numeral?: boolean | undefined;
   id?: string | undefined;

@@ -1,7 +1,7 @@
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { componentDataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
-import { createEffect } from 'solid-js';
+import { createMemo, onSettled, Show } from 'solid-js';
 import { nearestAncestor } from '../scroll';
 import { Spinner } from '../spinner/index';
 
@@ -54,7 +54,8 @@ function watchNearViewport(
  * It asks for the next page once it comes within a screenful of the visible
  * area, so a page is usually on the device before the person scrolls to it.
  * Rows that arrive while it is still in view ask for the page after, so a short
- * list fills the screen on its own.
+ * list fills the screen on its own. Each page has its own loader: the rows
+ * take its place, and the page after gets a new one below them.
  *
  * @example
  * ```tsx
@@ -64,14 +65,20 @@ function watchNearViewport(
  * ```
  */
 export function ListEndLoader(props: ListEndLoaderProps): JSX.Element {
-  let element: HTMLDivElement | undefined;
-  createEffect(
-    () => props.loadedCount,
-    () => {
-      if (element === undefined) return undefined;
-      return watchNearViewport(element, () => props.onReach());
-    }
+  const page = createMemo(() => ({ after: props.loadedCount }));
+  return (
+    <Show when={page()} keyed>
+      {(_) => <PageLoader {...props} />}
+    </Show>
   );
+}
+
+function PageLoader(props: ListEndLoaderProps): JSX.Element {
+  let element: HTMLDivElement | undefined;
+  onSettled(() => {
+    if (element === undefined) return undefined;
+    return watchNearViewport(element, () => props.onReach());
+  });
   return (
     <div
       ref={(el) => {

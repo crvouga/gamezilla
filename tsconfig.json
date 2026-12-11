@@ -363,6 +363,7 @@
     "pkgs/secrets-config-server-ts/src/**/*.ts",
     "pkgs/i18n-shared-ts/src/**/*.ts",
     "pkgs/equal-shared-ts/src/**/*.ts",
+    "pkgs/layout-stability-shared-ts/src/**/*.ts",
     "pkgs/polyfill-shared-ts/src/**/*.ts",
     "pkgs/browser-shared/src/**/*.ts",
     "pkgs/git-shared-ts/src/**/*.ts",

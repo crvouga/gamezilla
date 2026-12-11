@@ -1,4 +1,5 @@
-import { expect, type Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
+import { expect } from '../../../storybook/browser-test';
 
 export async function sharedNativeTouch(page: Page) {
   const arena = page.getByTestId('game-session-board-arena');

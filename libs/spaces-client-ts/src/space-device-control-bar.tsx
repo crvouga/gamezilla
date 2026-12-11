@@ -6,6 +6,7 @@ import { SmartphoneIcon } from '@pkgs/ui-root-client-ts/icons';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { Surface } from '@pkgs/ui-root-client-ts/surface';
 import { Text } from '@pkgs/ui-root-client-ts/text';
+import { ToastStack } from '@pkgs/ui-root-client-ts/toast-stack';
 import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
 import { useSpaceDeviceControl } from './use-space-device-control';
@@ -80,44 +81,46 @@ export function SpaceDeviceControlBar(props: DeviceControlProps): JSX.Element {
         />
       }
     >
-      <Surface
-        kind="panel"
-        direction="horizontal"
-        align="center"
-        gap="md"
-        paddingX="md"
-        paddingY="sm"
-        role="status"
-        aria-live="polite"
-        dataSet={{
-          testid: 'space-device-control-status',
-          control: props.following
-            ? props.online
-              ? 'following'
-              : 'offline'
-            : 'controlling',
-        }}
-      >
-        <Icon icon={SmartphoneIcon} tone="secondary" />
-        <DeviceControlCopy {...props} />
-        <Show when={props.following}>
-          <Button
-            title={
-              props.pending ? (
-                <Trans>Switching devices…</Trans>
-              ) : (
-                <Trans>Use this device</Trans>
-              )
-            }
-            size="sm"
-            intent="neutral"
-            variant="outline"
-            disabled={!props.online || props.pending}
-            onClick={props.onTakeControl}
-            dataSet={{ testid: 'space-use-this-device' }}
-          />
-        </Show>
-      </Surface>
+      <ToastStack persistent={props.following} placement="above-commands">
+        <Surface
+          kind="panel"
+          direction="horizontal"
+          align="center"
+          gap="md"
+          paddingX="md"
+          paddingY="sm"
+          role="status"
+          aria-live="polite"
+          dataSet={{
+            testid: 'space-device-control-status',
+            control: props.following
+              ? props.online
+                ? 'following'
+                : 'offline'
+              : 'controlling',
+          }}
+        >
+          <Icon icon={SmartphoneIcon} tone="secondary" />
+          <DeviceControlCopy {...props} />
+          <Show when={props.following}>
+            <Button
+              title={
+                props.pending ? (
+                  <Trans>Switching devices…</Trans>
+                ) : (
+                  <Trans>Use this device</Trans>
+                )
+              }
+              size="sm"
+              intent="neutral"
+              variant="outline"
+              disabled={!props.online || props.pending}
+              onClick={props.onTakeControl}
+              dataSet={{ testid: 'space-use-this-device' }}
+            />
+          </Show>
+        </Surface>
+      </ToastStack>
     </Show>
   );
 }

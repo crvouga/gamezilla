@@ -5,14 +5,18 @@ import { For, Show } from 'solid-js';
 import type { FramePlaySeat } from './game-frame-view-types';
 
 /**
- * The seat's public facts as tags: a stand-in bot playing it, whether it has
- * made its secret choice (never what), and the game's own facts.
+ * The seat's public facts as tags: the game's own facts first, which stand
+ * all game, then what comes and goes after them: a stand-in bot playing it,
+ * and whether it has made its secret choice (never what).
  */
 export function PlaySeatTags(props: {
   readonly seat: FramePlaySeat;
 }): JSX.Element {
   return (
     <>
+      <For each={props.seat.facts}>
+        {(fact) => <Badge intent="neutral" label={fact} />}
+      </For>
       <Show when={props.seat.standIn}>
         <Badge
           intent="warning"
@@ -30,9 +34,6 @@ export function PlaySeatTags(props: {
       <Show when={props.seat.choosing}>
         <Badge intent="neutral" label={<Trans>Choosing</Trans>} />
       </Show>
-      <For each={props.seat.facts}>
-        {(fact) => <Badge intent="neutral" label={fact} />}
-      </For>
     </>
   );
 }
