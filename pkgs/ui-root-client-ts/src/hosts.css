@@ -20,7 +20,7 @@
 
   .card,
   .panel {
-    border: var(--ui-space-hairline) solid var(--ui-color-border);
+    border: var(--ui-space-hairline) solid transparent;
     border-radius: var(--ui-radius-card);
     background: var(--ui-color-surface);
     background-image: var(--ui-finish-surface);
@@ -194,10 +194,10 @@
 
   .textSectionLabel {
     font-family: var(--ui-text-label-family);
-    font-size: var(--ui-text-label-size);
-    line-height: var(--ui-text-label-leading);
-    font-weight: var(--ui-font-weight-semibold);
-    color: var(--ui-color-text-secondary);
+    font-size: var(--ui-font-size-sm);
+    line-height: var(--ui-leading-sm);
+    font-weight: var(--ui-font-weight-bold);
+    color: var(--ui-color-text);
   }
 
   .textDisplayXl,
@@ -431,8 +431,7 @@
     color: var(--ui-color-text);
     caret-color: var(--ui-color-text);
     background: var(--ui-finish-slot) var(--ui-color-surface-muted);
-    box-shadow: var(--ui-elev-inset);
-    border: 1px solid var(--ui-color-outline);
+    border: 1px solid var(--ui-color-field-outline);
     border-radius: var(--ui-radius-control);
     transition: border-color var(--ui-duration-fast) var(--ui-easing-standard);
   }

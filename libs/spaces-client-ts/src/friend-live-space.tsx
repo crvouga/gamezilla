@@ -75,6 +75,8 @@ export function FriendLiveSpaceJoinView(props: {
    * list, the one place a driver looks for it.
    */
   readonly hostAccountId?: string | undefined;
+  /** The friend's own page: the solid button its actions lead with. */
+  readonly prominent?: boolean | undefined;
 }): JSX.Element {
   return (
     <Button
@@ -83,9 +85,10 @@ export function FriendLiveSpaceJoinView(props: {
           <Trans>Open</Trans>
         </Show>
       }
-      intent="neutral"
-      variant="outline"
-      size="sm"
+      intent={props.prominent === true ? 'primary' : 'neutral'}
+      variant={props.prominent === true ? 'solid' : 'outline'}
+      size={props.prominent === true ? 'md' : 'sm'}
+      flex={props.prominent === true ? 1 : undefined}
       onClick={() => props.onPress()}
       dataSet={
         props.hostAccountId === undefined
@@ -129,6 +132,7 @@ function FriendLiveSpaceStatusFor(props: {
 function FriendLiveSpaceJoinFor(props: {
   readonly spaceId: string;
   readonly hostAccountId: string;
+  readonly prominent: boolean | undefined;
 }): JSX.Element {
   const router = useRouter();
   const isOpen = useIsSpaceOpenLocally(() => props.spaceId);
@@ -137,6 +141,7 @@ function FriendLiveSpaceJoinFor(props: {
       action={isOpen() ? 'open' : 'join'}
       onPress={() => openSpaceDetail(router, props.spaceId)}
       hostAccountId={props.hostAccountId}
+      prominent={props.prominent}
     />
   );
 }
@@ -148,6 +153,8 @@ function FriendLiveSpaceJoinFor(props: {
 export function FriendLiveSpaceJoin(props: {
   readonly hostAccountId: string;
   readonly fallback?: JSX.Element;
+  /** See {@link FriendLiveSpaceJoinView}. */
+  readonly prominent?: boolean | undefined;
 }): JSX.Element {
   const friend = useFriendLiveSpace(() => props.hostAccountId);
   return (
@@ -164,6 +171,7 @@ export function FriendLiveSpaceJoin(props: {
         <FriendLiveSpaceJoinFor
           spaceId={spaceId}
           hostAccountId={props.hostAccountId}
+          prominent={props.prominent}
         />
       )}
     </Show>

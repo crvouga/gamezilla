@@ -1,7 +1,7 @@
 import { Badge } from '@pkgs/ui-root-client-ts/badge';
 import { DoorOpenIcon, RefreshCwIcon } from '@pkgs/ui-root-client-ts/icons';
 import { StatusDot } from '@pkgs/ui-root-client-ts/status-dot';
-import { SwapText } from '@pkgs/ui-root-client-ts/swap-text';
+import { SwapText } from '@pkgs/ui-root-client-ts/text';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import { colorVar } from '@pkgs/ui-root-shared-ts/document-palette';
 import type { JSX } from '@solidjs/web';

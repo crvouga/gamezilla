@@ -6,19 +6,16 @@ type Piece = 'actor' | 'object' | 'settled';
 function Worker(): JSX.Element {
   return (
     <>
-      <path class={styles['uniform']} d="M4 40v-5q0-10 16-10t16 10v5z" />
-      <path class={styles['face']} d="M9 16h22v5a11 11 0 0 1-22 0z" />
+      <path class={styles['uniform']} d="M5 40v-2q0-10 15-10t15 10v2z" />
+      <circle class={styles['face']} cx="20" cy="21" r="10" />
       <path
         class={styles['helmet']}
-        d="M6 16q0-12 11-13h6q11 1 11 13l2 2v2H4v-2z"
+        d="M9 18v-2a11 11 0 0 1 22 0v2h1.5a1.5 1.5 0 0 1 0 3h-25a1.5 1.5 0 0 1 0-3z"
       />
-      <path class={styles['line']} d="M17 4v7m6-7v7M6 16h28" />
       <g class={styles['ink']}>
-        <circle cx="15" cy="23" r="1.6" />
-        <circle cx="25" cy="23" r="1.6" />
+        <circle cx="16" cy="24.5" r="1.5" />
+        <circle cx="24" cy="24.5" r="1.5" />
       </g>
-      <path class={styles['line']} d="M17 27q3 3 6 0" />
-      <path class={styles['straps']} d="m10 32 3 8m17-8-3 8" />
     </>
   );
 }
@@ -26,22 +23,12 @@ function Worker(): JSX.Element {
 function Cargo(): JSX.Element {
   return (
     <>
-      <path class={styles['wood']} d="M0 22h40v18H0z" />
-      <path class={styles['timberLip']} d="M2 37V2h35" />
-      <path class={styles['line']} d="M4 35V4h31" />
+      <path class={styles['timber']} d="M4 4h32v32H4z" />
+      <path class={styles['timber']} d="M5 35 35 5" />
       <path
-        class={styles['grain']}
-        d="M4 13h32M4 25h32M4 8h9m14 22h9M8 19h12m8 16h8"
+        class={`${styles['check']} ${styles['delivered']}`}
+        d="m11 21 6.5 6.5L30 13"
       />
-      <path class={styles['brace']} d="M0 32 32 0h8v8L8 40H0z" />
-      <g class={styles['ink']}>
-        <circle cx="6" cy="34" r="2" />
-        <circle cx="34" cy="6" r="2" />
-      </g>
-      <g class={styles['delivered']}>
-        <circle class={styles['ink']} cx="25" cy="25" r="14" />
-        <path class={styles['check']} d="m17 25 5 5 11-12" />
-      </g>
     </>
   );
 }

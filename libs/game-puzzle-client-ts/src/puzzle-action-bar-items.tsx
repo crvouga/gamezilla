@@ -12,7 +12,7 @@ import {
 } from '@pkgs/ui-root-client-ts/icons';
 import { useLayoutMode } from '@pkgs/ui-root-client-ts/use-layout-mode';
 import type { JSX } from '@solidjs/web';
-import { Match, Switch } from 'solid-js';
+import { Match, Show, Switch } from 'solid-js';
 
 export type PuzzleActionBarModel = {
   status: SolveStatus;
@@ -105,6 +105,7 @@ function SolutionButton(props: {
 function RetryButton(props: {
   slot: Slot<'retry'>;
   onRetry: () => void;
+  row?: boolean | undefined;
   fullWidth?: boolean | undefined;
 }): JSX.Element {
   const prominent = (): boolean => props.slot.type === 'button';
@@ -113,11 +114,36 @@ function RetryButton(props: {
       title={<Trans>Retry</Trans>}
       intent={prominent() ? 'primary' : 'neutral'}
       variant={prominent() ? 'solid' : 'outline'}
+      size={props.row === true ? 'sm' : undefined}
+      flex={props.row === true ? 'content' : undefined}
       icon={RotateCcwIcon}
       fullWidth={props.fullWidth}
       disabled={props.slot.type === 'action' && props.slot.disabled}
       onClick={() => props.onRetry()}
       dataSet={{ testid: 'chess-puzzle-action-retry' }}
+    />
+  );
+}
+
+function NextButton(props: {
+  onNext: () => void;
+  row?: boolean | undefined;
+  fullWidth?: boolean | undefined;
+}): JSX.Element {
+  return (
+    <Button
+      title={
+        <Show when={props.fullWidth === true} fallback={<Trans>Next</Trans>}>
+          <Trans>Next puzzle</Trans>
+        </Show>
+      }
+      intent="primary"
+      size={props.row === true ? 'sm' : undefined}
+      flex={props.row === true ? 'content' : undefined}
+      fullWidth={props.fullWidth}
+      icon={ArrowRightIcon}
+      onClick={() => props.onNext()}
+      dataSet={{ testid: 'chess-puzzle-action-next' }}
     />
   );
 }
@@ -158,20 +184,16 @@ export function PuzzleActionButton(props: {
           <RetryButton
             slot={slot}
             onRetry={props.model.onRetry}
+            row={props.row}
             fullWidth={props.fullWidth}
           />
         )}
       </Match>
       <Match when={props.slot.id === 'next'}>
-        <Button
-          title={<Trans>Next</Trans>}
-          intent="primary"
-          size={props.row === true ? 'sm' : undefined}
-          flex={props.row === true ? 'content' : undefined}
+        <NextButton
+          onNext={props.model.onNext}
+          row={props.row}
           fullWidth={props.fullWidth}
-          icon={ArrowRightIcon}
-          onClick={() => props.model.onNext()}
-          dataSet={{ testid: 'chess-puzzle-action-next' }}
         />
       </Match>
     </Switch>

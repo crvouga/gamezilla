@@ -1,20 +1,17 @@
 import { t } from '@lingui/core/macro';
-import type {
-  ArenaCamera,
-  inspectionCamera,
-} from '@pkgs/game-ui-client-ts/trail-arena-geometry';
-import styles from '@pkgs/game-ui-client-ts/trail-arena-parts/trail-arena.module.css';
+import { useUiCue } from '@pkgs/ui-root-client-ts/theme-context';
+import { definePrimitive } from '@ui-sdk/core';
+import { createParts } from '@ui-sdk/solid/primitive';
+import { createEffect, For, onCleanup, Show } from 'solid-js';
+import type { ArenaCamera, inspectionCamera } from './trail-arena/geometry';
+import styles from './trail-arena/trail-arena.module.css';
 import type {
   TrailControls,
   TrailHeading,
   TrailRider,
   TrailRiderIndex,
   TrailSlot,
-} from '@pkgs/game-ui-client-ts/trail-arena-types';
-import { useUiCue } from '@pkgs/ui-root-client-ts/theme-context';
-import { definePrimitive } from '@ui-sdk/core';
-import { createParts } from '@ui-sdk/solid/primitive';
-import { createEffect, For, onCleanup, Show } from 'solid-js';
+} from './trail-arena/types';
 
 const ARROWS: Readonly<Record<string, TrailHeading>> = {
   arrowup: 'up',

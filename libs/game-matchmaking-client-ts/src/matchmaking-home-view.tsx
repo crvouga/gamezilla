@@ -208,11 +208,19 @@ function MatchRows(props: FindProps): JSX.Element {
     <MenuSection
       title={<Trans>Your match</Trans>}
       footer={
-        props.find.players > 2 ? (
-          <Text variant="inherit" testId="multiplayer-find-players">
-            <PlayersNeeded find={props.find} />
+        <>
+          <Show when={props.find.players > 2}>
+            <Text variant="inherit" testId="multiplayer-find-players">
+              <PlayersNeeded find={props.find} />
+            </Text>{' '}
+          </Show>
+          <Text variant="inherit" testId="multiplayer-find-space">
+            <Trans>
+              The game opens in this space, where everyone can watch. Your
+              opponent plays from their own space.
+            </Trans>
           </Text>
-        ) : undefined
+        </>
       }
     >
       <Show when={props.find.timed && props.returnTo !== undefined}>
@@ -229,22 +237,6 @@ function MatchRows(props: FindProps): JSX.Element {
         onClick={() => props.onOpen({ screen: 'ratings', from: 'home' })}
         dataSet={{ testid: 'multiplayer-open-ratings' }}
       />
-    </MenuSection>
-  );
-}
-
-function FindAbout(props: Pick<FindProps, 'onOpen'>): JSX.Element {
-  return (
-    <MenuSection
-      footer={
-        <Text variant="inherit" testId="multiplayer-find-space">
-          <Trans>
-            The game opens in this space, where everyone can watch. Your
-            opponent plays from their own space.
-          </Trans>
-        </Text>
-      }
-    >
       <MenuRow
         leading={<RulesArt />}
         title={<Trans>How it works</Trans>}
@@ -403,7 +395,6 @@ export function MatchmakingHomeView(props: FindProps): JSX.Element {
         {(gamesLeft) => <GamesLeftNotice gamesLeft={gamesLeft()} />}
       </Show>
       <MatchRows {...props} />
-      <FindAbout onOpen={props.onOpen} />
     </MultiplayerLobbyPlace>
   );
 }

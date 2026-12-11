@@ -10,6 +10,7 @@ export type SignOutConfirmationModalProps = {
   readonly signOut: () => Promise<void>;
 };
 
+/** Asks before signing this device out of the account. */
 export function SignOutConfirmationModal(
   props: SignOutConfirmationModalProps
 ): JSX.Element {

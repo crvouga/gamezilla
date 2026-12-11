@@ -23,7 +23,7 @@ import {
   useSyncEngine,
   useSyncEngineInstance,
 } from '@pkgs/sync-engine-client-ts/sync-engine-context';
-import { UsersIcon } from '@pkgs/ui-root-client-ts/icons';
+import { FriendsArt } from '@pkgs/ui-root-client-ts/illustration';
 import type { JSX } from '@solidjs/web';
 import {
   type Accessor,
@@ -259,7 +259,7 @@ export function useUserSearchDenial(): Accessor<DenialView> {
     get decision() {
       return decision();
     },
-    icon: UsersIcon,
+    icon: FriendsArt,
     testId: Handles.searchDenied,
   });
 }

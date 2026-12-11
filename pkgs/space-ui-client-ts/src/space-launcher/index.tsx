@@ -6,7 +6,7 @@ import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { Badge } from '@pkgs/ui-root-client-ts/badge';
 import { ChevronRightIcon } from '@pkgs/ui-root-client-ts/icons';
 import { Spinner } from '@pkgs/ui-root-client-ts/spinner';
-import { SwapText } from '@pkgs/ui-root-client-ts/swap-text';
+import { SwapText } from '@pkgs/ui-root-client-ts/text';
 import { useUiCue } from '@pkgs/ui-root-client-ts/theme-context';
 import { useLayoutMode } from '@pkgs/ui-root-client-ts/use-layout-mode';
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';

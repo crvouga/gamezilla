@@ -7,7 +7,11 @@ import {
 import { ContentLoadMore } from '@libs/puzzle-workspace-client-ts/content-load-more';
 import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { EmptyState } from '@pkgs/ui-root-client-ts/empty-state';
-import { BooksArt, PuzzleArt } from '@pkgs/ui-root-client-ts/illustration';
+import {
+  BooksArt,
+  HistoryArt,
+  PuzzleArt,
+} from '@pkgs/ui-root-client-ts/illustration';
 import { MetricStrip } from '@pkgs/ui-root-client-ts/metric-strip';
 import { PreviewCardGrid } from '@pkgs/ui-root-client-ts/preview-card-grid';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
@@ -70,7 +74,6 @@ function OwnedList(props: { view: View }): JSX.Element {
           <Show when={!props.view.more.owned && !props.view.syncing}>
             <EmptyState
               icon={BooksArt}
-              variant="compact"
               title={t`Nothing built yet`}
               body={t`Create a puzzle or a pack above. Drafts stay private until you publish them.`}
             />
@@ -189,7 +192,7 @@ function HistoryFigures(props: { view: View }): JSX.Element {
           testId: 'content-history-unfinished',
         },
         {
-          label: t`Packs completed`,
+          label: t`Packs`,
           value: String(packs()),
           testId: 'content-history-packs',
         },
@@ -213,8 +216,7 @@ export function ContentHistoryView(props: { view: View }): JSX.Element {
         fallback={
           <Show when={!props.view.more.attempts && !props.view.syncing}>
             <EmptyState
-              icon={PuzzleArt}
-              variant="compact"
+              icon={HistoryArt}
               title={t`Nothing played yet`}
               body={t`Puzzles you play wait here at the move you left them, and the ones you solve are kept.`}
             />
@@ -268,8 +270,7 @@ export function ContentLibraryPlaytestsView(props: {
       testid="content-library-playtests"
       empty={
         <EmptyState
-          icon={BooksArt}
-          variant="compact"
+          icon={PuzzleArt}
           title={t`No playtests yet`}
           body={t`Start a playtest from a draft's Publish screen. Practice runs don't count toward your progress.`}
         />

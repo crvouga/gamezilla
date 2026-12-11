@@ -1,8 +1,5 @@
 import { wallTimers } from '@pkgs/clock-shared-ts/wall';
-import {
-  type LayoutWatch,
-  watchChromeLayout,
-} from '@pkgs/ui-testing-bun-webview-server-ts/chrome-layout-watch';
+import { watchChromeLayout } from '@pkgs/ui-testing-bun-webview-server-ts/chrome-layout-watch';
 import {
   chromeScreencast,
   createCdpQueue,
@@ -65,23 +62,32 @@ function createOfflineToggle(
   };
 }
 
-async function watchTabLayout(
+function watchViewLayout(
   view: LiveBrowserView,
-  cdp: CdpSession['cdp'],
+  runCdp: CdpSession['cdp'],
   webOrigin: string
-): Promise<LayoutWatch> {
-  return await watchChromeLayout(
+) {
+  return watchChromeLayout(
     {
       get url() {
         return view.url;
       },
       addEventListener: view.addEventListener.bind(view),
       evaluate: (script) => view.evaluate(script),
-      cdp,
+      cdp: runCdp,
     },
     new URL(webOrigin).origin,
     wallTimers
   );
+}
+
+function chromeScreencastOf(view: LiveBrowserView, runCdp: CdpSession['cdp']) {
+  return chromeScreencast({
+    addEventListener: view.addEventListener.bind(view),
+    removeEventListener: view.removeEventListener.bind(view),
+    dispatchEvent: view.dispatchEvent.bind(view),
+    cdp: runCdp,
+  });
 }
 
 export async function openBrowserTab(
@@ -110,7 +116,7 @@ export async function openBrowserTab(
     enqueueCdp(() => view.cdp(method, params));
   await view.navigate('about:blank');
   await prepareLiveBrowserCdp(runCdp, viewport, capture);
-  const layout = await watchTabLayout(view, runCdp, target.webOrigin);
+  const layout = await watchViewLayout(view, runCdp, target.webOrigin);
   const network = browserNetworkEvidence(view);
   const driver = new BunWebviewDriver({
     view,
@@ -124,12 +130,7 @@ export async function openBrowserTab(
   });
   return {
     apiOrigin: target.apiOrigin,
-    screencast: chromeScreencast({
-      addEventListener: view.addEventListener.bind(view),
-      removeEventListener: view.removeEventListener.bind(view),
-      dispatchEvent: view.dispatchEvent.bind(view),
-      cdp: runCdp,
-    }),
+    screencast: chromeScreencastOf(view, runCdp),
     setOffline: createOfflineToggle(runCdp),
     view,
     driver,

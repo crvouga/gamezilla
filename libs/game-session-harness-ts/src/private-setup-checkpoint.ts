@@ -1,4 +1,5 @@
 import { DEVICE_ID_KEY } from '@libs/auth-shared-ts/auth-storage-keys';
+import { multiplayerDeviceControl } from '@libs/game-matchmaking-harness-ts/multiplayer-device-control';
 import { hostedSpaceId } from '@libs/game-matchmaking-harness-ts/multiplayer-spaces';
 import type { GameSessionChoice } from '@libs/game-session-shared-ts/game-session-choice';
 import {
@@ -9,6 +10,8 @@ import { GameSessionsAttr } from '@libs/game-session-shared-ts/game-session-stat
 import type { HarnessRoomNode } from '@libs/harness-ts/composition';
 import type { ProductHarness } from '@libs/harness-ts/harness';
 import { harnessRoomGateway } from '@libs/harness-ts/room-gateway';
+import { SpaceDeviceCommand } from '@libs/spaces-shared-ts/space-device-control';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
 import type { ClientTransport } from '@pkgs/room-root-shared-ts/transport';
 import {
@@ -31,6 +34,7 @@ export type PrivateSetupCheckpoint = {
     readonly actor: string;
     readonly identity: string;
     readonly installId: string;
+    readonly control: { readonly clientId: string; readonly token: string };
   }[];
 };
 
@@ -59,6 +63,10 @@ export async function privateSetupCheckpoint(
       actor,
       identity: await readGameSessionIdentity(s, actor),
       installId,
+      control: present(
+        await multiplayerDeviceControl(s, actor, spaceId),
+        `${actor} has no controlling device`
+      ),
     });
   }
   return {
@@ -74,6 +82,7 @@ export async function privateSetupCheckpoint(
 
 type Peer = {
   readonly actor: string;
+  readonly control: { readonly clientId: string; readonly token: string };
   readonly transport: ClientTransport;
   readonly frames: unknown[];
 };
@@ -112,7 +121,7 @@ async function openPeers(
       module: 'space',
       identity: person.identity,
       installId: person.installId,
-      clientId: `paired-${person.actor}`,
+      clientId: person.control.clientId,
       apiUrl: '',
       clock: fork.clock,
       timers: fork.timers,
@@ -121,7 +130,12 @@ async function openPeers(
     });
     const frames: unknown[] = [];
     transport.subscribe((frame) => frames.push(structuredClone(frame)));
-    peers.push({ actor: person.actor, transport, frames });
+    peers.push({
+      actor: person.actor,
+      control: person.control,
+      transport,
+      frames,
+    });
     await transport.connect();
   }
   await fork.node.services.read(checkpoint.topic);
@@ -155,7 +169,10 @@ async function choose(
     kind: ROOM_WIRE_KIND.command,
     id,
     ts: checkpoint.at,
-    payload: ChangeGameSession(choice),
+    payload: SpaceDeviceCommand({
+      ...peer.control,
+      command: ChangeGameSession(choice),
+    }),
   });
   await awaitFrame(node, checkpoint.topic, peer.frames, (raw) => {
     const frame = parseServerToClientWire(raw);

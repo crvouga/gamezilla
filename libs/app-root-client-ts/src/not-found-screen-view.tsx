@@ -2,8 +2,7 @@ import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { H1 } from '@pkgs/ui-root-client-ts/heading';
-import { CompassIcon } from '@pkgs/ui-root-client-ts/icons';
-import { GamesArt } from '@pkgs/ui-root-client-ts/illustration';
+import { SearchArt } from '@pkgs/ui-root-client-ts/illustration';
 import { ScreenBase } from '@pkgs/ui-root-client-ts/screen-base';
 import {
   StateBlock,
@@ -28,7 +27,7 @@ export type NotFoundScreenViewProps = {
 /**
  * The `*` route: one message, centred in the content area as a single
  * unit. The page title ("Page not found", the screen's one heading) heads
- * it, then the compass, why it happened without repeating the title, and
+ * it, then the magnifying glass, why it happened without repeating the title, and
  * at most two ways out side by side: Go to Spaces (home), and Go back when
  * there is somewhere to go back to. The header draws no title of its own.
  */
@@ -42,7 +41,7 @@ export function NotFoundScreenView(
       titlePlacement="content"
       content={() => (
         <StateBlock dataSet={{ testid: Handles.routeNotFound }}>
-          <StateBlockIcon icon={CompassIcon} />
+          <StateBlockIcon icon={SearchArt} />
           <H1 align="center">{props.title}</H1>
           <P variant="body" tone="secondary" align="center">
             <Trans>
@@ -52,7 +51,6 @@ export function NotFoundScreenView(
           <StateBlockActions>
             <Button
               title={<Trans>Go to Spaces</Trans>}
-              icon={GamesArt}
               onClick={() => props.onGoToSpaces()}
               dataSet={{ testid: Handles.routeNotFoundAction }}
             />

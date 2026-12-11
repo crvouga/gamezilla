@@ -77,6 +77,7 @@ const SEARCH_SLOTS = {
   ),
   aside: () => <FriendRequestsAside />,
   requests: () => <FriendRequestsEntry />,
+  suggestions: () => <RecommendedFriendsSection />,
 };
 
 export default function FriendsSession(props: {

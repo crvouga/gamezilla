@@ -1,4 +1,5 @@
 import { Badge, type BadgeIntent } from '@pkgs/ui-root-client-ts/badge';
+import { P } from '@pkgs/ui-root-client-ts/text';
 import { expect, userEvent, within } from 'storybook/test';
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
 import { MatchmakingScreenView } from './matchmaking-screen-view';
@@ -6,8 +7,10 @@ import {
   renderStory,
   STORY_FINISHED_GAME,
   STORY_PARAMETERS,
+  StoryAvatar,
   storyArgs,
 } from './matchmaking-screen-view.example';
+import type { MultiplayerResultShown } from './multiplayer-result-card';
 
 function caption(reason: string, intent: BadgeIntent, change: string) {
   return {
@@ -22,11 +25,41 @@ function caption(reason: string, intent: BadgeIntent, change: string) {
   };
 }
 
-const WON = {
+function duel(own: string, theirs: string): MultiplayerResultShown['players'] {
+  return [
+    {
+      id: 'white',
+      name: 'alice',
+      avatar: <StoryAvatar who="alice" size="lg" />,
+      score: own,
+      winner: own === '1',
+      detail: (
+        <P variant="caption" tone="secondary">
+          {'1508'}
+        </P>
+      ),
+    },
+    {
+      id: 'black',
+      name: 'Bob',
+      avatar: <StoryAvatar who="bob" size="lg" />,
+      score: theirs,
+      winner: theirs === '1',
+      detail: (
+        <P variant="caption" tone="secondary">
+          {'1479'}
+        </P>
+      ),
+    },
+  ];
+}
+
+const won = (): MultiplayerResultShown => ({
+  players: duel('1', '0'),
   tone: 'won',
   title: 'You won',
   ...caption('By resignation.', 'success', '+8'),
-} as const;
+});
 
 const meta = {
   id: 'screens-matchmaking-result',
@@ -34,7 +67,7 @@ const meta = {
   component: MatchmakingScreenView,
   tags: ['autodocs'],
   parameters: STORY_PARAMETERS,
-  render: (args) => renderStory({ result: WON })(args),
+  render: (args) => renderStory({ result: won() })(args),
   args: {
     ...storyArgs(),
     stage: 'finished',
@@ -54,6 +87,7 @@ export const RematchOffered: Story = {
     renderStory({
       result: {
         tone: 'lost',
+        players: duel('0', '1'),
         title: 'You lost',
         ...caption(
           'By resignation. Bob offered you a rematch.',
@@ -71,6 +105,7 @@ export const Drawn: Story = {
     renderStory({
       result: {
         tone: 'drawn',
+        players: duel('½', '½'),
         title: 'The game was drawn',
         ...caption('Drawn by agreement.', 'neutral', '0'),
       },
@@ -196,6 +231,7 @@ export const LostOnTime: Story = {
     renderStory({
       result: {
         tone: 'lost',
+        players: duel('0', '1'),
         title: 'You lost',
         ...caption('Red ran out of time.', 'destructive', '-9'),
       },

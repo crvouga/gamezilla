@@ -149,7 +149,7 @@ test('the arena has one frame: its walls, flush with the column', () => {
   const css = readFileSync(
     join(
       import.meta.dirname,
-      '../../../pkgs/game-ui-client-ts/src/trail-arena-parts/trail-arena.module.css'
+      '../../../pkgs/game-board-ui-client-ts/src/trail-arena/trail-arena.module.css'
     ),
     'utf8'
   );
@@ -175,7 +175,7 @@ test("a trail paint's swatch matches its rider's trail token", () => {
   const css = readFileSync(
     join(
       import.meta.dirname,
-      '../../../pkgs/game-ui-client-ts/src/trail-arena-parts/trail-arena.module.css'
+      '../../../pkgs/game-board-ui-client-ts/src/trail-arena/trail-arena.module.css'
     ),
     'utf8'
   );

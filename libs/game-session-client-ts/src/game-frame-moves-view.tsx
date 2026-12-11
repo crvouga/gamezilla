@@ -3,6 +3,7 @@ import {
   GameMoveList,
   type GameMoveListEntry,
 } from '@pkgs/game-ui-client-ts/game-move-list';
+import { GameMoveSteps } from '@pkgs/game-ui-client-ts/game-move-steps';
 import { GameScreen } from '@pkgs/game-ui-client-ts/game-screen';
 import { GameSeatSwatch } from '@pkgs/game-ui-client-ts/game-seat-swatch';
 import { GameSection } from '@pkgs/game-ui-client-ts/game-section';
@@ -14,12 +15,8 @@ import { GameTurnPill } from '@pkgs/game-ui-client-ts/game-turn-pill';
 import { Plural, Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { Badge } from '@pkgs/ui-root-client-ts/badge';
 import { Button } from '@pkgs/ui-root-client-ts/button';
-import { IconButton } from '@pkgs/ui-root-client-ts/icon-button';
 import {
   ArrowLeftIcon,
-  ChevronLeftIcon,
-  ChevronRightIcon,
-  ChevronsLeftIcon,
   ChevronsRightIcon,
   ListChecksIcon,
 } from '@pkgs/ui-root-client-ts/icons';
@@ -30,6 +27,8 @@ import { P } from '@pkgs/ui-root-client-ts/text';
 import { TextInput } from '@pkgs/ui-root-client-ts/text-input';
 import type { JSX } from '@solidjs/web';
 import { createMemo, createSignal, For, Show, untrack } from 'solid-js';
+import { CoachReviewCommands } from './coach-review-commands';
+import { CoachReviewPanel, gradeBadge } from './coach-review-view';
 import { FrameNoticesView } from './game-frame-shell';
 import { FrameStage } from './game-frame-stage';
 import { FrameErrorView, FrameStatusView } from './game-frame-status-view';
@@ -46,9 +45,6 @@ export type FrameReviewHandlers = {
 type Props = FramePlaceProps;
 
 type RecordProps = Props & { readonly record: FrameRecord };
-
-const STEP_SIZE = 'lg';
-const STEP_PLATE = 'border';
 
 const LISTED_MOVES = 40;
 
@@ -110,6 +106,7 @@ function RecordMoves(
         ply,
         label,
         swatch: mover?.swatch,
+        badge: gradeBadge(props.coachReview?.verdicts[ply - 1]),
         accessibleName: moveName(ply, label, props.record, mover?.sideLabel),
         testId: `game-session-review-move-${ply}`,
       };
@@ -206,60 +203,28 @@ export function FrameMovesCard(props: Props): JSX.Element {
 }
 
 function RecordSteps(props: RecordProps): JSX.Element {
-  const shown = () => props.record.displayedPly;
-  const last = () => props.record.moves.length;
   return (
-    <StackHorizontal
-      gap="sm"
-      align="center"
-      justify="center"
+    <GameMoveSteps
+      aria-label={t`Moves`}
       testId="game-session-record-steps"
-    >
-      <IconButton
-        label={t`Go to the start`}
-        size={STEP_SIZE}
-        background={STEP_PLATE}
-        tooltipFloating
-        disabled={shown() === 0}
-        onClick={() => props.onSeek(0)}
-        dataSet={{ testid: 'game-session-review-first' }}
-      >
-        <ChevronsLeftIcon />
-      </IconButton>
-      <IconButton
-        label={t`Previous move`}
-        size={STEP_SIZE}
-        background={STEP_PLATE}
-        tooltipFloating
-        disabled={shown() === 0}
-        onClick={() => props.onSeek(shown() - 1)}
-        dataSet={{ testid: 'game-session-review-back' }}
-      >
-        <ChevronLeftIcon />
-      </IconButton>
-      <IconButton
-        label={t`Next move`}
-        size={STEP_SIZE}
-        background={STEP_PLATE}
-        tooltipFloating
-        disabled={shown() >= last()}
-        onClick={() => props.onSeek(shown() + 1)}
-        dataSet={{ testid: 'game-session-review-forward' }}
-      >
-        <ChevronRightIcon />
-      </IconButton>
-      <IconButton
-        label={t`Go to the latest move`}
-        size={STEP_SIZE}
-        background={STEP_PLATE}
-        tooltipFloating
-        disabled={!recordReviewing(props.record)}
-        onClick={() => props.onReturnLive()}
-        dataSet={{ testid: 'game-session-review-live' }}
-      >
-        <ChevronsRightIcon />
-      </IconButton>
-    </StackHorizontal>
+      shown={props.record.displayedPly}
+      last={props.record.moves.length}
+      atLast={!recordReviewing(props.record)}
+      onSeek={(ply) => props.onSeek(ply)}
+      onLast={() => props.onReturnLive()}
+      labels={{
+        first: t`Go to the start`,
+        back: t`Previous move`,
+        forward: t`Next move`,
+        last: t`Go to the latest move`,
+      }}
+      testIds={{
+        first: 'game-session-review-first',
+        back: 'game-session-review-back',
+        forward: 'game-session-review-forward',
+        last: 'game-session-review-live',
+      }}
+    />
   );
 }
 
@@ -383,14 +348,31 @@ function ReviewHistory(props: RecordProps): JSX.Element {
   );
 }
 
+function gameOver(phase: Props['phase']): boolean {
+  return phase === 'completed' || phase === 'cancelled';
+}
+
+function MovesCoach(props: RecordProps): JSX.Element {
+  return (
+    <Show when={gameOver(props.phase) ? props.coachReview : null}>
+      {(review) => (
+        <CoachReviewPanel
+          review={review()}
+          ply={props.record.displayedPly}
+          onSeek={props.onSeek}
+          opened={props.record.displayedPly === 0}
+        />
+      )}
+    </Show>
+  );
+}
+
 /**
  * The moves place: the board at one position of the record, the four
  * steps under it, and every move beside it. It never plays: leaving it
  * returns the board to the game as it stands.
  */
 export function FrameMovesPlace(props: RecordProps): JSX.Element {
-  const over = (): boolean =>
-    props.phase === 'completed' || props.phase === 'cancelled';
   return (
     <GameScreen
       screenId="game-session-stage-moves"
@@ -408,10 +390,15 @@ export function FrameMovesPlace(props: RecordProps): JSX.Element {
           <FrameNoticesView connection={props.connection} error={props.error} />
         }
         status={<ReviewingLine record={props.record} />}
+        statusSpokenOnly={gameOver(props.phase) && props.coachReview != null}
+        coach={<MovesCoach {...props} />}
         primaryAction={
           <Button
             title={
-              <Show when={over()} fallback={<Trans>Back to the game</Trans>}>
+              <Show
+                when={gameOver(props.phase)}
+                fallback={<Trans>Back to the game</Trans>}
+              >
                 <Trans>Back to the result</Trans>
               </Show>
             }
@@ -422,7 +409,16 @@ export function FrameMovesPlace(props: RecordProps): JSX.Element {
             dataSet={{ testid: 'game-session-back-to-live' }}
           />
         }
-        actions={<RecordSteps {...props} />}
+        actions={
+          <>
+            <RecordSteps {...props} />
+            <CoachReviewCommands
+              review={props.coachReview}
+              ply={props.record.displayedPly}
+              onSeek={props.onSeek}
+            />
+          </>
+        }
         history={<ReviewHistory {...props} />}
       >
         {(information) => (

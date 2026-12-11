@@ -15,7 +15,7 @@ import {
   TWO_PLAYER_SIDES,
 } from '@pkgs/turn-game-shared-ts/game-rules';
 import { createSignal, merge } from 'solid-js';
-import { expect, userEvent, within } from 'storybook/test';
+import { expect, userEvent, waitFor, within } from 'storybook/test';
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
 import { BattleshipBoard } from './battleship-board';
 import { battleshipPresentation } from './battleship-presentation';
@@ -145,6 +145,22 @@ export const WaitingForOpponent: Story = {
   },
 };
 
+/** On Red's turn a tap holds Blue's next shot, named in the row under the board. */
+export const QueuedShot: Story = {
+  ...WaitingForOpponent,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const targeting = canvas.queryByRole('radio', { name: 'Targeting' });
+    if (targeting) await userEvent.click(targeting);
+    await userEvent.click(
+      await canvas.findByTestId('game-session-board-target-e6')
+    );
+    await expect(
+      await canvas.findByText(/E6 is queued for your turn/)
+    ).toBeVisible();
+  },
+};
+
 /** A watcher sees both waters as public shots, named by fleet, and no ships. */
 export const Watching: Story = {
   args: { position: after(VOLLEYS), interactive: false, setup: null },
@@ -158,9 +174,9 @@ export const Watching: Story = {
 };
 
 /**
- * Red has just sunk Blue's destroyer, the longest turn line a phone shows
- * ("Red fleet sank the Destroyer at B9. Your turn."), and it is Blue's
- * turn: Fire and the own seat still fit before any scroll.
+ * Red has just sunk Blue's destroyer, the longest turn line a phone shows,
+ * and it is Blue's turn: the line stays on one row over the board, and the
+ * own seat still fits before any scroll.
  */
 export const SunkByRival: Story = {
   args: { position: after(['j1', 'a9', 'j3', 'b9']) },
@@ -212,11 +228,11 @@ async function assertShotOutcome(
   wins: boolean
 ): Promise<void> {
   const canvas = within(canvasElement);
-  const cell = canvas.getByTestId(`game-session-board-target-${target}`);
-  await expect(cell).toHaveAccessibleName(outcome);
-  await expect(cell).toHaveAttribute('aria-disabled', 'true');
-  await userEvent.click(cell);
-  await expect(cell).toHaveAccessibleName(outcome);
+  const cell = () => canvas.getByTestId(`game-session-board-target-${target}`);
+  await waitFor(() => expect(cell()).toHaveAccessibleName(outcome));
+  await expect(cell()).toHaveAttribute('aria-disabled', 'true');
+  await userEvent.click(cell());
+  await expect(cell()).toHaveAccessibleName(outcome);
   if (wins)
     await expect(canvas.getByText('You won', { exact: true })).toBeVisible();
   await expect(
@@ -337,13 +353,14 @@ export const CorrectTargetBeforeFiring: Story = {
     ).toHaveTextContent('Tap a cell to fire');
     await userEvent.click(aimCell(canvasElement, 'j10'));
     outlastLockOn(canvasElement);
-    await expect(
-      canvas.getByTestId('game-session-board-target-j10')
-    ).toHaveAccessibleName('J10: miss, latest shot');
+    await waitFor(() =>
+      expect(
+        canvas.getByTestId('game-session-board-target-j10')
+      ).toHaveAccessibleName('J10: miss, latest shot')
+    );
   },
 };
 
-/** A submitted J10 shot remains visibly busy until the controller supplies its outcome. */
 /** The lock-on hands J10 to the frame, which sends it as the app does. */
 export const PendingShot: Story = {
   play: async ({ canvasElement }) => {

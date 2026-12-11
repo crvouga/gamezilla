@@ -82,7 +82,7 @@ export const SetVolume: Story = {
     const slider = await canvas.findByRole('slider', { name: 'Volume' });
     await expect(slider).toHaveAttribute('step', '10');
     await fireEvent.input(slider, { target: { value: '50' } });
-    const label = await canvas.findByText('50 percent');
+    const label = await canvas.findByText('50%');
     await expect(label).toBeVisible();
   },
 };

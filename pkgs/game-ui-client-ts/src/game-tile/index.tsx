@@ -10,13 +10,13 @@ import {
   Crates,
   Letters,
   Paths,
+  TrailIcon,
   Walls,
 } from '@pkgs/game-ui-client-ts/game-tile/puzzle-art';
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
 import { Match, Switch } from 'solid-js';
-import { TrailIcon } from '../trail-arena-parts';
 
 export type GameTileMotif =
   | 'checkered'

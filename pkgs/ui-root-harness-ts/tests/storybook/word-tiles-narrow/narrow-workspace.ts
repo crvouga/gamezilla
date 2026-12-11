@@ -14,12 +14,15 @@ async function reachable(target: Locator, scroll = true): Promise<void> {
       rect.bottom <= doc.documentElement.clientHeight &&
       rect.left >= 0 &&
       rect.right <= doc.documentElement.clientWidth &&
-      [rect.left + 2, rect.right - 2].every((x) =>
-        [rect.top + 2, rect.bottom - 2].every((y) => {
-          const hit = doc.elementFromPoint(x, y);
-          return hit !== null && element.contains(hit);
-        })
-      );
+      [
+        [rect.left + 2, rect.top + rect.height / 2],
+        [rect.right - 2, rect.top + rect.height / 2],
+        [rect.left + rect.width / 2, rect.top + 2],
+        [rect.left + rect.width / 2, rect.bottom - 2],
+      ].every(([x = 0, y = 0]) => {
+        const hit = doc.elementFromPoint(x, y);
+        return hit !== null && element.contains(hit);
+      });
     const scrolled = Array.from(doc.querySelectorAll<HTMLElement>('*'))
       .filter((node) => node.scrollTop > 0 || node.scrollLeft > 0)
       .map((node) => ({

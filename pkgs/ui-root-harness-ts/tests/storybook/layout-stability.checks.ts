@@ -76,6 +76,48 @@ async function settleFrames(page: Page): Promise<void> {
   );
 }
 
+function pushOnNextFrame(): void {
+  requestAnimationFrame(pushBlock);
+}
+
+function pushBlock(): void {
+  const pushed = document.createElement('div');
+  pushed.style.height = '300px';
+  document.querySelector('main')?.prepend(pushed);
+}
+
+function observeReferenceCls(): void {
+  const library: unknown = Reflect.get(globalThis, 'webVitals');
+  const onCLS: unknown =
+    typeof library === 'object' && library !== null
+      ? Reflect.get(library, 'onCLS')
+      : undefined;
+  if (typeof onCLS !== 'function') throw new Error('web-vitals did not load');
+  const record = (metric: { value: number }): boolean =>
+    Reflect.set(globalThis, 'referenceCls', metric.value);
+  Reflect.apply(onCLS, library, [record, { reportAllChanges: true }]);
+}
+
+function tamperWithMonitor(name: string): void {
+  Reflect.set(globalThis, name, { read: () => null });
+  Reflect.deleteProperty(globalThis, name);
+  Reflect.set(globalThis, 'PerformanceObserver', undefined);
+  Reflect.set(PerformanceEntry.prototype, 'toJSON', () => ({}));
+}
+
+function readReferenceCls(): unknown {
+  return Reflect.get(globalThis, 'referenceCls');
+}
+
+function readMonitor(name: string): unknown {
+  const monitor: unknown = Reflect.get(globalThis, name);
+  const read: unknown =
+    typeof monitor === 'object' && monitor !== null
+      ? Reflect.get(monitor, 'read')
+      : undefined;
+  return typeof read === 'function' ? Reflect.apply(read, monitor, []) : null;
+}
+
 test('storybook integration: layout stability accepts a page that stays still', async ({
   playwright,
   launchOptions,
@@ -133,11 +175,7 @@ test('storybook integration: layout stability reports a shift in the last frame 
   await withControl(
     controlBrowser(playwright, launchOptions),
     async ({ page, tracker }) => {
-      await page.evaluate(`requestAnimationFrame(() => {
-        const pushed = document.createElement('div');
-        pushed.style.height = '300px';
-        document.querySelector('main').prepend(pushed);
-      })`);
+      await page.evaluate(pushOnNextFrame);
       await tracker.settle();
       expect(tracker.violations()).toHaveLength(1);
     }
@@ -230,11 +268,7 @@ test('storybook integration: layout stability cannot be turned off by the page',
   await withControl(
     controlBrowser(playwright, launchOptions),
     async ({ page, tracker }) => {
-      await page.evaluate((name) => {
-        Reflect.set(globalThis, name, { read: () => null });
-        Reflect.deleteProperty(globalThis, name);
-        Reflect.set(globalThis, 'PerformanceObserver', undefined);
-      }, LAYOUT_STABILITY_GLOBAL);
+      await page.evaluate(tamperWithMonitor, LAYOUT_STABILITY_GLOBAL);
       await pushContentDown(page);
       await tracker.settle();
       expect(tracker.violations()).toHaveLength(1);
@@ -263,22 +297,22 @@ test('storybook integration: layout stability agrees with Chrome and with web-vi
           new URL('web-vitals.iife.js', import.meta.resolve('web-vitals'))
         ),
       });
-      await page.evaluate(
-        'webVitals.onCLS((metric) => { globalThis.referenceCls = metric.value; }, { reportAllChanges: true })'
-      );
+      await page.evaluate(observeReferenceCls);
       for (const height of [40, 90, 300]) {
         await pushContentDown(page, height);
         await settleFrames(page);
       }
       await tracker.settle();
       const reading: unknown = await page.evaluate(
-        `${LAYOUT_STABILITY_GLOBAL}.read()`
+        readMonitor,
+        LAYOUT_STABILITY_GLOBAL
       );
       if (!isLayoutStabilityReading(reading) || reading.status !== 'measured')
         throw new Error('the control page was not measured');
       expect(reading.violations.map(({ value }) => value)).toEqual(chrome);
-      const reference = (): Promise<unknown> => page.evaluate('referenceCls');
-      await expect.poll(reference).toBe(reading.cumulative);
+      await expect
+        .poll(() => page.evaluate(readReferenceCls))
+        .toBe(reading.cumulative);
     }
   );
 });

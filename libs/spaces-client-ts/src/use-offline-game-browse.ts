@@ -117,8 +117,11 @@ export function useOfflineGameBrowse(
   const engine = useSyncEngine();
   const { local, choose } = stored;
   const session = useSpaceSessionStatus();
+  const synced = useSpaceRoomSelector(RoomMetaAttr.isSynced.from);
+  const live = (): boolean => engine.status().online && synced();
   usePromoteStoredBrowse(stored, selectedGame);
   return {
+    live,
     shownGame: () => {
       if (session?.readOnly) return selectedGame();
       const choice = local();
@@ -128,7 +131,7 @@ export function useOfflineGameBrowse(
     },
     chooseGame: (game: SelectedGameId) => {
       if (session?.readOnly) return;
-      if (!engine.status().online) {
+      if (!live()) {
         choose(game === null ? { kind: 'list' } : { kind: 'game', game });
         return;
       }
@@ -137,7 +140,7 @@ export function useOfflineGameBrowse(
     },
     showList: () => {
       if (session?.readOnly) return;
-      if (!engine.status().online) {
+      if (!live()) {
         choose({ kind: 'list' });
         return;
       }

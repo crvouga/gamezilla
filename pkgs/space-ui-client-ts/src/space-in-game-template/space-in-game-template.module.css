@@ -54,21 +54,8 @@
   align-items: center;
   gap: var(--ui-space-2);
   min-height: calc(var(--ui-control-size-md) + 2 * var(--ui-space-xs));
-  margin: var(--ui-space-xs) var(--ui-space-xs)
+  padding: var(--ui-space-xs) var(--ui-space-sm)
     calc(var(--ui-space-xs) + env(safe-area-inset-bottom, 0px));
-  padding: var(--ui-space-xs) var(--ui-space-sm);
-  border-radius: var(--ui-radius-bar);
-  background-color: var(--ui-color-surface-elevated);
-  background-image: var(--ui-finish-bar-accent);
-  box-shadow: var(--ui-elev-bar);
-}
-:global([data-component="AppFrame"][data-mode="wide"]) .bar {
-  margin: var(--ui-space-sm) var(--ui-space-none) var(--ui-space-none);
-  padding: var(--ui-space-sm) var(--ui-space-md) var(--ui-space-md);
-  min-height: max(
-    var(--ui-bar-height),
-    calc(var(--ui-control-size-md) + var(--ui-space-sm) + var(--ui-space-md))
-  );
 }
 .bar > * {
   flex: 1 1 0;

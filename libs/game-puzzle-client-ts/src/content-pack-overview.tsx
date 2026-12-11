@@ -2,20 +2,26 @@ import {
   type PackPuzzleProgress,
   packProgress,
 } from '@libs/game-puzzle-shared-ts/pack-progress';
+import { useContentGame } from '@libs/puzzle-draft-client-ts/game-context';
 import { useContentLibraryState } from '@libs/puzzle-draft-client-ts/library-context';
 import { PuzzleGrid } from '@pkgs/game-board-ui-client-ts/puzzle-grid';
 import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { Button } from '@pkgs/ui-root-client-ts/button';
+import { Card } from '@pkgs/ui-root-client-ts/card';
 import { EmptyState } from '@pkgs/ui-root-client-ts/empty-state';
 import { ErrorState } from '@pkgs/ui-root-client-ts/error-state';
-import { PuzzleArt } from '@pkgs/ui-root-client-ts/illustration';
+import { H2 } from '@pkgs/ui-root-client-ts/heading';
+import { ArrowRightIcon, PlayIcon } from '@pkgs/ui-root-client-ts/icons';
+import { PuzzleArt, VictoryArt } from '@pkgs/ui-root-client-ts/illustration';
 import { LoadingState } from '@pkgs/ui-root-client-ts/loading-state';
 import { Notice } from '@pkgs/ui-root-client-ts/notice';
-import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
+import { ProgressBar } from '@pkgs/ui-root-client-ts/progress-bar';
+import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { P } from '@pkgs/ui-root-client-ts/text';
 import { ToastStack } from '@pkgs/ui-root-client-ts/toast-stack';
 import type { JSX } from '@solidjs/web';
 import { createMemo, Show } from 'solid-js';
+import { useNextPack } from './content-attempt-next';
 import { useContentPlay } from './use-content-play';
 
 function useStatusWord(): (value: PackPuzzleProgress['status']) => string {
@@ -61,6 +67,11 @@ export function PackPuzzleGrid(props: {
   );
 }
 
+export type ContentNextPack = {
+  readonly title: string;
+  readonly onOpen: () => void;
+};
+
 export type ContentPackProgress = NonNullable<ReturnType<typeof packProgress>>;
 
 function PackNextButton(props: {
@@ -72,6 +83,8 @@ function PackNextButton(props: {
     <Show when={props.next}>
       {(next) => (
         <Button
+          icon={PlayIcon}
+          size="lg"
           title={
             next().status === 'unplayed'
               ? t`Play ${next().title}`
@@ -83,6 +96,56 @@ function PackNextButton(props: {
         />
       )}
     </Show>
+  );
+}
+
+function PackStanding(props: {
+  pack: ContentPackProgress;
+  nextPack: ContentNextPack | null;
+  open: (revisionId: string) => void;
+}): JSX.Element {
+  const { t } = useLingui();
+  return (
+    <Card dataSet={{ testid: 'content-pack-standing' }}>
+      <StackHorizontal align="center" gap="md">
+        <Show when={props.pack.complete}>
+          <VictoryArt size="3xl" />
+        </Show>
+        <StackVertical grow gap="sm">
+          <Show when={props.pack.complete}>
+            <H2 size="subtitle">
+              <Trans>Pack complete!</Trans>
+            </H2>
+          </Show>
+          <P
+            role="status"
+            variant="caption"
+            tone="secondary"
+            dataSet={{ testid: 'content-pack-progress' }}
+          >
+            {t`${props.pack.completedCount} of ${props.pack.total} puzzles completed`}
+          </P>
+          <ProgressBar
+            progress={props.pack.completedCount / Math.max(1, props.pack.total)}
+            tone={props.pack.complete ? 'success' : 'tint'}
+            accessibleLabel={t`Pack progress`}
+          />
+        </StackVertical>
+      </StackHorizontal>
+      <PackNextButton next={props.pack.next} onOpen={props.open} />
+      <Show when={props.pack.complete ? props.nextPack : null}>
+        {(next) => (
+          <Button
+            title={t`Next pack: ${next().title}`}
+            icon={ArrowRightIcon}
+            size="lg"
+            fullWidth
+            onClick={() => next().onOpen()}
+            dataSet={{ testid: 'content-pack-next-pack' }}
+          />
+        )}
+      </Show>
+    </Card>
   );
 }
 
@@ -111,21 +174,20 @@ function PackPlayFailure(props: {
 function PackBody(props: {
   pack: ContentPackProgress;
   failure: string | null;
+  nextPack: ContentNextPack | null;
   onRetry: () => void;
   open: (revisionId: string) => void;
 }): JSX.Element {
   const { t } = useLingui();
   return (
     <StackVertical gap="lg">
-      <P
-        role="status"
-        variant="caption"
-        tone="secondary"
-        dataSet={{ testid: 'content-pack-progress' }}
-      >
-        {t`${props.pack.completedCount} of ${props.pack.total} puzzles completed`}
-      </P>
-      <PackNextButton next={props.pack.next} onOpen={props.open} />
+      <Show when={props.pack.total > 0}>
+        <PackStanding
+          pack={props.pack}
+          nextPack={props.nextPack}
+          open={props.open}
+        />
+      </Show>
       <Show when={props.pack.items.length < props.pack.total}>
         <Notice>
           <Trans>
@@ -162,6 +224,8 @@ export type ContentPackOverviewViewProps = {
   readonly pack: ContentPackProgress | null;
   /** Its puzzles are still arriving: a spinner instead of a partial pack. */
   readonly loading: boolean;
+  /** The next unfinished pack, offered once this one is finished. */
+  readonly nextPack?: ContentNextPack | null | undefined;
   /** Why the last puzzle opened from here did not start, if it did not. */
   readonly failure: string | null;
   readonly onRetry: () => void;
@@ -171,7 +235,7 @@ export type ContentPackOverviewViewProps = {
 
 /**
  * A published pack's body, presentational: how many of its puzzles are
- * done, the next one to play, its puzzles as numbered tiles — or loading,
+ * done, the next one to play (or, all done, the next pack), its puzzles as numbered tiles — or loading,
  * not-on-this-device, partly-arrived, empty and failed-to-start states.
  */
 export function ContentPackOverviewView(
@@ -193,6 +257,7 @@ export function ContentPackOverviewView(
         {(pack) => (
           <PackBody
             pack={pack()}
+            nextPack={props.nextPack ?? null}
             failure={props.failure}
             onRetry={props.onRetry}
             open={props.onOpen}
@@ -219,9 +284,28 @@ export function ContentPackOverview(props: {
     return pack !== null && pack.items.length === pack.total;
   });
   const player = useContentPlay();
+  const game = useContentGame();
+  const following = useNextPack(() =>
+    progress()?.complete === true ? props.revisionId : null
+  );
+  const nextPack = createMemo<ContentNextPack | null>(() => {
+    const pack = following();
+    return pack === null
+      ? null
+      : {
+          title: pack.title,
+          onOpen: () =>
+            game.open({
+              kind: 'edition',
+              revisionId: pack.id,
+              packRevisionId: null,
+            }),
+        };
+  });
   return (
     <ContentPackOverviewView
       pack={progress()}
+      nextPack={nextPack()}
       loading={!available() && data.isFetching()}
       failure={player.failure()?.message ?? null}
       onRetry={player.retry}

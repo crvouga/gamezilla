@@ -36,12 +36,6 @@ export function ThemePreferenceRow(
 ): JSX.Element {
   const { t } = useLingui();
   const { preference, setPreference } = useThemePreference();
-  const labelFor = (): string => {
-    const current = preference();
-    if (current === 'light') return t`Light`;
-    if (current === 'dark') return t`Dark`;
-    return t`System`;
-  };
   const segments = createMemo(
     () =>
       [
@@ -57,7 +51,7 @@ export function ThemePreferenceRow(
   return (
     <MenuRow
       title={t`Appearance`}
-      value={labelFor()}
+      iconTone="brand"
       leading={<AppearanceLeadingIcon preference={preference()} />}
       caption={
         <SegmentedControl

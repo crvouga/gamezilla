@@ -60,7 +60,6 @@ export function MultiplayerSearchingView(
           </>
         }
         title={props.search.gameName}
-        summary={props.search.goal}
       />
       <MultiplayerWaiting
         search={props.search}

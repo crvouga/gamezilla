@@ -1,6 +1,8 @@
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { SpaceSessionStatusProvider } from '@pkgs/space-ui-client-ts/space-shell';
 import { Button } from '@pkgs/ui-root-client-ts/button';
+import { Icon } from '@pkgs/ui-root-client-ts/icon';
+import { SmartphoneIcon } from '@pkgs/ui-root-client-ts/icons';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { Surface } from '@pkgs/ui-root-client-ts/surface';
 import { Text } from '@pkgs/ui-root-client-ts/text';
@@ -18,40 +20,53 @@ type DeviceControlProps = {
   readonly onTakeControl: () => void;
 };
 
+function DeviceControlDetail(props: DeviceControlProps): JSX.Element {
+  return (
+    <Show
+      when={props.failed}
+      fallback={
+        <Text variant="caption" tone="secondary">
+          <Show
+            when={props.following}
+            fallback={<Trans>{props.devices} devices connected</Trans>}
+          >
+            <Show
+              when={props.online}
+              fallback={<Trans>Reconnect to use this device.</Trans>}
+            >
+              <Trans>Another device is in control.</Trans>
+            </Show>
+          </Show>
+        </Text>
+      }
+    >
+      <Text variant="caption" tone="destructive" role="alert">
+        <Trans>Could not switch devices. Try again.</Trans>
+      </Text>
+    </Show>
+  );
+}
+
 function DeviceControlCopy(props: DeviceControlProps): JSX.Element {
   return (
-    <StackVertical grow gap="xs">
-      <Text variant="caption">
+    <StackVertical grow shrink>
+      <Text variant="label">
         <Show
           when={props.following}
           fallback={<Trans>This device is in control.</Trans>}
         >
-          <Trans>
-            Another device is in control. You are following the same game here.
-          </Trans>
+          <Trans>Following along</Trans>
         </Show>
       </Text>
-      <Show when={props.online && props.devices > 1}>
-        <Text variant="caption">
-          <Trans>
-            {props.devices} devices connected to your account in this space.
-          </Trans>
-        </Text>
-      </Show>
-      <Show when={props.following && !props.online}>
-        <Text variant="caption">
-          <Trans>Reconnect to use this device.</Trans>
-        </Text>
-      </Show>
-      <Show when={props.failed}>
-        <Text variant="caption" role="alert">
-          <Trans>Could not switch devices. Try again.</Trans>
-        </Text>
-      </Show>
+      <DeviceControlDetail {...props} />
     </StackVertical>
   );
 }
 
+/**
+ * The bar a space shows while one account is open on several devices: which
+ * device is in control, and the action that takes control on this one.
+ */
 export function SpaceDeviceControlBar(props: DeviceControlProps): JSX.Element {
   return (
     <Show
@@ -68,11 +83,10 @@ export function SpaceDeviceControlBar(props: DeviceControlProps): JSX.Element {
     >
       <ToastStack persistent={props.following} placement="above-commands">
         <Surface
-          kind="well"
+          kind="panel"
           direction="horizontal"
-          align="start"
-          wrap
-          gap="sm"
+          align="center"
+          gap="md"
           paddingX="md"
           paddingY="sm"
           role="status"
@@ -86,6 +100,7 @@ export function SpaceDeviceControlBar(props: DeviceControlProps): JSX.Element {
               : 'controlling',
           }}
         >
+          <Icon icon={SmartphoneIcon} tone="secondary" />
           <DeviceControlCopy {...props} />
           <Show when={props.following}>
             <Button

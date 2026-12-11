@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
-import { renderWithI18n as render } from '@pkgs/bun-test-solid-client-ts/render';
 import { WordTileBoard } from '@pkgs/game-board-ui-client-ts/word-tile-board';
 import { fireEvent } from '@solidjs/testing-library';
+import { renderUi as render } from './render';
 
 // regression: word-tiles-focus-moves-pointer-target
 test('focusing an already visible precision cell keeps it under the pointer', () => {

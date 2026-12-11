@@ -29,11 +29,15 @@ function stops(): string[] {
 test('a drawn finish departs from its tone by the theme lighting', () => {
   const found = stops();
   expect(found).toHaveLength(3);
-  const production = new Map([...rootVariables(), ...productionTheme()]);
+  const lit = new Map([
+    ...rootVariables(),
+    ...productionTheme(),
+    ['--ui-lighting-crown', '1'],
+  ]);
   const flat = new Map([...rootVariables(), ...flatTheme()]);
   const weights = (theme: ReadonlyMap<string, string>) =>
     found.map((style) => resolve(style, theme));
-  expect(weights(production)[0]).toContain('calc(1 * 100%)');
+  expect(weights(lit)[0]).toContain('calc(1 * 100%)');
   expect(weights(flat)[0]).toContain('calc(0 * 100%)');
   expect(weights(flat)[2]).toContain('stop-opacity: calc(0.6 * 0)');
 });

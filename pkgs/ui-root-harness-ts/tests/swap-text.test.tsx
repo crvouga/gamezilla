@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { SwapText } from '@pkgs/ui-root-client-ts/swap-text';
+import { SwapText } from '@pkgs/ui-root-client-ts/text';
 import { screen } from '@solidjs/testing-library';
 import { createSignal, flush } from 'solid-js';
 import { renderUi } from './render';

@@ -14,7 +14,7 @@ import { OverflowMenuButton } from '@pkgs/ui-root-client-ts/overflow-menu-button
 import { StatPill } from '@pkgs/ui-root-client-ts/stat-pill';
 import { Switch } from '@pkgs/ui-root-client-ts/switch';
 import type { JSX } from '@solidjs/web';
-import { createSignal, Show } from 'solid-js';
+import { createSignal, For, Show } from 'solid-js';
 import { ExampleRoot } from '../../storybook/fixtures/example-root';
 
 const noop = (): void => undefined;
@@ -200,6 +200,28 @@ function AccessorySection(): JSX.Element {
   );
 }
 
+function IconToneSection(): JSX.Element {
+  return (
+    <MenuSection title="Icon tones">
+      <For each={['neutral', 'brand', 'info', 'success', 'warning'] as const}>
+        {(tone) => (
+          <MenuRow
+            title={tone}
+            leading={<BellIcon size="lg" />}
+            iconTone={tone}
+            onClick={noop}
+          />
+        )}
+      </For>
+      <MenuRow
+        title="A row that is a whole sentence may take two lines before it ends"
+        titleLines={2}
+        leading={<BellIcon size="lg" />}
+      />
+    </MenuSection>
+  );
+}
+
 function LongTextSection(): JSX.Element {
   return (
     <MenuList>
@@ -229,6 +251,7 @@ export default function MenuRowExample(): JSX.Element {
 
       <StatesSection />
       <DisclosureSection />
+      <IconToneSection />
       <PeopleSection />
       <AccessorySection />
       <LongTextSection />

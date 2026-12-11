@@ -308,6 +308,7 @@ function AgreedRows(
           {(shown) => (
             <MenuRow
               leading={<SlidersHorizontalIcon size="md" />}
+              iconTone="info"
               title={<Trans>Options</Trans>}
               value={optionsSummary(shown())}
               onClick={() => props.onOpen({ screen: 'options' })}

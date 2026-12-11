@@ -5,11 +5,15 @@
   grid-template-columns: repeat(var(--cell-grid-columns), minmax(0, 1fr));
   gap: 0;
   padding: var(--bs-rail) var(--bs-rim) var(--bs-rim) var(--bs-rail);
-  border: var(--ui-space-hairline) solid
-    var(--ui-color-game-battleship-bezel-border);
+  border: none;
   border-radius: var(--ui-radius-card);
-  background: var(--ui-finish-battleship-bezel) var(--color-surface);
-  box-shadow: var(--ui-elev-inset), var(--ui-elev-card);
+  background: var(--ui-color-game-battleship-canvas);
+  box-shadow: none;
+}
+@media (max-width: 639px) {
+  .board[data-fill="true"][data-board-theme="battleship"] {
+    border-radius: 0;
+  }
 }
 .board[data-fill="false"][data-board-theme="battleship"] {
   grid-template-columns: repeat(var(--cell-grid-columns), minmax(0, 1fr));
@@ -33,14 +37,10 @@
   position: absolute;
   inset: var(--bs-rail) var(--bs-rim) var(--bs-rim) var(--bs-rail);
   border-radius: var(--ui-radius-sm);
-  background: var(--ui-finish-battleship-water) var(--color-background);
-  box-shadow: var(--ui-elev-inset);
+  background: var(--ui-color-game-battleship-water-top);
   overflow: hidden;
   pointer-events: none;
   z-index: 0;
-}
-.board[data-battleship-surface="target"] .oceanField {
-  background: var(--ui-finish-battleship-radar) var(--color-background);
 }
 .board[data-board-theme="battleship"] .tile {
   position: relative;
@@ -130,6 +130,11 @@
   .glyph {
   opacity: 0;
 }
+.board[data-board-theme="battleship"][data-battleship-surface]
+  .cell[data-tone="critical"] {
+  background: var(--ui-color-game-battleship-refusal);
+  border-color: var(--color-destructive);
+}
 .board[data-battleship-surface="fleet"]
   .cell[data-tone="occupied"][data-outlined="true"] {
   background: var(--ui-color-game-battleship-crosshair);
@@ -159,13 +164,11 @@
 .board[data-board-theme="battleship"] .cell[data-tone="quiet"] .glyph {
   display: grid;
   place-items: center;
-  width: 68%;
-  height: 68%;
+  width: 34%;
+  height: 34%;
   border-radius: var(--ui-radius-full);
-  background: var(--ui-finish-battleship-splash);
-  font-size: calc(100cqw / var(--cell-grid-columns) * 0.4);
-  font-weight: var(--ui-font-weight-semibold);
-  opacity: 0.92;
+  background: var(--ui-color-game-battleship-muted);
+  font-size: 0;
 }
 .board[data-board-theme="battleship"] .cell[data-tone="alert"] .glyph {
   display: grid;
@@ -173,22 +176,16 @@
   width: 72%;
   height: 72%;
   border-radius: var(--ui-radius-full);
-  background: var(--ui-finish-battleship-hit) var(--color-destructive);
+  background: var(--color-destructive);
   color: var(--color-on-destructive);
-  box-shadow: var(--ui-elev-piece);
   font-size: calc(100cqw / var(--cell-grid-columns) * 0.46);
   font-weight: var(--ui-font-weight-bold);
 }
 .board[data-board-theme="battleship"] .cell[data-tone="critical"] .glyph {
   display: grid;
   place-items: center;
-  width: 58%;
-  height: 58%;
-  border-radius: var(--ui-radius-sm);
-  background: var(--ui-color-game-battleship-wreck-bg);
-  border: 2px solid var(--color-destructive);
-  color: var(--color-destructive);
-  font-size: calc(100cqw / var(--cell-grid-columns) * 0.38);
+  color: var(--color-text);
+  font-size: calc(100cqw / var(--cell-grid-columns) * 0.56);
   font-weight: var(--ui-font-weight-bold);
 }
 .board[data-board-theme="battleship"] .cell[data-emphasis="recent"] {
@@ -208,20 +205,19 @@
   outline: none;
 }
 .legendMark[data-tone="occupied"] {
-  background: var(--ui-finish-piece) var(--ui-color-game-battleship-muted);
+  background: var(--ui-color-game-battleship-muted);
   color: var(--color-background);
   border-color: var(--ui-color-game-battleship-ink);
   border-radius: var(--ui-radius-sm);
 }
 .legendMark[data-tone="quiet"] {
-  background: var(--ui-finish-battleship-splash) var(--color-background);
+  background: var(--color-background);
   color: var(--ui-color-game-battleship-accent);
   border-color: var(--ui-color-game-battleship-accent);
   border-radius: var(--ui-radius-full);
 }
 .legendMark[data-tone="alert"] {
-  background: var(--ui-finish-battleship-hit) var(--color-destructive);
-  box-shadow: var(--ui-elev-piece);
+  background: var(--color-destructive);
   color: var(--color-on-destructive);
   border-color: var(--color-destructive);
   border-radius: var(--ui-radius-full);

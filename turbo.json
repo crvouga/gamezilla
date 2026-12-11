@@ -1863,6 +1863,7 @@
         "pkgs/ui-catalog-client-ts/src/**/*.{ts,tsx}",
         "pkgs/ui-devtools-client-ts/src/**/*.{ts,tsx}",
         "pkgs/game-board-ui-client-ts/src/**/*.{ts,tsx}",
+        "pkgs/game-coach-client-ts/src/**/*.{ts,tsx}",
         "pkgs/game-ui-client-ts/src/**/*.{ts,tsx}",
         "pkgs/space-ui-client-ts/src/**/*.{ts,tsx}",
         "pkgs/ui-root-client-ts/src/**/*.{ts,tsx}",

@@ -29,7 +29,7 @@ test('storybook integration: pong-overhaul landscape court and the points fit af
     const scoreboard = frame?.querySelector('[data-testid$="-scoreboard"]');
     if (!scoreboard) throw new Error("Missing the court's scoreboard");
     const seats = [
-      ...document.querySelectorAll('[data-component="GamePlayerBar"]'),
+      ...document.querySelectorAll('[data-component="GamePlayerChip"]'),
     ].filter((seat) => seat.getClientRects().length > 0).length;
     const board = scoreboard.getBoundingClientRect();
     const play = element.getBoundingClientRect();

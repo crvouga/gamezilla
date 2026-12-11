@@ -31,7 +31,7 @@ export function GatedView(props: GatedViewProps): JSX.Element {
           icon={KeyRoundIcon}
           title={props.children}
           intent="neutral"
-          variant="ghost"
+          variant="outline"
           onClick={() => props.onLocked()}
           dataSet={{ testid: 'permission-locked', action: props.action }}
         />

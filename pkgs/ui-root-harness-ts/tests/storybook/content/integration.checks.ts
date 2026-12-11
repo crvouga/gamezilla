@@ -16,7 +16,7 @@ test('storybook integration: Apple connection retry fits at 390 pixels', async (
 });
 
 // regression: friend-long-name-escapes-profile
-test('storybook integration: the long username leaves Block reachable at 390 pixels', async ({
+test('storybook integration: the long username leaves the profile menu reachable at 390 pixels', async ({
   page,
 }) => {
   await open(page, 'screens-friends-user--long-name', 390);
@@ -24,16 +24,16 @@ test('storybook integration: the long username leaves Block reachable at 390 pix
     `@${'w'.repeat(32)}`
   );
   const title = page.getByRole('heading', { level: 1 });
-  const block = page.getByRole('button', { name: 'Block', exact: true });
+  const menu = page.locator('header [aria-haspopup="menu"]').first();
   await expect(title).toBeVisible();
-  await expect(block).toBeVisible();
+  await expect(menu).toBeVisible();
   const titleBox = await title.boundingBox();
-  const blockBox = await block.boundingBox();
-  if (!titleBox || !blockBox)
+  const menuBox = await menu.boundingBox();
+  if (!titleBox || !menuBox)
     throw new Error('Profile header controls are missing');
   expect(titleBox.x).toBeGreaterThanOrEqual(0);
-  expect(titleBox.x + titleBox.width).toBeLessThanOrEqual(blockBox.x);
-  expect(blockBox.x + blockBox.width).toBeLessThanOrEqual(390);
+  expect(titleBox.x + titleBox.width).toBeLessThanOrEqual(menuBox.x);
+  expect(menuBox.x + menuBox.width).toBeLessThanOrEqual(390);
 });
 
 // regression: synthetic-population-initial-state-fixture-saveable
@@ -272,12 +272,13 @@ async function assertFriendName(page: Page, width: number) {
   );
   expect(failures).toEqual([]);
   const title = await page.getByRole('heading', { level: 1 }).boundingBox();
-  const block = await page
-    .getByRole('button', { name: 'Block', exact: true })
+  const menu = await page
+    .locator('header [aria-haspopup="menu"]')
+    .first()
     .boundingBox();
   expect(title).not.toBeNull();
-  expect(block).not.toBeNull();
-  if (title === null || block === null)
+  expect(menu).not.toBeNull();
+  if (title === null || menu === null)
     throw new Error('Profile header controls are missing');
   const headerGeometry = await page
     .locator('header')
@@ -304,7 +305,7 @@ async function assertFriendName(page: Page, width: number) {
   expect(
     title.x + title.width,
     JSON.stringify(headerGeometry)
-  ).toBeLessThanOrEqual(block.x);
+  ).toBeLessThanOrEqual(menu.x);
 }
 
 // regression: friend-long-name-escapes-profile

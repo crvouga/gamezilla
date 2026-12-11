@@ -8,6 +8,7 @@ import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { ConfirmationModal } from '@pkgs/ui-root-client-ts/confirmation-modal';
 import { EditorWorkbench } from '@pkgs/ui-root-client-ts/editor-workbench';
+import { PlusIcon, Trash2Icon, XIcon } from '@pkgs/ui-root-client-ts/icons';
 import { Notice } from '@pkgs/ui-root-client-ts/notice';
 import { NumberStepper } from '@pkgs/ui-root-client-ts/number-stepper';
 import { SegmentedControl } from '@pkgs/ui-root-client-ts/segmented-control';
@@ -123,6 +124,8 @@ function RemoveEndpoints(props: {
     <>
       <StackHorizontal gap="sm" wrap>
         <Button
+          flex="content"
+          icon={Trash2Icon}
           title={<Trans>Remove pair</Trans>}
           disabled={props.disabled || props.editor.pair() === undefined}
           onClick={() =>
@@ -132,6 +135,8 @@ function RemoveEndpoints(props: {
           variant="outline"
         />
         <Button
+          flex="content"
+          icon={XIcon}
           title={<Trans>Clear endpoints</Trans>}
           disabled={props.disabled || props.editor.board()?.pairs.length === 0}
           onClick={() => setOperation({ kind: 'all' })}
@@ -248,7 +253,11 @@ function EditorTools(props: {
         )}
       </Show>
       <Button
+        fullWidth
+        icon={PlusIcon}
         title={t`Add pair`}
+        intent={props.board.pairs.length > 0 ? 'neutral' : 'primary'}
+        variant={props.board.pairs.length > 0 ? 'outline' : 'solid'}
         disabled={props.disabled}
         onClick={props.editor.add}
       />

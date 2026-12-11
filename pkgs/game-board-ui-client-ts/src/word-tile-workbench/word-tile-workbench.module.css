@@ -13,10 +13,6 @@
   overflow-wrap: anywhere;
 }
 
-.secondary {
-  padding-block: var(--ui-space-2);
-}
-
 .letters {
   display: flex;
   flex-wrap: wrap;
@@ -117,6 +113,13 @@
   left: calc(100% + var(--ui-space-4));
   flex-direction: column;
   align-items: stretch;
+  & p {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
 }
 .layout[data-layout="wide"] .notice {
   grid-area: side;
@@ -261,19 +264,39 @@
   width: 10.5rem;
 }
 
-:global([data-game-board-stage]):has(
-  > [data-game-board] .layout[data-fill="true"][data-layout="wide"]
-) {
-  gap: var(--ui-space-3);
-}
-
 @media (max-width: 359px) {
   .layout[data-fill="true"] {
     --word-tile-cell-size: var(--ui-space-12);
   }
 }
 
+:global([data-game-board]):has(.layout[data-fill="true"][data-layout="wide"]) {
+  container: word-room / inline-size;
+}
 .layout[data-fill="true"][data-layout="wide"] {
-  max-height: calc(28rem + var(--ui-space-6) + 1lh + 3rem + var(--ui-space-2));
   row-gap: 0;
+}
+
+.layout[data-fill="true"][data-layout="wide"]:not(:has(> .notice:not(:empty))) {
+  grid-template-columns: minmax(0, 1fr) 21.5rem minmax(0, 23rem) minmax(0, 1fr);
+  grid-template-areas:
+    "board board board board"
+    ". feedback feedback ."
+    ". rack actions .";
+  max-height: none;
+  padding-inline: var(--ui-space-2);
+  & .board > * {
+    --word-tile-fitted-size: min(100cqi - 10.5rem, 100cqb - var(--ui-space-6));
+    inset-inline-start: clamp(
+      0px,
+      (100cqi - var(--word-tile-fitted-size)) /
+      2,
+      100cqi -
+      var(--word-tile-fitted-size) -
+      10.5rem
+    );
+    & > * {
+      --word-tile-fitted-size: 100%;
+    }
+  }
 }

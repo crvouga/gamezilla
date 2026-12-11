@@ -3,9 +3,18 @@ import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { EmbeddedScreen } from '@pkgs/ui-root-client-ts/embedded-screen';
-import { ShareIcon } from '@pkgs/ui-root-client-ts/icons';
+import {
+  GaugeIcon,
+  HistoryIcon,
+  LayoutGridIcon,
+  PlayIcon,
+  ShareIcon,
+} from '@pkgs/ui-root-client-ts/icons';
 import { LoadingState } from '@pkgs/ui-root-client-ts/loading-state';
-import { MenuRow } from '@pkgs/ui-root-client-ts/menu-row';
+import {
+  MenuRow,
+  type MenuRowIconTone,
+} from '@pkgs/ui-root-client-ts/menu-row';
 import { MenuSection } from '@pkgs/ui-root-client-ts/menu-section';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { P, Text } from '@pkgs/ui-root-client-ts/text';
@@ -15,7 +24,7 @@ import { Match, Show, Switch } from 'solid-js';
 import {
   autoAdvanceLabel,
   historyFilterLabel,
-  targetLabel,
+  targetValue,
   themesSummary,
 } from './puzzle-feed-words';
 import type { PuzzleFeedSettingScreen } from './puzzle-play-places';
@@ -27,12 +36,16 @@ function SettingRow(props: {
   readonly view: PuzzleStageScreenViewProps;
   readonly screen: PuzzleFeedSettingScreen;
   readonly title: JSX.Element;
+  readonly icon: JSX.Element;
+  readonly iconTone: MenuRowIconTone;
   readonly value: string;
   readonly testId: string;
 }): JSX.Element {
   return (
     <MenuRow
       title={props.title}
+      leading={props.icon}
+      iconTone={props.iconTone}
       value={props.value}
       onClick={() => props.view.onOpen({ screen: props.screen })}
       dataSet={{ testid: props.testId }}
@@ -57,13 +70,17 @@ function FeedRows(props: PuzzleStageScreenViewProps): JSX.Element {
       <SettingRow
         view={props}
         screen="feed-target"
+        icon={<GaugeIcon size="md" />}
+        iconTone="brand"
         title={<Trans>Target rating</Trans>}
-        value={targetLabel(props.feed.draft, props.feed.draftTarget)}
+        value={targetValue(props.feed.draft, props.feed.draftTarget)}
         testId="chess-puzzle-feed-row-target"
       />
       <SettingRow
         view={props}
         screen="feed-history"
+        icon={<HistoryIcon size="md" />}
+        iconTone="info"
         title={<Trans>Play history</Trans>}
         value={historyFilterLabel(props.feed.draft.historyFilter)}
         testId="chess-puzzle-feed-row-history"
@@ -72,6 +89,8 @@ function FeedRows(props: PuzzleStageScreenViewProps): JSX.Element {
         <SettingRow
           view={props}
           screen="feed-themes"
+          icon={<LayoutGridIcon size="md" />}
+          iconTone="warning"
           title={<Trans>Themes</Trans>}
           value={themesSummary(props.feed.draft.themes, themeLabel)}
           testId={Handles.chessPuzzleFeedThemeTrigger}
@@ -80,6 +99,8 @@ function FeedRows(props: PuzzleStageScreenViewProps): JSX.Element {
       <SettingRow
         view={props}
         screen="feed-advance"
+        icon={<PlayIcon size="md" />}
+        iconTone="success"
         title={<Trans>After solving</Trans>}
         value={autoAdvanceLabel(props.feed.draft.autoAdvance)}
         testId="chess-puzzle-feed-row-advance"
@@ -110,7 +131,8 @@ function ThisPuzzle(props: PuzzleStageScreenViewProps): JSX.Element {
       {(share) => (
         <MenuSection title={<Trans>This puzzle</Trans>}>
           <MenuRow
-            leading={<ShareIcon size="md" tone="secondary" />}
+            leading={<ShareIcon size="md" />}
+            iconTone="info"
             title={<PuzzleShareLabel />}
             hideChevron
             onClick={() => share.onShare()}

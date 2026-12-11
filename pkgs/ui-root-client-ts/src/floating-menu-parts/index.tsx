@@ -7,8 +7,8 @@ import type {
   FloatingMenuHeaderSpec,
   FloatingMenuItemRow,
 } from '../floating-menu-content';
-import { SwapText } from '../swap-text/index';
 import type { TextVariant } from '../text/index';
+import { SwapText } from '../text/index';
 
 const ROW_ICON_SIZE = 'md';
 

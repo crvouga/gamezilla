@@ -168,6 +168,27 @@ function PlayerTagRow(props: {
   );
 }
 
+function PlayerTurnSlot(props: {
+  label: GamePlayerBarProps['turnLabel'];
+  keep: boolean;
+  present: boolean;
+}): JSX.Element {
+  return (
+    <Show when={props.present}>
+      <Show
+        when={props.keep}
+        fallback={
+          <span class={line['turn']}>
+            <PlayerTurn label={props.label} />
+          </span>
+        }
+      >
+        <PlayerTurn label={props.label} />
+      </Show>
+    </Show>
+  );
+}
+
 function PlayerWho(
   props: GamePlayerBarProps & {
     readonly nameTagSlot: ReturnType<typeof createScreenSlot>;
@@ -221,18 +242,11 @@ function PlayerIdentity(props: GamePlayerBarProps): JSX.Element {
         <span class={[line['line'], { [line['keep'] ?? '']: keep() }]}>
           <PlayerWho {...props} nameTagSlot={nameTag} />
           <Show when={inline() && facts()}>{tagRow()}</Show>
-          <Show when={turn()}>
-            <Show
-              when={keep()}
-              fallback={
-                <span class={line['turn']}>
-                  <PlayerTurn label={props.turnLabel} />
-                </span>
-              }
-            >
-              <PlayerTurn label={props.turnLabel} />
-            </Show>
-          </Show>
+          <PlayerTurnSlot
+            label={props.turnLabel}
+            keep={keep()}
+            present={turn()}
+          />
         </span>
         <Show when={!inline() && facts()}>{tagRow()}</Show>
       </span>

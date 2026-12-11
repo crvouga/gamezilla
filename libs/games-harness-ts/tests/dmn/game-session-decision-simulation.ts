@@ -8,6 +8,7 @@ import {
 } from '@libs/game-simulation-shared-ts/simulation-messages';
 import type { HarnessRoomNode } from '@libs/harness-ts/composition';
 import { OperationRefused } from '@libs/permissions-shared-ts/server';
+import { asControllingDevice } from '@libs/spaces-harness-ts/room-command-probe';
 import type { HarnessClockBundle } from '@pkgs/clock-shared-ts/harness-clock';
 import {
   isMessageEnvelope,
@@ -29,11 +30,16 @@ type Context = HarnessClockBundle & {
   readonly topic: string;
   readonly nextId: () => string;
   readonly actor: string;
-  readonly actorDevice: string;
   readonly host: string;
   readonly peer: string;
+  readonly deviceOf: (identity: string) => {
+    readonly clientId: string;
+    readonly transport: ClientTransport;
+  };
 };
 type Connection = {
+  readonly identity: string;
+  readonly clientId: string;
   readonly transport: ClientTransport;
   readonly frames: Frame[];
 };
@@ -70,22 +76,19 @@ function frameOf(raw: unknown): Frame {
   };
 }
 
-function connection(w: Context, identity: string): Connection {
-  const transport = w.node.createTransport({
-    topic: w.topic,
-    module: 'space',
-    identity,
-    installId: identity === w.actor ? w.actorDevice : `${identity}-device`,
-    clientId: w.nextId(),
-    apiUrl: '',
-    clock: w.clock,
-    timers: w.timers,
-    random: () => 0.5,
-    getSessionToken: () => null,
-  });
+function listen(
+  identity: string,
+  clientId: string,
+  transport: ClientTransport
+): Connection {
   const frames: Frame[] = [];
   transport.subscribe((raw) => frames.push(frameOf(raw)));
-  return { transport, frames };
+  return { identity, clientId, transport, frames };
+}
+
+function connection(w: Context, identity: string): Connection {
+  const { clientId, transport } = w.deviceOf(identity);
+  return listen(identity, clientId, transport);
 }
 
 function signal(w: Context, from: Connection, payload: Message): string {
@@ -95,7 +98,11 @@ function signal(w: Context, from: Connection, payload: Message): string {
     kind: ROOM_WIRE_KIND.signal,
     id,
     ts: w.clock.now(),
-    payload,
+    payload: asControllingDevice(
+      w.node,
+      { topic: w.topic, identity: from.identity, clientId: from.clientId },
+      payload
+    ),
   });
   return id;
 }
@@ -173,18 +180,13 @@ export async function performSimulationControlDecision(
   const peer = connection(w, w.peer);
   const actor = w.actor === w.host ? owner : connection(w, w.actor);
   try {
-    await owner.transport.connect();
-    await peer.transport.connect();
-    if (actor !== owner) await actor.transport.connect();
+    for (const device of new Set([owner, peer, actor]))
+      if (!device.transport.isConnected) await device.transport.connect();
     await settle(w);
     await submit(w, owner, actor);
   } catch (cause) {
     if (cause instanceof Error && cause.message === 'not in the space')
       throw new OperationRefused(cause.message);
     throw cause;
-  } finally {
-    owner.transport.destroy();
-    peer.transport.destroy();
-    if (actor !== owner) actor.transport.destroy();
   }
 }

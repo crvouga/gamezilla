@@ -24,6 +24,7 @@ import {
 import { useSpaceCan } from '@libs/spaces-client-ts/use-space-can';
 import { useSpaceRoomSelector } from '@libs/spaces-client-ts/use-space-room-selector';
 import { GamesRoomAttr } from '@libs/spaces-shared-ts/games';
+import { GameMotifContext } from '@pkgs/game-ui-client-ts/game-motif';
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { createSpeak } from '@pkgs/tts-root-client-ts/solid';
 import { useScreenPlace } from '@pkgs/turn-game-client-ts/use-screen-place';
@@ -235,17 +236,19 @@ function GameMenuContent(props: GameMenuProps): JSX.Element {
   );
   const Shown = dynamic(() => screens().get(navigation.screen()) ?? choices);
   return (
-    <GameFrame game={props.game}>
-      <GameSessionSeatsNote />
-      <StackVertical grow self="stretch">
-        <SpaceOffer />
-        <GameChoicesName name={props.game.title}>
-          <FadeSwitch stateKey={navigation.screen()}>
-            <Shown />
-          </FadeSwitch>
-        </GameChoicesName>
-      </StackVertical>
-    </GameFrame>
+    <GameMotifContext value={() => props.game.tile}>
+      <GameFrame game={props.game}>
+        <GameSessionSeatsNote />
+        <StackVertical grow self="stretch">
+          <SpaceOffer />
+          <GameChoicesName name={props.game.title}>
+            <FadeSwitch stateKey={navigation.screen()}>
+              <Shown />
+            </FadeSwitch>
+          </GameChoicesName>
+        </StackVertical>
+      </GameFrame>
+    </GameMotifContext>
   );
 }
 

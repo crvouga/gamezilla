@@ -1,10 +1,5 @@
 import type { JSX } from '@solidjs/web';
-import {
-  ShipHullShadow,
-  type ShipPaint,
-  Turret,
-  type WarshipState,
-} from './hull-parts';
+import { type ShipPaint, Turret } from './hull-parts';
 
 const CRUISER_HULL =
   'M14 38 Q56 17 114 19 L254 22 Q284 35 290 50 Q284 65 254 78 L114 81 Q56 83 14 62 Q8 50 14 38 Z';
@@ -52,21 +47,9 @@ function CruiserDeck(props: { readonly paint: ShipPaint }): JSX.Element {
 }
 
 /** Render the top-down SVG hull and deck art for a three-cell cruiser. */
-export function CruiserArt(props: {
-  readonly paint: ShipPaint;
-  readonly state: WarshipState;
-}): JSX.Element {
+export function CruiserArt(props: { readonly paint: ShipPaint }): JSX.Element {
   return (
     <g opacity={props.paint.opacity}>
-      <path
-        d="M270 28 Q292 38 295 50 Q292 62 270 72"
-        fill="none"
-        stroke={props.paint.wake}
-        stroke-opacity="0.3"
-        stroke-width="2.8"
-        stroke-linecap="round"
-      />
-      <ShipHullShadow d={CRUISER_HULL} state={props.state} />
       <path
         d={CRUISER_HULL}
         fill={props.paint.hull}
@@ -139,11 +122,9 @@ function SubmarineSail(props: { readonly paint: ShipPaint }): JSX.Element {
 /** Render the top-down SVG hull and sail art for a three-cell submarine. */
 export function SubmarineArt(props: {
   readonly paint: ShipPaint;
-  readonly state: WarshipState;
 }): JSX.Element {
   return (
     <g opacity={props.paint.opacity}>
-      <ShipHullShadow d={SUBMARINE_HULL} state={props.state} />
       <rect
         x="128"
         y="10"
@@ -183,11 +164,9 @@ const DESTROYER_HULL =
 /** Render the top-down SVG hull and deck art for a two-cell destroyer. */
 export function DestroyerArt(props: {
   readonly paint: ShipPaint;
-  readonly state: WarshipState;
 }): JSX.Element {
   return (
     <g opacity={props.paint.opacity}>
-      <ShipHullShadow d={DESTROYER_HULL} state={props.state} />
       <path
         d={DESTROYER_HULL}
         fill={props.paint.hull}

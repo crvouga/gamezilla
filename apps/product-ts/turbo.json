@@ -223,6 +223,7 @@
         "@pkgs/gherkin-shared-ts#src",
         "@pkgs/git-shared-ts#src",
         "@pkgs/http-client-shared-ts#src",
+        "@pkgs/layout-stability-shared-ts#src",
         "@pkgs/logger-shared-ts#src",
         "@pkgs/object-store-node-fs-server-ts#src",
         "@pkgs/object-store-root-shared-ts#src",

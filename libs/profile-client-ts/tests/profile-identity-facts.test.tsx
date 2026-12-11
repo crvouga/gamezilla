@@ -152,13 +152,13 @@ test('without a friends sub only the facts it knows: when they joined', () => {
 });
 
 // regression: profile-phone-avatar-echoes-header
-test('on a phone the picture is small, beside the name, not a hero', () => {
+test('on a phone the picture stands over the banner, beside the name', () => {
   const container = mountProfile(true);
   const avatar = container.querySelector<HTMLElement>(
     '[data-component="ProfileIdentity"] [data-component="Avatar"]'
   );
   expect(avatar).not.toBeNull();
-  expect(avatar?.style.width).toBe('56px');
+  expect(avatar?.style.width).toBe('96px');
 });
 
 test('on a desktop the picture is large, overlapping the identity banner', () => {

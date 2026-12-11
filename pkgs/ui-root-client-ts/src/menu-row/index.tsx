@@ -6,13 +6,26 @@ import { Button as SdkButton } from '@ui-sdk/solid/button';
 import { createMemo, Match, Show, Switch } from 'solid-js';
 import type { IconComponent } from '../create-icon/index';
 import { iconPixels } from '../create-icon/index';
-import { ChevronDownIcon, ChevronRightIcon, ChevronUpIcon } from '../icons';
+import {
+  CheckIcon,
+  ChevronDownIcon,
+  ChevronRightIcon,
+  ChevronUpIcon,
+} from '../icons';
 import { LinkHost } from '../link-host';
 import type { TextLines } from '../text-classes';
 import { textStyleClass } from '../text-classes';
 import type { UiCue } from '../theme-context/index';
 import { useUiCue } from '../theme-context/index';
 import styles from './menu-row.module.css';
+
+export type MenuRowIconTone =
+  | 'neutral'
+  | 'brand'
+  | 'info'
+  | 'success'
+  | 'warning'
+  | 'danger';
 
 export type MenuRowSubmit = {
   readonly name: string;
@@ -21,9 +34,20 @@ export type MenuRowSubmit = {
 
 export type MenuRowProps = {
   title: JSX.Element;
+  /**
+   * Lines the `title` may wrap to before it ends in an ellipsis. Default
+   * `1`; a row that is a sentence (a plan's benefit) takes more.
+   */
+  titleLines?: TextLines | undefined;
   caption?: JSX.Element | undefined;
   /** Rendered before the title (e.g. an icon or avatar). */
   leading?: JSX.Element | undefined;
+  /**
+   * The tint of the tile a `leading` icon stands on, so a long menu is told
+   * apart at a glance. Art and avatars are drawn as they are. Default
+   * `neutral`; a destructive row's is `danger`.
+   */
+  iconTone?: MenuRowIconTone | undefined;
   /**
    * Secondary value shown right-aligned before the chevron (e.g. `Dark`,
    * `1.2.0`). Use for key/value detail rows and current-choice rows.
@@ -137,14 +161,23 @@ function MenuRowTrailing(props: {
   hideChevron: boolean;
   expanded: boolean | undefined;
   selected: boolean;
+  picked: boolean;
 }): JSX.Element {
   const end = (): JSX.Element => (
     <Show
       when={props.trailing !== undefined}
       fallback={
-        <Show when={!props.hideChevron}>
-          <MenuRowChevron expanded={props.expanded} selected={props.selected} />
-        </Show>
+        <Switch>
+          <Match when={!props.hideChevron}>
+            <MenuRowChevron
+              expanded={props.expanded}
+              selected={props.selected}
+            />
+          </Match>
+          <Match when={props.picked}>
+            <CheckIcon size="md" color="tint" bold />
+          </Match>
+        </Switch>
       }
     >
       {props.trailing}
@@ -175,7 +208,10 @@ function MenuRowBody(
       <Show when={props.leading !== undefined}>
         <div
           data-slot="row-leading"
-          class="box items-center justify-center min-w-6 shrink-0 py-3 pr-3"
+          data-icon-tone={
+            props.iconTone ?? (destructive() ? 'danger' : 'neutral')
+          }
+          class={`box items-center justify-center min-w-6 shrink-0 py-3 pr-3 ${styles['leading']}`}
         >
           {props.leading}
         </div>
@@ -184,7 +220,7 @@ function MenuRowBody(
         <div class="box flex-1 min-w-0 items-start">
           <div
             class={[
-              'text textBody textRowTitle line-clamp-1 max-w-full',
+              `text textBody textRowTitle max-w-full ${textStyleClass({ lines: props.titleLines ?? 1 })}`,
               {
                 'text-tint': selected(),
                 'text-destructive': !selected() && destructive(),
@@ -206,6 +242,7 @@ function MenuRowBody(
           hideChevron={props.hideChevron === true || !props.interactive}
           expanded={props.expanded}
           selected={selected()}
+          picked={selected() && props.interactive}
         />
       </div>
     </div>
@@ -340,7 +377,7 @@ function MenuRowSplit(
  * trailing disclosure chevron.
  *
  * One anatomy for every row in the product: at least 52px tall with 16px
- * insets, a 24px leading slot (icons in the `icon` tone, or an avatar), a
+ * insets, a leading slot (an icon on a 36px tinted tile, or an avatar), a
  * one-line `textBody` title that ends in an ellipsis, an optional caption,
  * an optional right-aligned secondary value, and a 20px trailing chevron.
  * Rows live inside a panel (`MenuList`), which owns the surface and the
@@ -354,7 +391,8 @@ function MenuRowSplit(
  * groups these mixed controls without imposing command-menu keyboard semantics.
  * An `accessory` (a "…" menu) sits at the row's end beside its press
  * target, never inside it, on the same hairline.
- * Pass `selected` to opt into a `tintSubtle` row fill; `tone="destructive"`
+ * Pass `selected` to opt into a `tintSubtle` row fill; with `hideChevron`
+ * (a list of choices) the picked row ends in a check; `tone="destructive"`
  * paints the title in the destructive ink. `submit` carries
  * `name=value` into the surrounding form. `expanded` makes the row a
  * disclosure for the rows after it (a down / up chevron, `aria-expanded`).

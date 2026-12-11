@@ -74,32 +74,10 @@ describe('surface pairing', () => {
 });
 
 describe('flat plates', () => {
-  test('a rounded surface fill without finish or elevation is rejected', () => {
-    const found = system(
-      '.field { border-radius: var(--ui-radius-control); background: var(--ui-color-surface); }'
-    );
-    expect(found).toHaveLength(1);
-    expect(found[0]).toContain('flat plate ".field"');
-  });
-
-  test('a molded, circular, square or tinted fill passes', () => {
+  test('a rounded surface fill needs no finish or elevation', () => {
     expect(
-      system(`
-        .a { border-radius: var(--ui-radius-card); background: var(--ui-color-surface); box-shadow: var(--ui-elev-card); }
-        .b { border-radius: var(--ui-radius-card); background: var(--ui-finish-surface) var(--ui-color-surface); }
-        .c { border-radius: 50%; background: var(--ui-color-surface); }
-        .d { background: var(--ui-color-surface); }
-        .e { border-radius: var(--ui-radius-sm); background: var(--ui-color-tint-subtle); }
-      `)
-    ).toEqual([]);
-  });
-
-  test('only the design system holds its plates to the model', () => {
-    expect(
-      materialViolations(
-        'src/board.css',
-        '.a { border-radius: var(--ui-radius-sm); background: var(--ui-color-surface); }',
-        'component'
+      system(
+        '.field { border-radius: var(--ui-radius-control); background: var(--ui-color-surface); }'
       )
     ).toEqual([]);
   });

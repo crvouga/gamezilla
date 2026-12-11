@@ -1,14 +1,18 @@
 import ts from 'typescript';
 
+const HARNESS_TEST = /^(?:\.\.?\/)+storybook\/browser-test$/;
+
+function isPlaywrightModule(specifier: string): boolean {
+  return specifier === '@playwright/test' || HARNESS_TEST.test(specifier);
+}
+
 function isPlaywrightTestImport(
   statement: ts.Statement
 ): statement is ts.ImportDeclaration {
   return (
     ts.isImportDeclaration(statement) &&
     ts.isStringLiteral(statement.moduleSpecifier) &&
-    /^@playwright\/test$|(?:^|\/)storybook\/browser-test$/.test(
-      statement.moduleSpecifier.text
-    ) &&
+    isPlaywrightModule(statement.moduleSpecifier.text) &&
     !statement.importClause?.isTypeOnly
   );
 }
@@ -83,5 +87,5 @@ export function playwrightRegressionProof(
   );
   return registered
     ? null
-    : 'requires a marked, literal Playwright test imported from storybook/browser-test or @playwright/test at module scope';
+    : 'requires a marked, literal Playwright test imported from @playwright/test (or storybook/browser-test) at module scope';
 }

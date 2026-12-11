@@ -2,8 +2,13 @@ import type {
   PuzzlePlayerProps,
   PuzzlePreviewProps,
 } from '@libs/game-puzzle-client-ts/puzzle-content-client';
+import { parseNumberlinkAction } from '@libs/numberlink-shared-ts/numberlink-action';
 import { decodeNumberlinkDefinition } from '@libs/numberlink-shared-ts/numberlink-definition';
-import { decodeNumberlinkState } from '@libs/numberlink-shared-ts/numberlink-state';
+import { severedTails } from '@libs/numberlink-shared-ts/numberlink-drawing';
+import {
+  applyNumberlinkAction,
+  decodeNumberlinkState,
+} from '@libs/numberlink-shared-ts/numberlink-state';
 import type {
   NumberlinkDefinition,
   NumberlinkState,
@@ -11,7 +16,7 @@ import type {
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { Notice } from '@pkgs/ui-root-client-ts/notice';
 import type { JSX } from '@solidjs/web';
-import { createMemo, Show } from 'solid-js';
+import { createEffect, createMemo, Show } from 'solid-js';
 import { createNumberlinkDrawing } from './create-numberlink-drawing';
 import { NumberlinkBoard } from './numberlink-board';
 import {
@@ -20,11 +25,33 @@ import {
   showCutPathsPreference,
 } from './numberlink-preferences';
 
+function createRemoteDrawing(props: {
+  definition: NumberlinkDefinition;
+  state: NumberlinkState;
+  pathPreview: PuzzlePlayerProps['pathPreview'];
+}) {
+  return createMemo(() => {
+    const text = props.pathPreview?.action;
+    if (text == null) return null;
+    const action = parseNumberlinkAction(text);
+    if (action === null || action.cells.length === 0) return null;
+    const preview = applyNumberlinkAction(
+      props.definition,
+      props.state,
+      action
+    );
+    return preview.valid
+      ? { pairId: action.pairId, state: preview.value }
+      : null;
+  });
+}
+
 function Drawing(props: {
   definition: NumberlinkDefinition;
   state: NumberlinkState;
   disabled: boolean;
   onAction: (action: string) => void;
+  pathPreview: PuzzlePlayerProps['pathPreview'];
 }): JSX.Element {
   const finishAtEnd = finishAtEndPreference.use();
   const showCutPaths = showCutPathsPreference.use();
@@ -36,12 +63,25 @@ function Drawing(props: {
     finishAtEnd,
     onAction: (action) => props.onAction(JSON.stringify(action)),
   });
+  createEffect(drawing.gesture, (action) => {
+    props.pathPreview?.show(
+      action === null ? null : () => JSON.stringify(action)
+    );
+  });
+  const remote = createRemoteDrawing(props);
+  const severed = createMemo(() => {
+    if (!showCutPaths()) return undefined;
+    const preview = remote();
+    return preview === null
+      ? drawing.severed()
+      : severedTails(props.state, preview.state);
+  });
   return (
     <NumberlinkBoard
       definition={props.definition}
-      state={drawing.preview()}
-      severed={showCutPaths() ? drawing.severed() : undefined}
-      drawingPair={drawing.gesture()?.pairId}
+      state={remote()?.state ?? drawing.preview()}
+      severed={severed()}
+      drawingPair={remote()?.pairId ?? drawing.gesture()?.pairId}
       rejected={flashBlocked() ? drawing.rejected() : undefined}
       disabled={props.disabled}
       onTraceStart={drawing.begin}
@@ -56,10 +96,12 @@ function Drawing(props: {
 }
 
 function createNumberlinkInput(props: PuzzlePlayerProps) {
-  const definition = createMemo(() => props.definition);
+  const definition = createMemo(() =>
+    decodeNumberlinkDefinition(props.definition)
+  );
   const serializedState = createMemo(() => props.state);
   return createMemo(() => {
-    const board = decodeNumberlinkDefinition(definition());
+    const board = definition();
     if (!board.valid) return null;
     const state = decodeNumberlinkState(board.value, serializedState());
     return state.valid ? { definition: board.value, state: state.value } : null;
@@ -87,6 +129,7 @@ export function NumberlinkPlayer(props: PuzzlePlayerProps): JSX.Element {
           state={value().state}
           disabled={props.disabled}
           onAction={props.onAction}
+          pathPreview={props.pathPreview}
         />
       )}
     </Show>

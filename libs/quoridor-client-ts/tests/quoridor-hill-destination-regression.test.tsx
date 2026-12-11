@@ -8,15 +8,15 @@ import {
 } from '@libs/quoridor-shared-ts/quoridor';
 
 // regression: quoridor-hill-turn-coordinate-only
-test('opening Hill turn wording names the center for active, opponent and spectator views', () => {
+test('opening Hill turn wording names the hill to the active player and the mover to everyone else', () => {
   const position = encodeQuoridor(newQuoridor('hill'));
   const frame = quoridorFrame(true);
   expect(frame.turnStatus(position, 'white', [], () => null)).toBe(
-    'Your turn. Reach the center hill (e5) first.'
+    'Your turn. Reach the hill.'
   );
   for (const viewer of ['black', null] as const)
     expect(frame.turnStatus(position, viewer, [], () => null)).toBe(
-      'South red circle to move. First to the center hill (e5) wins.'
+      'South red circle to move.'
     );
 });
 

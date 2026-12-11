@@ -6,9 +6,11 @@ import {
 } from '@opentelemetry/instrumentation-fetch';
 import { WebTracerProvider } from '@opentelemetry/sdk-trace-web';
 import { ATTR } from '@pkgs/observability-root-shared-ts/attributes';
-import { LAYOUT_STABILITY_EVENT } from '@pkgs/observability-root-shared-ts/layout-stability-event';
 import { withSpan } from '@pkgs/observability-root-shared-ts/span';
-import { WEB_VITAL_EVENT } from '@pkgs/observability-root-shared-ts/web-vital';
+import {
+  LAYOUT_STABILITY_EVENT,
+  WEB_VITAL_EVENT,
+} from '@pkgs/observability-root-shared-ts/web-vital';
 import type {
   TelemetryOptions,
   TelemetryRuntime,

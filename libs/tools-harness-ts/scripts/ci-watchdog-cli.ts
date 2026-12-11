@@ -238,9 +238,12 @@ function sleepBeforeRetry(seconds: number): void {
     throw new Error(`sleep failed: ${result.error?.message ?? result.stderr}`);
 }
 
+const UNPARSEABLE_RESPONSE = /\bunexpected end of JSON input\b/i;
+
 function isTransientGhError(stderr: string): boolean {
   const status = /\(?HTTP ([1-5]\d{2})\)?/i.exec(stderr)?.[1];
   if (status !== undefined) return status.startsWith('5');
+  if (UNPARSEABLE_RESPONSE.test(stderr)) return true;
   return /^Get "https?:\/\/[^"]+": .*\b(?:connection reset by peer|connection refused|i\/o timeout|TLS handshake timeout|context deadline exceeded|temporary failure in name resolution|EOF)\s*$/im.test(
     stderr
   );

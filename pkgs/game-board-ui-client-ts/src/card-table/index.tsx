@@ -602,7 +602,11 @@ function HeartsNavigation(props: {
   labels: () => HeartsControls;
 }): JSX.Element {
   return (
-    <div data-hearts-navigation="">
+    <div
+      data-hearts-navigation={
+        props.labels().input.view().scale > 1 ? 'zoomed' : ''
+      }
+    >
       <Button
         size="sm"
         variant="ghost"

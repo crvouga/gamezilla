@@ -4,6 +4,7 @@ import { DenialSurfaceView } from '@libs/permissions-client-ts/denial-surface-vi
 import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { EmbeddedScreen } from '@pkgs/ui-root-client-ts/embedded-screen';
 import { ErrorState } from '@pkgs/ui-root-client-ts/error-state';
+import { SquarePenIcon } from '@pkgs/ui-root-client-ts/icons';
 import { MenuRow } from '@pkgs/ui-root-client-ts/menu-row';
 import { MenuSection } from '@pkgs/ui-root-client-ts/menu-section';
 import { Notice } from '@pkgs/ui-root-client-ts/notice';
@@ -44,6 +45,8 @@ function OwnerRows(props: ContentEditionScreenViewProps): JSX.Element {
     <Show when={props.canEdit}>
       <MenuSection title={<Trans>Yours</Trans>}>
         <MenuRow
+          leading={<SquarePenIcon size="md" />}
+          iconTone="brand"
           title={t`Edit working draft`}
           caption={t`Published editions stay as they are`}
           onClick={() => props.onEditWorkingDraft()}
@@ -108,7 +111,7 @@ export function ContentEditionScreenView(
           subtitle={
             edition().kind === 'puzzle'
               ? edition().difficulty || undefined
-              : undefined
+              : edition().description || undefined
           }
         >
           <Show when={edition().kind === 'puzzle' && edition().description}>

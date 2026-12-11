@@ -1,5 +1,8 @@
 import { GameBoardStage } from '@pkgs/game-ui-client-ts/game-board-stage';
-import { GamePlayerBar } from '@pkgs/game-ui-client-ts/game-player-bar';
+import {
+  GamePlayerChip,
+  GamePlayerRail,
+} from '@pkgs/game-ui-client-ts/game-player-rail';
 import {
   GameResultOverlay,
   type GameResultOverlayProps,
@@ -58,8 +61,12 @@ export default function GameStageOverlayExample(
   return (
     <ExampleRoot>
       <GameBoardStage
-        others={<GamePlayerBar name="Atlas" />}
-        own={<GamePlayerBar name="River" />}
+        players={
+          <GamePlayerRail aria-label="Players">
+            <GamePlayerChip name="River" />
+            <GamePlayerChip name="Atlas" />
+          </GamePlayerRail>
+        }
         overlay={<Result {...props} />}
       >
         <DiscDropBoardExample interactive={false} />

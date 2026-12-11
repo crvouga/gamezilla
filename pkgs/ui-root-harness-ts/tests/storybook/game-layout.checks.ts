@@ -75,7 +75,7 @@ for (const sample of [
   },
   {
     story: 'screens-games-word-tiles-board--your-turn',
-    commands: ['Play word', 'Recall tiles', 'Undo', 'Redo'],
+    commands: ['Play word', 'Recall tiles', 'Undo', 'Redo', 'Pass'],
   },
 ]) {
   // regression: desktop-game-record-command-clipping
@@ -87,7 +87,7 @@ for (const sample of [
       await page.getByRole('button', { name: 'Coordinates' }).click();
     const panel = sample.story.includes('quoridor')
       ? page.getByTestId('game-session-board-tools')
-      : page.locator('[data-component="WordTileActions"]');
+      : page.getByRole('group', { name: 'Word actions' });
     await expect(panel).toHaveCount(1);
     if (sample.story.includes('word-tiles'))
       await page.getByTestId('game-session-board-more').click();

@@ -69,3 +69,83 @@
     margin-inline: auto;
   }
 }
+
+:global([data-region="column"]):has([data-panel="true"]) {
+  max-width: max(var(--ui-max-width-wide), 100dvh + 28rem);
+}
+.column.column:has(> [data-panel="true"][data-has-stage][data-has-aside]) {
+  position: relative;
+  max-width: none;
+}
+@container game-column (min-width: 880px) {
+  .column > [data-panel="true"]:nth-child(n) {
+    --game-board-measure: max(20rem, 100dvh - 10rem);
+    grid-template-columns: minmax(0, 1fr) clamp(19rem, 28cqi, 24rem);
+    grid-template-rows: 4.5rem auto minmax(0, 1fr) auto;
+    gap: 0 var(--ui-space-3);
+    min-height: calc(100dvh - 7rem);
+    &::before {
+      grid-area: 1 / 2 / -1;
+      align-self: stretch;
+      border-radius: var(--ui-radius-card);
+      background: var(--ui-color-surface);
+      content: "";
+    }
+    & > [data-game-slot="stage"] {
+      grid-area: 1 / 1 / -1;
+      align-self: center;
+      justify-self: center;
+    }
+    & > :first-child {
+      grid-area: 2 / 2;
+    }
+    & > [data-game-slot="rail"] {
+      grid-area: 3 / 2;
+    }
+    & > [data-game-slot="controls"] {
+      grid-area: 4 / 2;
+      gap: var(--ui-space-1);
+      padding: var(--ui-space-2);
+      & [data-component="GameActions"],
+      & > * > :global(.box):has(> :global(.btn)) {
+        flex-flow: column;
+        align-items: stretch;
+        gap: var(--ui-space-1);
+      }
+      & > *,
+      & :global(.btn) {
+        width: 100%;
+        max-width: none;
+      }
+      & :global(.btn) {
+        justify-content: flex-start;
+        height: 2.75rem;
+        padding-inline: var(--ui-space-3);
+      }
+      border-block-start: 1px solid var(--ui-color-border);
+    }
+    & [data-component="Surface"] {
+      border-color: transparent;
+      background: transparent;
+      box-shadow: none;
+    }
+  }
+  .column:has(> [data-panel="true"]) > [data-game-heading]:nth-child(n) {
+    position: absolute;
+    z-index: 1;
+    inset-block-start: 0;
+    inset-inline-end: 0;
+    flex-flow: column;
+    align-items: flex-start;
+    justify-content: center;
+    box-sizing: border-box;
+    inline-size: clamp(19rem, 28cqi, 24rem);
+    block-size: 4.5rem;
+    padding-inline: var(--ui-space-4);
+    border-block-end: 1px solid var(--ui-color-border);
+    & h1 {
+      font-size: var(--ui-font-size-xl);
+      line-height: 1.25;
+    }
+  }
+}

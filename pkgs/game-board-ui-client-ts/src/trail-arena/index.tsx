@@ -1,25 +1,3 @@
-import {
-  type ArenaCamera,
-  FIT,
-  FOLLOW_ZOOM,
-  followAxis,
-  inspectionCamera,
-  trailShapes,
-} from '@pkgs/game-ui-client-ts/trail-arena-geometry';
-import {
-  ArenaOverlay,
-  ArenaPatterns,
-  CrashMarker,
-  RiderHead,
-  TrailPath,
-} from '@pkgs/game-ui-client-ts/trail-arena-parts';
-import styles from '@pkgs/game-ui-client-ts/trail-arena-parts/trail-arena.module.css';
-import {
-  TRAIL_RIDER_INDICES,
-  type TrailArenaProps,
-  type TrailRider,
-  type TrailRiderIndex,
-} from '@pkgs/game-ui-client-ts/trail-arena-types';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
 import { createMemo, createSignal, createUniqueId, For, Show } from 'solid-js';
@@ -30,6 +8,28 @@ import {
   RiderCameraPicker,
   trailArenaInput,
 } from '../trail-arena-input';
+import {
+  type ArenaCamera,
+  FIT,
+  FOLLOW_ZOOM,
+  followAxis,
+  inspectionCamera,
+  trailShapes,
+} from './geometry';
+import {
+  ArenaOverlay,
+  ArenaPatterns,
+  CrashMarker,
+  RiderHead,
+  TrailPath,
+} from './parts';
+import styles from './trail-arena.module.css';
+import {
+  TRAIL_RIDER_INDICES,
+  type TrailArenaProps,
+  type TrailRider,
+  type TrailRiderIndex,
+} from './types';
 
 export type {
   TrailArenaProps,
@@ -39,7 +39,7 @@ export type {
   TrailRider,
   TrailRiderIndex,
   TrailSlot,
-} from '@pkgs/game-ui-client-ts/trail-arena-types';
+} from './types';
 
 const WALL_ROOM = 0.3;
 

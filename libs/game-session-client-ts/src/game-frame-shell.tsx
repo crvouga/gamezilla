@@ -297,7 +297,11 @@ export function FrameLobbyPage(
   }
 ): JSX.Element {
   return (
-    <GameLobbyScreen screenId={props.screenId} dock={props.dock}>
+    <GameLobbyScreen
+      screenId={props.screenId}
+      dock={props.dock}
+      measure={props.place.screen === 'private-setup' ? 'full' : 'menu'}
+    >
       <StackVertical
         gap="lg"
         testId="game-session-content"

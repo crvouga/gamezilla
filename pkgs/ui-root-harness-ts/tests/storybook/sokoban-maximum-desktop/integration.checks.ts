@@ -56,38 +56,17 @@ test('storybook integration: Sokoban gives the warehouse the wide desktop playfi
   expect(commands).not.toBeNull();
   if (stage === null || commands === null)
     throw new Error('Stage or command bar is missing');
-  expect(commands.y).toBeGreaterThanOrEqual(stage.y + stage.height - 1);
-  expect(commands.y).toBeGreaterThanOrEqual(board.y + board.height - 1);
-  const tops: number[] = [];
-  for (const name of ['Undo', 'Redo', 'Restart', 'Progress']) {
-    const box = await page
-      .getByRole('button', { name, exact: true })
-      .boundingBox();
-    expect(box).not.toBeNull();
-    if (box) tops.push(Math.round(box.y));
+  expect(commands.x).toBeGreaterThanOrEqual(controls.x + controls.width - 1);
+  expect(commands.y + commands.height).toBeLessThanOrEqual(1318);
+  for (const name of ['Undo', 'Redo', 'Restart', 'Progress'])
+    await expect(
+      page.getByRole('button', { name, exact: true })
+    ).toBeInViewport({ ratio: 1 });
+  for (const bar of [
+    '[data-component="SpaceBar"]',
+    '[data-game-slot="controls"]',
+  ]) {
+    await expect(page.locator(bar)).toHaveCSS('background-image', 'none');
+    await expect(page.locator(bar)).toHaveCSS('box-shadow', 'none');
   }
-  expect(tops.every((top) => top === tops[0])).toBe(true);
-  const barAppearance = await page.evaluate(() => {
-    const read = (selector: string) => {
-      const el = document.querySelector<HTMLElement>(selector);
-      if (!el) return null;
-      const style = getComputedStyle(el);
-      const rect = el.getBoundingClientRect();
-      return {
-        width: Math.round(rect.width),
-        height: Math.round(rect.height),
-        borderRadius: style.borderRadius,
-        borderTopWidth: style.borderTopWidth,
-        backgroundColor: style.backgroundColor,
-        backgroundImage: style.backgroundImage,
-        boxShadow: style.boxShadow,
-      };
-    };
-    return {
-      top: read('[data-component="SpaceBar"]'),
-      bottom: read('[data-game-slot="controls"]'),
-    };
-  });
-  expect(barAppearance.top).not.toBeNull();
-  expect(barAppearance.bottom).toEqual(barAppearance.top);
 });

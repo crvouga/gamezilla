@@ -12,6 +12,7 @@ export type GameMoveListEntry = {
   readonly ply: number;
   readonly label: string;
   readonly swatch?: GameSeatLook | undefined;
+  readonly badge?: (() => JSX.Element) | undefined;
   readonly accessibleName: string;
   readonly testId?: string | undefined;
 };
@@ -135,6 +136,7 @@ function MoveButton(props: {
         }}
       >
         {props.move.label}
+        <Show when={props.move.badge}>{(badge) => badge()()}</Show>
       </SdkButton>
     </span>
   );
@@ -317,7 +319,7 @@ function TableHeading(props: GameMoveListProps): JSX.Element {
           <Show when={props.stripKey} fallback={heading()}>
             {(key) => (
               <>
-                <span class={styles['tableWord']}>{heading()}</span>
+                <span>{heading()}</span>
                 <span class={styles['stripWord']}>{key()}</span>
               </>
             )}

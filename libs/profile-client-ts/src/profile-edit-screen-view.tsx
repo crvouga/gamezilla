@@ -3,7 +3,9 @@ import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { ErrorState } from '@pkgs/ui-root-client-ts/error-state';
 import {
   ArchiveArt,
+  FriendsArt,
   ProfileArt,
+  RulesArt,
   ThemeArt,
 } from '@pkgs/ui-root-client-ts/illustration';
 import { MenuRow } from '@pkgs/ui-root-client-ts/menu-row';
@@ -38,7 +40,7 @@ function IdentityChoices(props: ProfileEditScreenViewProps): JSX.Element {
     <MenuSection title={<Trans>Player identity</Trans>}>
       <MenuRow
         title={t`Username`}
-        caption={t`How people find you in search`}
+        caption={t`How people find you`}
         leading={<ProfileArt />}
         valueArrives
         value={
@@ -104,8 +106,8 @@ function SocialChoices(props: ProfileEditScreenViewProps): JSX.Element {
         <Show when={props.onOpenDetails !== undefined}>
           <MenuRow
             title={t`About, location & interests`}
-            caption={t`Bio, address, geolocation, favorite games, and languages`}
-            leading={<ProfileArt />}
+            caption={t`Bio, location and favorite games`}
+            leading={<RulesArt />}
             onClick={() => props.onOpenDetails?.()}
             dataSet={{ testid: 'profile-edit-details' }}
           />
@@ -113,8 +115,8 @@ function SocialChoices(props: ProfileEditScreenViewProps): JSX.Element {
         <Show when={props.onOpenSocialPrivacy !== undefined}>
           <MenuRow
             title={t`Social privacy`}
-            caption={t`Control who can see your profile, location, activity, and send requests`}
-            leading={<ArchiveArt />}
+            caption={t`Who can see you and add you`}
+            leading={<FriendsArt />}
             onClick={() => props.onOpenSocialPrivacy?.()}
             dataSet={{ testid: 'profile-social-privacy' }}
           />
@@ -152,7 +154,7 @@ export function ProfileEditScreenView(
       <MenuSection title={<Trans>Account data</Trans>}>
         <MenuRow
           title={t`Account privacy`}
-          caption={t`Export your data or permanently delete your account`}
+          caption={t`Export or delete your account`}
           leading={<ArchiveArt />}
           onClick={props.onOpenPrivacy}
           dataSet={{ testid: 'profile-privacy' }}

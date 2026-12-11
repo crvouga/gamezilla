@@ -1,7 +1,10 @@
 import { useTimers } from '@pkgs/clock-client-ts/solid';
-import { SpeakingAvatar } from '@pkgs/ui-root-client-ts/speaking-avatar';
+import {
+  type CoachMood,
+  SpeakingAvatar,
+} from '@pkgs/ui-root-client-ts/speaking-avatar';
 import type { JSX } from '@solidjs/web';
-import { createSignal, onCleanup } from 'solid-js';
+import { createSignal, For, onCleanup } from 'solid-js';
 import { ExampleRoot } from '../../storybook/fixtures/example-root';
 
 const ROTATING_LINES = [
@@ -10,6 +13,30 @@ const ROTATING_LINES = [
   'Wrong — try again.',
   'Solved! On to the next one.',
 ];
+
+const MOODS = [
+  'calm',
+  'pleased',
+  'delighted',
+  'kind',
+  'curious',
+  'thinking',
+  'surprised',
+  'concerned',
+  'alarmed',
+] as const satisfies readonly CoachMood[];
+
+const MOOD_LINES: Readonly<Record<CoachMood, string>> = {
+  calm: 'Your move.',
+  pleased: 'That wins the queen!',
+  delighted: 'Checkmate. What a finish.',
+  kind: 'Not that one. Have another look.',
+  curious: 'What does their last move want?',
+  thinking: 'One move here attacks two things at once.',
+  surprised: 'They left something loose.',
+  concerned: 'Careful: your knight is undefended.',
+  alarmed: 'They are threatening checkmate.',
+};
 
 const ROTATE_INTERVAL_MS = 4500;
 
@@ -46,10 +73,32 @@ export default function SpeakingAvatarExample(): JSX.Element {
         />
       </div>
 
+      <p class="text textCaption">{'Every face'}</p>
+      <For each={MOODS}>
+        {(mood) => (
+          <SpeakingAvatar
+            message={MOOD_LINES[mood]}
+            mood={mood}
+            numberOfLines={1}
+            speak={false}
+          />
+        )}
+      </For>
+      <SpeakingAvatar message="" bubbleResolving speak={false} />
+
+      <p class="text textCaption">
+        {'A standing remark: shown, not announced'}
+      </p>
+      <SpeakingAvatar
+        message="Knights and bishops first."
+        hushed
+        speak={false}
+      />
+
       <p class="text textCaption">{'Larger avatar'}</p>
       <SpeakingAvatar
         message="A larger portrait."
-        avatarSize={40}
+        avatarSize={96}
         speak={false}
       />
     </ExampleRoot>

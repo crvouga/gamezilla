@@ -25,11 +25,14 @@ import {
 } from '@pkgs/sql-client-sqlite-web-shared-ts/rpc';
 import type { SqlOwner } from '@pkgs/sql-client-sqlite-web-shared-ts/sql-owner';
 import type { Sql, Value } from '@pkgs/sql-root-shared-ts/sql';
-import { createLeaderTransport } from './db-host-leader';
 import {
-  discardWarmSqliteWorker,
-  warmSqliteWorker,
-} from './spawn-sqlite-worker';
+  type ConnectionGate,
+  createConnectionGate,
+  type PreparedCache,
+  yieldWhileHidden,
+} from './connection-gate';
+import { createLeaderTransport } from './db-host-leader';
+import { warmSqliteWorker } from './spawn-sqlite-worker';
 
 export type WebSqlClientOptions = {
   readonly timers: Timers;
@@ -203,7 +206,8 @@ export function releaseOnFreeze(
 function attachLifecycle(
   client: WebSqlClient,
   transport: WebSqlTransport,
-  wipeChannel: string
+  wipeChannel: string,
+  setHidden: (hidden: boolean) => void
 ): void {
   if (typeof window !== 'undefined') {
     const reload = () => {
@@ -211,6 +215,7 @@ function attachLifecycle(
     };
     releaseOnPageHide(window, client, transport, reload);
     releaseOnFreeze(window.document, client, transport, reload);
+    yieldWhileHidden(window.document, setHidden);
     attachWipeChannelLifecycle(client, wipeChannel);
   }
 }
@@ -268,14 +273,6 @@ function parseBytes(value: unknown): Uint8Array {
   if (value instanceof Uint8Array) return value;
   throw new Error('exportBytes returned no byte image');
 }
-
-type PreparedEntry = {
-  readonly sql: string;
-  ready: Promise<string>;
-  stmtId: string | null;
-};
-
-type PreparedCache = Map<string, PreparedEntry>;
 
 function buildPrepared<T extends Record<string, unknown>>(args: {
   readonly transport: WebSqlTransport;
@@ -367,75 +364,6 @@ async function runTransaction<T>(
   }
 }
 
-async function finalizeStatement(
-  transport: WebSqlTransport,
-  stmtId: string,
-  logger: Logger
-): Promise<void> {
-  try {
-    await transport.request('finalize', { stmtId });
-  } catch (error: unknown) {
-    logger.warn('failed to finalize a prepared statement', {
-      stmtId,
-      error,
-    });
-  }
-}
-
-async function finalizePrepared(
-  transport: WebSqlTransport,
-  prepared: PreparedCache,
-  logger: Logger
-): Promise<void> {
-  for (const [, prep] of prepared) {
-    if (prep.stmtId !== null) {
-      await finalizeStatement(transport, prep.stmtId, logger);
-    }
-  }
-  prepared.clear();
-}
-
-type ConnectionGateArgs = {
-  readonly transport: WebSqlTransport;
-  readonly prepared: PreparedCache;
-  readonly logger: Logger;
-};
-
-function createConnectionGate(args: ConnectionGateArgs) {
-  const { transport, prepared, logger } = args;
-  let connectPromise: Promise<void> | null = null;
-  let disconnected = false;
-
-  const ensureConnected = async () => {
-    disconnected = false;
-    if (connectPromise === null) {
-      const attempt = transport
-        .connect()
-        .then(() => undefined)
-        .finally(discardWarmSqliteWorker);
-      connectPromise = attempt;
-      attempt.catch(() => {
-        if (connectPromise === attempt) connectPromise = null;
-      });
-    }
-    await connectPromise;
-  };
-
-  const forgetConnection = async () => {
-    await transport.disconnect();
-    connectPromise = null;
-  };
-
-  const disconnect = async () => {
-    if (disconnected) return;
-    disconnected = true;
-    await finalizePrepared(transport, prepared, logger);
-    await forgetConnection();
-  };
-
-  return { ensureConnected, forgetConnection, disconnect };
-}
-
 type DatabaseFileOps = Pick<
   WebSqlClient,
   'resetDatabase' | 'exportBytes' | 'importBytes'
@@ -443,22 +371,37 @@ type DatabaseFileOps = Pick<
 
 function createDatabaseFileOps(
   transport: WebSqlTransport,
-  gate: ReturnType<typeof createConnectionGate>
+  gate: ConnectionGate
 ): DatabaseFileOps {
-  const { ensureConnected } = gate;
   return {
     resetDatabase: async () => {
       await gate.forgetConnection();
-      await ensureConnected();
-      await transport.request('resetDatabase', {});
+      await gate.use(() => transport.request('resetDatabase', {}));
     },
-    exportBytes: async () => {
-      await ensureConnected();
-      return parseBytes(await transport.request('exportBytes', {}));
-    },
+    exportBytes: () =>
+      gate.use(async () =>
+        parseBytes(await transport.request('exportBytes', {}))
+      ),
     importBytes: async (bytes: Uint8Array) => {
-      await ensureConnected();
-      await transport.request('importBytes', { bytes });
+      await gate.use(() => transport.request('importBytes', { bytes }));
+    },
+  };
+}
+
+function createChangeFeed(dbName: string, transport: WebSqlTransport) {
+  const listeners = new Set<(notify: DbChangedNotify) => void>();
+  return {
+    notifyReturned: (): void => {
+      for (const listener of listeners)
+        listener({ type: 'db-changed', dbName });
+    },
+    onChanged: (listener: (notify: DbChangedNotify) => void) => {
+      listeners.add(listener);
+      const unsubscribe = transport.onChanged(listener);
+      return () => {
+        listeners.delete(listener);
+        unsubscribe();
+      };
     },
   };
 }
@@ -469,49 +412,53 @@ export function createWebSqlClient(
 ): WebSqlClient {
   const transport = pickTransport(dbName, options);
   const prepared: PreparedCache = new Map();
+  const changes = createChangeFeed(dbName, transport);
   const gate = createConnectionGate({
     transport,
     prepared,
     logger: options.logger,
+    timers: options.timers,
+    onReturned: changes.notifyReturned,
   });
-  const { ensureConnected } = gate;
   const nextPreparedKey = createRpcIdFactory('prep');
 
   const client: WebSqlClient = {
     dbName,
     isOwner: () => transport.isOwner(),
-    onChanged: (listener) => transport.onChanged(listener),
+    onChanged: changes.onChanged,
     ...createDatabaseFileOps(transport, gate),
-    connect: ensureConnected,
-    disconnect: gate.disconnect,
-    query: async <T extends Record<string, unknown>>(query: Sql<T>) => {
-      await ensureConnected();
-      return parseRows<T>(
-        await transport.request('query', serializeSql(query)),
-        'query'
-      );
-    },
-    run: async (query: Sql<unknown>) => {
-      await ensureConnected();
-      return parseRunResult(
-        await transport.request('run', serializeSql(query)),
-        'run'
-      );
-    },
+    connect: () => gate.use(() => Promise.resolve()),
+    disconnect: () => gate.disconnect(),
+    query: <T extends Record<string, unknown>>(query: Sql<T>) =>
+      gate.use(async () =>
+        parseRows<T>(
+          await transport.request('query', serializeSql(query)),
+          'query'
+        )
+      ),
+    run: (query: Sql<unknown>) =>
+      gate.use(async () =>
+        parseRunResult(
+          await transport.request('run', serializeSql(query)),
+          'run'
+        )
+      ),
     prepare: <T extends Record<string, unknown>>(query: Sql<T>) =>
       buildPrepared({
         transport,
-        ensureConnected,
+        ensureConnected: () => gate.ensureConnected(),
         query,
         cache: prepared,
         key: nextPreparedKey(),
       }),
-    transaction: async <T>(fn: (tx: SqlClient) => Promise<T>) => {
-      await ensureConnected();
-      return runTransaction(transport, client.prepare, fn, options.logger);
-    },
+    transaction: <T>(fn: (tx: SqlClient) => Promise<T>) =>
+      gate.use(() =>
+        runTransaction(transport, client.prepare, fn, options.logger)
+      ),
   };
 
-  attachLifecycle(client, transport, options.wipeChannel);
+  attachLifecycle(client, transport, options.wipeChannel, (hidden) =>
+    gate.setHidden(hidden)
+  );
   return client;
 }

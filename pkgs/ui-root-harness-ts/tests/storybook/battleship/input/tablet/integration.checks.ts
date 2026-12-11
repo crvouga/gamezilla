@@ -31,7 +31,6 @@ test.describe('tablet', () => {
       'screens-games-battleship-board--waiting-for-opponent',
       info
     );
-    await page.getByTestId('game-session-board-view-target').click();
     const waiting = await page
       .getByTestId('game-session-board-target-grid')
       .boundingBox();

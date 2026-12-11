@@ -35,7 +35,7 @@ export const LAYOUT_ENFORCEMENT: readonly EnforcementPoint[] = [
   },
   {
     file: 'pkgs/ui-root-harness-ts/storybook/main.ts',
-    holds: ['realPlayInput,', "name: 'gamezilla:real-play-input'"],
+    holds: ['realPlayInput,', "name: 'real-play-input'"],
     why: 'stories press and type with real browser input, so Chrome alone decides what followed input',
   },
   {
@@ -56,7 +56,11 @@ export const LAYOUT_ENFORCEMENT: readonly EnforcementPoint[] = [
   },
   {
     file: 'apps/product-ts/src/live-browser-tab.ts',
-    holds: ['await watchChromeLayout(', '\n    layout,\n'],
+    holds: [
+      'const layout = await watchViewLayout(',
+      'return watchChromeLayout(',
+      '\n    layout,\n',
+    ],
     why: 'every live browser tab is measured',
   },
   {

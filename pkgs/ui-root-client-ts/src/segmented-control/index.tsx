@@ -69,8 +69,8 @@ function SegmentButton<K extends string>(props: {
         class={[
           'text textBodyBold whitespace-nowrap',
           {
-            'text-on-primary-soft': props.isActive,
-            'text-text': !props.isActive,
+            'text-text': props.isActive,
+            'text-text-secondary': !props.isActive,
           },
         ]}
       >
@@ -84,10 +84,9 @@ function SegmentButton<K extends string>(props: {
  * `SegmentedControl` -- horizontal tab-like mode switcher.
  *
  * A row of segments (`role="radiogroup"` / `role="radio"`); exactly one is
- * selected at a time. The track is a muted well inside the 3:1 `outline`
- * edge with a 4px inset; the selected segment is the soft tint
- * (`tint-subtle` fill, `primary-strong` edge, `on-primary-soft` label), the
- * others ink. The indicator is sized as a fraction of the track
+ * selected at a time. The track is a muted well with a 4px inset; the
+ * selected segment is a raised neutral pill with an ink label, the others
+ * secondary ink. The indicator is sized as a fraction of the track
  * (`width: calc(100% / n)`, translated by index), so it needs no
  * measurement, and springs across in 200ms (`skin.css` `.segmentIndicator`;
  * reduced motion snaps it). Each segment is 36px tall with a 44px hit area that
@@ -123,7 +122,7 @@ export function SegmentedControl<K extends string = string>(
   return (
     <SdkSegmentedControl<K>
       class={[
-        'box wellTrack flex-row p-1 gap-1 border border-outline rounded-control bg-surface-muted relative',
+        'box wellTrack flex-row p-1 gap-1 rounded-control bg-surface-muted relative',
         { 'opacity-disabled': props.disabled === true },
       ]}
       {...dataAttrs({ component: 'SegmentedControl', ...props.dataSet })}
@@ -139,7 +138,7 @@ export function SegmentedControl<K extends string = string>(
     >
       <Show when={props.segments.length > 0}>
         <div
-          class="box segmentIndicator absolute top-1 bottom-1 rounded-sm bg-tint-subtle border border-primary-strong pointer-events-none"
+          class="box segmentIndicator absolute top-1 bottom-1 rounded-sm bg-surface-overlay pointer-events-none"
           data-component="SegmentIndicator"
           style={{
             left: indicator().left,

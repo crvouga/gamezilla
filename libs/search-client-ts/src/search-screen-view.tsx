@@ -9,9 +9,13 @@ import { CollectionScreen } from '@pkgs/ui-root-client-ts/collection-screen';
 import { EmptyState } from '@pkgs/ui-root-client-ts/empty-state';
 import { H2 } from '@pkgs/ui-root-client-ts/heading';
 import { SearchIcon, WifiOffIcon } from '@pkgs/ui-root-client-ts/icons';
-import { SearchArt } from '@pkgs/ui-root-client-ts/illustration';
+import {
+  SearchArt,
+  TimeControlArt,
+} from '@pkgs/ui-root-client-ts/illustration';
 import { LoadingState } from '@pkgs/ui-root-client-ts/loading-state';
 import { Notice } from '@pkgs/ui-root-client-ts/notice';
+import { ScreenBodyScrollView } from '@pkgs/ui-root-client-ts/screen-body-scroll-view';
 import { useScreenActive } from '@pkgs/ui-root-client-ts/screen-focus';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { Surface } from '@pkgs/ui-root-client-ts/surface';
@@ -63,6 +67,11 @@ export type SearchScreenViewProps = {
    * desktop column (such as an entry to the friend requests waiting).
    */
   readonly requests?: JSX.Element | undefined;
+  /**
+   * People another sub suggests before anything is typed (people you may
+   * know), under the recent searches or the idle invitation.
+   */
+  readonly suggestions?: JSX.Element | undefined;
   readonly onQueryChange: (query: string) => void;
   readonly onSelectRecent: (query: string) => void;
   readonly onClearRecent: () => void;
@@ -77,14 +86,28 @@ type SearchResultsProps = {
   ) => JSX.Element;
 };
 
-function SearchRateLimitNotice(): JSX.Element {
+function SearchRateLimited(props: {
+  readonly hasResults: boolean;
+}): JSX.Element {
   return (
-    <Notice tone="info" dataSet={{ testid: 'search-rate-limited' }}>
-      <Trans>
-        Too many searches. Please wait a minute; this search will retry
-        automatically.
-      </Trans>
-    </Notice>
+    <Show
+      when={props.hasResults}
+      fallback={
+        <EmptyState
+          icon={TimeControlArt}
+          title={<Trans>Too many searches</Trans>}
+          body={<Trans>Wait a minute. This search will try again.</Trans>}
+          dataSet={{ testid: 'search-rate-limited' }}
+        />
+      }
+    >
+      <Notice tone="info" dataSet={{ testid: 'search-rate-limited' }}>
+        <Trans>
+          Too many searches. Please wait a minute; this search will retry
+          automatically.
+        </Trans>
+      </Notice>
+    </Show>
   );
 }
 
@@ -93,7 +116,6 @@ function SearchNeedsConnection(props: {
 }): JSX.Element {
   return (
     <EmptyState
-      variant="compact"
       icon={SearchArt}
       title={<Trans>Search needs a connection</Trans>}
       body={
@@ -128,7 +150,7 @@ function SearchResultsBody(props: SearchResultsProps): JSX.Element {
           </Trans>
         </Notice>
       </Show>
-      <Loading fallback={<LoadingState variant="compact" />}>
+      <Loading fallback={<LoadingState />}>
         <SearchResultsList
           results={props.search.results}
           query={props.query.trim()}
@@ -154,14 +176,12 @@ function SearchPhaseContent(props: SearchResultsProps): JSX.Element {
       </Match>
       <Match when={phase() === 'searching'}>
         <LoadingState
-          variant="compact"
           caption={t`Searching…`}
           dataSet={{ testid: Handles.searchLoading }}
         />
       </Match>
       <Match when={phase() === 'empty'}>
         <EmptyState
-          variant="compact"
           icon={SearchArt}
           title={<Trans>No people found</Trans>}
           body={<Trans>Check the spelling or try a different username.</Trans>}
@@ -183,7 +203,7 @@ function SearchResults(props: SearchResultsProps): JSX.Element {
   return (
     <>
       <Show when={props.search.rateLimited}>
-        <SearchRateLimitNotice />
+        <SearchRateLimited hasResults={props.search.results.length > 0} />
       </Show>
       <Show when={!props.search.rateLimited || props.search.results.length > 0}>
         <SearchPhaseContent
@@ -228,13 +248,32 @@ function SearchAside(props: {
   );
 }
 
-function SearchIdleState(): JSX.Element {
+function SearchIdle(
+  props: Pick<
+    SearchScreenViewProps,
+    'recentQueries' | 'suggestions' | 'onSelectRecent' | 'onClearRecent'
+  >
+): JSX.Element {
   return (
-    <EmptyState
-      icon={SearchArt}
-      title={<Trans>Search by username</Trans>}
-      body={<Trans>Add friends and invite them to spaces.</Trans>}
-    />
+    <ScreenBodyScrollView fill gap="xl" paddingBottom="xl">
+      <Show
+        when={props.recentQueries.length > 0}
+        fallback={
+          <EmptyState
+            icon={SearchArt}
+            title={<Trans>Find your friends</Trans>}
+            body={<Trans>Type a username to add someone and play.</Trans>}
+          />
+        }
+      >
+        <SearchRecentQueries
+          queries={props.recentQueries}
+          onSelect={(query) => props.onSelectRecent(query)}
+          onClear={() => props.onClearRecent()}
+        />
+      </Show>
+      {props.suggestions}
+    </ScreenBodyScrollView>
   );
 }
 
@@ -279,18 +318,16 @@ export function SearchScreenView(props: SearchScreenViewProps): JSX.Element {
         </>
       }
     >
-      <Show when={showRecent() && props.recentQueries.length === 0}>
-        <SearchIdleState />
-      </Show>
-      <Show when={showRecent() && props.recentQueries.length > 0}>
-        <SearchRecentQueries
-          queries={props.recentQueries}
-          onSelect={(query) => props.onSelectRecent(query)}
-          onClear={() => props.onClearRecent()}
+      <Show when={showRecent()}>
+        <SearchIdle
+          recentQueries={props.recentQueries}
+          suggestions={props.suggestions}
+          onSelectRecent={props.onSelectRecent}
+          onClearRecent={props.onClearRecent}
         />
       </Show>
       <Show when={!showRecent() ? props.denial : undefined}>
-        {(denial) => <DenialSurfaceView denial={denial()} variant="compact" />}
+        {(denial) => <DenialSurfaceView denial={denial()} />}
       </Show>
       <Show when={!showRecent() && props.denial === undefined}>
         <SearchResults

@@ -1,8 +1,5 @@
 import { afterEach, expect, test } from 'bun:test';
-import {
-  FrameNearSeatView,
-  FrameOthersView,
-} from '@libs/game-session-client-ts/game-frame-table-view';
+import { FramePlayersView } from '@libs/game-session-client-ts/game-frame-table-view';
 import type {
   FramePeople,
   FramePlaySeat,
@@ -45,17 +42,15 @@ function mount(
   viewer: GameSide | null,
   settings: {
     readonly compact?: boolean;
-    readonly optIn?: boolean;
     readonly timed?: boolean;
     readonly people?: FramePeople;
   } = {}
 ): void {
-  const { compact = true, optIn = true, timed = false } = settings;
+  const { compact = true, timed = false } = settings;
   const time = createHarnessClock();
   const sides = ['black', 'red', 'blue'] as const;
   const table: FrameTable = {
     shape: count === 2 ? 'strip' : 'rail',
-    ...(optIn ? { seatLayout: 'compact-rail' as const } : {}),
     near: seat('white', true, timed ? { value: '0:57', active: false } : null),
     others: sides
       .slice(0, count - 1)
@@ -66,23 +61,21 @@ function mount(
   const common = {
     table,
     viewerSide: viewer,
-    compact,
     people: settings.people,
     onChoose: async () => undefined,
   };
   renderWithI18n(() => (
     <ClockProvider clock={time.clock} timers={time.timers}>
       <ThemeProvider fixedLayout={{ width: compact ? 320 : 1440, height: 740 }}>
-        <FrameOthersView {...common} />
+        <FramePlayersView {...common} />
         <div data-testid="word-board" />
-        <FrameNearSeatView {...common} />
       </ThemeProvider>
     </ClockProvider>
   ));
 }
 
 // regression: word-tiles-compact-local-score-below-board
-test('Word Tiles opt-in compact rail keeps the two-player local score above the board', () => {
+test('a two-player phone table keeps the local score above the board, in one list', () => {
   mount(2, 'white');
   const own = screen.getByTestId('game-session-seat-near');
   expect(
@@ -113,21 +106,18 @@ test('Word Tiles compact spectators retain every score without claiming the near
   }
 });
 
-test('default two-player tables and wide opt-in tables retain opposed strips', () => {
-  for (const settings of [
-    { compact: true, optIn: false },
-    { compact: false, optIn: true },
-  ]) {
-    mount(2, 'white', settings);
-    const board = screen.getByTestId('word-board');
-    expect(
-      board.compareDocumentPosition(
-        screen.getByTestId('game-session-seat-near')
-      ) & Node.DOCUMENT_POSITION_FOLLOWING
-    ).toBeTruthy();
-    expect(
-      document.querySelectorAll('[data-component="GamePlayerChip"]')
-    ).toHaveLength(0);
+test('every table is the same one list, the person first, on a phone and wide', () => {
+  for (const compact of [true, false]) {
+    mount(2, 'white', { compact });
+    const lists = document.querySelectorAll(
+      '[data-component="GamePlayerRail"]'
+    );
+    expect(lists).toHaveLength(1);
+    const chips = [
+      ...document.querySelectorAll('[data-component="GamePlayerChip"]'),
+    ];
+    expect(chips).toHaveLength(2);
+    expect(chips[0]?.textContent).toContain('You');
     cleanup();
   }
 });

@@ -1,7 +1,7 @@
 import type { Locator, Page, TestInfo } from '@playwright/test';
 import { expect, test } from '../../../storybook/browser-test';
 import {
-  expectActionBelowBoard,
+  expectActionClearOfBoard,
   expectFinalBoardReachable,
 } from './board-reachability';
 
@@ -89,7 +89,10 @@ for (const screen of [
           .count()
       ).toBeLessThanOrEqual(1);
       if (state === 'you-placed-second') {
-        await expect(dialog.getByText(/jordan_plays 26, You 19/)).toBeVisible();
+        await expect(dialog).toContainText(/19\s*–\s*26/);
+        await expect(
+          dialog.getByText('jordan_plays', { exact: true }).first()
+        ).toBeVisible();
       }
       await expect(page.getByTestId('game-session-history-stats')).toHaveCount(
         1
@@ -99,7 +102,7 @@ for (const screen of [
       expect(await box(board)).toEqual(before);
       for (const action of await actions.all()) {
         await expect(action).toBeInViewport({ ratio: 1 });
-        await expectActionBelowBoard(action, board);
+        await expectActionClearOfBoard(action, board);
         await expectOnTop(action);
       }
     });
@@ -262,7 +265,10 @@ test('storybook integration: literal drawn geometry has no winning line', async 
   await expect(board).toHaveAttribute('data-won', 'false');
   await expect(board.locator('[data-winning="true"]')).toHaveCount(0);
   await page.getByTestId('game-result-close').click();
-  await expectActionBelowBoard(page.getByTestId('game-session-rematch'), board);
+  await expectActionClearOfBoard(
+    page.getByTestId('game-session-rematch'),
+    board
+  );
 });
 
 async function boardWidth(page: Page, story: string) {
@@ -298,7 +304,7 @@ async function expectCompletedBoard(
   const board = page.getByTestId('game-session-board');
   for (const action of await actions.all()) {
     await expect(action).toBeInViewport({ ratio: 1 });
-    await expectActionBelowBoard(action, board);
+    await expectActionClearOfBoard(action, board);
   }
   await expect(board.locator('[data-winning="true"]')).toHaveCount(
     story.endsWith('--drawn') ? 0 : 4

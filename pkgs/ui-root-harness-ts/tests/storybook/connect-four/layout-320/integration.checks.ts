@@ -83,8 +83,12 @@ test('storybook integration: connect-four discs and marks contrast with the hole
 }, info) => {
   await openBoard(page, 'your-turn');
   const discs = await page.evaluate(() => {
-    const rgb = (value: string) =>
-      (value.match(/[\d.]+/g) ?? []).slice(0, 3).map(Number);
+    const rgb = (value: string) => {
+      const channels = (value.match(/[\d.]+/g) ?? []).slice(0, 3).map(Number);
+      return value.startsWith('color(')
+        ? channels.map((channel) => channel * 255)
+        : channels;
+    };
     const luminance = ([r = 0, g = 0, b = 0]: number[]) =>
       [r, g, b]
         .map((channel) => {
@@ -107,7 +111,7 @@ test('storybook integration: connect-four discs and marks contrast with the hole
       if (!cell || !disc) return { side, missing: true };
       const hole = getComputedStyle(cell).backgroundColor;
       const style = getComputedStyle(disc);
-      const rim = /rgba?\([^)]*\)/.exec(style.boxShadow)?.[0] ?? hole;
+      const rim = style.backgroundColor;
       return {
         side,
         mark: ratio(style.color, style.backgroundColor),

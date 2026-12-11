@@ -62,6 +62,37 @@ function testIdOf(dataSet: ComponentDataSet | undefined): string | undefined {
   return typeof testid === 'string' ? testid : undefined;
 }
 
+function HeadingUsername(props: {
+  readonly size: HeadingSize;
+  readonly lines: UserUsernameViewProps['numberOfLines'];
+  readonly align: UserUsernameViewProps['align'];
+  readonly testId: string | undefined;
+  readonly label: string;
+  readonly badge: JSX.Element;
+}): JSX.Element {
+  return (
+    <StackHorizontal
+      wrap
+      align="center"
+      justify={props.align === 'start' ? 'start' : 'center'}
+      gap="xs"
+    >
+      <H2
+        size={props.size}
+        lines={props.lines}
+        holds={1}
+        align={props.align}
+        testId={props.testId}
+      >
+        <Text variant="inherit" wrap="break">
+          {props.label}
+        </Text>
+      </H2>
+      {props.badge}
+    </StackHorizontal>
+  );
+}
+
 /**
  * A known username as the moderation policy lets others see it (a masked
  * name shows its alias), with the Bot badge for synthetic accounts. An
@@ -91,18 +122,14 @@ export function UserUsernameView(props: UserUsernameViewProps): JSX.Element {
     >
       <Match when={headingSize(props.variant)}>
         {(size) => (
-          <StackHorizontal align="center" justify="center" gap="xs">
-            <H2
-              size={size()}
-              lines={props.numberOfLines}
-              holds={1}
-              align={props.align}
-              testId={testId()}
-            >
-              {label()}
-            </H2>
-            {badge()}
-          </StackHorizontal>
+          <HeadingUsername
+            size={size()}
+            lines={props.numberOfLines}
+            align={props.align}
+            testId={testId()}
+            label={label()}
+            badge={badge()}
+          />
         )}
       </Match>
       <Match when={props.numberOfLines !== undefined}>

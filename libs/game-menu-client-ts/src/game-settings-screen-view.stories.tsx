@@ -141,16 +141,21 @@ export const Preferences: Story = {
     title: 'Board',
     subtitle: 'How the board looks on this device.',
     rows: [],
-    controls: (
-      <GamePreferencesDevice>
-        <GamePreferenceRows
-          gameId="race"
-          place={BOARD_PLACE}
-          preferences={[coordinates, pieces]}
-        />
-      </GamePreferencesDevice>
-    ),
   },
+  render: (args) => (
+    <GameSettingsScreenView
+      {...args}
+      controls={
+        <GamePreferencesDevice>
+          <GamePreferenceRows
+            gameId="race"
+            place={BOARD_PLACE}
+            preferences={[coordinates, pieces]}
+          />
+        </GamePreferencesDevice>
+      }
+    />
+  ),
 };
 
 /** A switch turns a preference off at once, and the segmented control picks another option. */

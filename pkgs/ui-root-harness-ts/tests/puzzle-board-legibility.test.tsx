@@ -92,7 +92,7 @@ function registerPuzzle16Part1(): void {
     ).toContain('var(--tile-board-floor)');
     expect(
       declared(rule(css, '.tile[data-terrain="solid"]'), 'background')
-    ).toBe('var(--ui-finish-piece) var(--tile-board-wall)');
+    ).toBe('var(--tile-board-wall)');
     for (const scheme of ['dark', 'light'] as const) {
       const floor = boardColor(scheme, 'var(--tile-board-floor)');
       for (const part of [
@@ -154,15 +154,6 @@ describe('Sokoban walls', () => {
       expect(wall).not.toContain('background-position');
       expect(wall).not.toContain('linear-gradient');
       expect(wall).not.toContain('repeating-');
-      if (file.startsWith('tile-board/')) {
-        const finish = declared(
-          readFileSync(uiPath('tokens.css'), 'utf8'),
-          '--ui-finish-piece'
-        );
-        expect(finish.match(/radial-gradient/g)).toHaveLength(3);
-        expect(finish).not.toContain('linear-gradient');
-        expect(finish).not.toContain('repeating-');
-      }
       expect(wall).not.toMatch(/border-(?:top|right|bottom|left|block|inline)/);
       expect(declared(wall, 'border')).toMatch(
         /^max\(1px, calc\(2cqw \/ var\(--[a-z-]+-columns\)\)\) solid\s+var\(--[a-z-]+\)$/

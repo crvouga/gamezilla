@@ -192,7 +192,12 @@ function PathLines(props: { board: PathGridBoardProps }): JSX.Element {
       viewBox={`0 0 ${props.board.columns * 100} ${props.board.rows * 100}`}
       aria-hidden="true"
     >
-      <For keyed={false} each={props.board.lines}>
+      <For
+        keyed={(line) =>
+          line.ghost === true ? `ghost:${line.id}` : `path:${line.id}`
+        }
+        each={props.board.lines}
+      >
         {(line) => (
           <Show
             when={line().ghost !== true}

@@ -35,12 +35,7 @@ function SpacesEmptyState(): JSX.Element {
     <EmptyState
       icon={GamesArt}
       title={<Trans>No spaces yet</Trans>}
-      body={
-        <Trans>
-          Start one with New space and invite friends to play. Spaces friends
-          share with you show up here too.
-        </Trans>
-      }
+      body={<Trans>Start one and invite your friends to play.</Trans>}
     />
   );
 }
@@ -127,7 +122,7 @@ function EmptyLobbyBody(props: {
   readonly recommended?: JSX.Element | undefined;
 }): JSX.Element {
   return (
-    <>
+    <ScreenBodyScrollView fill gap="xl">
       <HostedSpaces
         count={props.hostedCount}
         spaces={[]}
@@ -136,9 +131,9 @@ function EmptyLobbyBody(props: {
       <Show when={props.hostedCount === 0}>
         <SpacesEmptyState />
       </Show>
-      {props.stopped}
       <>{props.recommended}</>
-    </>
+      {props.stopped}
+    </ScreenBodyScrollView>
   );
 }
 
@@ -195,8 +190,8 @@ export function SpacesLobbyView(props: SpacesLobbyViewProps): JSX.Element {
                   cardActions={props.cardActions}
                 />
               </Show>
-              {props.stopped}
               <>{props.recommended}</>
+              {props.stopped}
             </StackVertical>
           </ScreenBodyScrollView>
         </Show>

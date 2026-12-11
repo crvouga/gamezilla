@@ -62,13 +62,14 @@ async function boardRect(page: Page): Promise<Rect> {
       .querySelector('[data-game-slot="controls"]')
       ?.getBoundingClientRect();
     if (!bar) throw new Error('Missing the action bar');
+    const beside = bar.x >= rect.right;
     return {
       x: Math.round(rect.x),
       y: Math.round(rect.y),
       width: Math.round(rect.width),
       height: Math.round(rect.height),
-      barY: Math.round(bar.y),
-      barHeight: Math.round(bar.height),
+      barY: beside ? 0 : Math.round(bar.y),
+      barHeight: beside ? 0 : Math.round(bar.height),
     };
   });
 }

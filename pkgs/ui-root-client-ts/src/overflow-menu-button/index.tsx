@@ -212,6 +212,7 @@ function TriggerFace(props: {
           aria-haspopup="menu"
           aria-expanded={props.menu.open()}
           tooltipPlacement={props.tooltipPlacement}
+          tooltipFloating
           dataSet={props.dataSet}
         >
           <TriggerIcon size={iconPixels(triggerIconSize(props.size))} />

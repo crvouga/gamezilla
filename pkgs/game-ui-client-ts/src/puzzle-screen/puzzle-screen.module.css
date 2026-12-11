@@ -19,11 +19,28 @@
   white-space: nowrap;
 }
 
+[data-region="column"]:has(.workspace) {
+  max-width: max(var(--ui-max-width-wide), 100dvh + 28rem);
+}
+
 @container puzzle-frame (min-width: 880px) {
+  .workspace {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(19rem, 28cqi, 24rem);
+    grid-template-rows: auto auto auto minmax(0, 1fr) auto auto;
+    column-gap: var(--ui-space-3);
+    padding: var(--ui-space-2);
+  }
+  .workspace > .dock {
+    grid-area: 6 / 2;
+    max-height: none;
+    padding: var(--ui-space-2);
+    background: transparent;
+  }
   .info {
     height: auto;
     min-height: 36px;
-    padding-block: var(--ui-space-2);
+    padding: var(--ui-space-2) 0;
     overflow: visible;
     white-space: normal;
   }
@@ -57,9 +74,7 @@
   overflow: auto;
   padding: var(--ui-space-1) var(--ui-space-2)
     calc(var(--ui-space-1) + env(safe-area-inset-bottom, 0px));
-  border-block-start: 1px solid var(--ui-color-border);
-  background-color: var(--ui-color-surface-elevated);
-  background-image: var(--ui-finish-surface);
+  background: var(--ui-color-background);
 }
 .dock:empty {
   display: none;

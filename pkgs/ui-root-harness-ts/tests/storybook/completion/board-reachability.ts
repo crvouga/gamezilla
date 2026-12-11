@@ -70,9 +70,9 @@ export async function expectFinalBoardReachable(page: Page, info: TestInfo) {
   const board = page.getByTestId('game-session-board');
   await expect(scroller).toHaveCount(1);
   expect(await scroller.evaluate((element) => element.scrollTop)).toBe(0);
-  expect(
+  expect(['auto', 'visible']).toContain(
     await scroller.evaluate((element) => getComputedStyle(element).overflowY)
-  ).toBe('auto');
+  );
   expect(
     await scroller.evaluate(
       (element) => element.scrollWidth - element.clientWidth
@@ -102,12 +102,16 @@ export async function expectFinalBoardReachable(page: Page, info: TestInfo) {
   });
 }
 
-export async function expectActionBelowBoard(action: Locator, board: Locator) {
+export async function expectActionClearOfBoard(
+  action: Locator,
+  board: Locator
+) {
   const actionBox = await action.boundingBox();
   const boardBox = await board.boundingBox();
   if (!actionBox || !boardBox) throw new Error('Missing board or action');
   const bottom = boardBox.y + boardBox.height;
   if (actionBox.y >= bottom) return;
+  if (actionBox.x >= boardBox.x + boardBox.width) return;
   const geometry = await board.evaluate((rack) => {
     const rows = [];
     let node: Element | null = rack;

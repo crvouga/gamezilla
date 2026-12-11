@@ -43,6 +43,7 @@ function AccountSection(props: SettingsScreenViewProps): JSX.Element {
         title={t`Account`}
         caption={t`Sign-in, devices and privacy`}
         leading={<UserIcon />}
+        iconTone="brand"
         href="/more/account"
         onClick={() => props.onNavigate('/more/account')}
         dataSet={{ testid: 'settings-account' }}
@@ -51,6 +52,7 @@ function AccountSection(props: SettingsScreenViewProps): JSX.Element {
         title={t`Billing`}
         caption={t`Plan and subscription`}
         leading={<CreditCardIcon />}
+        iconTone="warning"
         href="/more/billing"
         disabled={!props.canViewBilling}
         onClick={() => props.onNavigate('/more/billing')}
@@ -93,12 +95,14 @@ function ConnectionSection(props: SettingsScreenViewProps): JSX.Element {
           />
         }
         leading={<ActivityIcon />}
+        iconTone="success"
         href="/more/troubleshooting"
         onClick={() => props.onNavigate('/more/troubleshooting')}
         dataSet={{ testid: Handles.settingsConnection }}
       />
       <MenuRow
         title={t`Work offline`}
+        iconTone="info"
         caption={
           props.offline
             ? t`Multiplayer is off; changes wait on this device`
@@ -139,6 +143,7 @@ function HelpSection(props: SettingsScreenViewProps): JSX.Element {
             : t`A bug, an idea, anything. A screenshot and debug info go with it`
         }
         leading={<FeedbackIcon />}
+        iconTone="brand"
         onClick={props.onReportBug}
         dataSet={{ testid: Handles.settingsReportBug }}
       />

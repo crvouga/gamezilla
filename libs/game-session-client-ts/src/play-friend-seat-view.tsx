@@ -60,6 +60,7 @@ function OwnSeatRows(props: SeatProps): JSX.Element {
             choices={props.choices}
             id={`game-session-${side()}-claim`}
             leading={<UserIcon size="md" />}
+            iconTone="brand"
             title={<Trans>Sit here</Trans>}
             operation={seatChoice(props, 'claim')}
           />
@@ -112,6 +113,7 @@ function HolderRows(
         choices={props.choices}
         id={`game-session-${side()}-take`}
         leading={<UserIcon size="md" />}
+        iconTone="brand"
         title={<Trans>Me</Trans>}
         selected={props.seat.own && kind() === 'person'}
         operation={seatChoice(props, 'take')}
@@ -121,6 +123,7 @@ function HolderRows(
           choices={props.choices}
           id={`game-session-${side()}-local`}
           leading={<SmartphoneIcon size="md" />}
+          iconTone="info"
           title={<Trans>A player on this device</Trans>}
           selected={kind() === 'local'}
           operation={seatChoice(props, 'local')}
@@ -129,6 +132,7 @@ function HolderRows(
       <Show when={props.offered.invitees}>
         <MenuRow
           leading={<UserPlusIcon />}
+          iconTone="success"
           title={<Trans>Someone in this space</Trans>}
           caption={<Trans>They get an invitation</Trans>}
           selected={kind() === 'invitation'}
@@ -140,6 +144,7 @@ function HolderRows(
         choices={props.choices}
         id={`game-session-${side()}-open`}
         leading={<DoorOpenIcon size="md" />}
+        iconTone="warning"
         title={<Trans>Open seat</Trans>}
         caption={<Trans>Anyone in this space may sit</Trans>}
         selected={kind() === 'open'}
@@ -170,7 +175,7 @@ export function FrameSeatPlace(
     <FramePlacePage
       {...props}
       screenId="game-session-setup-seat"
-      back={<Trans>Back to setup</Trans>}
+      back={<Trans>Done</Trans>}
       title={props.seat.sideLabel}
       subtitle={
         <FrameHolderName
@@ -206,7 +211,7 @@ export function FrameInvitePlace(
     <FramePlacePage
       {...props}
       screenId="game-session-setup-invite"
-      back={<Trans>Back to the seat</Trans>}
+      back={<Trans>Done</Trans>}
       title={<Trans>Invite to {props.seat.sideLabel}</Trans>}
     >
       <Show

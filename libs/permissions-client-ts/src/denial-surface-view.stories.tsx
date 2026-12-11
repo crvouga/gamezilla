@@ -1,17 +1,16 @@
-import {
-  ClockIcon,
-  KeyRoundIcon,
-  UsersIcon,
-} from '@pkgs/ui-root-client-ts/icons';
+import { ClockIcon, KeyRoundIcon } from '@pkgs/ui-root-client-ts/icons';
+import { FriendsArt } from '@pkgs/ui-root-client-ts/illustration';
 import { expect, fn, userEvent, within } from 'storybook/test';
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
 import { DenialSurfaceView } from './denial-surface-view';
+import { withScreen } from './permissions-story.example';
 
 const meta = {
   id: 'screens-permissions-denial',
   title: 'Screens/Permissions/Denial',
   component: DenialSurfaceView,
   tags: ['autodocs'],
+  decorators: [withScreen],
   parameters: { controls: { exclude: ['denial'] } },
 } satisfies Meta<typeof DenialSurfaceView>;
 export default meta;
@@ -23,7 +22,7 @@ const signIn = fn().mockName('denial.action');
 export const RequiresAccount: Story = {
   args: {
     denial: {
-      icon: UsersIcon,
+      icon: FriendsArt,
       title: 'Sign in to add friends',
       body: 'Friends let you find each other and jump into shared spaces.',
       action: { label: 'Sign in', onPress: signIn },

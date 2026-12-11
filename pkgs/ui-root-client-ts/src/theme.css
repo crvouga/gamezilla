@@ -157,6 +157,8 @@
   --color-tint: var(--ui-color-tint);
   --color-tint-hover: var(--ui-color-tint-hover);
   --color-tint-active: var(--ui-color-tint-active);
+  --color-field-outline: var(--ui-color-field-outline);
+  --color-banner-accent: var(--ui-color-banner-accent);
   --color-tint-subtle: var(--ui-color-tint-subtle);
   --color-primary-strong: var(--ui-color-primary-strong);
   --color-on-primary-soft: var(--ui-color-on-primary-soft);
@@ -202,6 +204,20 @@
   --color-monogram4: var(--ui-color-monogram4);
   --color-monogram5: var(--ui-color-monogram5);
   --color-monogram6: var(--ui-color-monogram6);
+  --color-move-brilliant: var(--ui-color-move-brilliant);
+  --color-move-great: var(--ui-color-move-great);
+  --color-move-best: var(--ui-color-move-best);
+  --color-move-excellent: var(--ui-color-move-excellent);
+  --color-move-good: var(--ui-color-move-good);
+  --color-move-book: var(--ui-color-move-book);
+  --color-move-forced: var(--ui-color-move-forced);
+  --color-move-inaccuracy: var(--ui-color-move-inaccuracy);
+  --color-move-mistake: var(--ui-color-move-mistake);
+  --color-move-miss: var(--ui-color-move-miss);
+  --color-move-blunder: var(--ui-color-move-blunder);
+  --color-move-on-mark: var(--ui-color-move-on-mark);
+  --color-review-first-seat: var(--ui-color-review-first-seat);
+  --color-review-second-seat: var(--ui-color-review-second-seat);
   --color-board-light: var(--ui-color-board-light);
   --color-board-dark: var(--ui-color-board-dark);
   --color-board-border: var(--ui-color-board-border);
@@ -230,6 +246,13 @@
   --color-game-connect-four-two: var(--ui-color-game-connect-four-two);
   --color-game-connect-four-on-one: var(--ui-color-game-connect-four-on-one);
   --color-game-connect-four-on-two: var(--ui-color-game-connect-four-on-two);
+  --color-game-connect-four-hole: var(--ui-color-game-connect-four-hole);
+  --color-game-connect-four-mark-one: var(
+    --ui-color-game-connect-four-mark-one
+  );
+  --color-game-connect-four-mark-two: var(
+    --ui-color-game-connect-four-mark-two
+  );
   --color-game-battleship-canvas: var(--ui-color-game-battleship-canvas);
   --color-game-battleship-water-top: var(--ui-color-game-battleship-water-top);
   --color-game-battleship-surface: var(--ui-color-game-battleship-surface);
@@ -262,6 +285,9 @@
   --color-game-quoridor-muted: var(--ui-color-game-quoridor-muted);
   --color-game-quoridor-groove: var(--ui-color-game-quoridor-groove);
   --color-game-quoridor-accent: var(--ui-color-game-quoridor-accent);
+  --color-game-quoridor-square: var(--ui-color-game-quoridor-square);
+  --color-game-quoridor-goal: var(--ui-color-game-quoridor-goal);
+  --color-game-quoridor-hover: var(--ui-color-game-quoridor-hover);
   --color-game-quoridor-one: var(--ui-color-game-quoridor-one);
   --color-game-quoridor-two: var(--ui-color-game-quoridor-two);
   --color-game-quoridor-three: var(--ui-color-game-quoridor-three);

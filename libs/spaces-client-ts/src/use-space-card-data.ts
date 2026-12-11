@@ -31,12 +31,14 @@ function useSpaceCardPeople(spaceId: Accessor<string>) {
     { equals: (a, b) => a.join('\n') === b.join('\n') }
   );
   useSyncedProfiles(guestIds);
-  const gameTitle = createMemo(() => {
+  const game = createMemo(() => {
     const id = present.selectedGameId();
-    if (id === null) return null;
-    const game = games.find((each) => each.id === id);
-    if (game === undefined) return null;
-    return game.mode?.game ?? game.presentation?.name() ?? game.title;
+    return id === null ? undefined : games.find((each) => each.id === id);
+  });
+  const gameTitle = createMemo(() => {
+    const playing = game();
+    if (playing === undefined) return null;
+    return playing.mode?.game ?? playing.presentation?.name() ?? playing.title;
   });
   return {
     guests: useSpacePeople(guestIds),
@@ -44,6 +46,7 @@ function useSpaceCardPeople(spaceId: Accessor<string>) {
       present.people().some((person) => person.id === hostId.value())
     ),
     gameTitle,
+    gameMotif: () => game()?.motif ?? null,
     isLoading: () => hostId.isLoading() || present.isLoading(),
   };
 }
@@ -96,6 +99,7 @@ export function useSpaceCardData(
       hostHere: people.hostHere(),
       guests: people.guests(),
       gameTitle: people.gameTitle(),
+      gameMotif: people.gameMotif(),
       startedAt: createdAt.value(),
       ...capabilities,
       stopped,
