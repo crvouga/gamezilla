@@ -1,7 +1,10 @@
 import { StoryCountingPlayer } from '@libs/puzzle-workspace-client-ts/content-story.example';
-import { KeyRoundIcon } from '@pkgs/ui-root-client-ts/icons';
-import { expect, userEvent, within } from 'storybook/test';
+import { Button } from '@pkgs/ui-root-client-ts/button';
+import { ArrowRightIcon, KeyRoundIcon } from '@pkgs/ui-root-client-ts/icons';
+import type { JSX } from '@solidjs/web';
+import { expect, fn, userEvent, within } from 'storybook/test';
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
+import { ContentAttemptRestartConfirm } from './content-attempt-restart';
 import {
   ATTEMPT_STORY_ARGS,
   ATTEMPT_STORY_PARAMETERS,
@@ -145,6 +148,55 @@ export const PackWithFigures: Story = {
       await canvas.findByTestId('puzzle-attempt-status-figures')
     ).toHaveTextContent('Moves 12 · Pushes 3');
   },
+};
+
+function StoryNextPuzzle(): JSX.Element {
+  return (
+    <Button
+      title="Next puzzle"
+      icon={ArrowRightIcon}
+      aria-label="Next puzzle: Count to nine"
+      intent="primary"
+      variant="solid"
+      size="md"
+      keyHint="N"
+      onClick={fn()}
+      dataSet={{ testid: 'content-board-next-puzzle' }}
+    />
+  );
+}
+
+/** A pack puzzle solved with more left: Next puzzle leads, Progress beside it. */
+export const PackNextPuzzle: Story = {
+  args: { pack: PACK, complete: true },
+  render: (args) => render({ ...args, next: <StoryNextPuzzle /> }),
+};
+
+/** The pack's last unfinished puzzle solved: the whole pack is complete. */
+export const PackFinished: Story = {
+  args: {
+    pack: { ...PACK, position: 4 },
+    complete: true,
+    packComplete: true,
+  },
+};
+
+/** Restart asks first: a new attempt starts, the earlier one stays saved. */
+export const ConfirmRestart: Story = {
+  render: (args) =>
+    render({
+      ...args,
+      confirms: (
+        <ContentAttemptRestartConfirm
+          tools={{
+            asking: () => true,
+            close: fn(),
+            restart: fn(async () => undefined),
+            open: fn(),
+          }}
+        />
+      ),
+    }),
 };
 
 /** The one control onward opens where the attempt stands. */

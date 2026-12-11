@@ -78,6 +78,9 @@ export const Abandoned: Story = {
   parameters: { reviewCursor: 3 },
 };
 
+/** The chosen attempt is still being read: one activity indicator. */
+export const Loading: Story = { args: { status: 'loading' } };
+
 /** The log does not have the attempt yet: the generic title, no rating. */
 export const Untitled: Story = { args: { outcome: null, puzzleRating: 0 } };
 

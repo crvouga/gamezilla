@@ -78,3 +78,34 @@ export const MuteSound: Story = {
     await expect(unmute).toBeVisible();
   },
 };
+
+/** A guest on this device: the header names their username, with no address. */
+export const OpenGuest: Story = {
+  args: {
+    identity: {
+      ...STORY_SIGNED_IN_IDENTITY,
+      usernameLabel: '@QuietOtter482',
+      email: null,
+    },
+  },
+  play: ({ canvasElement }) => openMenu(canvasElement, 'Online'),
+};
+
+/** The device is offline: the connection row says so before it is opened. */
+export const OpenOffline: Story = {
+  args: { connectivity: 'offline' },
+  play: ({ canvasElement }) => openMenu(canvasElement, 'Offline'),
+};
+
+/** A long username and address truncate inside the menu's header. */
+export const OpenLongIdentity: Story = {
+  args: {
+    identity: {
+      ...STORY_SIGNED_IN_IDENTITY,
+      usernameLabel: '@Grandmaster_of_midnight_blitz_7',
+      email:
+        'a.really.long.email.address.that.keeps.going@subdomain.example.com',
+    },
+  },
+  play: ({ canvasElement }) => openMenu(canvasElement, 'Online'),
+};

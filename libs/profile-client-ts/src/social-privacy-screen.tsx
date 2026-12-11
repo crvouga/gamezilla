@@ -287,7 +287,8 @@ function InteractionsCard(props: {
 
 export type SocialPrivacyScreenViewProps = {
   readonly settings: SocialPrivacySettings;
-  readonly onPatch: (partial: Partial<SocialPrivacySettings>) => void;
+  /** Saves one changed setting; the view tells its outcome in a toast. */
+  readonly onPatch: (partial: Partial<SocialPrivacySettings>) => Promise<void>;
   readonly onOpenAccountPrivacy: () => void;
 };
 
@@ -299,6 +300,13 @@ export function SocialPrivacyScreenView(
   props: SocialPrivacyScreenViewProps
 ): JSX.Element {
   const { t } = useLingui();
+  const toast = useToast();
+  const patch = (partial: Partial<SocialPrivacySettings>) => {
+    void props.onPatch(partial).then(
+      () => toast.success(t`Privacy settings updated`),
+      () => toast.error(t`Couldn't update your privacy settings`)
+    );
+  };
   return (
     <ContentScreen
       screenId="social-privacy"
@@ -309,15 +317,9 @@ export function SocialPrivacyScreenView(
       width="list"
     >
       <StackVertical gap="xl">
-        <AccountDiscoverabilityCard
-          settings={props.settings}
-          onPatch={props.onPatch}
-        />
-        <ProfileVisibilityCard
-          settings={props.settings}
-          onPatch={props.onPatch}
-        />
-        <InteractionsCard settings={props.settings} onPatch={props.onPatch} />
+        <AccountDiscoverabilityCard settings={props.settings} onPatch={patch} />
+        <ProfileVisibilityCard settings={props.settings} onPatch={patch} />
+        <InteractionsCard settings={props.settings} onPatch={patch} />
         <MenuSection title={<Trans>Account data</Trans>}>
           <MenuRow
             title={t`Personal data export & account deletion`}
@@ -333,22 +335,12 @@ export function SocialPrivacyScreenView(
 
 export function SocialPrivacyScreen(): JSX.Element {
   const router = useRouter();
-  const { t } = useLingui();
-  const toast = useToast();
   const { settings, savePrivacy } = useOwnPrivacySettings();
-
-  const patch = (partial: Partial<SocialPrivacySettings>) => {
-    const next: SocialPrivacySettings = { ...settings(), ...partial };
-    void savePrivacy(next).then(
-      () => toast.success(t`Privacy settings updated`),
-      () => toast.error(t`Couldn't update your privacy settings`)
-    );
-  };
 
   return (
     <SocialPrivacyScreenView
       settings={settings()}
-      onPatch={patch}
+      onPatch={(partial) => savePrivacy({ ...settings(), ...partial })}
       onOpenAccountPrivacy={() => router.push('/profile/privacy')}
     />
   );

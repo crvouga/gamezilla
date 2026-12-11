@@ -1,7 +1,9 @@
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { Notice } from '@pkgs/ui-root-client-ts/notice';
-import { expect, fn, userEvent, within } from 'storybook/test';
+import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
+import { RecommendedSpacesView } from './recommended-spaces-section';
+import { SpaceCardTestIds } from './space-card-actions';
 import type { SpaceCardData } from './space-card-view';
 import { SpacesScreenView } from './spaces-screen-view';
 import {
@@ -11,6 +13,7 @@ import {
   JOINED_SPACE,
   LOBBY_SPACES,
   LONG_SPACE,
+  RECOMMENDED_SPACES,
   SECOND_HOSTED_SPACE,
   STOPPED_SPACES,
 } from './spaces-story.example';
@@ -143,5 +146,106 @@ export const OpenAndCreate: Story = {
     await expect(args.onOpenSpace).toHaveBeenCalledWith(FRIEND_SPACE.spaceId);
     await userEvent.click(await canvas.findByTestId(Handles.spaceStart));
     await expect(args.onStartSpace).toHaveBeenCalled();
+  },
+};
+
+/**
+ * Every space has stopped: "No spaces yet" still offers New space, and the
+ * stopped ones stay folded away under it.
+ */
+export const EmptyWithStoppedSpaces: Story = {
+  args: { hostedCount: 0, spaces: [] },
+  render: (args) => (
+    <SpacesScreenView
+      {...args}
+      stopped={<StoppedSpacesView spaces={STOPPED_SPACES} onOpenSpace={fn()} />}
+    />
+  ),
+};
+
+/**
+ * Spaces worth joining below the viewer's own: each says why it is
+ * recommended (friends inside, a friend hosts, nearby, shared games,
+ * active now) with its own Join.
+ */
+export const WithRecommendedSpaces: Story = {
+  args: { hostedCount: 1, spaces: [HOSTED_SPACE, FRIEND_SPACE] },
+  render: (args) => (
+    <SpacesScreenView
+      {...args}
+      recommended={
+        <RecommendedSpacesView spaces={RECOMMENDED_SPACES} onJoinSpace={fn()} />
+      }
+    />
+  ),
+};
+
+/** A first visit with nothing of their own: recommendations under "No spaces yet". */
+export const EmptyWithRecommendedSpaces: Story = {
+  args: { hostedCount: 0, spaces: [] },
+  render: (args) => (
+    <SpacesScreenView
+      {...args}
+      recommended={
+        <RecommendedSpacesView
+          spaces={RECOMMENDED_SPACES.slice(0, 3)}
+          onJoinSpace={fn()}
+        />
+      }
+    />
+  ),
+};
+
+async function openCardActions(
+  canvasElement: HTMLElement,
+  space: SpaceCardData,
+  exit: 'stop' | 'leave'
+): Promise<void> {
+  const canvas = within(canvasElement);
+  const menuId = SpaceCardTestIds.menu(space.spaceId);
+  const exitId =
+    exit === 'stop'
+      ? SpaceCardTestIds.stop(space.spaceId)
+      : SpaceCardTestIds.leave(space.spaceId);
+  const trigger = await waitFor(() => {
+    const found = canvas.queryByTestId(menuId) ?? canvas.queryByTestId(exitId);
+    if (found === null) throw new Error('card actions not rendered yet');
+    return found;
+  });
+  if (trigger.getAttribute('data-testid') !== menuId) {
+    await expect(trigger).toBeVisible();
+    return;
+  }
+  await userEvent.click(trigger);
+  const body = within(canvasElement.ownerDocument.body);
+  await expect(
+    await body.findByRole('menuitem', {
+      name: exit === 'stop' ? 'Stop space' : 'Leave space',
+    })
+  ).toBeVisible();
+}
+
+/**
+ * The host's quick actions on a space they host: on a phone the row's "…"
+ * menu opens with Copy link, Rename and Stop space; a wide screen shows
+ * them as the card's footer.
+ */
+export const HostCardActions: Story = {
+  play: async ({ canvasElement }) => {
+    const hosted = STORY_LOBBY_SPACES[0];
+    if (hosted === undefined) throw new Error('lobby fixture is empty');
+    await openCardActions(canvasElement, hosted, 'stop');
+  },
+};
+
+/**
+ * A guest's quick actions on a space they are in: Copy link and Leave
+ * space, never Rename or Stop.
+ */
+export const GuestCardActions: Story = {
+  play: async ({ canvasElement }) => {
+    const joined = STORY_LOBBY_SPACES[2];
+    if (joined === undefined) throw new Error('lobby fixture is short');
+    await openCardActions(canvasElement, joined, 'leave');
   },
 };

@@ -8,6 +8,7 @@ import { BillingScreenView } from './billing-screen-view';
 import type { BillingView, BillingViewInput } from './billing-view-model';
 import { buildBillingView } from './billing-view-model';
 import { CancellationFeedbackExample } from './cancellation-feedback.example';
+import { PlusWelcomeModal } from './plus-welcome-modal';
 
 const NOW = Date.parse('2026-11-02T12:00:00.000Z');
 const DAY = 86_400_000;
@@ -202,6 +203,38 @@ export const Canceling: Story = {
   },
 };
 
+/** The answer is saved here and waits to be shared with the team. */
+export const CancellationFeedbackWaiting: Story = {
+  args: { ...Canceling.args },
+  render: (args) => (
+    <BillingScreenView
+      {...args}
+      cancellationFeedback={
+        <CancellationFeedbackExample
+          delivery="pending"
+          saved={{ reason: 'price', comment: 'Maybe next season.' }}
+        />
+      }
+    />
+  ),
+};
+
+/** The answer reached the team: a thank-you replaces the waiting note. */
+export const CancellationFeedbackShared: Story = {
+  args: { ...Canceling.args },
+  render: (args) => (
+    <BillingScreenView
+      {...args}
+      cancellationFeedback={
+        <CancellationFeedbackExample
+          delivery="confirmed"
+          saved={{ reason: 'price', comment: 'Maybe next season.' }}
+        />
+      }
+    />
+  ),
+};
+
 /** The optional answer is saved on this device while its connection is away. */
 export const CancellationFeedbackOffline: Story = {
   args: { ...Canceling.args },
@@ -290,6 +323,15 @@ export const CheckoutUnexpectedFailure: Story = {
       checkAgain: fn(),
     },
   },
+  play: async ({ args, canvasElement }) => {
+    await userEvent.click(
+      await within(canvasElement).findByTestId(Handles.billingSubscribe)
+    );
+    await expect(args.actions.subscribe).toHaveBeenCalled();
+    await expect(
+      await within(canvasElement.ownerDocument.body).findByTestId('toast')
+    ).toHaveTextContent("Couldn't open checkout");
+  },
 };
 
 /** The whole app is covered, and only waits, while checkout is prepared. */
@@ -305,6 +347,48 @@ export const OpeningCheckout: Story = {
   play: async ({ canvasElement }) => {
     await userEvent.click(
       await within(canvasElement).findByTestId(Handles.billingSubscribe)
+    );
+  },
+};
+
+/** Back from a paid checkout: a one-time welcome to Plus over the plan. */
+export const WelcomeToPlus: Story = {
+  args: { view: member('active') },
+  render: (args) => (
+    <BillingScreenView
+      {...args}
+      welcome={<PlusWelcomeModal open onClose={fn()} />}
+    />
+  ),
+};
+
+/** In the store-billed app: Restore purchases sits under the free plan's offer. */
+export const FreePlanWithRestore: Story = {
+  args: {
+    actions: {
+      subscribe: fn(async () => undefined),
+      manage: fn(async () => undefined),
+      unlock: fn(),
+      checkAgain: fn(),
+      restore: fn(async () => undefined),
+    },
+  },
+};
+
+/** The billing portal is being prepared: the app waits, as for checkout. */
+export const OpeningBillingPortal: Story = {
+  args: {
+    view: member('active'),
+    actions: {
+      subscribe: fn(async () => undefined),
+      manage: fn(() => Promise.withResolvers<void>().promise),
+      unlock: fn(),
+      checkAgain: fn(),
+    },
+  },
+  play: async ({ canvasElement }) => {
+    await userEvent.click(
+      await within(canvasElement).findByTestId(Handles.billingManage)
     );
   },
 };

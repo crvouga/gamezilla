@@ -1,4 +1,5 @@
 import { KeyRoundIcon } from '@pkgs/ui-root-client-ts/icons';
+import { outlastLoadingDelay } from '@pkgs/ui-root-client-ts/story-time';
 import { createSignal } from 'solid-js';
 import { expect, fn, userEvent, within } from 'storybook/test';
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
@@ -107,6 +108,47 @@ export const ExportFailed: Story = {
   args: { row: row({ export_status: 'ExportFailed' }) },
 };
 
+/** Export requested: the button waits while the request is sent. */
+export const RequestingExport: Story = {
+  args: { onRequestExport: fn(() => Promise.withResolvers<void>().promise) },
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(await canvas.findByTestId('privacy-export-request'));
+    outlastLoadingDelay(canvasElement);
+    await expect(args.onRequestExport).toHaveBeenCalledOnce();
+    await expect(
+      await canvas.findByRole('button', { name: /Requesting/ })
+    ).toBeVisible();
+  },
+};
+
+/** The request failed: the button says why, and asking again is one press. */
+export const ExportRequestFailed: Story = {
+  args: {
+    onRequestExport: fn(async () => {
+      throw new Error("Couldn't reach the server. Try again in a moment.");
+    }),
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(await canvas.findByTestId('privacy-export-request'));
+    await expect(
+      await within(canvasElement.ownerDocument.body).findByText(
+        "Couldn't reach the server. Try again in a moment."
+      )
+    ).toBeVisible();
+  },
+};
+
+/** The export became ready but its files have not arrived on this device yet. */
+export const ReadyAwaitingDownload: Story = {
+  args: {
+    row: READY,
+    exportPhase: 'readyToReplace',
+    download: { kind: 'none' },
+  },
+};
+
 /** The export is ready: both downloads, and asking again is confirm-first. */
 export const ReadyToDownload: Story = {
   args: {
@@ -188,6 +230,25 @@ export const LegalObligation: Story = {
 
 /** Delete account opens a destructive, confirm-first dialog. */
 export const ConfirmDeletion: Story = { args: { deletionConfirming: true } };
+
+/** Confirming deletion failed: the dialog says why; nothing was deleted. */
+export const DeletionFailed: Story = {
+  args: {
+    deletionConfirming: true,
+    onConfirmDelete: fn(async () => {
+      throw new Error(
+        "Couldn't reach the server. Your account was not deleted."
+      );
+    }),
+  },
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body);
+    await userEvent.click(await body.findByTestId('privacy-delete-confirm'));
+    await expect(await body.findByRole('alert')).toHaveTextContent(
+      "Couldn't reach the server. Your account was not deleted."
+    );
+  },
+};
 
 /** Deletion was refused: it needs a recent sign-in. */
 export const DeletionNeedsProof: Story = {
