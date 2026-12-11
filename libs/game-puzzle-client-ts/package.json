@@ -61,6 +61,7 @@
     "solid-js": "catalog:"
   },
   "devDependencies": {
+    "@libs/auth-shared-ts": "workspace:*",
     "@libs/billing-shared-ts": "workspace:*",
     "@pkgs/a11y-shared-ts": "workspace:*",
     "@pkgs/bun-test-solid-client-ts": "workspace:*",
@@ -68,6 +69,7 @@
     "@pkgs/db-schema-root-shared-ts": "workspace:*",
     "@pkgs/db-schema-sqlite-shared-ts": "workspace:*",
     "@pkgs/property-shared-ts": "workspace:*",
+    "@pkgs/secure-storage-root-shared-ts": "workspace:*",
     "@pkgs/sql-client-sqlite-root-shared-ts": "workspace:*",
     "@solidjs/testing-library": "catalog:",
     "@types/bun": "catalog:",
