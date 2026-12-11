@@ -191,6 +191,14 @@ type RecordMetric = (
   dimensions: Readonly<Record<string, string>>
 ) => boolean;
 
+export type SyncMeasurement = ((success: boolean) => void) & {
+  readonly discard: () => void;
+};
+
+const NO_MEASUREMENT: SyncMeasurement = Object.assign(() => undefined, {
+  discard: () => undefined,
+});
+
 export function startSyncMeasurement(args: {
   readonly stage: SyncPerformanceStage;
   readonly cohort: SyncCohort;
@@ -198,7 +206,7 @@ export function startSyncMeasurement(args: {
   readonly timers?: MeasurementTimers;
   readonly target: RecordMetric;
   readonly elapsedBeforeStartMs?: number;
-}): (success: boolean) => void {
+}): SyncMeasurement {
   const alreadyElapsed = args.elapsedBeforeStartMs ?? 0;
   const start = args.now() - alreadyElapsed;
   const targets = SYNC_PERFORMANCE_TARGETS.filter(
@@ -231,12 +239,19 @@ export function startSyncMeasurement(args: {
           Math.max(0, deadline - alreadyElapsed)
         )
       : undefined;
-  return (success) => {
+  const finish = (success: boolean): void => {
     if (finished) return;
     finished = true;
     if (timer !== undefined) args.timers?.clearTimeout(timer);
     recordTargets(success, args.now() - start);
   };
+  const discard = (): void => {
+    if (finished) return;
+    finished = true;
+    settled = true;
+    if (timer !== undefined) args.timers?.clearTimeout(timer);
+  };
+  return Object.assign(finish, { discard });
 }
 
 export const SYNC_TARGET_METRIC: MetricContract = {
@@ -256,11 +271,31 @@ export const SYNC_TARGET_METRIC: MetricContract = {
 const installedRecorder = stateCell<
   ReturnType<typeof createRecorder> | undefined
 >(undefined);
-type PendingMeasurement = { readonly finish: (success: boolean) => void };
+type PendingMeasurement = { readonly finish: SyncMeasurement };
 type MeasurementOptions = {
   readonly timers?: MeasurementTimers;
   readonly cohort?: () => SyncCohort;
 };
+function trackedMeasurement(
+  pending: Set<PendingMeasurement>,
+  complete: SyncMeasurement
+): PendingMeasurement {
+  const entry: PendingMeasurement = {
+    finish: Object.assign(
+      (success: boolean) => {
+        pending.delete(entry);
+        complete(success);
+      },
+      {
+        discard: () => {
+          pending.delete(entry);
+          complete.discard();
+        },
+      }
+    ),
+  };
+  return entry;
+}
 function createRecorder(now: () => number, options: MeasurementOptions) {
   const target = createMetric(SYNC_TARGET_METRIC);
   const pending = new Set<PendingMeasurement>();
@@ -283,11 +318,11 @@ function createRecorder(now: () => number, options: MeasurementOptions) {
     stage: SyncPerformanceStage,
     elapsedBeforeStartMs = 0,
     cohort = options.cohort?.() ?? 'unknown'
-  ) => {
-    if (closed) return () => undefined;
+  ): SyncMeasurement => {
+    if (closed) return NO_MEASUREMENT;
     if (!Number.isFinite(elapsedBeforeStartMs) || elapsedBeforeStartMs < 0) {
       unknown(stage, cohort);
-      return () => undefined;
+      return NO_MEASUREMENT;
     }
     const complete = startSyncMeasurement({
       stage,
@@ -297,12 +332,7 @@ function createRecorder(now: () => number, options: MeasurementOptions) {
       target,
       ...(options.timers === undefined ? {} : { timers: options.timers }),
     });
-    const entry: PendingMeasurement = {
-      finish: (success: boolean) => {
-        pending.delete(entry);
-        complete(success);
-      },
-    };
+    const entry = trackedMeasurement(pending, complete);
     pending.add(entry);
     return entry.finish;
   };
@@ -336,17 +366,17 @@ export function installSyncPerformance(
 export function beginSyncMeasurement(
   stage: SyncPerformanceStage,
   elapsedBeforeStartMs = 0
-): (success: boolean) => void {
+): SyncMeasurement {
   return (
     installedRecorder.read()?.begin(stage, elapsedBeforeStartMs) ??
-    (() => undefined)
+    NO_MEASUREMENT
   );
 }
 
 export function captureSyncMeasurement(): (
   stage: SyncPerformanceStage
-) => (success: boolean) => void {
-  return installedRecorder.read()?.capture() ?? (() => () => undefined);
+) => SyncMeasurement {
+  return installedRecorder.read()?.capture() ?? (() => NO_MEASUREMENT);
 }
 export function recordUnknownSyncMeasurement(
   stage: SyncPerformanceStage

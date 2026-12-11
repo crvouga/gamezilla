@@ -95,11 +95,13 @@ export function recoveryFor(options: ResolvedLocalSyncEngineOptions) {
 export function bindSyncConnectivity(
   lifecycle: AppLifecycle | undefined,
   status: LocalSyncStatusStore,
-  observe?: (online: boolean) => void
+  observe?: (online: boolean) => void,
+  backgrounded?: () => void
 ): () => void {
   status.patch({ online: lifecycle?.isOnline() ?? true });
   return (
     lifecycle?.subscribe((event) => {
+      if (event === 'background') backgrounded?.();
       if (event === 'online' || event === 'offline') {
         observe?.(event === 'online');
         status.patch({ online: event === 'online' });
