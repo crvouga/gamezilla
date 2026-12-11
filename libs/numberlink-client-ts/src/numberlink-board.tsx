@@ -7,6 +7,7 @@ import type {
 import {
   PathGridBoard,
   type PathGridBoardProps,
+  type PathGridLine,
 } from '@pkgs/game-board-ui-client-ts/path-grid-board';
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import type { JSX } from '@solidjs/web';
@@ -119,24 +120,32 @@ function createLines(
       };
     })
   );
-  const lines = createMemo(() => [
-    ...ghostLines(),
-    ...props.state.paths.map((path) => {
-      const style = pairStyles().get(path.pairId);
+  const cache = createMemo(() => {
+    const initialStyles = pairStyles();
+    const width = props.definition.width;
+    const paths = new WeakMap<NumberlinkPath, PathGridLine>();
+    return (path: NumberlinkPath): PathGridLine => {
+      const joined = connected().has(path.pairId);
+      const active = path.pairId === props.drawingPair;
+      const previous = paths.get(path);
+      if (previous?.connected === joined && previous.provisional === active)
+        return previous;
+      const style = initialStyles.get(path.pairId);
       if (!style)
         throw new Error('A validated path must name an endpoint pair');
-      return {
+      const line = {
         id: path.pairId,
         ...style,
-        connected: connected().has(path.pairId),
-        provisional: path.pairId === props.drawingPair,
-        cells: path.cells.map(
-          (cell) => cell.y * props.definition.width + cell.x
-        ),
+        connected: joined,
+        provisional: active,
+        cells:
+          previous?.cells ?? path.cells.map((cell) => cell.y * width + cell.x),
       };
-    }),
-  ]);
-  return lines;
+      paths.set(path, line);
+      return line;
+    };
+  });
+  return createMemo(() => [...ghostLines(), ...props.state.paths.map(cache())]);
 }
 
 export function NumberlinkBoard(props: NumberlinkBoardProps): JSX.Element {
