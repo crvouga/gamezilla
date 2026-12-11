@@ -9,9 +9,9 @@ import { UserProfileAvatar } from '@libs/profile-client-ts/user-profile-avatar';
 import { UserUsername } from '@libs/profile-client-ts/user-username';
 import { t } from '@lingui/core/macro';
 import {
-  GAME_PLAYER_AVATAR_SIZE,
-  GamePlayerBar,
-} from '@pkgs/game-ui-client-ts/game-player-bar';
+  GAME_PLAYER_CHIP_AVATAR_SIZE,
+  GamePlayerChip,
+} from '@pkgs/game-ui-client-ts/game-player-rail';
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { useGamePresentation } from '@pkgs/turn-game-client-ts/turn-games-context';
 import { useGameSideLabel } from '@pkgs/turn-game-client-ts/use-game-side-label';
@@ -182,10 +182,10 @@ function seatTestId(props: SeatProps): string {
 }
 
 /**
- * One side's seat beside the board: identity, game-specific figures and
+ * One side's seat in the list of players: identity, game-specific figures and
  * public facts in the displayed position, and the live clock. `own` is the person's own seat, or White's for a watcher; `near` is
- * the seat below the board, nearest the person holding the device. They are
- * the same seat until the person flips the board.
+ * the seat the list starts with. They are the same seat until the person
+ * flips the board.
  */
 export function MultiplayerSeat(props: SeatProps): JSX.Element {
   const presentation = useGamePresentation();
@@ -193,15 +193,16 @@ export function MultiplayerSeat(props: SeatProps): JSX.Element {
   const gameSideLabel = useGameSideLabel();
   const profileId = () => multiplayerOwner(props.game, props.side);
   return (
-    <GamePlayerBar
+    <GamePlayerChip
       active={seatActive(props, profileId())}
       avatar={
         <UserProfileAvatar
           profileId={profileId()}
-          size={GAME_PLAYER_AVATAR_SIZE}
+          size={GAME_PLAYER_CHIP_AVATAR_SIZE}
         />
       }
-      name={
+      name={props.own ? '' : props.viewer.opponentName}
+      nameContent={
         <SeatName
           game={props.game}
           side={props.side}
@@ -218,15 +219,9 @@ export function MultiplayerSeat(props: SeatProps): JSX.Element {
       }
       swatch={frameSwatch(frame().seats.look(props.side))}
       swatchLabel={gameSideLabel(props.position, props.side)}
-      tagsPlacement="line"
       stat={frame().seats.stat(props.position, props.side)}
       state={seatState(frame(), props.position, props.side)}
       tags={<SeatTags {...props} profileId={profileId()} />}
-      turnLabel={
-        <Show when={profileId() !== props.viewer.myId}>
-          <Trans>To move</Trans>
-        </Show>
-      }
       trailing={
         <Show
           when={props.game.white_ms !== null && props.game.black_ms !== null}

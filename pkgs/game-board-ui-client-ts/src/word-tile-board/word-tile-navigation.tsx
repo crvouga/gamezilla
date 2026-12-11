@@ -119,16 +119,18 @@ export function WordTileViewControls(props: {
         <Button
           title={props.enlarged ? t`Fit` : t`Fit board`}
           aria-label={t`Fit board`}
-          size={props.enlarged ? 'sm' : 'md'}
-          variant={props.enlarged ? 'outline' : 'solid'}
+          size="sm"
+          intent="neutral"
+          variant={props.enlarged ? 'ghost' : 'solid'}
           aria-pressed={!props.enlarged}
           onClick={() => props.onChange(false)}
         />
         <Button
           title={props.enlarged ? t`Enlarge` : t`Enlarge board`}
           aria-label={t`Enlarge board`}
-          size={props.enlarged ? 'sm' : 'md'}
-          variant={props.enlarged ? 'solid' : 'outline'}
+          size="sm"
+          intent="neutral"
+          variant={props.enlarged ? 'solid' : 'ghost'}
           aria-pressed={props.enlarged}
           onClick={() => props.onChange(true)}
         />

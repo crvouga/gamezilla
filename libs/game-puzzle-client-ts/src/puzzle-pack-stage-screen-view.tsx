@@ -348,7 +348,7 @@ function AttemptStageSession(
       {(information) => (
         <GameBoardStage
           information={information}
-          others={<RulesChangedNotice {...props} />}
+          players={<RulesChangedNotice {...props} />}
           workspace
         >
           <Show when={!props.unopenable} fallback={<Unopenable {...props} />}>

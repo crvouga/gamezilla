@@ -39,6 +39,21 @@
   inset-block-start: 0;
   inset-block-end: auto;
 }
+.tile:has(
+    > .cell:is(
+        [data-square="DL"],
+        [data-square="TL"],
+        [data-square="DW"],
+        [data-square="TW"],
+        [data-square="start"],
+        [data-state="committed"],
+        [data-state="recent"],
+        [data-state="tentative"]
+      )
+  )
+  > .coordinate {
+  color: var(--ui-color-board-card-ink);
+}
 .axis,
 .axis-corner {
   position: sticky;

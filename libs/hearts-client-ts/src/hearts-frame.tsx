@@ -32,7 +32,12 @@ export const heartsFrame: GameFrame<JSX.Element> = {
   options: [],
   seats: {
     look: (side) => ({ color: SEAT_COLORS[GAME_SIDES.indexOf(side)] ?? 1 }),
-    stat: () => null,
+    stat: (position, side) => {
+      const score = decodeHearts(position)?.scores[seatOfSide(side)];
+      return score === undefined
+        ? null
+        : { label: t`Score`, value: String(score) };
+    },
     facts: () => [],
     out: () => false,
   },

@@ -3,6 +3,10 @@ import { GameBoardStage } from '@pkgs/game-ui-client-ts/game-board-stage';
 import { GameChoiceGrid } from '@pkgs/game-ui-client-ts/game-choice-grid';
 import { GameClock } from '@pkgs/game-ui-client-ts/game-clock';
 import { GamePlayerBar } from '@pkgs/game-ui-client-ts/game-player-bar';
+import {
+  GamePlayerChip,
+  GamePlayerRail,
+} from '@pkgs/game-ui-client-ts/game-player-rail';
 import { GameScreen } from '@pkgs/game-ui-client-ts/game-screen';
 import { GameTurnPill } from '@pkgs/game-ui-client-ts/game-turn-pill';
 import { screen, within } from '@solidjs/testing-library';
@@ -26,35 +30,32 @@ describe('Game chrome', () => {
     expect(document.querySelector('[data-testid="nav-back"]')).toBeNull();
   });
 
-  test('the others and the turn over the board, your own strip under it', () => {
+  test('everyone at the table is one list over the board', () => {
     renderUi(() => (
       <GameBoardStage
-        others={<GamePlayerBar name="Atlas" dataSet={{ testid: 'far' }} />}
-        turn={<GameTurnPill title="Atlas to move." />}
-        own={<GamePlayerBar name="Nova" dataSet={{ testid: 'near' }} />}
+        players={
+          <GamePlayerRail aria-label="Players">
+            <GamePlayerChip name="Nova" dataSet={{ testid: 'near' }} />
+            <GamePlayerChip name="Atlas" dataSet={{ testid: 'far' }} />
+          </GamePlayerRail>
+        }
       >
         <div data-testid="board" />
       </GameBoardStage>
     ));
-    const far = mustQuery('[data-game-players="far"]');
-    const near = mustQuery('[data-game-players="near"]');
-    const board = screen.getByTestId('board');
-    expect(far.contains(screen.getByTestId('far'))).toBe(true);
-    expect(far.contains(mustQuery('[data-component="GameTurnPill"]'))).toBe(
-      true
-    );
-    expect(near.contains(screen.getByTestId('near'))).toBe(true);
+    expect(document.querySelectorAll('[data-game-players]')).toHaveLength(1);
+    const players = mustQuery('[data-game-players]');
+    expect(players.contains(screen.getByTestId('near'))).toBe(true);
+    expect(players.contains(screen.getByTestId('far'))).toBe(true);
     expect(
-      far.compareDocumentPosition(board) & Node.DOCUMENT_POSITION_FOLLOWING
-    ).not.toBe(0);
-    expect(
-      board.compareDocumentPosition(near) & Node.DOCUMENT_POSITION_FOLLOWING
+      players.compareDocumentPosition(screen.getByTestId('board')) &
+        Node.DOCUMENT_POSITION_FOLLOWING
     ).not.toBe(0);
   });
 
-  test('a stage without seats or a turn is the board alone', () => {
+  test('a stage without players is the board alone', () => {
     renderUi(() => (
-      <GameBoardStage others={undefined} turn={false} own={<>{null}</>}>
+      <GameBoardStage players={undefined}>
         <div data-testid="board" />
       </GameBoardStage>
     ));

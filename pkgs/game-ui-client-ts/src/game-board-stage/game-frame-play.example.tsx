@@ -1,9 +1,5 @@
 import { GameActionBar } from '@pkgs/game-ui-client-ts/game-action-bar';
 import { GameBoardStage } from '@pkgs/game-ui-client-ts/game-board-stage';
-import {
-  GAME_PLAYER_AVATAR_SIZE,
-  GamePlayerBar,
-} from '@pkgs/game-ui-client-ts/game-player-bar';
 import type { GamePlayerState } from '@pkgs/game-ui-client-ts/game-player-parts';
 import {
   GAME_PLAYER_CHIP_AVATAR_SIZE,
@@ -26,7 +22,6 @@ import { createSignal, For } from 'solid-js';
 import {
   type ExampleSeat,
   exampleAvatar,
-  exampleSeat,
   exampleSeats,
 } from '../../storybook/fixtures/game-frame-example-data';
 
@@ -46,7 +41,13 @@ function stateOf(index: number): GamePlayerState | null {
 
 function Rail(props: { seats: readonly ExampleSeat[] }): JSX.Element {
   return (
-    <GamePlayerRail aria-label="Other players">
+    <GamePlayerRail aria-label="Players">
+      <GamePlayerChip
+        name="You"
+        avatar={<Avatar you size={GAME_PLAYER_CHIP_AVATAR_SIZE} />}
+        swatch={{ color: 'player1', mark: '●' }}
+        stat={{ label: 'Score', value: '18' }}
+      />
       <For each={props.seats}>
         {(seat, index) => (
           <GamePlayerChip
@@ -65,58 +66,30 @@ function Rail(props: { seats: readonly ExampleSeat[] }): JSX.Element {
   );
 }
 
-function OwnStrip(props: { active: boolean }): JSX.Element {
-  return (
-    <GamePlayerBar
-      name="You"
-      avatar={<Avatar you size={GAME_PLAYER_AVATAR_SIZE} />}
-      swatch={{ color: 'player1', mark: '●' }}
-      stat={{ label: 'Score', value: '18' }}
-      active={props.active}
-    />
-  );
-}
-
-function OpponentStrip(): JSX.Element {
-  const seat = exampleSeat(1);
-  return (
-    <GamePlayerBar
-      name={seat.name}
-      avatar={exampleAvatar(seat, GAME_PLAYER_AVATAR_SIZE)}
-      swatch={seat.look}
-      stat={{ label: 'Score', value: '21' }}
-      state={RECONNECTING}
-      onPress={() => undefined}
-    />
-  );
-}
-
 function Layouts(): JSX.Element {
   return (
     <>
-      <ExampleSection title="One opponent: a strip above the board">
+      <ExampleSection title="Two players">
         <GameBoardStage
-          others={<OpponentStrip />}
-          turn={<GameTurnPill emphasis="yours" title="Your turn." />}
-          own={<OwnStrip active />}
+          information={<GameTurnPill emphasis="yours" title="Your turn." />}
+          players={<Rail seats={exampleSeats(1)} />}
         >
           <ScreenExampleBoard />
         </GameBoardStage>
       </ExampleSection>
-      <ExampleSection title="Rail of 3: active, Out">
+      <ExampleSection title="Four players: active, Out">
         <Rail seats={exampleSeats(3)} />
       </ExampleSection>
-      <ExampleSection title="Rail of 7: active, Out, Reconnecting, long names">
+      <ExampleSection title="Eight players: active, Out, Reconnecting, long names">
         <GameBoardStage
-          others={<Rail seats={exampleSeats(7)} />}
-          turn={<GameTurnPill title="Stockfish to move." />}
-          own={<OwnStrip active={false} />}
+          information={<GameTurnPill title="Stockfish to move." />}
+          players={<Rail seats={exampleSeats(7)} />}
         >
           <ScreenExampleBoard />
         </GameBoardStage>
       </ExampleSection>
       <ExampleSection title="Solo: the board and the turn only">
-        <GameBoardStage turn={<GameTurnPill title="12 moves left." />}>
+        <GameBoardStage information={<GameTurnPill title="12 moves left." />}>
           <ScreenExampleBoard />
         </GameBoardStage>
       </ExampleSection>

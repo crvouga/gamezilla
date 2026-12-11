@@ -199,6 +199,8 @@ export type GameLobbyScreenProps = {
   children: JSX.Element;
   /** A `GameLobbyDock`: stays at the foot of the screen. */
   dock?: JSX.Element | undefined;
+  /** `full` for a lobby with a board to set up. Defaults to `menu`. */
+  measure?: 'menu' | 'full' | undefined;
   dataSet?: ComponentDataSet | undefined;
 };
 
@@ -250,7 +252,7 @@ export function GameLobbyScreen(props: GameLobbyScreenProps): JSX.Element {
         paddingTop="sm"
         paddingBottom="xl"
         gap="lg"
-        measure="menu"
+        measure={props.measure ?? 'menu'}
         measureAlign="center"
       >
         {props.children}

@@ -68,7 +68,7 @@ export function GameMoveSteps(props: GameMoveStepsProps): JSX.Element {
     <GameActionBar
       aria-label={props['aria-label']}
       items={[]}
-      dataSet={{ testid: props.testId }}
+      dataSet={{ testid: props.testId, 'move-steps': '' }}
     >
       <StepButton
         step="first"

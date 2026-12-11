@@ -30,7 +30,6 @@ test("Pong's points show once, on each seat", () => {
     label: 'Points',
     value: '5',
   });
-  expect(pongFrame.boardNames).toBeUndefined();
 });
 
 test("Pong's points to win beside its name, and which paddle is yours in the stage's one line", () => {

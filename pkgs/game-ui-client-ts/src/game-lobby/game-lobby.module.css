@@ -159,3 +159,9 @@
 .screen:has(> .dock) [data-component="ScrollViewContent"] {
   padding-bottom: var(--ui-space-4);
 }
+
+.screen [data-place="private-setup"] {
+  align-self: center;
+  width: 100%;
+  max-width: 62rem;
+}

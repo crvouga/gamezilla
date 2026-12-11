@@ -201,3 +201,8 @@
     align-self: stretch;
   }
 }
+@media (min-width: 1024px) {
+  :global([data-place="private-setup"]) .whole {
+    --whole-board-room: 26rem;
+  }
+}

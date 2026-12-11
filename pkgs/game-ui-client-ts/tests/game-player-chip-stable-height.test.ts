@@ -12,35 +12,26 @@ function rule(sheet: string, selector: string): string {
     : (sheet.slice(start).split('{')[1]?.split('}')[0] ?? '');
 }
 
+const SHEET =
+  'pkgs/game-ui-client-ts/src/game-player-rail/game-player-rail.module.css';
+
 // regression: player-chip-grows-when-a-badge-appears
-test("a player chip's facts line is a badge tall with or without a badge", () => {
+test('a player chip leaves room for its name and one line of facts, badge or none', () => {
+  const sheet = read(SHEET);
+  expect(/\.playerRail \.chipFrame \{([^}]*)\}/.exec(sheet)?.[1]).toContain(
+    'min-height: 3.5rem;'
+  );
   const badge = /min-height: (var\(--ui-space-[a-z0-9]+\));/.exec(
     rule(read('pkgs/ui-root-client-ts/skin.css'), '.badge')
   )?.[1];
   expect(badge).toBeDefined();
-  expect(
-    rule(
-      read(
-        'pkgs/game-ui-client-ts/src/game-player-rail/game-player-rail.module.css'
-      ),
-      '.chipFacts'
-    )
-  ).toContain(`min-height: ${badge ?? ''};`);
+  expect(rule(sheet, '.chipFacts')).toContain(`height: ${badge ?? ''};`);
 });
 
 // regression: player-chip-grows-when-a-badge-appears
-test('three or more chips beside a wide board keep one facts line, no sliver of the next', () => {
-  const sheet = read(
-    'pkgs/game-ui-client-ts/src/game-player-rail/game-player-rail.module.css'
-  );
-  const wide = sheet.slice(
-    sheet.lastIndexOf('@container game-column (min-width: 880px)')
-  );
-  const selector = '.playerRail:has(> :nth-child(3)) .chipFacts {';
-  const body = wide.slice(wide.indexOf(selector) + selector.length);
-  expect(wide.indexOf(selector)).toBeGreaterThan(0);
-  const facts = body.slice(0, body.indexOf('}'));
-  expect(facts).toContain('height: var(--ui-space-xl);');
+test("a chip's facts keep one line, no sliver of the next", () => {
+  const facts = rule(read(SHEET), '.chipFacts');
+  expect(facts).toContain('flex-wrap: wrap;');
   expect(facts).toContain('row-gap: var(--ui-space-xl);');
   expect(facts).toContain('overflow: hidden;');
 });

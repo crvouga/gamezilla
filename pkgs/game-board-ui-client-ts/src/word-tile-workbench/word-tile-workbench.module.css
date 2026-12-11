@@ -269,3 +269,27 @@
   max-height: calc(28rem + var(--ui-space-6) + 1lh + 3rem + var(--ui-space-2));
   row-gap: 0;
 }
+
+.layout[data-fill="true"][data-layout="wide"]:not(:has(> .notice:not(:empty))) {
+  grid-template-columns: minmax(0, 1fr) 21.5rem minmax(0, 23rem) minmax(0, 1fr);
+  grid-template-areas:
+    "board board board board"
+    ". feedback feedback ."
+    ". rack actions .";
+  max-height: none;
+  padding-inline: var(--ui-space-2);
+  & .board > * {
+    --word-tile-fitted-size: min(100cqi - 10.5rem, 100cqb - var(--ui-space-6));
+    inset-inline-start: clamp(
+      0px,
+      (100cqi - var(--word-tile-fitted-size)) /
+      2,
+      100cqi -
+      var(--word-tile-fitted-size) -
+      10.5rem
+    );
+    & > * {
+      --word-tile-fitted-size: 100%;
+    }
+  }
+}

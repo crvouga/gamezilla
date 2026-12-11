@@ -19,7 +19,24 @@
   white-space: nowrap;
 }
 
+[data-region="column"]:has(.workspace) {
+  max-width: max(var(--ui-max-width-wide), 100dvh + 28rem);
+}
+
 @container puzzle-frame (min-width: 880px) {
+  .workspace {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(19rem, 28cqi, 24rem);
+    grid-template-rows: auto auto auto minmax(0, 1fr) auto auto;
+    column-gap: var(--ui-space-3);
+    padding: var(--ui-space-2);
+  }
+  .workspace > .dock {
+    grid-area: 6 / 2;
+    max-height: none;
+    padding: var(--ui-space-2);
+    background: transparent;
+  }
   .info {
     height: auto;
     min-height: 36px;

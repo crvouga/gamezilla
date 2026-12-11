@@ -336,6 +336,7 @@ function PracticeBody(props: {
 }): JSX.Element {
   return (
     <GameLayout
+      panel
       stageAlign="center"
       setup={
         <LessonCoach

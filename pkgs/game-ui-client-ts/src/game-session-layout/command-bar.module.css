@@ -138,9 +138,20 @@
 }
 
 @container puzzle-frame (min-width: 880px) {
-  .commandBar[data-layout="bar"] .row {
+  .commandBar[data-layout="bar"] .row:nth-child(n) {
+    flex-flow: column;
+    & :global([data-component="GameActions"]),
+    & :global([data-component="GameActionBar"]) {
+      display: contents;
+    }
+    & :global([data-component="PopoverAnchor"]) {
+      width: 100%;
+    }
     & :global(.btn) {
-      min-height: var(--ui-control-size-md);
+      flex: none;
+      justify-content: flex-start;
+      width: 100%;
+      min-height: 2.75rem;
       padding-inline: var(--ui-space-3);
     }
     & :global(.btn) > span > div {

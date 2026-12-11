@@ -62,7 +62,6 @@ export function wordTilesFrame(
 ): GameFrame<JSX.Element> {
   const sides = seatSides(seats);
   return {
-    ...(seats > 2 ? { seatLayout: 'score-rail' as const } : {}),
     menuMatchCommands: true,
     compactInset: 'narrowest',
     boardWorkspace: true,

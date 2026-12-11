@@ -42,20 +42,11 @@ test('the focus ring pairs the app ring with the board-derived contrast band', (
   expect(rule).toContain('inset');
 });
 
-test('open keyboard help floats over the board in a short landscape window', () => {
+test('keyboard help floats over the board while the keyboard is in it', () => {
   const board = [...document.head.querySelectorAll('style')]
     .map((style) => style.textContent)
     .join('\n');
-  const query = /@media \(orientation: landscape\) and \([^)]*560px\)/.exec(
-    board
-  );
-  const landscape = board.slice(query?.index ?? board.length);
-  const rule = /keyboardHelp\[data-open\] > :last-child\s*\{([^}]*)\}/.exec(
-    landscape
-  )?.[1];
+  const rule = /guidance:has\(:focus-visible\)\s*\{([^}]*)\}/.exec(board)?.[1];
   expect(rule).toContain('position: absolute');
-  expect(rule).toContain('var(--ui-finish-surface)');
-  expect(landscape).toMatch(
-    /guidanceRow > p:first-child\s*\{[^}]*display: none/
-  );
+  expect(rule).toContain('var(--ui-color-surface)');
 });

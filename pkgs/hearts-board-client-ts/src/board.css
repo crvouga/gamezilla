@@ -92,7 +92,8 @@
     [data-game-fixed="true"]
       [data-hearts-table]
       [data-table-felt][role="group"] {
-      min-height: 22rem;
+      --card-w: clamp(48px, 8dvh, 84px);
+      min-height: max(22rem, 100dvh - 25rem);
     }
   }
 }

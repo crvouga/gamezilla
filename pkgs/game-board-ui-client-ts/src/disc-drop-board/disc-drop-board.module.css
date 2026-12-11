@@ -13,6 +13,9 @@
   color: var(--ui-color-text);
   overflow: hidden;
 }
+:global([data-game-fixed="true"]) .board {
+  width: 100%;
+}
 @media (max-width: 879px) {
   .board {
     width: 100%;

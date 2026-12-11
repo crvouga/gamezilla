@@ -2,7 +2,7 @@ import { createScreenSlot } from '@pkgs/ui-root-client-ts/screen-slot';
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
-import { createSignal, For, Show } from 'solid-js';
+import { createSignal, Show } from 'solid-js';
 import precision from '../game-screen/game-screen.module.css';
 import { GameStageOverlayFrame } from '../game-stage-overlay/index';
 import styles from '../game-ui.module.css';
@@ -19,12 +19,11 @@ export {
 export type GameBoardStageProps = {
   /** Number of participants in the game, including the viewer's seat. */
   seatCount?: number | undefined;
-  /** The other players, above the board. */
-  others?: JSX.Element;
-  /** Whose turn it is, after the other players. */
-  turn?: JSX.Element;
-  /** The person holding the device, under the board: nearest their hands. */
-  own?: JSX.Element;
+  /**
+   * Everyone at the table, as one list: side by side above the board on a
+   * phone, one under another in the panel beside a wide board.
+   */
+  players?: JSX.Element;
   children: JSX.Element;
   /**
    * Covers the board with additional content, such as its result.
@@ -56,7 +55,7 @@ export type GameBoardStageProps = {
   workspace?: boolean | undefined;
   /** The status and the moves, over everything; beside the board when wide. */
   information?: JSX.Element;
-  /** Tools for the current position, below the board and the own seat. */
+  /** Tools for the current position, below the board. */
   tools?: JSX.Element;
   dataSet?: ComponentDataSet | undefined;
 };
@@ -82,26 +81,9 @@ function createBoardFit(
   return { setRoot, setSurface, setContent, limit, room, narrowed };
 }
 
-type StageSlot = ReturnType<typeof createScreenSlot>;
-
-function StageSeats(props: {
-  place: 'far' | 'near';
-  slots: readonly StageSlot[];
-}): JSX.Element {
-  return (
-    <Show when={props.slots.some((slot) => slot.present())}>
-      <div class={componentStyles['players']} data-game-players={props.place}>
-        <For each={props.slots}>{(slot) => slot.content()}</For>
-      </div>
-    </Show>
-  );
-}
-
 /** Fits the board and player information into the available play area. */
 export function GameBoardStage(props: GameBoardStageProps): JSX.Element {
-  const others = createScreenSlot(() => props.others);
-  const turn = createScreenSlot(() => props.turn);
-  const own = createScreenSlot(() => props.own);
+  const players = createScreenSlot(() => props.players);
   const tools = createScreenSlot(() => props.tools);
   const overlay = createScreenSlot(() => props.overlay);
   const feedback = createScreenSlot(() => props.feedback);
@@ -131,7 +113,11 @@ export function GameBoardStage(props: GameBoardStageProps): JSX.Element {
       {...dataAttrs({ component: 'GameBoardStage', ...props.dataSet })}
     >
       {props.information}
-      <StageSeats place="far" slots={[others, turn]} />
+      <Show when={players.present()}>
+        <div class={componentStyles['players']} data-game-players="">
+          {players.content()}
+        </div>
+      </Show>
       <BoardRegion
         surface={setSurface}
         content={setContent}
@@ -141,7 +127,6 @@ export function GameBoardStage(props: GameBoardStageProps): JSX.Element {
       >
         {props.children}
       </BoardRegion>
-      <StageSeats place="near" slots={[own]} />
       <Show when={tools.present()}>
         <div class={componentStyles['tools']} data-game-tools>
           {tools.content()}

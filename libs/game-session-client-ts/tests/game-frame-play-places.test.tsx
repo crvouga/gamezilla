@@ -130,7 +130,7 @@ function thePlacePart3(): void {
       const board = screen.getByTestId('story-board');
       expect(precedes(line, board)).toBe(true);
       expect(
-        precedes(board, screen.getByTestId('game-session-seat-near'))
+        precedes(screen.getByTestId('game-session-seat-near'), board)
       ).toBe(true);
       expect(line.textContent).toContain('Your turn.');
     }
@@ -290,28 +290,9 @@ function thePlacePart7(): void {
   });
 }
 
-function thePlacePart8(): void {
-  // regression: pong-phone-players-named-thrice
-  test('phone: a board that names its players draws no seat above or below it', () => {
-    mountFrame(() =>
-      frameProps({
-        record: REAL_TIME,
-        table: {
-          shape: 'strip',
-          named: true,
-          near: playSeat('white', 'avery'),
-          others: [playSeat('black', 'jordan')],
-        },
-      })
-    );
-    expect(shown('game-session-seat-near')).toBe(false);
-    expect(shown('game-session-black')).toBe(false);
-  });
-}
-
 function thePlacePart9(): void {
   // regression: hearts-seats-shown-twice
-  test('a board that seats its players is lent each player and no seat is drawn around it', () => {
+  test('a board that seats its players is lent each player, and the list of players keeps their ids', () => {
     const Seated = () => {
       const lend = useGameTableSeat();
       const player = lend?.('black');
@@ -332,12 +313,14 @@ function thePlacePart9(): void {
       },
     }));
     expect(
-      document.querySelector('[data-component="GamePlayerRail"]')
-    ).toBeNull();
-    expect(shown('game-session-seat-near')).toBe(false);
-    const lent = screen.getByTestId('game-session-black');
-    expect(lent.getAttribute('data-component')).toBe('GameTableSeat');
+      document.querySelectorAll('[data-component="GamePlayerChip"]')
+    ).toHaveLength(3);
     expect(screen.getAllByTestId('game-session-black')).toHaveLength(1);
+    const lent = present(
+      document.querySelector('[data-component="GameTableSeat"]'),
+      'the lent seat'
+    );
+    expect(lent.textContent).toContain('jordan');
     // regression: hearts-seat-dots-unexplained
     expect(lent.querySelector('[data-component="GameSeatSwatch"]')).toBeNull();
   });
@@ -411,7 +394,6 @@ describe('the play place', () => {
   thePlacePart5();
   thePlacePart6();
   thePlacePart7();
-  thePlacePart8();
   thePlacePart9();
   thePlacePart10();
   thePlacePart11();
@@ -469,7 +451,7 @@ describe('the moves place', () => {
     expect(sought).toEqual([1, 3, 0]);
     expect(shown('game-session-review-move-1')).toBe(true);
     const seat = screen.getByTestId('game-session-seat-near');
-    expect(precedes(screen.getByTestId('story-board'), seat)).toBe(true);
+    expect(precedes(seat, screen.getByTestId('story-board'))).toBe(true);
     expect(seat.textContent).not.toContain('Your move');
     expect(shown('game-session-commands')).toBe(false);
   });

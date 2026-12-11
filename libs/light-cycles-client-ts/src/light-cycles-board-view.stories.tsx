@@ -432,7 +432,7 @@ export const SharedSwipe: Story = {
 
 async function quadIdentityLines(canvas: HTMLElement) {
   const rail = canvas.querySelector(
-    '[data-component="GameSessionParticipants"], [data-testid="game-session-scoreboard"]'
+    '[data-component="GamePlayerRail"], [data-testid="game-session-scoreboard"]'
   );
   if (!rail) throw new Error('Missing participant rail');
   const labels = rail.querySelectorAll(

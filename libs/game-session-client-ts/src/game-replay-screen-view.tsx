@@ -2,9 +2,10 @@ import { t } from '@lingui/core/macro';
 import { GameBoardStage } from '@pkgs/game-ui-client-ts/game-board-stage';
 import { GameMoveSteps } from '@pkgs/game-ui-client-ts/game-move-steps';
 import {
-  GAME_PLAYER_COMPACT_AVATAR_SIZE,
-  GamePlayerBar,
-} from '@pkgs/game-ui-client-ts/game-player-bar';
+  GAME_PLAYER_CHIP_AVATAR_SIZE,
+  GamePlayerChip,
+  GamePlayerRail,
+} from '@pkgs/game-ui-client-ts/game-player-rail';
 import { GameScreen } from '@pkgs/game-ui-client-ts/game-screen';
 import {
   type GameSeatLook,
@@ -199,7 +200,7 @@ function ReplayAvatar(props: {
   readonly player: GameReplayPlayer;
   readonly people?: FramePeople | undefined;
 }): JSX.Element {
-  const size = GAME_PLAYER_COMPACT_AVATAR_SIZE;
+  const size = GAME_PLAYER_CHIP_AVATAR_SIZE;
   return (
     <Switch fallback={<Avatar size={size} />}>
       <Match when={props.player.bot}>
@@ -225,16 +226,15 @@ function ReplaySeat(
     props.player.winner &&
     props.players.some((p) => !p.winner);
   return (
-    <GamePlayerBar
-      density="compact"
-      name={
+    <GamePlayerChip
+      name={props.player.plainName}
+      nameContent={
         <HistoryPlayers
           players={[props.player]}
           played={false}
           people={props.people}
         />
       }
-      plainName={props.player.plainName}
       avatar={<ReplayAvatar player={props.player} people={props.people} />}
       swatch={props.player.swatch}
       swatchLabel={props.player.sideLabel}
@@ -248,34 +248,24 @@ function ReplaySeat(
           <Badge intent="success" label={<Trans>Winner</Trans>} />
         </Show>
       }
-      tagsPlacement="line"
     />
   );
 }
 
-function ReplayPlayers(
-  props: GameReplayScreenViewProps & {
-    readonly place: 'over' | 'under';
-  }
-): JSX.Element {
-  const shown = createMemo(() => {
-    const viewer = props.players.some((player) => player.you);
-    return props.players.filter((player, index) =>
-      viewer
-        ? player.you === (props.place === 'under')
-        : (index === 0) === (props.place === 'over')
-    );
-  });
+function ReplayPlayers(props: GameReplayScreenViewProps): JSX.Element {
+  const shown = createMemo(() => [
+    ...props.players.filter((player) => player.you),
+    ...props.players.filter((player) => !player.you),
+  ]);
   return (
-    <StackVertical
-      gap="xs"
-      align="stretch"
-      testId={`game-history-review-players-${props.place}`}
+    <GamePlayerRail
+      aria-label={t`Players`}
+      dataSet={{ testid: 'game-history-review-players' }}
     >
       <For each={shown()}>
         {(player) => <ReplaySeat {...props} player={player} />}
       </For>
-    </StackVertical>
+    </GamePlayerRail>
   );
 }
 
@@ -336,8 +326,7 @@ export function GameReplayScreenView(
         {(information) => (
           <GameBoardStage
             information={information}
-            others={<ReplayPlayers {...props} place="over" />}
-            own={<ReplayPlayers {...props} place="under" />}
+            players={<ReplayPlayers {...props} />}
           >
             {props.board}
           </GameBoardStage>

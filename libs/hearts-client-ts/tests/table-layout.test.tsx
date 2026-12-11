@@ -32,9 +32,12 @@ function board(overrides: Partial<GameBoardProps> = {}) {
 }
 
 // regression: hearts-seat-facts-shown-twice
-test("the players' strips stay bare; the table alone says each seat's cards and score", () => {
+test("the list of players says each seat's score; the table says its cards too", () => {
   const position = heartsRules.initial();
-  expect(heartsFrame.seats.stat(position, 'black')).toBeNull();
+  expect(heartsFrame.seats.stat(position, 'black')).toEqual({
+    label: 'Score',
+    value: '0',
+  });
   expect(heartsFrame.seats.facts(position, 'black', [])).toEqual([]);
   expect(heartsFrame.seats.facts(position, 'white', ['white'])).toEqual([]);
   board();

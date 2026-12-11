@@ -12,7 +12,6 @@ import {
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import type { JSX } from '@solidjs/web';
 import { createMemo } from 'solid-js';
-import './numberlink-board.css';
 
 type NumberlinkBoardProps = Pick<
   PathGridBoardProps,

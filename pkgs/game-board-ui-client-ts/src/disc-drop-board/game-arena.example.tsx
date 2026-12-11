@@ -5,7 +5,10 @@ import { GameBoardStage } from '@pkgs/game-ui-client-ts/game-board-stage';
 import { GameChoiceGrid } from '@pkgs/game-ui-client-ts/game-choice-grid';
 import { GameClock } from '@pkgs/game-ui-client-ts/game-clock';
 import { GameCountdown } from '@pkgs/game-ui-client-ts/game-countdown';
-import { GamePlayerBar } from '@pkgs/game-ui-client-ts/game-player-bar';
+import {
+  GamePlayerChip,
+  GamePlayerRail,
+} from '@pkgs/game-ui-client-ts/game-player-rail';
 import { GameLayout } from '@pkgs/game-ui-client-ts/game-screen';
 import { GameSearchStage } from '@pkgs/game-ui-client-ts/game-search-stage';
 import { GameActions, GameSection } from '@pkgs/game-ui-client-ts/game-section';
@@ -28,11 +31,20 @@ const PACES = [
 
 function ArenaOpponent(): JSX.Element {
   return (
-    <GamePlayerBar
+    <GamePlayerChip
       name="Atlas"
       tags={<Badge intent="neutral" label="Rival" />}
       trailing={<GameClock label="Atlas" value="5:00" />}
     />
+  );
+}
+
+function ArenaPlayers(): JSX.Element {
+  return (
+    <GamePlayerRail aria-label="Players">
+      <ArenaOwnPlayer />
+      <ArenaOpponent />
+    </GamePlayerRail>
   );
 }
 
@@ -99,15 +111,11 @@ function SearchingState(props: { onStop: () => void }): JSX.Element {
 
 function ArenaOwnPlayer(): JSX.Element {
   return (
-    <GamePlayerBar
+    <GamePlayerChip
       name="Nova"
       active
-      tags={
-        <>
-          <Badge intent="neutral" label="You" />
-          <Badge intent="success" label="Ready" />
-        </>
-      }
+      nameTag={<Badge intent="neutral" label="You" />}
+      tags={<Badge intent="success" label="Ready" />}
       trailing={<GameClock label="Nova" value="5:00" active />}
     />
   );
@@ -142,8 +150,8 @@ export default function GameArenaExample(
         }
       >
         <GameBoardStage
-          others={<ArenaOpponent />}
-          turn={
+          players={<ArenaPlayers />}
+          information={
             <GameTurnPill
               emphasis="yours"
               title="Your turn."
@@ -155,7 +163,6 @@ export default function GameArenaExample(
               }
             />
           }
-          own={<ArenaOwnPlayer />}
         >
           <DiscDropBoardExample interactive={props.boardInteractive ?? true} />
         </GameBoardStage>

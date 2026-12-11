@@ -22,11 +22,11 @@ async function checkLandscapeFrame(page: Page) {
   await openStory(page, 'screens-games-chess-board--your-turn');
   const board = await box(page, '[data-game-board]');
   for (const seat of await page
-    .locator('[data-component="GamePlayerBar"]')
+    .locator('[data-component="GamePlayerChip"]')
     .all()) {
     await expect(seat).toBeInViewport({ ratio: 1 });
     const bounds = await seat.boundingBox();
-    expect(bounds && bounds.y + bounds.height).toBeLessThanOrEqual(board.y);
+    expect(bounds?.x).toBeGreaterThanOrEqual(board.x + board.width);
   }
   const actions = await box(page, '[data-testid="game-session-commands"]');
   expect(actions.y).toBeGreaterThanOrEqual(board.y + board.height - 1);
