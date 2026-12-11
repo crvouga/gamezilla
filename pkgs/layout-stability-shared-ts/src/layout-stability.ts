@@ -130,7 +130,7 @@ export class LayoutStabilityError extends Error {
   }
 }
 
-export function isLayoutStabilityError(error: unknown): boolean {
+export function isLayoutStabilityError(error: unknown): error is Error {
   return error instanceof Error && error.name === 'LayoutStabilityError';
 }
 

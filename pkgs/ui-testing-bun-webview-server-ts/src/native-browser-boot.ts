@@ -130,6 +130,59 @@ function createChromeControls(
   };
 }
 
+function openLayout(
+  view: Bun.WebView,
+  opener: ReturnType<typeof serializeOpenerCdp>,
+  chrome: boolean,
+  initialUrl: string
+) {
+  if (!chrome)
+    return unmeasuredLayout('WebKit does not report layout-shift entries', {
+      mustMeasure: Boolean(process.env['CI']),
+      report: (message) => console.error(message),
+    });
+  return watchChromeLayout(
+    {
+      get url() {
+        return view.url;
+      },
+      addEventListener: view.addEventListener.bind(view),
+      evaluate: opener.evaluate,
+      cdp: opener.cdp,
+    },
+    new URL(initialUrl).origin,
+    wallTimers
+  );
+}
+
+type DriverParts = {
+  readonly options: ReturnType<typeof parseBrowserDeviceOptions>;
+  readonly backend: Bun.WebView.Backend;
+  readonly diagnostics: ReturnType<typeof browserCallDiagnostics>;
+  readonly opener: ReturnType<typeof serializeOpenerCdp>;
+  readonly chrome: ReturnType<typeof createChromeControls> | undefined;
+};
+
+function openDriver(parts: DriverParts): BunWebviewDriver {
+  const { options, backend, diagnostics, opener, chrome } = parts;
+  return new BunWebviewDriver({
+    view: diagnostics.view(opener, 'opener'),
+    ...(chrome !== undefined && {
+      readDocumentVisibility: chromeDocumentVisibility(opener, diagnostics),
+      activateView: chrome.activateView,
+    }),
+    baseUrl: options.initialUrl,
+    drawnBoxes: true,
+    ...(options.actorId === undefined ? {} : { actorId: options.actorId }),
+    popupOptions: {
+      backend,
+      dataStore: options.dataStore,
+      createView: (init) => diagnostics.view(new Bun.WebView(init), 'popup'),
+    },
+    timers: wallTimers,
+  });
+}
+
 serveBrowserProcess(async (raw: unknown) => {
   const options = parseBrowserDeviceOptions(raw);
   const backend: Bun.WebView.Backend =
@@ -153,42 +206,18 @@ serveBrowserProcess(async (raw: unknown) => {
         )
       : undefined;
   if (chrome !== undefined) await view.navigate('about:blank');
-  const layout =
-    chrome === undefined
-      ? unmeasuredLayout('WebKit does not report layout-shift entries', {
-          mustMeasure: Boolean(process.env['CI']),
-          report: (message) => console.error(message),
-        })
-      : await watchChromeLayout(
-          {
-            get url() {
-              return view.url;
-            },
-            addEventListener: view.addEventListener.bind(view),
-            evaluate: serializedOpener.evaluate,
-            cdp: serializedOpener.cdp,
-          },
-          new URL(options.initialUrl).origin,
-          wallTimers
-        );
-  const driver = new BunWebviewDriver({
-    view: diagnostics.view(serializedOpener, 'opener'),
-    ...(chrome !== undefined && {
-      readDocumentVisibility: chromeDocumentVisibility(
-        serializedOpener,
-        diagnostics
-      ),
-      activateView: chrome.activateView,
-    }),
-    baseUrl: options.initialUrl,
-    drawnBoxes: true,
-    ...(options.actorId === undefined ? {} : { actorId: options.actorId }),
-    popupOptions: {
-      backend,
-      dataStore: options.dataStore,
-      createView: (init) => diagnostics.view(new Bun.WebView(init), 'popup'),
-    },
-    timers: wallTimers,
+  const layout = await openLayout(
+    view,
+    serializedOpener,
+    chrome !== undefined,
+    options.initialUrl
+  );
+  const driver = openDriver({
+    options,
+    backend,
+    diagnostics,
+    opener: serializedOpener,
+    chrome,
   });
   return {
     view,

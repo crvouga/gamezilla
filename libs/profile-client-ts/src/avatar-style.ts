@@ -6,6 +6,7 @@ import {
   loadedAvatarStyle,
 } from '@libs/profile-shared-ts/dicebear-styles';
 import { deferredModule } from '@pkgs/async-root-client-ts/deferred-component';
+import { createBoundedCache } from '@pkgs/ui-root-shared-ts/bounded-cache';
 import { createRoot, createSignal } from 'solid-js';
 
 const AVATAR_RENDERER = deferredModule(
@@ -17,14 +18,14 @@ const arrived = (): void => {
   setArrivals((count) => count + 1);
 };
 
-const unavailable = new Set<string>();
+const unavailable = createBoundedCache<string, true>(64);
 
 export function avatarStyle(key: string): AvatarStyle | undefined {
   arrivals();
   const style = loadedAvatarStyle(key);
   if (style === undefined && !unavailable.has(key)) {
     loadAvatarStyle(key).then(arrived, () => {
-      unavailable.add(key);
+      unavailable.set(key, true);
       arrived();
     });
   }
