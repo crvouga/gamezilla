@@ -7,6 +7,7 @@ import {
   DefineBackButton,
   useGameChoicesName,
 } from '@libs/spaces-client-ts/spaces-nav-context';
+import { useGameScreenArrival } from '@libs/spaces-client-ts/use-game-screen';
 import { useGamePresentation } from '@pkgs/turn-game-client-ts/turn-games-context';
 import { useScreenPlace } from '@pkgs/turn-game-client-ts/use-screen-place';
 import { dynamic, type JSX } from '@solidjs/web';
@@ -79,7 +80,11 @@ function useGameSessionPlace(
 ) {
   const phase = (): FramePhase => model.current()?.status ?? 'none';
   const navigation = useScreenPlace(GAME_SESSION_PLACES, phase);
-  const place = createOpenedPlace(navigation.place, model.current);
+  const place = createOpenedPlace(
+    navigation.place,
+    model.current,
+    useGameScreenArrival()
+  );
   createEffect(
     () => place().screen !== 'moves',
     (away) => {

@@ -5,6 +5,7 @@ import {
   type GameSession,
   newGameSession,
 } from '@libs/game-session-shared-ts/game-session-state';
+import type { GameScreenArrival } from '@libs/spaces-client-ts/use-game-screen';
 import { renderWithI18n } from '@pkgs/bun-test-solid-client-ts/render';
 import { useScreenPlace } from '@pkgs/turn-game-client-ts/use-screen-place';
 import { cleanup } from '@solidjs/testing-library';
@@ -22,18 +23,28 @@ function session(id: string, status: GameSession['status']): GameSession {
 
 function Opened(props: {
   readonly current: () => GameSession | null;
+  readonly arrival: GameScreenArrival;
 }): JSX.Element {
   const navigation = useScreenPlace(
     GAME_SESSION_PLACES,
     () => props.current()?.status ?? 'none'
   );
-  const place = createOpenedPlace(navigation.place, props.current);
+  const place = createOpenedPlace(
+    navigation.place,
+    props.current,
+    () => props.arrival
+  );
   return <output data-testid="place">{place().screen}</output>;
 }
 
-function mount(first: GameSession | null) {
+function mount(
+  first: GameSession | null,
+  arrival: GameScreenArrival = 'chosen'
+) {
   const [current, setCurrent] = createSignal<GameSession | null>(first);
-  const view = renderWithI18n(() => <Opened current={current} />);
+  const view = renderWithI18n(() => (
+    <Opened current={current} arrival={arrival} />
+  ));
   return {
     show: (next: GameSession | null): void => {
       setCurrent(next);
@@ -60,6 +71,10 @@ test('a finished game that loads after opening still shows the entry', () => {
   expect(view.place()).toBe('home');
   view.show(session('old', 'cancelled'));
   expect(view.place()).toBe('home');
+});
+
+test('reopening the app on a finished game shows its result', () => {
+  expect(mount(session('old', 'completed'), 'restored').place()).toBe('result');
 });
 
 test('a game that ends while it is open shows its result', () => {
