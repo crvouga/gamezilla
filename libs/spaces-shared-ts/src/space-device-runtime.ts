@@ -5,6 +5,7 @@ import {
   type RoomModule,
   type RoomState,
 } from '@pkgs/room-root-shared-ts/types';
+import { PreviewPuzzlePath } from './puzzle-path-preview';
 import { unwrapSpaceDeviceCommand } from './space-device-control';
 
 type Factory = NonNullable<
@@ -39,6 +40,10 @@ export function deviceControlledRuntime(create: Factory): Factory {
           actor,
         });
         if (checked.error !== null) return checked.error;
+        if (PreviewPuzzlePath.is(checked.command.payload)) {
+          ports.publish(checked.command.payload, [identity]);
+          return null;
+        }
         if (runtime.receive !== undefined)
           return runtime.receive(checked.command, identity, actor);
         return {

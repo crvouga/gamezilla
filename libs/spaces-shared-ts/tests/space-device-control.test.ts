@@ -18,6 +18,7 @@ import {
 } from '@pkgs/room-root-shared-ts/types';
 import { Increment } from '../src/counter';
 import { SelectGame } from '../src/games';
+import { PreviewPuzzlePath } from '../src/puzzle-path-preview';
 import { NoteActivity } from '../src/space-activity';
 import {
   SpaceDeviceCommand,
@@ -74,7 +75,11 @@ function room() {
     control: (id = 'alice') => SpaceDeviceControlAttr.controls.from(state)[id],
   };
 }
-function wrapped(clientId: string, token: string, command = Increment({})) {
+function wrapped(
+  clientId: string,
+  token: string,
+  command: Message = Increment({})
+) {
   return SpaceDeviceCommand({ clientId, token, command });
 }
 
@@ -331,6 +336,41 @@ test('real-time runtime input is fenced while follower snapshot requests still w
     )
   ).toBeNull();
   expect(received).toHaveLength(3);
+});
+
+test('puzzle path previews are sent only by the controlling device and only to its account', () => {
+  const r = room();
+  r.presence([a, b, c]);
+  const published: unknown[] = [];
+  const runtime = deviceControlledRuntime(() => ({}))({
+    ...runtimePorts(),
+    publish: (payload, audience) => published.push({ payload, audience }),
+    commit: async () => {
+      throw new Error('A preview must never be committed');
+    },
+  });
+  runtime.update?.(r.state);
+  const preview = PreviewPuzzlePath({
+    attemptId: 'attempt',
+    positionId: 'position',
+    action: '{"pairId":"pair-1","cells":[{"x":0,"y":0}]}',
+  });
+  const send = (actor: RoomActor) =>
+    runtime.receive?.(
+      {
+        id: 'signal:preview',
+        ts: 100,
+        clientId: actor.clientId,
+        payload: wrapped(actor.clientId, r.control()?.token ?? '', preview),
+      },
+      actor.id,
+      actor
+    );
+  expect(send(b)).not.toBeNull();
+  expect(send(c)).not.toBeNull();
+  expect(published).toEqual([]);
+  expect(send(a)).toBeNull();
+  expect(published).toEqual([{ payload: preview, audience: ['alice'] }]);
 });
 
 function runtimePorts(): RoomRuntimePorts {
