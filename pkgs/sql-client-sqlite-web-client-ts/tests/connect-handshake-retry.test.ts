@@ -11,6 +11,7 @@ import {
 
 type Port = {
   onmessage: ((event: { data: unknown }) => void) | null;
+  workerName: string;
   closed: boolean;
 };
 
@@ -23,10 +24,11 @@ function installSharedWorker(silentConnections: number) {
       close: () => void;
       postMessage: (message: { id: string; op: string }) => void;
     };
-    constructor() {
+    constructor(_url: string, options: { readonly name: string }) {
       const index = ports.length;
       const port: FakeSharedWorker['port'] = {
         onmessage: null,
+        workerName: options.name,
         closed: false,
         start: () => undefined,
         close: () => {
@@ -103,6 +105,15 @@ describe('connecting to the database broker', () => {
     expect(ports).toHaveLength(2);
     expect(ports[0]?.closed).toBe(true);
     expect(ports[1]?.closed).toBe(false);
+  });
+
+  test('a broker that stays silent is replaced by a new one', async () => {
+    const { ports, connectAfter } = openClient(1);
+    expect(await connectAfter(CONNECT_HANDSHAKE_TIMEOUT_MS)).toBe('connected');
+    expect(ports.map((port) => port.workerName)).toEqual([
+      'sql-db-host-v1',
+      'sql-db-host-v1-successor-1',
+    ]);
   });
 
   // regression: local-database-connect-timed-out-on-resume
