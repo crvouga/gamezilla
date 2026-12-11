@@ -168,11 +168,6 @@ export function FrameResultPlace(
         status={<FrameStatusView status={props.status} spokenOnly />}
         primaryAction={<ResultPrimaryAction {...props} />}
         actions={<NextActions {...props} />}
-        resultActionsWrap={
-          (props.next.plays && props.next.canCreate) ||
-          props.next.reviewable ||
-          props.record?.history === true
-        }
         history={<FrameMovesCard {...props} />}
       >
         {(information) => <FrameStage {...props} information={information} />}

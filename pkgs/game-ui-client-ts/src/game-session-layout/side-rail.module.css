@@ -4,12 +4,12 @@
 @container game-column (min-width: 880px) {
   .railed:not([data-puzzle-attempt]):has([data-game-slot="history"] > *) {
     --game-side-rail: clamp(19rem, 28cqi, 24rem);
-    --game-side-foot: 4rem;
+    --game-side-foot: calc(4rem + 1px);
   }
   .railed:has(
     [data-game-slot="controls"] [data-command-part="primary"]
   ):nth-child(n) {
-    --game-side-foot: 7.5rem;
+    --game-side-foot: calc(7.5rem + 1px);
   }
   [data-game-heading] + .railed {
     --game-side-head: 4.5rem;

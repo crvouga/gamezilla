@@ -97,9 +97,9 @@
       "$description": "Focus rings, links and violet ink on plastic (`--primary-glow`).",
       "$value": {
         "colorSpace": "srgb",
-        "components": [0.6588, 0.6118, 1],
+        "components": [0.6941, 0.651, 1],
         "alpha": 1,
-        "hex": "#a89cff"
+        "hex": "#b1a6ff"
       }
     },
     "toggleOn": {

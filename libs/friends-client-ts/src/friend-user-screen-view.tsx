@@ -12,10 +12,12 @@ import type { UserProfileViewResult } from '@libs/profile-shared-ts/social-resul
 import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { CollectionScreen } from '@pkgs/ui-root-client-ts/collection-screen';
-import { ShareIcon } from '@pkgs/ui-root-client-ts/icons';
+import { EllipsisIcon, ShareIcon } from '@pkgs/ui-root-client-ts/icons';
+import { OverflowMenuButton } from '@pkgs/ui-root-client-ts/overflow-menu-button';
 import { ProfileScreenLayout } from '@pkgs/ui-root-client-ts/profile-screen-layout';
 import type { ScreenBaseAction } from '@pkgs/ui-root-client-ts/screen-base-types';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
+import { useLayoutMode } from '@pkgs/ui-root-client-ts/use-layout-mode';
 import type { JSX } from '@solidjs/web';
 import { createMemo, Show } from 'solid-js';
 import { FriendProfileAvatar } from './friend-profile-avatar';
@@ -71,16 +73,21 @@ export type FriendUserScreenViewProps = {
   readonly onBlock: () => Promise<void>;
 };
 
-function useHeaderActions(props: FriendUserScreenViewProps) {
-  const menuActions = useFriendUserOverflowMenu({
+function useMenuActions(props: FriendUserScreenViewProps) {
+  return useFriendUserOverflowMenu({
     status: () => props.status,
     onRemove: () => props.onRequestRemove(),
     onBlock: () => props.onRequestBlock(),
     username: () => props.profile.username,
     onShare: () => props.onShareProfile,
   });
+}
+
+function useHeaderActions(props: FriendUserScreenViewProps) {
+  const menuActions = useMenuActions(props);
+  const mode = useLayoutMode();
   return createMemo((): ScreenBaseAction[] => {
-    if (props.presence !== 'shown') return [];
+    if (props.presence !== 'shown' || mode() === 'wide') return [];
     return menuActions().map((action) => ({
       type: action.type,
       icon: action.icon,
@@ -91,6 +98,30 @@ function useHeaderActions(props: FriendUserScreenViewProps) {
       dataSet: action.dataSet,
     }));
   });
+}
+
+function WideMenu(props: FriendUserScreenViewProps): JSX.Element {
+  const { t } = useLingui();
+  const menuActions = useMenuActions(props);
+  const mode = useLayoutMode();
+  return (
+    <Show when={mode() === 'wide'}>
+      <OverflowMenuButton
+        aria-label={t`More`}
+        icon={EllipsisIcon}
+        placement="bottom-end"
+        actions={menuActions().map((action) => ({
+          id: action.id,
+          label: action.label,
+          icon: action.icon,
+          onClick: action.onPress,
+          tone: action.type,
+          endsGroup: action.endsGroup,
+          dataSet: action.dataSet,
+        }))}
+      />
+    </Show>
+  );
 }
 
 function ShareProfileButton(props: {
@@ -117,6 +148,7 @@ function isSettled(status: FriendshipStatus): boolean {
 }
 
 function FriendUserActionsRow(props: FriendUserScreenViewProps): JSX.Element {
+  const mode = useLayoutMode();
   return (
     <StackHorizontal width="full" align="end" gap="sm">
       <Show when={props.status === 'friends'}>{props.liveAction}</Show>
@@ -134,11 +166,12 @@ function FriendUserActionsRow(props: FriendUserScreenViewProps): JSX.Element {
       <Show when={props.onShareProfile}>
         {(share) => (
           <ShareProfileButton
-            grow={isSettled(props.status)}
+            grow={isSettled(props.status) && mode() !== 'wide'}
             onShare={() => share()()}
           />
         )}
       </Show>
+      <WideMenu {...props} />
     </StackHorizontal>
   );
 }

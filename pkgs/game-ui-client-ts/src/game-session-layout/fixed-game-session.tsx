@@ -41,7 +41,6 @@ export type FixedGameSessionProps = {
   readonly sheetFooter?: JSX.Element;
   readonly dismissOnBackdrop?: boolean;
   readonly dialogLabel?: string;
-  readonly resultActionsWrap?: boolean;
   readonly initialResultDismissed?: boolean | undefined;
   readonly onResultDismissedChange?: ((dismissed: boolean) => void) | undefined;
   readonly dataSet?: ComponentDataSet | undefined;
@@ -160,7 +159,6 @@ function FixedGameSessionSheet(props: SheetSlots): JSX.Element {
 
 type StageControlsProps = {
   readonly open: boolean;
-  readonly resultActionsWrap: boolean;
   readonly primary: ReturnType<typeof createScreenSlot>;
   readonly actions: JSX.Element;
 };
@@ -173,7 +171,6 @@ function StageControls(props: StageControlsProps): JSX.Element {
       data-component="GameControls"
       data-bar=""
       data-empty={props.open ? 'true' : undefined}
-      data-result-two-rows={props.resultActionsWrap ? 'true' : undefined}
       aria-hidden={props.open ? 'true' : undefined}
     >
       <Show when={!props.open}>
@@ -219,9 +216,6 @@ export function FixedGameSession(props: FixedGameSessionProps): JSX.Element {
       </div>
       <StageControls
         open={dialog.open()}
-        resultActionsWrap={
-          outcome.present() && props.resultActionsWrap === true
-        }
         primary={primary}
         actions={actions()}
       />
