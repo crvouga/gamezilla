@@ -40,7 +40,7 @@ def widenIf (t n : Name) (col : Col) : List Op :=
 
 def colRepair (d : DTable) (tb : Table) (n : Name) : Option (List Op) :=
   match tb.cols n with
-  | none => some []
+  | none => if n = idName then none else some []
   | some col =>
       match d.desiredTy n with
       | some ty =>

@@ -123,7 +123,7 @@ describe('a finished send closes the bug report and says so in a toast', () => {
     expect(queryTestId('bug-report-done')).toBeNull();
     expect(queryTestId('bug-report-form')).not.toBeNull();
     expect(queryTestId('bug-report-notice')?.textContent).toContain(
-      'Thank you. The team has your bug report.'
+      'Thank you. The team has your feedback.'
     );
     expect(
       queryTestId('bug-report-notice')?.closest('[data-component="ToastStack"]')
@@ -150,7 +150,7 @@ describe('a finished send closes the bug report and says so in a toast', () => {
     await sendFromSurface('later');
     expect(modalRoot()).toHaveAttribute('data-ending-style');
     expect(queryTestId('bug-report-notice')?.textContent).toContain(
-      'Your bug report is kept and will be sent later.'
+      'Your feedback is kept and will be sent later.'
     );
     expect(queryTestId('bug-report-notice')?.getAttribute('data-tone')).toBe(
       'info'

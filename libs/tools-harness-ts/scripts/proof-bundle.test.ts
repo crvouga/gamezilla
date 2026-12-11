@@ -47,16 +47,23 @@ function commit(root: string, name: string): void {
 function formalFixtures(root: string): void {
   const room = 'pkgs/room-formal-harness-ts/formal';
   const database = 'pkgs/db-schema-root-harness-ts/formal';
+  const indexes = 'pkgs/db-indexes-formal-harness-ts/formal';
   const sessions = 'libs/game-session-formal-harness-ts/formal';
   const matchmaking = 'pkgs/matchmaking-formal-harness-ts/formal';
+  const outbox = 'pkgs/outbox-formal-harness-ts/formal';
   file(root, `${room}/lean/Authority.lean`);
   file(root, `${room}/tla/Room.tla`);
   file(root, `${database}/tla/Migration.tla`);
+  file(root, `${indexes}/lean/indexproofs/plan.lean`);
+  file(root, `${indexes}/tla/reconcile.tla`);
   file(root, `${sessions}/lean/sessionproofs/compaction.lean`);
   file(root, `${sessions}/tla/session.tla`);
   file(root, `${matchmaking}/lean/mmproofs/plan.lean`);
   file(root, `${matchmaking}/tla/matchmaking.tla`);
   file(root, `${matchmaking}/tla/partitions.tla`);
+  file(root, `${outbox}/lean/outboxproofs/missing.lean`);
+  file(root, `${outbox}/tla/delivery.tla`);
+  file(root, `${outbox}/tla/rounds.tla`);
   json(root, `${room}/assurance-case.json`, {
     invariants: [
       {
@@ -140,8 +147,10 @@ function expectManifest(bundle: ProofBundle): void {
   expect(bundle.formal).toMatchObject([
     { tla: 1, lean: 1, certificate: { claims: [{ id: 'ROOM-AUTHORITY' }] } },
     { tla: 1, lean: 0, certificate: { claims: [{ id: 'DB-ATOMICITY' }] } },
+    { package: 'db-indexes-formal-harness-ts', tla: 1, lean: 1 },
     { package: 'game-session-formal-harness-ts', tla: 1, lean: 1 },
     { package: 'matchmaking-formal-harness-ts', tla: 2, lean: 1 },
+    { package: 'outbox-formal-harness-ts', tla: 2, lean: 1 },
   ]);
   expect(bundle.guardrails).toMatchObject({
     rules: 2,

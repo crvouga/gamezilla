@@ -9,6 +9,7 @@
         "@pkgs/db-schema-postgres-shared-ts#src",
         "@pkgs/db-schema-root-shared-ts#src",
         "@pkgs/db-schema-sqlite-shared-ts#src",
+        "@pkgs/fs-server-ts#src",
         "@pkgs/harness-root-shared-ts#src",
         "@pkgs/os-server-ts#src",
         "@pkgs/sql-client-root-shared-ts#src",
@@ -26,6 +27,9 @@
         "!$TURBO_ROOT$/**/.cache/**",
         "!$TURBO_ROOT$/**/node_modules/**"
       ]
+    },
+    "formal-nightly": {
+      "cache": false
     }
   }
 }

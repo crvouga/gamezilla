@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { SimulationContext } from '@pkgs/turn-game-shared-ts/simulation';
 import type { LightCyclesConfig } from './light-cycles-config';
 import {
@@ -9,7 +10,10 @@ import type { LightCyclesInput } from './light-cycles-input';
 import {
   contestableCells,
   openCellIndex,
+  ownedSpace,
   reachableSpace,
+  rivalNextCells,
+  stepDistances,
 } from './light-cycles-space';
 import {
   type LightCyclesRider,
@@ -23,24 +27,34 @@ type Level = {
   readonly reach: number;
   readonly risk: 'ignore' | 'penalise' | 'avoid';
   readonly inattention: number;
+  readonly contest: boolean;
 };
 
 const LEVELS: Readonly<Record<LightCyclesDifficulty, Level>> = {
-  easy: { reach: 4, risk: 'ignore', inattention: 0.2 },
-  medium: { reach: 24, risk: 'penalise', inattention: 0 },
-  hard: { reach: 96, risk: 'avoid', inattention: 0 },
+  easy: { reach: 4, risk: 'ignore', inattention: 0.2, contest: false },
+  medium: { reach: 24, risk: 'penalise', inattention: 0, contest: true },
+  hard: { reach: 96, risk: 'avoid', inattention: 0, contest: true },
+};
+
+type ScoreContext = {
+  readonly level: Level;
+  readonly risky: ReadonlySet<number>;
+  readonly rivals: Int32Array | null;
 };
 
 function headingScore(
   state: LightCyclesState,
   rider: LightCyclesRider,
   heading: LightCyclesHeading,
-  context: { readonly level: Level; readonly risky: ReadonlySet<number> }
+  context: ScoreContext
 ): number {
   const target = stepCell(rider, heading);
   const index = openCellIndex(state, target);
   if (index === null) return -1;
-  const space = reachableSpace(state, target, context.level.reach);
+  const space =
+    context.rivals === null
+      ? reachableSpace(state, target, context.level.reach)
+      : ownedSpace(state, target, context.rivals, context.level.reach);
   if (!context.risky.has(index)) return space;
   if (context.level.risk === 'avoid') return 0;
   if (context.level.risk === 'penalise') return Math.floor(space / 2);
@@ -50,22 +64,30 @@ function headingScore(
 function bestHeading(
   state: LightCyclesState,
   rider: LightCyclesRider,
-  level: Level
+  level: Level,
+  random: () => number
 ): LightCyclesHeading {
-  const risky =
-    level.risk === 'ignore'
-      ? new Set<number>()
-      : contestableCells(state, rider);
-  let best = rider.heading;
+  const context: ScoreContext = {
+    level,
+    risky:
+      level.risk === 'ignore'
+        ? new Set<number>()
+        : contestableCells(state, rider),
+    rivals: level.contest
+      ? stepDistances(state, rivalNextCells(state, rider))
+      : null,
+  };
+  let best: LightCyclesHeading[] = [];
   let bestScore = Number.NEGATIVE_INFINITY;
   for (const heading of legalHeadings(rider.heading)) {
-    const score = headingScore(state, rider, heading, { level, risky });
+    const score = headingScore(state, rider, heading, context);
     if (score > bestScore) {
-      best = heading;
+      best = [heading];
       bestScore = score;
-    }
+    } else if (score === bestScore) best.push(heading);
   }
-  return best;
+  if (best.includes(rider.heading)) return rider.heading;
+  return present(best[Math.floor(random() * best.length)], 'tied heading');
 }
 
 export function lightCyclesBotInput(config: LightCyclesConfig) {
@@ -85,6 +107,9 @@ export function lightCyclesBotInput(config: LightCyclesConfig) {
     const level = LEVELS[difficulty];
     if (level.inattention > 0 && context.random() < level.inattention)
       return keep;
-    return { round: state.round, heading: bestHeading(state, rider, level) };
+    return {
+      round: state.round,
+      heading: bestHeading(state, rider, level, context.random),
+    };
   };
 }

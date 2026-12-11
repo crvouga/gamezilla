@@ -27,6 +27,7 @@ import {
   DESCRIPTION_FULL,
   DISCARD,
   DROP,
+  FORM,
   fileSizeText,
   noticeText,
   refusalNotice,
@@ -234,11 +235,9 @@ function Description(props: BugReportFormViewProps) {
         rows={5}
         autoGrow
         maxLength={MAX_DESCRIPTION_LENGTH}
-        aria-label={asLocalized('What happened?')}
+        aria-label={asLocalized(FORM.label)}
         aria-describedby={describedBy()}
-        placeholder={asLocalized(
-          'What happened, and what did you expect instead?'
-        )}
+        placeholder={asLocalized(FORM.placeholder)}
         value={props.description}
         onValueChange={(description) => props.onDescribe(description)}
         disabled={props.phase === 'sending'}
@@ -297,7 +296,7 @@ function Draft(props: BugReportFormViewProps & { open: () => void }) {
   return (
     <Form
       gap="md"
-      aria-label="Report a bug"
+      aria-label={FORM.title}
       testId="bug-report-form"
       onSubmit={() => props.onSend()}
     >
@@ -305,8 +304,8 @@ function Draft(props: BugReportFormViewProps & { open: () => void }) {
       <Files {...props} />
       <Notices {...props} />
       <Button
-        title="Send bug report"
-        loadingLabel="Sending…"
+        title={FORM.send}
+        loadingLabel={FORM.sending}
         icon={SendIcon}
         type="submit"
         fullWidth
@@ -319,10 +318,10 @@ function Draft(props: BugReportFormViewProps & { open: () => void }) {
 }
 
 /**
- * The whole bug report: say what happened, see which screenshots and
+ * The whole of a person's feedback: say what happened or what would be better, see which screenshots and
  * attachments go with it, and send. Files are added by choosing them or by
  * dropping them anywhere on the draft. Nothing else is asked of a person who
- * just hit a bug. Once it is sent (or kept to send later) the surface closes
+ * wants to tell the team something. Once it is sent (or kept to send later) the surface closes
  * and a toast says so; there is no "done" page.
  */
 export function BugReportFormView(props: BugReportFormViewProps) {

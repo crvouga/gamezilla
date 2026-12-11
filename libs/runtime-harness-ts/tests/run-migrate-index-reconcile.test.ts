@@ -37,6 +37,7 @@ describe('runMigrateIndexReconcile', () => {
       db,
       clock,
       logger: silentLogger(),
+      leaseOwner: 'test-reconciler',
       deadlineMs: 60_000,
     });
     const indexes = await db.introspectIndexes();
@@ -65,6 +66,7 @@ describe('runMigrateIndexReconcile', () => {
         db,
         clock,
         logger: silentLogger(),
+        leaseOwner: 'test-reconciler',
         deadlineMs: 60_000,
       })
     ).rejects.toThrow(/autoidx reconcile failed/);

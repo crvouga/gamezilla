@@ -44,11 +44,11 @@ export const SyncIssue: Story = { args: { connectivity: 'warning' } };
 /** Bug reports that could not be sent yet are counted on the row. */
 export const BugReportsWaiting: Story = { args: { bugReportsWaiting: 2 } };
 
-/** Report a bug opens the bug report. */
+/** Send feedback opens the feedback form. */
 export const ReportBug: Story = {
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement);
-    const target = await canvas.findByText('Report a bug');
+    const target = await canvas.findByText('Send feedback');
     await userEvent.click(target);
     await expect(args.onReportBug).toHaveBeenCalled();
   },

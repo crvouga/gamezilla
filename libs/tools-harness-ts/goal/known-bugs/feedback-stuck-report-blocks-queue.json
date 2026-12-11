@@ -1,0 +1,4 @@
+{
+  "summary": "Bug reports waiting to be sent piled up: one kept report the team kept turning away stopped every report kept after it, and a newly sent report was not even tried while it stayed stuck. Fixed by trying every kept report on each pass, skipping past ones answered later, and only holding new reports back for the daily limit.",
+  "regressionTest": "pkgs/feedback-client-ts/tests/controller-waiting.test.ts"
+}

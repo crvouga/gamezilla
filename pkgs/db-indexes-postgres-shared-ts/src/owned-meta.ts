@@ -12,6 +12,10 @@ function numberOrNull(value: unknown): number | null {
   return typeof value === 'number' ? value : null;
 }
 
+function stringOrNull(value: unknown): string | null {
+  return typeof value === 'string' ? value : null;
+}
+
 function commentMetaFromRecord(
   value: unknown,
   payload: string
@@ -25,6 +29,7 @@ function commentMetaFromRecord(
     name: asOwnedIndexName(name),
     deprecatedAt: numberOrNull(Reflect.get(value, 'deprecatedAt')),
     usageAtDeprecation: numberOrNull(Reflect.get(value, 'usageAtDeprecation')),
+    usageEpoch: stringOrNull(Reflect.get(value, 'usageEpoch')),
     payload,
   };
 }
@@ -103,6 +108,7 @@ export async function writeOwnedMeta(
     name: m.name,
     deprecatedAt: m.deprecatedAt,
     usageAtDeprecation: m.usageAtDeprecation,
+    usageEpoch: m.usageEpoch ?? null,
   });
   await client.run(
     unsafe(`COMMENT ON INDEX ${index} IS '${payload.replace(/'/g, "''")}'`)
