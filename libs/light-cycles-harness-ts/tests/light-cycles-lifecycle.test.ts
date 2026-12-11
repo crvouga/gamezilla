@@ -21,14 +21,14 @@ const RUNNING: Readonly<Record<LifecycleMode, ResourceSample>> = {
     ...IDLE,
     deviceTimers: 2,
     tickSubscriptions: 1,
-    roomSubscriptions: 3,
+    roomSubscriptions: 5,
   },
   'quad-shared': {
     ...IDLE,
     roomTimers: 1,
     deviceTimers: 2,
     tickSubscriptions: 1,
-    roomSubscriptions: 4,
+    roomSubscriptions: 8,
   },
 };
 

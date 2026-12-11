@@ -4,7 +4,10 @@ import {
   simulationRoomFixture,
   simulationRoomGame,
 } from '@libs/game-session-harness-ts/simulation-room-fixture';
-import { connectSimulationRoomFixture } from '@libs/game-session-harness-ts/simulation-room-presentation';
+import {
+  connectSimulationRoomFixture,
+  networkDeviceRoom,
+} from '@libs/game-session-harness-ts/simulation-room-presentation';
 import {
   lightCyclesDuelShared,
   lightCyclesQuadShared,
@@ -185,10 +188,11 @@ async function choose(
   person: RoomHarnessClient,
   operation: SimulationRoomOperation
 ): Promise<void> {
-  person.dispatch(
+  const device = present(person.room(), 'person.room()');
+  networkDeviceRoom(device, person.id).dispatch(
     simulationRoomChoice(
       MODES[room.record.mode].game,
-      present(person.room(), 'person.room()').getSnapshot(),
+      device.getSnapshot(),
       operation,
       Math.floor(room.kit.clock.now())
     )

@@ -1,3 +1,4 @@
+import { networkDeviceRoom } from '@libs/game-session-harness-ts/simulation-room-presentation';
 import { SubmitSimulationInput } from '@libs/game-simulation-shared-ts/simulation-messages';
 import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { Session } from '@pkgs/harness-root-shared-ts/runtime-types';
@@ -56,21 +57,21 @@ export function refusedCommandBatch(profile: Source): void {
   const state = latest === null ? null : decodeArena(latest.state);
   if (latest === null || state === null) return;
   const alice = LIGHT_CYCLES_RIDERS.white;
-  const send = (from: string, change: Record<string, unknown>) =>
-    profile.kit.clients
-      .get(from)
-      ?.room()
-      ?.sendSignal(
-        SubmitSimulationInput({
-          version: 1,
-          epoch: latest.epoch,
-          playerId: 'white',
-          sequence: 1_000_000 + profile.tap.inputs.length,
-          tick: latest.tick,
-          value: { round: state.round, heading: 'up' },
-          ...change,
-        })
-      );
+  const send = (from: string, change: Record<string, unknown>) => {
+    const room = profile.kit.clients.get(from)?.room();
+    if (room == null) return;
+    networkDeviceRoom(room, from).sendSignal(
+      SubmitSimulationInput({
+        version: 1,
+        epoch: latest.epoch,
+        playerId: 'white',
+        sequence: 1_000_000 + profile.tap.inputs.length,
+        tick: latest.tick,
+        value: { round: state.round, heading: 'up' },
+        ...change,
+      })
+    );
+  };
   send(profile.spectators > 0 ? 'viewer-0' : LIGHT_CYCLES_RIDERS.black, {});
   send(alice, { playerId: 'black' });
   send(alice, { epoch: 'an-earlier-game:1:0' });

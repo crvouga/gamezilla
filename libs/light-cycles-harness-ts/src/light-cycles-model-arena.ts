@@ -3,6 +3,7 @@ import {
   simulationRoomFixture,
   simulationRoomGame,
 } from '@libs/game-session-harness-ts/simulation-room-fixture';
+import { networkDeviceRoom } from '@libs/game-session-harness-ts/simulation-room-presentation';
 import {
   RequestSimulationSnapshot,
   type SimulationSnapshotPayload,
@@ -104,8 +105,12 @@ function addPeer(
       'MODEL_GAMES[arena.game].registration.simulation'
     ),
     clock: session.ports.clock,
-    send: (message) =>
-      kit.clients.get(person)?.room()?.sendSignal(message) ?? null,
+    send: (message) => {
+      const room = kit.clients.get(person)?.room();
+      return room == null
+        ? null
+        : networkDeviceRoom(room, person).sendSignal(message);
+    },
     measure: () => {},
   });
   const peer: ModelPeer = { person, replica, latest: null };

@@ -11,29 +11,26 @@ import type { RoomCommandPayload } from '@pkgs/room-root-shared-ts/types';
 type Room = Parameters<typeof connectRoomSimulation>[0]['room'];
 
 export function networkDeviceRoom(room: Room, identity: string): Room {
+  const wrap = (command: RoomCommandPayload) =>
+    isSpaceDevicePassiveCommand(command)
+      ? command
+      : SpaceDeviceCommand({
+          clientId: identity,
+          token: present(
+            SpaceDeviceControlAttr.controls.from(room.getSnapshot())[identity],
+            'connected device control'
+          ).token,
+          command,
+        });
   return {
     getSnapshot: room.getSnapshot.bind(room),
     subscribe: room.subscribe.bind(room),
     subscribeSignal: room.subscribeSignal.bind(room),
-    dispatch: room.dispatch.bind(room),
+    dispatch: (command) => room.dispatch(wrap(command)),
     flushIo: room.flushIo.bind(room),
     loadLiveCheckpoint: room.loadLiveCheckpoint.bind(room),
     saveLiveCheckpoint: room.saveLiveCheckpoint.bind(room),
-    sendSignal: (command) =>
-      room.sendSignal(
-        isSpaceDevicePassiveCommand(command)
-          ? command
-          : SpaceDeviceCommand({
-              clientId: identity,
-              token: present(
-                SpaceDeviceControlAttr.controls.from(room.getSnapshot())[
-                  identity
-                ],
-                'connected device control'
-              ).token,
-              command,
-            })
-      ),
+    sendSignal: (command) => room.sendSignal(wrap(command)),
   };
 }
 
