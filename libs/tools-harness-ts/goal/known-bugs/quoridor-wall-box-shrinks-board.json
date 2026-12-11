@@ -1,0 +1,4 @@
+{
+  "summary": "The Quoridor board reserved four control rows whenever any later sibling held a pressed-state control, so the wall box's pieces shrank the phone board as if the precise tool row were open.",
+  "regressionTest": "pkgs/ui-root-harness-ts/tests/quoridor-tool-room.test.ts"
+}
