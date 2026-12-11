@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../../storybook/browser-test';
 import { visualScenarios } from '../../storybook/scenarios';
 import {
   storyIndex as index,

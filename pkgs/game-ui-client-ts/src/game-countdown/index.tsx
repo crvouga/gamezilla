@@ -2,13 +2,15 @@ import { createTimedValue } from '@pkgs/clock-client-ts/solid';
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
-import { createEffect, Show, untrack } from 'solid-js';
+import { createEffect, For, Show, untrack } from 'solid-js';
 import styles from '../game-ui.module.css';
 
 /** Shows an existing deadline; never schedules or delays a game command. */
 export function GameCountdown(props: {
   deadline: number | null;
   label: JSX.Element;
+  /** Every wording the label may take; the seconds stand clear of the longest. */
+  labelRoom?: readonly string[] | undefined;
   pausedAt?: number | null;
   onSecond?: (secondsLeft: number) => void;
   dataSet?: ComponentDataSet;
@@ -33,7 +35,18 @@ export function GameCountdown(props: {
         class={styles['countdown']}
         {...dataAttrs({ component: 'GameCountdown', ...props.dataSet })}
       >
-        <span class="text textCaption">{props.label}</span>
+        <span class={styles['countdownLabel']}>
+          <span class="text textCaption">{props.label}</span>
+          <For each={props.labelRoom ?? []}>
+            {(words) => (
+              <span
+                class="btnReserve text textCaption whitespace-nowrap"
+                data-reserve={words}
+                aria-hidden="true"
+              />
+            )}
+          </For>
+        </span>
         <span class="text textLabel textNumeral" role="timer" aria-live="off">
           {seconds()}
         </span>

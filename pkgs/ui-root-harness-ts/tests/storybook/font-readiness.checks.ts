@@ -1,6 +1,6 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../../storybook/browser-test';
 import { captureFontSchedule } from './font-capture';
 
 const cases = [

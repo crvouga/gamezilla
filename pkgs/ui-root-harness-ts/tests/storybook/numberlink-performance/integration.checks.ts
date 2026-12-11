@@ -1,5 +1,6 @@
 // @io-wall-ok clock
-import { expect, type Page, type TestInfo, test } from '@playwright/test';
+import type { Page, TestInfo } from '@playwright/test';
+import { expect, test } from '../../../storybook/browser-test';
 import {
   attachJson,
   capture,

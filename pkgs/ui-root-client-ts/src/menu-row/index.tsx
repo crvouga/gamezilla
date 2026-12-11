@@ -3,7 +3,7 @@ import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import { dynamic, type JSX } from '@solidjs/web';
 import { Button as SdkButton } from '@ui-sdk/solid/button';
-import { Match, Show, Switch } from 'solid-js';
+import { createMemo, Match, Show, Switch } from 'solid-js';
 import type { IconComponent } from '../create-icon/index';
 import { iconPixels } from '../create-icon/index';
 import {
@@ -58,6 +58,12 @@ export type MenuRowProps = {
    * `1`; a detail row whose value is a timestamp or a version takes more.
    */
   valueLines?: TextLines | undefined;
+  /**
+   * The `value` arrives after the row does (it loads, or syncs in). Its
+   * column and a control's height are held from the start, so the title and
+   * caption wrap once and the row never changes size.
+   */
+  valueArrives?: boolean | undefined;
   /** Replace the default trailing chevron with custom content. */
   trailing?: JSX.Element | undefined;
   /**
@@ -123,9 +129,34 @@ function MenuRowChevron(props: {
   );
 }
 
+function MenuRowValue(props: {
+  value: JSX.Element;
+  lines: TextLines;
+  arrives: boolean;
+}): JSX.Element {
+  const value = createMemo(() => ({ words: props.value }));
+  return (
+    <Show when={value()} keyed>
+      {(shown) => (
+        <div
+          class={[
+            `text text-text-secondary text-right -me-1 ${textStyleClass({ lines: props.lines })}`,
+            props.arrives
+              ? `${styles['arrives']} shrink-0 w-2/5`
+              : 'shrink max-w-9/20',
+          ]}
+        >
+          {shown.words}
+        </div>
+      )}
+    </Show>
+  );
+}
+
 function MenuRowTrailing(props: {
   value: JSX.Element | undefined;
   valueLines: TextLines | undefined;
+  valueArrives: boolean;
   trailing: JSX.Element | undefined;
   hideChevron: boolean;
   expanded: boolean | undefined;
@@ -157,14 +188,12 @@ function MenuRowTrailing(props: {
       when={props.value !== undefined && props.value !== null}
       fallback={end()}
     >
-      <div class="box flex-row items-center gap-2 max-w-9/20">
-        <div
-          class={`text text-text-secondary text-right shrink ${textStyleClass({ lines: props.valueLines ?? 1 })}`}
-        >
-          {props.value}
-        </div>
-        {end()}
-      </div>
+      <MenuRowValue
+        value={props.value}
+        lines={props.valueLines ?? 1}
+        arrives={props.valueArrives}
+      />
+      {end()}
     </Show>
   );
 }
@@ -208,6 +237,7 @@ function MenuRowBody(
         <MenuRowTrailing
           value={props.value}
           valueLines={props.valueLines}
+          valueArrives={props.valueArrives === true}
           trailing={props.trailing}
           hideChevron={props.hideChevron === true || !props.interactive}
           expanded={props.expanded}

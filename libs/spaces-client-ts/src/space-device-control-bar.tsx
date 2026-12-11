@@ -81,7 +81,7 @@ export function SpaceDeviceControlBar(props: DeviceControlProps): JSX.Element {
         />
       }
     >
-      <ToastStack persistent dataSet={{ component: 'SpaceDeviceControl' }}>
+      <ToastStack persistent={props.following} placement="above-commands">
         <Surface
           kind="panel"
           direction="horizontal"

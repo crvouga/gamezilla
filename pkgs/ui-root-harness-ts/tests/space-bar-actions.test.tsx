@@ -39,8 +39,8 @@ test.each([
     const buttons = within(bar).getAllByRole('button');
     expect(buttons.map((button) => button.getAttribute('aria-label'))).toEqual([
       'Back to spaces',
-      'People in this space',
       ...(role === 'host' ? ['Space settings'] : []),
+      'People in this space',
       'Minimize space',
       role === 'host' ? 'Stop space' : 'Leave space',
     ]);

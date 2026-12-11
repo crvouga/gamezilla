@@ -1,6 +1,8 @@
+import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
 import { useUnheardRefusals } from '@pkgs/sync-engine-client-ts/use-unheard-refusals';
 import type { WriteRefusal } from '@pkgs/sync-engine-client-ts/write-outcome-reads';
+import { ToastStack } from '@pkgs/ui-root-client-ts/toast-stack';
 import type { JSX } from '@solidjs/web';
 import { type Accessor, createMemo, createSignal, For, Show } from 'solid-js';
 import { isRefusedChangeToldInContext } from './refused-change-copy';
@@ -53,14 +55,16 @@ export function RefusedChangeNotice(props: {
     (code) => props.toldElsewhere?.includes(code) === true
   );
   return (
-    <Show when={changes.refusals()[0]} keyed>
-      {(refusal) => (
-        <RefusedChangeCard
-          refusal={refusal}
-          onDismiss={() => changes.dismiss(refusal)}
-        />
-      )}
-    </Show>
+    <ToastStack dataSet={{ testid: Handles.refusedChangesHere }}>
+      <Show when={changes.refusals()[0]} keyed>
+        {(refusal) => (
+          <RefusedChangeCard
+            refusal={refusal}
+            onDismiss={() => changes.dismiss(refusal)}
+          />
+        )}
+      </Show>
+    </ToastStack>
   );
 }
 
@@ -70,13 +74,15 @@ export function OtherRefusedChanges(): JSX.Element {
     (name) => !isRefusedChangeToldInContext(name)
   );
   return (
-    <For each={changes.refusals()}>
-      {(refusal) => (
-        <RefusedChangeCard
-          refusal={refusal}
-          onDismiss={() => changes.dismiss(refusal)}
-        />
-      )}
-    </For>
+    <ToastStack dataSet={{ testid: Handles.refusedChangesElsewhere }}>
+      <For each={changes.refusals()}>
+        {(refusal) => (
+          <RefusedChangeCard
+            refusal={refusal}
+            onDismiss={() => changes.dismiss(refusal)}
+          />
+        )}
+      </For>
+    </ToastStack>
   );
 }

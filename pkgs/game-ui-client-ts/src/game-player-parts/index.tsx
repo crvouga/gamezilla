@@ -1,6 +1,7 @@
 import { Badge } from '@pkgs/ui-root-client-ts/badge';
 import { DoorOpenIcon, RefreshCwIcon } from '@pkgs/ui-root-client-ts/icons';
 import { StatusDot } from '@pkgs/ui-root-client-ts/status-dot';
+import { SwapText } from '@pkgs/ui-root-client-ts/text';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import { colorVar } from '@pkgs/ui-root-shared-ts/document-palette';
 import type { JSX } from '@solidjs/web';
@@ -56,11 +57,11 @@ export function GameSeatStatValue(props: {
       </span>
       <span
         class={[
-          'text textStat textNumeral whitespace-nowrap',
+          'text textStat textNumeral whitespace-nowrap self-stretch text-end',
           { 'text-on-primary-soft': props.active },
         ]}
       >
-        {props.stat.value}
+        <SwapText>{props.stat.value}</SwapText>
       </span>
     </span>
   );

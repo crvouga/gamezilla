@@ -6,7 +6,12 @@ import {
   visibleDocumentRegion,
 } from '@pkgs/ui-testing-bun-webview-server-ts/document-region';
 import { documentControls } from '@pkgs/ui-testing-bun-webview-server-ts/remote-browser-driver';
-import { fakeDriver, fakeNode, messageField } from './browser-driver.fixture';
+import {
+  fakeDriver,
+  fakeNode,
+  messageField,
+  stillLayout,
+} from './browser-driver.fixture';
 
 const google = 'http://google.test';
 const markers = {
@@ -24,6 +29,7 @@ test('the unknown Google document is identified by its exposed region through th
     async () => ({
       view: { url: google, loading: false },
       driver: fakeDriver(get),
+      layout: stillLayout,
       close: async () => {},
     }),
     (message) => {
@@ -119,6 +125,7 @@ test('a provider form read waits for the ongoing document operation', async () =
     async () => ({
       view: { url: google, loading: false },
       driver: fakeDriver(readNode),
+      layout: stillLayout,
       close: async () => {},
     }),
     () => {}

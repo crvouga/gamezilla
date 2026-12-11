@@ -34,6 +34,7 @@ export type CardTableSeat = {
   readonly active: boolean;
   readonly played: CardTableCard | null;
   readonly won?: string | undefined;
+  readonly gain?: string | undefined;
   readonly testId: string;
   readonly player?: JSX.Element | undefined;
   readonly status?: string | undefined;
@@ -173,6 +174,9 @@ function Seat(props: { seat: () => CardTableSeat; trick: boolean }) {
           )}
         </Show>
       </span>
+      <Show when={seat().gain}>
+        {(gain) => <span class={componentStyles['gain']}>{gain()}</span>}
+      </Show>
     </section>
   );
 }
@@ -227,6 +231,7 @@ function Trick(props: {
 }
 
 const ONE_ROW_MAX = 7;
+const NARROW_ROW = 5;
 
 export function handSplit(suits: readonly string[]): number {
   const count = suits.length;
@@ -254,18 +259,7 @@ export function handPlace(
 }
 
 export function handSpan(suits: readonly string[]): number {
-  return Math.max(1, ...suits.map((_, at) => handPlace(at, suits).step));
-}
-
-const NARROW_ROW = 5;
-
-export function handNarrowPlace(
-  index: number,
-  count: number
-): { readonly row: number; readonly step: number } {
-  const row = Math.floor(index / NARROW_ROW);
-  const inRow = Math.min(NARROW_ROW, count - row * NARROW_ROW);
-  return { row, step: (NARROW_ROW - inRow) / 2 + (index % NARROW_ROW) };
+  return Math.max(0, ...suits.map((_, at) => handPlace(at, suits).step));
 }
 
 function handCardStyle(
@@ -273,12 +267,11 @@ function handCardStyle(
   suits: readonly string[]
 ): JSX.CSSProperties {
   const place = handPlace(index, suits);
-  const narrow = handNarrowPlace(index, suits.length);
   return {
     '--hand-row': String(place.row),
     '--hand-step': String(place.step),
-    '--hand-narrow-row': String(narrow.row),
-    '--hand-narrow-step': String(narrow.step),
+    '--hand-narrow-row': String(Math.floor(index / NARROW_ROW)),
+    '--hand-narrow-step': String(index % NARROW_ROW),
   };
 }
 
@@ -377,6 +370,10 @@ function Hand(props: HandProps): JSX.Element {
       class={styles['hand']}
       style={{
         '--hand-span': String(handSpan(suits())),
+        '--hand-rows': props.hand.length > ONE_ROW_MAX ? '2' : '1',
+        '--hand-narrow-rows': String(
+          Math.max(1, Math.ceil(props.hand.length / NARROW_ROW))
+        ),
       }}
       role="toolbar"
       aria-label={props.handLabel}

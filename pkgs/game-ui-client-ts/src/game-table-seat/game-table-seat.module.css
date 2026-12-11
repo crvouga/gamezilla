@@ -18,6 +18,9 @@
   font: inherit;
   text-align: center;
 }
+.held {
+  display: contents;
+}
 .avatar {
   display: inline-flex;
   flex-shrink: 0;
@@ -25,10 +28,15 @@
 .text {
   display: flex;
   flex-direction: column;
-  align-items: center;
+  align-items: flex-start;
   gap: var(--ui-space-1);
+  width: 100%;
   min-width: 0;
-  max-width: 100%;
+}
+.text > * {
+  position: relative;
+  inset-inline-start: 50%;
+  translate: -50% 0;
 }
 .nameLine {
   display: flex;
@@ -59,16 +67,28 @@
   justify-content: center;
   gap: var(--ui-space-1);
   min-width: 0;
+  max-width: 100%;
 }
 @container (min-width: 11rem) {
   .face {
-    flex-direction: row;
-    justify-content: center;
-    gap: var(--ui-space-2);
+    align-items: flex-start;
     text-align: start;
   }
+  .held {
+    position: relative;
+    inset-inline-start: 50%;
+    display: flex;
+    align-items: center;
+    gap: var(--ui-space-2);
+    max-width: 100%;
+    translate: -50% 0;
+  }
   .text {
-    align-items: flex-start;
+    width: auto;
+  }
+  .text > * {
+    inset-inline-start: 0;
+    translate: none;
   }
   .name {
     display: block;
@@ -89,8 +109,15 @@
     min-height: 2.75rem;
     justify-content: center;
   }
+  .held {
+    display: contents;
+  }
   .text {
-    align-items: center;
+    width: 100%;
+  }
+  .text > * {
+    inset-inline-start: 50%;
+    translate: -50% 0;
   }
   .name {
     display: block;
@@ -108,8 +135,12 @@
   }
 }
 
-@container card-table (min-width: 0) {
-  .tags {
-    min-height: var(--ui-space-xl);
+@container (max-width: 8rem) {
+  .tags > :is([data-testid$="-committed"], [data-testid$="-stand-in"]) {
+    position: absolute;
+    bottom: calc(100% + var(--ui-leading-sm) + var(--ui-space-2));
+    left: 50%;
+    translate: -50% 0;
+    white-space: nowrap;
   }
 }

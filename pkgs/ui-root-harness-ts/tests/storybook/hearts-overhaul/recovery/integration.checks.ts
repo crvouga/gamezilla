@@ -1,4 +1,5 @@
-import { expect, type Page, test } from '@playwright/test';
+import type { Page } from '@playwright/test';
+import { expect, test } from '../../../../storybook/browser-test';
 import { auditHearts, captureHearts, openHearts } from '../evidence';
 import { saveHeartsMetrics, startHeartsMetrics } from '../metrics';
 

@@ -4,10 +4,12 @@ import type { UserProfileViewResult } from '@libs/profile-shared-ts/social-resul
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { Button } from '@pkgs/ui-root-client-ts/button';
+import { ContentScreen } from '@pkgs/ui-root-client-ts/content-screen';
 import { ErrorState } from '@pkgs/ui-root-client-ts/error-state';
 import { SquarePenIcon } from '@pkgs/ui-root-client-ts/icons';
 import { SettingsArt } from '@pkgs/ui-root-client-ts/illustration';
 import { Layer } from '@pkgs/ui-root-client-ts/layer';
+import { LoadingState } from '@pkgs/ui-root-client-ts/loading-state';
 import { MenuRow } from '@pkgs/ui-root-client-ts/menu-row';
 import { MenuSection } from '@pkgs/ui-root-client-ts/menu-section';
 import { Notice } from '@pkgs/ui-root-client-ts/notice';
@@ -17,6 +19,7 @@ import { Spinner } from '@pkgs/ui-root-client-ts/spinner';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { Surface } from '@pkgs/ui-root-client-ts/surface';
 import { P } from '@pkgs/ui-root-client-ts/text';
+import { ToastStack } from '@pkgs/ui-root-client-ts/toast-stack';
 import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
 import { DeviceAvatar } from './device-avatar';
@@ -123,9 +126,11 @@ function ProfileNotices(
           dataSet={{ testid: 'profile-load-error' }}
         />
       </Show>
-      <Show when={props.standInName}>
-        {(alias) => <StandInNoticeView alias={alias()} />}
-      </Show>
+      <ToastStack>
+        <Show when={props.standInName}>
+          {(alias) => <StandInNoticeView alias={alias()} />}
+        </Show>
+      </ToastStack>
       {props.notice}
       <UsernameChangeFeedbackView
         change={props.usernameChange}
@@ -171,10 +176,10 @@ function ProfileFriendsFact(props: {
   const { t } = useLingui();
   const fact = () => (
     <StackHorizontal align="center" gap="xs">
-      {props.count}
       <P variant="caption">
         <Trans>Friends</Trans>
       </P>
+      {props.count}
     </StackHorizontal>
   );
   return (
@@ -331,6 +336,7 @@ function ProfileRail(
   const { t } = useLingui();
   return (
     <>
+      {props.leaderboard}
       <MenuSection title={<Trans>People and settings</Trans>}>
         {props.friendsStats}
         {props.friendsActions}
@@ -341,35 +347,6 @@ function ProfileRail(
           onClick={props.onOpenSettings}
         />
       </MenuSection>
-      {props.leaderboard}
-    </>
-  );
-}
-
-function ProfileScreenBody(props: ProfileScreenViewProps): JSX.Element {
-  return (
-    <>
-      <Show when={props.status !== 'loading'}>
-        <ProfileBioMetaView
-          view={props.profileView ?? null}
-          hideFriendsCount={props.friendsCount !== undefined}
-          onSelectTab={(tab) => props.onSelectTab?.(tab)}
-        />
-        {props.tabsContent ?? (
-          <>
-            {props.matchActivity}
-            {props.friendsPlaying}
-          </>
-        )}
-      </Show>
-      <ProfileNotices
-        status={props.status}
-        standInName={props.standInName}
-        usernameChange={props.usernameChange}
-        notice={props.notice}
-        onRetry={props.onRetry}
-        onChooseUsername={props.onChooseUsername}
-      />
     </>
   );
 }
@@ -393,6 +370,29 @@ function ProfileScreenRail(props: ProfileScreenViewProps): JSX.Element {
  */
 export function ProfileScreenView(props: ProfileScreenViewProps): JSX.Element {
   return (
+    <Show when={props.status} keyed>
+      {(status) => (
+        <Show
+          when={status !== 'loading'}
+          fallback={
+            <ContentScreen
+              screenId="profile"
+              breadcrumbs={[{ name: <Trans>Profile</Trans> }]}
+              width="list"
+            >
+              <LoadingState variant="compact" />
+            </ContentScreen>
+          }
+        >
+          <LoadedProfile {...props} />
+        </Show>
+      )}
+    </Show>
+  );
+}
+
+function LoadedProfile(props: ProfileScreenViewProps): JSX.Element {
+  return (
     <ProfileScreenLayout
       screenId="profile"
       breadcrumbs={[{ name: <Trans>Profile</Trans> }]}
@@ -414,22 +414,40 @@ export function ProfileScreenView(props: ProfileScreenViewProps): JSX.Element {
         />
       }
       identityActions={
-        <Show when={props.status !== 'loading'}>
-          <ProfileIdentityActions
-            onEditProfile={props.onEditProfile}
-            onOpenPrivacy={props.onOpenPrivacy}
-            onShareProfile={props.onShareProfile}
-          />
-        </Show>
+        <ProfileIdentityActions
+          onEditProfile={props.onEditProfile}
+          onOpenPrivacy={props.onOpenPrivacy}
+          onShareProfile={props.onShareProfile}
+        />
       }
       identityBanner
       rail={
-        props.status !== 'loading' && props.tabsContent === undefined ? (
+        props.tabsContent === undefined ? (
           <ProfileScreenRail {...props} />
         ) : undefined
       }
     >
-      <ProfileScreenBody {...props} />
+      <ProfileNotices
+        status={props.status}
+        standInName={props.standInName}
+        usernameChange={props.usernameChange}
+        notice={props.notice}
+        onRetry={props.onRetry}
+        onChooseUsername={props.onChooseUsername}
+      />
+      <Show when={props.status !== 'loading'}>
+        <ProfileBioMetaView
+          view={props.profileView ?? null}
+          hideFriendsCount={props.friendsCount !== undefined}
+          onSelectTab={(tab) => props.onSelectTab?.(tab)}
+        />
+      </Show>
+      {props.tabsContent ?? (
+        <>
+          {props.matchActivity}
+          {props.friendsPlaying}
+        </>
+      )}
     </ProfileScreenLayout>
   );
 }

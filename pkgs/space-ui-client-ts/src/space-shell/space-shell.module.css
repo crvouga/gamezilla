@@ -51,7 +51,7 @@
   display: flex;
   align-items: center;
   gap: var(--ui-space-xs);
-  flex: 1;
+  flex: 0 1 auto;
   min-width: 0;
 }
 
@@ -87,14 +87,7 @@
   align-items: center;
   justify-content: flex-end;
   gap: var(--ui-space-sm);
-  position: relative;
-  flex: none;
-  margin-inline-start: auto;
-}
-
-.spaceBarSlot {
-  display: contents;
-  visibility: hidden;
+  flex: 1 0 auto;
 }
 
 @container space-bar (max-width: 600px) {
@@ -128,66 +121,62 @@
   outline-offset: 2px;
 }
 
-.activity[data-open="true"][data-tone="arrival"] {
-  color: var(--ui-color-mint);
-}
-.activity[data-open="true"][data-tone="departure"] {
-  color: var(--ui-color-amber);
-}
-.activity[data-open="true"][data-tone="ending"] {
-  color: var(--ui-color-coral);
-}
-.activity[data-open="true"][data-tone="game"] {
-  color: var(--ui-color-primary-glow);
+.activityPlace {
+  position: relative;
+  display: inline-flex;
+  flex: none;
 }
 
 .activityTold {
   position: absolute;
   inset-block: 0;
   inset-inline-end: 0;
-  display: flex;
+  z-index: 1;
+  display: none;
   align-items: center;
   gap: var(--ui-space-xs);
-  box-sizing: border-box;
-  width: min(18rem, 70cqw);
+  width: max-content;
+  min-width: 100%;
   padding-inline: var(--ui-space-sm) var(--ui-space-md);
   border-radius: var(--ui-radius-full);
   background-color: var(--ui-color-well);
   box-shadow: var(--ui-elev-inset);
-  opacity: 0;
+  color: var(--ui-color-text);
+  font-family: var(--ui-font-sans);
+  font-weight: var(--ui-font-weight-semibold);
+  font-size: var(--ui-font-size-sm);
+  line-height: var(--ui-leading-sm);
   pointer-events: none;
-  transition: opacity var(--ui-duration-normal) var(--ui-easing-spring);
 }
 
-.activity[data-open="true"] .activityTold {
-  opacity: 1;
+.activityTold[data-open="true"] {
+  display: inline-flex;
+}
+
+.activityTold[data-tone="arrival"] {
+  color: var(--ui-color-mint);
+}
+.activityTold[data-tone="departure"] {
+  color: var(--ui-color-amber);
+}
+.activityTold[data-tone="ending"] {
+  color: var(--ui-color-coral);
+}
+.activityTold[data-tone="game"] {
+  color: var(--ui-color-primary-glow);
 }
 
 .activityText {
   min-width: 0;
+  max-width: min(16rem, 40cqw);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--ui-color-text);
 }
 
-.activityLabel {
-  display: block;
-  width: min(9rem, 40cqw);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .activityTold {
-    transition: none;
-  }
-}
-
 @container space-bar (max-width: 600px) {
-  .spaceBarTools[data-activity="told"]
-    > :not([data-action="activity"]):not([role="status"]) {
-    visibility: hidden;
+  .spaceBarTools {
+    min-width: 0;
   }
 }

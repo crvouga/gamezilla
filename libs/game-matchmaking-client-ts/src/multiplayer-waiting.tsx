@@ -9,7 +9,7 @@ import { WifiOffIcon } from '@pkgs/ui-root-client-ts/icons';
 import { P, Text } from '@pkgs/ui-root-client-ts/text';
 import { VisuallyHidden } from '@pkgs/ui-root-client-ts/visually-hidden';
 import type { JSX } from '@solidjs/web';
-import { Match, Show, Switch } from 'solid-js';
+import { createMemo, Match, Show, Switch } from 'solid-js';
 import { timeControlWords } from './time-control-name';
 
 export type MultiplayerSearchView = {
@@ -174,7 +174,23 @@ function WaitingElapsed(props: {
   readonly search: MultiplayerSearchView;
   readonly offline: boolean;
 }): JSX.Element {
-  const seconds = () => props.search.seconds;
+  const shown = createMemo(() => ({ seconds: props.search.seconds }));
+  return (
+    <Show when={shown()} keyed>
+      {({ seconds }) => (
+        <Text variant="inherit">
+          <ElapsedWords seconds={seconds} offline={props.offline} />
+        </Text>
+      )}
+    </Show>
+  );
+}
+
+function ElapsedWords(props: {
+  readonly seconds: number;
+  readonly offline: boolean;
+}): JSX.Element {
+  const seconds = () => props.seconds;
   return (
     <>
       <Show when={props.offline}>
@@ -219,11 +235,17 @@ function WaitingRange(props: {
 }): JSX.Element {
   return (
     <Text variant="inherit" testId="multiplayer-waiting-range">
-      <Show
-        when={props.range.widest}
-        fallback={<Trans>Matching within ±{props.range.radius} rating</Trans>}
-      >
-        <Trans>Widest rating range (±{props.range.maxRadius})</Trans>
+      <Show when={props.range} keyed>
+        {(range) => (
+          <Text variant="inherit">
+            <Show
+              when={range.widest}
+              fallback={<Trans>Matching within ±{range.radius} rating</Trans>}
+            >
+              <Trans>Widest rating range (±{range.maxRadius})</Trans>
+            </Show>
+          </Text>
+        )}
       </Show>
     </Text>
   );

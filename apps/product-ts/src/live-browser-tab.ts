@@ -1,4 +1,5 @@
 import { wallTimers } from '@pkgs/clock-shared-ts/wall';
+import { watchChromeLayout } from '@pkgs/ui-testing-bun-webview-server-ts/chrome-layout-watch';
 import {
   chromeScreencast,
   createCdpQueue,
@@ -12,7 +13,6 @@ import {
 } from './browser-network-evidence';
 import type { LiveTarget } from './live-browser';
 import { LIVE_CRASH_EVIDENCE_SCRIPT } from './live-crash-evidence';
-import { LIVE_LAYOUT_SHIFT_SCRIPT } from './live-layout-shift';
 
 const CHROME_BACKEND = { type: 'chrome', url: false } as const;
 
@@ -28,7 +28,7 @@ function formatConsoleArg(arg: unknown): string {
 export type LiveBrowserView = BunWebView &
   NetworkEvents &
   CdpSession &
-  EventTarget;
+  EventTarget & { readonly url: string };
 
 async function prepareLiveBrowserCdp(
   runCdp: CdpSession['cdp'],
@@ -45,9 +45,6 @@ async function prepareLiveBrowserCdp(
   await runCdp('Page.addScriptToEvaluateOnNewDocument', {
     source: LIVE_CRASH_EVIDENCE_SCRIPT,
   });
-  await runCdp('Page.addScriptToEvaluateOnNewDocument', {
-    source: LIVE_LAYOUT_SHIFT_SCRIPT,
-  });
   await runCdp('Network.enable');
 }
 
@@ -63,6 +60,34 @@ function createOfflineToggle(
     });
     return true;
   };
+}
+
+function watchViewLayout(
+  view: LiveBrowserView,
+  runCdp: CdpSession['cdp'],
+  webOrigin: string
+) {
+  return watchChromeLayout(
+    {
+      get url() {
+        return view.url;
+      },
+      addEventListener: view.addEventListener.bind(view),
+      evaluate: (script) => view.evaluate(script),
+      cdp: runCdp,
+    },
+    new URL(webOrigin).origin,
+    wallTimers
+  );
+}
+
+function chromeScreencastOf(view: LiveBrowserView, runCdp: CdpSession['cdp']) {
+  return chromeScreencast({
+    addEventListener: view.addEventListener.bind(view),
+    removeEventListener: view.removeEventListener.bind(view),
+    dispatchEvent: view.dispatchEvent.bind(view),
+    cdp: runCdp,
+  });
 }
 
 export async function openBrowserTab(
@@ -91,6 +116,7 @@ export async function openBrowserTab(
     enqueueCdp(() => view.cdp(method, params));
   await view.navigate('about:blank');
   await prepareLiveBrowserCdp(runCdp, viewport, capture);
+  const layout = await watchViewLayout(view, runCdp, target.webOrigin);
   const network = browserNetworkEvidence(view);
   const driver = new BunWebviewDriver({
     view,
@@ -104,15 +130,11 @@ export async function openBrowserTab(
   });
   return {
     apiOrigin: target.apiOrigin,
-    screencast: chromeScreencast({
-      addEventListener: view.addEventListener.bind(view),
-      removeEventListener: view.removeEventListener.bind(view),
-      dispatchEvent: view.dispatchEvent.bind(view),
-      cdp: runCdp,
-    }),
+    screencast: chromeScreencastOf(view, runCdp),
     setOffline: createOfflineToggle(runCdp),
     view,
     driver,
+    layout,
     console: consoleLines,
     network,
     close: () => driver.close(),

@@ -1,4 +1,5 @@
-import { expect, type Page, test } from '@playwright/test';
+import type { Page } from '@playwright/test';
+import { expect, test } from '../../../storybook/browser-test';
 
 // regression: publication-denial-state-clipped
 test('storybook integration: publication refusal remains readable at 390 pixels', async ({

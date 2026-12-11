@@ -10,6 +10,7 @@ import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import type { StatusDotStatus } from '@pkgs/ui-root-client-ts/status-dot';
 import { StatusDot } from '@pkgs/ui-root-client-ts/status-dot';
 import { P } from '@pkgs/ui-root-client-ts/text';
+import { ToastStack } from '@pkgs/ui-root-client-ts/toast-stack';
 import type { JSX } from '@solidjs/web';
 import { type Accessor, Show } from 'solid-js';
 import { ConnectionValue } from './connection-value';
@@ -53,20 +54,7 @@ function StateSection(props: {
   const yesNo = (v: boolean): string => (v ? t`Yes` : t`No`);
   const lastError = (): string | null => lastErrorOf(props.status);
   return (
-    <MenuSection
-      title={<Trans>State</Trans>}
-      footer={
-        <Show when={lastError()}>
-          {(err) => (
-            <Notice tone="error" dataSet={{ testid: 'sync-last-error' }}>
-              <P variant="inherit" tone="inherit" selectable>
-                {err()}
-              </P>
-            </Notice>
-          )}
-        </Show>
-      }
-    >
+    <MenuSection title={<Trans>State</Trans>}>
       <MenuRow
         title={t`Online`}
         trailing={<ConnectionValue value={yesNo(props.status.online)} />}
@@ -89,6 +77,17 @@ function StateSection(props: {
           />
         }
       />
+      <ToastStack>
+        <Show when={lastError()}>
+          {(err) => (
+            <Notice tone="error" dataSet={{ testid: 'sync-last-error' }}>
+              <P variant="inherit" tone="inherit" selectable>
+                {err()}
+              </P>
+            </Notice>
+          )}
+        </Show>
+      </ToastStack>
     </MenuSection>
   );
 }
@@ -136,6 +135,8 @@ export function SyncScreenView(props: SyncScreenViewProps): JSX.Element {
           }
         />
       </MenuSection>
+      <StateSection status={props.status} />
+      {props.refusedChanges}
       <StackVertical>
         <Button
           title={t`Retry sync`}
@@ -146,8 +147,6 @@ export function SyncScreenView(props: SyncScreenViewProps): JSX.Element {
           dataSet={{ testid: 'sync-retry' }}
         />
       </StackVertical>
-      <StateSection status={props.status} />
-      {props.refusedChanges}
     </MenuScreen>
   );
 }

@@ -1,5 +1,5 @@
 import { readFileSync, writeFileSync } from 'node:fs';
-import { test } from '@playwright/test';
+import { test } from '../../../storybook/browser-test';
 import { parseStoryIndex } from '../story-index-entries';
 import { verifyStoryScenario } from '../verify-story-scenario';
 import scope from './scope.json' with { type: 'json' };

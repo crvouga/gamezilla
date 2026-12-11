@@ -1,4 +1,12 @@
+import {
+  createFitObserver,
+  settleBeforePaint,
+} from '@pkgs/ui-root-client-ts/observe-element-resize';
+import { type Accessor, createEffect, createSignal } from 'solid-js';
+
 const SMALLEST_BOARD = 200;
+
+const FILLED_WITHIN = 2;
 
 export function boardRoomLimit(room: {
   width: number;
@@ -10,6 +18,12 @@ export function boardRoomLimit(room: {
 }): number | undefined {
   if (room.boardWidth <= 0 || room.boardHeight <= 0) return undefined;
   const tall = room.height - room.chrome;
+  const spare = tall - room.boardHeight;
+  if (spare >= 0 && spare < FILLED_WITHIN)
+    return Math.max(
+      room.smallest ?? SMALLEST_BOARD,
+      Math.min(Math.floor(room.width), Math.ceil(room.boardWidth))
+    );
   const fitted = Math.floor((tall * room.boardWidth) / room.boardHeight);
   return Math.max(
     room.smallest ?? SMALLEST_BOARD,
@@ -121,6 +135,34 @@ function heightAt(
   return height;
 }
 
+export function createStageRoomFit(
+  root: Accessor<HTMLElement | undefined>,
+  region: Accessor<HTMLElement | undefined>,
+  board: Accessor<HTMLElement | undefined>
+): Accessor<number | undefined> {
+  const [limit, setLimit] = createSignal<number>();
+  createEffect(
+    () => [root(), region(), board()] as const,
+    ([stage, box, surface]) => {
+      const view = stage?.ownerDocument.defaultView;
+      if (!stage || !box || !surface || !view) return undefined;
+      const read = createRoomFitRead({ stage, box, surface, view }, setLimit);
+      read();
+      const cancelSettle = settleBeforePaint(view, read);
+      const observer = createFitObserver(view, read);
+      for (const target of [stage.parentElement, stage, box, surface])
+        if (target !== null) observer?.observe(target);
+      view.addEventListener('resize', read);
+      return () => {
+        cancelSettle();
+        observer?.disconnect();
+        view.removeEventListener('resize', read);
+      };
+    }
+  );
+  return limit;
+}
+
 type RoomFitParts = {
   readonly stage: HTMLElement;
   readonly box: HTMLElement;
@@ -161,18 +203,28 @@ export function stageChrome(stage: HTMLElement, box: HTMLElement): number {
   return Math.ceil(chrome);
 }
 
-export function createRoomFitRead(
-  parts: RoomFitParts
+function createRoomFitRead(
+  parts: RoomFitParts,
+  report: (limit: number | undefined) => void
 ): () => number | undefined {
   const { stage, box, surface, view } = parts;
   const fit = createBoardRoomFitter();
   return () => {
     const cell = stage.parentElement;
-    if (cell === null) return undefined;
+    if (cell === null) {
+      report(undefined);
+      return undefined;
+    }
     const style = view.getComputedStyle(cell);
     const fixed = style.getPropertyValue('--game-stage-room');
-    if (fixed.trim() !== '1') return undefined;
-    return fit({
+    if (
+      fixed.trim() !== '1' ||
+      surface.querySelector('[data-board-fits="itself"]') !== null
+    ) {
+      report(undefined);
+      return undefined;
+    }
+    const limit = fit({
       width: box.clientWidth,
       height: Math.min(
         cell.clientHeight,
@@ -185,5 +237,7 @@ export function createRoomFitRead(
       smallest: smallestIn(style),
       heightAt: (width) => heightAt(stage, surface, width),
     });
+    report(limit);
+    return limit;
   };
 }

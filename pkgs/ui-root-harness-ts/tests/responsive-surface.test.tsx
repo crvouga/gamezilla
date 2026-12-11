@@ -69,7 +69,7 @@ describe('ResponsiveSurface', () => {
       '[data-component="ResponsiveSurface"] > :not([data-component="ModalScrim"])'
     );
     expect(centering.contains(modal)).toBe(true);
-    expect(centering.className).toMatch(/\bjustify-end\b/);
+    expect(centering).toHaveAttribute('data-modal-placement', 'bottom');
 
     expect(modal.className).toMatch(/\bbg-surface-elevated\b/);
     expect(modal.className).toMatch(/\brounded-t-sheet\b/);

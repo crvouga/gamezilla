@@ -1,10 +1,16 @@
 .host {
+  --toast-lift: 0px;
   position: fixed;
+  top: 100%;
   z-index: var(--ui-layer-overlay);
+  transform: translateY(calc(-100% - var(--toast-lift)));
   display: flex;
-  flex-direction: column;
+  flex-direction: column-reverse;
   gap: var(--ui-space-2);
   pointer-events: none;
+}
+.host[data-placement="top"] {
+  flex-direction: column;
 }
 .stack {
   display: flex;
@@ -24,22 +30,23 @@
   }
   .host[data-placement="top"] {
     top: calc(env(safe-area-inset-top, 0px) + 60px);
+    transform: none;
   }
   .host[data-placement="dialog"] {
     right: auto;
     width: fit-content;
     max-width: calc(100% - 2 * var(--ui-space-4));
-    bottom: calc(env(safe-area-inset-bottom, 0px) + var(--ui-space-4));
+    --toast-lift: calc(env(safe-area-inset-bottom, 0px) + var(--ui-space-4));
   }
   .host[data-placement="bottom"] {
-    bottom: calc(
+    --toast-lift: calc(
       env(safe-area-inset-bottom, 0px) +
       96px +
       var(--toast-dock-lift)
     );
   }
   .host[data-placement="bottom"]:has([data-placement="above-actions"]) {
-    bottom: calc(
+    --toast-lift: calc(
       env(safe-area-inset-bottom, 0px) +
       176px +
       var(--toast-dock-lift)
@@ -48,8 +55,8 @@
 }
 @media (min-width: 768px) {
   .host {
+    --toast-lift: var(--ui-space-6);
     right: var(--ui-space-6);
-    bottom: var(--ui-space-6);
     width: min(400px, calc(100vw - 2 * var(--ui-space-6)));
   }
   .host[data-placement="dialog"] {
@@ -58,11 +65,11 @@
   }
   .host[data-placement="top"] {
     top: calc(var(--ui-space-6) + 56px);
-    bottom: auto;
+    transform: none;
   }
 }
 .host[data-placement="bottom"]:has([data-placement="above-commands"]) {
-  bottom: calc(env(safe-area-inset-bottom, 0px) + 136px);
+  --toast-lift: calc(env(safe-area-inset-bottom, 0px) + 136px);
 }
 .item {
   position: relative;

@@ -1,4 +1,7 @@
-import { observeBeforePaint } from '@pkgs/ui-root-client-ts/observe-element-resize';
+import {
+  createFitObserver,
+  settleBeforePaint,
+} from '@pkgs/ui-root-client-ts/observe-element-resize';
 import {
   type UiCuePort,
   useUiCue,
@@ -153,6 +156,7 @@ export function BattleshipWholeBoard(props: {
     <div
       ref={setBoard}
       class={styles['whole']}
+      data-board-fits="itself"
       data-finished={String(props.finished === true)}
       data-scrolls={String(props.scrolls === true)}
       style={{
@@ -230,8 +234,18 @@ export function createWholeBoardFit(
 
 type StageRoom = NonNullable<ReturnType<typeof stageRoom>>;
 
-function observeStageRoom(watched: Set<Element>, room: StageRoom): void {
-  for (const target of [room.region, room.content]) watched.add(target);
+type WholeBoardObserver = ReturnType<typeof createFitObserver>;
+
+function observeStageRoom(
+  observer: WholeBoardObserver,
+  watched: Set<Element>,
+  room: StageRoom
+): void {
+  for (const target of [room.region, room.content])
+    if (!watched.has(target)) {
+      watched.add(target);
+      observer?.observe(target);
+    }
 }
 
 function isSideBySide(whole: HTMLElement): boolean {
@@ -288,24 +302,28 @@ function watchWholeBoard(
   view: Window,
   setFit: Setter<number | undefined>
 ): () => void {
-  const watched = new Set<Element>([whole]);
+  const watched = new Set<Element>();
   const read = () => {
     const room = stageRoom(whole, view);
     if (room === undefined) {
       setFit(undefined);
-      return;
+      return undefined;
     }
-    observeStageRoom(watched, room);
+    observeStageRoom(observer, watched, room);
     const width = whole.getBoundingClientRect().width;
-    if (width <= 0) return;
+    if (width <= 0) return undefined;
     const next = wholeBoardFit(fitInput(whole, room, width));
     setFit((last) => steadyFit(last, next));
+    return next;
   };
+  const observer = createFitObserver(view, read);
+  observer?.observe(whole);
   read();
-  const stop = observeBeforePaint(view, watched, read);
+  const cancelSettle = settleBeforePaint(view, read);
   view.addEventListener('resize', read);
   return () => {
-    stop();
+    cancelSettle();
+    observer?.disconnect();
     view.removeEventListener('resize', read);
   };
 }

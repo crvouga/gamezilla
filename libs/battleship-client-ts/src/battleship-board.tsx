@@ -293,11 +293,7 @@ function createPlayTargeting(
     aim.fire
   );
   const queue = createShotQueue(props, battle, interactive, lock);
-  const [view, setViewRaw] = createSignal<BoardView>(
-    untrack(() => interactive() || battle().winner === props.orientation)
-      ? 'target'
-      : 'own'
-  );
+  const [view, setViewRaw] = createSignal<BoardView>('own');
   const setView = (next: BoardView): void => {
     if (next !== 'target') {
       lock.release();
@@ -428,6 +424,9 @@ function BattleshipPlayBoard(props: GameBoardProps): JSX.Element {
   const interactive = () => props.interactive && battle().winner === null;
   const targeting = createPlayTargeting(props, battle, interactive);
   const grids = createPlayGrids(props, battle, interactive, targeting);
+  const seated = createMemo<boolean>(
+    (was) => was === true || props.setup !== null || props.interactive
+  );
   useGameAmbience(() =>
     props.sound !== false && battle().winner === null
       ? 'battleship-ocean'
@@ -451,6 +450,7 @@ function BattleshipPlayBoard(props: GameBoardProps): JSX.Element {
         }
         onAim={targeting.aimAt}
         ships={props.setup !== null}
+        seated={seated()}
         inspect={
           !interactive() &&
           !targeting.queueable() &&

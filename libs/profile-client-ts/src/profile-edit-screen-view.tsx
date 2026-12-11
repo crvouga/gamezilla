@@ -8,12 +8,13 @@ import {
   RulesArt,
   ThemeArt,
 } from '@pkgs/ui-root-client-ts/illustration';
-import { LoadingState } from '@pkgs/ui-root-client-ts/loading-state';
 import { MenuRow } from '@pkgs/ui-root-client-ts/menu-row';
 import { MenuScreen } from '@pkgs/ui-root-client-ts/menu-screen';
 import { MenuSection } from '@pkgs/ui-root-client-ts/menu-section';
+import { Spinner } from '@pkgs/ui-root-client-ts/spinner';
+import { ToastStack } from '@pkgs/ui-root-client-ts/toast-stack';
 import type { JSX } from '@solidjs/web';
-import { Show } from 'solid-js';
+import { Match, Show, Switch } from 'solid-js';
 import { DeviceAvatar } from './device-avatar';
 import { ProfileAvatarFigure } from './profile-avatar-figure';
 import type {
@@ -41,17 +42,23 @@ function IdentityChoices(props: ProfileEditScreenViewProps): JSX.Element {
         title={t`Username`}
         caption={t`How people find you`}
         leading={<ProfileArt />}
+        valueArrives
         value={
-          <Show when={props.status === 'ready' && props.identity}>
-            {(person) => (
-              <UserUsernameView
-                profileId={person().profileId}
-                username={person().username}
-                isBot={person().isBot}
-                numberOfLines={1}
-              />
-            )}
-          </Show>
+          <Switch>
+            <Match when={props.status === 'loading'}>
+              <Spinner size="sm" />
+            </Match>
+            <Match when={props.status === 'ready' && props.identity}>
+              {(person) => (
+                <UserUsernameView
+                  profileId={person().profileId}
+                  username={person().username}
+                  isBot={person().isBot}
+                  numberOfLines={1}
+                />
+              )}
+            </Match>
+          </Switch>
         }
         onClick={props.onOpenUsername}
         dataSet={{ testid: Handles.profileEditUsername }}
@@ -60,18 +67,24 @@ function IdentityChoices(props: ProfileEditScreenViewProps): JSX.Element {
         title={t`Avatar`}
         caption={t`Choose your look and colors`}
         leading={<ThemeArt />}
+        valueArrives
         value={
-          <Show when={props.status === 'ready' && props.identity}>
-            {(person) => (
-              <ProfileAvatarFigure>
-                <DeviceAvatar
-                  avatarConfig={person().avatarConfig}
-                  seedFallback={person().profileId}
-                  size="md"
-                />
-              </ProfileAvatarFigure>
-            )}
-          </Show>
+          <Switch>
+            <Match when={props.status === 'loading'}>
+              <Spinner size="sm" />
+            </Match>
+            <Match when={props.status === 'ready' && props.identity}>
+              {(person) => (
+                <ProfileAvatarFigure>
+                  <DeviceAvatar
+                    avatarConfig={person().avatarConfig}
+                    seedFallback={person().profileId}
+                    size="md"
+                  />
+                </ProfileAvatarFigure>
+              )}
+            </Match>
+          </Switch>
         }
         onClick={props.onOpenAvatar}
         dataSet={{ testid: Handles.profileEditAvatar }}
@@ -126,18 +139,8 @@ export function ProfileEditScreenView(
         { name: <Trans>Edit profile</Trans> },
       ]}
     >
-      <Show when={props.status !== 'loading'} fallback={<LoadingState />}>
-        <IdentityChoices {...props} />
-        <SocialChoices {...props} />
-        <MenuSection title={<Trans>Account data</Trans>}>
-          <MenuRow
-            title={t`Account privacy`}
-            caption={t`Export or delete your account`}
-            leading={<ArchiveArt />}
-            onClick={props.onOpenPrivacy}
-            dataSet={{ testid: 'profile-privacy' }}
-          />
-        </MenuSection>
+      <IdentityChoices {...props} />
+      <ToastStack persistent>
         <Show when={props.status === 'failed'}>
           <ErrorState
             variant="compact"
@@ -146,7 +149,17 @@ export function ProfileEditScreenView(
             retry={{ onClick: props.onRetry }}
           />
         </Show>
-      </Show>
+      </ToastStack>
+      <SocialChoices {...props} />
+      <MenuSection title={<Trans>Account data</Trans>}>
+        <MenuRow
+          title={t`Account privacy`}
+          caption={t`Export or delete your account`}
+          leading={<ArchiveArt />}
+          onClick={props.onOpenPrivacy}
+          dataSet={{ testid: 'profile-privacy' }}
+        />
+      </MenuSection>
     </MenuScreen>
   );
 }

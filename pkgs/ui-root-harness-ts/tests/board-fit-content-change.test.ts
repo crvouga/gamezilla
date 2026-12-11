@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import { eventConstructor } from '@pkgs/bun-test-solid-client-ts/native-event';
-import { createStageFit } from '@pkgs/game-ui-client-ts/game-board-stage/stage-fit';
+import { createStageRoomFit } from '@pkgs/game-ui-client-ts/game-board-stage/room-fit';
 import { createRoot, flush } from 'solid-js';
 
 // regression: board-fit-rigid-after-content-change
@@ -29,15 +29,15 @@ test('a board can fit again after its guidance grows at a narrowed width', () =>
   });
   const owned = createRoot((dispose) => ({
     dispose,
-    fit: createStageFit({
-      root: () => stage,
-      region: () => region,
-      content: () => surface,
-    }),
+    fit: createStageRoomFit(
+      () => stage,
+      () => region,
+      () => surface
+    ),
   }));
   try {
     flush();
-    const first = owned.fit().room;
+    const first = owned.fit();
     expect(first).toBeDefined();
     stage.style.setProperty('--game-board-room', `${first}px`);
     guidance = 466 - width();
@@ -47,8 +47,8 @@ test('a board can fit again after its guidance grows at a narrowed width', () =>
     guidance = 52;
     window.dispatchEvent(new (eventConstructor(window))('resize'));
     flush();
-    expect(owned.fit().room).toBeDefined();
-    expect(owned.fit().room).toBeLessThanOrEqual(314);
+    expect(owned.fit()).toBeDefined();
+    expect(owned.fit()).toBeLessThanOrEqual(314);
   } finally {
     owned.dispose();
     cell.remove();

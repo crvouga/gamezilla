@@ -128,6 +128,12 @@ export function useSpaceRoomConnection(args: UseSpaceRoomConnectionArgs) {
         module: deps.module,
         transport,
         clientId: args.clientId,
+        onError: (error) => {
+          deps.logger.warn('The space room refused or failed a command', {
+            spaceId: session.spaceId,
+            error,
+          });
+        },
       }),
     transportFor: (session, clientId) =>
       deps.createTransport({

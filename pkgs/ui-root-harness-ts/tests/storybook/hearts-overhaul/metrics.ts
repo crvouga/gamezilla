@@ -1,6 +1,7 @@
 // @io-wall-ok clock timers
 
-import { expect, type Page, type TestInfo } from '@playwright/test';
+import type { Page, TestInfo } from '@playwright/test';
+import { expect } from '../../../storybook/browser-test';
 import { attachHeartsText } from './attachments';
 import { HEARTS_TIMING_CONDITIONS } from './evidence';
 

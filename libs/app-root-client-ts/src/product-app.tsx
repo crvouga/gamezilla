@@ -8,7 +8,6 @@ import {
 } from '@libs/app-env-client-ts/client-env-context';
 import { GlobalMenuIdentityRoot } from '@libs/app-env-client-ts/global-menu-identity-context';
 import { i18n } from '@libs/app-root-shared-ts/i18n-boot';
-import { areHotAssertsEnabled } from '@pkgs/assert-root-shared-ts/hot-asserts';
 import { DeferredFallback } from '@pkgs/async-root-client-ts/deferred-component';
 import { deferredModule } from '@pkgs/async-root-shared-ts/deferred';
 import { OriginAvailabilityProvider } from '@pkgs/http-client-client-ts/solid';
@@ -52,9 +51,6 @@ export type ProductAppProps = {
   readonly children: JSX.Element;
 };
 
-const LAYOUT_SHIFT = deferredModule(
-  () => import('@pkgs/assert-root-shared-ts/layout-shift')
-);
 const ENGLISH_MESSAGES = deferredModule(
   () => import('@libs/app-root-shared-ts/en-messages')
 );
@@ -76,25 +72,15 @@ function PrefetchAfterOpening(props: {
   const pool = useSyncEnginePool();
   const opening = useOpening();
   let disposeLongTasks: (() => void) | null = null;
-  let disposeLayoutShifts: (() => void) | null = null;
-  let disposed = false;
   onCleanup(() => {
     disposeLongTasks?.();
     disposeLongTasks = null;
-    disposeLayoutShifts?.();
-    disposeLayoutShifts = null;
-    disposed = true;
   });
   onSettled(() => {
     const start = (): void => {
       props.onOpened();
       if (props.installPerfAssertions) {
         disposeLongTasks ??= installLongTaskPerfAssertion();
-        if (areHotAssertsEnabled())
-          void LAYOUT_SHIFT.load().then((shift) => {
-            if (!disposed)
-              disposeLayoutShifts ??= shift.installLayoutShiftAssertion();
-          });
       }
       reportAppUsable();
       void Promise.allSettled([

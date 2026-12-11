@@ -7,6 +7,7 @@ import {
   createBrowserRequestHandler,
 } from '@pkgs/ui-testing-bun-webview-server-ts/browser-process-server';
 import { BunWebviewDriver } from '@pkgs/ui-testing-bun-webview-shared-ts/bun-webview-driver';
+import { stillLayout } from './browser-driver.fixture';
 
 async function runNodeCall(
   device: BrowserDevice,
@@ -76,7 +77,13 @@ test.each(['click', 'acknowledgement'])(
     );
     const driver = new BunWebviewDriver({ view, timers: time.timers });
     const tap = runNodeCall(
-      { view, driver, traceCall: trace.traceCall, close: () => driver.close() },
+      {
+        view,
+        driver,
+        layout: stillLayout,
+        traceCall: trace.traceCall,
+        close: () => driver.close(),
+      },
       reports,
       'tap'
     );
@@ -126,6 +133,7 @@ test.each(['popup sync', 'visibility'])(
       {
         view,
         driver,
+        layout: stillLayout,
         traceCall: diagnostics.traceCall,
         close: () => driver.close(),
       },

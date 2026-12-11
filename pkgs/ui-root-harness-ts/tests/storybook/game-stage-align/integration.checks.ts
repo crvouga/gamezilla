@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../../../storybook/browser-test';
 
 const viewport = { width: 768, height: 1024 };
 test.use({ viewport });

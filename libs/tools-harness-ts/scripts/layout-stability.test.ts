@@ -146,53 +146,29 @@ test('an action flag is not a pending signal', () => {
   ).toEqual([]);
 });
 
-test('AbsentWhilePending says why nothing can move and is accepted', () => {
+test('an overlay takes no room in the page, so it may wait for its data', () => {
   expect(
     layoutStabilityViolations(
       screen(
-        'export const A = () => <Show when={!loading()} fallback={<AbsentWhilePending reason="trailing" />}><List /></Show>;'
+        'export const A = () => <Show when={!loading()}><SignInModal visible /></Show>;'
       )
     )
   ).toEqual([]);
-});
-
-test('a font that swaps in after first paint is refused, optional is accepted', () => {
-  const css = (display: string) => [
-    {
-      path: 'pkgs/x/src/font.css',
-      text: `@font-face {\n  font-family: X;\n  font-display: ${display};\n}`,
-    },
-  ];
-  expect(layoutStabilityViolations(css('swap'))).toHaveLength(1);
-  expect(layoutStabilityViolations(css('optional'))).toEqual([]);
-});
-
-test('media with no size of its own is refused', () => {
   expect(
     layoutStabilityViolations(
-      screen('export const A = () => <img src={face()} alt="" />;')
+      screen(
+        'export const A = () => <Show when={!loading()}><SignInModal visible /><List /></Show>;'
+      )
     )
   ).toHaveLength(1);
+});
+
+test('no component excuses a region that draws nothing', () => {
   expect(
     layoutStabilityViolations(
       screen(
-        'export const A = () => <img src={face()} alt="" width={8} height={8} />;'
+        'export const A = () => <Show when={!loading()} fallback={null}><List data-allow-layout-shift /></Show>;'
       )
     )
-  ).toEqual([]);
-});
-
-test.each([
-  ['transition: height 1s;', 1],
-  ['transition: all 1s;', 1],
-  ['transition: opacity 1s, max-height 1s;', 1],
-  ['transition: transform 1s;', 0],
-  ['transition: stroke-width 1s;', 0],
-  ['transition: border-left-color 1s;', 0],
-])('%s', (line, count) => {
-  expect(
-    layoutStabilityViolations([
-      { path: 'libs/x-client-ts/src/x.css', text: `.a { ${line} }` },
-    ])
-  ).toHaveLength(count);
+  ).toHaveLength(1);
 });

@@ -1,4 +1,5 @@
-import { expect, type Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
+import { expect } from '../../storybook/browser-test';
 import { flatValue } from './flat-values';
 
 const THEME_OWNED = /^--ui-(?:finish|elev|drop|motion|lighting)-/;

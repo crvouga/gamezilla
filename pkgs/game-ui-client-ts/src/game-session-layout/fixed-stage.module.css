@@ -24,34 +24,34 @@
 }
 [data-game-column]:has(> .fixed) > [data-game-heading] {
   align-content: center;
-  justify-content: flex-start;
+  justify-content: center;
   flex-wrap: wrap;
   row-gap: var(--ui-space-1);
   min-height: 40px;
-  & > * {
-    min-width: 0;
-  }
-  & > :last-child:not(:first-child) {
-    flex: 1 1 12rem;
-    flex-wrap: nowrap;
-    overflow: hidden;
+  & [data-component="GameWatcherCount"] {
+    margin-block: calc(-1 * var(--ui-space-2));
   }
 }
-[data-game-column]:has(> .fixed) > [data-game-heading],
-.status {
-  & :is([data-component="GameTurnPill"], [data-component="GameTurnPillBody"]),
-  & [data-component="GameTurnPill"] > * {
-    flex-wrap: nowrap;
-    min-width: 0;
-  }
-  & [data-component="GameTurnPillWords"] {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
+[data-game-column]:has(> .fixed)
+  > [data-game-heading]:not([data-keep-title="true"]) {
+  position: relative;
+  inset-inline-start: 50%;
+  align-self: flex-start;
+  width: max-content;
+  max-width: 100%;
+  translate: -50% 0;
 }
 [data-game-column]:has(> .fixed) > [data-game-heading] > :first-child {
   max-width: 100%;
+}
+@container game-column (max-width: 879px) {
+  [data-game-column]:has(> .fixed) > [data-keep-title="true"] {
+    justify-content: flex-start;
+    & > :last-child {
+      flex-basis: 100%;
+      min-height: var(--ui-space-6);
+    }
+  }
 }
 [data-game-column]:has(> .fixed) > [data-game-heading] h1 {
   overflow: hidden;
@@ -123,6 +123,10 @@
     --game-board-workspace-inset: 0px;
   }
 }
+.stage:has([data-board-fits="itself"]),
+.stage [data-game-board]:has([data-board-fits="itself"]) {
+  scrollbar-width: none;
+}
 @container game-column (max-width: 879.98px) {
   .stage > [data-game-board-stage] {
     & > .information:not(:has(~ [data-game-players])),
@@ -154,7 +158,7 @@
   }
 }
 .status {
-  flex: 1 1 0;
+  flex: 0 1 auto;
   max-width: 100%;
   min-height: 40px;
   align-items: stretch;
@@ -166,13 +170,11 @@
 .statusLine {
   display: flex;
   flex: 1;
-  align-items: flex-start;
-  justify-content: flex-start;
+  align-items: center;
+  justify-content: safe center;
   gap: var(--ui-space-2);
-  padding: calc(var(--ui-space-1) + 2 * var(--ui-space-hairline))
-    var(--ui-space-3);
   font-weight: var(--ui-font-weight-bold);
-  text-align: start;
+  text-align: center;
   & > [data-component="GameTurnPill"] {
     flex-shrink: 1;
   }
@@ -180,12 +182,31 @@
     flex: 1 1 100%;
     min-width: 0;
   }
+  & > [data-component="GameTurnPill"]:only-child {
+    position: relative;
+    inset-inline-start: 50%;
+    max-width: 100%;
+    margin-inline-end: auto;
+    translate: -50% 0;
+  }
 }
-.status[data-spoken-only] {
-  background: transparent;
-  box-shadow: none;
-  & .statusLine > :not([data-component="GameShowResult"]) {
-    clip-path: inset(50%);
+.status:not(:has([role="timer"], [data-component="Notice"]))
+  .statusLine
+  > [data-component="GameTurnPill"]:only-child {
+  align-self: stretch;
+  & > * {
+    align-self: stretch;
+  }
+  & [data-component="GameTurnPillWords"] > :only-child {
+    flex: 1 1 auto;
+    align-content: center;
+  }
+}
+@container game-column (max-width: 879px) {
+  .status:not(:has([role="timer"], [data-component="Notice"]))
+    [data-component="GameTurnPillWords"]
+    > * {
+    line-height: var(--ui-space-4);
   }
 }
 .fixed[data-puzzle-attempt] .status,
@@ -204,6 +225,10 @@
 }
 .strip:empty {
   display: none;
+}
+.strip [data-component="GameMoveList"] {
+  height: 100%;
+  scrollbar-width: none;
 }
 .strip {
   flex: 1 1 10rem;
@@ -224,13 +249,12 @@
       display: none;
     }
   }
-  &:has([data-record-outline]),
-  & > section:has([data-record-outline]) {
-    height: auto;
-    min-height: var(--ui-space-8);
-  }
   & [data-record-outline] {
-    padding: var(--ui-space-1) var(--ui-space-2);
+    flex: 1 1 0;
+    white-space: nowrap;
+    & * {
+      flex-shrink: 0;
+    }
   }
   & > button {
     flex: none;
@@ -242,7 +266,7 @@
     flex-wrap: nowrap;
     height: 40px;
     & > .status {
-      flex: 1 1 0;
+      flex: 0 1 auto;
       height: 100%;
       font-size: var(--ui-text-caption-size);
     }

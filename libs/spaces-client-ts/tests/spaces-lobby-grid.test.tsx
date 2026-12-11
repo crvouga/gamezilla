@@ -1,4 +1,5 @@
-import { afterEach, expect, test } from 'bun:test';
+import { afterEach, beforeAll, expect, test } from 'bun:test';
+import { preloadSpaceCards } from '@libs/spaces-client-ts/space-card-details';
 import type { SpaceCardData } from '@libs/spaces-client-ts/space-card-view';
 import { SpacesLobbyView } from '@libs/spaces-client-ts/spaces-lobby-view';
 import {
@@ -11,6 +12,10 @@ import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { renderWithI18n } from '@pkgs/bun-test-solid-client-ts/render';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
 import { cleanup } from '@solidjs/testing-library';
+
+beforeAll(async () => {
+  await preloadSpaceCards();
+});
 
 afterEach(cleanup);
 

@@ -216,7 +216,6 @@ function BarButton(props: BarButtonProps): JSX.Element {
 
 type ActivityFaceProps = {
   activity: SpaceActivityPill | null | undefined;
-  told: SpaceActivityPill | null | undefined;
   dataSet: ComponentDataSet;
   onPress: () => void;
 };
@@ -225,11 +224,7 @@ function WideActivityButton(props: ActivityFaceProps): JSX.Element {
   const { t } = useLingui();
   return (
     <Button
-      title={
-        <span class={styles['activityLabel']}>
-          {props.activity == null ? t`Activity` : props.told?.text}
-        </span>
-      }
+      title={t`Activity`}
       aria-label={t`Space activity`}
       size="sm"
       icon={ActivityIcon}
@@ -249,7 +244,7 @@ function CompactActivityButton(props: ActivityFaceProps): JSX.Element {
       type="button"
       class={styles['activity']}
       data-open={props.activity == null ? 'false' : 'true'}
-      data-tone={props.told?.tone}
+      data-tone={props.activity?.tone}
       aria-label={t`Space activity`}
       title={t`Space activity`}
       onClick={() => {
@@ -259,26 +254,40 @@ function CompactActivityButton(props: ActivityFaceProps): JSX.Element {
       {...dataAttrs({ component: 'SpaceActivityButton', ...props.dataSet })}
     >
       <ActivityIcon size="lg" color="icon" />
-      <span class={styles['activityTold']} aria-hidden="true">
-        <ActivityIcon size="lg" color="icon" />
-        <span class={styles['activityText']}>{props.told?.text}</span>
-      </span>
+      <ActivityTold activity={props.activity} />
     </button>
+  );
+}
+
+function ActivityTold(props: {
+  activity: SpaceActivityPill | null | undefined;
+}): JSX.Element {
+  const told = createHeldValue(() => props.activity);
+  return (
+    <Show when={told()} keyed>
+      {(activity) => (
+        <span
+          class={styles['activityTold']}
+          data-open={props.activity == null ? 'false' : 'true'}
+          data-tone={activity.tone}
+          aria-hidden="true"
+        >
+          <ActivityIcon size="lg" color="icon" />
+          <span class={styles['activityText']}>{activity.text}</span>
+        </span>
+      )}
+    </Show>
   );
 }
 
 function ActivityButton(props: SpaceBarProps): JSX.Element {
   const mode = useLayoutMode();
-  const told = createHeldValue(() => props.activity);
   return (
     <Show when={props.onActivity} keyed>
       {(press) => {
         const face: ActivityFaceProps = {
           get activity() {
             return props.activity;
-          },
-          get told() {
-            return told();
           },
           get dataSet() {
             return spaceDataSet(
@@ -289,27 +298,53 @@ function ActivityButton(props: SpaceBarProps): JSX.Element {
           onPress: press,
         };
         return (
-          <>
+          <span class={styles['activityPlace']}>
             <Show
               when={mode() === 'wide'}
               fallback={<CompactActivityButton {...face} />}
             >
               <WideActivityButton {...face} />
+              <ActivityTold activity={props.activity} />
             </Show>
             <VisuallyHidden role="status" aria-live="polite">
               {props.activity?.text}
             </VisuallyHidden>
-          </>
+          </span>
         );
       }}
     </Show>
   );
 }
 
-function SpaceEndButton(props: SpaceBarProps): JSX.Element {
+function SpaceTools(props: SpaceBarProps): JSX.Element {
   const { t } = useLingui();
   return (
-    <>
+    <div class={styles['spaceBarTools']} data-space-row="tools">
+      <BarButton
+        action="settings"
+        label={t`Space settings`}
+        shortLabel={t`Settings`}
+        icon={SettingsIcon}
+        onPress={props.onSettings}
+        testId={props.testIds?.settings}
+      />
+      <BarButton
+        action="people"
+        label={t`People in this space`}
+        shortLabel={t`People`}
+        icon={UsersIcon}
+        onPress={props.onMembers}
+        testId={props.testIds?.people}
+      />
+      <ActivityButton {...props} />
+      <BarButton
+        action="minimize"
+        label={t`Minimize space`}
+        shortLabel={t`Minimize`}
+        icon={Minimize2Icon}
+        onPress={props.onMinimize}
+        testId={props.testIds?.minimize}
+      />
       <BarButton
         action="leave"
         label={t`Leave space`}
@@ -328,55 +363,6 @@ function SpaceEndButton(props: SpaceBarProps): JSX.Element {
         onPress={props.onStop}
         testId={props.testIds?.stop}
       />
-      <Show when={props.onStop === undefined && props.onLeave === undefined}>
-        <span class={styles['spaceBarSlot']} aria-hidden="true" inert>
-          <BarButton
-            action="slot"
-            label={t`Leave space`}
-            shortLabel={t`Leave`}
-            icon={LogOutIcon}
-            onPress={() => undefined}
-          />
-        </span>
-      </Show>
-    </>
-  );
-}
-
-function SpaceTools(props: SpaceBarProps): JSX.Element {
-  const { t } = useLingui();
-  return (
-    <div
-      class={styles['spaceBarTools']}
-      data-space-row="tools"
-      data-activity={props.activity == null ? 'quiet' : 'told'}
-    >
-      <BarButton
-        action="people"
-        label={t`People in this space`}
-        shortLabel={t`People`}
-        icon={UsersIcon}
-        onPress={props.onMembers}
-        testId={props.testIds?.people}
-      />
-      <ActivityButton {...props} />
-      <BarButton
-        action="settings"
-        label={t`Space settings`}
-        shortLabel={t`Settings`}
-        icon={SettingsIcon}
-        onPress={props.onSettings}
-        testId={props.testIds?.settings}
-      />
-      <BarButton
-        action="minimize"
-        label={t`Minimize space`}
-        shortLabel={t`Minimize`}
-        icon={Minimize2Icon}
-        onPress={props.onMinimize}
-        testId={props.testIds?.minimize}
-      />
-      <SpaceEndButton {...props} />
     </div>
   );
 }

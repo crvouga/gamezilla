@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../../../storybook/browser-test';
 import { openPong, recordPong } from '../pong-overhaul/evidence';
 import { logSummary } from '../pong-overhaul/log-evidence';
 

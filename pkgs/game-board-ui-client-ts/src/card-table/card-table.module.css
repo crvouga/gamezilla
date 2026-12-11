@@ -12,10 +12,7 @@
   --card-w: 40px;
   position: relative;
   display: grid;
-  grid-template-columns:
-    minmax(0, 1fr)
-    calc(3 * var(--card-w) + 2 * var(--ui-space-3))
-    minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   grid-template-areas:
     "top top top"
     "left center right"
@@ -63,10 +60,6 @@
   .seat[data-player="true"] .facts {
     flex-direction: column;
     align-items: center;
-  }
-  .seat[data-player="true"]:is([data-position="left"], [data-position="right"])
-    .facts {
-    min-height: 4lh;
   }
   .seat[data-player="true"] .fact + .fact::before {
     content: none;
@@ -243,7 +236,6 @@
   touch-action: manipulation;
   transition:
     transform var(--ui-duration-fast) var(--ui-easing-standard),
-    translate var(--ui-duration-fast) var(--ui-easing-standard),
     box-shadow var(--ui-duration-fast) var(--ui-easing-standard);
 }
 .card[data-suit="clubs"] {
@@ -297,19 +289,31 @@
   --hand-row-gap: var(--ui-space-3);
   container-type: inline-size;
   display: grid;
-  justify-content: start;
-  align-content: start;
   width: 100%;
   padding: var(--ui-space-3) var(--ui-space-1) var(--ui-space-1);
   min-height: var(--hand-h);
 }
+.hand::before,
 .hand > .card {
   --card-w: min(72px, (100cqw - 6 * var(--hand-gap)) / 7);
   --step: calc(var(--card-w) + var(--hand-gap));
   grid-area: 1 / 1;
   align-self: start;
   justify-self: start;
-  margin: 0;
+}
+.hand::before {
+  content: "";
+  width: 100%;
+  height: calc(
+    var(--card-w) *
+    1.4 *
+    var(--hand-rows) +
+    var(--hand-row-gap) *
+    (var(--hand-rows) - 1)
+  );
+  pointer-events: none;
+}
+.hand > .card {
   translate: calc(
       (100cqw - var(--hand-span) * var(--step) - var(--card-w)) /
       2 +
@@ -319,15 +323,21 @@
     calc(var(--hand-row) * (var(--card-w) * 1.4 + var(--hand-row-gap)));
 }
 @container card-table (max-width: 21.25rem) {
+  .hand::before,
   .hand > .card {
     --card-w: min(48px, (100cqw - 4 * var(--hand-gap)) / 5);
+  }
+  .hand::before {
+    height: calc(
+      var(--card-w) *
+      var(--hand-narrow-rows) +
+      var(--hand-row-gap) *
+      (var(--hand-narrow-rows) - 1)
+    );
+  }
+  .hand > .card {
     height: var(--card-w);
-    translate: calc(
-        (100cqw - 5 * var(--step) + var(--hand-gap)) /
-        2 +
-        var(--hand-narrow-step) *
-        var(--step)
-      )
+    translate: calc(var(--hand-narrow-step) * var(--step))
       calc(var(--hand-narrow-row) * (var(--card-w) + var(--hand-row-gap)));
   }
   .hand > .card .index::after {

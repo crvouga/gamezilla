@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import { eventConstructor } from '@pkgs/bun-test-solid-client-ts/native-event';
-import { createStageFit } from '@pkgs/game-ui-client-ts/game-board-stage/stage-fit';
+import { createStageRoomFit } from '@pkgs/game-ui-client-ts/game-board-stage/room-fit';
 import { createRoot, flush } from 'solid-js';
 
 function box(height: () => number): DOMRect {
@@ -39,17 +39,17 @@ test('a board fits its overflowing content rather than its shrunken flex wrapper
   document.body.append(cell);
   const owned = createRoot((dispose) => ({
     dispose,
-    fit: createStageFit({
-      root: () => stage,
-      region: () => region,
-      content: () => surface,
-    }),
+    fit: createStageRoomFit(
+      () => stage,
+      () => region,
+      () => surface
+    ),
   }));
   try {
     flush();
     window.dispatchEvent(new (eventConstructor(window))('resize'));
     flush();
-    const fit = owned.fit().room;
+    const fit = owned.fit();
     expect(fit).toBeDefined();
     expect((fit ?? 1180) / 2 - 37.875).toBeLessThanOrEqual(534);
   } finally {

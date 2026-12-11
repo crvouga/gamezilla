@@ -1,5 +1,6 @@
 // @io-wall-ok clock timers
-import { expect, type Locator, type TestInfo } from '@playwright/test';
+import type { Locator, TestInfo } from '@playwright/test';
+import { expect } from '../../../storybook/browser-test';
 
 type PanSample = { elapsed: number; changed: boolean };
 

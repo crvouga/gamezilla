@@ -5,7 +5,11 @@ import {
   createBrowserRequestHandler,
 } from '@pkgs/ui-testing-bun-webview-server-ts/browser-process-server';
 import { remoteBrowserDriver } from '@pkgs/ui-testing-bun-webview-server-ts/remote-browser-driver';
-import { fakeDriver, messageField } from './browser-driver.fixture';
+import {
+  fakeDriver,
+  messageField,
+  stillLayout,
+} from './browser-driver.fixture';
 
 function device() {
   let inFlight = 0;
@@ -31,6 +35,7 @@ function device() {
   let closed = 0;
   const value: BrowserDevice = {
     driver: fakeDriver(),
+    layout: stillLayout,
     view,
     close: () => {
       closed += 1;

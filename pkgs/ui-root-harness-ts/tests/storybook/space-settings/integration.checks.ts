@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { test } from '@playwright/test';
+import { test } from '../../../storybook/browser-test';
 import { visualScenarios } from '../../../storybook/scenarios';
 import { parseStoryIndex } from '../story-index-entries';
 import { verifyStoryScenario } from '../verify-story-scenario';

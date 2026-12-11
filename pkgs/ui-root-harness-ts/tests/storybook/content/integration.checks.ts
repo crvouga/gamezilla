@@ -1,4 +1,5 @@
-import { expect, type Locator, type Page, test } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
+import { expect, test } from '../../../storybook/browser-test';
 
 // regression: account-connect-error-label-clipped
 test('storybook integration: Apple connection retry fits at 390 pixels', async ({

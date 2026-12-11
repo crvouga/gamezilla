@@ -202,3 +202,42 @@ test('malformed histograms and oversized scopes cannot enter the telemetry backe
     )
   ).toThrow('Invalid metric histogram');
 });
+
+test('a layout shift keeps its exact value and drops anything it was not asked to carry', () => {
+  const result = sanitizeBrowserOtlp(
+    {
+      resourceLogs: [
+        {
+          scopeLogs: [
+            {
+              logRecords: [
+                {
+                  eventName: 'browser.layout.observed',
+                  attributes: [
+                    {
+                      key: 'layout.status',
+                      value: { stringValue: 'shifted' },
+                    },
+                    {
+                      key: 'layout.shift',
+                      value: { doubleValue: 0.00000123 },
+                    },
+                    {
+                      key: 'user.id',
+                      value: { stringValue: 'private-person' },
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    },
+    'logs',
+    identity
+  );
+  const serialized = JSON.stringify(result);
+  expect(serialized).toContain('0.00000123');
+  expect(serialized).not.toContain('private');
+});

@@ -1,4 +1,5 @@
-import { type APIRequestContext, expect, test } from '@playwright/test';
+import type { APIRequestContext } from '@playwright/test';
+import { expect, test } from '../../storybook/browser-test';
 
 type RpcResult = {
   protocolVersion?: string;

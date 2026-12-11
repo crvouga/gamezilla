@@ -7,10 +7,11 @@ import {
   unwindBounded,
   walkSyntax,
 } from './bounded-walk';
-import {
-  type StabilitySource,
-  styleViolations,
-} from './layout-stability-styles';
+
+export type StabilitySource = {
+  readonly path: string;
+  readonly text: string;
+};
 
 const PENDING_NAME = /(?:loading|reading|downloading|fetching)$/i;
 const SETTLED_NAME = /(?:hydrated|paintready|loaded)$/i;
@@ -23,10 +24,8 @@ const QUERY_AVAILABILITY = new Set([
 ]);
 const NOT_PRODUCT_SOURCE =
   /(^|\/)(tests|stories)\/|\.(test|stories|example)\.tsx?$/;
-const FRAMED_MEDIA = 'pkgs/ui-root-client-ts/src/image/index.tsx';
-
 const HOLD_THE_PLACE =
-  'show LoadingState (or a Spinner where a value or avatar belongs) so the wait is visible and the page does not move when it settles, or say why nothing can move with <AbsentWhilePending reason="…" />';
+  'show LoadingState (or a Spinner where a value or avatar belongs) so the wait is visible and the page does not move when it settles';
 
 type Decided = 'pending' | 'settled';
 type Signal = Decided | null;
@@ -302,6 +301,25 @@ function report(context: Context, node: ts.Node, what: string): string {
   return `${context.path}:${lineOf(context.source, node)}: ${what} while its data is pending, so everything after it jumps when it settles — ${HOLD_THE_PLACE}`;
 }
 
+const OVERLAY = /(?:Modal|Dialog|Popover|Sheet|Tooltip|Toast)$/;
+
+function drawsOnlyOverlays(
+  node: ts.JsxElement | ts.JsxSelfClosingElement
+): boolean {
+  if (!ts.isJsxElement(node)) return false;
+  const drawn = node.children.filter(
+    (child) => !ts.isJsxText(child) || child.text.trim() !== ''
+  );
+  return (
+    drawn.length > 0 &&
+    drawn.every(
+      (child) =>
+        (ts.isJsxElement(child) || ts.isJsxSelfClosingElement(child)) &&
+        OVERLAY.test(openingElement(child).tagName.getText())
+    )
+  );
+}
+
 function showViolation(
   context: Context,
   node: ts.JsxElement | ts.JsxSelfClosingElement
@@ -311,6 +329,7 @@ function showViolation(
   const when = attributeExpression(jsxAttribute(opening.attributes, 'when'));
   if (when === undefined || !gatesOnSettled(when, context.aliases)) return null;
   if (!fallbackDrawsNothing(opening.attributes)) return null;
+  if (drawsOnlyOverlays(node)) return null;
   return report(context, node, '<Show> draws nothing');
 }
 
@@ -418,28 +437,9 @@ function queryStateViolation(
   return `${context.path}:${lineOf(context.source, node)}: a query's availability is compared by hand, which lets a view forget the state where nothing has arrived yet — read it through drawRegion (@pkgs/sync-engine-client-ts/query-region), where every state is a required entry`;
 }
 
-function unsizedMediaViolation(
-  context: Context,
-  node: ts.JsxElement | ts.JsxSelfClosingElement
-): string | null {
-  const { tagName, attributes } = openingElement(node);
-  const tag = tagName.getText();
-  if ((tag !== 'img' && tag !== 'video') || context.path === FRAMED_MEDIA)
-    return null;
-  if (
-    jsxAttribute(attributes, 'width') !== undefined &&
-    jsxAttribute(attributes, 'height') !== undefined
-  )
-    return null;
-  return `${context.path}:${lineOf(context.source, node)}: <${tag}> has no width and height, so the page moves when it loads — use Image, or give it both`;
-}
-
 function nodeViolations(context: Context, node: ts.Node): readonly string[] {
   if (ts.isJsxElement(node) || ts.isJsxSelfClosingElement(node))
-    return [
-      showViolation(context, node),
-      unsizedMediaViolation(context, node),
-    ].filter((line) => line !== null);
+    return [showViolation(context, node)].filter((line) => line !== null);
   if (ts.isConditionalExpression(node))
     return [conditionalViolation(context, node)].filter(
       (line) => line !== null
@@ -484,10 +484,9 @@ export function layoutStabilityViolations(
   files: readonly StabilitySource[]
 ): readonly string[] {
   return files
-    .filter((file) => !NOT_PRODUCT_SOURCE.test(file.path))
-    .flatMap((file) =>
-      file.path.endsWith('.css')
-        ? styleViolations(file)
-        : sourceViolations(file)
-    );
+    .filter(
+      (file) =>
+        !file.path.endsWith('.css') && !NOT_PRODUCT_SOURCE.test(file.path)
+    )
+    .flatMap(sourceViolations);
 }

@@ -1,4 +1,4 @@
-import { test } from '@playwright/test';
+import { test } from '../../../../storybook/browser-test';
 import { defineControls } from '../controls';
 import { boardContext } from '../matrix';
 import { defineReview } from '../review';

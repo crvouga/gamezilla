@@ -22,7 +22,6 @@ import '@pkgs/ui-root-client-ts/application.css';
 import { backgrounds, viewports } from './preview-options';
 import { loadStoryCode } from './story-code';
 import { loadStoryFonts } from './story-fonts';
-import { assertStoryHoldsStill } from './story-layout-shift';
 import { storyReducedMotion } from './story-motion';
 import { trackStoryReadiness } from './story-readiness';
 import { untrackedStory } from './untracked-story';
@@ -77,13 +76,6 @@ const withProviders = createJSXDecorator((Story, context) => {
   if (context.viewMode === 'story') {
     onCleanup(
       trackStoryReadiness(
-        context.canvasElement,
-        context.id,
-        addons.getChannel()
-      )
-    );
-    onCleanup(
-      assertStoryHoldsStill(
         context.canvasElement,
         context.id,
         addons.getChannel()
