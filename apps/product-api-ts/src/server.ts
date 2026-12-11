@@ -28,7 +28,7 @@ export default {
       pathname === BUG_REPORT_PATH ||
       pathname.startsWith(`${BUG_REPORT_PATH}/`)
     )
-      return handleRootBugReport(request, env);
+      return handleRootBugReport(request, env, ctx);
     const product = await import('./product-server');
     return product.default.fetch(request, env, ctx);
   },

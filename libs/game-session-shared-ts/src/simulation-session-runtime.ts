@@ -227,6 +227,9 @@ export class SessionSimulation
         enqueue: this.ports.enqueue,
         snapshotRate: definition.timing.snapshotRate,
         publish: (message, audience) => this.publish(message, audience),
+        relay: (message) => {
+          if (!this.disposed) this.ports.publish(message);
+        },
         measure: this.binding.measure,
         inputProcessed: this.binding.inputProcessed,
         onError: (error) => this.fail(error),

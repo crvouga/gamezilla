@@ -10,6 +10,10 @@ import {
 } from '@libs/infra-server-ts/worker-deploy';
 import {
   assertRoomNamespacePreserved,
+  assertWorkerRetirable,
+  domainsToMove,
+  envDomains,
+  retiredWorker,
   roomMigrations,
 } from '@libs/infra-shared-ts/worker-lifecycle';
 import { mobileAssociations } from '@libs/product-identity-shared-ts/mobile-identity';
@@ -97,6 +101,24 @@ const env = activeEnvFile();
 const secrets = { ...(await workerSecrets()), BUILD_SHA: commitHash };
 const state = workerState(env);
 const before = await state.namespaces();
+const route = {
+  check: async (): Promise<void> => {
+    const moving = domainsToMove(env, await state.domains());
+    for (const service of new Set(moving.map((domain) => domain.service)))
+      await state.checkDomains(
+        service,
+        moving.filter((domain) => domain.service === service)
+      );
+  },
+  point: async (): Promise<void> => {
+    const domains = await state.domains();
+    const moving = domainsToMove(env, domains);
+    if (moving.length === 0) return;
+    await state.pointDomains(env.worker.name, envDomains(env, domains));
+    for (const domain of moving)
+      ok('Custom domain', `${domain.hostname} → ${env.worker.name}`);
+  },
+};
 const release = {
   appDir: productDir,
   secrets,
@@ -105,7 +127,36 @@ const release = {
     roomMigrations: roomMigrations(env, before),
   },
   message: commitHash,
+  handover: await handoverPending(),
+  route,
 };
+
+async function retiredWorkerLeft(): Promise<string | undefined> {
+  const retired = retiredWorker(env);
+  return retired !== undefined && (await state.scriptExists(retired))
+    ? retired
+    : undefined;
+}
+
+async function handoverPending(): Promise<boolean> {
+  return (
+    !(await state.scriptExists(env.worker.name)) ||
+    domainsToMove(env, await state.domains()).length > 0 ||
+    (await retiredWorkerLeft()) !== undefined
+  );
+}
+
+async function deleteRetiredWorker(): Promise<void> {
+  const retired = await retiredWorkerLeft();
+  if (retired === undefined) return;
+  assertWorkerRetirable(
+    retired,
+    await state.namespaces(),
+    await state.domains()
+  );
+  await state.deleteScript(retired);
+  ok('Previous Worker', `deleted ${retired}`);
+}
 
 if (phase === 'upload') {
   const upload = await (async () => {
@@ -128,6 +179,7 @@ if (phase === 'upload') {
     const result = await goLiveAppWorker(release);
     ok('Application Worker', `version ${result.versionId}`);
     assertRoomNamespacePreserved(env, before, await state.namespaces());
+    await deleteRetiredWorker();
   } finally {
     cleanupProductDist();
   }

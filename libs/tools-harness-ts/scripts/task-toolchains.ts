@@ -20,6 +20,21 @@ export const TASK_TOOLCHAINS: readonly TaskToolchain[] = [
     tools: ['http:lean', 'http:apalache', 'java'],
   },
   {
+    taskId: '@libs/game-session-formal-harness-ts#test',
+    directory: 'libs/game-session-formal-harness-ts',
+    tools: ['http:lean', 'http:apalache', 'java'],
+  },
+  {
+    taskId: '@pkgs/matchmaking-formal-harness-ts#test',
+    directory: 'pkgs/matchmaking-formal-harness-ts',
+    tools: ['http:lean', 'http:apalache', 'java'],
+  },
+  {
+    taskId: '@pkgs/outbox-formal-harness-ts#test',
+    directory: 'pkgs/outbox-formal-harness-ts',
+    tools: ['http:lean', 'http:apalache', 'java'],
+  },
+  {
     taskId: '@pkgs/room-formal-harness-ts#test',
     directory: 'pkgs/room-formal-harness-ts',
     tools: ['http:lean', 'http:apalache', 'java'],

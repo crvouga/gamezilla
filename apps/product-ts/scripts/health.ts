@@ -4,7 +4,7 @@
 import { spawn } from 'node:child_process';
 import { relative } from 'node:path';
 import { isProductionEnv } from '@libs/infra-shared-ts/env-file';
-import { envFile } from '@libs/infra-shared-ts/envs';
+import { LOCAL_SECRETS_ENV, secretsEnv } from '@libs/infra-shared-ts/envs';
 import { exportSecretsMapLive } from '@libs/secrets-server-ts/secrets-io';
 import { slashPath } from '@pkgs/os-shared-ts/slash-path';
 import type { Environment, HealthLanes } from './health-hosts';
@@ -32,7 +32,9 @@ function environmentOffers(): {
   readonly name: string;
   readonly offers: Environment;
 } {
-  const env = envFile(process.env['SECRETS_ENV']?.trim() || 'dev');
+  const env = secretsEnv(
+    process.env['SECRETS_ENV']?.trim() || LOCAL_SECRETS_ENV
+  );
   return {
     name: env.env,
     offers: {
@@ -85,7 +87,7 @@ function applyTarget(target: string | undefined): void {
   const env = targetEnv(target);
   if (env === null) {
     console.error(
-      `health: --target ${target} is not an environment (dev, test, prd, production)`
+      `health: --target ${target} is not a deployed environment (prd, production)`
     );
     process.exit(1);
   }

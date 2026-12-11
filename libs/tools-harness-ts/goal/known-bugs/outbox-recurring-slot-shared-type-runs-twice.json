@@ -1,0 +1,4 @@
+{
+  "summary": "The outbox registry accepted a second consumer of a recurring consumer's message type. Each recurring consumer appends its own event per slot and every consumer of the type receives every event, so two recurring consumers sharing a tag each ran twice per slot. Latent: production registers one recurring consumer. The registry now refuses any other consumer of a recurring consumer's message type. Found by the TLA+ rounds model (rounds-finding-shared-recurring-type).",
+  "regressionTest": "pkgs/outbox-harness-ts/tests/recurring-slot-once.test.ts"
+}

@@ -40,6 +40,21 @@ Feature: Admit useful index candidates within configured limits
       Then the plan has 1 desired indexes
       And no write was attempted
 
+  Rule: An access path already served by another index does not get its own index
+    No counter-example: a lookup no index serves is admitted by the other rules.
+
+    Scenario Outline: Served lookups share one index — <fixture>
+      Given the indexing fixture is "<fixture>"
+      When the reconciler plans
+      Then the plan has <count> desired indexes
+      And no write was attempted
+
+      Examples:
+        | fixture                     | count |
+        | reordered lookup            | 1     |
+        | narrower lookup             | 1     |
+        | primary lookup of live rows | 0     |
+
   Rule: A table cannot exceed the configured candidate budget
 
     Scenario: One candidate is admitted while another is excluded

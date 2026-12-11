@@ -128,8 +128,8 @@ function defineReleaseAndTargetTests(): void {
   });
 
   test('target aliases and the synthetic flag', () => {
-    expect(targetEnv('dev')).toBe('dev');
-    expect(targetEnv('test')).toBe('dev');
+    expect(targetEnv('dev')).toBeNull();
+    expect(targetEnv('test')).toBeNull();
     expect(targetEnv('prd')).toBe('prd');
     expect(targetEnv('production')).toBe('prd');
     expect(targetEnv('staging')).toBeNull();

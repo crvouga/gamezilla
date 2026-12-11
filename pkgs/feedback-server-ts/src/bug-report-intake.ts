@@ -3,6 +3,7 @@ import {
   attachmentName,
   attachmentType,
   DAILY_BUG_REPORT_LIMIT,
+  type DailyBugReportLimit,
   MAX_ATTACHMENT_BYTES,
   MAX_ATTACHMENTS,
   MAX_SCREENSHOT_BYTES,
@@ -159,20 +160,33 @@ async function storeAttachments(
   return attachments;
 }
 
-async function receive(
+async function overLimit(
   options: IntakeOptions,
-  submission: BugReportSubmission,
-  files: BugReportFiles
-): Promise<IntakeOutcome> {
-  const { store } = options;
-  const received = await alreadyReceived(store, submission);
-  if (received) return received;
+  reporterId: string,
+  limit: DailyBugReportLimit
+): Promise<IntakeOutcome | null> {
+  if (limit === null) return null;
   const day = new Date(options.clock.now()).toISOString().slice(0, 10);
-  const counted = await store.records.countOnDay(day, submission.reporterId);
-  if (counted.fromDevice >= DAILY_BUG_REPORT_LIMIT)
+  const counted = await options.store.records.countOnDay(day, reporterId);
+  if (limit === 'unknown' && counted.fromDevice >= DAILY_BUG_REPORT_LIMIT)
+    return { status: 503, error: 'Bug report sender cannot be checked now' };
+  if (limit !== 'unknown' && counted.fromDevice >= limit)
     return { status: 429, error: 'Daily bug report limit reached' };
   if (counted.total >= DAILY_BUG_REPORT_CEILING)
     return { status: 503, error: 'Bug reports cannot be received right now' };
+  return null;
+}
+
+async function receive(
+  options: IntakeOptions,
+  submission: BugReportSubmission,
+  files: BugReportFiles,
+  limit: DailyBugReportLimit
+): Promise<IntakeOutcome> {
+  const received = await alreadyReceived(options.store, submission);
+  if (received) return received;
+  const refused = await overLimit(options, submission.reporterId, limit);
+  if (refused) return refused;
   const report: BugReport = {
     ...submission,
     screenshots: await storePictures(options, submission.id, files.pictures),
@@ -182,19 +196,22 @@ async function receive(
       files.attachments
     ),
   };
-  await store.attachments.put(
+  await options.store.attachments.put(
     report.id,
     'report.json',
     new TextEncoder().encode(JSON.stringify(report)),
     JSON_TYPE
   );
-  await store.records.record(report);
+  await options.store.records.record(report);
   return { status: 201, id: report.id };
 }
 
 export function createBugReportIntake(options: IntakeOptions) {
   const receiving = new Map<string, Promise<IntakeOutcome>>();
-  return async (form: FormData): Promise<IntakeOutcome> => {
+  return async (
+    form: FormData,
+    dailyLimit: DailyBugReportLimit = DAILY_BUG_REPORT_LIMIT
+  ): Promise<IntakeOutcome> => {
     let input: Awaited<ReturnType<typeof readSubmission>>;
     try {
       input = await readSubmission(form);
@@ -204,7 +221,7 @@ export function createBugReportIntake(options: IntakeOptions) {
     const { id } = input.submission;
     const inFlight = receiving.get(id);
     if (inFlight) return inFlight;
-    const outcome = receive(options, input.submission, input.files)
+    const outcome = receive(options, input.submission, input.files, dailyLimit)
       .catch((error: unknown): IntakeOutcome => {
         options.onFailure?.(error);
         return {

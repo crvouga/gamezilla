@@ -137,7 +137,7 @@ export const EVIDENCE_SOURCES: readonly EvidenceSource[] = [
     owner: 'runtime',
     firstLook:
       "the Worker's cron trigger and its recent invocations in Cloudflare, then whether telemetry export works at all (OBSERVABILITY_ENABLED, the collector token)",
-    investigate: `bun obs platform --service ${technicalName(['prod'])} --window 1h`,
+    investigate: `bun obs platform --service ${technicalName(['production'])} --window 1h`,
   },
   {
     key: 'membership-rechecks',

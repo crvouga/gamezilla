@@ -56,3 +56,59 @@ export function contestableCells(
   }
   return cells;
 }
+
+export function stepDistances(
+  arena: Arena,
+  sources: readonly LightCyclesCell[]
+): Int32Array {
+  const distances = new Int32Array(arena.width * arena.height).fill(-1);
+  const frontier: LightCyclesCell[] = [];
+  for (const source of sources) {
+    const index = openCellIndex(arena, source);
+    if (index === null || distances[index] !== -1) continue;
+    distances[index] = 0;
+    frontier.push(source);
+  }
+  for (let next = 0; next < frontier.length; next++) {
+    const cell = present(frontier[next], 'frontier[next]');
+    const distance = present(
+      distances[cell.y * arena.width + cell.x],
+      'distances[cell]'
+    );
+    for (const heading of LIGHT_CYCLES_HEADINGS) {
+      const neighbour = stepCell(cell, heading);
+      const index = openCellIndex(arena, neighbour);
+      if (index === null || distances[index] !== -1) continue;
+      distances[index] = distance + 1;
+      frontier.push(neighbour);
+    }
+  }
+  return distances;
+}
+
+export function rivalNextCells(
+  state: LightCyclesState,
+  rider: LightCyclesRider
+): readonly LightCyclesCell[] {
+  return state.riders
+    .filter((other) => other.alive && other.seat !== rider.seat)
+    .flatMap((other) =>
+      legalHeadings(other.heading).map((heading) => stepCell(other, heading))
+    );
+}
+
+export function ownedSpace(
+  arena: Arena,
+  start: LightCyclesCell,
+  rivals: Int32Array,
+  limit: number
+): number {
+  const mine = stepDistances(arena, [start]);
+  let owned = 0;
+  for (let index = 0; index < mine.length && owned < limit; index++) {
+    const distance = present(mine[index], 'mine[index]');
+    const rival = present(rivals[index], 'rivals[index]');
+    if (distance !== -1 && (rival === -1 || distance < rival)) owned++;
+  }
+  return owned;
+}

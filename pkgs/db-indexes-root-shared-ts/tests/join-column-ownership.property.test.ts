@@ -177,7 +177,7 @@ test('unrelated OR clauses do not erase join equality or partial predicates on o
   expect(parsed.paths.filter((path) => path.table === 'links')).toEqual([
     {
       table: 'links',
-      equality: ['target_id', 'left_id'],
+      equality: ['left_id', 'target_id'],
       range: [],
       orderBy: [],
       selectList: [],
@@ -185,7 +185,7 @@ test('unrelated OR clauses do not erase join equality or partial predicates on o
     },
     {
       table: 'links',
-      equality: ['target_id', 'right_id'],
+      equality: ['right_id', 'target_id'],
       range: [],
       orderBy: [],
       selectList: [],

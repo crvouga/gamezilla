@@ -2,6 +2,7 @@
 import { simulationRoomFixture } from '@libs/game-session-harness-ts/simulation-room-fixture';
 import {
   RequestSimulationSnapshot,
+  SimulationInputRelayed,
   type SimulationSnapshotPayload,
   SimulationStateChanged,
   SubmitSimulationInput,
@@ -83,7 +84,10 @@ type Peer = {
   bytes: number;
   readonly sent: Map<number, number>;
   readonly latencies: number[];
+  readonly relayed: number[];
 };
+
+const issuedAt = new Map<string, number>();
 
 function percentile(values: readonly number[], p: number): number {
   const sorted = [...values].sort((a, b) => a - b);
@@ -100,8 +104,28 @@ function snapshotOf(frame: unknown): SimulationSnapshotPayload | null {
     : null;
 }
 
+function relayOf(frame: unknown) {
+  if (!isPlainRecord(frame) || frame['kind'] !== ROOM_WIRE_KIND.signal)
+    return null;
+  const payload = frame['payload'];
+  return isMessageEnvelope(payload) && SimulationInputRelayed.is(payload)
+    ? payload.payload
+    : null;
+}
+
+function observeRelay(peer: Peer, frame: unknown): void {
+  const relay = relayOf(frame);
+  if (relay === null || relay.playerId === peer.side) return;
+  const key = `${relay.playerId}:${relay.sequence}`;
+  const at = issuedAt.get(key);
+  if (at === undefined) return;
+  peer.relayed.push(clock.now() - at);
+  issuedAt.delete(key);
+}
+
 function receiveFrame(peer: Peer, frame: unknown): void {
   peer.bytes += encodeServerFrame(frame).length;
+  observeRelay(peer, frame);
   const snapshot = snapshotOf(frame);
   if (snapshot === null) return;
   peer.snapshots += 1;
@@ -153,6 +177,7 @@ function newPeer(side: string): Peer {
     bytes: 0,
     sent: new Map(),
     latencies: [],
+    relayed: [],
   };
 }
 
@@ -218,6 +243,7 @@ function sendControls(room: Room): () => void {
       const sequence = (sequences.get(id) ?? 0) + 1;
       sequences.set(id, sequence);
       peer.sent.set(sequence, clock.now());
+      issuedAt.set(`${peer.side}:${sequence}`, clock.now());
       void room.send(
         id,
         SubmitSimulationInput({
@@ -245,6 +271,7 @@ function report(
 ) {
   const alice = present(room.peers.get('alice'), 'alice');
   const latencies = [...room.peers.values()].flatMap((peer) => peer.latencies);
+  const relayed = [...room.peers.values()].flatMap((peer) => peer.relayed);
   const round = (n: number) => Number(n.toFixed(2));
   return {
     'storage write ms': window.writeMs,
@@ -252,6 +279,8 @@ function report(
     'writes/s': round((room.storage.writes - window.writes) / window.seconds),
     'input→ack p50 ms': round(percentile(latencies, 0.5)),
     'input→ack p95 ms': round(percentile(latencies, 0.95)),
+    'input→opponent p50 ms': round(percentile(relayed, 0.5)),
+    'input→opponent p95 ms': round(percentile(relayed, 0.95)),
     'signal queue p50 ms': round(percentile(room.queueDelays, 0.5)),
     'signal queue p99 ms': round(percentile(room.queueDelays, 0.99)),
     'downlink B/s': Math.round(alice.bytes / window.seconds),
@@ -267,6 +296,7 @@ async function measureRoom(writeMs: number) {
     peer.bytes = 0;
   }
   room.queueDelays.length = 0;
+  issuedAt.clear();
   const writes = room.storage.writes;
   const start = clock.now();
   const cpu = process.cpuUsage();

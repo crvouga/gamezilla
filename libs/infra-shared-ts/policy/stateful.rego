@@ -39,6 +39,9 @@ retired := {
 	"module.database.planetscale_neki_role.migrate",
 	"module.database.planetscale_neki_role.app",
 	"module.database.planetscale_neki_role.obs_read",
+	"module.synthetic_monitoring.grafana_synthetic_monitoring_check.http[\"dev-api-ready\"]",
+	"module.synthetic_monitoring.grafana_synthetic_monitoring_check.http[\"dev-app-shell\"]",
+	"module.synthetic_monitoring.grafana_synthetic_monitoring_check.http[\"dev-broker\"]",
 }
 
 retired_address(rc) if rc.address in retired

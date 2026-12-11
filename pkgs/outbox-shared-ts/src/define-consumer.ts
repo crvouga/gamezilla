@@ -148,9 +148,15 @@ export class OutboxConsumerRegistry {
       !this.byId.has(consumer.id),
       `duplicate outbox consumer id: ${consumer.id}`
     );
+    const list = this.byType.get(consumer.on.type) ?? [];
+    assert.ok(
+      list.length === 0 ||
+        (consumer.recurEveryMs === undefined &&
+          list.every((other) => other.recurEveryMs === undefined)),
+      `a recurring outbox consumer must be the only consumer of ${consumer.on.type}: each recurring consumer sends one event per slot, and every consumer of the type receives it`
+    );
     const erased = eraseConsumer(consumer);
     this.byId.set(erased.id, erased);
-    const list = this.byType.get(erased.on.type) ?? [];
     list.push(erased);
     this.byType.set(erased.on.type, list);
   }

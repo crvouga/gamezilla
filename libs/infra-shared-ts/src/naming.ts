@@ -21,9 +21,11 @@ export function resourceNames(
     pattern.replaceAll('{project}', project).replaceAll('{suffix}', suffix);
   return {
     bucket: render(patterns.bucket),
+    database: render(patterns.database),
     s3_token: render(patterns.s3_token),
     traces_write_policy: render(patterns.traces_write_policy),
     traces_read_policy: render(patterns.traces_read_policy),
+    traces_management_policy: render(patterns.traces_management_policy),
     hyperdrive: render(patterns.hyperdrive),
   };
 }

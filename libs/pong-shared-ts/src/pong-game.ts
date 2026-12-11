@@ -10,10 +10,7 @@ import { pongBot } from './pong-bot';
 import { pongCodec } from './pong-codec';
 import { pongConfig } from './pong-config';
 import { createPongInterpolation } from './pong-interpolation';
-import {
-  createPongPrediction,
-  createPongPredictionError,
-} from './pong-presentation';
+import { createPongPredictionError } from './pong-presentation';
 import {
   initialPongState,
   PONG_NEUTRAL_INPUT,
@@ -128,15 +125,7 @@ const simulation = defineSimulation(
     },
     presentation: {
       interpolate: createPongInterpolation(config),
-      predict: createPongPrediction(config),
       predictionError: createPongPredictionError(config),
-      mergeLocal: (state, predicted, side) => {
-        const paddle = side === 'white' ? 'left' : 'right';
-        return {
-          ...state,
-          paddles: { ...state.paddles, [paddle]: predicted.paddles[paddle] },
-        };
-      },
     },
   }
 );

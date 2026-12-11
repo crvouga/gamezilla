@@ -2,7 +2,8 @@
 
 import type { EnvFile } from '@libs/infra-shared-ts/env-file';
 import { apiWorkerVars } from '@libs/infra-shared-ts/env-file';
-import { activeEnvFile } from '@libs/secrets-shared-ts/secret';
+import { envFile } from '@libs/infra-shared-ts/envs';
+import { activeSecretsEnv } from '@libs/secrets-shared-ts/secret';
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';
 import { getApiWorkerSecrets } from './registry';
 import { refreshSecretsIntoEnv } from './secrets';
@@ -11,7 +12,7 @@ const WORKER_EXTRA_ENV_KEYS = ['OBSERVABILITY_ENABLED'] as const;
 
 export async function workerSecrets(): Promise<Record<string, string>> {
   await refreshSecretsIntoEnv();
-  return workerSecretPayload(activeEnvFile(), process.env);
+  return workerSecretPayload(envFile(activeSecretsEnv().env), process.env);
 }
 
 export function workerSecretPayload(
@@ -43,7 +44,7 @@ export function hyperdriveId(): string {
   const id = (process.env['HYPERDRIVE_ID'] ?? '').trim();
   assert.nonEmptyString(
     id,
-    `Worker deploy: missing HYPERDRIVE_ID in secrets env \`${activeEnvFile().env}\` (run @libs/infra#apply:foundation)`
+    `Worker deploy: missing HYPERDRIVE_ID in secrets env \`${activeSecretsEnv().env}\` (run @libs/infra#apply:foundation)`
   );
   return id;
 }

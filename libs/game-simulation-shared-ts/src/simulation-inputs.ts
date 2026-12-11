@@ -44,6 +44,7 @@ export class SimulationInputs<I> {
   }
 
   at(tick: number): readonly SimulationInput<I>[] {
+    if (this.pending.length === 0) return [];
     const inputs = this.pending
       .filter((input) => input.tick === tick)
       .sort(compareInputs);
@@ -53,7 +54,8 @@ export class SimulationInputs<I> {
   }
 
   commit(tick: number, inputs: readonly SimulationInput<I>[]): void {
-    this.pending = this.pending.filter((input) => input.tick > tick);
+    if (this.pending.some((input) => input.tick <= tick))
+      this.pending = this.pending.filter((input) => input.tick > tick);
     for (const input of inputs)
       this.acknowledged.set(input.playerId, input.sequence);
   }

@@ -29,7 +29,7 @@ function declaredNames(): [ResourceKind, string][] {
 
 test('every derived infrastructure name satisfies its provider’s naming rules', () => {
   const names = declaredNames();
-  expect(names.length).toBeGreaterThan(20);
+  expect(names.length).toBeGreaterThan(10);
   const broken = names
     .map(([kind, name]) => ({
       kind,

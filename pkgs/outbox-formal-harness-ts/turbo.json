@@ -1,0 +1,9 @@
+{
+  "$schema": "https://turborepo.com/schema.json",
+  "extends": ["//"],
+  "tasks": {
+    "src": {
+      "dependsOn": ["@pkgs/fs-server-ts#src"]
+    }
+  }
+}

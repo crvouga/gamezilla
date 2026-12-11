@@ -1,7 +1,10 @@
 #!/usr/bin/env bun
 // @io-wall-ok filesystem process environment
-import type { EnvFile } from '@libs/infra-shared-ts/env-file';
-import { envFile } from '@libs/infra-shared-ts/envs';
+import {
+  LOCAL_SECRETS_ENV,
+  type SecretsEnv,
+  secretsEnv,
+} from '@libs/infra-shared-ts/envs';
 import { ok, warn } from '@libs/secrets-server-ts/fmt';
 import { SECRETS } from '@libs/secrets-server-ts/registry';
 import {
@@ -16,13 +19,13 @@ import {
 } from '@libs/secrets-shared-ts/shared-secrets';
 
 type SeedArgs = {
-  readonly env: EnvFile;
+  readonly env: SecretsEnv;
   readonly force: boolean;
   readonly names: readonly string[];
 };
 
 function parseArgs(argv: readonly string[]): SeedArgs {
-  let env = (process.env['SECRETS_ENV'] ?? 'dev').trim();
+  let env = (process.env['SECRETS_ENV'] ?? LOCAL_SECRETS_ENV).trim();
   let force = false;
   let awaitingEnvValue = false;
   const names: string[] = [];
@@ -36,7 +39,7 @@ function parseArgs(argv: readonly string[]): SeedArgs {
     else if (arg !== '--') names.push(arg);
   }
   if (awaitingEnvValue) env = '';
-  return { env: envFile(env), force, names };
+  return { env: secretsEnv(env), force, names };
 }
 
 function selectSecrets(
