@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../../../../storybook/browser-test';
 import { captureBoard } from '../capture';
 import { boardContext } from '../matrix';
 import { captureTouchEdges } from '../touch';

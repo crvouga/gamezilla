@@ -30,6 +30,15 @@ function createChoiceGroup(props: ChoiceGroupInput, name: string) {
   }));
 }
 
+function keepNativeChoice(grid: HTMLElement, value: () => string): void {
+  grid.addEventListener('click', () => {
+    grid.ownerDocument.defaultView?.requestAnimationFrame(() => {
+      for (const input of grid.querySelectorAll('input'))
+        input.checked = input.value === value();
+    });
+  });
+}
+
 /** Native radio semantics include arrow keys, one tab stop and labelled options. */
 export function GameChoiceGrid(props: {
   label: JSX.Element;
@@ -51,7 +60,10 @@ export function GameChoiceGrid(props: {
       <legend id={name} class={`${styles['legend']} text textFootnote`}>
         {props.label}
       </legend>
-      <div class={styles['choiceGrid']}>
+      <div
+        ref={(grid) => keepNativeChoice(grid, () => props.value)}
+        class={styles['choiceGrid']}
+      >
         <For each={props.choices}>
           {(choice) => (
             <label

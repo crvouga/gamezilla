@@ -1,0 +1,17 @@
+@layer components {
+  .holdsLines1 {
+    min-block-size: 1lh;
+  }
+  .holdsLines2 {
+    min-block-size: 2lh;
+  }
+  .holdsLines3 {
+    min-block-size: 3lh;
+  }
+  .holdsLines4 {
+    min-block-size: 4lh;
+  }
+  .holdsLines6 {
+    min-block-size: 6lh;
+  }
+}

@@ -208,6 +208,7 @@ function openReachability(
 }
 
 function startRecovery(state: LocalEngineState): void {
+  if (!(state.options.lifecycle?.isForeground() ?? true)) return;
   state.recovery.start(state.runtime.listActive().map((entry) => entry.scope));
 }
 
@@ -277,7 +278,8 @@ async function connectState(state: LocalEngineState): Promise<void> {
   state.disposeConnectivity ??= bindSyncConnectivity(
     state.options.lifecycle,
     state.status,
-    (online) => (online ? startRecovery(state) : state.recovery.cancel())
+    (online) => (online ? startRecovery(state) : state.recovery.cancel()),
+    () => state.recovery.discard()
   );
   if (state.connected) {
     wakeUploads(state);

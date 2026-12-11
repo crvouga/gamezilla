@@ -4,7 +4,7 @@ import { GameActionButton } from '@pkgs/game-ui-client-ts/game-action-button';
 import { GameLobbyDock } from '@pkgs/game-ui-client-ts/game-lobby';
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { Button } from '@pkgs/ui-root-client-ts/button';
-import { P } from '@pkgs/ui-root-client-ts/text';
+import { P, SwapText } from '@pkgs/ui-root-client-ts/text';
 import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
 import { frameStartLine } from './game-frame-setup-copy';
@@ -204,23 +204,27 @@ function StartStatus(props: StartFacts): JSX.Element {
             <Trans>Waiting for the host to start.</Trans>
           </P>
           <P variant="caption" tone="secondary" testId="game-session-startable">
-            <Show
-              when={props.start.reason !== null}
-              fallback={<Trans>Everyone is ready.</Trans>}
-            >
-              {startLine(props.start, props.invitedTo)}
-            </Show>
+            <SwapText>
+              <Show
+                when={props.start.reason !== null}
+                fallback={<Trans>Everyone is ready.</Trans>}
+              >
+                {startLine(props.start, props.invitedTo)}
+              </Show>
+            </SwapText>
           </P>
         </>
       }
     >
       <P variant="bodyBold" role="status" testId="game-session-startable">
-        {startLine(
-          props.start,
-          props.invitedTo,
-          props.offline,
-          startsAtOnce(props)
-        )}
+        <SwapText>
+          {startLine(
+            props.start,
+            props.invitedTo,
+            props.offline,
+            startsAtOnce(props)
+          )}
+        </SwapText>
       </P>
       <Show when={props.start.hostStarts}>
         <P variant="caption" tone="secondary" testId="game-session-host-starts">

@@ -20,7 +20,7 @@ import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { useSyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-context';
 import { useMutationFeedback } from '@pkgs/sync-engine-client-ts/use-mutation-feedback';
 import { useRouter } from '@pkgs/ui-root-client-ts/app-router';
-import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
+import { ToastStack } from '@pkgs/ui-root-client-ts/toast-stack';
 import type { JSX } from '@solidjs/web';
 import { type Accessor, createMemo, createSignal, Show } from 'solid-js';
 import { useMultiplayerSpaceWarming } from './use-multiplayer-data';
@@ -298,20 +298,14 @@ export function ReturnToGameInSpace(): JSX.Element {
   return (
     <Show when={shown()} keyed>
       {(waiting) => (
-        <StackVertical
-          width="full"
-          maxWidth="prose"
-          self="center"
-          paddingX="lg"
-          paddingTop="sm"
-        >
+        <ToastStack placement="above-commands">
           <ReturnOffer
             game={waiting}
             placement="inline"
             finishFirst={seek.told()}
             onReturn={onReturn}
           />
-        </StackVertical>
+        </ToastStack>
       )}
     </Show>
   );

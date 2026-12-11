@@ -2,11 +2,35 @@
   container: seat-identity / inline-size;
 }
 .line {
+  display: grid;
+  grid-template:
+    "who tags turn" auto /
+    minmax(0, max-content) minmax(auto, 1fr) minmax(0, max-content);
+  align-items: center;
+  row-gap: var(--ui-space-1);
+  min-width: 0;
+  min-block-size: var(--ui-space-6);
+}
+.line > * {
+  margin-inline-end: var(--ui-space-2);
+}
+.line > .who {
+  grid-area: who;
+}
+.line > .tags {
+  grid-area: tags;
+}
+.line > .turn {
+  grid-area: turn;
   display: flex;
   flex-flow: row wrap;
-  align-items: center;
-  gap: var(--ui-space-1) var(--ui-space-2);
-  min-width: 0;
+  height: var(--ui-space-6);
+  margin-inline-end: 0;
+  overflow: hidden;
+}
+.turn::before {
+  content: "";
+  height: 100%;
 }
 .who {
   display: flex;
@@ -30,16 +54,40 @@
   max-width: 100%;
   overflow: hidden;
 }
+@media (max-width: 767px) {
+  .identity:not(:has(> .keep)) {
+    min-block-size: var(--ui-control-size-md);
+  }
+  .identity > .line:not(.keep) {
+    translate: 0 calc((var(--ui-control-size-md) - var(--ui-space-6)) / 2);
+  }
+}
 @container seat-identity (max-width: 240px) {
-  .line > .tags {
-    flex-basis: 100%;
+  .line {
+    grid-template:
+      "who turn" auto /
+      minmax(0, max-content) minmax(0, 1fr);
+    position: relative;
+  }
+  .identity > .line:not(.keep):has(> .tags) {
+    translate: none;
+  }
+  .line:not(.keep) > .tags {
+    position: absolute;
+    inset-block-start: 100%;
+    inset-inline-start: 0;
   }
 }
 .line.keep {
+  display: flex;
   flex-wrap: wrap;
+  gap: var(--ui-space-1) var(--ui-space-2);
   align-content: flex-start;
   height: var(--ui-space-6);
   overflow: hidden;
+}
+.line.keep > * {
+  margin-inline-end: 0;
 }
 .line.keep > .who {
   height: var(--ui-space-6);

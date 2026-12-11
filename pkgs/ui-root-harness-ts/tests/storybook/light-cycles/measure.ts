@@ -1,5 +1,6 @@
 // @io-wall-ok clock timers
-import { expect, type Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
+import { expect } from '../../../storybook/browser-test';
 
 type Measurements = {
   inputToPaintMs: number[];

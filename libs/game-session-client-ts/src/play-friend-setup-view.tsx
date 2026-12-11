@@ -78,7 +78,6 @@ function SeatFacts(props: { readonly seat: FrameSetupSeat }): JSX.Element {
           </Text>
         )}
       </Show>
-      <SeatState seat={props.seat} />
     </StackHorizontal>
   );
 }
@@ -158,6 +157,8 @@ function SeatRow(
         </StackHorizontal>
       }
       caption={<SeatFacts seat={props.seat} />}
+      value={<SeatState seat={props.seat} />}
+      valueArrives
       onClick={
         seatOpens(props.seat)
           ? () => props.onOpen({ screen: 'seat', side: side() })
@@ -478,6 +479,7 @@ export function PlayFriendSetupPlace(props: FriendSetupProps): JSX.Element {
       screenId="vs-human-setup"
       dock={<FriendStartDock {...props} />}
     >
+      {props.otherGame}
       <LobbyMode {...props} />
       <ClockRow {...props} />
       <FriendSeatsSection {...props} />
@@ -510,7 +512,6 @@ export function PlayFriendSetupPlace(props: FriendSetupProps): JSX.Element {
           </P>
         )}
       </Show>
-      {props.otherGame}
     </FrameLobbyPage>
   );
 }

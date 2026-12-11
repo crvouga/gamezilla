@@ -16,7 +16,7 @@ import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { useGamePresentation } from '@pkgs/turn-game-client-ts/turn-games-context';
 import { useGameSideLabel } from '@pkgs/turn-game-client-ts/use-game-side-label';
 import { Badge } from '@pkgs/ui-root-client-ts/badge';
-import { Text } from '@pkgs/ui-root-client-ts/text';
+import { SwapText, Text } from '@pkgs/ui-root-client-ts/text';
 import { VisuallyHidden } from '@pkgs/ui-root-client-ts/visually-hidden';
 import type { JSX } from '@solidjs/web';
 import { For, Show } from 'solid-js';
@@ -92,7 +92,15 @@ function SeatName(props: {
         }
       >
         <Text variant="inherit" testId="multiplayer-opponent">
+<<<<<<< HEAD
           {`${props.viewer.opponentName} (${props.viewer.opponentRating})`}
+||||||| c1a1077ba9
+          {props.viewer.opponentName} ({props.viewer.opponentRating})
+=======
+          <SwapText>
+            {`${props.viewer.opponentName} (${props.viewer.opponentRating})`}
+          </SwapText>
+>>>>>>> origin/t3/enforce-layout-shift
         </Text>
       </Show>
       <SeatRatingDiff diff={diff()} side={props.side} />

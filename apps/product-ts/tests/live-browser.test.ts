@@ -13,8 +13,9 @@ import {
   createJourneyStepRecorder,
   type JourneyStepView,
 } from '@apps/product-ts/live-journey-step-evidence';
-import { LIVE_LAYOUT_SHIFT_SCRIPT } from '@apps/product-ts/live-layout-shift';
 import { present } from '@pkgs/assert-root-shared-ts/present';
+import { LAYOUT_STABILITY_BINDING } from '@pkgs/layout-stability-shared-ts/layout-stability';
+import { layoutStabilityScript } from '@pkgs/layout-stability-shared-ts/layout-stability-monitor';
 import {
   readObjectBytes,
   readUtf8,
@@ -143,6 +144,7 @@ function fakeChromeView(
 ) {
   return Object.assign(new EventTarget(), {
     navigate: async () => {},
+    url: 'about:blank',
     addEventListener: () => {},
     evaluate: async () => 'active',
     click: async () => {},
@@ -190,11 +192,17 @@ test('a fresh live device can cut its network through Chrome', async () => {
         method: 'Page.addScriptToEvaluateOnNewDocument',
         params: { source: LIVE_CRASH_EVIDENCE_SCRIPT },
       },
+      { method: 'Network.enable', params: undefined },
+      { method: 'Page.enable', params: undefined },
+      { method: 'Runtime.enable', params: undefined },
+      {
+        method: 'Runtime.addBinding',
+        params: { name: LAYOUT_STABILITY_BINDING },
+      },
       {
         method: 'Page.addScriptToEvaluateOnNewDocument',
-        params: { source: LIVE_LAYOUT_SHIFT_SCRIPT },
+        params: { source: layoutStabilityScript() },
       },
-      { method: 'Network.enable', params: undefined },
       {
         method: 'Network.emulateNetworkConditions',
         params: {

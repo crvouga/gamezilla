@@ -1,4 +1,5 @@
-import { expect, type Page, type TestInfo, test } from '@playwright/test';
+import type { Page, TestInfo } from '@playwright/test';
+import { expect, test } from '../../../storybook/browser-test';
 import { builderControlsUncovered } from '../builder-control-visibility';
 
 const viewport = { width: 1200, height: 884 };

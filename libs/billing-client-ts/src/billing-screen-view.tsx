@@ -2,6 +2,7 @@ import { Handles } from '@libs/test-ids-shared-ts/handles';
 import type { PlusMembershipOffer } from '@pkgs/billing-root-shared-ts/offer';
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { ContentScreen } from '@pkgs/ui-root-client-ts/content-screen';
+import { LoadingState } from '@pkgs/ui-root-client-ts/loading-state';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { P } from '@pkgs/ui-root-client-ts/text';
 import type { JSX } from '@solidjs/web';
@@ -9,6 +10,7 @@ import { createMemo, Show } from 'solid-js';
 
 import { BillingBenefits, BillingPricing } from './billing-offer-sections';
 import type { BillingActions } from './billing-plan-actions';
+import { BillingManagement } from './billing-plan-actions';
 import { BillingPlanCard } from './billing-plan-card';
 import type { BillingView } from './billing-view-model';
 import { formatMinorUnits, summarizeOffer } from './billing-view-model';
@@ -42,30 +44,41 @@ export function BillingScreenBody(props: BillingScreenViewProps): JSX.Element {
   };
   return (
     <StackVertical gap="2xl" testId={Handles.billingScreen}>
-      <BillingPlanCard
-        view={props.view}
-        trialDays={trialDays()}
-        formatDate={props.formatDate}
-        actions={props.actions}
-        creditAmount={creditAmount()}
-      />
-      <Show when={props.view.state !== 'loading'}>
-        {props.cancellationFeedback}
-        <Show when={props.view.showPricing}>
-          <BillingPricing
-            prices={prices()}
-            locale={props.locale}
-            currentPriceKey={props.view.priceKey}
-            trialDays={trialDays()}
+      <Show
+        when={props.view.state !== 'loading'}
+        fallback={
+          <LoadingState
+            caption={<Trans>Checking your membership…</Trans>}
+            dataSet={{ testid: Handles.billingStatus, state: 'loading' }}
           />
-          <BillingBenefits />
-        </Show>
-        <P variant="caption">
-          <Trans>
-            Payments are processed securely by our billing provider. We never
-            see your card details.
-          </Trans>
-        </P>
+        }
+      >
+        <BillingPlanCard
+          view={props.view}
+          trialDays={trialDays()}
+          formatDate={props.formatDate}
+          actions={props.actions}
+          creditAmount={creditAmount()}
+        />
+        <StackVertical gap="2xl">
+          <Show when={props.view.showPricing}>
+            <BillingPricing
+              prices={prices()}
+              locale={props.locale}
+              currentPriceKey={props.view.priceKey}
+              trialDays={trialDays()}
+            />
+            <BillingBenefits />
+          </Show>
+          <P variant="caption">
+            <Trans>
+              Payments are processed securely by our billing provider. We never
+              see your card details.
+            </Trans>
+          </P>
+          <BillingManagement view={props.view} actions={props.actions} />
+          {props.cancellationFeedback}
+        </StackVertical>
       </Show>
     </StackVertical>
   );

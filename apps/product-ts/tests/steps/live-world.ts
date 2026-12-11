@@ -28,7 +28,6 @@ import {
   createJourneyStepRecorder,
   type JourneyStepRecorder,
 } from '@apps/product-ts/live-journey-step-evidence';
-import { assertReleaseHeldStill } from '@apps/product-ts/live-layout-shift';
 import { liveScreenPaths } from '@apps/product-ts/live-screen-paths';
 import { markLiveDeviceSynthetic } from '@apps/product-ts/live-synthetic-device';
 import { measureAppOpening } from '@apps/product-ts/measure-app-opening';
@@ -372,7 +371,6 @@ async function closeBrowsing(
     for (const result of closed)
       if (result.status === 'rejected') failure ??= result.reason;
   }
-  if (failure === null) assertReleaseHeldStill(devices);
   if (failure === null) return;
   if (!failureFlag.failed) throw failure;
   console.error(

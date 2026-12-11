@@ -4,10 +4,9 @@ import { LIMIT } from '@libs/permissions-shared-ts/permission-catalog';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import { createQuery } from '@pkgs/sync-engine-client-ts/create-query';
-import { AbsentWhilePending } from '@pkgs/ui-root-client-ts/absent-while-pending';
 import { usePathname, useRouter } from '@pkgs/ui-root-client-ts/app-router';
 import type { JSX } from '@solidjs/web';
-import { type Accessor, createEffect, createMemo, Show } from 'solid-js';
+import { type Accessor, createEffect, createMemo } from 'solid-js';
 import { useHostingInvite } from './hosting-invite';
 import { hostingOverLimit } from './hosting-over-limit';
 import { SpaceProbe } from './space-probe';
@@ -173,10 +172,8 @@ export function MeetHostedSpaces(): JSX.Element {
   );
 
   return (
-    <Show when={settled()} fallback={<AbsentWhilePending reason="invisible" />}>
-      <SpaceProbe testId={Handles.spacesHostingLive}>
-        {live.value().join(' ')}
-      </SpaceProbe>
-    </Show>
+    <SpaceProbe testId={Handles.spacesHostingLive} known={settled()}>
+      {live.value().join(' ')}
+    </SpaceProbe>
   );
 }

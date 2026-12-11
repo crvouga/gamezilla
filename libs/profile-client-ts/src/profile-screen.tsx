@@ -33,6 +33,20 @@ function useProfileShare(userId: () => string) {
   };
 }
 
+function useOwnProfileView(userId: () => string, enabled: boolean) {
+  const viewQuery = enabled ? useUserProfileView(userId) : null;
+  const viewRegion = createMemo(() =>
+    viewQuery !== null ? queryRegion(viewQuery(), (val) => val) : null
+  );
+  return {
+    reading: () => viewRegion()?.kind === 'reading',
+    values: () => {
+      const region = viewRegion();
+      return region?.kind === 'ready' ? region.values : null;
+    },
+  };
+}
+
 /** `/profile`: wires `ProfileScreenView` to profile data and Instagram-style tabs. */
 export function ProfileScreen(): JSX.Element {
   const slots = useProfileScreenSlots();
@@ -44,17 +58,13 @@ export function ProfileScreen(): JSX.Element {
   const myId = () => identity()?.profileId ?? '';
   const share = useProfileShare(myId);
   const socialEnabled = slots.socialEnabled === true;
-  const viewQuery = socialEnabled ? useUserProfileView(myId) : null;
-  const viewRegion = createMemo(() =>
-    viewQuery !== null ? queryRegion(viewQuery(), (val) => val) : null
-  );
-  const profileView = () => {
-    const r = viewRegion();
-    return r?.kind === 'ready' ? r.values : null;
-  };
+  const view = useOwnProfileView(myId, socialEnabled);
+  const profileView = view.values;
+  const shownStatus = () =>
+    status() === 'ready' && view.reading() ? 'loading' : status();
   return (
     <ProfileScreenView
-      status={status()}
+      status={shownStatus()}
       identity={identity()}
       standInName={standInName()}
       usernameChange={usernameChange()}

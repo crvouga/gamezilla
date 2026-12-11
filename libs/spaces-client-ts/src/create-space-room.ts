@@ -14,6 +14,7 @@ import {
 import type { ClientTransport } from '@pkgs/room-root-shared-ts/transport';
 import type {
   RoomCommandPayload,
+  RoomError,
   RoomEvent,
   RoomState,
 } from '@pkgs/room-root-shared-ts/types';
@@ -34,6 +35,7 @@ export type CreateSpaceRoomParams = {
   hostsSpace: boolean;
   transport: ClientTransport;
   clientId?: () => string;
+  onError?: (error: RoomError | Error) => void;
 };
 
 function withHostSeat(state: RoomState, myId: string, clock: Clock): RoomState {
@@ -74,6 +76,7 @@ export class SpaceRoomFactory {
       clock: this.clock,
       timers: this.timers,
       createId: this.createId,
+      ...(params.onError === undefined ? {} : { onError: params.onError }),
       prepareCommand: (state, payload) =>
         params.clientId === undefined
           ? payload

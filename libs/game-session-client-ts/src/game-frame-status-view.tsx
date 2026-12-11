@@ -9,7 +9,7 @@ import { P, Text } from '@pkgs/ui-root-client-ts/text';
 import { ToastStack } from '@pkgs/ui-root-client-ts/toast-stack';
 import { VisuallyHidden } from '@pkgs/ui-root-client-ts/visually-hidden';
 import type { JSX } from '@solidjs/web';
-import { Match, Show, Switch } from 'solid-js';
+import { createMemo, Match, Show, Switch } from 'solid-js';
 import { FramePersonName } from './game-frame-people';
 import type {
   FrameConnection,
@@ -90,19 +90,12 @@ export function FrameFactsView(props: {
   );
 }
 
-const SENDING = 'sending';
-
-function StatusWords(props: { readonly words: string }): JSX.Element {
+function statusTitle(lineup: string, said: string): JSX.Element {
   return (
-    <Show when={props.words} keyed>
-      {(words) => (
-        <Text variant="inherit">
-          <Show when={words === SENDING} fallback={words}>
-            <Trans>Sending choice…</Trans>
-          </Show>
-        </Text>
-      )}
-    </Show>
+    <>
+      <VisuallyHidden>{lineup} </VisuallyHidden>
+      {said}
+    </>
   );
 }
 
@@ -129,6 +122,10 @@ export function FrameStatusView(props: {
    */
   readonly quiet?: boolean | undefined;
 }): JSX.Element {
+  const lineup = createMemo(() => props.status?.lineup ?? '');
+  const said = createMemo(() =>
+    props.status === null ? '' : captionLine(props.status)
+  );
   return (
     <Show
       when={props.status}
@@ -148,14 +145,7 @@ export function FrameStatusView(props: {
           emphasis={status().emphasis}
           tone={status().tone}
           dataSet={{ testid: 'game-session-status' }}
-          title={
-            <>
-              <VisuallyHidden>{status().lineup} </VisuallyHidden>
-              <StatusWords
-                words={status().sending ? SENDING : status().description}
-              />
-            </>
-          }
+          title={statusTitle(lineup(), said())}
           spokenOnly={
             props.spokenOnly === true ||
             (status().description.trim() === '' && !status().sending)

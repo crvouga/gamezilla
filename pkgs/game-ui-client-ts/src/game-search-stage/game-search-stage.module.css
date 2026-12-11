@@ -52,6 +52,7 @@
   color: var(--ui-color-text);
 }
 .line {
+  min-block-size: 1lh;
   color: var(--ui-color-text-secondary);
 }
 .elapsed {

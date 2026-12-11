@@ -1,4 +1,5 @@
-import { expect, type Page, type TestInfo } from '@playwright/test';
+import type { Page, TestInfo } from '@playwright/test';
+import { expect } from '../../../storybook/browser-test';
 import { parseNumberList } from '../number-list';
 import { captureBoard, openBoard } from './capture';
 

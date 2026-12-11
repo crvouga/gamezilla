@@ -1,4 +1,5 @@
-import { expect, type Page, type TestInfo, test } from '@playwright/test';
+import type { Page, TestInfo } from '@playwright/test';
+import { expect, test } from '../../../storybook/browser-test';
 
 const viewport = { width: 390, height: 844 };
 test.use({ viewport, video: { mode: 'retain-on-failure', size: viewport } });

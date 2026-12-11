@@ -101,6 +101,11 @@ function seatFacts(
   return facts;
 }
 
+function trickGain(cards: Parameters<typeof trickPoints>[0]): string {
+  const points = trickPoints(cards);
+  return t`This trick +${points}`;
+}
+
 function seatStatus(
   position: HeartsPosition,
   seat: Seat,
@@ -131,10 +136,6 @@ export function tableSeats(
     const played = trick?.cards[index];
     const name = heartsSeatName(side);
     const facts = seatFacts(position, seat, view);
-    if (taker === seat && trick) {
-      const points = trickPoints(trick.cards);
-      facts.push(t`This trick +${points}`);
-    }
     return {
       position: place,
       name: offset === 0 && board.hand !== null ? t`${name} (you)` : name,
@@ -147,6 +148,7 @@ export function tableSeats(
           : deciding === seat,
       played: played === undefined ? null : tableCard(played),
       won: taker === seat ? t`Took it` : undefined,
+      gain: taker === seat && trick ? trickGain(trick.cards) : undefined,
       testId: `${board.testId}-seat-${side}`,
     };
   });

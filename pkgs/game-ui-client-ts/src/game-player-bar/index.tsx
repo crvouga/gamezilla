@@ -58,7 +58,7 @@ export type GamePlayerBarProps = {
    * a narrow strip the tags take a line of their own under the name.
    * `line`: one line at every width, even a phone's narrow strip beside
    * its clock, so a seat with a tag is one line like a seat without. The
-   * name keeps its room first: the turn's words, then the tags, follow it
+   * name keeps its room first: the tags, then the turn's words, follow it
    * only while they fit whole, and otherwise give way (the seat's tint
    * and edge still mark the turn, its swatch its side, and a listener
    * still hears both). Only a name longer than the line is cut short.
@@ -168,6 +168,53 @@ function PlayerTagRow(props: {
   );
 }
 
+function PlayerTurnSlot(props: {
+  label: GamePlayerBarProps['turnLabel'];
+  keep: boolean;
+  present: boolean;
+}): JSX.Element {
+  return (
+    <Show when={props.present}>
+      <Show
+        when={props.keep}
+        fallback={
+          <span class={line['turn']}>
+            <PlayerTurn label={props.label} />
+          </span>
+        }
+      >
+        <PlayerTurn label={props.label} />
+      </Show>
+    </Show>
+  );
+}
+
+function PlayerWho(
+  props: GamePlayerBarProps & {
+    readonly nameTagSlot: ReturnType<typeof createScreenSlot>;
+  }
+): JSX.Element {
+  return (
+    <span class={line['who']}>
+      <Show when={props.swatch}>
+        {(look) => <GameSeatSwatch look={look()} label={props.swatchLabel} />}
+      </Show>
+      <span
+        class={[
+          `text textLabel ${styles['playerName']} ${line['name']}`,
+          { 'text-on-primary-soft': props.active === true },
+        ]}
+        title={props.plainName}
+      >
+        {props.name}
+      </span>
+      <Show when={props.nameTagSlot.present()}>
+        <span class="shrink-0 box flex-row">{props.nameTagSlot.content()}</span>
+      </Show>
+    </span>
+  );
+}
+
 function PlayerIdentity(props: GamePlayerBarProps): JSX.Element {
   const tags = createScreenSlot(() => props.tags);
   const turnLabel = createScreenSlot(() => props.turnLabel);
@@ -193,32 +240,13 @@ function PlayerIdentity(props: GamePlayerBarProps): JSX.Element {
         ]}
       >
         <span class={[line['line'], { [line['keep'] ?? '']: keep() }]}>
-          <span class={line['who']}>
-            <Show when={props.swatch}>
-              {(look) => (
-                <GameSeatSwatch look={look()} label={props.swatchLabel} />
-              )}
-            </Show>
-            <span
-              class={[
-                `text textLabel ${styles['playerName']} ${line['name']}`,
-                { 'text-on-primary-soft': props.active === true },
-              ]}
-              title={props.plainName}
-            >
-              {props.name}
-            </span>
-            <Show when={nameTag.present()}>
-              <span class="shrink-0 box flex-row">{nameTag.content()}</span>
-            </Show>
-            <Show when={turn() && !keep()}>
-              <PlayerTurn label={props.turnLabel} />
-            </Show>
-          </span>
-          <Show when={turn() && keep()}>
-            <PlayerTurn label={props.turnLabel} />
-          </Show>
+          <PlayerWho {...props} nameTagSlot={nameTag} />
           <Show when={inline() && facts()}>{tagRow()}</Show>
+          <PlayerTurnSlot
+            label={props.turnLabel}
+            keep={keep()}
+            present={turn()}
+          />
         </span>
         <Show when={!inline() && facts()}>{tagRow()}</Show>
       </span>

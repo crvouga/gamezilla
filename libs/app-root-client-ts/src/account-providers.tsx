@@ -8,7 +8,11 @@ export default function AccountProvidersStub(): JSX.Element {
     <RouteStub
       screenId="account-providers"
       title={<Trans>Sign-in providers</Trans>}
-      parent={{ name: <Trans>Account</Trans>, href: '/more/account' }}
+      ancestors={[
+        { name: <Trans>Profile</Trans>, href: '/profile' },
+        { name: <Trans>Settings</Trans>, href: '/more' },
+        { name: <Trans>Account</Trans>, href: '/more/account' },
+      ]}
     />
   );
 }

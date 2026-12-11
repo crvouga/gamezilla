@@ -1,4 +1,7 @@
-import { observeElementResize } from '@pkgs/ui-root-client-ts/observe-element-resize';
+import {
+  observeElementResize,
+  settleBeforePaint,
+} from '@pkgs/ui-root-client-ts/observe-element-resize';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
 import {
@@ -35,16 +38,23 @@ function createWorkspaceMeasure(root: () => HTMLElement | undefined): {
       Number.parseFloat(
         getComputedStyle(element.ownerDocument.documentElement).fontSize
       ) || 16;
-    const read = (): void => {
+    const read = (): number | undefined => {
+      const held = heldRoom(element);
       setWide(element.getBoundingClientRect().width >= WIDE_REM * rem);
-      setRoom(heldRoom(element));
+      setRoom(held);
+      return held;
     };
     read();
+    const view = element.ownerDocument.defaultView;
+    const cancelSettle = view ? settleBeforePaint(view, read) : undefined;
     const region = element.closest('[data-game-board]');
     const stops = [element, ...(region ? [region] : [])].map((target) =>
-      observeElementResize(target, read)
+      observeElementResize(target, () => {
+        read();
+      })
     );
     return () => {
+      cancelSettle?.();
       for (const stop of stops) stop();
     };
   });

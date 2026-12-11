@@ -1,11 +1,6 @@
 import { writeFile } from 'node:fs/promises';
-import {
-  expect,
-  type Locator,
-  type Page,
-  type TestInfo,
-  test,
-} from '@playwright/test';
+import type { Locator, Page, TestInfo } from '@playwright/test';
+import { expect, test } from '../../../storybook/browser-test';
 import { openPong } from '../pong-overhaul/evidence';
 
 test.use({

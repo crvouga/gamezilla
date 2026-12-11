@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../../../storybook/browser-test';
 import { verifyStoryScenario } from '../verify-story-scenario';
 import { captureBattleEvidence, openBattleStory } from './evidence';
 import { measureTargeting } from './responsiveness';

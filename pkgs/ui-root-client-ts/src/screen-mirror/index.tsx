@@ -37,7 +37,15 @@ function hostStyles(): string {
 }
 
 function mirroredDocument(styles: string, html: string): string {
-  return `<!doctype html><html><head><meta charset="utf-8">${styles}<style>html,body{margin:0;pointer-events:none;overflow:hidden}</style></head>${html}</html>`;
+  return `<!doctype html><html><head><meta charset="utf-8">${styles}<style>html{visibility:hidden}html,body{margin:0;pointer-events:none;overflow:hidden}</style></head>${html}</html>`;
+}
+
+function showWhenSet(frame: HTMLIFrameElement): void {
+  const picture = frame.contentDocument;
+  if (picture === null) return;
+  void picture.fonts.ready.then(() => {
+    picture.documentElement.style.visibility = 'visible';
+  });
 }
 
 /**
@@ -85,6 +93,7 @@ export function ScreenMirror(props: ScreenMirrorProps): JSX.Element {
         class="box border-0"
         title={props.title}
         sandbox="allow-same-origin"
+        onLoad={(event) => showWhenSet(event.currentTarget)}
         srcdoc={mirroredDocument(styles(), props.html)}
         style={{
           width: `${size().w}px`,

@@ -15,7 +15,7 @@ export type ImageProps = {
   src: string;
   /** What the picture shows. `""` marks it decorative. */
   alt: string;
-  /** The frame's shape, held before the file arrives. */
+  /** The frame's shape, held while the file loads and if it fails. */
   ratio: ImageRatio;
   /** Default `cover`. */
   fit?: ImageFit | undefined;
@@ -57,7 +57,7 @@ function frameClass(image: ImageProps): string {
 
 function pictureClass(image: ImageProps, state: ImageLoadState): string {
   return spaced([
-    'absolute inset-0 block h-full w-full transition-opacity motion-reduce:transition-none',
+    'block absolute inset-0 w-full h-full transition-opacity motion-reduce:transition-none',
     FIT[image.fit ?? 'cover'],
     state === 'loaded' ? 'opacity-100' : 'opacity-0',
   ]);
@@ -97,6 +97,8 @@ export function Image(props: ImageProps): JSX.Element {
         class={pictureClass(props, state())}
         src={props.src}
         alt={props.alt}
+        width="100%"
+        height="100%"
         loading={props.loading ?? 'lazy'}
         decoding="async"
         onLoad={() => setState('loaded')}

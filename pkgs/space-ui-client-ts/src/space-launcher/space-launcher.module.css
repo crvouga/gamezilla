@@ -19,14 +19,16 @@
   width: 100%;
   max-width: 560px;
   margin-inline: auto;
-  text-align: start;
+  text-align: center;
 }
 .muted {
   color: var(--ui-color-text-secondary);
 }
 .hint {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
+  justify-content: center;
+  min-block-size: 2lh;
   gap: var(--ui-space-2);
 }
 .games {
@@ -46,6 +48,7 @@
 }
 
 .tile {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -119,6 +122,13 @@
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+.mark {
+  position: absolute;
+  inset-block-start: 100%;
+  display: flex;
+  justify-content: center;
+  width: 100%;
 }
 .looking {
   max-width: 100%;

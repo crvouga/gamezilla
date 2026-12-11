@@ -2,6 +2,7 @@ import {
   createBoardArrival,
   useGameBoardPreview,
 } from '@pkgs/game-ui-client-ts/game-board-stage/board-presentation';
+import { SwapText } from '@pkgs/ui-root-client-ts/text';
 import { useUiCue } from '@pkgs/ui-root-client-ts/theme-context';
 import { ariaBoolean } from '@pkgs/ui-root-shared-ts/aria-boolean';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
@@ -203,7 +204,7 @@ function BoardPrompt(props: {
       class={`${styles['prompt']} text textCaption`}
       data-testid={`${props.board.testId}-prompt`}
     >
-      {props.input.promptText() || '\u00a0'}
+      <SwapText>{props.input.promptText() || '\u00a0'}</SwapText>
     </p>
   );
 }
@@ -299,14 +300,16 @@ function KeyboardHelp(props: {
   testId: string;
 }): JSX.Element {
   return (
-    <Show when={props.text}>
-      <p
-        id={props.id}
-        class={`${styles['keyboardHelp']} text textCaption`}
-        data-testid={`${props.testId}-keyboard-help`}
-      >
-        {props.text}
-      </p>
+    <Show when={props.text} keyed>
+      {(text) => (
+        <p
+          id={props.id}
+          class={`${styles['keyboardHelp']} text textCaption`}
+          data-testid={`${props.testId}-keyboard-help`}
+        >
+          {text}
+        </p>
+      )}
     </Show>
   );
 }
