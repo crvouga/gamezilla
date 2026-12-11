@@ -10,12 +10,11 @@ import {
   type FramePlayerColor,
   fixedPlayers,
   type GameFrame,
-  type GameOutlineStep,
   standingsByScore,
 } from '@pkgs/turn-game-shared-ts/game-frame';
 import { GAME_SIDES } from '@pkgs/turn-game-shared-ts/game-rules';
 import type { JSX } from '@solidjs/web';
-import { heartsSeatName, passHeading, passPlan } from './hearts-copy';
+import { passHeading } from './hearts-copy';
 import { tableCenter } from './hearts-table-view';
 
 const HeartsBoard = deferredComponent(
@@ -24,20 +23,6 @@ const HeartsBoard = deferredComponent(
 );
 
 const SEAT_COLORS: readonly FramePlayerColor[] = [1, 2, 3, 4];
-
-export function heartsOutline(position: string): readonly GameOutlineStep[] {
-  const decoded = decodeHearts(position);
-  if (decoded === null || decoded.phase === 'done') return [];
-  const first = Math.floor((decoded.deal - 1) / 4) * 4 + 1;
-  return [0, 1, 2, 3].map((offset) => {
-    const deal = first + offset;
-    return {
-      label: t`Deal ${deal}`,
-      detail: passPlan(passDirection(deal)),
-      current: deal === decoded.deal,
-    };
-  });
-}
 
 export const heartsFrame: GameFrame<JSX.Element> = {
   drawOffers: false,
@@ -48,11 +33,10 @@ export const heartsFrame: GameFrame<JSX.Element> = {
   seats: {
     look: (side) => ({ color: SEAT_COLORS[GAME_SIDES.indexOf(side)] ?? 1 }),
     stat: () => null,
-    facts: (_position, side) => [heartsSeatName(side)],
+    facts: () => [],
     out: () => false,
   },
   createBoard: boardOnly(HeartsBoard),
-  outline: heartsOutline,
   turnStatus: (position, viewer, committed, nameOf) => {
     const decoded = decodeHearts(position);
     return decoded?.phase === 'pass'

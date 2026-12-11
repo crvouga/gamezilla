@@ -172,13 +172,28 @@ export const PackNextPuzzle: Story = {
   render: (args) => render({ ...args, next: <StoryNextPuzzle /> }),
 };
 
-/** The pack's last unfinished puzzle solved: the whole pack is complete. */
+function StoryNextPack(): JSX.Element {
+  return (
+    <Button
+      title="Next pack"
+      icon={ArrowRightIcon}
+      aria-label="Next pack: The long count"
+      size="md"
+      keyHint="N"
+      onClick={fn()}
+      dataSet={{ testid: 'content-next-pack' }}
+    />
+  );
+}
+
+/** The pack's last unfinished puzzle solved: celebrated, and the next pack leads. */
 export const PackFinished: Story = {
   args: {
     pack: { ...PACK, position: 4 },
     complete: true,
     packComplete: true,
   },
+  render: (args) => render({ ...args, next: <StoryNextPack /> }),
 };
 
 /** Restart asks first: a new attempt starts, the earlier one stays saved. */

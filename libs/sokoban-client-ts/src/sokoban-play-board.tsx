@@ -2,6 +2,7 @@ import type {
   SokobanBoard,
   SokobanPosition,
 } from '@libs/sokoban-shared-ts/sokoban-types';
+import { PadPlayfield } from '@pkgs/game-board-ui-client-ts/direction-pad';
 import {
   TileBoard,
   type TileBoardDirection,
@@ -13,8 +14,12 @@ import { useWarehouseGestures } from '@pkgs/sokoban-board-client-ts/gestures';
 import { warehouseArt } from '@pkgs/sokoban-board-client-ts/piece';
 import {
   WarehouseChip,
+  WarehouseControls,
+  WarehousePad,
+  WarehouseViewRow,
   WarehouseViewSwitch,
 } from '@pkgs/sokoban-board-client-ts/view-tools';
+import { VisuallyHidden } from '@pkgs/ui-root-client-ts/visually-hidden';
 import type { JSX } from '@solidjs/web';
 import { createMemo, createSignal, Show } from 'solid-js';
 import {
@@ -33,6 +38,8 @@ type Props = {
   readonly focusOnEntry?: boolean | undefined;
   readonly startCloser?: boolean | undefined;
   readonly feedback?: JSX.Element;
+  /** The move pad under the board, when the player has one. */
+  readonly pad?: (() => JSX.Element) | undefined;
   readonly onDirection: (direction: TileBoardDirection) => void;
   readonly onTile: (index: number) => void;
 };
@@ -144,7 +151,11 @@ function OutsideChip(props: { readonly outside: OutsideCount }): JSX.Element {
     >
       <Show
         when={props.outside.crates + props.outside.goals > 0}
-        fallback={<Trans>Every crate and open goal is in view</Trans>}
+        fallback={
+          <VisuallyHidden>
+            <Trans>Every crate and open goal is in view</Trans>
+          </VisuallyHidden>
+        }
       >
         <Trans>
           Out of view:{' '}
@@ -158,6 +169,34 @@ function OutsideChip(props: { readonly outside: OutsideCount }): JSX.Element {
         </Trans>
       </Show>
     </WarehouseChip>
+  );
+}
+
+function BoardControls(props: {
+  readonly closer: boolean | undefined;
+  readonly outside: OutsideCount;
+  readonly pad: Props['pad'];
+  readonly onSwitch: () => void;
+}): JSX.Element {
+  const { t } = useLingui();
+  return (
+    <WarehouseControls>
+      <Show when={props.closer !== undefined}>
+        <WarehouseViewRow>
+          <Show when={props.closer}>
+            <OutsideChip outside={props.outside} />
+          </Show>
+          <WarehouseViewSwitch
+            label={props.closer ? t`Show whole board` : t`Look closer`}
+            closer={props.closer === true}
+            onSwitch={props.onSwitch}
+          />
+        </WarehouseViewRow>
+      </Show>
+      <Show when={props.pad} keyed>
+        {(pad) => <WarehousePad>{pad()}</WarehousePad>}
+      </Show>
+    </WarehouseControls>
   );
 }
 
@@ -177,25 +216,12 @@ export function SokobanPlayBoard(props: Props): JSX.Element {
     step: (direction) => props.onDirection(direction),
     tap,
   });
-  return (
+  const board = () => (
     <TileBoard
       boardTheme="warehouse"
       bindPointerInput={gestures.bind}
       focusOnEntry={props.focusOnEntry}
-      boardTool={
-        <>
-          <WarehouseFit label={t`Fit board`} onFit={gestures.fit} />
-          <Show when={canClose()}>
-            <WarehouseViewSwitch
-              label={closeView() ? t`Show whole board` : t`Look closer`}
-              onSwitch={() => setChosen(!closer())}
-            />
-          </Show>
-          <Show when={closeView()}>
-            <OutsideChip outside={view.outside()} />
-          </Show>
-        </>
-      }
+      boardTool={<WarehouseFit label={t`Fit board`} onFit={gestures.fit} />}
       feedback={props.feedback}
       inputDescription={t`Swipe to step. Pinch or hold to zoom. Drag to pan when zoomed. Hold again to fit. Use + or - to zoom, Shift and arrow keys to pan, and 0 to fit.`}
       label={
@@ -212,5 +238,21 @@ export function SokobanPlayBoard(props: Props): JSX.Element {
       onDirection={props.onDirection}
       onTile={tap}
     />
+  );
+  return (
+    <Show when={props.pad !== undefined || canClose()} fallback={board()}>
+      <PadPlayfield
+        testId="sokoban-playfield"
+        board={board()}
+        controls={
+          <BoardControls
+            closer={canClose() ? closeView() : undefined}
+            outside={view.outside()}
+            pad={props.pad}
+            onSwitch={() => setChosen(!closer())}
+          />
+        }
+      />
+    </Show>
   );
 }

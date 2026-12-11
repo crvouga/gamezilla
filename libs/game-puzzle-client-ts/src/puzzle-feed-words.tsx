@@ -45,9 +45,9 @@ export function autoAdvanceLabel(autoAdvance: PuzzleAutoAdvance): string {
     case 'off':
       return t`Wait for me`;
     case 'after1s':
-      return t`Next after 1 s`;
+      return t`After 1 s`;
     case 'immediate':
-      return t`Next immediately`;
+      return t`At once`;
   }
 }
 

@@ -1,4 +1,5 @@
 import type { ContentBody } from '@libs/game-puzzle-shared-ts/content-types';
+import { useLeadFace } from '@libs/puzzle-publication-client-ts/use-lead-face';
 import { TileBoard } from '@pkgs/game-board-ui-client-ts/tile-board';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { RedoIcon, UndoIcon } from '@pkgs/ui-root-client-ts/icons';
@@ -97,8 +98,10 @@ export function StoryPlaytest(props: {
   again?: boolean;
   started?: boolean;
 }): JSX.Element {
+  const face = useLeadFace();
+  const lead = () => props.next === true && face().fullWidth;
   return (
-    <StackVertical gap="sm">
+    <StackVertical gap="sm" width={lead() ? 'full' : 'auto'}>
       <Button
         title={
           props.again === true && props.next !== true
@@ -107,7 +110,8 @@ export function StoryPlaytest(props: {
         }
         intent={props.next === true ? 'primary' : 'neutral'}
         variant={props.next === true ? 'solid' : 'outline'}
-        size={props.next === true ? 'md' : 'sm'}
+        size={props.next === true ? face().size : 'sm'}
+        fullWidth={lead()}
         disabled={props.disabled}
         dataSet={{ testid: 'content-start-playtest' }}
       />

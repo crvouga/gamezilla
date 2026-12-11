@@ -11,6 +11,7 @@ import {
 } from '@pkgs/ui-root-client-ts/icons';
 import type { JSX } from '@solidjs/web';
 import { createMemo, Show } from 'solid-js';
+import { nextPackAfter } from './content-packs';
 import { useContentPlay } from './use-content-play';
 
 export function useNextPuzzle(
@@ -63,6 +64,23 @@ export function usePackCompleted(
   });
 }
 
+/** The pack to play after `packRevisionId`, or null when all are done. */
+export function useNextPack(packRevisionId: () => string | null) {
+  const game = useContentGame();
+  const data = useContentLibraryState();
+  return createMemo(() => {
+    const id = packRevisionId();
+    return id === null
+      ? null
+      : nextPackAfter({
+          content: data.content(),
+          play: data.play(),
+          gameId: game.id,
+          packRevisionId: id,
+        });
+  });
+}
+
 const NEXT_PUZZLE_SHORTCUTS = ['n'] as const;
 
 /**
@@ -102,6 +120,41 @@ export function ContentAttemptNextButton(props: {
   );
 }
 
+/**
+ * The way on from a finished pack: the next unfinished pack's own screen,
+ * or the list of packs once every one is done.
+ */
+export function ContentNextPackButton(props: {
+  attempt: ContentAttempt;
+  fullWidth?: boolean | undefined;
+}): JSX.Element {
+  const { t } = useLingui();
+  const game = useContentGame();
+  const pack = useNextPack(() => props.attempt.pack_revision_id);
+  return (
+    <Button
+      title={pack() === null ? t`All packs` : t`Next pack`}
+      icon={ArrowRightIcon}
+      aria-label={
+        pack() === null ? undefined : t`Next pack: ${pack()?.title ?? ''}`
+      }
+      size="md"
+      fullWidth={props.fullWidth}
+      keyHint="N"
+      shortcuts={NEXT_PUZZLE_SHORTCUTS}
+      onClick={() => {
+        const next = pack();
+        game.open(
+          next === null
+            ? { kind: 'library' }
+            : { kind: 'edition', revisionId: next.id, packRevisionId: null }
+        );
+      }}
+      dataSet={{ testid: 'content-next-pack' }}
+    />
+  );
+}
+
 function PackOverviewButton(props: { attempt: ContentAttempt }): JSX.Element {
   const { t } = useLingui();
   const game = useContentGame();
@@ -114,7 +167,8 @@ function PackOverviewButton(props: { attempt: ContentAttempt }): JSX.Element {
           dataSet={{ testid: 'content-return-pack' }}
           variant="outline"
           intent="neutral"
-          size="sm"
+          size="md"
+          fullWidth
           onClick={() =>
             game.open({
               kind: 'edition',
@@ -130,8 +184,8 @@ function PackOverviewButton(props: { attempt: ContentAttempt }): JSX.Element {
 
 /**
  * An attempt's way on, on its progress screen: a pack puzzle's next
- * puzzle (once this one is solved, the one filled command) and its
- * overview, or a playtest's way back to its builder.
+ * puzzle (once this one is solved, the one filled command) or, with the
+ * pack finished, the next pack, and the pack's overview, or a playtest's way back to its builder.
  */
 export function ContentAttemptNext(props: {
   attempt: ContentAttempt;
@@ -144,6 +198,10 @@ export function ContentAttemptNext(props: {
     () => props.attempt,
     () => props.complete
   );
+  const packCompleted = usePackCompleted(
+    () => props.attempt,
+    () => props.complete
+  );
   return (
     <>
       <Show when={props.attempt.mode === 'playtest'}>
@@ -152,7 +210,8 @@ export function ContentAttemptNext(props: {
           icon={ArrowLeftIcon}
           variant="outline"
           intent="neutral"
-          size="sm"
+          size="md"
+          fullWidth
           onClick={() =>
             game.open({
               kind: 'builder',
@@ -167,7 +226,8 @@ export function ContentAttemptNext(props: {
           <Button
             title={t`Next puzzle: ${item().title}`}
             icon={ArrowRightIcon}
-            size="sm"
+            size="md"
+            fullWidth
             keyHint="N"
             shortcuts={NEXT_PUZZLE_SHORTCUTS}
             onClick={() =>
@@ -176,6 +236,9 @@ export function ContentAttemptNext(props: {
             dataSet={{ testid: 'content-next-puzzle' }}
           />
         )}
+      </Show>
+      <Show when={packCompleted()}>
+        <ContentNextPackButton attempt={props.attempt} fullWidth />
       </Show>
       <PackOverviewButton attempt={props.attempt} />
     </>

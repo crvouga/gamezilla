@@ -68,7 +68,7 @@ function StatsRows(props: PuzzleStatsScreenViewProps): JSX.Element {
             keyed
             fallback={
               <Text variant="inherit" testId="chess-stats-log-empty">
-                <Trans>Nothing played yet</Trans>
+                <Trans>None yet</Trans>
               </Text>
             }
           >

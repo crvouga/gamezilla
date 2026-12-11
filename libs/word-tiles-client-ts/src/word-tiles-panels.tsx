@@ -9,9 +9,14 @@ import { Button } from '@pkgs/ui-root-client-ts/button';
 import { ResponsiveSurface } from '@pkgs/ui-root-client-ts/responsive-surface';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { P } from '@pkgs/ui-root-client-ts/text';
+import { useLayoutMode } from '@pkgs/ui-root-client-ts/use-layout-mode';
+import { VisuallyHidden } from '@pkgs/ui-root-client-ts/visually-hidden';
 import type { JSX } from '@solidjs/web';
-import { For } from 'solid-js';
+import { For, Show } from 'solid-js';
 import type { WordTilesPreview } from './word-tiles-preview';
+
+/** Holds a line's height while the line shows nothing. */
+export const NO_BREAK_SPACE = '\u00a0';
 
 export function seatName(seat: number): string {
   const side = WORD_TILES_SEATS[seat];
@@ -24,19 +29,39 @@ export function seatName(seat: number): string {
         : t`Coral`;
 }
 
+/** The rack, status line and commands keep off a phone's edges; a wide table has its own. */
+export function WordTilesInset(props: { children: JSX.Element }): JSX.Element {
+  const mode = useLayoutMode();
+  return (
+    <StackVertical paddingX={mode() === 'compact' ? 'lg' : undefined}>
+      {props.children}
+    </StackVertical>
+  );
+}
+
 /**
  * What the candidate would score, or why it cannot be played, on one short
  * status line that is there before the first tile: placing tiles or playing
- * the word never moves the board below.
+ * the word never moves the board or the rack. A prompt with nothing tried
+ * yet is only read out.
  */
 export function WordTilesPreviewPanel(props: {
   preview: WordTilesPreview;
   testId: string;
 }): JSX.Element {
+  const prompt = (): boolean =>
+    props.preview.kind === 'none' && props.preview.prompt === true;
   return (
     <StackVertical dataSet={{ testid: `${props.testId}-preview` }}>
-      <P role="status" dataSet={{ testid: `${props.testId}-status` }}>
-        {props.preview.message}
+      <P
+        role="status"
+        align="center"
+        dataSet={{ testid: `${props.testId}-status` }}
+      >
+        <Show when={prompt()} fallback={props.preview.message}>
+          <VisuallyHidden>{props.preview.message}</VisuallyHidden>
+          {NO_BREAK_SPACE}
+        </Show>
       </P>
     </StackVertical>
   );

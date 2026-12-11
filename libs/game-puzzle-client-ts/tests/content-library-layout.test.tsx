@@ -63,9 +63,11 @@ test('Play lists the named packs first, each with how far along it is', () => {
     onOpenEdition: (id) => editions.push(id),
     onPlay: (id) => played.push(id),
   });
-  const rows = [...document.querySelectorAll('[data-component="MenuRow"]')].map(
-    (row) => row.getAttribute('data-testid')
-  );
+  const rows = [
+    ...document.querySelectorAll(
+      '[data-testid^="content-bundled-"], [data-testid^="content-published-"]'
+    ),
+  ].map((row) => row.getAttribute('data-testid'));
   expect(rows).toEqual([
     'content-bundled-bundled-1',
     'content-published-revision-1',
@@ -75,7 +77,7 @@ test('Play lists the named packs first, each with how far along it is', () => {
     screen
       .getByTestId('content-bundled-bundled-1')
       .querySelector('[data-testid="content-pack-solved"]')?.textContent
-  ).toBe('2/5 solved');
+  ).toBe('2 of 5 solved');
   fireEvent.click(screen.getByTestId('content-bundled-bundled-1'));
   fireEvent.click(screen.getByTestId('content-published-revision-2'));
   fireEvent.click(screen.getByTestId('content-published-revision-1'));

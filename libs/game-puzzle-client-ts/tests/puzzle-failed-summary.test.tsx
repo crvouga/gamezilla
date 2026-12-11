@@ -37,15 +37,18 @@ const hidden = (node: Element): boolean =>
   node.closest('[data-component="VisuallyHidden"]') !== null;
 
 // regression: puzzle-failed-summary-contradicts-itself
-test('result: a line finished after a wrong move says failed, and why, where it can be read', () => {
+test('result: a line finished after a wrong move says failed, and the coach says why over the board', () => {
   mountPlay('result', SOLVED_AFTER_A_WRONG_MOVE);
   expect(screen.getByTestId('chess-puzzle-status-label').textContent).toBe(
     'Failed'
   );
-  const why = screen.getByText(/already counts as failed/);
+  const why = screen.getByText(/This one counts as failed/);
   expect(hidden(why)).toBe(false);
-  expect(screen.getByTestId('chess-puzzle-summary').contains(why)).toBe(true);
-  expect(why.textContent).toContain('half credit');
+  expect(region('PuzzleHeader').contains(why)).toBe(true);
+  // regression: puzzle-failed-caption-shifts-board
+  const summary = screen.getByText(/already counts as failed/);
+  expect(hidden(summary)).toBe(true);
+  expect(summary.textContent).toContain('half credit');
 });
 
 // regression: puzzle-failed-summary-contradicts-itself

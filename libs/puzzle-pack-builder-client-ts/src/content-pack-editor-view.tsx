@@ -10,7 +10,7 @@ import {
   PlusIcon,
   Trash2Icon,
 } from '@pkgs/ui-root-client-ts/icons';
-import { PuzzleArt } from '@pkgs/ui-root-client-ts/illustration';
+import { PuzzleArt, SearchArt } from '@pkgs/ui-root-client-ts/illustration';
 import { MenuRow } from '@pkgs/ui-root-client-ts/menu-row';
 import { MenuSection } from '@pkgs/ui-root-client-ts/menu-section';
 import { Notice } from '@pkgs/ui-root-client-ts/notice';
@@ -197,6 +197,7 @@ function Candidates(props: ContentPackEditorViewProps): JSX.Element {
       <TextInput
         label={t`Find a published puzzle`}
         type="search"
+        placeholder={t`Search by title`}
         value={query()}
         onChangeText={setQuery}
       />
@@ -210,11 +211,20 @@ function Candidates(props: ContentPackEditorViewProps): JSX.Element {
           <Show
             when={visible().size > 0}
             fallback={
-              <Text variant="caption" tone="secondary">
-                {query().trim()
-                  ? t`No matching puzzles.`
-                  : t`No published puzzles available to add.`}
-              </Text>
+              <EmptyState
+                icon={query().trim() ? SearchArt : PuzzleArt}
+                variant="compact"
+                title={
+                  query().trim()
+                    ? t`No matching puzzles.`
+                    : t`No published puzzles available to add.`
+                }
+                body={
+                  query().trim()
+                    ? t`Try another title.`
+                    : t`Publish a puzzle, or create one in this pack.`
+                }
+              />
             }
           >
             <For each={Array.from(visible().keys())}>

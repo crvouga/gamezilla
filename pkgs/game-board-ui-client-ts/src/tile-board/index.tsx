@@ -27,6 +27,10 @@ export type TileBoardPiece = {
 export type TileBoardDirection = 'up' | 'down' | 'left' | 'right';
 export type TileBoardProps = {
   readonly bindPointerInput?: (board: HTMLElement) => void;
+  /**
+   * Take focus when the board appears, so its keys work at once. Focus shows
+   * its ring only when the person tabbed to it.
+   */
   readonly focusOnEntry?: boolean | undefined;
   readonly feedback?: JSX.Element;
   readonly boardTool?: JSX.Element;
@@ -197,6 +201,34 @@ function PieceLayer(props: { pieces: readonly TileBoardPiece[] }): JSX.Element {
   );
 }
 
+function InputHelp(props: {
+  id: string;
+  text: string | undefined;
+}): JSX.Element {
+  return (
+    <Show when={props.text}>
+      {(help) => (
+        <span id={props.id} class="sr-only">
+          {help()}
+        </span>
+      )}
+    </Show>
+  );
+}
+
+function createTabFocus() {
+  const [tabbed, setTabbed] = createSignal(false, { ownedWrite: true });
+  return {
+    get 'data-tabbed'() {
+      return String(tabbed());
+    },
+    onBlur: () => setTabbed(false),
+    onKeyUp: (event: KeyboardEvent) => {
+      if (event.key === 'Tab') setTabbed(true);
+    },
+  };
+}
+
 /**
  * A rectangular board of tiles with pieces standing on them, steered as one
  * focus stop: arrow keys or W A S D give a direction, a swipe gives its
@@ -208,6 +240,7 @@ export function TileBoard(props: TileBoardProps): JSX.Element {
   const input = createTileBoardInput(props);
   const actions = useTileBoardActions(props);
   const [board, setBoard] = createSignal<HTMLDivElement>();
+  const focusProps = createTabFocus();
   createEffect(board, (element) => {
     if (props.focusOnEntry && input.interactive()) {
       element?.focus({ preventScroll: true });
@@ -217,6 +250,7 @@ export function TileBoard(props: TileBoardProps): JSX.Element {
     // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions
     <div
       {...actions}
+      {...focusProps}
       ref={(element) => {
         setBoard(element);
         props.bindPointerInput?.(element);
@@ -247,13 +281,7 @@ export function TileBoard(props: TileBoardProps): JSX.Element {
       onPointerCancel={input.cancel}
       onLostPointerCapture={input.cancel}
     >
-      <Show when={props.inputDescription}>
-        {(help) => (
-          <span id={instructionsId} class="sr-only">
-            {help()}
-          </span>
-        )}
-      </Show>
+      <InputHelp id={instructionsId} text={props.inputDescription} />
       <TerrainLayer tiles={props.tiles} testId={props.testId} />
       <PieceLayer pieces={props.pieces} />
       {props.boardTool}

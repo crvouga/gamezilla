@@ -119,6 +119,25 @@ export const Provisional: Story = {
   args: { result: { ...STORY_RESULT, provisional: true } },
 };
 
+/** A puzzle with many themes: each a chip of its own, wrapping in the panel. */
+export const ManyThemes: Story = {
+  args: {
+    result: {
+      ...STORY_RESULT,
+      themes: [
+        'mate',
+        'opening',
+        'sacrifice',
+        'fork',
+        'pin',
+        'middlegame',
+        'kingside attack',
+        'veryLong',
+      ],
+    },
+  },
+};
+
 /** The one filled command asks for the next puzzle. */
 export const NextPuzzle: Story = {
   play: async ({ args, canvasElement }) => {

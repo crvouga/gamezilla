@@ -93,7 +93,6 @@ export function ArenaPatterns(props: {
             patternUnits="userSpaceOnUse"
           >
             <RiderTile index={index} />
-            <rect width="1" height="1" fill={`url(#${props.arenaId}-bevel)`} />
           </pattern>
         )}
       </For>
@@ -168,12 +167,6 @@ export function RiderHead(props: {
         <circle class={styles['ring']} r="1.45" />
       </Show>
       <RiderChassis rider={props.rider} />
-      <Show when={props.rider.alive}>
-        <path
-          class={styles['crown']}
-          d="M-0.56 -0.35A0.66 0.66 0 0 1 0.28 -0.6"
-        />
-      </Show>
       <Show
         when={
           props.rider.alive &&
@@ -254,84 +247,24 @@ export function ArenaOverlay(props: {
   );
 }
 
-function BevelFinish(props: { id: string }): JSX.Element {
-  return (
-    <SvgFinish
-      id={props.id}
-      tone="transparent"
-      shape={{ kind: 'linear', x2: '0%', y2: '100%' }}
-      stops={[
-        {
-          at: 0,
-          role: 'lit',
-          color: 'var(--ui-color-game-light-cycles-ink)',
-          opacity: 0.2,
-        },
-        {
-          at: 0.32,
-          role: 'lit',
-          color: 'var(--ui-color-game-light-cycles-ink)',
-          opacity: 0,
-        },
-        {
-          at: 0.7,
-          role: 'shade',
-          color: 'var(--ui-color-game-light-cycles-canvas)',
-          opacity: 0,
-        },
-        {
-          at: 1,
-          role: 'shade',
-          color: 'var(--ui-color-game-light-cycles-canvas)',
-          opacity: 0.64,
-        },
-      ]}
-    />
-  );
-}
+const FLAT = { kind: 'linear', x2: '0%', y2: '100%' } as const;
 
-/** Shared smoked-cyan deck, machined rim and bevel for the arena. */
+/** The arena's two flat paints: its deck and the wall around it. */
 export function TrailMaterial(props: { id: string }): JSX.Element {
   return (
     <>
       <SvgFinish
         id={`${props.id}-deck`}
         tone="var(--ui-color-game-light-cycles-canvas)"
-        shape={{ kind: 'linear', x2: '85%', y2: '100%' }}
-        stops={[
-          {
-            at: 0,
-            role: 'lit',
-            color: 'var(--ui-color-game-light-cycles-surface)',
-          },
-          { at: 0.48, role: 'tone' },
-          { at: 1, role: 'tone' },
-        ]}
+        shape={FLAT}
+        stops={[{ at: 0, role: 'tone' }]}
       />
       <SvgFinish
         id={`${props.id}-rim`}
-        tone="var(--ui-color-game-light-cycles-canvas)"
-        shape={{ kind: 'linear', x2: '70%', y2: '100%' }}
-        stops={[
-          {
-            at: 0,
-            role: 'lit',
-            color: 'var(--ui-color-game-light-cycles-muted)',
-          },
-          {
-            at: 0.18,
-            role: 'lit',
-            color: 'var(--ui-color-game-light-cycles-surface)',
-          },
-          { at: 0.52, role: 'tone' },
-          {
-            at: 1,
-            role: 'lit',
-            color: 'var(--ui-color-game-light-cycles-surface)',
-          },
-        ]}
+        tone="var(--ui-color-game-light-cycles-surface)"
+        shape={FLAT}
+        stops={[{ at: 0, role: 'tone' }]}
       />
-      <BevelFinish id={`${props.id}-bevel`} />
     </>
   );
 }

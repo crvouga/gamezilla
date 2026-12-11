@@ -10,6 +10,7 @@ import { P } from '@pkgs/ui-root-client-ts/text';
 import type { JSX } from '@solidjs/web';
 import { createMemo, Show, untrack } from 'solid-js';
 import { ContentStatusChip } from './content-chips';
+import { useLeadFace } from './use-lead-face';
 
 export type PublicationStep = 'puzzles' | 'playtest' | 'validate' | 'publish';
 
@@ -122,11 +123,13 @@ function NextLine(props: PublicationStepsProps): JSX.Element {
 
 function OpenWaiting(props: PublicationStepsProps): JSX.Element {
   const { t } = useLingui();
+  const face = useLeadFace();
   return (
     <Button
       title={t`Finish ${props.waitingOn[0] ?? ''}`}
       intent="primary"
       variant="solid"
+      {...face()}
       onClick={() => props.onOpenWaiting?.()}
       dataSet={{ testid: 'content-open-waiting' }}
     />
@@ -176,6 +179,7 @@ function FixLead(props: {
   onFix: (where: 'details' | 'board') => void;
 }): JSX.Element {
   const { t } = useLingui();
+  const face = useLeadFace();
   const title = () => {
     if (props.where === 'details') return t`Edit details`;
     if (props.kind === 'pack') return t`Edit puzzles`;
@@ -186,6 +190,7 @@ function FixLead(props: {
       title={title()}
       intent="primary"
       variant="solid"
+      {...face()}
       onClick={() => props.onFix(props.where)}
       dataSet={{ testid: `content-author-fix-${props.where}` }}
     />

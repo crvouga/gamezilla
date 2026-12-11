@@ -1,5 +1,6 @@
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import {
+  PlayIcon,
   RedoIcon,
   RotateCcwIcon,
   UndoIcon,
@@ -17,12 +18,18 @@ export function StoryStartAttempt(props: {
   return (
     <StackVertical gap="md">
       <Show when={props.continuing}>
-        <Button title="Continue saved attempt" fullWidth />
+        <Button
+          title="Continue saved attempt"
+          icon={PlayIcon}
+          size="lg"
+          fullWidth
+        />
       </Show>
       <Button
         title="Start a new attempt"
         intent={props.continuing ? 'neutral' : 'primary'}
         variant={props.continuing ? 'outline' : 'solid'}
+        size="lg"
         fullWidth
         disabled={props.disabled}
       />

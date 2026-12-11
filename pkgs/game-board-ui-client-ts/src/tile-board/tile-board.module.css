@@ -53,6 +53,9 @@
   outline: 2px solid var(--color-focus-ring);
   outline-offset: 2px;
 }
+.board[data-tabbed="false"] {
+  outline: none;
+}
 .board[data-disabled="true"] {
   opacity: var(--board-still-opacity, 0.7);
 }
@@ -71,11 +74,11 @@
   border: 1px solid transparent;
 }
 .tile[data-terrain="open"] {
-  background: var(--ui-finish-sokoban-floor) var(--tile-board-floor);
+  background: var(--tile-board-floor);
   border-color: var(--tile-board-grout);
 }
 .tile[data-terrain="solid"] {
-  background: var(--ui-finish-piece) var(--tile-board-wall);
+  background: var(--tile-board-wall);
   border: max(1px, calc(2cqw / var(--tile-board-columns))) solid
     var(--tile-board-wall-edge);
 }
@@ -83,17 +86,21 @@
   background: transparent;
 }
 .mark {
-  width: 64%;
-  height: 64%;
+  display: grid;
+  place-items: center;
+  width: 52%;
+  height: 52%;
   box-sizing: border-box;
-  border: max(1px, calc(5cqw / var(--tile-board-columns))) dashed
+  border: max(1px, calc(7cqw / var(--tile-board-columns))) solid
     var(--tile-board-mark);
   border-radius: 50%;
-  background: radial-gradient(
-    circle,
-    var(--tile-board-mark) 0 24%,
-    transparent 26%
-  );
+}
+.mark::after {
+  content: "";
+  width: 34%;
+  height: 34%;
+  border-radius: 50%;
+  background: var(--tile-board-mark);
 }
 .pieces {
   position: absolute;
@@ -111,8 +118,6 @@
   transition: transform var(--ui-duration-fast) var(--ui-easing-standard);
 }
 .token {
-  background-image: var(--ui-finish-piece);
-  box-shadow: var(--ui-elev-piece);
   display: grid;
   place-items: center;
   box-sizing: border-box;
@@ -130,8 +135,7 @@
 }
 .piece[data-tone="object"] .token,
 .piece[data-tone="settled"] .token {
-  border-radius: 18%;
-  box-shadow: var(--ui-elev-bevel);
+  border-radius: 14%;
 }
 .piece[data-tone="object"] .token {
   background-color: var(--tile-board-object);
@@ -148,14 +152,17 @@
 .feedback {
   position: absolute;
   z-index: 1;
-  inset-block-end: var(--ui-space-6);
-  inset-inline: var(--ui-space-1);
+  inset-block-end: var(--ui-space-2);
+  inset-inline: var(--ui-space-2);
   width: fit-content;
   margin-inline: auto;
-  padding-inline: var(--ui-space-2);
-  border-radius: var(--ui-radius-sm);
+  padding: var(--ui-space-1) var(--ui-space-3);
+  border-radius: var(--ui-radius-control);
   background: var(--ui-finish-surface) var(--ui-color-surface);
   box-shadow: var(--ui-shadow-float);
   text-align: center;
   pointer-events: none;
+}
+.feedback:not(:has(*)) {
+  display: none;
 }

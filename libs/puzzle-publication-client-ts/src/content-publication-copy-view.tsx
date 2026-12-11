@@ -9,6 +9,7 @@ import { Text } from '@pkgs/ui-root-client-ts/text';
 import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
 import type { ContentPublicationCopyState } from './content-publication-copy-state';
+import { useLeadFace } from './use-lead-face';
 
 export function publicationCopyLabel(
   state: ContentPublicationCopyState
@@ -29,6 +30,7 @@ export function PublicationCopyLead(props: {
   onView: () => void;
 }): JSX.Element {
   const { t } = useLingui();
+  const face = useLeadFace();
   return (
     <Show
       when={props.denial}
@@ -59,6 +61,7 @@ export function PublicationCopyLead(props: {
           <Button
             title={t`View published edition`}
             intent="primary"
+            {...face()}
             onClick={() => props.onView()}
             dataSet={{ testid: 'content-view-publication' }}
           />

@@ -19,8 +19,13 @@ import {
 } from '@pkgs/turn-game-shared-ts/game-rules';
 import { useOptionalRouter } from '@pkgs/ui-root-client-ts/app-router';
 import { ErrorState } from '@pkgs/ui-root-client-ts/error-state';
-import { useHoverCapable } from '@pkgs/ui-root-client-ts/media-query';
+import { H3 } from '@pkgs/ui-root-client-ts/heading';
+import {
+  createMediaQuery,
+  useHoverCapable,
+} from '@pkgs/ui-root-client-ts/media-query';
 import { RangeControl } from '@pkgs/ui-root-client-ts/range-control';
+import { StackHorizontal } from '@pkgs/ui-root-client-ts/stack';
 import { Text } from '@pkgs/ui-root-client-ts/text';
 import { useLayoutMode } from '@pkgs/ui-root-client-ts/use-layout-mode';
 import { VisuallyHidden } from '@pkgs/ui-root-client-ts/visually-hidden';
@@ -388,6 +393,33 @@ function courtInput(
   };
 }
 
+/** The points in large figures over a portrait court: left paddle first. The court summary says them to a listener. */
+function Scoreline(props: {
+  score: PongState['score'];
+  testId: string;
+}): JSX.Element {
+  return (
+    <StackHorizontal
+      gap="md"
+      align="center"
+      justify="center"
+      paddingY="md"
+      aria-hidden
+      testId={`${props.testId}-scoreline`}
+    >
+      <H3 size="displayXl" numeral>
+        {props.score.left}
+      </H3>
+      <Text variant="rowTitle" tone="secondary">
+        –
+      </Text>
+      <H3 size="displayXl" numeral>
+        {props.score.right}
+      </H3>
+    </StackHorizontal>
+  );
+}
+
 function PongScene(props: PongSceneProps): JSX.Element {
   const instructionsId = createUniqueId();
   const mode = useLayoutMode();
@@ -399,6 +431,7 @@ function PongScene(props: PongSceneProps): JSX.Element {
     canMovePaddles(props.board.simulation, props.state.phase)
   );
   const status = useCourtStatus(props);
+  const portrait = createMediaQuery('(orientation: portrait)');
   const names = courtNames.use();
   const sensitivity = dragSensitivity.use();
   return (
@@ -408,6 +441,9 @@ function PongScene(props: PongSceneProps): JSX.Element {
         testId={props.board.testId}
         controls={props.board.simulation}
       />
+      <Show when={mode() !== 'wide' && portrait()}>
+        <Scoreline score={props.state.score} testId={props.board.testId} />
+      </Show>
       <PaddleCourt
         status={status()}
         statusData={
@@ -415,7 +451,11 @@ function PongScene(props: PongSceneProps): JSX.Element {
             ? pongStatusStage(props.state, props.board.simulation)
             : undefined
         }
-        touchHint={mode() !== 'wide' ? t`Drag` : undefined}
+        touchHint={
+          mode() !== 'wide' && props.state.phase === 'countdown'
+            ? t`Drag`
+            : undefined
+        }
         score={{
           first: String(props.state.score.left),
           second: String(props.state.score.right),

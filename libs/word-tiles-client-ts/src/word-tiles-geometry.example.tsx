@@ -47,6 +47,16 @@ export async function assertClear(
   }
 }
 
+/** A round button's corners are not its own: its middle must be. */
+async function assertPressable(button: HTMLElement): Promise<void> {
+  const rect = await assertFits(button, true);
+  const hit = button.ownerDocument.elementFromPoint(
+    rect.left + rect.width / 2,
+    rect.top + rect.height / 2
+  );
+  await expect(button.contains(hit)).toBe(true);
+}
+
 export async function assertRackClear(rack: HTMLElement): Promise<void> {
   await assertFits(rack, true);
   for (const tile of within(rack).getAllByRole('button')) {
@@ -109,11 +119,11 @@ export async function checkInitialWordWorkspace(
   const more = canvas.getByRole('button', { name: 'More actions' });
   await expect(more).toHaveAttribute('aria-expanded', 'false');
   await expect(
-    canvas.queryByTestId('game-session-board-recall')
+    canvas.queryByTestId('game-session-board-pass')
   ).not.toBeInTheDocument();
   await assertClear(canvas.getByTestId('game-session-seat-near'));
   await assertClear(primary);
-  await assertClear(more);
+  await assertPressable(more);
   await assertRackClear(canvas.getByTestId('game-session-board-rack'));
   const viewport = canvas.getByRole('region', {
     name: 'Scrollable word board',

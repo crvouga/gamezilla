@@ -156,6 +156,7 @@ export function lightCyclesFrame(
   const sides = LIGHT_CYCLES_SEATS[count];
   const readPosition = positionReader();
   return {
+    compactInset: 'narrowest',
     drawOffers: false,
     players: lightCyclesPlayers(count),
     options: lightCyclesOptions(readPosition),

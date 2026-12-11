@@ -15,11 +15,11 @@ import type {
 import {
   DirectionPad,
   type DirectionPadHeading,
-  PadPlayfield,
   useDirectionPadKeyboard,
 } from '@pkgs/game-board-ui-client-ts/direction-pad';
 import { TileBoard } from '@pkgs/game-board-ui-client-ts/tile-board';
 import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
+import { warehouseArt } from '@pkgs/sokoban-board-client-ts/piece';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { LayoutGridIcon } from '@pkgs/ui-root-client-ts/icons';
 import { Notice } from '@pkgs/ui-root-client-ts/notice';
@@ -124,20 +124,8 @@ function Steering(props: {
   const showButtons = moveButtons.use();
   const stepOnTap = tapToStep.use();
   const boardView = largeBoardView.use();
-  const board = () => (
-    <SokobanPlayBoard
-      board={props.board}
-      position={props.position}
-      onDirection={steering.steer}
-      startCloser={boardView() === 'closer'}
-      focusOnEntry={!props.tour}
-      feedback={
-        <SokobanRefusal feedback={steeringFeedback(steering, props.disabled)} />
-      }
-      onTile={(index) => {
-        if (stepOnTap()) steering.tap(index);
-      }}
-    />
+  const pad = () => (
+    <SteeringPad steering={steering} activeHeadings={activeHeadings()} />
   );
   return (
     <>
@@ -145,18 +133,22 @@ function Steering(props: {
         position={props.position}
         complete={sokobanComplete(props.board, props.position)}
       />
-      <Show when={!props.tour && showButtons()} fallback={board()}>
-        <PadPlayfield
-          testId="sokoban-playfield"
-          board={board()}
-          controls={
-            <SteeringPad
-              steering={steering}
-              activeHeadings={activeHeadings()}
-            />
-          }
-        />
-      </Show>
+      <SokobanPlayBoard
+        board={props.board}
+        position={props.position}
+        onDirection={steering.steer}
+        startCloser={boardView() === 'closer'}
+        focusOnEntry={!props.tour}
+        feedback={
+          <SokobanRefusal
+            feedback={steeringFeedback(steering, props.disabled)}
+          />
+        }
+        pad={!props.tour && showButtons() ? pad : undefined}
+        onTile={(index) => {
+          if (stepOnTap()) steering.tap(index);
+        }}
+      />
     </>
   );
 }
@@ -259,12 +251,17 @@ export function SokobanPreview(props: PuzzlePreviewProps): JSX.Element {
         });
         return (
           <TileBoard
+            boardTheme="warehouse"
             label={t`Sokoban board preview`}
             testId="sokoban-preview"
+            size="fill"
             columns={value().width}
             rows={value().height}
             tiles={createSokobanTiles(value(), words)(pieces())}
-            pieces={sokobanPieces(value(), pieces())}
+            pieces={sokobanPieces(value(), pieces()).map((piece) => ({
+              ...piece,
+              art: warehouseArt[piece.tone],
+            }))}
             disabled
           />
         );

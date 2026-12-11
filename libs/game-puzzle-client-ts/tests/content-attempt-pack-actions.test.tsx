@@ -59,3 +59,47 @@ test("a solved pack puzzle's way on sits in its pack card, not the command row",
     .closest('[data-component="GameCommandBar"]');
   expect(bar?.textContent).toBe('What nextUndo Redo Restart');
 });
+
+// regression: puzzle-pack-completed-loops
+test('finishing a pack celebrates the pack and leads to the next one', () => {
+  renderWithI18n(() => (
+    <StageProviders width={390}>
+      <PuzzlePackStageScreenView
+        status="ready"
+        place={{ screen: 'attempt' }}
+        onOpen={() => undefined}
+        attempt={{
+          id: 'attempt-1',
+          sourceId: 'revision-1',
+          packRevisionId: 'pack-1',
+          title: 'Two crates',
+          difficulty: 'Easy',
+          description: '',
+        }}
+        pack={{ title: 'Warehouse basics', position: 4, total: 4 }}
+        playtest={false}
+        saving={false}
+        changeError={null}
+        complete
+        packComplete
+        rulesChanged={false}
+        unopenable={false}
+        player={<span>board</span>}
+        next={<span data-testid="next-pack">Next pack</span>}
+        onRetryChange={() => undefined}
+        onReturnToLibrary={() => undefined}
+      />
+    </StageProviders>
+  ));
+  const solved = screen.getByTestId('puzzle-solved');
+  expect(screen.getByTestId('puzzle-solved-title').textContent).toBe(
+    'Pack complete!'
+  );
+  expect(solved.textContent).toContain(
+    'You finished every puzzle in Warehouse basics.'
+  );
+  expect(screen.getByTestId('next-pack')).toBeDefined();
+  expect(screen.getByTestId('content-open-progress').textContent).toBe(
+    'Progress'
+  );
+});
