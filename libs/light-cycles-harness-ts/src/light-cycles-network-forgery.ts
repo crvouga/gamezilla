@@ -1,4 +1,4 @@
-import { networkDeviceRoom } from '@libs/game-session-harness-ts/simulation-room-presentation';
+import { simulationDeviceRoom } from '@libs/game-session-harness-ts/simulation-device-room';
 import { SubmitSimulationInput } from '@libs/game-simulation-shared-ts/simulation-messages';
 import type { LightCyclesSeat } from '@libs/light-cycles-shared-ts/light-cycles-config';
 import {
@@ -149,7 +149,7 @@ function retryLastCommand(world: LightCyclesWorld): void {
   if (last === undefined) return;
   const room = world.kit.clients.get(alice)?.room();
   if (room !== null && room !== undefined)
-    networkDeviceRoom(room, alice).sendSignal(
+    simulationDeviceRoom(room, alice).sendSignal(
       SubmitSimulationInput(last.input)
     );
 }
@@ -178,7 +178,7 @@ export function forgeLightCyclesCommand(
   if (forgery === null) return;
   const room = world.kit.clients.get(forgery.sender)?.room();
   if (room !== null && room !== undefined)
-    networkDeviceRoom(room, forgery.sender).sendSignal(
+    simulationDeviceRoom(room, forgery.sender).sendSignal(
       submission(world, forgery, latest)
     );
 }

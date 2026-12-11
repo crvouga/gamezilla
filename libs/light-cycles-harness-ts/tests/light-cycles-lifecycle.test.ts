@@ -16,6 +16,7 @@ const IDLE: ResourceSample = {
   pendingCommands: 0,
 };
 
+// Each connected device tracks control changes and retains the latest snapshot for handoff.
 const RUNNING: Readonly<Record<LifecycleMode, ResourceSample>> = {
   'duel-practice': {
     ...IDLE,

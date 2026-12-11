@@ -1,8 +1,9 @@
-import { simulationInputOf } from '@libs/game-session-harness-ts/simulation-room-presentation';
+import { simulationDevicePayload } from '@libs/game-session-harness-ts/simulation-device-room';
 import {
   type SimulationInputPayload,
   type SimulationSnapshotPayload,
   SimulationStateChanged,
+  SubmitSimulationInput,
 } from '@libs/game-simulation-shared-ts/simulation-messages';
 import {
   ROOM_SERVER_ENDPOINT,
@@ -148,12 +149,12 @@ export class LightCyclesWireTap {
     this.connectionIds.set(client, ids);
     const wire = ingress.payload;
     if (!isClientWire(wire) || wire.kind !== 'signal') return;
-    const input = simulationInputOf(wire.payload);
-    if (input === null) return;
+    const message = simulationDevicePayload(wire.payload);
+    if (!SubmitSimulationInput.is(message)) return;
     this.inputs.push({
       client,
       connectionId: ingress.connectionId,
-      input,
+      input: message.payload,
       atMs: this.now(),
     });
   }

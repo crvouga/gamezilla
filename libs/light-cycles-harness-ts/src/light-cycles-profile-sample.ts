@@ -1,4 +1,4 @@
-import { networkDeviceRoom } from '@libs/game-session-harness-ts/simulation-room-presentation';
+import { simulationDeviceRoom } from '@libs/game-session-harness-ts/simulation-device-room';
 import { SubmitSimulationInput } from '@libs/game-simulation-shared-ts/simulation-messages';
 import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { Session } from '@pkgs/harness-root-shared-ts/runtime-types';
@@ -60,7 +60,7 @@ export function refusedCommandBatch(profile: Source): void {
   const send = (from: string, change: Record<string, unknown>) => {
     const room = profile.kit.clients.get(from)?.room();
     if (room == null) return;
-    networkDeviceRoom(room, from).sendSignal(
+    simulationDeviceRoom(room, from).sendSignal(
       SubmitSimulationInput({
         version: 1,
         epoch: latest.epoch,

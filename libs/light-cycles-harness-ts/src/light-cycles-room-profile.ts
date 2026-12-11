@@ -1,5 +1,5 @@
+import { simulationDeviceRoom } from '@libs/game-session-harness-ts/simulation-device-room';
 import { simulationRoomFixture } from '@libs/game-session-harness-ts/simulation-room-fixture';
-import { networkDeviceRoom } from '@libs/game-session-harness-ts/simulation-room-presentation';
 import {
   RequestSimulationSnapshot,
   SimulationStateChanged,
@@ -66,7 +66,7 @@ function addPeer(profile: LightCyclesProfile, id: string): ProfilePeer {
       const room = kit.clients.get(id)?.room();
       return room == null
         ? null
-        : networkDeviceRoom(room, id).sendSignal(message);
+        : simulationDeviceRoom(room, id).sendSignal(message);
     },
     measure: () => {},
   });

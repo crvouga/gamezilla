@@ -305,6 +305,11 @@ test('real-time runtime input is fenced while follower snapshot requests still w
   };
   expect(runtime.receive?.(command, 'alice', a)).toBeNull();
   expect(received[0]?.payload).toEqual(input);
+  r.presence([]);
+  runtime.update?.(r.state);
+  expect(runtime.receive?.(command, 'alice', b)).not.toBeNull();
+  expect(runtime.receive?.(command, 'alice', a)).toBeNull();
+  r.presence([a, b]);
   r.post(
     UseSpaceDevice({
       clientId: 'second',
@@ -325,7 +330,7 @@ test('real-time runtime input is fenced while follower snapshot requests still w
       a
     )
   ).toBeNull();
-  expect(received).toHaveLength(2);
+  expect(received).toHaveLength(3);
 });
 
 function runtimePorts(): RoomRuntimePorts {

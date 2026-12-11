@@ -273,12 +273,11 @@ function handleSpaceCommand(
 ): HandleResult {
   if (UseSpaceDevice.is(command.payload))
     return useSpaceDevice(state, command, identity);
-  const checked = unwrapSpaceDeviceCommand(
-    state,
-    command,
-    identity,
-    !route.authority && SpaceDeviceControlAttr.roster.from(state).length === 0
-  );
+  const checked = unwrapSpaceDeviceCommand(state, command, identity, {
+    allowUninitialized:
+      !route.authority &&
+      SpaceDeviceControlAttr.roster.from(state).length === 0,
+  });
   if (checked.error !== null) return reject(checked.error);
   const msg = isMessageEnvelope(checked.command.payload)
     ? checked.command.payload

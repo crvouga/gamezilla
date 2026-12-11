@@ -1,5 +1,5 @@
+import { simulationDeviceRoom } from '@libs/game-session-harness-ts/simulation-device-room';
 import { simulationRoomFixture } from '@libs/game-session-harness-ts/simulation-room-fixture';
-import { networkDeviceRoom } from '@libs/game-session-harness-ts/simulation-room-presentation';
 import {
   RequestSimulationSnapshot,
   type SimulationSnapshotPayload,
@@ -37,7 +37,7 @@ const simulation = present(
 );
 
 function addPeer(session: Session, kit: RoomHarnessRuntime, id: string): Peer {
-  const room = networkDeviceRoom(
+  const room = simulationDeviceRoom(
     present(
       present(kit.clients.get(id), 'profile client').room(),
       'profile room'

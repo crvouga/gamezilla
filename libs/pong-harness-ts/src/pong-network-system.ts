@@ -1,11 +1,9 @@
+import { simulationDeviceRoom } from '@libs/game-session-harness-ts/simulation-device-room';
 import {
   simulationRoomCourt,
   simulationRoomFixture,
 } from '@libs/game-session-harness-ts/simulation-room-fixture';
-import {
-  connectSimulationRoomFixture,
-  networkDeviceRoom,
-} from '@libs/game-session-harness-ts/simulation-room-presentation';
+import { connectSimulationRoomFixture } from '@libs/game-session-harness-ts/simulation-room-presentation';
 import { FixedStepSimulation } from '@libs/game-simulation-shared-ts/simulation-engine';
 import {
   type SimulationSnapshotPayload,
@@ -220,7 +218,7 @@ export const interruptPongConnection = defineAction({
 
 function pongDeviceRoom(s: PongNetwork, id: string) {
   const client = present(s.kit.clients.get(id), 'Pong client');
-  return networkDeviceRoom(present(client.room(), 'Pong room'), id);
+  return simulationDeviceRoom(present(client.room(), 'Pong room'), id);
 }
 
 export const challengePongInput = defineAction({

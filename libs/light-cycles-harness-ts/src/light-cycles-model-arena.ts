@@ -1,9 +1,9 @@
+import { simulationDeviceRoom } from '@libs/game-session-harness-ts/simulation-device-room';
 import {
   simulationRoomCourt,
   simulationRoomFixture,
   simulationRoomGame,
 } from '@libs/game-session-harness-ts/simulation-room-fixture';
-import { networkDeviceRoom } from '@libs/game-session-harness-ts/simulation-room-presentation';
 import {
   RequestSimulationSnapshot,
   type SimulationSnapshotPayload,
@@ -109,7 +109,7 @@ function addPeer(
       const room = kit.clients.get(person)?.room();
       return room == null
         ? null
-        : networkDeviceRoom(room, person).sendSignal(message);
+        : simulationDeviceRoom(room, person).sendSignal(message);
     },
     measure: () => {},
   });

@@ -14,6 +14,7 @@ import { isReservedRoomIdentity } from '@pkgs/room-root-shared-ts/service-identi
 import {
   type HandleResult,
   ROOM_ERROR_TYPE,
+  type RoomActor,
   type RoomCommand,
   type RoomError,
   type RoomState,
@@ -114,14 +115,18 @@ type CheckedCommand =
 function unwrapEnvelope(
   state: RoomState,
   command: RoomCommand,
-  identity: string,
+  sender: { readonly identity: string; readonly actor: RoomActor | undefined },
   envelope: ReturnType<typeof SpaceDeviceCommand>['payload']
 ): CheckedCommand {
+  const { identity, actor } = sender;
   const control = SpaceDeviceControlAttr.controls.from(state)[identity];
-  if (
-    command.clientId !== envelope.clientId ||
-    !viewing(state, identity, envelope.clientId)
-  )
+  const connected =
+    actor === undefined
+      ? viewing(state, identity, envelope.clientId)
+      : actor.id === identity &&
+        actor.clientId === envelope.clientId &&
+        isViewingSpaceClient(actor.clientId);
+  if (command.clientId !== envelope.clientId || !connected)
     return { error: denied('device must belong to the connected member') };
   if (
     control?.clientId !== envelope.clientId ||
@@ -151,15 +156,23 @@ export function unwrapSpaceDeviceCommand(
   state: RoomState,
   command: RoomCommand,
   identity: string,
-  allowUninitialized = false
+  options: {
+    readonly allowUninitialized?: boolean;
+    readonly actor?: RoomActor;
+  } = {}
 ): CheckedCommand {
   if (SpaceDeviceCommand.is(command.payload))
-    return unwrapEnvelope(state, command, identity, command.payload.payload);
+    return unwrapEnvelope(
+      state,
+      command,
+      { identity, actor: options.actor },
+      command.payload.payload
+    );
   if (isReservedRoomIdentity(identity)) return { command, error: null };
   if (isSpaceDevicePassiveCommand(command.payload))
     return passiveCommand(command);
   if (
-    (command.clientId !== undefined && !allowUninitialized) ||
+    (command.clientId !== undefined && !options.allowUninitialized) ||
     Object.hasOwn(SpaceDeviceControlAttr.controls.from(state), identity)
   )
     return { error: denied('send a command from the controlling device') };

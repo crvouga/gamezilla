@@ -35,7 +35,9 @@ export function deviceControlledRuntime(create: Factory): Factory {
       presence: (actors) => runtime.presence?.(actors),
       dispose: () => runtime.dispose?.(),
       receive(command, identity, actor) {
-        const checked = unwrapSpaceDeviceCommand(state, command, identity);
+        const checked = unwrapSpaceDeviceCommand(state, command, identity, {
+          actor,
+        });
         if (checked.error !== null) return checked.error;
         if (runtime.receive !== undefined)
           return runtime.receive(checked.command, identity, actor);

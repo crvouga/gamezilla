@@ -1,4 +1,4 @@
-import { networkDeviceRoom } from '@libs/game-session-harness-ts/simulation-room-presentation';
+import { simulationDeviceRoom } from '@libs/game-session-harness-ts/simulation-device-room';
 import { SubmitSimulationInput } from '@libs/game-simulation-shared-ts/simulation-messages';
 import { LIGHT_CYCLES_CONFIG } from '@libs/light-cycles-shared-ts/light-cycles-config';
 import {
@@ -74,7 +74,7 @@ async function sendRefused(
     ).room(),
     'arena.kit.clients .get(person)! .room()'
   );
-  const id = networkDeviceRoom(room, person).sendSignal(
+  const id = simulationDeviceRoom(room, person).sendSignal(
     SubmitSimulationInput({
       version: 1,
       epoch: latest?.epoch ?? 'no-game',
