@@ -57,7 +57,7 @@ export function sharedScreens(
   const toHub = () => navigation.show(SHARED_GAME_SCREEN.historyHome);
   return [
     ...playScreens(game, offers, navigation),
-    ...contentSharedScreens(game, offers, back),
+    ...contentSharedScreens(game, offers, navigation),
     ...(game.puzzles === undefined
       ? []
       : puzzleScreens(historyHub(game, offers), toHub)),
@@ -139,7 +139,7 @@ function playScreens(
 function contentSharedScreens(
   game: GameClient,
   offers: Offers,
-  back: () => void
+  navigation: VisitedGameScreen
 ): readonly SharedScreen[] {
   const content = game.shared.puzzleContent;
   const contentClient = game.puzzleContent;
@@ -154,7 +154,8 @@ function contentSharedScreens(
         content={content}
         client={contentClient}
         section={section}
-        onBack={back}
+        onOpenPacks={() => navigation.show(SHARED_GAME_SCREEN.puzzlePacksHome)}
+        onBack={navigation.showChoices}
       />
     ),
   }));

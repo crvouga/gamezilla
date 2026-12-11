@@ -49,14 +49,18 @@ export function usePackCompleted(
     const current = attempt();
     const id = current.pack_revision_id;
     if (id === null || current.mode === 'playtest' || !complete()) return false;
-    const items =
-      packProgress({
-        content: data.content(),
-        play: data.play(),
-        packRevisionId: id,
-      })?.items ?? [];
-    if (items.length === 0) return false;
-    return items.every(
+    const progress = packProgress({
+      content: data.content(),
+      play: data.play(),
+      packRevisionId: id,
+    });
+    if (
+      progress === null ||
+      progress.items.length !== progress.total ||
+      !progress.items.some((item) => item.revisionId === current.source_id)
+    )
+      return false;
+    return progress.items.every(
       (item) =>
         item.revisionId === current.source_id || item.status === 'completed'
     );

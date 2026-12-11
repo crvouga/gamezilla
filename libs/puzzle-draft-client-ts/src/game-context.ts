@@ -18,6 +18,7 @@ export type ContentGame = {
   readonly section: ContentSection;
   readonly open: (subject: ContentSubject) => void;
   readonly back: () => void;
+  readonly openPacks?: () => void;
 };
 
 const ContentGameContext = defineContext<ContentGame>('PuzzleContentGame');
