@@ -21,6 +21,7 @@ import type { RecordedMove } from '@pkgs/turn-game-shared-ts/game-rules';
 import {
   chessComment,
   chessGain,
+  chessGift,
   chessIdea,
   pieceName,
 } from './chess-coach-lines';
@@ -46,10 +47,9 @@ function spoken(
   ply: number,
   viewer: ReviewRequest['viewer']
 ): string {
-  const comment = chessComment(verdict, ply);
   const gift =
     viewer !== null && verdict.side !== viewer && isRegretted(verdict.grade);
-  return gift ? t`Your opponent slipped. ${comment}` : comment;
+  return gift ? chessGift(verdict, ply) : chessComment(verdict, ply);
 }
 
 function reviewChess(request: ReviewRequest): GameReviewer {

@@ -499,7 +499,19 @@
 }
 
 @container game-column (max-width: 879.98px) {
+  .coach {
+    justify-content: center;
+    min-height: 7.5rem;
+    @media (min-height: 800px) {
+      min-height: 8.75rem;
+    }
+  }
   .coach [data-coach-figures] {
     display: none;
+  }
+  @media (pointer: coarse) {
+    .fixed:has(> .coach) [data-board-guidance] {
+      display: none;
+    }
   }
 }

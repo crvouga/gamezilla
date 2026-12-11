@@ -42,7 +42,9 @@ function faultLine(fact: MoveFact): string | null {
         ? t`This walks into checkmate next move.`
         : t`This allows a forced checkmate in ${fact.moves}.`;
     case 'missed capture':
-      return t`The ${pieceName(fact.piece)} on ${fact.square} was free to take.`;
+      return fact.unguarded
+        ? t`The ${pieceName(fact.piece)} on ${fact.square} was free to take.`
+        : t`The ${pieceName(fact.piece)} on ${fact.square} could be won for a smaller piece.`;
     case 'loses piece':
       return fact.unguarded
         ? t`This leaves the ${pieceName(fact.piece)} on ${fact.square} undefended.`
@@ -134,11 +136,16 @@ function betterLine(verdict: ChessVerdict, seed: number): string | null {
   ]);
 }
 
-function regret(verdict: ChessVerdict, seed: number): string {
-  const what =
+function cost(verdict: ChessVerdict, seed: number): string {
+  return (
     firstLine(verdict.faults, faultLine) ??
     swingLine(verdict) ??
-    plainRegret(verdict, seed);
+    plainRegret(verdict, seed)
+  );
+}
+
+function regret(verdict: ChessVerdict, seed: number): string {
+  const what = cost(verdict, seed);
   const better = betterLine(verdict, seed);
   return better === null ? what : `${what} ${better}`;
 }
@@ -195,6 +202,10 @@ export function chessComment(verdict: ChessVerdict, seed: number): string {
   if (verdict.grade === 'forced') return t`The only legal move.`;
   if (verdict.grade === 'book') return bookLine(verdict, seed);
   return praise(verdict, seed);
+}
+
+export function chessGift(verdict: ChessVerdict, seed: number): string {
+  return t`Your opponent slipped. ${cost(verdict, seed)}`;
 }
 
 export function chessGain(merits: readonly MoveFact[]): string | null {

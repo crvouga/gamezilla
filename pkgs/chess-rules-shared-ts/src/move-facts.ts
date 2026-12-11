@@ -129,10 +129,18 @@ export function faultsOf(judged: JudgedMove): readonly MoveFact[] {
   const loss =
     judged.reply === '' ? null : gainfulCapture(judged.after, judged.reply);
   const chance = gainfulCapture(judged.before, judged.best);
+  const missed: MoveFact | null =
+    chance === null || chance.square === judged.uci.slice(2, 4)
+      ? null
+      : { kind: 'missed capture', ...chance };
+  const lost: MoveFact | null =
+    loss === null ? null : { kind: 'loses piece', ...loss };
+  const costlier =
+    loss !== null &&
+    (chance === null || WORTH[loss.piece] > WORTH[chance.piece]);
   const facts: readonly (MoveFact | null)[] = [
     mateFact(judged),
-    chance?.unguarded === true ? { kind: 'missed capture', ...chance } : null,
-    loss === null ? null : { kind: 'loses piece', ...loss },
+    ...(costlier ? [lost, missed] : [missed, lost]),
     fork(judged.before, judged.best, 'missed fork'),
   ];
   return facts.filter((fact) => fact !== null);

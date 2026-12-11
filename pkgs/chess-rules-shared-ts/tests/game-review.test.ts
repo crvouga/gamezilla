@@ -8,7 +8,10 @@ import {
   type ChessVerdict,
   moveAccuracy,
 } from '@pkgs/chess-rules-shared-ts/game-review';
-import { gainfulCapture } from '@pkgs/chess-rules-shared-ts/move-facts';
+import {
+  faultsOf,
+  gainfulCapture,
+} from '@pkgs/chess-rules-shared-ts/move-facts';
 import { openingName } from '@pkgs/chess-rules-shared-ts/openings';
 import { Chess } from 'chess.js';
 
@@ -43,6 +46,48 @@ test("walking into Scholar's mate is the blunder, and the mate is the best move"
   expect(mate?.grade).toBe('best');
   expect(mate?.merits[0]).toEqual({ kind: 'mates' });
   expect(mate?.better).toBeNull();
+});
+
+test('a queen thrown away is named before the pawn that was free', () => {
+  const chess = new Chess();
+  chess.loadPgn('1. e4 g5 2. Qh5 a6');
+  const before = chess.fen();
+  chess.move('Qxh7');
+  const faults = faultsOf({
+    before,
+    after: chess.fen(),
+    uci: 'h5h7',
+    best: 'h5g5',
+    reply: 'h8h7',
+    mateBefore: null,
+    mateAfter: null,
+  });
+  expect(faults.map((fault) => fault.kind)).toEqual([
+    'loses piece',
+    'missed capture',
+  ]);
+});
+
+test('a guarded queen a pawn could have taken is the chance that was missed', () => {
+  const chess = new Chess();
+  chess.loadPgn('1. e4 d5 2. Nf3 Qd7 3. d4 Qf5');
+  const before = chess.fen();
+  chess.move('Qd3');
+  const faults = faultsOf({
+    before,
+    after: chess.fen(),
+    uci: 'd1d3',
+    best: 'e4f5',
+    reply: 'f5e4',
+    mateBefore: null,
+    mateAfter: null,
+  });
+  expect(faults[0]).toEqual({
+    kind: 'missed capture',
+    piece: 'q',
+    square: 'f5',
+    unguarded: false,
+  });
 });
 
 test('leaving a queen where a pawn takes it names the piece and the square', () => {

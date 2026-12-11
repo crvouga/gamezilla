@@ -38,8 +38,8 @@ describe('the chess coach on a game', () => {
   });
 
   test("tells the viewer when the mistake was the opponent's", () => {
-    expect(reviewed(SCHOLARS_MATE, 'white')[5]?.comment).toStartWith(
-      'Your opponent slipped.'
+    expect(reviewed(SCHOLARS_MATE, 'white')[5]?.comment).toBe(
+      'Your opponent slipped. This walks into checkmate next move.'
     );
     expect(reviewed(SCHOLARS_MATE, null)[5]?.comment).not.toContain('opponent');
   });
