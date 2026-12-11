@@ -2311,10 +2311,23 @@
         "typescript": "catalog:",
       },
     },
+    "libs/game-simulation-protocol-shared-ts": {
+      "name": "@libs/game-simulation-protocol-shared-ts",
+      "version": "0.0.0",
+      "dependencies": {
+        "@pkgs/message-shared-ts": "workspace:*",
+      },
+      "devDependencies": {
+        "@types/bun": "catalog:",
+        "@typescript/native": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
     "libs/game-simulation-shared-ts": {
       "name": "@libs/game-simulation-shared-ts",
       "version": "0.0.0",
       "dependencies": {
+        "@libs/game-simulation-protocol-shared-ts": "workspace:*",
         "@pkgs/clock-shared-ts": "workspace:*",
         "@pkgs/message-shared-ts": "workspace:*",
         "@pkgs/observability-root-shared-ts": "workspace:*",
@@ -4293,7 +4306,7 @@
       "name": "@libs/spaces-shared-ts",
       "version": "0.0.0",
       "dependencies": {
-        "@libs/game-simulation-shared-ts": "workspace:*",
+        "@libs/game-simulation-protocol-shared-ts": "workspace:*",
         "@libs/moderation-shared-ts": "workspace:*",
         "@libs/observability-shared-ts": "workspace:*",
         "@libs/permissions-shared-ts": "workspace:*",
@@ -4317,6 +4330,7 @@
         "zod": "catalog:",
       },
       "devDependencies": {
+        "@libs/game-simulation-shared-ts": "workspace:*",
         "@pkgs/property-shared-ts": "workspace:*",
         "@pkgs/sql-client-postgres-server-ts": "workspace:*",
         "@pkgs/sql-client-sqlite-root-server-ts": "workspace:*",
@@ -9276,6 +9290,8 @@
     "@libs/game-session-shared-ts": ["@libs/game-session-shared-ts@workspace:libs/game-session-shared-ts"],
 
     "@libs/game-session-sub-shared-ts": ["@libs/game-session-sub-shared-ts@workspace:libs/game-session-sub-shared-ts"],
+
+    "@libs/game-simulation-protocol-shared-ts": ["@libs/game-simulation-protocol-shared-ts@workspace:libs/game-simulation-protocol-shared-ts"],
 
     "@libs/game-simulation-shared-ts": ["@libs/game-simulation-shared-ts@workspace:libs/game-simulation-shared-ts"],
 

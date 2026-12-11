@@ -1,4 +1,4 @@
-import { RequestSimulationSnapshot } from '@libs/game-simulation-shared-ts/simulation-messages';
+import { RequestSimulationSnapshot } from '@libs/game-simulation-protocol-shared-ts/simulation-snapshot-request';
 import {
   SpaceDeviceControlAttr,
   SpaceDeviceControlChanged,
