@@ -308,6 +308,39 @@ function thePlacePart8(): void {
   });
 }
 
+function thePlacePart8b(): void {
+  const rows = (): boolean =>
+    shown('game-session-seat-near') || shown('game-session-black');
+  const scored = playSeat('black', 'Bot', {
+    stat: { label: 'Score', value: '3' },
+  });
+
+  test('a game against a bot is the board alone, with no row for each player', () => {
+    mountFrame(() => frameProps(), 390, 'vs-bot');
+    expect(shown('story-board')).toBe(true);
+    expect(rows()).toBe(false);
+  });
+
+  test('the rows stay where they keep the score, or for someone watching', () => {
+    mountFrame(
+      () =>
+        frameProps({
+          table: {
+            shape: 'strip',
+            near: playSeat('white', 'avery'),
+            others: [scored],
+          },
+        }),
+      390,
+      'vs-bot'
+    );
+    expect(rows()).toBe(true);
+    cleanup();
+    mountFrame(() => frameProps({ viewerSide: null }), 390, 'vs-bot');
+    expect(rows()).toBe(true);
+  });
+}
+
 function thePlacePart9(): void {
   // regression: hearts-seats-shown-twice
   test('a board that seats its players is lent each player and no seat is drawn around it', () => {
@@ -411,6 +444,7 @@ describe('the play place', () => {
   thePlacePart6();
   thePlacePart7();
   thePlacePart8();
+  thePlacePart8b();
   thePlacePart9();
   thePlacePart10();
   thePlacePart11();

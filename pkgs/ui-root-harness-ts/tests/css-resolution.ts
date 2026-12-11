@@ -15,6 +15,7 @@ export const DESIGN_SYSTEM_PACKAGES = [
   'ui-root-client-ts',
   'design-system-client-ts',
   'game-sensory-client-ts',
+  'game-coach-client-ts',
   'game-ui-client-ts',
   'game-board-ui-client-ts',
   'space-ui-client-ts',

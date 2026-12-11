@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 // regression: puzzle-title-off-breadcrumb
-test("a square puzzle's grid starts on the game column's edge", () => {
+test("wide, a puzzle's board and sidebar start on their columns' edges", () => {
   const css = readFileSync(
     join(
       import.meta.dirname,
@@ -11,14 +11,13 @@ test("a square puzzle's grid starts on the game column's edge", () => {
     ),
     'utf8'
   );
-  const wide = css.slice(
-    css.indexOf('@container puzzle-frame (min-width: 880px)')
-  );
-  const start = wide.indexOf('.puzzle[data-square="true"] {');
+  const start = css.indexOf('@container puzzle-frame (min-width: 880px)');
   expect(start).toBeGreaterThan(-1);
-  const square = wide.slice(start, wide.indexOf('\n  }', start));
-  expect(square).toMatch(
-    /max-width:\s*calc\(560px \+ var\(--ui-space-6\) \+ var\(--puzzle-panel-measure\)\);/
+  const wide = css.slice(start, css.indexOf('\n}', start));
+  expect(wide).toMatch(
+    /\.puzzle\[data-board-sizing="width"\] \{\s*display: contents;/
   );
-  expect(square).toMatch(/justify-content:\s*start;/);
+  expect(wide).toMatch(/\.puzzle > \* \{\s*grid-column: 2;/);
+  expect(wide).toMatch(/> \.title \{[^}]*padding: 0 0 /);
+  expect(wide).toMatch(/> \.well \{[^}]*grid-area: 1 \/ 1 \/ -1 \/ 2;/);
 });

@@ -161,13 +161,24 @@ export function GameBoardStage(props: GameBoardStageProps): JSX.Element {
       >
         {props.children}
       </BoardRegion>
-      {props.tools}
+      <StageTools>{props.tools}</StageTools>
       <Show when={props.preview === true && props.previewLabel}>
         <p class={`${styles['previewLabel']} text textFootnote`}>
           {props.previewLabel}
         </p>
       </Show>
     </div>
+  );
+}
+
+function StageTools(props: { children: JSX.Element }): JSX.Element {
+  const tools = createScreenSlot(() => props.children);
+  return (
+    <Show when={tools.present()}>
+      <div class={componentStyles['tools']} data-game-tools>
+        {tools.content()}
+      </div>
+    </Show>
   );
 }
 

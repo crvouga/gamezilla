@@ -9,6 +9,7 @@ const PACKAGES_ROOT = join(import.meta.dir, '..', '..');
 
 const COVERED_PACKAGES = [
   'ui-root-client-ts',
+  'game-coach-client-ts',
   'game-ui-client-ts',
   'space-ui-client-ts',
   'game-board-ui-client-ts',
@@ -111,6 +112,8 @@ const SILENT: Readonly<Record<string, string>> = {
     'the submit button is a Button, which cues the press that submits',
   'ui-root-client-ts/test-command-probe/index.tsx':
     'a test-only probe that is never mounted in the product',
+  'game-coach-client-ts/evaluation-graph/index.tsx':
+    'a drag through the game would sound every move it passes, so scrubbing is silent',
   'game-board-ui-client-ts/direction-pad/index.tsx':
     'a press steers the game, which plays the cue of the move it makes',
   'game-board-ui-client-ts/tile-board/index.tsx':

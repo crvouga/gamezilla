@@ -20,6 +20,7 @@
         "@pkgs/assert-root-shared-ts#src",
         "@pkgs/clock-client-ts#src",
         "@pkgs/clock-shared-ts#src",
+        "@pkgs/game-coach-client-ts#src",
         "@pkgs/game-ui-client-ts#src",
         "@pkgs/lingui-solid-client-ts#src",
         "@pkgs/logger-client-ts#src",

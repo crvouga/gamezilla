@@ -166,6 +166,7 @@
         "$TURBO_ROOT$/pkgs/ui-catalog-client-ts/src/**/*.{ts,tsx}",
         "$TURBO_ROOT$/pkgs/ui-devtools-client-ts/src/**/*.{ts,tsx}",
         "$TURBO_ROOT$/pkgs/game-board-ui-client-ts/src/**/*.{ts,tsx}",
+        "$TURBO_ROOT$/pkgs/game-coach-client-ts/src/**/*.{ts,tsx}",
         "$TURBO_ROOT$/pkgs/game-ui-client-ts/src/**/*.{ts,tsx}",
         "$TURBO_ROOT$/pkgs/space-ui-client-ts/src/**/*.{ts,tsx}",
         "$TURBO_ROOT$/pkgs/ui-root-client-ts/src/**/*.{ts,tsx}",

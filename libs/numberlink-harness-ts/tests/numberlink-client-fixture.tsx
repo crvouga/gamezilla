@@ -97,7 +97,10 @@ function recordPlayerAction(
   };
 }
 
-export function playerFixture(kv?: Kv) {
+export function playerFixture(
+  kv?: Kv,
+  pathPreview?: ComponentProps<typeof NumberlinkPlayer>['pathPreview']
+) {
   const definition = initialNumberlinkDefinition();
   const [snapshot, setSnapshot] = createSignal({ state: '{"paths":[]}' });
   const state = () => snapshot().state;
@@ -111,6 +114,7 @@ export function playerFixture(kv?: Kv) {
         state={state()}
         disabled={disabled()}
         onAction={recordPlayerAction(definition, state, setState, actions)}
+        pathPreview={pathPreview}
       />
     ),
     kv

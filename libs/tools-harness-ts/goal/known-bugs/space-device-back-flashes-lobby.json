@@ -1,0 +1,4 @@
+{
+  "summary": "A phone's swipe Back inside a space showed the Spaces lobby for a moment before the space's own Back answered, because the entry under the space was the lobby.",
+  "regressionTest": "libs/spaces-client-ts/tests/space-device-back.test.tsx"
+}
