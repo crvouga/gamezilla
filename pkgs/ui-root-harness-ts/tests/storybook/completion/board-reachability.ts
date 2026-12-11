@@ -1,9 +1,5 @@
-import {
-  expect,
-  type Locator,
-  type Page,
-  type TestInfo,
-} from '@playwright/test';
+import type { Locator, Page, TestInfo } from '@playwright/test';
+import { expect } from '../../../storybook/browser-test';
 
 async function clippedFinalCells(page: Page): Promise<string[]> {
   return page.getByTestId('game-session-board').evaluate((board) => {

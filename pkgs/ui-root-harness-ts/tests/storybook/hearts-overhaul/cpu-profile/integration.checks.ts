@@ -1,4 +1,4 @@
-import { test } from '@playwright/test';
+import { test } from '../../../../storybook/browser-test';
 import { type CpuProfile, cpuProfileOf } from '../../cpu-profile';
 import { attachHeartsText } from '../attachments';
 import { HEARTS_TIMING_CONDITIONS, openHearts } from '../evidence';

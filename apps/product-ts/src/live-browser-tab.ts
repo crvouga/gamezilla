@@ -1,4 +1,5 @@
 import { wallTimers } from '@pkgs/clock-shared-ts/wall';
+import { watchChromeLayout } from '@pkgs/ui-testing-bun-webview-server-ts/chrome-layout-watch';
 import {
   chromeScreencast,
   createCdpQueue,
@@ -27,7 +28,7 @@ function formatConsoleArg(arg: unknown): string {
 export type LiveBrowserView = BunWebView &
   NetworkEvents &
   CdpSession &
-  EventTarget;
+  EventTarget & { readonly url: string };
 
 async function prepareLiveBrowserCdp(
   runCdp: CdpSession['cdp'],
@@ -87,6 +88,18 @@ export async function openBrowserTab(
     enqueueCdp(() => view.cdp(method, params));
   await view.navigate('about:blank');
   await prepareLiveBrowserCdp(runCdp, viewport, capture);
+  const layout = await watchChromeLayout(
+    {
+      get url() {
+        return view.url;
+      },
+      addEventListener: view.addEventListener.bind(view),
+      evaluate: (script) => view.evaluate(script),
+      cdp: runCdp,
+    },
+    new URL(target.webOrigin).origin,
+    wallTimers
+  );
   const network = browserNetworkEvidence(view);
   const driver = new BunWebviewDriver({
     view,
@@ -109,6 +122,7 @@ export async function openBrowserTab(
     setOffline: createOfflineToggle(runCdp),
     view,
     driver,
+    layout,
     console: consoleLines,
     network,
     close: () => driver.close(),

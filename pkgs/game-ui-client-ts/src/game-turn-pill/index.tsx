@@ -1,4 +1,5 @@
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
+import { SwapText } from '@pkgs/ui-root-client-ts/swap-text';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
@@ -48,7 +49,7 @@ function PillWords(props: GameTurnPillProps & { yours: boolean }): JSX.Element {
   const plain = (): boolean => props.look === 'plain';
   return (
     <div
-      class="box min-w-0"
+      class={`${styles['turnWords']} box min-w-0`}
       role={props.live === true ? 'status' : undefined}
       aria-live={props.live === true ? 'polite' : undefined}
       aria-atomic={props.live === true ? 'true' : undefined}
@@ -66,13 +67,13 @@ function PillWords(props: GameTurnPillProps & { yours: boolean }): JSX.Element {
           },
         ]}
       >
-        {props.title}
+        <SwapText>{props.title}</SwapText>
       </div>
       <Show when={props.detail}>
         <div
           class={['text textCaption', { 'text-on-primary-soft': props.yours }]}
         >
-          {props.detail}
+          <SwapText>{props.detail}</SwapText>
         </div>
       </Show>
     </div>
@@ -191,7 +192,7 @@ function ShownPill(props: GameTurnPillProps): JSX.Element {
           </span>
         </Show>
         <div
-          class="box shrink min-w-0 gap-1"
+          class={`${styles['turnBody']} box shrink min-w-0 gap-1`}
           {...dataAttrs({ component: 'GameTurnPillBody' })}
         >
           <PillWords {...props} yours={yours()} />

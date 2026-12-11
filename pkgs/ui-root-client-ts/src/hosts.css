@@ -103,6 +103,17 @@
     border-left: 1px solid var(--ui-color-border);
   }
 
+  .btnReserve {
+    visibility: hidden;
+    height: 0;
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  .btnReserve::before {
+    content: attr(data-reserve);
+  }
+
   .box {
     display: flex;
     flex-direction: column;

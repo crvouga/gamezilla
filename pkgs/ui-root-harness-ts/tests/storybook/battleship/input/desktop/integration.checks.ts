@@ -1,4 +1,5 @@
-import { expect, type Page, test } from '@playwright/test';
+import type { Page } from '@playwright/test';
+import { expect, test } from '../../../../../storybook/browser-test';
 import { retainEvidence } from '../../../word-tiles/retained-evidence';
 import { openBattleStory } from '../../evidence';
 import { defineInputChecks } from '../checks';

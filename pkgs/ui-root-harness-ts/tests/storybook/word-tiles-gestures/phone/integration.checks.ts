@@ -1,10 +1,5 @@
-import {
-  type CDPSession,
-  expect,
-  type Page,
-  type TestInfo,
-  test,
-} from '@playwright/test';
+import type { CDPSession, Page, TestInfo } from '@playwright/test';
+import { expect, test } from '../../../../storybook/browser-test';
 import {
   markEvidencePhase,
   observeInput,

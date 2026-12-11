@@ -58,7 +58,7 @@ export type GamePlayerBarProps = {
    * a narrow strip the tags take a line of their own under the name.
    * `line`: one line at every width, even a phone's narrow strip beside
    * its clock, so a seat with a tag is one line like a seat without. The
-   * name keeps its room first: the turn's words, then the tags, follow it
+   * name keeps its room first: the tags, then the turn's words, follow it
    * only while they fit whole, and otherwise give way (the seat's tint
    * and edge still mark the turn, its swatch its side, and a listener
    * still hears both). Only a name longer than the line is cut short.
@@ -211,14 +211,22 @@ function PlayerIdentity(props: GamePlayerBarProps): JSX.Element {
             <Show when={nameTag.present()}>
               <span class="shrink-0 box flex-row">{nameTag.content()}</span>
             </Show>
-            <Show when={turn() && !keep()}>
+          </span>
+          <Show when={inline() && facts()}>{tagRow()}</Show>
+          <Show
+            when={keep()}
+            fallback={
+              <span class={line['turn']}>
+                <Show when={turn()}>
+                  <PlayerTurn label={props.turnLabel} />
+                </Show>
+              </span>
+            }
+          >
+            <Show when={turn()}>
               <PlayerTurn label={props.turnLabel} />
             </Show>
-          </span>
-          <Show when={turn() && keep()}>
-            <PlayerTurn label={props.turnLabel} />
           </Show>
-          <Show when={inline() && facts()}>{tagRow()}</Show>
         </span>
         <Show when={!inline() && facts()}>{tagRow()}</Show>
       </span>

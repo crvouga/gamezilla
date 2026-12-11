@@ -3,7 +3,7 @@ import type { JSX } from '@solidjs/web';
 import { createSignal } from 'solid-js';
 import { type CornerShape, shapeClass, spaced } from '../layout-classes';
 
-export type ImageRatio = 'square' | '4:3' | '16:9' | 'auto';
+export type ImageRatio = 'square' | '4:3' | '16:9';
 
 export type ImageFit = 'cover' | 'contain';
 
@@ -15,8 +15,8 @@ export type ImageProps = {
   src: string;
   /** What the picture shows. `""` marks it decorative. */
   alt: string;
-  /** Default `auto`. */
-  ratio?: ImageRatio | undefined;
+  /** The frame's shape, held while the file loads and if it fails. */
+  ratio: ImageRatio;
   /** Default `cover`. */
   fit?: ImageFit | undefined;
   shape?: CornerShape | undefined;
@@ -32,7 +32,6 @@ const RATIO: Readonly<Record<ImageRatio, string>> = {
   square: 'aspect-square',
   '4:3': 'aspect-4/3',
   '16:9': 'aspect-16/9',
-  auto: '',
 };
 
 const FIT: Readonly<Record<ImageFit, string>> = {
@@ -51,16 +50,14 @@ function frameClass(image: ImageProps): string {
   return spaced([
     'box overflow-hidden bg-surface-muted',
     SIZE[image.size ?? 'full'],
-    RATIO[image.ratio ?? 'auto'],
+    RATIO[image.ratio],
     shapeClass(image.shape),
   ]);
 }
 
 function pictureClass(image: ImageProps, state: ImageLoadState): string {
-  const framed = (image.ratio ?? 'auto') !== 'auto';
   return spaced([
-    'block w-full transition-opacity motion-reduce:transition-none',
-    framed ? 'absolute inset-0 h-full' : 'h-auto',
+    'block absolute inset-0 w-full h-full transition-opacity motion-reduce:transition-none',
     FIT[image.fit ?? 'cover'],
     state === 'loaded' ? 'opacity-100' : 'opacity-0',
   ]);
@@ -74,9 +71,6 @@ function pictureClass(image: ImageProps, state: ImageLoadState): string {
  *
  * `alt` is required. Describe what the picture shows; pass `alt=""` only for
  * a decorative picture next to text that already says it.
- *
- * `ratio="auto"` keeps the file's own shape, which cannot be known before
- * it loads; give a ratio whenever the shape is known.
  *
  * @example
  * ```tsx

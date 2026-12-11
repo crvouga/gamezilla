@@ -1,5 +1,6 @@
-import { expect, type Page, type TestInfo } from '@playwright/test';
+import type { Page, TestInfo } from '@playwright/test';
 import axe from 'axe-core';
+import { expect } from '../../../storybook/browser-test';
 import { markStorybookHighlightReady, messageKeyOf } from '../axe-support';
 import { contrastDiagnostic } from './contrast-diagnostic';
 import { logScreenshot, logSummary } from './log-evidence';

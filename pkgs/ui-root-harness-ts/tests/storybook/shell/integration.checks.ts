@@ -1,5 +1,6 @@
 // @io-wall-ok timers
-import { expect, type Page, test } from '@playwright/test';
+import type { Page } from '@playwright/test';
+import { expect, test } from '../../../storybook/browser-test';
 
 // regression: space-management-stories-document-examples
 test('storybook integration: space management stories document the production components', async ({

@@ -1,4 +1,7 @@
-import { createFrameResizeObserver } from '@pkgs/ui-root-client-ts/observe-element-resize';
+import {
+  createFrameResizeObserver,
+  settleBeforePaint,
+} from '@pkgs/ui-root-client-ts/observe-element-resize';
 import {
   type UiCuePort,
   useUiCue,
@@ -295,24 +298,29 @@ function watchWholeBoard(
   view: Window,
   setFit: Setter<number | undefined>
 ): () => void {
-  const observer = createFrameResizeObserver(view, () => read());
+  const observer = createFrameResizeObserver(view, () => {
+    read();
+  });
   observer?.observe(whole);
   const watched = new Set<Element>();
   const read = () => {
     const room = stageRoom(whole, view);
     if (room === undefined) {
       setFit(undefined);
-      return;
+      return undefined;
     }
     observeStageRoom(observer, watched, room);
     const width = whole.getBoundingClientRect().width;
-    if (width <= 0) return;
+    if (width <= 0) return undefined;
     const next = wholeBoardFit(fitInput(whole, room, width));
     setFit((last) => steadyFit(last, next));
+    return next;
   };
   read();
+  const cancelSettle = settleBeforePaint(view, read);
   view.addEventListener('resize', read);
   return () => {
+    cancelSettle();
     observer?.disconnect();
     view.removeEventListener('resize', read);
   };

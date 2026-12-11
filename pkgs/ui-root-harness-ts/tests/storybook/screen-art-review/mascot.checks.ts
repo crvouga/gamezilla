@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../../../storybook/browser-test';
 import { verifyStoryScenario } from '../verify-story-scenario';
 
 const robotSource = `data:image/webp;base64,${readFileSync(

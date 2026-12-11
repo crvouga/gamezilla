@@ -137,6 +137,13 @@
     flex: 1 1 100%;
     min-width: 0;
   }
+  & > [data-component="GameTurnPill"]:only-child {
+    position: relative;
+    inset-inline-start: 50%;
+    max-width: 100%;
+    margin-inline-end: auto;
+    translate: -50% 0;
+  }
 }
 .fixed[data-puzzle-attempt] .status,
 .status:has([role="timer"], [data-component="Notice"]) {

@@ -1,7 +1,11 @@
 import { expect, test } from 'bun:test';
 import { createBrowserRequestHandler } from '@pkgs/ui-testing-bun-webview-server-ts/browser-process-server';
 import { chromeDocumentLoad } from '@pkgs/ui-testing-bun-webview-server-ts/chrome-document-load';
-import { fakeDriver, messageField } from './browser-driver.fixture';
+import {
+  fakeDriver,
+  messageField,
+  stillLayout,
+} from './browser-driver.fixture';
 
 // regression: battleship-google-chooser-before-dom
 test('Bob reads the provider after its main document is ready despite the earlier loading=false', async () => {
@@ -16,6 +20,7 @@ test('Bob reads the provider after its main document is ready despite the earlie
     async () => ({
       view,
       driver: fakeDriver(),
+      layout: stillLayout,
       documentLoad,
       close: async () => {},
     }),

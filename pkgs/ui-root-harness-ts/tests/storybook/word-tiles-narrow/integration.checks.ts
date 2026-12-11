@@ -1,4 +1,4 @@
-import { test } from '@playwright/test';
+import { test } from '../../../storybook/browser-test';
 import { observeInput, recordEvidence } from '../word-tiles/evidence';
 import { narrowOpeningFits, narrowWorkspace } from './narrow-workspace';
 

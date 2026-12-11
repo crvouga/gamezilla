@@ -3,7 +3,7 @@ import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import { dynamic, type JSX } from '@solidjs/web';
 import { Button as SdkButton } from '@ui-sdk/solid/button';
-import { Match, Show, Switch } from 'solid-js';
+import { createMemo, Match, Show, Switch } from 'solid-js';
 import type { IconComponent } from '../create-icon/index';
 import { iconPixels } from '../create-icon/index';
 import { ChevronDownIcon, ChevronRightIcon, ChevronUpIcon } from '../icons';
@@ -99,6 +99,24 @@ function MenuRowChevron(props: {
   );
 }
 
+function MenuRowValue(props: {
+  value: JSX.Element;
+  lines: TextLines;
+}): JSX.Element {
+  const value = createMemo(() => ({ words: props.value }));
+  return (
+    <Show when={value()} keyed>
+      {(shown) => (
+        <div
+          class={`text text-text-secondary text-right shrink max-w-9/20 -me-1 ${textStyleClass({ lines: props.lines })}`}
+        >
+          {shown.words}
+        </div>
+      )}
+    </Show>
+  );
+}
+
 function MenuRowTrailing(props: {
   value: JSX.Element | undefined;
   valueLines: TextLines | undefined;
@@ -124,14 +142,8 @@ function MenuRowTrailing(props: {
       when={props.value !== undefined && props.value !== null}
       fallback={end()}
     >
-      <div class="box flex-row items-center gap-2 max-w-9/20">
-        <div
-          class={`text text-text-secondary text-right shrink ${textStyleClass({ lines: props.valueLines ?? 1 })}`}
-        >
-          {props.value}
-        </div>
-        {end()}
-      </div>
+      <MenuRowValue value={props.value} lines={props.valueLines ?? 1} />
+      {end()}
     </Show>
   );
 }

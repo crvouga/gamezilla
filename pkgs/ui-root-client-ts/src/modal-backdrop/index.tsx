@@ -4,6 +4,7 @@ import { swipeBackdropOpacity } from '@pkgs/ui-root-shared-ts/escape-dismiss-sta
 import type { JSX } from '@solidjs/web';
 import { ModalDismissContext } from '../modal-title-id/index';
 import { useSwipeDismiss } from '../presence';
+import styles from './modal-backdrop.module.css';
 
 export type ModalBackdropProps = {
   /** Fired on click outside the content (when `dismissOnBackdrop`). */
@@ -62,12 +63,11 @@ export function ModalBackdrop(props: ModalBackdropProps): JSX.Element {
         />
         <div
           class={[
-            'box flex-1 w-full h-full',
             props.edge === 'side'
-              ? 'items-end'
+              ? 'box flex-1 w-full h-full items-end'
               : props.edge === 'bottom'
-                ? 'justify-end'
-                : 'justify-center items-center p-4',
+                ? (styles['bottom'] ?? '')
+                : (styles['center'] ?? ''),
             { boxNone: true },
           ]}
         >

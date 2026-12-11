@@ -1,4 +1,7 @@
-import { createFrameResizeObserver } from '@pkgs/ui-root-client-ts/observe-element-resize';
+import {
+  createFrameResizeObserver,
+  settleBeforePaint,
+} from '@pkgs/ui-root-client-ts/observe-element-resize';
 import { type Accessor, createEffect, createSignal } from 'solid-js';
 
 const SMALLEST_BOARD = 200;
@@ -137,11 +140,15 @@ export function createStageRoomFit(
       if (!stage || !box || !surface || !view) return undefined;
       const read = createRoomFitRead({ stage, box, surface, view }, setLimit);
       read();
-      const observer = createFrameResizeObserver(view, read);
+      const cancelSettle = settleBeforePaint(view, read);
+      const observer = createFrameResizeObserver(view, () => {
+        read();
+      });
       for (const target of [stage.parentElement, stage, box, surface])
         if (target !== null) observer?.observe(target);
       view.addEventListener('resize', read);
       return () => {
+        cancelSettle();
         observer?.disconnect();
         view.removeEventListener('resize', read);
       };
@@ -171,37 +178,37 @@ function drawnBoardWidth(surface: HTMLElement): number {
 function createRoomFitRead(
   parts: RoomFitParts,
   report: (limit: number | undefined) => void
-): () => void {
+): () => number | undefined {
   const { stage, box, surface, view } = parts;
   const fit = createBoardRoomFitter();
   return () => {
     const cell = stage.parentElement;
     if (cell === null) {
       report(undefined);
-      return;
+      return undefined;
     }
     const style = view.getComputedStyle(cell);
     const fixed = style.getPropertyValue('--game-stage-room');
     if (fixed.trim() !== '1') {
       report(undefined);
-      return;
+      return undefined;
     }
-    report(
-      fit({
-        width: cell.clientWidth,
-        height: Math.min(
-          cell.clientHeight,
-          wholeHeight(cell, Math.floor, cell.clientHeight)
-        ),
-        allowWrappedChrome: stage.dataset['viewportFit'] === 'square',
-        chrome:
-          wholeHeight(stage, Math.ceil, stage.offsetHeight) -
-          wholeHeight(box, Math.floor, box.offsetHeight),
-        boardWidth: drawnBoardWidth(surface),
-        boardHeight: boardContentHeight(surface),
-        smallest: smallestIn(style),
-        heightAt: (width) => heightAt(stage, surface, width),
-      })
-    );
+    const limit = fit({
+      width: cell.clientWidth,
+      height: Math.min(
+        cell.clientHeight,
+        wholeHeight(cell, Math.floor, cell.clientHeight)
+      ),
+      allowWrappedChrome: stage.dataset['viewportFit'] === 'square',
+      chrome:
+        wholeHeight(stage, Math.ceil, stage.offsetHeight) -
+        wholeHeight(box, Math.floor, box.offsetHeight),
+      boardWidth: drawnBoardWidth(surface),
+      boardHeight: boardContentHeight(surface),
+      smallest: smallestIn(style),
+      heightAt: (width) => heightAt(stage, surface, width),
+    });
+    report(limit);
+    return limit;
   };
 }

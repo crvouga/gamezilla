@@ -17,6 +17,7 @@ import {
 import { PairedPanels } from '@pkgs/ui-root-client-ts/paired-panels';
 import { ProgressBar } from '@pkgs/ui-root-client-ts/progress-bar';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
+import { SwapText } from '@pkgs/ui-root-client-ts/swap-text';
 import { P } from '@pkgs/ui-root-client-ts/text';
 import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
@@ -127,19 +128,19 @@ export function LockOnStatus(props: LockOnStatusProps): JSX.Element {
   return (
     <StackVertical
       gap="xs"
-      align="center"
       justify="center"
       width="full"
       testId={`${props.testId}-confirmation`}
     >
       <P
         variant="caption"
+        align="center"
         role="status"
         aria-live="polite"
         aria-atomic
         testId={`${props.testId}-${stage()}`}
       >
-        {lockOnText(props)}
+        <SwapText>{lockOnText(props)}</SwapText>
       </P>
       <Show when={stage() === 'lock-on'}>
         <ProgressBar

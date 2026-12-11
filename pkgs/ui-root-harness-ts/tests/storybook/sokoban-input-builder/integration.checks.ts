@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../../../storybook/browser-test';
 import { builderGeometry } from '../sokoban-input/builder-geometry';
 import { capture, openSokoban } from '../sokoban-overhaul/evidence';
 

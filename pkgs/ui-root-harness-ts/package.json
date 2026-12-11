@@ -55,6 +55,7 @@
     "@pkgs/game-board-ui-client-ts": "workspace:*",
     "@pkgs/game-ui-client-ts": "workspace:*",
     "@pkgs/i18n-shared-ts": "workspace:*",
+    "@pkgs/layout-stability-shared-ts": "workspace:*",
     "@pkgs/os-shared-ts": "workspace:*",
     "@pkgs/property-shared-ts": "workspace:*",
     "@pkgs/space-ui-client-ts": "workspace:*",
@@ -79,7 +80,8 @@
     "storybook": "catalog:",
     "storybook-solidjs-vite": "catalog:",
     "typescript": "catalog:",
-    "vite": "catalog:"
+    "vite": "catalog:",
+    "web-vitals": "catalog:"
   },
   "category": "harness",
   "language": "typescript"

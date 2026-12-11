@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../../../storybook/browser-test';
 
 // regression: account-sign-out-target-moves-during-sync
 test('account security keeps Sign out under the same tap while sign-in methods load', async ({

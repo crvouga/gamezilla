@@ -251,6 +251,7 @@
         "@pkgs/conformance-shared-ts": "workspace:*",
         "@pkgs/feedback-client-ts": "workspace:*",
         "@pkgs/http-client-shared-ts": "workspace:*",
+        "@pkgs/layout-stability-shared-ts": "workspace:*",
         "@pkgs/logger-shared-ts": "workspace:*",
         "@pkgs/object-store-node-fs-server-ts": "workspace:*",
         "@pkgs/object-store-root-shared-ts": "workspace:*",
@@ -641,6 +642,7 @@
         "@pkgs/kv-root-client-ts": "workspace:*",
         "@pkgs/kv-root-shared-ts": "workspace:*",
         "@pkgs/kv-web-client-ts": "workspace:*",
+        "@pkgs/layout-stability-shared-ts": "workspace:*",
         "@pkgs/lingui-solid-client-ts": "workspace:*",
         "@pkgs/llm-root-client-ts": "workspace:*",
         "@pkgs/logger-client-ts": "workspace:*",
@@ -2543,6 +2545,7 @@
         "@pkgs/kv-postgres-shared-ts": "workspace:*",
         "@pkgs/kv-root-shared-ts": "workspace:*",
         "@pkgs/kv-web-client-ts": "workspace:*",
+        "@pkgs/layout-stability-shared-ts": "workspace:*",
         "@pkgs/llm-openai-shared-ts": "workspace:*",
         "@pkgs/logger-shared-ts": "workspace:*",
         "@pkgs/matchmaking-sql-shared-ts": "workspace:*",
@@ -6339,6 +6342,15 @@
         "typescript": "catalog:",
       },
     },
+    "pkgs/layout-stability-shared-ts": {
+      "name": "@pkgs/layout-stability-shared-ts",
+      "version": "0.0.0",
+      "devDependencies": {
+        "@types/bun": "catalog:",
+        "@typescript/native": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
     "pkgs/lingui-solid-client-ts": {
       "name": "@pkgs/lingui-solid-client-ts",
       "version": "0.0.0",
@@ -6824,6 +6836,7 @@
         "@opentelemetry/sdk-trace-base": "catalog:",
         "@opentelemetry/sdk-trace-web": "catalog:",
         "@pkgs/http-client-shared-ts": "workspace:*",
+        "@pkgs/layout-stability-shared-ts": "workspace:*",
         "@pkgs/observability-root-shared-ts": "workspace:*",
         "@pkgs/observability-runtime-shared-ts": "workspace:*",
       },
@@ -8409,6 +8422,7 @@
         "@pkgs/game-board-ui-client-ts": "workspace:*",
         "@pkgs/game-ui-client-ts": "workspace:*",
         "@pkgs/i18n-shared-ts": "workspace:*",
+        "@pkgs/layout-stability-shared-ts": "workspace:*",
         "@pkgs/os-shared-ts": "workspace:*",
         "@pkgs/property-shared-ts": "workspace:*",
         "@pkgs/space-ui-client-ts": "workspace:*",
@@ -8434,6 +8448,7 @@
         "storybook-solidjs-vite": "catalog:",
         "typescript": "catalog:",
         "vite": "catalog:",
+        "web-vitals": "catalog:",
       },
     },
     "pkgs/ui-root-shared-ts": {
@@ -8477,6 +8492,7 @@
       "dependencies": {
         "@pkgs/assert-root-shared-ts": "workspace:*",
         "@pkgs/clock-shared-ts": "workspace:*",
+        "@pkgs/layout-stability-shared-ts": "workspace:*",
         "@pkgs/os-server-ts": "workspace:*",
         "@pkgs/ui-testing-bun-webview-shared-ts": "workspace:*",
         "@pkgs/ui-testing-root-shared-ts": "workspace:*",
@@ -9895,6 +9911,8 @@
     "@pkgs/kv-root-shared-ts": ["@pkgs/kv-root-shared-ts@workspace:pkgs/kv-root-shared-ts"],
 
     "@pkgs/kv-web-client-ts": ["@pkgs/kv-web-client-ts@workspace:pkgs/kv-web-client-ts"],
+
+    "@pkgs/layout-stability-shared-ts": ["@pkgs/layout-stability-shared-ts@workspace:pkgs/layout-stability-shared-ts"],
 
     "@pkgs/lingui-solid-client-ts": ["@pkgs/lingui-solid-client-ts@workspace:pkgs/lingui-solid-client-ts"],
 

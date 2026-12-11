@@ -58,3 +58,8 @@ export function asError(value: unknown): Error {
   if (value instanceof Error) return value;
   throw new Error(`expected an Error but received ${String(value)}`);
 }
+
+export const stillLayout = {
+  problems: () => [],
+  settle: async () => {},
+};

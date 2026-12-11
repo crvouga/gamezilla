@@ -205,16 +205,13 @@
   flex-direction: row;
   flex: none;
   margin-inline-end: auto;
+  padding-inline-end: calc(
+    var(--ui-space-2) +
+    var(--strip-room, var(--ui-space-1)) +
+    var(--strip-end, 0px)
+  );
   overflow: visible;
   gap: var(--ui-space-2);
-}
-[data-game-fixed="true"]
-  [data-game-slot="history"]
-  .list[data-layout="table"]
-  .turns::after {
-  content: "";
-  flex: none;
-  width: calc(var(--strip-room, var(--ui-space-1)) + var(--strip-end, 0px));
 }
 [data-game-fixed="true"]
   [data-game-slot="history"]

@@ -5,6 +5,8 @@ import {
 import { browserObservabilityIdentity } from '@libs/app-env-client-ts/browser-identity';
 import { APP_VERSION } from '@libs/app-root-shared-ts/app-metadata';
 import { serviceName } from '@libs/product-identity-shared-ts/technical-names';
+import { LAYOUT_STABILITY_GLOBAL } from '@pkgs/layout-stability-shared-ts/layout-stability';
+import { installLayoutStabilityMonitor } from '@pkgs/layout-stability-shared-ts/layout-stability-monitor';
 import { createBrowserTelemetry } from '@pkgs/observability-root-client-ts/browser';
 import {
   browserPaintSchedulers,
@@ -13,6 +15,7 @@ import {
   personDeviceOs,
 } from '@pkgs/observability-root-client-ts/experience-device';
 import { createHttpSpanExporter } from '@pkgs/observability-root-client-ts/http-span-exporter';
+import { reportLayoutStability } from '@pkgs/observability-root-client-ts/layout-stability-telemetry';
 import { installMainThreadStallWatch } from '@pkgs/observability-root-client-ts/main-thread-stall';
 import { UNSTATED_ENVIRONMENT } from '@pkgs/observability-root-shared-ts/deployment-environment';
 import type { ExperienceOsFamily } from '@pkgs/observability-root-shared-ts/experience-metrics';
@@ -56,6 +59,11 @@ export function startBrowserObservability(
     args.env.clock.now,
     noteLayoutShift
   );
+  reportLayoutStability({
+    monitor: installLayoutStabilityMonitor(window, LAYOUT_STABILITY_GLOBAL),
+    now: args.env.clock.now,
+    createId: args.env.createId,
+  });
   setBrowserTraceFlush(() => runtime.forceFlush());
   const removeBoundaries = installBrowserObservabilityBoundaries({
     timeOriginMs: args.timeOriginMs,

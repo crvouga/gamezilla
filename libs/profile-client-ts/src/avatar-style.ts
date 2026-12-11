@@ -17,13 +17,23 @@ const arrived = (): void => {
   setArrivals((count) => count + 1);
 };
 
+const unavailable = new Set<string>();
+
 export function avatarStyle(key: string): AvatarStyle | undefined {
   arrivals();
   const style = loadedAvatarStyle(key);
-  if (style === undefined) {
-    loadAvatarStyle(key).then(arrived, () => undefined);
+  if (style === undefined && !unavailable.has(key)) {
+    loadAvatarStyle(key).then(arrived, () => {
+      unavailable.add(key);
+      arrived();
+    });
   }
   return style;
+}
+
+/** The style's art has arrived, or is not coming. */
+export function avatarStyleSettled(key: string): boolean {
+  return avatarStyle(key) !== undefined || unavailable.has(key);
 }
 
 export function renderAvatarSvg(

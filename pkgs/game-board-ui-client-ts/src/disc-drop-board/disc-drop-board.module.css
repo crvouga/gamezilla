@@ -266,7 +266,7 @@
   );
 }
 
-.board [data-turn]::before {
+.board [data-turn] > span::before {
   display: inline-block;
   width: var(--ui-space-3);
   height: var(--ui-space-3);
@@ -276,12 +276,12 @@
   content: "";
 }
 
-.board [data-turn="1"]::before {
+.board [data-turn="1"] > span::before {
   border-radius: 50%;
   background: var(--ui-color-destructive);
 }
 
-.board [data-turn="2"]::before {
+.board [data-turn="2"] > span::before {
   border-radius: var(--ui-space-hairline);
   background: var(--ui-color-warning);
   transform: rotate(45deg);

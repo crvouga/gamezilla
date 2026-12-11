@@ -1,4 +1,5 @@
-import { expect, type Locator, type Page, test } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
+import { expect, test } from '../../storybook/browser-test';
 
 async function openGame(page: Page, story: string, width: number) {
   await page.setViewportSize({ width, height: 900 });

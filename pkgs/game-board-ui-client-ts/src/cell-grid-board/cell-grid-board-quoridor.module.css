@@ -56,13 +56,9 @@
   gap: 0;
 }
 
-[data-quoridor-mode]:not(:has(> [data-quoridor-confirmation]))
-  > [data-quoridor-surface]
-  + button
-  ~ [role="status"] {
-  min-block-size: var(--ui-control-size-md);
-  line-height: calc(var(--ui-control-size-md) / 2);
-  align-content: center;
+[data-quoridor-mode] > [role="status"],
+[data-quoridor-mode] > [data-quoridor-confirmation] {
+  min-block-size: 2lh;
 }
 :has(> [data-quoridor-surface]):has(> [data-quoridor-confirmation])
   > [role="status"] {

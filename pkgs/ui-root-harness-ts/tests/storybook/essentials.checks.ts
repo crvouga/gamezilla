@@ -1,4 +1,5 @@
-import { expect, type Locator, type Page, test } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
+import { expect, test } from '../../storybook/browser-test';
 import { visiblePaint } from './visible-paint';
 
 test.use({ viewport: { width: 1440, height: 900 } });

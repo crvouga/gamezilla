@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 import { createBrowserRequestHandler } from '@pkgs/ui-testing-bun-webview-server-ts/browser-process-server';
 import { chromeScreencast } from '@pkgs/ui-testing-bun-webview-server-ts/chrome-screencast';
-import { fakeDriver } from './browser-driver.fixture';
+import { fakeDriver, stillLayout } from './browser-driver.fixture';
 
 // regression: boot-review-frame-ack-collision
 test('Chrome can present a recorded frame while processing a navigation command', async () => {
@@ -31,6 +31,7 @@ test('Chrome can present a recorded frame while processing a navigation command'
       view,
       screencast: chromeScreencast(view),
       driver: fakeDriver(),
+      layout: stillLayout,
       close: async () => {},
     }),
     (message) => messages.push(message)

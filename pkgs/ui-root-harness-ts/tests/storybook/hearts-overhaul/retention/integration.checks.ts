@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises';
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../../../../storybook/browser-test';
 import { auditHearts, captureHearts, openHearts } from '../evidence';
 
 test.use({ video: 'retain-on-failure', trace: 'retain-on-failure' });

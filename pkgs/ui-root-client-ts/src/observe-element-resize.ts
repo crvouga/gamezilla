@@ -1,3 +1,5 @@
+import { flush } from 'solid-js';
+
 type ResizeObserverHandle = Pick<
   ResizeObserver,
   'observe' | 'unobserve' | 'disconnect'
@@ -50,4 +52,59 @@ export function observeElementResize(
   );
   observer?.observe(element);
   return () => observer?.disconnect();
+}
+
+type FitReader = () => number | undefined;
+
+const SETTLE_PASSES = 6;
+
+function readAll(readers: ReadonlySet<FitReader>): string {
+  const fits = [...readers].map((read) => read());
+  flush();
+  return fits.join(' ');
+}
+
+function settle(readers: ReadonlySet<FitReader>): void {
+  let last: string | undefined;
+  for (let pass = 0; pass < SETTLE_PASSES; pass++) {
+    const fits = readAll(readers);
+    if (fits === last) return;
+    last = fits;
+  }
+}
+
+type Settling = {
+  readonly readers: Set<FitReader>;
+  frame: number | null;
+};
+
+const settling = new WeakMap<object, Settling>();
+
+function startSettling(view: FrameScheduler): Settling {
+  const started: Settling = { readers: new Set(), frame: null };
+  settling.set(view, started);
+  queueMicrotask(() => settle(started.readers));
+  started.frame = view.requestAnimationFrame(() => {
+    settling.delete(view);
+    settle(started.readers);
+  });
+  return started;
+}
+
+/**
+ * Runs a fit's `read` until every fit that mounted with it agrees, before
+ * the browser paints any of them. `read` reports the fit it arrived at.
+ */
+export function settleBeforePaint(
+  view: FrameScheduler,
+  read: FitReader
+): () => void {
+  const current = settling.get(view) ?? startSettling(view);
+  current.readers.add(read);
+  return () => {
+    current.readers.delete(read);
+    if (current.readers.size > 0 || current.frame === null) return;
+    view.cancelAnimationFrame(current.frame);
+    if (settling.get(view) === current) settling.delete(view);
+  };
 }

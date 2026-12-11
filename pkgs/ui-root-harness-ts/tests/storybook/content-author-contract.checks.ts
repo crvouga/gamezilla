@@ -1,4 +1,4 @@
-import { test } from '@playwright/test';
+import { test } from '../../storybook/browser-test';
 import { verifyStoryScenario } from './verify-story-scenario';
 
 // regression: builder-stories-reference-retired-hub

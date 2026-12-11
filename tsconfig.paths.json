@@ -244,6 +244,7 @@
       "@pkgs/dmn-shared-ts/*": ["./pkgs/dmn-shared-ts/src/*"],
       "@pkgs/entity-store-shared-ts/*": ["./pkgs/entity-store-shared-ts/src/*"],
       "@pkgs/equal-shared-ts/*": ["./pkgs/equal-shared-ts/src/*"],
+      "@pkgs/layout-stability-shared-ts/*": ["./pkgs/layout-stability-shared-ts/src/*"],
       "@pkgs/feedback-client-ts/*": ["./pkgs/feedback-client-ts/src/*"],
       "@pkgs/feedback-harness-ts/*": ["./pkgs/feedback-harness-ts/src/*"],
       "@pkgs/feedback-server-ts/*": ["./pkgs/feedback-server-ts/src/*"],
