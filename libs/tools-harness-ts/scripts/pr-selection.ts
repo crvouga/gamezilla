@@ -3,6 +3,7 @@ import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { capture } from '@pkgs/os-server-ts/command';
 import { isBlockingCiTask, PR_TASKS } from './ci-stage';
+import { lockScope } from './pr-lock-scope';
 import { toolchainsFor } from './task-toolchains';
 import type { DryRunTask, TurboDryRun } from './turbo-dry-run-projection';
 import { browserTask, solverTask } from './verify-browser-tasks';
@@ -10,7 +11,11 @@ import type { TaskCosts } from './verify-task-costs';
 
 export const PR_TASK_SECONDS = 60;
 
-export type Change = { readonly path: string; readonly deleted: boolean };
+export type Change = {
+  readonly path: string;
+  readonly deleted: boolean;
+  readonly workspaceOnly?: boolean;
+};
 
 export type PrSelection = {
   readonly tasks: readonly DryRunTask[];
@@ -134,7 +139,8 @@ function unboundedChange(
   packages: ReadonlySet<string>
 ): string | null {
   const global = new Set(Object.keys(dryRun.globalCacheInputs?.files ?? {}));
-  for (const { path, deleted } of changes) {
+  for (const { path, deleted, workspaceOnly } of changes) {
+    if (path === 'bun.lock' && workspaceOnly === true) continue;
     if (global.has(path)) return `${path} is a global turbo input`;
     if (!(path.includes('/') || path.endsWith('.md')))
       return `${path} configures every package`;
@@ -216,7 +222,16 @@ export function prChanges(range: string, cwd: string): readonly Change[] {
       path: fields[index + 1] ?? '',
       deleted: fields[index] === 'D',
     });
-  return changes;
+  if (!changes.some((change) => change.path === 'bun.lock' && !change.deleted))
+    return changes;
+  const scoped = lockScope(base, head, cwd);
+  if (scoped === null) return changes;
+  return [
+    ...changes.map((change) =>
+      change.path === 'bun.lock' ? { ...change, workspaceOnly: true } : change
+    ),
+    ...scoped.map((path) => ({ path: `${path}/turbo.json`, deleted: false })),
+  ];
 }
 
 export function packageDirectories(root: string): ReadonlySet<string> {
