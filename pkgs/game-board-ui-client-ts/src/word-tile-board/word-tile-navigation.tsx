@@ -1,5 +1,6 @@
 import { t } from '@lingui/core/macro';
 import { Button } from '@pkgs/ui-root-client-ts/button';
+import { Maximize2Icon, Minimize2Icon } from '@pkgs/ui-root-client-ts/icons';
 import { StackHorizontal } from '@pkgs/ui-root-client-ts/stack';
 import type { JSX } from '@solidjs/web';
 
@@ -119,6 +120,7 @@ export function WordTileViewControls(props: {
         <Button
           title={props.enlarged ? t`Fit` : t`Fit board`}
           aria-label={t`Fit board`}
+          icon={Minimize2Icon}
           size="sm"
           intent="neutral"
           variant={props.enlarged ? 'ghost' : 'solid'}
@@ -128,6 +130,7 @@ export function WordTileViewControls(props: {
         <Button
           title={props.enlarged ? t`Enlarge` : t`Enlarge board`}
           aria-label={t`Enlarge board`}
+          icon={Maximize2Icon}
           size="sm"
           intent="neutral"
           variant={props.enlarged ? 'solid' : 'ghost'}

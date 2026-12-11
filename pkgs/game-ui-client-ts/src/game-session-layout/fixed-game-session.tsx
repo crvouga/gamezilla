@@ -20,6 +20,7 @@ import {
 } from './game-result-dialog';
 import layoutStyles from './game-session-layout.module.css';
 import railStyles from './side-rail.module.css';
+import coachStyles from './stage-coach.module.css';
 
 export type GameSessionAllMoves = {
   readonly label: JSX.Element;
@@ -123,7 +124,7 @@ function StageCoach(props: { readonly children?: JSX.Element }): JSX.Element {
   return (
     <Show when={coach.present()}>
       <div
-        class={styles['coach']}
+        class={coachStyles['coach']}
         data-game-slot="coach"
         data-component="GameStageCoach"
       >
