@@ -136,8 +136,7 @@
   inset-inline: 0;
   z-index: -1;
   block-size: var(--profile-banner-block-size);
-  background-color: var(--ui-color-surface-elevated);
-  background-image: var(--ui-finish-bar-accent);
+  background: var(--ui-color-banner-accent);
 }
 .profile[data-identity-banner="true"]
   > .profileAside
@@ -300,6 +299,53 @@
     padding-inline: 0;
   }
 }
+@container puzzle-frame (min-width: 880px) {
+  .puzzle {
+    display: contents;
+    overflow: visible;
+  }
+  .puzzle > .title,
+  .puzzle > .header,
+  .puzzle > .legend,
+  .puzzle > .timeline,
+  .puzzle > .overlay {
+    grid-column: 2;
+    padding: var(--ui-space-3) var(--ui-space-4);
+  }
+  .puzzle > .overlay {
+    padding-block: 0;
+  }
+  .puzzle > .title {
+    grid-row: 1;
+    border-block-end: 1px solid var(--ui-color-border);
+  }
+  .puzzle > .header {
+    grid-row: 2;
+  }
+  .puzzle > .legend {
+    grid-row: 3;
+  }
+  .puzzle > .timeline {
+    grid-row: 4;
+    min-height: 0;
+    overflow: hidden auto;
+  }
+  .puzzle > .overlay {
+    grid-row: 5;
+  }
+  .panelCard {
+    display: block;
+    grid-area: 1 / 2 / -1;
+    border-radius: var(--ui-radius-card);
+    background: var(--ui-color-surface);
+  }
+  .puzzle > .well {
+    grid-area: 1 / 1 / -1;
+    aspect-ratio: auto;
+    padding-inline: 0;
+  }
+}
+
 .sectionAside {
   display: grid;
   grid-template-columns: 176px minmax(0, 1fr);
@@ -341,24 +387,23 @@
   overflow-y: auto;
 }
 
-.puzzle[data-board-sizing="width"] {
-  overflow-x: hidden;
-  overflow-y: auto;
-}
-.puzzle[data-board-sizing="width"] > .well {
-  flex: 1 0 auto;
-  aspect-ratio: auto;
-  container-type: normal;
-  overflow: visible;
-}
-.puzzle[data-board-sizing="width"] > .well > .board {
-  width: 100%;
-  height: auto;
-  max-height: none;
-  overflow: visible;
-}
-
 @container puzzle-frame (width < 880px) {
+  .puzzle[data-board-sizing="width"] {
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+  .puzzle[data-board-sizing="width"] > .well {
+    flex: 1 0 auto;
+    aspect-ratio: auto;
+    container-type: normal;
+    overflow: visible;
+  }
+  .puzzle[data-board-sizing="width"] > .well > .board {
+    width: 100%;
+    height: auto;
+    max-height: none;
+    overflow: visible;
+  }
   .puzzle[data-board-sizing="width"] > .title {
     position: absolute;
     width: 1px;
@@ -388,61 +433,5 @@
 @container puzzle-frame (min-width: 480px) and (width < 880px) {
   .puzzle[data-board-sizing="width"] > .well > .board {
     max-width: min(100%, max(320px, calc(100dvh - 380px)));
-  }
-}
-@container puzzle-frame (min-width: 880px) {
-  .puzzle,
-  .puzzle[data-board-sizing="width"] {
-    display: contents;
-    overflow: visible;
-  }
-  .puzzle > * {
-    grid-column: 2;
-  }
-  .puzzle > .title {
-    grid-row: title;
-    padding: 0 0 var(--ui-space-2);
-  }
-  .puzzle > .header {
-    grid-row: header;
-    padding: 0 0 var(--ui-space-3);
-  }
-  .puzzle > .legend {
-    grid-row: legend;
-    padding-bottom: var(--ui-space-3);
-  }
-  .puzzle > .timeline {
-    grid-row: timeline;
-    min-height: 0;
-    overflow: hidden auto;
-  }
-  .puzzle > .overlay {
-    grid-row: overlay;
-  }
-  .puzzle > .well,
-  .puzzle[data-board-sizing="width"] > .well {
-    grid-area: 1 / 1 / -1 / 2;
-    aspect-ratio: auto;
-    padding: 0;
-    container-type: size;
-    overflow: hidden;
-  }
-  .puzzle[data-board-sizing="width"] > .well > .board {
-    width: min(100cqw, calc(100cqh * var(--ui-play-aspect-ratio)));
-    overflow: visible;
-  }
-  .puzzle [data-board-guidance]:not(:focus-within) {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-  .puzzle [data-board-guidance]:focus-within {
-    position: absolute;
-    z-index: 2;
-    inset-block-start: 0;
-    background: var(--ui-color-background);
   }
 }

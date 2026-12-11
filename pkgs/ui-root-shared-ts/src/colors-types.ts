@@ -15,8 +15,8 @@ export const DISPLAY_FONT_PRELOAD_PATTERN = /fredoka-latin-wght-normal/;
 
 export const DOCUMENT_BACKGROUND_COLORS: Readonly<Record<ColorScheme, string>> =
   {
-    dark: '#14121f',
-    light: '#eae7f6',
+    dark: '#1b1a1f',
+    light: '#f0eff3',
   };
 
 export function kebab(name: string): string {

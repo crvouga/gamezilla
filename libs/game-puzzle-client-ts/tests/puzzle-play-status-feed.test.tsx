@@ -141,7 +141,7 @@ test('feed: one row per setting with the value the draft holds, the pool and Don
   mountPlay('feed', { feed: { ...FEED, draft, draftTarget: 1850 } });
   expect(
     screen.getByTestId('chess-puzzle-feed-row-target').textContent
-  ).toContain('Custom target 1850');
+  ).toContain('Target rating1850');
   expect(
     screen.getByTestId('chess-puzzle-feed-row-history').textContent
   ).toContain('Failed');
@@ -150,7 +150,7 @@ test('feed: one row per setting with the value the draft holds, the pool and Don
   ).toContain('2 themes');
   expect(
     screen.getByTestId('chess-puzzle-feed-row-advance').textContent
-  ).toContain('Next after 1 s');
+  ).toContain('After 1 s');
   expect(screen.getByTestId('chess-puzzle-feed-pool').textContent).toBe(
     '12 matching · 40 local puzzles'
   );

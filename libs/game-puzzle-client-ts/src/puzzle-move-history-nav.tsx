@@ -1,6 +1,7 @@
 import type { PuzzleNavIntent } from '@libs/game-puzzle-shared-ts/puzzle-nav';
 import { PUZZLE_NAV_INTENT } from '@libs/game-puzzle-shared-ts/puzzle-nav';
 import { t } from '@lingui/core/macro';
+import { Button } from '@pkgs/ui-root-client-ts/button';
 import type { IconComponent } from '@pkgs/ui-root-client-ts/create-icon';
 import { IconButton } from '@pkgs/ui-root-client-ts/icon-button';
 import {
@@ -25,6 +26,7 @@ type NavSlot = {
   readonly intent: PuzzleNavIntent;
   readonly icon: IconComponent;
   readonly label: string;
+  readonly short: string;
   readonly disabled: boolean;
 };
 
@@ -34,24 +36,28 @@ function navSlots(props: PuzzleMoveNavProps): readonly NavSlot[] {
       intent: PUZZLE_NAV_INTENT.start,
       icon: ChevronsLeftIcon,
       label: t`Jump to start`,
+      short: t`Start`,
       disabled: !props.canGoBack,
     },
     {
       intent: PUZZLE_NAV_INTENT.back,
       icon: ChevronLeftIcon,
       label: t`Previous move`,
+      short: t`Previous`,
       disabled: !props.canGoBack,
     },
     {
       intent: PUZZLE_NAV_INTENT.forward,
       icon: ChevronRightIcon,
       label: t`Next move`,
+      short: t`Next`,
       disabled: !props.canGoForward,
     },
     {
       intent: PUZZLE_NAV_INTENT.end,
       icon: ChevronsRightIcon,
       label: t`Jump to end`,
+      short: t`End`,
       disabled: !props.canGoForward,
     },
   ];
@@ -107,5 +113,32 @@ export function PuzzleMoveNav(props: {
         )}
       </For>
     </StackHorizontal>
+  );
+}
+
+/**
+ * The same four steps as equal buttons of a phone's command bar, where the
+ * thumb already is, so stepping through a line takes no room from the board.
+ */
+export function PuzzleMoveNavCommands(props: {
+  nav: PuzzleMoveNavProps;
+}): JSX.Element {
+  return (
+    <For each={navSlots(props.nav)}>
+      {(slot) => (
+        <Button
+          title={slot.short}
+          aria-label={slot.label}
+          icon={slot.icon}
+          intent="neutral"
+          variant="outline"
+          size="sm"
+          flex="content"
+          disabled={slot.disabled}
+          onClick={() => props.nav.onNavigate(slot.intent)}
+          dataSet={{ testid: `chess-puzzle-move-nav-${slot.intent}` }}
+        />
+      )}
+    </For>
   );
 }

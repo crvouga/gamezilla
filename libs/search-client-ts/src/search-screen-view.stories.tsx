@@ -1,10 +1,11 @@
-import { UsersIcon } from '@pkgs/ui-root-client-ts/icons';
+import { FriendsArt } from '@pkgs/ui-root-client-ts/illustration';
 import { expect, fn, userEvent, within } from 'storybook/test';
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
 import { SearchScreenView } from './search-screen-view';
 import {
   StoryRequestsAside,
   StoryRequestsEntry,
+  StorySuggestions,
   StoryUserRow,
   storyResult,
 } from './search-screen-view.example';
@@ -50,6 +51,21 @@ type Story = StoryObj<typeof meta>;
 
 /** Nothing typed and no history: an invitation to find people. */
 export const Idle: Story = {};
+
+/** Nothing typed, with people the friends sub suggests under the invitation. */
+export const IdleWithSuggestions: Story = {
+  render: (args) => (
+    <SearchScreenView {...args} suggestions={<StorySuggestions />} />
+  ),
+};
+
+/** Recent searches first, then the people suggested. */
+export const RecentWithSuggestions: Story = {
+  args: { recentQueries: ['jordan', 'morgan'] },
+  render: (args) => (
+    <SearchScreenView {...args} suggestions={<StorySuggestions />} />
+  ),
+};
 
 /** Nothing typed: recent searches, each one tap from running again. */
 export const RecentSearches: Story = {
@@ -130,7 +146,7 @@ export const Denied: Story = {
   args: {
     query: 'jor',
     denial: {
-      icon: UsersIcon,
+      icon: FriendsArt,
       title: 'Sign in to search for people',
       body: 'Find friends by username once you have an account.',
       action: { label: 'Sign in', onPress: fn() },

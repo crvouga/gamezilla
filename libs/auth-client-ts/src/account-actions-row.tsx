@@ -1,28 +1,34 @@
 import { Handles } from '@libs/test-ids-shared-ts/handles';
-import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
-import { Button } from '@pkgs/ui-root-client-ts/button';
-import { LogInIcon, LogOutIcon } from '@pkgs/ui-root-client-ts/icons';
+import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
+import { EmptyState } from '@pkgs/ui-root-client-ts/empty-state';
+import { LogOutIcon } from '@pkgs/ui-root-client-ts/icons';
+import { ProfileArt } from '@pkgs/ui-root-client-ts/illustration';
 import { MenuRow } from '@pkgs/ui-root-client-ts/menu-row';
-import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import type { JSX } from '@solidjs/web';
 
-const BUTTON_ICON_SIZE = 'sm';
 const ROW_ICON_SIZE = 'md';
 
-/** A guest's way into an account: the account screen's one button. */
+/** A guest's way into an account: what signing in keeps, then Sign in. */
 export function AccountSignInAction(props: {
   readonly onSignIn: () => void;
 }): JSX.Element {
   const { t } = useLingui();
   return (
-    <StackVertical self="stretch">
-      <Button
-        title={t`Sign in`}
-        startIcon={<LogInIcon size={BUTTON_ICON_SIZE} />}
-        onClick={() => props.onSignIn()}
-        dataSet={{ testid: Handles.accountSignIn }}
-      />
-    </StackVertical>
+    <EmptyState
+      variant="compact"
+      icon={ProfileArt}
+      title={<Trans>Sign in to your account</Trans>}
+      body={
+        <Trans>
+          Keep your games, friends and progress on every device you use.
+        </Trans>
+      }
+      action={{
+        label: t`Sign in`,
+        onClick: () => props.onSignIn(),
+        dataSet: { testid: Handles.accountSignIn },
+      }}
+    />
   );
 }
 

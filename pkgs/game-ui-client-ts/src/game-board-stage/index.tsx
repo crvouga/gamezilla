@@ -18,12 +18,11 @@ export {
 export type GameBoardStageProps = {
   /** Number of participants in the game, including the viewer's seat. */
   seatCount?: number | undefined;
-  /** The other players, above the board. */
-  others?: JSX.Element;
-  /** Whose turn it is, between the other players and the person's own strip. */
-  turn?: JSX.Element;
-  /** The person holding the device, over the board with the others. */
-  own?: JSX.Element;
+  /**
+   * Everyone at the table, as one list: side by side above the board on a
+   * phone, one under another in the panel beside a wide board.
+   */
+  players?: JSX.Element;
   children: JSX.Element;
   /**
    * Covers the board with additional content, such as its result.
@@ -53,8 +52,9 @@ export type GameBoardStageProps = {
    * it scrolls inside its box when taller (`data-board-workspace`).
    */
   workspace?: boolean | undefined;
+  /** The status and the moves, over everything; beside the board when wide. */
   information?: JSX.Element;
-  /** Tools for the current position, immediately below the board. */
+  /** Tools for the current position, below the board. */
   tools?: JSX.Element;
   dataSet?: ComponentDataSet | undefined;
 };
@@ -81,41 +81,10 @@ function createBoardFit(
   return { setRoot, setSurface, setContent, limit, room, narrowed };
 }
 
-type StageSlot = ReturnType<typeof createScreenSlot>;
-
-function StageSeats(props: {
-  information: JSX.Element | undefined;
-  others: StageSlot;
-  turn: StageSlot;
-  own: StageSlot;
-}): JSX.Element {
-  const players = () => (
-    <>
-      {props.others.content()}
-      {props.turn.content()}
-      {props.own.content()}
-    </>
-  );
-  return (
-    <Show when={props.information !== undefined} fallback={players()}>
-      <Show
-        when={
-          props.others.present() || props.own.present() || props.turn.present()
-        }
-      >
-        <div class={componentStyles['players']} data-game-players>
-          {players()}
-        </div>
-      </Show>
-    </Show>
-  );
-}
-
 /** Fits the board and player information into the available play area. */
 export function GameBoardStage(props: GameBoardStageProps): JSX.Element {
-  const others = createScreenSlot(() => props.others);
-  const turn = createScreenSlot(() => props.turn);
-  const own = createScreenSlot(() => props.own);
+  const players = createScreenSlot(() => props.players);
+  const tools = createScreenSlot(() => props.tools);
   const overlay = createScreenSlot(() => props.overlay);
   const feedback = createScreenSlot(() => props.feedback);
   const preview = (): boolean => props.preview === true;
@@ -143,13 +112,12 @@ export function GameBoardStage(props: GameBoardStageProps): JSX.Element {
       data-board-workspace={workspace() ? 'true' : undefined}
       {...dataAttrs({ component: 'GameBoardStage', ...props.dataSet })}
     >
-      <StageSeats
-        information={props.information}
-        others={others}
-        turn={turn}
-        own={own}
-      />
       {props.information}
+      <Show when={players.present()}>
+        <div class={componentStyles['players']} data-game-players="">
+          {players.content()}
+        </div>
+      </Show>
       <BoardRegion
         surface={setSurface}
         content={setContent}
@@ -159,24 +127,17 @@ export function GameBoardStage(props: GameBoardStageProps): JSX.Element {
       >
         {props.children}
       </BoardRegion>
-      <StageTools>{props.tools}</StageTools>
+      <Show when={tools.present()}>
+        <div class={componentStyles['tools']} data-game-tools>
+          {tools.content()}
+        </div>
+      </Show>
       <Show when={props.preview === true && props.previewLabel}>
         <p class={`${styles['previewLabel']} text textFootnote`}>
           {props.previewLabel}
         </p>
       </Show>
     </div>
-  );
-}
-
-function StageTools(props: { children: JSX.Element }): JSX.Element {
-  const tools = createScreenSlot(() => props.children);
-  return (
-    <Show when={tools.present()}>
-      <div class={componentStyles['tools']} data-game-tools>
-        {tools.content()}
-      </div>
-    </Show>
   );
 }
 

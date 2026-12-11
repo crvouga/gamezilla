@@ -128,7 +128,6 @@ test('the board, its actions and its controls share one draft', () => {
       </IdProvider>
     </ClockProvider>
   ));
-  fireEvent.click(view.getByTestId('game-session-board-more'));
   expect(
     view.getByTestId('game-session-board-recall').hasAttribute('disabled')
   ).toBe(true);
@@ -192,23 +191,22 @@ test('literal CAT rack keeps primary exposed and secondary tools discoverable wi
   const { view } = board('11,0,82,98,25,77,69');
   const more = view.getByRole('button', { name: 'More actions' });
   expect(more.getAttribute('aria-expanded')).toBe('false');
-  expect(view.queryByTestId('wt-recall')).toBeNull();
+  expect(view.queryByTestId('wt-pass')).toBeNull();
   expect(view.getByTestId('wt-submit')).not.toBeNull();
   fireEvent.click(view.getByTestId('wt-rack-11'));
   fireEvent.click(view.getByTestId('wt-cell-h8'));
-  fireEvent.click(more);
-  expect(more.getAttribute('aria-expanded')).toBe('true');
   fireEvent.click(view.getByTestId('wt-recall'));
   expect(view.getByTestId('wt-cell-h8').getAttribute('data-state')).toBe(
     'empty'
   );
-  expect(more.getAttribute('aria-expanded')).toBe('false');
-  expect(document.activeElement).toBe(more);
   fireEvent.click(more);
+  expect(more.getAttribute('aria-expanded')).toBe('true');
   fireEvent.click(view.getByTestId('wt-undo'));
   expect(view.getByTestId('wt-cell-h8').getAttribute('data-state')).toBe(
     'tentative'
   );
+  expect(more.getAttribute('aria-expanded')).toBe('false');
+  expect(document.activeElement).toBe(more);
   fireEvent.click(more);
   fireEvent.keyDown(view.getByTestId('wt-redo'), { key: 'Escape' });
   expect(more.getAttribute('aria-expanded')).toBe('false');

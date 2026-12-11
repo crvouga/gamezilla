@@ -4,7 +4,6 @@ import { BoardCamera } from './board-camera';
 import { type BoardMove, paintMove } from './board-move';
 import { BoardContacts, type BoardInput } from './contacts';
 import './board.css';
-import './material.css';
 
 export type { BoardMove } from './board-move';
 

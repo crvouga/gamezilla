@@ -30,16 +30,15 @@ test("Pong's points show once, on each seat", () => {
     label: 'Points',
     value: '5',
   });
-  expect(pongFrame.boardNames).toBeUndefined();
 });
 
-test("Pong's points to win beside its name, and how to play in the stage's one line", () => {
+test("Pong's points to win beside its name, and which paddle is yours in the stage's one line", () => {
   const config = pongConfig();
   const serving = initialPongState(config, () => 0);
   const position = pongPositionCodec.encode(serving);
   expect(pongFrame.target?.(position)).toBe(`First to ${config.targetScore}`);
   expect(pongFrame.turnStatus(position, 'white', [], () => null)).toBe(
-    'Drag or use the arrow keys to move your paddle.'
+    'You play the left paddle.'
   );
   expect(pongFrame.turnStatus(position, null, [], () => null)).toBe(
     'Watching the rally.'
@@ -59,7 +58,7 @@ test("Pong's points to win beside its name, and how to play in the stage's one l
       [],
       () => null
     )
-  ).toBe('Drag or use the arrow keys to move your paddle.');
+  ).toBe('You play the left paddle.');
 });
 
 test("Pong's line says why play is held up, and the instructions return after", () => {

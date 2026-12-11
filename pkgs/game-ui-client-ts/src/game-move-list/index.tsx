@@ -319,7 +319,7 @@ function TableHeading(props: GameMoveListProps): JSX.Element {
           <Show when={props.stripKey} fallback={heading()}>
             {(key) => (
               <>
-                <span class={styles['tableWord']}>{heading()}</span>
+                <span>{heading()}</span>
                 <span class={styles['stripWord']}>{key()}</span>
               </>
             )}

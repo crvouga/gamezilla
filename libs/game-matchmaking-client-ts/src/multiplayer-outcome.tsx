@@ -1,5 +1,16 @@
-import type { MultiplayerGame } from '@libs/game-matchmaking-shared-ts/game-state';
-import { multiplayerSideOf } from '@libs/game-matchmaking-shared-ts/multiplayer-roster';
+import type {
+  MultiplayerGame,
+  MultiplayerSide,
+} from '@libs/game-matchmaking-shared-ts/game-state';
+import {
+  multiplayerOwner,
+  multiplayerSideOf,
+  multiplayerSides,
+} from '@libs/game-matchmaking-shared-ts/multiplayer-roster';
+import { UserProfileAvatar } from '@libs/profile-client-ts/user-profile-avatar';
+import { UserUsername } from '@libs/profile-client-ts/user-username';
+import type { GameResultPlayer } from '@pkgs/game-ui-client-ts/game-result/game-result-players';
+import { Text } from '@pkgs/ui-root-client-ts/text';
 import type { JSX } from '@solidjs/web';
 import type { MultiplayerResultShown } from './multiplayer-result-card';
 import {
@@ -69,6 +80,44 @@ function ResultRating(props: GameProps): JSX.Element {
   );
 }
 
+function sideScore(game: MultiplayerGame, side: MultiplayerSide): string {
+  if (game.outcome === 'draw') return '½';
+  return game.outcome === side ? '1' : '0';
+}
+
+function resultPlayer(
+  game: MultiplayerGame,
+  side: MultiplayerSide
+): GameResultPlayer {
+  const person = multiplayerOwner(game, side);
+  const rating = game[`${side}_rating`];
+  return {
+    id: side,
+    name: <UserUsername profileId={person} withAt={false} />,
+    avatar: <UserProfileAvatar profileId={person} size="lg" />,
+    score: sideScore(game, side),
+    winner: game.outcome === side,
+    detail: rating ? (
+      <Text variant="caption" tone="secondary" numeral>
+        {rating}
+      </Text>
+    ) : undefined,
+  };
+}
+
+export function multiplayerResultPlayers(
+  game: MultiplayerGame,
+  ownSide: MultiplayerSide | null
+): MultiplayerResultShown['players'] {
+  if (game.outcome === 'aborted' || game.outcome === 'ongoing')
+    return undefined;
+  const [one, two, ...rest] = [...multiplayerSides(game)].sort(
+    (a, b) => Number(b === ownSide) - Number(a === ownSide)
+  );
+  if (!one || !two || rest.length > 0) return undefined;
+  return [resultPlayer(game, one), resultPlayer(game, two)];
+}
+
 export function multiplayerResultShown(
   game: MultiplayerGame,
   myId: string
@@ -87,5 +136,6 @@ export function multiplayerResultShown(
     title: <ResultTitle game={game} myId={myId} />,
     caption: detailed ? <ResultCaption game={game} myId={myId} /> : undefined,
     rating: <ResultRating game={game} myId={myId} />,
+    players: multiplayerResultPlayers(game, multiplayerSideOf(game, myId)),
   };
 }

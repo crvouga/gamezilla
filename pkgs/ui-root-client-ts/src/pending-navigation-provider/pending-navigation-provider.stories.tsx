@@ -10,10 +10,7 @@ import {
 function TriggerConfirm() {
   const nav = usePendingNavigation();
   onSettled(() =>
-    nav?.register({
-      pending: () => true,
-      cancel: () => undefined,
-    })
+    nav?.register({ pending: () => true, cancel: () => undefined })
   );
   return (
     <Button

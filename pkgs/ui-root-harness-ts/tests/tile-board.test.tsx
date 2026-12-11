@@ -105,6 +105,22 @@ test('a moved piece keeps its element, and tiles name what they hold', () => {
   );
 });
 
+test('the focus ring marks a board the person tabbed to, not one that took focus', () => {
+  const { view } = mount();
+  const board = view.getByTestId('board');
+  const tabbed = () => {
+    flush();
+    return board.getAttribute('data-tabbed');
+  };
+  expect(tabbed()).toBe('false');
+  fireEvent.keyUp(board, { key: 'ArrowRight' });
+  expect(tabbed()).toBe('false');
+  fireEvent.keyUp(board, { key: 'Tab' });
+  expect(tabbed()).toBe('true');
+  fireEvent.blur(board);
+  expect(tabbed()).toBe('false');
+});
+
 test('the example passes the accessibility audit', () => {
   const view = render(() => (
     <ThemeProvider fixedLayout={{ width: 390, height: 844 }}>

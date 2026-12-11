@@ -1,4 +1,5 @@
 import styles from '@pkgs/game-ui-client-ts/game-search-stage/game-search-stage.module.css';
+import { Avatar } from '@pkgs/ui-root-client-ts/avatar';
 import { createScreenSlot } from '@pkgs/ui-root-client-ts/screen-slot';
 import { Spinner } from '@pkgs/ui-root-client-ts/spinner';
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
@@ -30,9 +31,32 @@ export type GameSearchStageProps = {
   dataSet?: ComponentDataSet | undefined;
 };
 
+const OPPONENT_FACE = 'lg';
+
+function SearchBoard(props: {
+  readonly motif: GameSearchStageProps['motif'];
+  readonly active: boolean;
+}): JSX.Element {
+  return (
+    <div class={styles['board']} data-game-slot="search-board">
+      <div class={styles['tileFrame']} data-active={String(props.active)}>
+        <Show when={props.active}>
+          <span class={styles['pulse']} aria-hidden="true" />
+        </Show>
+        <GameTile motif={props.motif} size="xl" />
+      </div>
+      <Show when={props.active}>
+        <Spinner size="md" />
+      </Show>
+    </div>
+  );
+}
+
 /**
- * The selected game’s tile sits above the matchmaking status and elapsed time.
- * The player’s seat follows the stage and Stop stays in the screen dock.
+ * The game to come, laid out as it will be played: the opponent's place over
+ * the board, still empty, with what is being looked for and for how long;
+ * the game itself where the board will be; the player's own seat under it.
+ * Stop stays in the screen dock.
  *
  * @example
  * ```tsx
@@ -55,31 +79,41 @@ export function GameSearchStage(props: GameSearchStageProps): JSX.Element {
       data-searching={String(active())}
       {...dataAttrs({ component: 'GameSearchStage', ...props.dataSet })}
     >
-      <div class={styles['board']} data-game-slot="search-board">
-        <div class={styles['state']}>
-          <div class={styles['tileFrame']} data-active={String(active())}>
-            <Show when={active()}>
-              <span class={styles['pulse']} aria-hidden="true" />
-            </Show>
-            <GameTile motif={props.motif} size="xl" />
-          </div>
+      <div class={styles['opponent']}>
+        <span class={styles['opponentFace']} aria-hidden="true">
+          <Show
+            when={props.mark}
+            fallback={<Avatar kind="emptySeat" size={OPPONENT_FACE} />}
+          >
+            {props.mark}
+          </Show>
+        </span>
+        <div class={styles['words']}>
           <div class={styles['headline']}>
-            <Show when={props.mark} fallback={<Spinner size="md" />}>
-              {props.mark}
-            </Show>
-            <h2 class={styles['title']}>{props.title}</h2>
+            <h2 class={`text textLabel ${styles['title']}`}>{props.title}</h2>
+            <div
+              class={`text textLabel textNumeral ${styles['elapsed']}`}
+              role="timer"
+              aria-live="off"
+            >
+              {props.elapsed}
+            </div>
           </div>
-          <div class={styles['line']} role="status" aria-live="polite">
+          <div
+            class={`text textCaption ${styles['line']}`}
+            role="status"
+            aria-live="polite"
+          >
             {props.description}
           </div>
-          <div class={styles['elapsed']} role="timer" aria-live="off">
-            {props.elapsed}
-          </div>
           <Show when={detail.present()}>
-            <div class={styles['detail']}>{detail.content()}</div>
+            <div class={`text textCaption ${styles['line']}`}>
+              {detail.content()}
+            </div>
           </Show>
         </div>
       </div>
+      <SearchBoard motif={props.motif} active={active()} />
       <Show when={seat.present()}>
         <div class={styles['seat']} data-game-slot="search-seat">
           {seat.content()}

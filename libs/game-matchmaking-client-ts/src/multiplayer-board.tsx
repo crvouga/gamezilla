@@ -8,11 +8,12 @@ import {
   multiplayerSides,
 } from '@libs/game-matchmaking-shared-ts/multiplayer-roster';
 import { isDailyTimeControl } from '@libs/game-matchmaking-shared-ts/time-control';
+import { t } from '@lingui/core/macro';
 import { GameBoardStage } from '@pkgs/game-ui-client-ts/game-board-stage';
+import { GamePlayerRail } from '@pkgs/game-ui-client-ts/game-player-rail';
 import { useGamePresentation } from '@pkgs/turn-game-client-ts/turn-games-context';
 import type { GameFrameBoardProps } from '@pkgs/turn-game-shared-ts/game-frame';
 import type { GameArrival } from '@pkgs/turn-game-shared-ts/game-presentation';
-import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import type { JSX } from '@solidjs/web';
 import { createEffect, For } from 'solid-js';
 import { MultiplayerFrameBoard } from './multiplayer-frame-board';
@@ -52,32 +53,34 @@ type BoardProps = {
   readonly onSimulation?: ((report: SimulationReport) => void) | undefined;
 };
 
-function OtherSeats(props: {
+function Seats(props: {
   readonly game: MultiplayerGame;
   readonly position: string;
   readonly near: MultiplayerSide;
   readonly ownSide: MultiplayerSide;
   readonly viewer: MultiplayerViewer;
+  readonly connected: boolean;
 }): JSX.Element {
+  const sides = (): readonly MultiplayerSide[] => [
+    props.near,
+    ...multiplayerSides(props.game).filter((side) => side !== props.near),
+  ];
   return (
-    <StackVertical gap="sm">
-      <For
-        each={multiplayerSides(props.game).filter(
-          (side) => side !== props.near
-        )}
-      >
+    <GamePlayerRail aria-label={t`Players`}>
+      <For each={sides()}>
         {(side) => (
           <MultiplayerSeat
             game={props.game}
             position={props.position}
             side={side}
             own={side === props.ownSide}
-            near={false}
+            near={side === props.near}
             viewer={props.viewer}
+            connected={side === props.near ? props.connected : undefined}
           />
         )}
       </For>
-    </StackVertical>
+    </GamePlayerRail>
   );
 }
 
@@ -201,22 +204,12 @@ function BoardStage(props: StageProps): JSX.Element {
       information={props.information}
       feedback={props.feedback}
       dataSet={gameMark(props, shown())}
-      others={
-        <OtherSeats
+      players={
+        <Seats
           game={props.game}
           position={board.position}
           near={nearSide()}
           ownSide={props.ownSide}
-          viewer={props.viewer}
-        />
-      }
-      own={
-        <MultiplayerSeat
-          game={props.game}
-          position={board.position}
-          side={nearSide()}
-          own={nearSide() === props.ownSide}
-          near
           viewer={props.viewer}
           connected={props.connected}
         />

@@ -1,75 +1,76 @@
 import {
   type RecommendedSpace,
   recommendedSpaces,
-  type SpaceRecommendationReason,
 } from '@libs/spaces-shared-ts/recommended-spaces-query';
 import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { createQuery } from '@pkgs/sync-engine-client-ts/create-query';
 import { queryRegion } from '@pkgs/sync-engine-client-ts/query-region';
-import { Badge } from '@pkgs/ui-root-client-ts/badge';
 import { Button } from '@pkgs/ui-root-client-ts/button';
-import { Card } from '@pkgs/ui-root-client-ts/card';
 import { H2 } from '@pkgs/ui-root-client-ts/heading';
-import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
-import { P } from '@pkgs/ui-root-client-ts/text';
+import { MenuRow } from '@pkgs/ui-root-client-ts/menu-row';
+import { MenuSection } from '@pkgs/ui-root-client-ts/menu-section';
+import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
+import { Text } from '@pkgs/ui-root-client-ts/text';
 import type { JSX } from '@solidjs/web';
 import { createMemo, For, Show } from 'solid-js';
+import { SpaceMarkView } from './space-mark';
 
-function SpaceReasonBadge(props: {
-  readonly reason: SpaceRecommendationReason;
-  readonly friendsCount: number;
-}): JSX.Element {
+function useRecommendationReason(space: () => RecommendedSpace): () => string {
   const { t } = useLingui();
-  const label = () => {
-    if (props.reason === 'friends_inside') {
-      return props.friendsCount === 1
+  return () => {
+    const { reason, friendsInsideCount, hostLocationLabel } = space();
+    if (reason === 'friends_inside') {
+      return friendsInsideCount === 1
         ? t`1 friend inside`
-        : t`${String(props.friendsCount)} friends inside`;
+        : t`${String(friendsInsideCount)} friends inside`;
     }
-    if (props.reason === 'hosted_by_friend') return t`Hosted by a friend`;
-    if (props.reason === 'nearby_host') return t`Nearby`;
-    if (props.reason === 'shared_games') return t`Shared favorite games`;
+    if (reason === 'hosted_by_friend') return t`Hosted by a friend`;
+    if (reason === 'nearby_host') return hostLocationLabel ?? t`Nearby`;
+    if (reason === 'shared_games') return t`Shared favorite games`;
     return t`Active now`;
   };
-  return <Badge label={label()} intent="info" size="sm" />;
 }
 
-function RecommendedSpaceCard(props: {
+function RecommendedSpaceRow(props: {
   readonly space: RecommendedSpace;
   readonly onJoin: () => void;
 }): JSX.Element {
   const { t } = useLingui();
+  const reason = useRecommendationReason(() => props.space);
+  const caption = (): string => {
+    const host = props.space.hostUsername;
+    if (host !== null && props.space.reason === 'hosted_by_friend')
+      return t`Hosted by your friend ${host}`;
+    return host === null || host === ''
+      ? reason()
+      : t`${reason()} · ${host} hosts`;
+  };
   return (
-    <Card>
-      <StackHorizontal justify="between" align="center" gap="md">
-        <StackVertical gap="xs">
-          <P variant="label">{props.space.title}</P>
-          <StackHorizontal wrap gap="xs" align="center">
-            <Show when={props.space.hostUsername}>
-              {(host) => (
-                <P variant="caption" tone="secondary">
-                  {t`Hosted by ${host()}`}
-                </P>
-              )}
-            </Show>
-            <Show when={props.space.hostLocationLabel}>
-              {(loc) => <Badge label={loc()} intent="neutral" size="sm" />}
-            </Show>
-            <SpaceReasonBadge
-              reason={props.space.reason}
-              friendsCount={props.space.friendsInsideCount}
-            />
-          </StackHorizontal>
-        </StackVertical>
+    <MenuRow
+      leading={
+        <SpaceMarkView
+          spaceId={props.space.spaceId}
+          title={props.space.title}
+        />
+      }
+      title={props.space.title}
+      caption={
+        <Text variant="inherit" lines={1}>
+          {caption()}
+        </Text>
+      }
+      accessory={
         <Button
           title={t`Join`}
+          aria-label={t`Join space ${props.space.title}`}
           size="sm"
-          intent="primary"
+          intent="neutral"
+          variant="outline"
           onClick={props.onJoin}
           dataSet={{ testid: `recommended-space-join-${props.space.spaceId}` }}
         />
-      </StackHorizontal>
-    </Card>
+      }
+    />
   );
 }
 
@@ -87,16 +88,16 @@ export function RecommendedSpacesView(props: {
         <H2 size="subtitle">
           <Trans>Recommended spaces</Trans>
         </H2>
-        <StackVertical gap="sm">
+        <MenuSection>
           <For each={props.spaces}>
             {(space) => (
-              <RecommendedSpaceCard
+              <RecommendedSpaceRow
                 space={space}
                 onJoin={() => props.onJoinSpace(space.spaceId)}
               />
             )}
           </For>
-        </StackVertical>
+        </MenuSection>
       </StackVertical>
     </Show>
   );

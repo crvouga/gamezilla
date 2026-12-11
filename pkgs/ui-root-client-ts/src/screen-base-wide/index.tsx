@@ -31,16 +31,45 @@ type BodyProps = Pick<
   scroll: boolean;
 };
 
-function WidePageHeader(
+function WidePageActions(
   props: ScreenBaseProps & {
     primary: ScreenBasePrimaryActionRender | undefined;
-    trailInBar: boolean;
   }
 ): JSX.Element {
   const chrome = useActionBarChrome();
   const partition = createMemo(() =>
     partitionScreenBaseActions(props.actions ?? [])
   );
+  return (
+    <div
+      class="box flex-row items-center gap-3"
+      data-component="ScreenBaseHeaderActions"
+    >
+      <Show when={hasScreenBaseActions(partition())}>
+        <ActionBar
+          items={partition().iconItems}
+          textActions={partition().textActions}
+          buttonSize={chrome().buttonSize}
+          gap={chrome().gap}
+          slotWidth={chrome().slotWidth}
+          showInlineLabels={props.keepsActionRow !== true}
+          renderMenu={props.renderActionsMenu}
+          overflowDataSet={{ testid: 'header-overflow-menu' }}
+        />
+      </Show>
+      <Show when={primaryActionVisible(props.primary) ? props.primary : null}>
+        {(primary) => <ScreenBasePrimaryButton render={primary()} />}
+      </Show>
+    </div>
+  );
+}
+
+function WidePageHeader(
+  props: ScreenBaseProps & {
+    primary: ScreenBasePrimaryActionRender | undefined;
+    trailInBar: boolean;
+  }
+): JSX.Element {
   const measure = useScreenMeasure(() => props.measure);
   const showsTrail = () =>
     !props.trailInBar &&
@@ -50,9 +79,14 @@ function WidePageHeader(
   return (
     <header
       class={[
-        'box flex-row gap-3 shrink-0 pt-2 pb-4',
-        props.keepsActionRow === true ? 'min-h-17' : 'min-h-13',
+        'box flex-row gap-3 shrink-0',
+        props.trailInBar
+          ? 'pt-1 pb-2'
+          : props.keepsActionRow === true
+            ? 'min-h-17 pt-2 pb-4'
+            : 'min-h-13 pt-2 pb-4',
         {
+          'mx-auto': measure().centered,
           'w-full': props.measure !== undefined,
           'items-end': ancestorsAbove(),
           'items-center': !ancestorsAbove(),
@@ -68,26 +102,7 @@ function WidePageHeader(
       >
         <ScreenBreadcrumbTrail breadcrumbs={props.breadcrumbs} />
       </Show>
-      <div
-        class="box flex-row items-center gap-3"
-        data-component="ScreenBaseHeaderActions"
-      >
-        <Show when={hasScreenBaseActions(partition())}>
-          <ActionBar
-            items={partition().iconItems}
-            textActions={partition().textActions}
-            buttonSize={chrome().buttonSize}
-            gap={chrome().gap}
-            slotWidth={chrome().slotWidth}
-            showInlineLabels={props.keepsActionRow !== true}
-            renderMenu={props.renderActionsMenu}
-            overflowDataSet={{ testid: 'header-overflow-menu' }}
-          />
-        </Show>
-        <Show when={primaryActionVisible(props.primary) ? props.primary : null}>
-          {(primary) => <ScreenBasePrimaryButton render={primary()} />}
-        </Show>
-      </div>
+      <WidePageActions {...props} />
     </header>
   );
 }
@@ -132,7 +147,10 @@ function WideCanvasBody(props: BodyProps): JSX.Element {
         <div
           class={[
             'box flex-1 min-h-0 gap-2',
-            { 'w-full': props.measure !== undefined },
+            {
+              'w-full': props.measure !== undefined,
+              'mx-auto': measure().centered,
+            },
           ]}
           style={{ 'max-width': measure().maxWidth }}
         >

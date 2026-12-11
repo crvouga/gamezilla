@@ -1,6 +1,6 @@
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
+import { CollectionScreen } from '@pkgs/ui-root-client-ts/collection-screen';
 import { LoadingState } from '@pkgs/ui-root-client-ts/loading-state';
-import { MenuScreen } from '@pkgs/ui-root-client-ts/menu-screen';
 import type { JSX } from '@solidjs/web';
 
 type AccountRouteLoadingProps = {
@@ -24,9 +24,9 @@ function AccountRouteLoading(props: AccountRouteLoadingProps): JSX.Element {
         ];
   };
   return (
-    <MenuScreen screenId={props.screenId} breadcrumbs={trail()}>
-      <LoadingState variant="compact" />
-    </MenuScreen>
+    <CollectionScreen screenId={props.screenId} breadcrumbs={trail()}>
+      <LoadingState />
+    </CollectionScreen>
   );
 }
 

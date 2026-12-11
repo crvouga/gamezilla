@@ -391,9 +391,9 @@ function AttemptBody(props: {
       unopenable={standing.read() && standing.progress() === null}
       unreadable={standing.unreadable()}
       next={
-        standing.next() === null ? undefined : (
+        standing.next() !== null ? (
           <ContentAttemptNextButton attempt={props.attempt} complete />
-        )
+        ) : undefined
       }
       {...attemptPlaySlots(slots)}
       {...attemptControlSlots(slots)}

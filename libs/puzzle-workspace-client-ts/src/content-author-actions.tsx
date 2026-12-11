@@ -2,8 +2,10 @@ import type { ContentBuilderStanding } from '@libs/puzzle-publication-client-ts/
 import { publicationCopyLabel } from '@libs/puzzle-publication-client-ts/content-publication-copy-view';
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { Button } from '@pkgs/ui-root-client-ts/button';
+import { CopyIcon, EyeIcon, SendIcon } from '@pkgs/ui-root-client-ts/icons';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { Text } from '@pkgs/ui-root-client-ts/text';
+import { useLayoutMode } from '@pkgs/ui-root-client-ts/use-layout-mode';
 import type { JSX } from '@solidjs/web';
 import { Match, Show, Switch } from 'solid-js';
 import type { ContentAuthorScreenViewProps } from './content-author-screen-view';
@@ -37,12 +39,14 @@ function NextButton(props: {
   testid: string;
   onPress: () => void;
 }): JSX.Element {
+  const mode = useLayoutMode();
   return (
     <Button
       title={props.title}
       intent="primary"
       variant="solid"
-      size="sm"
+      size={mode() === 'compact' ? 'lg' : 'sm'}
+      fullWidth={mode() === 'compact'}
       onClick={() => props.onPress()}
       dataSet={{ testid: props.testid }}
     />
@@ -63,6 +67,8 @@ function PublishNext(props: {
           intent="neutral"
           variant="outline"
           size="sm"
+          flex="content"
+          icon={SendIcon}
           onClick={() => props.view.onOpen({ screen: 'publish' })}
           dataSet={{ testid: 'content-open-publish' }}
         />
@@ -166,6 +172,8 @@ export function ContentAuthorActions(props: { view: View }): JSX.Element {
           intent="neutral"
           variant="outline"
           size="sm"
+          flex="content"
+          icon={EyeIcon}
           disabled={props.view.disabled || props.view.previewable === false}
           onClick={() =>
             props.view.onOpen({ screen: 'preview', puzzleId: null })
@@ -177,6 +185,8 @@ export function ContentAuthorActions(props: { view: View }): JSX.Element {
           intent="neutral"
           variant="outline"
           size="sm"
+          flex="content"
+          icon={CopyIcon}
           onClick={() => props.view.onOpen({ screen: 'copies' })}
           dataSet={{ testid: 'content-open-copies' }}
         />

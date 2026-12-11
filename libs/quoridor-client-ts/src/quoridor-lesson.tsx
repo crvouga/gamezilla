@@ -135,9 +135,9 @@ function blockStep(rules: LessonRules, board: LessonBoard, hill: boolean) {
     objective: () => t`Preview and place a wall across two paths.`,
     title: () => t`Block a crossing`,
     explanation: () =>
-      t`Every wall spans two squares and forces pawns to walk around it, but you may never completely seal off a pawn’s last route to its goal.`,
+      t`Every wall spans two squares and forces pawns to walk around it, but you may never completely seal off a pawn’s last route to its goal. With a keyboard, open Coordinates and choose Horizontal wall, d6, then Place wall.`,
     prompt: () =>
-      t`Tap the gap above the right half of d6 to preview a wall. Tap the same gap again to place it. With a keyboard, open Coordinates and choose Horizontal wall, d6, then Place wall.`,
+      t`Tap the gap above the right half of d6 to preview a wall. Tap it again to place it.`,
     success: () =>
       t`The wall blocks two crossings. Each pawn still has a route to its goal.`,
   });
@@ -216,11 +216,11 @@ function detourStep(rules: LessonRules, board: LessonBoard, hill: boolean) {
     objective: () => t`Use a vertical wall to seal a side corridor.`,
     title: () => t`Place a vertical wall`,
     explanation: () =>
-      t`Vertical walls close sideways escape routes and connect with horizontal walls to steer an opponent into a longer detour.`,
+      t`Vertical walls close sideways escape routes and connect with horizontal walls to steer an opponent into a longer detour. With a keyboard, open Coordinates and choose Vertical wall, e7, then Place wall.`,
     challenge: () =>
       t`Seal the right side of North’s lane with a vertical wall at e7.`,
     prompt: () =>
-      t`Place a vertical wall at e7—tap the vertical gap beside e7 twice, or open Coordinates and choose Vertical wall, e7, then Place wall.`,
+      t`Place a vertical wall at e7: tap the vertical gap beside e7 twice.`,
     success: () =>
       t`Vertical and horizontal walls work together to funnel opponents into longer detours.`,
   });

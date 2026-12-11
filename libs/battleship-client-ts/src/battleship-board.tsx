@@ -313,7 +313,7 @@ function createPlayTargeting(
   );
   const confirming = () =>
     (interactive() || queue.queueable() || aim.aiming() !== null) &&
-    view() === 'target';
+    (view() === 'target' || queue.queued() !== null);
   return {
     aim,
     locked: lock.locked,

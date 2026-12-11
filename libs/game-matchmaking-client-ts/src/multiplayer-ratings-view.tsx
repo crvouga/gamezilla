@@ -1,9 +1,10 @@
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
+import { GaugeIcon } from '@pkgs/ui-root-client-ts/icons';
 import { MenuRow } from '@pkgs/ui-root-client-ts/menu-row';
 import { MenuSection } from '@pkgs/ui-root-client-ts/menu-section';
 import { Text } from '@pkgs/ui-root-client-ts/text';
 import type { JSX } from '@solidjs/web';
-import { For } from 'solid-js';
+import { For, Show } from 'solid-js';
 import {
   MultiplayerMenuPlace,
   type MultiplayerPlaceFrame,
@@ -14,6 +15,17 @@ import {
   MultiplayerRatingPoolName,
   type MultiplayerRatingView,
 } from './multiplayer-ratings';
+import { SpeedIcon } from './speed-name';
+
+function RatingIcon(props: {
+  readonly pool: MultiplayerRatingView['pool'];
+}): JSX.Element {
+  return (
+    <Show when={props.pool !== 'game'} fallback={<GaugeIcon size="md" />}>
+      <SpeedIcon speed={props.pool} tiled />
+    </Show>
+  );
+}
 
 /**
  * The person's own multiplayer rating in every pool the game rates: one
@@ -38,11 +50,13 @@ export function MultiplayerRatingsView(
         <For each={props.ratings}>
           {(rating) => (
             <MenuRow
+              leading={<RatingIcon pool={rating.pool} />}
+              iconTone="brand"
               title={<MultiplayerRatingPoolName pool={rating.pool} />}
               caption={<MultiplayerRatingGames rating={rating} />}
               value={
                 <Text
-                  variant="inherit"
+                  variant="stat"
                   numeral
                   testId={`multiplayer-rating-${rating.pool}-value`}
                 >

@@ -239,7 +239,8 @@ function AgreedRows(props: Props): JSX.Element {
         <Show when={rules()}>
           {(shown) => (
             <MenuRow
-              leading={<SlidersHorizontalIcon size="lg" />}
+              leading={<SlidersHorizontalIcon size="md" />}
+              iconTone="info"
               title={<Trans>Options</Trans>}
               value={optionsSummary(shown())}
               onClick={() => props.onOpen({ screen: 'options' })}
@@ -259,7 +260,8 @@ function ClockRow(props: Props): JSX.Element {
     <Show when={props.setup.options?.clock}>
       {(clock) => (
         <MenuRow
-          leading={<ClockIcon size="lg" />}
+          leading={<ClockIcon size="md" />}
+          iconTone="warning"
           title={<Trans>Clock and sides</Trans>}
           value={
             <FrameClockWords
@@ -307,7 +309,7 @@ function PrivateSetupRow(props: Props): JSX.Element {
     <Show when={props.setup.privateSetup}>
       {(own) => (
         <MenuRow
-          leading={<LockIcon size="lg" />}
+          leading={<LockIcon size="md" />}
           title={<Trans>Your private setup</Trans>}
           caption={<Trans>Only you see it</Trans>}
           value={<PrivateSetupStatus complete={own().complete} />}

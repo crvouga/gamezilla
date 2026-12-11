@@ -121,9 +121,7 @@ function CatalogueLoadContent(
       <Switch>
         <Match when={props.place.screen === 'status'}>
           <Show when={props.denial}>
-            {(denial) => (
-              <DenialSurfaceView denial={denial()} variant="compact" />
-            )}
+            {(denial) => <DenialSurfaceView denial={denial()} />}
           </Show>
         </Match>
         <Match when={props.place.screen === 'load'}>

@@ -1,13 +1,10 @@
 import { useTimers } from '@pkgs/clock-client-ts/solid';
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
-import { Badge, type BadgeSize } from '@pkgs/ui-root-client-ts/badge';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { Divider } from '@pkgs/ui-root-client-ts/divider';
 import {
-  ClockIcon,
   CopyIcon,
   EllipsisIcon,
-  Gamepad2Icon,
   LogOutIcon,
   PowerIcon,
   SquarePenIcon,
@@ -18,6 +15,7 @@ import {
 } from '@pkgs/ui-root-client-ts/overflow-menu-button';
 import { useRelativeTimeLabel } from '@pkgs/ui-root-client-ts/relative-time';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
+import { P } from '@pkgs/ui-root-client-ts/text';
 import type { JSX } from '@solidjs/web';
 import { createMemo, createSignal, onCleanup, Show } from 'solid-js';
 import {
@@ -36,59 +34,50 @@ export const SpaceCardTestIds = {
   copyLink: (spaceId: string) => `space-lobby-copy-link-${spaceId}`,
 } as const;
 
-function SpaceStartedBadge(props: {
+function SpaceStartedFact(props: {
   readonly spaceId: string;
   readonly at: string;
-  readonly size: BadgeSize;
 }): JSX.Element {
   const { t } = useLingui();
   const ago = useRelativeTimeLabel(() => props.at);
   return (
-    <Badge
-      label={t`Started ${ago()}`}
-      icon={ClockIcon}
-      intent="neutral"
-      size={props.size}
-      dataSet={{ testid: SpaceCardTestIds.startedAt(props.spaceId) }}
-    />
+    <P
+      variant="caption"
+      lines={1}
+      testId={SpaceCardTestIds.startedAt(props.spaceId)}
+    >
+      {t`Started ${ago()}`}
+    </P>
   );
 }
 
 /**
- * The game currently being played and when the space started, rendered as
- * scannable tags. Renders nothing when neither fact is known.
+ * The game being played and when the space started, on one quiet line.
+ * Renders nothing when neither fact is known.
  */
 export function SpaceCardFacts(props: {
   readonly space: SpaceCardDetailsData;
-  readonly size: BadgeSize;
 }): JSX.Element {
   const game = (): string | null => nonEmptyCardFact(props.space.gameTitle);
   const startedAt = (): string | null =>
     nonEmptyCardFact(props.space.startedAt);
   return (
     <Show when={game() !== null || startedAt() !== null}>
-      <StackHorizontal wrap align="center" gap="xs">
+      <StackHorizontal wrap align="center" gap="sm">
         <Show when={game()} keyed>
           {(title) => (
-            <Badge
-              label={title}
-              icon={Gamepad2Icon}
-              intent="brand"
-              size={props.size}
-              dataSet={{
-                testid: SpaceCardTestIds.game(props.space.spaceId),
-              }}
-            />
+            <P
+              variant="caption"
+              tone="default"
+              lines={1}
+              testId={SpaceCardTestIds.game(props.space.spaceId)}
+            >
+              {title}
+            </P>
           )}
         </Show>
         <Show when={startedAt()} keyed>
-          {(at) => (
-            <SpaceStartedBadge
-              spaceId={props.space.spaceId}
-              at={at}
-              size={props.size}
-            />
-          )}
+          {(at) => <SpaceStartedFact spaceId={props.space.spaceId} at={at} />}
         </Show>
       </StackHorizontal>
     </Show>

@@ -1,3 +1,4 @@
+import { GameMotifContext } from '@pkgs/game-ui-client-ts/game-motif';
 import {
   type OpenedPlace,
   placeBehind,
@@ -34,21 +35,23 @@ export function FrameStory(
   const place = (): GameSessionPlace =>
     placeIn(GAME_SESSION_PLACES, props.phase, opened());
   return (
-    <View
-      {...rest}
-      place={place()}
-      onOpen={(next) => {
-        props.onOpen(next);
-        setOpened({ stage: props.phase, place: next });
-      }}
-      onClose={() => {
-        props.onClose();
-        const behind = placeBehind(GAME_SESSION_PLACES, props.phase, place());
-        setOpened(
-          behind === null ? null : { stage: props.phase, place: behind }
-        );
-      }}
-    />
+    <GameMotifContext value={() => 'discs'}>
+      <View
+        {...rest}
+        place={place()}
+        onOpen={(next) => {
+          props.onOpen(next);
+          setOpened({ stage: props.phase, place: next });
+        }}
+        onClose={() => {
+          props.onClose();
+          const behind = placeBehind(GAME_SESSION_PLACES, props.phase, place());
+          setOpened(
+            behind === null ? null : { stage: props.phase, place: behind }
+          );
+        }}
+      />
+    </GameMotifContext>
   );
 }
 

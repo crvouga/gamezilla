@@ -34,6 +34,7 @@ function DrawCommand(props: {
         choices={props.choices}
         id="game-session-offer"
         leading={<CheckCheckIcon size="md" />}
+        iconTone="success"
         title={<Trans>Offer draw</Trans>}
         caption={
           <Show when={props.play.offerAgainLater}>
@@ -57,6 +58,7 @@ function LookingCommands(props: {
       <Show when={recordPlayed(props.record)}>
         <MenuRow
           leading={<ListIcon size="md" />}
+          iconTone="info"
           title={<Trans>Review moves</Trans>}
           onClick={() => props.onOpen({ screen: 'moves' })}
           dataSet={{ testid: 'game-session-review-moves' }}
@@ -65,6 +67,7 @@ function LookingCommands(props: {
       <Show when={props.record?.history}>
         <MenuRow
           leading={<HistoryIcon />}
+          iconTone="brand"
           title={<Trans>History and stats</Trans>}
           onClick={() => props.onOpenHistory()}
           dataSet={{ testid: 'game-session-history-stats' }}
@@ -119,7 +122,7 @@ export function FrameGameMenu(props: Props): JSX.Element {
   return (
     <Popover
       label={t`Game menu`}
-      size="sm"
+      size="md"
       placement="top-end"
       testId="game-session-stage-menu"
       open={props.place.screen === 'commands'}

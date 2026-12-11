@@ -1,4 +1,11 @@
 import type { HarnessRoomNode } from '@libs/harness-ts/composition';
+import { initialSpaceDeviceToken } from '@libs/spaces-device-shared-ts/space-device-state';
+import {
+  isSpaceDevicePassiveCommand,
+  SpaceDeviceCommand,
+  SpaceDeviceControlAttr,
+  UseSpaceDevice,
+} from '@libs/spaces-shared-ts/space-device-control';
 import type { Clock, Timers } from '@pkgs/clock-shared-ts/types';
 import type { Message } from '@pkgs/message-shared-ts/message';
 import type { ClientTransport } from '@pkgs/room-root-shared-ts/transport';
@@ -72,6 +79,33 @@ function createProbeTransport(
     clock: identity.clock,
     timers: identity.timers,
     random: () => 0.5,
+  });
+}
+
+export function asControllingDevice(
+  node: HarnessRoomNode,
+  device: {
+    readonly topic: string;
+    readonly identity: string;
+    readonly clientId: string;
+  },
+  payload: Message
+): Message {
+  if (
+    UseSpaceDevice.is(payload) ||
+    SpaceDeviceCommand.is(payload) ||
+    isSpaceDevicePassiveCommand(payload)
+  )
+    return payload;
+  const state = node.inspect(device.topic)?.committedState;
+  const control =
+    state === undefined
+      ? undefined
+      : SpaceDeviceControlAttr.controls.from(state)[device.identity];
+  return SpaceDeviceCommand({
+    clientId: device.clientId,
+    token: control?.token ?? initialSpaceDeviceToken(device.clientId),
+    command: payload,
   });
 }
 
@@ -152,7 +186,14 @@ export async function openRoomCommandProbe(
   }
   return {
     send: async (command) => {
-      sendCommand(transport, command);
+      sendCommand(transport, {
+        ...command,
+        payload: asControllingDevice(
+          node,
+          { ...args, topic: `space:${args.spaceId}` },
+          command.payload
+        ),
+      });
       const answer = await awaitAnswer(frames, command.commandId);
       frames.length = 0;
       return answer;
@@ -168,12 +209,14 @@ export async function answerOfRoomCommand(
     readonly commandId: string;
     readonly nowMs: number;
     readonly transport?: ClientTransport;
+    readonly clientId?: string;
     readonly beforeSend?: () => Promise<void>;
   }
 ): Promise<RoomAnswer> {
   const { commandId } = args;
+  const clientId = args.clientId ?? `${commandId}-probe`;
   const transport =
-    args.transport ?? createProbeTransport(node, args, `${commandId}-probe`);
+    args.transport ?? createProbeTransport(node, args, clientId);
   const { frames, unsubscribe } = collectFrames(transport);
   try {
     const rejection = await connectOrRejection(transport);
@@ -182,7 +225,11 @@ export async function answerOfRoomCommand(
     sendCommand(transport, {
       commandId,
       nowMs: args.nowMs,
-      payload: args.payload,
+      payload: asControllingDevice(
+        node,
+        { topic: `space:${args.spaceId}`, identity: args.identity, clientId },
+        args.payload
+      ),
     });
     return await awaitAnswer(frames, commandId);
   } finally {

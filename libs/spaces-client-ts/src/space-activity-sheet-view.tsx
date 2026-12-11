@@ -3,7 +3,7 @@ import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import type { IconComponent } from '@pkgs/ui-root-client-ts/create-icon';
 import { EmptyState } from '@pkgs/ui-root-client-ts/empty-state';
-import { ActivityIcon } from '@pkgs/ui-root-client-ts/icons';
+import { HistoryArt } from '@pkgs/ui-root-client-ts/illustration';
 import {
   Timeline,
   TimelineEntry,
@@ -57,7 +57,7 @@ export function SpaceActivityTimeline(
       when={props.days.length > 0}
       fallback={
         <EmptyState
-          icon={ActivityIcon}
+          icon={HistoryArt}
           variant="compact"
           title={<Trans>Nothing here yet</Trans>}
           body={<Trans>What happens in this space shows up here.</Trans>}
@@ -91,7 +91,8 @@ export function SpaceActivityTimeline(
         <Show when={props.earlier > 0}>
           <Button
             title={<Trans>Show earlier</Trans>}
-            variant="ghost"
+            intent="neutral"
+            variant="outline"
             onClick={props.onShowEarlier}
             dataSet={{ testid: Handles.spaceActivityEarlier }}
           />
@@ -101,7 +102,7 @@ export function SpaceActivityTimeline(
   );
 }
 
-/** Everything that happened in a space, newest first, in a sheet over the space. */
+/** The sheet that lists what has happened in a space, filtered by kind. */
 export function SpaceActivitySheetView(
   props: SpaceActivitySheetViewProps
 ): JSX.Element {

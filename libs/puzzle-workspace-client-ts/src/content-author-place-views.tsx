@@ -1,7 +1,7 @@
 import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { Card } from '@pkgs/ui-root-client-ts/card';
-import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
+import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { Text } from '@pkgs/ui-root-client-ts/text';
 import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
@@ -13,15 +13,15 @@ type View = ContentAuthorScreenViewProps;
 function DoneButton(props: { view: View }): JSX.Element {
   const { t } = useLingui();
   return (
-    <StackHorizontal>
-      <Button
-        title={t`Done`}
-        intent="neutral"
-        variant="outline"
-        onClick={() => props.view.onOpen({ screen: 'board' })}
-        dataSet={{ testid: 'content-step-done' }}
-      />
-    </StackHorizontal>
+    <Button
+      title={t`Done`}
+      intent="neutral"
+      variant="outline"
+      size="lg"
+      fullWidth
+      onClick={() => props.view.onOpen({ screen: 'board' })}
+      dataSet={{ testid: 'content-step-done' }}
+    />
   );
 }
 
@@ -33,23 +33,23 @@ function DoneButton(props: { view: View }): JSX.Element {
 export function ContentAuthorDetailsView(props: { view: View }): JSX.Element {
   const { t } = useLingui();
   return (
-    <StackVertical width="full" maxWidth="prose">
+    <StackVertical width="full" maxWidth="prose" gap="md">
       <Card dataSet={{ testid: 'content-author-details' }}>
         <ContentDraftMetadata
           body={props.view.body}
           disabled={props.view.metadataDisabled}
           onChange={props.view.onChangeBody}
         />
-        <StackHorizontal>
-          <Button
-            title={t`Done`}
-            intent="neutral"
-            variant="outline"
-            onClick={() => props.view.onOpen({ screen: 'board' })}
-            dataSet={{ testid: 'content-details-done' }}
-          />
-        </StackHorizontal>
       </Card>
+      <Button
+        title={t`Done`}
+        intent="neutral"
+        variant="outline"
+        size="lg"
+        fullWidth
+        onClick={() => props.view.onOpen({ screen: 'board' })}
+        dataSet={{ testid: 'content-details-done' }}
+      />
     </StackVertical>
   );
 }
@@ -81,7 +81,12 @@ export function ContentAuthorBoardView(props: { view: View }): JSX.Element {
 /** `preview`: the draft as a solver sees it; nothing here changes it. */
 export function ContentAuthorPreviewView(props: { view: View }): JSX.Element {
   return (
-    <StackVertical gap="md" dataSet={{ testid: 'content-author-preview' }}>
+    <StackVertical
+      width="full"
+      maxWidth="prose"
+      gap="lg"
+      dataSet={{ testid: 'content-author-preview' }}
+    >
       {props.view.preview}
       <Show
         when={
@@ -104,7 +109,12 @@ export function ContentAuthorPreviewView(props: { view: View }): JSX.Element {
  */
 export function ContentAuthorPublishView(props: { view: View }): JSX.Element {
   return (
-    <StackVertical gap="md" dataSet={{ testid: 'content-author-publish' }}>
+    <StackVertical
+      width="full"
+      maxWidth="prose"
+      gap="md"
+      dataSet={{ testid: 'content-author-publish' }}
+    >
       {props.view.publication}
     </StackVertical>
   );
@@ -113,7 +123,12 @@ export function ContentAuthorPublishView(props: { view: View }): JSX.Element {
 /** `copies`: the draft's kept copies; choosing one continues from it. */
 export function ContentAuthorCopiesView(props: { view: View }): JSX.Element {
   return (
-    <StackVertical gap="md" dataSet={{ testid: 'content-author-copies' }}>
+    <StackVertical
+      width="full"
+      maxWidth="prose"
+      gap="lg"
+      dataSet={{ testid: 'content-author-copies' }}
+    >
       {props.view.keptCopies}
       <DoneButton view={props.view} />
     </StackVertical>

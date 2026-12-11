@@ -5,6 +5,7 @@ import {
   GameModeCard,
   GameOpponentCard,
 } from '@pkgs/game-ui-client-ts/game-lobby';
+import { GameMotifContext } from '@pkgs/game-ui-client-ts/game-motif';
 import { Avatar } from '@pkgs/ui-root-client-ts/avatar';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { ExampleRoot } from '@pkgs/ui-root-client-ts/fixtures/example-root';
@@ -83,20 +84,22 @@ export default function GameLobbyExample(
           </GameLobbyDock>
         }
       >
-        <GameModeCard
-          eyebrow="Game session"
-          title="Connect Four"
-          summary={
-            <Show when={props.summary}>
-              Line up four discs in a row before your opponent does.
-            </Show>
-          }
-          facts={[
-            { id: 'players', label: 'Players', value: props.players },
-            { id: 'clock', label: 'Clock', value: '5 min' },
-            { id: 'rating', label: 'Rating', value: 'Unrated' },
-          ]}
-        />
+        <GameMotifContext value={() => 'discs'}>
+          <GameModeCard
+            eyebrow="Game session"
+            title="Connect Four"
+            summary={
+              <Show when={props.summary}>
+                Line up four discs in a row before your opponent does.
+              </Show>
+            }
+            facts={[
+              { id: 'players', label: 'Players', value: props.players },
+              { id: 'clock', label: 'Clock', value: '5 min' },
+              { id: 'rating', label: 'Rating', value: 'Unrated' },
+            ]}
+          />
+        </GameMotifContext>
         <Show when={props.opponent === true}>
           <OpponentExample />
         </Show>

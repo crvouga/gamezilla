@@ -1,10 +1,11 @@
 import { GameScreen } from '@pkgs/game-ui-client-ts/game-screen';
-import { GameSearchState } from '@pkgs/game-ui-client-ts/game-search-state';
+import { GameSearchStage } from '@pkgs/game-ui-client-ts/game-search-stage';
 import { GameSection } from '@pkgs/game-ui-client-ts/game-section';
 import { GameSessionLayout } from '@pkgs/game-ui-client-ts/game-session-layout';
 import { GameTurnPill } from '@pkgs/game-ui-client-ts/game-turn-pill';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { ScreenExampleFrame } from '@pkgs/ui-root-client-ts/fixtures/screen-example-frame';
+import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import type { JSX } from '@solidjs/web';
 import { createSignal, Match, Show, Switch } from 'solid-js';
 import {
@@ -25,24 +26,25 @@ function SetupPhases(props: {
         />
       </Match>
       <Match when={props.phase === 'searching'}>
-        <GameSearchState
-          title="Finding an opponent"
-          description="Looking for someone at your pace."
-          elapsed="0 seconds"
-          actions={
-            <div class="box flex-row flex-wrap gap-2">
-              <Button
-                title="Stop searching"
-                variant="outline"
-                onClick={() => props.setPhase('setup')}
-              />
-              <Button
-                title="Preview a match"
-                onClick={() => props.setPhase('playing')}
-              />
-            </div>
-          }
-        />
+        <StackVertical gap="md">
+          <GameSearchStage
+            motif="discs"
+            title="Finding an opponent"
+            description="Looking for someone at your pace."
+            elapsed="0 seconds"
+          />
+          <StackHorizontal gap="sm">
+            <Button
+              title="Stop searching"
+              variant="outline"
+              onClick={() => props.setPhase('setup')}
+            />
+            <Button
+              title="Preview a match"
+              onClick={() => props.setPhase('playing')}
+            />
+          </StackHorizontal>
+        </StackVertical>
       </Match>
     </Switch>
   );

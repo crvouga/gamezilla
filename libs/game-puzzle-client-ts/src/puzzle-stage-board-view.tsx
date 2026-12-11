@@ -1,3 +1,4 @@
+import { useLayoutMode } from '@pkgs/ui-root-client-ts/use-layout-mode';
 import type { JSX } from '@solidjs/web';
 import { Match, Show, Switch } from 'solid-js';
 import { PuzzleBoardFrame } from './puzzle-board-frame';
@@ -31,6 +32,7 @@ export function PuzzleStageBoardView(
   props: PuzzleStageScreenViewProps
 ): JSX.Element {
   const place = (): string => props.place.screen;
+  const mode = useLayoutMode();
   return (
     <PuzzleBoardFrame
       screenId="puzzle-stage"
@@ -49,6 +51,9 @@ export function PuzzleStageBoardView(
         <Switch>
           <Match when={place() === 'play'}>
             <CompactLine {...props} />
+          </Match>
+          <Match when={place() === 'line' && mode() === 'compact'}>
+            <CompactLine {...props} stepping />
           </Match>
           <Match when={place() === 'result'}>
             <PuzzleResultInfo {...props} />

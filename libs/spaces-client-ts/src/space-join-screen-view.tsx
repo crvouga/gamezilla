@@ -20,12 +20,12 @@ import { For, Match, Show, Switch } from 'solid-js';
 import type { SpaceCardData } from './space-card-view';
 import {
   SpaceBadgeView,
+  SpaceCardMark,
   SpaceHostPhrase,
   spaceCardOthers,
 } from './space-card-view';
 import { SpaceHostOfflineNotice } from './space-connection-notice';
 import { SpaceJoinFooter, SpaceJoinRecoveryActions } from './space-join-footer';
-import { SpaceMarkView } from './space-mark';
 import type { SpacePerson } from './space-person-view';
 import { SpacePersonAvatar } from './space-person-view';
 import { SpaceRecoveryState } from './space-recovery-state';
@@ -92,14 +92,14 @@ function JoinGuestsLine(props: {
     return '';
   };
   return (
-    <P variant="caption" lines={2} testId="space-join-guests">
+    <P variant="caption" align="center" lines={2} testId="space-join-guests">
       <NameText name={nameOf(ordered()[0])} />
       <Show when={rest() !== ''}> {rest()}</Show>
     </P>
   );
 }
 
-const JOIN_FACE_SIZE = 'sm';
+const JOIN_FACE_SIZE = 'md';
 const JOIN_FACES_SHOWN = 5;
 
 function SpaceJoinWhoIsHere(props: {
@@ -111,11 +111,9 @@ function SpaceJoinWhoIsHere(props: {
     return n === 1 ? t`1 person here` : t`${n} people here`;
   };
   return (
-    <StackVertical gap="sm">
-      <Text variant="sectionLabel" tone="secondary">
-        {count()}
-      </Text>
-      <StackVertical gap="sm">
+    <StackVertical gap="sm" align="center">
+      <Text variant="label">{count()}</Text>
+      <StackVertical gap="sm" align="center">
         <AvatarGroup
           size={JOIN_FACE_SIZE}
           maxVisible={JOIN_FACES_SHOWN}
@@ -173,32 +171,33 @@ function SpaceJoinInvitation(props: {
     spaceJoinPeopleHere(props.space, props.host);
   return (
     <Card>
-      <StackVertical gap="lg">
-        <StackHorizontal align="start" gap="md">
-          <SpaceMarkView
-            spaceId={props.space.spaceId}
-            title={props.space.title}
-            size="lg"
-          />
-          <StackHorizontal grow shrink align="start" gap="sm">
-            <StackVertical grow shrink>
-              <H2 size="subtitle">{props.space.title}</H2>
+      <StackVertical gap="lg" align="center" paddingY="md">
+        <SpaceCardMark space={props.space} size="xl" />
+        <StackVertical gap="sm" align="center">
+          <H2 size="title" align="center">
+            {props.space.title}
+          </H2>
+          <StackHorizontal align="center" justify="center" gap="xs">
+            <Show when={props.space.host} keyed>
+              {(host) => <SpacePersonAvatar person={host} size="xs" />}
+            </Show>
+            <StackVertical shrink>
+              <P variant="caption" lines={2}>
+                <SpaceHostPhrase space={props.space} />
+              </P>
             </StackVertical>
-            <StackHorizontal align="center">
-              <SpaceJoinStatusTag space={props.space} host={props.host} />
-            </StackHorizontal>
           </StackHorizontal>
-        </StackHorizontal>
-        <StackHorizontal align="start" gap="xs">
-          <Show when={props.space.host} keyed>
-            {(host) => <SpacePersonAvatar person={host} size="xs" />}
+          <Show when={props.host === 'ready' && props.space.gameTitle}>
+            {(game) => (
+              <P variant="caption">
+                <Trans>Playing {game()}</Trans>
+              </P>
+            )}
           </Show>
-          <StackVertical grow shrink>
-            <P variant="caption" lines={2}>
-              <SpaceHostPhrase space={props.space} />
-            </P>
-          </StackVertical>
-        </StackHorizontal>
+          <StackHorizontal justify="center">
+            <SpaceJoinStatusTag space={props.space} host={props.host} />
+          </StackHorizontal>
+        </StackVertical>
         <Show when={here().length > 0}>
           <Divider />
           <SpaceJoinWhoIsHere people={here()} />
@@ -212,7 +211,6 @@ function SpaceJoinLiveBody(props: {
   readonly space: SpaceCardData | null;
   readonly checkingHost: boolean;
   readonly needsConnection: boolean;
-  readonly joinPending: boolean;
 }): JSX.Element {
   return (
     <Show
@@ -225,24 +223,14 @@ function SpaceJoinLiveBody(props: {
         />
       }
     >
-      <StackVertical gap="lg">
-        <Show when={props.space}>
-          {(space) => (
-            <SpaceJoinInvitation
-              space={space()}
-              host={props.needsConnection ? 'unknown' : 'ready'}
-            />
-          )}
-        </Show>
-        <Show when={!props.joinPending && !props.needsConnection}>
-          <P tone="secondary">
-            <Trans>
-              Join to play together. You'll go straight to whatever the space is
-              doing.
-            </Trans>
-          </P>
-        </Show>
-      </StackVertical>
+      <Show when={props.space}>
+        {(space) => (
+          <SpaceJoinInvitation
+            space={space()}
+            host={props.needsConnection ? 'unknown' : 'ready'}
+          />
+        )}
+      </Show>
     </Show>
   );
 }
@@ -307,7 +295,6 @@ function JoinPromptBody(props: SpaceJoinScreenViewProps): JSX.Element {
         space={props.space}
         checkingHost={props.connection === 'loading'}
         needsConnection={props.needsConnection}
-        joinPending={props.joinPending}
       />
     </Show>
   );

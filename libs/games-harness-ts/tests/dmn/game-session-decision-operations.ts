@@ -31,6 +31,7 @@ import { present } from '../present-value';
 import {
   choice,
   createDecisionRoom,
+  decisionClientId,
   decisionConnection,
   type RoomWorld,
   watchDecisionRoom,
@@ -235,7 +236,10 @@ async function performFor(game: HarnessGame, c: ServerCase): Promise<void> {
         peer: PEER,
         topic: `space:${SPACE_ID}`,
         actor: memberIdOf(c),
-        actorDevice: c.env.deviceId,
+        deviceOf: (identity) => ({
+          clientId: decisionClientId(identity),
+          transport: decisionConnection(w, identity),
+        }),
       });
       return;
     }

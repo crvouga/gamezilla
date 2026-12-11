@@ -4,7 +4,7 @@ import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { H3 } from '@pkgs/ui-root-client-ts/heading';
 import { ResponsiveSurface } from '@pkgs/ui-root-client-ts/responsive-surface';
-import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
+import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { Tabs } from '@pkgs/ui-root-client-ts/tabs';
 import { P } from '@pkgs/ui-root-client-ts/text';
 import type { JSX } from '@solidjs/web';
@@ -30,21 +30,25 @@ function GeneralSettings(props: {
   readonly onRename?: (() => void) | undefined;
 }): JSX.Element {
   return (
-    <>
-      <H3 size="label">
-        <Trans>Space name</Trans>
-      </H3>
-      <P dataSet={{ testid: Handles.spaceSettingsName }}>{props.spaceName}</P>
+    <StackHorizontal align="center" justify="between" gap="md">
+      <StackVertical grow shrink gap="xs">
+        <H3 size="label">
+          <Trans>Space name</Trans>
+        </H3>
+        <P dataSet={{ testid: Handles.spaceSettingsName }}>{props.spaceName}</P>
+      </StackVertical>
       <Show when={props.onRename} keyed>
         {(rename) => (
           <Button
             title={<Trans>Edit name</Trans>}
+            intent="neutral"
+            variant="outline"
             onClick={rename}
             dataSet={{ testid: Handles.spaceRename }}
           />
         )}
       </Show>
-    </>
+    </StackHorizontal>
   );
 }
 

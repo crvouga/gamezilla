@@ -66,6 +66,7 @@ export function EmptyMatchLeaderboard(): JSX.Element {
       myId="mika"
       name={names}
       onRetry={() => undefined}
+      onFindMatch={() => undefined}
     />
   );
 }

@@ -1,5 +1,5 @@
 import { SpectatorIndicator } from '@pkgs/game-ui-client-ts/spectator-indicator';
-import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
+import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { Badge } from '@pkgs/ui-root-client-ts/badge';
 import {
   type CoachMood,
@@ -48,31 +48,46 @@ function StatusLineTrailing(props: PuzzleStageScreenViewProps): JSX.Element {
   );
 }
 
+export function finishedAfterFailing(
+  props: PuzzleStageScreenViewProps
+): boolean {
+  return (
+    props.status === 'solved' && props.result.completion?.outcome === 'failed'
+  );
+}
+
 function statusMood(
   kind: PuzzleStageScreenViewProps['statusKind'],
   correct: boolean | undefined
 ): CoachMood {
   if (kind === 'solved' || correct === true) return 'pleased';
-  return kind === 'failed' ? 'concerned' : 'calm';
+  return kind === 'failed' ? 'kind' : 'calm';
 }
 
 /**
  * The board's one status line: whose move it is or how the attempt stands,
- * the coach's words about it under that, and the clock at its end.
+ * the coach's words about it under that, and the clock at its end. A line
+ * finished after a wrong move has the coach say why it still counts as
+ * failed, in the room the bubble already keeps, so the board never moves.
  */
 export function PuzzleStatusLine(
   props: PuzzleStageScreenViewProps
 ): JSX.Element {
+  const { t } = useLingui();
   const handles = () => props.coach.handles;
+  const message = (): string =>
+    finishedAfterFailing(props)
+      ? t`This one counts as failed. Retry to solve it cleanly.`
+      : props.coach.message;
   const mode = useLayoutMode();
   const compact = (): boolean => mode() === 'compact';
   return (
     <SpeakingAvatar
-      message={props.coach.message}
+      message={message()}
       contextKey={props.coach.contextKey}
       bubbleResolving={props.coachResolving}
       speaker={props.speaker}
-      mood={statusMood(props.statusKind, props.correct)}
+      mood={props.coach.mood ?? statusMood(props.statusKind, props.correct)}
       dataSet={handles() ? { testid: 'puzzle-assistant' } : undefined}
       data-observation={handles()?.observation}
       data-purpose={handles()?.purpose}
@@ -84,14 +99,11 @@ export function PuzzleStatusLine(
           solverSide={props.solverSide ?? null}
           correct={props.correct}
           retryOpen={props.status === 'wrong'}
-          solvedLate={
-            props.status === 'solved' &&
-            props.result.completion?.outcome === 'failed'
-          }
+          solvedLate={finishedAfterFailing(props)}
           trailing={<StatusLineTrailing {...props} />}
         />
       }
-      numberOfLines={compact() ? 1 : 2}
+      numberOfLines={2}
       fixedHeight={compact()}
     />
   );

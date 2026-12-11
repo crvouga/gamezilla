@@ -26,8 +26,6 @@ export const HULL_COLORS = {
   accent: 'var(--ui-color-game-battleship-accent)',
   hit: 'var(--ui-color-game-battleship-one)',
   ember: 'var(--ui-color-game-battleship-two)',
-  scrim: 'var(--ui-color-on-tint-scrim)',
-  highlight: 'var(--ui-color-highlight)',
 } as const;
 
 export type ShipPaint = {
@@ -36,12 +34,11 @@ export type ShipPaint = {
   readonly stroke: string;
   readonly detail: string;
   readonly mark: string;
-  readonly wake: string;
   readonly dash: string | undefined;
   readonly opacity: number;
 };
 
-export function paintFor(state: WarshipState, gradientId: string): ShipPaint {
+export function paintFor(state: WarshipState): ShipPaint {
   if (state === 'preview') {
     return {
       hull: HULL_COLORS.accent,
@@ -49,7 +46,6 @@ export function paintFor(state: WarshipState, gradientId: string): ShipPaint {
       stroke: HULL_COLORS.ink,
       detail: HULL_COLORS.ink,
       mark: HULL_COLORS.ink,
-      wake: HULL_COLORS.accent,
       dash: '10 6',
       opacity: 0.42,
     };
@@ -61,48 +57,30 @@ export function paintFor(state: WarshipState, gradientId: string): ShipPaint {
       stroke: HULL_COLORS.ink,
       detail: HULL_COLORS.ember,
       mark: HULL_COLORS.ink,
-      wake: HULL_COLORS.hit,
       dash: '8 5',
       opacity: 0.54,
     };
   }
   if (state === 'sunk') {
     return {
-      hull: `url(#${gradientId})`,
+      hull: HULL_COLORS.sea,
       deck: HULL_COLORS.sea,
       stroke: HULL_COLORS.hit,
       detail: HULL_COLORS.hit,
       mark: HULL_COLORS.ember,
-      wake: HULL_COLORS.hit,
       dash: undefined,
       opacity: 0.86,
     };
   }
   return {
-    hull: `url(#${gradientId})`,
+    hull: HULL_COLORS.steel,
     deck: HULL_COLORS.surface,
     stroke: HULL_COLORS.ink,
     detail: HULL_COLORS.sea,
     mark: HULL_COLORS.ink,
-    wake: HULL_COLORS.accent,
     dash: undefined,
     opacity: 1,
   };
-}
-
-/** Render the offset drop shadow under a Battleship warship hull path. */
-export function ShipHullShadow(props: {
-  readonly d: string;
-  readonly state: WarshipState;
-}): JSX.Element {
-  return (
-    <path
-      d={props.d}
-      fill={HULL_COLORS.scrim}
-      fill-opacity={props.state === 'afloat' ? '0.45' : '0.22'}
-      transform="translate(0 5)"
-    />
-  );
 }
 
 function barrelOffsets(barrels: number): readonly number[] {

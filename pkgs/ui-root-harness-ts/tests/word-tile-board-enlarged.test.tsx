@@ -1,11 +1,11 @@
 import { expect, test } from 'bun:test';
-import { renderWithI18n as render } from '@pkgs/bun-test-solid-client-ts/render';
 import {
   WordTileBoard,
   type WordTileBoardCell,
 } from '@pkgs/game-board-ui-client-ts/word-tile-board';
 import { fireEvent } from '@solidjs/testing-library';
 import { createSignal } from 'solid-js';
+import { renderUi as render } from './render';
 
 test('enlarging retains the chosen coordinate and placement through fit changes', () => {
   // regression: word-tiles-enlarged-coordinate-retention

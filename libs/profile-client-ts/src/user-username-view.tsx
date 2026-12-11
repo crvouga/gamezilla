@@ -91,14 +91,21 @@ export function UserUsernameView(props: UserUsernameViewProps): JSX.Element {
     >
       <Match when={headingSize(props.variant)}>
         {(size) => (
-          <StackHorizontal align="center" justify="center" gap="xs">
+          <StackHorizontal
+            wrap
+            align="center"
+            justify={props.align === 'start' ? 'start' : 'center'}
+            gap="xs"
+          >
             <H2
               size={size()}
               lines={props.numberOfLines}
               align={props.align}
               testId={testId()}
             >
-              {label()}
+              <Text variant="inherit" wrap="break">
+                {label()}
+              </Text>
             </H2>
             {badge()}
           </StackHorizontal>

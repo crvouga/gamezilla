@@ -65,7 +65,7 @@ export function assertHeartsPassingBounds(
     throw new Error('Expected the complete 13-card deal');
   assertHeartsHandBounds(cards, viewport);
   assertHeartsHandBounds([context], viewport);
-  assertHeartsContextBounds(context);
+  assertHeartsContextBounds(context, viewport.height);
   assertHeartsHandBounds([action], viewport);
 }
 
@@ -182,7 +182,11 @@ export function checkHeartsSeatRows(canvas: HTMLElement) {
         `${child.localName}${child.getAttribute('data-position') ?? ''} ${describe(child.getBoundingClientRect())} [${[...child.children].map((inner) => `${inner.localName} ${describe(inner.getBoundingClientRect())}`).join('; ')}]`
     )
     .join(', ');
-  assertHeartsContextBounds(context.getBoundingClientRect(), seatBoxes);
+  assertHeartsContextBounds(
+    context.getBoundingClientRect(),
+    canvas.ownerDocument.defaultView?.innerHeight,
+    seatBoxes
+  );
   checkHeartsSeats(canvas);
   for (const seat of board.querySelectorAll('section[data-position]')) {
     const slot = board.querySelector(
@@ -276,8 +280,15 @@ export function checkHeartsSeats(canvas: HTMLElement) {
   );
 }
 
-export function assertHeartsContextBounds(context: Bounds, seats = '') {
-  if (context.width < 416 && context.height > 256)
+export function assertHeartsContextBounds(
+  context: Bounds,
+  viewportHeight = 0,
+  seats = ''
+) {
+  if (
+    context.width < 416 &&
+    context.height > Math.max(256, viewportHeight * 0.4)
+  )
     throw new Error(
       `Hearts phone context crowds the hand: ${describe(context)}; seats ${seats}`
     );

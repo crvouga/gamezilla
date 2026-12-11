@@ -8,12 +8,14 @@ import { Button } from '@pkgs/ui-root-client-ts/button';
 import { Card } from '@pkgs/ui-root-client-ts/card';
 import { ContentScreen } from '@pkgs/ui-root-client-ts/content-screen';
 import { FormField } from '@pkgs/ui-root-client-ts/form-field';
+import { Grid } from '@pkgs/ui-root-client-ts/grid';
 import { H2 } from '@pkgs/ui-root-client-ts/heading';
 import { CompassIcon } from '@pkgs/ui-root-client-ts/icons';
 import { Select } from '@pkgs/ui-root-client-ts/select';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { P } from '@pkgs/ui-root-client-ts/text';
 import { TextInput } from '@pkgs/ui-root-client-ts/text-input';
+import { Textarea } from '@pkgs/ui-root-client-ts/textarea';
 import {
   type UseMutationButtonResult,
   useMutationButton,
@@ -50,13 +52,14 @@ function AboutCard(props: {
         </FormField>
         <FormField label={t`Bio`}>
           {(control) => (
-            <TextInput
+            <Textarea
               id={control.id}
               value={props.bio}
-              onChangeText={props.onBio}
+              onValueChange={props.onBio}
               placeholder={t`Tell players what you enjoy playing`}
-              maxlength={PROFILE_BIO_MAX_LENGTH}
-              dataSet={{ testid: 'profile-bio-input' }}
+              maxLength={PROFILE_BIO_MAX_LENGTH}
+              autoGrow
+              testId="profile-bio-input"
             />
           )}
         </FormField>
@@ -116,13 +119,13 @@ function AddressFieldsGroup(props: {
   return (
     <>
       <LabeledTextInput
-        label={t`Street address (private)`}
+        label={t`Street address`}
         value={f().streetAddress}
         placeholder={t`123 Main St`}
         onChange={(streetAddress) => props.onChange({ streetAddress })}
         testId="profile-street-input"
       />
-      <StackHorizontal wrap gap="sm">
+      <Grid columns={2} gap="sm">
         <LabeledTextInput
           label={t`City`}
           value={f().city}
@@ -137,10 +140,10 @@ function AddressFieldsGroup(props: {
           onChange={(region) => props.onChange({ region })}
           testId="profile-region-input"
         />
-      </StackHorizontal>
-      <StackHorizontal wrap gap="sm">
+      </Grid>
+      <Grid columns={2} gap="sm">
         <LabeledTextInput
-          label={t`Postal code (private)`}
+          label={t`Postal code`}
           value={f().postalCode}
           placeholder={t`94107`}
           onChange={(postalCode) => props.onChange({ postalCode })}
@@ -152,7 +155,7 @@ function AddressFieldsGroup(props: {
           onChange={(country) => props.onChange({ country })}
           testId="profile-country-input"
         />
-      </StackHorizontal>
+      </Grid>
     </>
   );
 }
@@ -171,10 +174,7 @@ function LocationCard(props: {
           <Trans>Location & address</Trans>
         </H2>
         <P variant="caption" tone="secondary">
-          <Trans>
-            Used to recommend nearby friends and spaces. Street address, postal
-            code, and coordinates are always kept strictly private.
-          </Trans>
+          <Trans>Your street, postal code and coordinates stay private.</Trans>
         </P>
         <AddressFieldsGroup fields={props.fields} onChange={props.onChange} />
         <FormField label={t`Timezone`}>
@@ -356,6 +356,14 @@ export function ProfileDetailsScreenView(
         { name: <Trans>About & location</Trans> },
       ]}
       width="list"
+      footer={
+        <Button
+          {...save.buttonProps}
+          size="lg"
+          fullWidth
+          dataSet={{ testid: 'profile-details-save' }}
+        />
+      }
     >
       <StackVertical gap="xl">
         <AboutCard
@@ -380,13 +388,6 @@ export function ProfileDetailsScreenView(
           onGames={(gamesCsv) => props.onPatch({ gamesCsv })}
           onInterests={(interestsCsv) => props.onPatch({ interestsCsv })}
         />
-        <StackHorizontal justify="end">
-          <Button
-            {...save.buttonProps}
-            intent="primary"
-            dataSet={{ testid: 'profile-details-save' }}
-          />
-        </StackHorizontal>
       </StackVertical>
     </ContentScreen>
   );

@@ -144,6 +144,8 @@ export function BattleshipWholeBoard(props: {
   children: JSX.Element;
   /** A finished game also leaves room for its result above the boards. */
   finished?: boolean | undefined;
+  /** On a page that scrolls, a phone's board spans it whatever its height. */
+  scrolls?: boolean | undefined;
 }): JSX.Element {
   const [board, setBoard] = createSignal<HTMLDivElement>();
   const fit = createWholeBoardFit(board);
@@ -152,6 +154,7 @@ export function BattleshipWholeBoard(props: {
       ref={setBoard}
       class={styles['whole']}
       data-finished={String(props.finished === true)}
+      data-scrolls={String(props.scrolls === true)}
       style={{
         '--whole-board-fit': fit() === undefined ? undefined : `${fit()}px`,
       }}

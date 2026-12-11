@@ -58,9 +58,7 @@ export const LongContent: Story = {
 export const BackToSpaces: Story = {
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement);
-    await userEvent.click(
-      await canvas.findByRole('button', { name: 'Back to Spaces' })
-    );
+    await userEvent.click(await canvas.findByTestId(Handles.spaceStoppedBack));
     await expect(args.onBackToSpaces).toHaveBeenCalled();
   },
 };

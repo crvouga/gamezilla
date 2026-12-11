@@ -71,8 +71,15 @@ function SetupPhase(): JSX.Element {
 function PlayPhase(): JSX.Element {
   return (
     <GameBoardStage
-      others={
-        <GamePlayerRail aria-label="Other players">
+      information={<GameTurnPill live title="Stockfish to move." />}
+      players={
+        <GamePlayerRail aria-label="Players">
+          <GamePlayerChip
+            name="You"
+            avatar={<Avatar you size={GAME_PLAYER_CHIP_AVATAR_SIZE} />}
+            swatch={{ color: 'player1', mark: '●' }}
+            stat={{ label: 'Score', value: '18' }}
+          />
           <For each={TABLE}>
             {(seat, index) => (
               <GamePlayerChip
@@ -85,15 +92,6 @@ function PlayPhase(): JSX.Element {
             )}
           </For>
         </GamePlayerRail>
-      }
-      turn={<GameTurnPill live title="Stockfish to move." />}
-      own={
-        <GamePlayerBar
-          name="You"
-          avatar={<Avatar you size={GAME_PLAYER_AVATAR_SIZE} />}
-          swatch={{ color: 'player1', mark: '●' }}
-          stat={{ label: 'Score', value: '18' }}
-        />
       }
     >
       <ScreenExampleBoard />

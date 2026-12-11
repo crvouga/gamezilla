@@ -99,9 +99,10 @@ function CreateInPack(props: {
   const game = useContentGame();
   return (
     <Show when={game.client.authoring !== undefined}>
-      <StackVertical gap="sm" align="start">
+      <StackVertical gap="sm">
         <Button
           {...props.tools.create.buttonProps}
+          fullWidth
           intent="neutral"
           variant="outline"
           startIcon={<PlusIcon size="md" />}
@@ -115,6 +116,7 @@ function CreateInPack(props: {
               dataSet={{ testid: 'content-open-pack-puzzle' }}
               intent="neutral"
               variant="outline"
+              fullWidth
               onClick={() => game.open({ kind: 'builder', documentId: id() })}
             />
           )}

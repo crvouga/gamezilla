@@ -92,9 +92,8 @@ function setWidth(
   return true;
 }
 
-function isNarrowed(stage: HTMLElement, room: number | undefined): boolean {
-  const cell = stage.parentElement;
-  return room !== undefined && cell !== null && room < cell.clientWidth - 1;
+function isNarrowed(box: HTMLElement, room: number | undefined): boolean {
+  return room !== undefined && room < box.clientWidth - 1;
 }
 
 function setNarrowed(stage: HTMLElement, narrowed: boolean): boolean {
@@ -125,7 +124,7 @@ function createSettledRead(parts: StageParts): () => Fit {
       const squareChanged = setWidth(stage, '--game-board-fit', square);
       const room = readRoom();
       const roomChanged = setWidth(stage, '--game-board-room', room);
-      const narrowed = isNarrowed(stage, room);
+      const narrowed = isNarrowed(box, room);
       const narrowedChanged = setNarrowed(stage, narrowed);
       fit = { square, room, narrowed };
       if (!squareChanged && !roomChanged && !narrowedChanged) break;

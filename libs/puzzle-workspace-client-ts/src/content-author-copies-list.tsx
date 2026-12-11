@@ -5,6 +5,7 @@ import type {
 import { useContentLibraryState } from '@libs/puzzle-draft-client-ts/library-context';
 import { byContentId } from '@libs/puzzle-draft-client-ts/use-content-pages';
 import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
+import { CopyIcon } from '@pkgs/ui-root-client-ts/icons';
 import { MenuRow } from '@pkgs/ui-root-client-ts/menu-row';
 import { MenuSection } from '@pkgs/ui-root-client-ts/menu-section';
 import { MutationModal } from '@pkgs/ui-root-client-ts/mutation-modal';
@@ -92,6 +93,8 @@ export function ContentAuthorCopiesListView(props: {
         <For each={props.copies}>
           {(copy) => (
             <MenuRow
+              leading={<CopyIcon size="md" />}
+              iconTone={copy.id === props.currentId ? 'brand' : 'neutral'}
               title={copy.title || t`Untitled draft`}
               caption={
                 <CopyCaption

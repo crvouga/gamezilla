@@ -8,6 +8,7 @@ import { MoveGradeMark } from '@pkgs/game-coach-client-ts/move-grade';
 import { ReviewReport } from '@pkgs/game-coach-client-ts/review-report';
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import {
+  type CoachWords,
   isNotable,
   keyMoments,
   type MoveGrade,
@@ -34,7 +35,11 @@ export type CoachReviewSide = {
 export type CoachReview = CoachReading & {
   readonly id: string;
   readonly sides: readonly CoachReviewSide[];
-  readonly pointed: { readonly ply: number; readonly label: string } | null;
+  readonly pointed: {
+    readonly ply: number;
+    readonly label: string;
+    readonly reason: string;
+  } | null;
   readonly onPoint: (verdict: MoveVerdict | null) => void;
 };
 
@@ -69,53 +74,35 @@ function ownSide(review: CoachReview): CoachReviewSide | undefined {
   return review.sides.find((side) => side.you);
 }
 
-function openingWords(accuracy: number): string {
-  const shown = String(Math.round(accuracy));
-  if (accuracy >= 90) return t`Superb! You played with ${shown}% accuracy.`;
-  if (accuracy >= 75) return t`Well played: ${shown}% accuracy.`;
-  if (accuracy >= 60) return t`A real fight, with ${shown}% accuracy.`;
-  return t`A tough one, and a good one to learn from.`;
+function momentsLine(review: CoachReview): string {
+  const count = keyMoments(review.verdicts, ownSide(review)?.side).length;
+  if (!reviewRead(review) || count === 0)
+    return t`Step through it and I'll tell you what I see.`;
+  return plural(count, {
+    one: 'Step through it with me. Watch for # key moment.',
+    other: 'Step through it with me. Watch for # key moments.',
+  });
 }
 
-export function reviewHeadline(review: CoachReview): string {
-  if (!reviewRead(review)) return t`Give me a moment to look at your game.`;
-  const own = ownSide(review);
-  const count = keyMoments(review.verdicts, own?.side).length;
-  const moments =
-    count === 0
-      ? t`No big swings to worry about.`
-      : plural(count, {
-          one: "Let's look at # key moment.",
-          other: "Let's look at # key moments.",
-        });
-  if (own === undefined) return moments;
-  const words = openingWords(sideReview(review.verdicts, own.side).accuracy);
-  return `${words} ${moments}`;
-}
-
-type Words = {
-  readonly message: string;
+type Words = CoachWords & {
   readonly move: CoachLineMove | null;
   readonly thinking: boolean;
 };
 
+const SAID: Pick<Words, 'move' | 'thinking'> = { move: null, thinking: false };
+
 function wordsAt(review: CoachReview, ply: number): Words {
-  if (review.pointed?.ply === ply)
-    return {
-      message: t`Here, ${review.pointed.label} was the better move.`,
-      move: null,
-      thinking: false,
-    };
+  if (review.pointed?.ply === ply) {
+    const { label, reason } = review.pointed;
+    const words = t`Here, ${label} was the better move.`;
+    return { ...SAID, message: `${words} ${reason}`.trim(), mood: 'curious' };
+  }
   if (ply === 0)
-    return {
-      message: t`Let's go through it move by move.`,
-      move: null,
-      thinking: false,
-    };
+    return { ...SAID, message: momentsLine(review), mood: 'pleased' };
   const verdict = review.verdicts[ply - 1];
   return verdict === undefined
-    ? { message: '', move: null, thinking: true }
-    : { message: verdict.comment, move: verdict, thinking: false };
+    ? { message: '', mood: 'thinking', move: null, thinking: true }
+    : { ...verdict, move: verdict, thinking: false };
 }
 
 function CoachReviewLine(props: ReviewProps): JSX.Element {
@@ -123,6 +110,7 @@ function CoachReviewLine(props: ReviewProps): JSX.Element {
   return (
     <CoachLine
       message={words().message}
+      mood={words().mood}
       move={words().move}
       thinking={words().thinking}
       contextKey={`${props.review.id}:${props.ply}`}
@@ -175,7 +163,8 @@ function ReportWords(props: ReviewProps): JSX.Element {
   return (
     <>
       <CoachLine
-        message={reviewHeadline(props.review)}
+        message={props.review.summary.message}
+        mood={props.review.summary.mood}
         contextKey={`${props.review.id}:report`}
         dataSet={{ testid: 'coach-review-headline' }}
       />

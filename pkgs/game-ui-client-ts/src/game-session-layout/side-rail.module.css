@@ -1,0 +1,253 @@
+[data-region="column"]:has(.railed) {
+  max-width: max(var(--ui-max-width-wide), 100dvh + 28rem);
+}
+[data-region="column"]:has(.railed [data-paired-panels]) {
+  max-width: max(var(--ui-max-width-wide), 200dvh);
+}
+[data-game-column]:has(> .railed) {
+  position: relative;
+}
+@container game-column (min-width: 880px) {
+  [data-game-column] > * + .railed {
+    --game-side-head: 4.5rem;
+  }
+  [data-game-column]:has(> .railed [data-component="GameStageStrip"])
+    > :first-child:not(.railed):nth-child(n) {
+    position: absolute;
+    z-index: 1;
+    inset-block-start: var(--ui-space-2);
+    inset-inline-end: var(--ui-space-2);
+    flex-flow: column nowrap;
+    align-items: flex-start;
+    justify-content: center;
+    gap: var(--ui-space-0);
+    box-sizing: border-box;
+    inline-size: clamp(19rem, 28cqi, 24rem);
+    block-size: 4.5rem;
+    padding-block: var(--ui-space-0);
+    padding-inline: var(--ui-space-4);
+    border-block-end: 1px solid var(--ui-color-border);
+    & h1 {
+      font-size: var(--ui-font-size-xl);
+      line-height: 1.25;
+    }
+    &:has(> [data-component="ScreenIntroActions"]) {
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--ui-space-2);
+    }
+  }
+  [data-component="SpaceShell"][data-layout="wide"]
+    [data-game-column]:has(> .railed)
+    > [data-game-heading]:not(
+      [data-keep-title="true"],
+      :has([data-component="ScreenIntroActions"])
+    ):nth-child(n):nth-child(n) {
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    border: 0;
+    padding: var(--ui-space-0);
+    & + .railed {
+      --game-side-head: 0;
+    }
+  }
+  .railed
+    > [data-game-slot="controls"][data-component="GameControls"]:nth-child(n) {
+    z-index: 1;
+    grid-area: 5 / 2;
+    align-items: stretch;
+    min-block-size: 4rem;
+    margin: var(--ui-space-none);
+    padding: var(--ui-space-2);
+    border-block-start: 1px solid var(--ui-color-border);
+    border-radius: var(--ui-radius-none);
+    background: transparent;
+    box-shadow: none;
+    overflow: visible;
+    & [data-component="GameCommandBar"],
+    & [data-command-part="row"] {
+      flex-flow: column;
+      align-items: stretch;
+      gap: var(--ui-space-1);
+    }
+    & [data-command-part] {
+      flex: none;
+      width: 100%;
+    }
+    & [data-component="GameActions"],
+    & [data-component="GameActionBar"] {
+      display: contents;
+    }
+    & :global(.btn) {
+      flex: none;
+      width: 100%;
+      min-width: 0;
+      height: 2.75rem;
+      min-height: 2.75rem;
+      padding-block: var(--ui-space-0);
+      padding-inline: var(--ui-space-3);
+    }
+    & [data-component="PopoverAnchor"] {
+      width: 100%;
+    }
+    & [data-command-part="row"] :global(.btn) {
+      justify-content: flex-start;
+    }
+    & :global(.btn) > span > div {
+      flex-direction: row;
+      gap: var(--ui-space-2);
+    }
+    & [data-move-steps],
+    & [data-component="ArrowKeyGroup"] {
+      --game-command-flex: 1 1 0;
+      display: flex;
+      flex-direction: row;
+      gap: var(--ui-space-1);
+      & :global(.btn) {
+        justify-content: center;
+        padding-inline: var(--ui-space-1);
+      }
+    }
+    & [data-move-steps] :global(.btn) > span > div > p,
+    & [data-component="ArrowKeyGroup"] :global(.btn) > span > div > p {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+  }
+}
+
+.coach {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: var(--ui-space-3);
+  min-width: 0;
+  padding-block: var(--ui-space-1);
+}
+@container game-column (min-width: 880px) {
+  [data-game-fixed] [data-board-guidance]:not(:focus-within) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  [data-game-fixed] > .coach {
+    z-index: 1;
+    grid-area: 2 / 2;
+    max-height: 60dvh;
+    padding: var(--ui-space-3) var(--ui-space-4);
+    border-block-end: 1px solid var(--ui-color-border);
+    overflow: hidden auto;
+  }
+  .coach [data-component="SpeakingAvatar"] {
+    min-height: 8.25rem;
+    padding-inline: 0;
+  }
+  @media (max-height: 1000px) {
+    .coach [data-coach-figures] [data-component="ReviewReport"] tbody {
+      display: none;
+    }
+  }
+}
+@container game-column (max-width: 879.98px) {
+  .coach {
+    justify-content: center;
+    min-height: 7.5rem;
+    @media (min-height: 800px) {
+      min-height: 8.75rem;
+    }
+  }
+  .coach [data-coach-figures] {
+    display: none;
+  }
+  @media (pointer: coarse) {
+    [data-game-fixed]:has(> .coach) [data-board-guidance] {
+      display: none;
+    }
+  }
+}
+
+@media (max-height: 560px) and (min-width: 600px) {
+  @container game-column (max-width: 879.98px) {
+    [data-game-column]:has(> .railed)
+      > [data-game-heading]:not([data-keep-title="true"]) {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    .railed[data-game-fixed]:has([data-game-information]) {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) clamp(17rem, 42%, 24rem);
+      grid-template-rows: minmax(0, auto) auto auto minmax(0, 1fr) auto;
+      column-gap: var(--ui-space-2);
+    }
+    .railed > [data-game-slot="stage"],
+    .railed
+      > [data-game-slot="stage"]
+      > [data-game-board-stage]:has([data-game-information]) {
+      display: grid;
+      grid-area: 1 / 1 / -1 / -1;
+      grid-template: subgrid / subgrid;
+      row-gap: 0;
+      overflow: visible;
+    }
+    .railed
+      > [data-game-slot="stage"]
+      > [data-game-board-stage]:has([data-game-information]) {
+      & > * {
+        grid-column: 2;
+        margin: 0;
+      }
+      & > [data-game-board] {
+        grid-area: 1 / 1 / -1 / 2;
+        align-self: stretch;
+        max-height: 100%;
+      }
+      & > [data-game-information] {
+        grid-row: 2;
+      }
+      & > [data-game-players] {
+        grid-row: 3;
+        padding-block: var(--ui-space-1);
+      }
+      & > [data-game-tools] {
+        grid-row: 4;
+        overflow: hidden auto;
+      }
+    }
+    .railed > .coach {
+      z-index: 1;
+      grid-area: 1 / 2;
+      min-height: 0;
+      overflow: hidden auto;
+      & [data-component="SpeakingAvatar"] {
+        padding-inline: var(--ui-space-1);
+        & [data-component="CoachFace"] {
+          zoom: 0.6;
+        }
+      }
+    }
+    .railed > [data-game-slot="controls"] {
+      z-index: 1;
+      grid-area: 5 / 2;
+      & [data-move-steps] :global(.btn) > span > div > p {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+      }
+    }
+  }
+}

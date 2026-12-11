@@ -30,7 +30,7 @@ function contrast(a: string, b: string): number {
 }
 
 const sheet = read(
-  'pkgs/game-ui-client-ts/src/trail-arena-parts/trail-arena.module.css'
+  'pkgs/game-board-ui-client-ts/src/trail-arena/trail-arena.module.css'
 );
 const surfaceBlock =
   renderTokensCss()
@@ -112,7 +112,7 @@ test('keyboard focus thickens the arena wall and keeps it visible', () => {
   const focusedWall = '.arena:focus-visible .wall';
   expect(tokenOf(focusedWall, 'stroke')).toBe('focus-ring');
   const material = read(
-    'pkgs/game-ui-client-ts/src/trail-arena-parts/index.tsx'
+    'pkgs/game-board-ui-client-ts/src/trail-arena/parts.tsx'
   );
   const deck =
     material.split('`${props.id}-deck`')[1]?.split('<SvgFinish')[0] ?? '';
