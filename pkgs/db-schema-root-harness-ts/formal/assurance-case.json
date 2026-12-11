@@ -11,14 +11,14 @@
           "kind": "tla-property",
           "config": "safe",
           "name": "AtomicVisibility",
-          "bounds": "Reconcilers {r1,r2}; versions 1-3; columns {a,b,c}; rows {w1,w2}; at most 2 crashes",
+          "bounds": "Reconcilers {r1,r2}; versions 1-3; client versions 1-3; columns {a,b,c}; rows {w1,w2}; at most 2 crashes; one long application transaction; lock timeout after 2 ticks",
           "classification": "bounded-model-checking"
         },
         {
           "kind": "tla-property",
           "config": "safe",
           "name": "ApplyOnce",
-          "bounds": "Reconcilers {r1,r2}; versions 1-3; columns {a,b,c}; rows {w1,w2}; at most 2 crashes",
+          "bounds": "Reconcilers {r1,r2}; versions 1-3; client versions 1-3; columns {a,b,c}; rows {w1,w2}; at most 2 crashes; one long application transaction; lock timeout after 2 ticks",
           "classification": "bounded-model-checking"
         },
         {
@@ -165,7 +165,7 @@
           "kind": "tla-property",
           "config": "safe",
           "name": "CellsMonotone",
-          "bounds": "Reconcilers {r1,r2}; versions 1-3; columns {a,b,c}; rows {w1,w2}; at most 2 crashes",
+          "bounds": "Reconcilers {r1,r2}; versions 1-3; client versions 1-3; columns {a,b,c}; rows {w1,w2}; at most 2 crashes; one long application transaction; lock timeout after 2 ticks",
           "classification": "bounded-model-checking"
         },
         {
@@ -199,6 +199,11 @@
           "classification": "machine-checked-proof"
         },
         {
+          "kind": "lean-theorem",
+          "name": "DbSchema.planAll_fixpoint",
+          "classification": "machine-checked-proof"
+        },
+        {
           "kind": "runtime",
           "file": "pkgs/db-schema-root-shared-ts/src/plan-server.ts",
           "symbol": "executing it would not reach the declared schema",
@@ -222,12 +227,12 @@
           "kind": "tla-property",
           "config": "safe",
           "name": "ApplyOnce",
-          "bounds": "Reconcilers {r1,r2}; versions 1-3; columns {a,b,c}; rows {w1,w2}; at most 2 crashes",
+          "bounds": "Reconcilers {r1,r2}; versions 1-3; client versions 1-3; columns {a,b,c}; rows {w1,w2}; at most 2 crashes; one long application transaction; lock timeout after 2 ticks",
           "classification": "bounded-model-checking"
         }
       ],
       "limitations": [
-        "The Lean theorem proves that a database satisfying the declaration yields the empty plan; that every executed plan reaches such a database is established at runtime by the convergence check and by the vectors, not by a universal proof."
+        "The fixpoint theorem assumes declared table names are distinct, existing columns of declared tables are named inside the modelled range, a narrow column is an integer, and two index entries for the same table and columns agree on validity (Postgres index names are unique and derived from table and columns). The planner proofs cover a successful run; that every step of the plan succeeds (planAll_executes) is checked at runtime by the seal check and by the vectors."
       ]
     },
     {
@@ -275,28 +280,28 @@
           "kind": "tla-property",
           "config": "safe",
           "name": "ExclusiveLock",
-          "bounds": "Reconcilers {r1,r2}; versions 1-3; columns {a,b,c}; rows {w1,w2}; at most 2 crashes",
+          "bounds": "Reconcilers {r1,r2}; versions 1-3; client versions 1-3; columns {a,b,c}; rows {w1,w2}; at most 2 crashes; one long application transaction; lock timeout after 2 ticks",
           "classification": "bounded-model-checking"
         },
         {
           "kind": "tla-property",
           "config": "safe",
           "name": "LockedStable",
-          "bounds": "Reconcilers {r1,r2}; versions 1-3; columns {a,b,c}; rows {w1,w2}; at most 2 crashes",
+          "bounds": "Reconcilers {r1,r2}; versions 1-3; client versions 1-3; columns {a,b,c}; rows {w1,w2}; at most 2 crashes; one long application transaction; lock timeout after 2 ticks",
           "classification": "bounded-model-checking"
         },
         {
           "kind": "tla-property",
           "config": "unlocked-read",
           "name": "AllDeployedSupported",
-          "bounds": "Reconcilers {r1,r2}; versions 1-3; columns {a,b,c}; rows {w1,w2}; at most 2 crashes",
+          "bounds": "Reconcilers {r1,r2}; versions 1-3; client versions 1-3; columns {a,b,c}; rows {w1,w2}; at most 2 crashes; one long application transaction; lock timeout after 2 ticks",
           "classification": "bounded-model-checking"
         },
         {
           "kind": "tla-property",
           "config": "unlocked-read",
           "name": "ApplyOnce",
-          "bounds": "Reconcilers {r1,r2}; versions 1-3; columns {a,b,c}; rows {w1,w2}; at most 2 crashes",
+          "bounds": "Reconcilers {r1,r2}; versions 1-3; client versions 1-3; columns {a,b,c}; rows {w1,w2}; at most 2 crashes; one long application transaction; lock timeout after 2 ticks",
           "classification": "bounded-model-checking"
         },
         {
@@ -317,26 +322,50 @@
           "classification": "external-assumption"
         },
         {
-          "kind": "unverified",
-          "note": "contention between real concurrent database connections",
-          "classification": "unverified"
+          "kind": "test",
+          "role": "integration",
+          "file": "pkgs/db-schema-postgres-server-ts/tests/concurrent-reconcile.contract.test.ts",
+          "name": "four reconcilers of the same build serialize and apply the change once",
+          "classification": "empirical"
+        },
+        {
+          "kind": "test",
+          "role": "integration",
+          "file": "pkgs/db-schema-postgres-server-ts/tests/concurrent-reconcile.contract.test.ts",
+          "name": "an older build racing a newer one never undoes or blocks it",
+          "classification": "empirical"
         }
       ],
       "limitations": [
-        "Concurrency is checked in the TLA+ model; no test drives two real connections against one engine (unverified: contention between real concurrent database connections)."
+        "Real-connection contention is exercised against the in-repo PostgreSQL wire server (A-PG-EMULATOR), which interleaves sessions for real: with the advisory lock removed the same race fails with duplicate-column errors; contention on a production PostgreSQL server is not tested here."
       ]
     },
     {
       "id": "CONVERGENCE",
       "area": "convergence",
-      "statement": "A valid reconcile request converges to the declared schema without oscillating, under stated fairness; success implies the declaration holds.",
-      "claim": "bounded-model-checking",
+      "statement": "Running a plan the planner accepts reaches the declared schema, and planning again from there gives the empty plan, so reconcile never oscillates. Under stated fairness, concurrent reconcilers and deploys converge.",
+      "claim": "machine-checked-proof",
       "evidence": [
         {
+          "kind": "lean-theorem",
+          "name": "DbSchema.planAll_converges",
+          "classification": "machine-checked-proof"
+        },
+        {
+          "kind": "lean-theorem",
+          "name": "DbSchema.planAll_fixpoint",
+          "classification": "machine-checked-proof"
+        },
+        {
+          "kind": "lean-theorem",
+          "name": "DbSchema.missingId_rejected",
+          "classification": "machine-checked-proof"
+        },
+        {
           "kind": "tla-property",
-          "config": "safe",
+          "config": "liveness",
           "name": "Converges",
-          "bounds": "Reconcilers {r1,r2}; versions 1-3; columns {a,b,c}; rows {w1,w2}; at most 2 crashes",
+          "bounds": "Reconcilers {r1,r2}; versions 1-3; client versions 1-2; columns {a,b,c}; rows {w1,w2}; at most 1 crash; one long application transaction; lock timeout after 2 ticks",
           "classification": "bounded-model-checking"
         },
         {
@@ -358,10 +387,25 @@
           "file": "pkgs/db-schema-root-shared-ts/src/plan-server.ts",
           "symbol": "executing it would not reach the declared schema",
           "classification": "runtime-enforced"
+        },
+        {
+          "kind": "test",
+          "role": "negative",
+          "file": "pkgs/db-schema-root-shared-ts/tests/missing-primary-key.test.ts",
+          "name": "the server planner reports drift instead of adding a nullable id",
+          "classification": "empirical"
+        },
+        {
+          "kind": "test",
+          "role": "negative",
+          "file": "pkgs/db-schema-root-shared-ts/tests/missing-primary-key.test.ts",
+          "name": "the client planner reports drift instead of adding a nullable id",
+          "classification": "empirical"
         }
       ],
       "limitations": [
-        "Liveness holds under weak fairness with at most two crashes; unbounded fairness is an assumption."
+        "The Lean convergence theorem has the same hypotheses as the fixpoint theorem (distinct table names, columns inside the modelled range, narrow columns are integers, unique index names). DbSchema.twinIndex_breaks_convergence shows the index hypothesis is needed: two index entries with the same table and columns but different validity do not converge in the model; Postgres cannot hold them because the planner names indexes by table and columns.",
+        "Liveness holds under weak fairness with at most one crash in the liveness configuration (client versions 1-2); the safety configuration explores two crashes and client versions 1-3. Unbounded fairness is an assumption."
       ]
     },
     {
@@ -463,7 +507,7 @@
           "kind": "tla-property",
           "config": "safe",
           "name": "NoDowngrade",
-          "bounds": "Reconcilers {r1,r2}; versions 1-3; columns {a,b,c}; rows {w1,w2}; at most 2 crashes",
+          "bounds": "Reconcilers {r1,r2}; versions 1-3; client versions 1-3; columns {a,b,c}; rows {w1,w2}; at most 2 crashes; one long application transaction; lock timeout after 2 ticks",
           "classification": "bounded-model-checking"
         },
         {
@@ -511,7 +555,7 @@
           "kind": "tla-property",
           "config": "safe",
           "name": "AllDeployedSupported",
-          "bounds": "Reconcilers {r1,r2}; versions 1-3; columns {a,b,c}; rows {w1,w2}; at most 2 crashes",
+          "bounds": "Reconcilers {r1,r2}; versions 1-3; client versions 1-3; columns {a,b,c}; rows {w1,w2}; at most 2 crashes; one long application transaction; lock timeout after 2 ticks",
           "classification": "bounded-model-checking"
         },
         {
@@ -600,21 +644,21 @@
     {
       "id": "CROSS-DATABASE",
       "area": "cross-database",
-      "statement": "Each database reconciles atomically on its own; offline clients can always sync after schema evolution; no guarantee is claimed across independently connected client and server databases.",
+      "statement": "Each database reconciles atomically on its own; offline clients of every deployed version, including versions since rolled back, can always sync after schema evolution; no guarantee is claimed across independently connected client and server databases.",
       "claim": "bounded-model-checking",
       "evidence": [
         {
           "kind": "tla-property",
           "config": "safe",
           "name": "QueuedSyncable",
-          "bounds": "Reconcilers {r1,r2}; versions 1-3; columns {a,b,c}; rows {w1,w2}; at most 2 crashes",
+          "bounds": "Reconcilers {r1,r2}; versions 1-3; client versions 1-3; columns {a,b,c}; rows {w1,w2}; at most 2 crashes; one long application transaction; lock timeout after 2 ticks",
           "classification": "bounded-model-checking"
         },
         {
           "kind": "tla-property",
           "config": "safe",
           "name": "ClientColsMonotone",
-          "bounds": "Reconcilers {r1,r2}; versions 1-3; columns {a,b,c}; rows {w1,w2}; at most 2 crashes",
+          "bounds": "Reconcilers {r1,r2}; versions 1-3; client versions 1-3; columns {a,b,c}; rows {w1,w2}; at most 2 crashes; one long application transaction; lock timeout after 2 ticks",
           "classification": "bounded-model-checking"
         },
         {
@@ -667,6 +711,125 @@
       ],
       "limitations": [
         "SQLite is exercised as the real engine through bun:sqlite; PostgreSQL is exercised through the in-repo emulator only because the repository provides no real PostgreSQL to tests (unverified: behaviour of a real PostgreSQL server)."
+      ]
+    },
+    {
+      "id": "NO-DOWNTIME",
+      "area": "availability",
+      "statement": "No schema change holds a table lock for work proportional to the table's size beyond a fixed budget, and no schema change waits on a lock long enough to stall application queries behind it: constant backfills are metadata-only, row rewrites (computed backfills, integer widening) are refused above MAX_LOCKED_REWRITE_ROWS before any statement runs, index builds run concurrently, and every lock wait in the table phase is cut off by lock_timeout and retried a bounded number of times.",
+      "claim": "machine-checked-proof",
+      "evidence": [
+        {
+          "kind": "lean-theorem",
+          "name": "DbSchema.planGuarded_locked",
+          "classification": "machine-checked-proof"
+        },
+        {
+          "kind": "lean-theorem",
+          "name": "DbSchema.run_locked_within",
+          "classification": "machine-checked-proof"
+        },
+        {
+          "kind": "lean-theorem",
+          "name": "DbSchema.planGuarded_sub",
+          "classification": "machine-checked-proof"
+        },
+        {
+          "kind": "lean-theorem",
+          "name": "DbSchema.step_rowsOf",
+          "classification": "machine-checked-proof"
+        },
+        {
+          "kind": "lean-theorem",
+          "name": "DbSchema.const_backfill_locks_nothing",
+          "classification": "machine-checked-proof"
+        },
+        {
+          "kind": "lean-theorem",
+          "name": "DbSchema.metadata_ops_lock_nothing",
+          "classification": "machine-checked-proof"
+        },
+        {
+          "kind": "tla-property",
+          "config": "safe",
+          "name": "AppStallBounded",
+          "bounds": "Reconcilers {r1,r2}; versions 1-3; client versions 1-3; columns {a,b,c}; rows {w1,w2}; at most 2 crashes; one long application transaction; lock timeout after 2 ticks",
+          "classification": "bounded-model-checking"
+        },
+        {
+          "kind": "tla-mutation",
+          "config": "mutation-no-lock-timeout",
+          "name": "AppStallBounded",
+          "classification": "bounded-model-checking"
+        },
+        {
+          "kind": "runtime",
+          "file": "pkgs/db-schema-postgres-shared-ts/src/driver.ts",
+          "symbol": "assertLockBudget",
+          "classification": "runtime-enforced"
+        },
+        {
+          "kind": "runtime",
+          "file": "pkgs/db-schema-postgres-shared-ts/src/driver.ts",
+          "symbol": "lockTimeoutSql",
+          "classification": "runtime-enforced"
+        },
+        {
+          "kind": "runtime",
+          "file": "pkgs/db-schema-postgres-shared-ts/src/driver.ts",
+          "symbol": "runTablePhaseWithLockRetry",
+          "classification": "runtime-enforced"
+        },
+        {
+          "kind": "runtime",
+          "file": "pkgs/db-schema-postgres-shared-ts/src/emit.ts",
+          "symbol": "CREATE INDEX CONCURRENTLY",
+          "classification": "runtime-enforced"
+        },
+        {
+          "kind": "test",
+          "role": "unit",
+          "file": "pkgs/db-schema-postgres-shared-ts/tests/lock-budget.test.ts",
+          "name": "a rewrite is admitted up to the budget and refused above it or when the size is unknown",
+          "classification": "empirical"
+        },
+        {
+          "kind": "test",
+          "role": "integration",
+          "file": "pkgs/db-schema-postgres-server-ts/tests/no-downtime.contract.test.ts",
+          "name": "a constant backfill fills existing rows without rewriting them and leaves no default behind",
+          "classification": "empirical"
+        },
+        {
+          "kind": "test",
+          "role": "integration",
+          "file": "pkgs/db-schema-postgres-server-ts/tests/no-downtime.contract.test.ts",
+          "name": "a computed backfill on a table above the lock budget is refused before any change",
+          "classification": "empirical"
+        },
+        {
+          "kind": "test",
+          "role": "integration",
+          "file": "pkgs/db-schema-postgres-server-ts/tests/no-downtime.contract.test.ts",
+          "name": "a lock that is never released gives up with a clear error instead of waiting",
+          "classification": "empirical"
+        },
+        {
+          "kind": "assumption",
+          "id": "A-PG-FAST-DEFAULT",
+          "classification": "external-assumption"
+        },
+        {
+          "kind": "assumption",
+          "id": "A-LOCK-TIMEOUT",
+          "classification": "external-assumption"
+        }
+      ],
+      "limitations": [
+        "Lock cost is modelled as rows rewritten while the table's exclusive lock is held; the metadata-only statements still take that lock for an instant, which lock_timeout bounds.",
+        "The row budget (MAX_LOCKED_REWRITE_ROWS = 10,000) is a judgement of what rewrites in well under a second; a refused change needs a constant backfill or a new column instead.",
+        "SQLite clients reconcile a local, single-user database; their backfills are not budgeted.",
+        "The Lean guard planGuarded mirrors the driver's assertLockBudget; that the driver applies it is tested, not proved."
       ]
     }
   ],
@@ -777,6 +940,14 @@
     {
       "id": "A-PG-EMULATOR",
       "statement": "The in-repo PostgreSQL emulator agrees with PostgreSQL on the statements the reconcilers issue."
+    },
+    {
+      "id": "A-PG-FAST-DEFAULT",
+      "statement": "PostgreSQL 11 and later add a column with a constant DEFAULT without rewriting the table, and DROP DEFAULT afterwards leaves existing values in place."
+    },
+    {
+      "id": "A-LOCK-TIMEOUT",
+      "statement": "SET LOCAL lock_timeout cancels a statement that waits longer than the timeout for a lock, rolling back its transaction, so queries queued behind it proceed."
     }
   ],
   "trustedComputingBase": [

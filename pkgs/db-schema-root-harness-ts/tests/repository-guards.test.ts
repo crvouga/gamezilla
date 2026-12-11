@@ -69,6 +69,8 @@ const APPROVED_SCHEMA_SQL: Readonly<Record<string, string>> = {
     'read-only DuckDB/Postgres inspection views',
   'libs/runtime-server-ts/scripts/wipe-dev-db.ts':
     'dev-only database reset script',
+  'pkgs/db-indexes-postgres-harness-ts/scripts/verify-postgres-stats-epoch.ts':
+    'probe of per-index stats resets on throwaway Postgres containers',
   'pkgs/db-indexes-postgres-shared-ts/src/create-postgres-port.ts':
     'hypopg extension bootstrap for index planner',
   'pkgs/db-schema-postgres-server-ts/src/mockingbird-postgres-test-client.ts':
@@ -98,7 +100,7 @@ const SAFE_CFG_NAMES = [
   'CellsMonotone',
   'ClientColsMonotone',
   'AtomicVisibility',
-  'Converges',
+  'AppStallBounded',
 ];
 
 function readText(path: string): string {
@@ -162,6 +164,13 @@ function assertSafeConfigRetained(): void {
   expect(cfg).toContain('DeployGuard = TRUE');
   expect(cfg).toContain('AllowDrop = FALSE');
   expect(cfg).toMatch(/MaxCrashes = [2-9]/);
+  const live = readFileSync(join(FORMAL_ROOT, 'tla', 'liveness.cfg'), 'utf8');
+  expect(live).toContain('SPECIFICATION FairSpec');
+  expect(live).toContain('Converges');
+  expect(live).toContain('ReadUnderLock = TRUE');
+  expect(live).toContain('DeployGuard = TRUE');
+  expect(live).toContain('LockTimeout = TRUE');
+  expect(live).toMatch(/MaxCrashes = [1-9]/);
 }
 
 function assertPinsIntact(): void {

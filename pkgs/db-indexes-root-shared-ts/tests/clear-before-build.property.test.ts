@@ -86,7 +86,6 @@ async function checkClearedBeforeBuild(input: {
 }
 
 describe('deprecation is cleared before any build', () => {
-  // regression: rebuild-keeps-stale-deprecation
   test('a desired index that is deprecated and invalid has its deprecation cleared, before it is rebuilt', async () => {
     await assertProperty(
       'clear-before-build',
