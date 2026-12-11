@@ -7,6 +7,7 @@ type Pointed = {
   readonly ply: number;
   readonly action: string;
   readonly label: string;
+  readonly reason: string;
 };
 
 export function useCoachReview(
@@ -20,7 +21,7 @@ export function useCoachReview(
     const better = verdict?.better ?? null;
     if (verdict === null || better === null) return;
     const ply = verdict.ply - 1;
-    setPointed({ ply, action: better.action, label: better.label });
+    setPointed({ ...better, ply });
     seek(ply);
   };
   const review = createMemo((): CoachReview | null => {

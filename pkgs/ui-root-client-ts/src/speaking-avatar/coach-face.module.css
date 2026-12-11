@@ -7,6 +7,12 @@
   &[data-mood="thinking"] {
     rotate: -5deg;
   }
+  &[data-mood="curious"] {
+    rotate: 7deg;
+  }
+  &[data-mood="kind"] {
+    rotate: -3deg;
+  }
   &[data-mood="concerned"] {
     rotate: 4deg;
   }
@@ -15,71 +21,302 @@
       infinite alternate;
   }
   &[data-nod="odd"][data-speaking="false"] {
-    animation: coach-nod-odd var(--ui-duration-wobble) var(--ui-easing-standard);
+    --coach-move: coach-nod-odd;
   }
   &[data-nod="even"][data-speaking="false"] {
-    animation: coach-nod-even var(--ui-duration-wobble)
+    --coach-move: coach-nod-even;
+  }
+  &[data-mood="pleased"][data-nod="odd"],
+  &[data-mood="delighted"][data-nod="odd"],
+  &[data-mood="surprised"][data-nod="odd"] {
+    --coach-move: coach-hop-odd;
+  }
+  &[data-mood="pleased"][data-nod="even"],
+  &[data-mood="delighted"][data-nod="even"],
+  &[data-mood="surprised"][data-nod="even"] {
+    --coach-move: coach-hop-even;
+  }
+  &[data-mood="alarmed"][data-nod="odd"] {
+    --coach-move: coach-shake-odd;
+  }
+  &[data-mood="alarmed"][data-nod="even"] {
+    --coach-move: coach-shake-even;
+  }
+  &[data-mood="delighted"] {
+    --coach-hop: -12%;
+  }
+  &[data-speaking="false"] {
+    animation: var(--coach-move, none) var(--ui-duration-wobble)
       var(--ui-easing-standard);
   }
-  &[data-mood="pleased"][data-nod="odd"][data-speaking="false"] {
-    animation-name: coach-hop-odd;
+}
+
+.patch,
+.patch::after,
+.glow,
+.mouth {
+  position: absolute;
+  background-image: var(--coach-art);
+}
+
+.patch {
+  --coach-feather-x: 18%;
+  --coach-feather-y: 12%;
+  top: 33%;
+  width: 14.5%;
+  height: 22.5%;
+  background-position: 47.953% 42.581%;
+  background-size: 689.655% 444.444%;
+  mask-image:
+    linear-gradient(
+      90deg,
+      transparent,
+      var(--ui-color-text) var(--coach-feather-x)
+        calc(100% - var(--coach-feather-x)),
+      transparent
+    ),
+    linear-gradient(
+      transparent,
+      var(--ui-color-text) var(--coach-feather-y)
+        calc(100% - var(--coach-feather-y)),
+      transparent
+    );
+  mask-composite: intersect;
+  &[data-part="left"] {
+    left: 26.1%;
   }
-  &[data-mood="pleased"][data-nod="even"][data-speaking="false"] {
-    animation-name: coach-hop-even;
+  &[data-part="right"] {
+    left: 59.9%;
+  }
+  &[data-part="mouth"] {
+    --coach-feather-x: 8%;
+    top: 67.5%;
+    left: 34%;
+    width: 32%;
+    height: 17%;
+    background-position: 30.206% 81.325%;
+    background-size: 3333.333% 588.235%;
+  }
+  &[data-part="mouth"]::after {
+    inset: 0;
+    background-position: 67.629% 81.325%;
+    background-size: 3333.333% 588.235%;
+    content: "";
+    mask-image: linear-gradient(
+      90deg,
+      transparent 30%,
+      var(--ui-color-text) 70%
+    );
   }
 }
 
-.lid {
+.eye {
   position: absolute;
-  top: 35%;
-  width: 12%;
+  top: 34.8%;
+  width: 10.5%;
   height: 19%;
-  background-image: var(--coach-art);
-  background-position: 47.7% 43.2%;
-  background-size: 833.333% 526.316%;
-  transform: scaleY(0);
-  transform-origin: 50% 0;
+  transform: translate(var(--coach-eye-x, 0%), var(--coach-eye-y, 0%))
+    rotate(var(--coach-eye-turn, 0deg))
+    scale(var(--coach-eye-wide, 1), var(--coach-eye-tall, 1));
   transition: transform var(--ui-duration-fast) var(--ui-easing-standard);
   &[data-eye="left"] {
-    left: 28%;
+    left: 28.1%;
   }
   &[data-eye="right"] {
-    left: 61%;
+    left: 61.95%;
   }
 }
 
-.face[data-mood="pleased"] .lid {
-  transform: scaleY(0.42);
-  transform-origin: 50% 100%;
+.glow {
+  inset: 0;
+  background-position: 31.4% 42.96%;
+  background-size: 952.381% 526.316%;
+  clip-path: inset(4% 5% round 45% / 26%);
+  transition: clip-path var(--ui-duration-fast) var(--ui-easing-standard);
+  .eye[data-eye="right"] & {
+    background-position: 69.2% 42.96%;
+  }
 }
 
-.face[data-mood="concerned"] .lid {
-  transform: scaleY(0.4);
+.mouth {
+  top: 70.5%;
+  left: 37%;
+  width: 26%;
+  height: 11.5%;
+  background-position: 50% 79.661%;
+  background-size: 384.615% 869.565%;
+  clip-path: inset(9% 2% 9% 2% round 14% / 41%);
+  transition:
+    transform var(--ui-duration-fast) var(--ui-easing-standard),
+    clip-path var(--ui-duration-fast) var(--ui-easing-standard);
 }
 
-.face[data-mood="thinking"] .lid {
-  transform: scaleY(0.34);
+.face[data-mood="pleased"],
+.face[data-mood="delighted"] {
+  .eye {
+    --coach-eye-y: 4%;
+    --coach-eye-wide: 1.3;
+    mask-image: radial-gradient(
+      31% 27% at 50% 70%,
+      transparent 94%,
+      var(--ui-color-text)
+    );
+  }
+  .glow {
+    clip-path: inset(4% 5% 34% round 45% / 26% 26% 10% 10%);
+  }
+  .mouth {
+    clip-path: inset(34% 12% 9% 12% round 9% 9% 38% 38% / 14% 14% 56% 56%);
+    transform: scale(0.95, 1.25);
+  }
 }
 
-.face[data-blink="odd"] .lid {
+.face[data-mood="delighted"] {
+  .eye {
+    --coach-eye-wide: 1.5;
+    --coach-eye-tall: 1.12;
+  }
+  .mouth {
+    transform: scale(1.2, 1.9);
+  }
+}
+
+.face[data-mood="kind"] {
+  .eye {
+    --coach-eye-y: 5%;
+    --coach-eye-wide: 1.1;
+    --coach-eye-tall: 0.82;
+  }
+  .eye[data-eye="left"] {
+    --coach-eye-turn: 8deg;
+  }
+  .eye[data-eye="right"] {
+    --coach-eye-turn: -8deg;
+  }
+  .mouth {
+    clip-path: inset(44% 14% 9% 14% round 9% 9% 36% 36% / 14% 14% 46% 46%);
+  }
+}
+
+.face[data-mood="curious"] {
+  .eye[data-eye="left"] {
+    --coach-eye-tall: 0.78;
+  }
+  .eye[data-eye="right"] {
+    --coach-eye-y: -5%;
+    --coach-eye-wide: 1.15;
+    --coach-eye-tall: 1.15;
+  }
+  .mouth {
+    transform: translateX(10%) scale(0.6, 0.8);
+  }
+}
+
+.face[data-mood="thinking"] {
+  .eye {
+    --coach-eye-x: 26%;
+    --coach-eye-y: -9%;
+    --coach-eye-tall: 0.85;
+  }
+  .mouth {
+    transform: translateX(16%) scale(0.5, 0.65);
+  }
+}
+
+.face[data-mood="surprised"] {
+  .eye {
+    --coach-eye-wide: 1.2;
+    --coach-eye-tall: 1.18;
+  }
+  .mouth {
+    clip-path: inset(9% 30% round 20% / 41%);
+    transform: scale(0.95, 1.5);
+  }
+}
+
+.face[data-mood="concerned"],
+.face[data-mood="alarmed"] {
+  .mouth {
+    clip-path: inset(9% 14% 40% 14% round 36% 36% 9% 9% / 50% 50% 14% 14%);
+    transform: translateY(12%) scale(0.9, 1.15);
+  }
+}
+
+.face[data-mood="concerned"] {
+  .eye {
+    --coach-eye-y: 2%;
+    --coach-eye-tall: 0.9;
+  }
+  .eye[data-eye="left"] {
+    --coach-eye-turn: 22deg;
+  }
+  .eye[data-eye="right"] {
+    --coach-eye-turn: -22deg;
+  }
+}
+
+.face[data-mood="alarmed"] {
+  .eye {
+    --coach-eye-wide: 1.4;
+    --coach-eye-tall: 1.2;
+  }
+  .mouth {
+    transform: translateY(8%) scale(1.1, 1.8);
+  }
+}
+
+.face[data-blink="odd"] .glow {
   animation: coach-blink-odd calc(var(--ui-duration-fast) * 2)
     var(--ui-easing-standard);
 }
 
-.face[data-blink="even"] .lid {
+.face[data-blink="even"] .glow {
   animation: coach-blink-even calc(var(--ui-duration-fast) * 2)
     var(--ui-easing-standard);
 }
 
+.face[data-speaking="true"] .mouth {
+  animation: coach-chatter calc(var(--ui-duration-fast) * 1.4)
+    var(--ui-easing-standard) infinite alternate;
+}
+
+.face[data-nod="odd"][data-speaking="false"] .mouth {
+  animation: coach-chatter-odd var(--ui-duration-fast) var(--ui-easing-standard)
+    4 alternate;
+}
+
+.face[data-nod="even"][data-speaking="false"] .mouth {
+  animation: coach-chatter-even var(--ui-duration-fast)
+    var(--ui-easing-standard) 4 alternate;
+}
+
+@keyframes coach-chatter {
+  to {
+    scale: 0.92 0.6;
+  }
+}
+
+@keyframes coach-chatter-odd {
+  to {
+    scale: 0.94 0.65;
+  }
+}
+
+@keyframes coach-chatter-even {
+  to {
+    scale: 0.94 0.65;
+  }
+}
+
 @keyframes coach-blink-odd {
   50% {
-    transform: scaleY(1);
+    scale: 1 0.08;
   }
 }
 
 @keyframes coach-blink-even {
   50% {
-    transform: scaleY(1);
+    scale: 1 0.08;
   }
 }
 
@@ -100,7 +337,7 @@
     transform: scale(1.04, 0.95);
   }
   55% {
-    transform: translateY(-7%) scale(0.98, 1.03);
+    transform: translateY(var(--coach-hop, -7%)) scale(0.98, 1.03);
   }
 }
 
@@ -109,7 +346,29 @@
     transform: scale(1.04, 0.95);
   }
   55% {
-    transform: translateY(-7%) scale(0.98, 1.03);
+    transform: translateY(var(--coach-hop, -7%)) scale(0.98, 1.03);
+  }
+}
+
+@keyframes coach-shake-odd {
+  20%,
+  60% {
+    transform: translateX(-3%);
+  }
+  40%,
+  80% {
+    transform: translateX(3%);
+  }
+}
+
+@keyframes coach-shake-even {
+  20%,
+  60% {
+    transform: translateX(-3%);
+  }
+  40%,
+  80% {
+    transform: translateX(3%);
   }
 }
 
@@ -121,8 +380,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   .face,
-  .face .lid {
+  .face * {
     animation: none !important;
-    transition: none;
+    transition: none !important;
   }
 }

@@ -12,6 +12,7 @@ import { ClockProvider } from '@pkgs/clock-client-ts/solid';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
 import { TurnGamesProvider } from '@pkgs/turn-game-client-ts/turn-games-context';
 import type {
+  CoachRemark,
   GameCoach,
   MoveGrade,
   ReviewRequest,
@@ -45,7 +46,33 @@ const rules: GameRules = {
     })),
 };
 
-function coachFixture(grade: MoveGrade, warning: string | null) {
+type Opinions = {
+  readonly remarks?: Readonly<Record<string, readonly CoachRemark[]>>;
+  readonly dangers?: readonly CoachRemark[];
+  readonly grades?: Readonly<Record<string, MoveGrade>>;
+};
+
+function remark(line: string, over: Partial<CoachRemark> = {}): CoachRemark {
+  return {
+    topic: line,
+    tone: 'guide',
+    mood: 'calm',
+    patience: 0,
+    lines: [line],
+    ...over,
+  };
+}
+
+function slip(line: string, over: Partial<CoachRemark> = {}): CoachRemark {
+  return remark(line, {
+    tone: 'critique',
+    mood: 'concerned',
+    patience: 1,
+    ...over,
+  });
+}
+
+function coachFixture(opinions: Opinions) {
   const asked: ReviewRequest[] = [];
   const coach: GameCoach = {
     review: (request) => {
@@ -62,12 +89,14 @@ function coachFixture(grade: MoveGrade, warning: string | null) {
             ply,
             side: ply % 2 === 1 ? 'white' : 'black',
             label: move.label,
-            grade,
+            grade: opinions.grades?.[move.label] ?? 'good',
             firstSeatShare: 0.5,
             score: '0.0',
             accuracy: 100,
             better: null,
-            comment: `about ${move.label}`,
+            message: '',
+            mood: 'calm',
+            remarks: opinions.remarks?.[move.label] ?? [],
           };
         },
       };
@@ -75,10 +104,13 @@ function coachFixture(grade: MoveGrade, warning: string | null) {
     suggest: () => ({
       action: 'best',
       label: 'BEST',
-      nudge: 'look here',
-      reason: 'play this',
+      steps: ['look for it', 'look here', 'play this'],
     }),
-    warn: () => warning,
+    greet: () => remark('hello', { mood: 'pleased' }),
+    watch: () => opinions.dangers ?? [],
+    outlook: () => remark('bring your pieces out'),
+    reading: () => ({ message: 'reading', mood: 'thinking' }),
+    recap: () => ({ message: 'the story', mood: 'pleased' }),
   };
   return { coach, asked };
 }
@@ -123,14 +155,8 @@ function botGame(moves: readonly string[]): GameSession {
   };
 }
 
-async function coached(
-  initial: GameSession,
-  options: { readonly grade?: MoveGrade; readonly warning?: string } = {}
-) {
-  const { coach, asked } = coachFixture(
-    options.grade ?? 'good',
-    options.warning ?? null
-  );
+async function coached(initial: GameSession, opinions: Opinions = {}) {
+  const { coach, asked } = coachFixture(opinions);
   const harness = createHarnessClock();
   const [current, setCurrent] = createSignal(initial);
   const model: Pick<GameSessionFrameModel, 'current' | 'mySide'> = {
@@ -165,6 +191,12 @@ async function coached(
     coach: () => present(shown(), 'the coach'),
     shown: () => shown(),
     pointed: () => pointed(),
+    play: (...moves: readonly string[]) => {
+      setCurrent(botGame(moves));
+      flush();
+      for (const ms of [1000, 10, 10, 10]) harness.clock.advance(ms);
+      flush();
+    },
     to: (game: GameSession) => {
       setCurrent(game);
       flush();
@@ -176,48 +208,89 @@ async function coached(
   };
 }
 
+const QUIET = 'bring your pieces out';
+
 describe('the coach in a game against a bot', () => {
-  test("greets before the first move, then says what it thought of the viewer's last one", async () => {
+  test('greets, then settles into what to aim for, shown without being announced', async () => {
     const live = await coached(botGame([]));
-    expect(live.line().message).toContain('Good luck');
+    expect(live.line()).toMatchObject({ message: 'hello', mood: 'pleased' });
     live.to(botGame(['a']));
-    expect(live.line().thinking).toBe(true);
+    expect(live.line().message).toBe('hello');
     live.settle();
-    expect(live.line().message).toBe('about A');
-    live.to(botGame(['a', 'b']));
-    expect(live.line().message).toBe('about A');
-    expect(live.asked).toHaveLength(1);
-    live.to(botGame(['a', 'b', 'c']));
-    live.settle();
-    expect(live.line().message).toBe('about C');
+    expect(live.line()).toMatchObject({ message: QUIET, hushed: true });
+    expect(live.line().move).toBeUndefined();
   });
 
-  test('a hint first points, then shows the move, and is gone with the position', async () => {
+  test('speaks up for a move that matters, until the next move is made', async () => {
+    const live = await coached(botGame([]), {
+      remarks: { C: [slip('that loses the knight', { tone: 'guide' })] },
+      grades: { C: 'mistake' },
+    });
+    live.play('a', 'b', 'c');
+    expect(live.line()).toMatchObject({
+      message: 'that loses the knight',
+      mood: 'concerned',
+      move: { label: 'C', grade: 'mistake' },
+    });
+    live.play('a', 'b', 'c', 'd');
+    expect(live.line().message).toBe('that loses the knight');
+    live.play('a', 'b', 'c', 'd', 'e', 'f', 'g');
+    expect(live.line().message).toBe(QUIET);
+  });
+
+  test('has something kind to say about the answer to a slip, once a game', async () => {
+    const live = await coached(botGame([]), {
+      remarks: { A: [slip('one')], E: [slip('two')] },
+      grades: { A: 'mistake', E: 'mistake' },
+    });
+    live.play('a');
+    live.play('a', 'b', 'c');
+    expect(live.line()).toMatchObject({ mood: 'pleased' });
+    expect(live.line().message).toContain('Back on track');
+    live.play('a', 'b', 'c', 'd', 'e');
+    expect(live.line().message).toBe('two');
+    live.play('a', 'b', 'c', 'd', 'e', 'f', 'g');
+    expect(live.line().message).toBe(QUIET);
+  });
+
+  test('a danger on the board is said before anything else', async () => {
+    const live = await coached(botGame(['a']), {
+      dangers: [remark('mind your queen', { mood: 'alarmed' })],
+      remarks: { B: [remark('they slipped', { patience: 1 })] },
+    });
+    live.play('a', 'b');
+    expect(live.line()).toMatchObject({
+      message: 'mind your queen',
+      mood: 'alarmed',
+    });
+  });
+});
+
+describe('asking the coach in a game against a bot', () => {
+  test('a hint leads up to the move a step at a time, and is gone with the position', async () => {
     const live = await coached(botGame(['a', 'b']));
-    live.settle();
-    live.coach().onHint();
-    flush();
-    expect(live.line().message).toBe('look here');
-    expect(live.pointed()).toBeNull();
-    live.coach().onHint();
-    flush();
-    expect(live.line().message).toBe('play this');
+    const steps: string[] = [];
+    for (const _step of [1, 2, 3]) {
+      expect(live.pointed()).toBeNull();
+      expect(live.coach().canHint).toBe(true);
+      live.coach().onHint();
+      flush();
+      steps.push(live.line().message);
+    }
+    expect(steps).toEqual(['look for it', 'look here', 'play this']);
     expect(live.pointed()).toBe('best');
     expect(live.coach().canHint).toBe(false);
     live.to(botGame(['a', 'b', 'c']));
     expect(live.pointed()).toBeNull();
   });
 
-  test('a danger is said over praise, and never over a slip', async () => {
-    const praised = await coached(botGame(['a', 'b']), { warning: 'careful' });
-    praised.settle();
-    expect(praised.line().message).toBe('careful');
-    const slipped = await coached(botGame(['a', 'b']), {
-      warning: 'careful',
-      grade: 'blunder',
-    });
-    slipped.settle();
-    expect(slipped.line().message).toBe('about A');
+  test('finding the move from a hint is noticed', async () => {
+    const live = await coached(botGame(['a', 'b']));
+    live.settle();
+    live.coach().onHint();
+    flush();
+    live.play('a', 'b', 'best');
+    expect(live.line().message).toContain('You found it');
   });
 
   test('a game between people has no coach', async () => {

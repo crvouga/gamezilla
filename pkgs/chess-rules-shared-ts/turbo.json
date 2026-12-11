@@ -3,7 +3,7 @@
   "extends": ["//"],
   "tasks": {
     "src": {
-      "dependsOn": ["@pkgs/turn-game-shared-ts#src"]
+      "dependsOn": []
     }
   }
 }

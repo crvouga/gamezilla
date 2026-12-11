@@ -144,6 +144,7 @@ function useCorrectSoFar(p: PuzzlePlayerChromeModel): () => boolean {
 function coachOf(p: PuzzlePlayerChromeModel) {
   return {
     message: p.coach()?.text ?? '',
+    mood: p.coach()?.mood,
     contextKey: p.coach()?.positionKey ?? '',
     handles: {
       observation: p.coach()?.kind ?? '',
