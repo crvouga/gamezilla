@@ -12,7 +12,6 @@ const INPUT_KEYS = [
   'tick',
   'value',
 ];
-const REQUEST_KEYS = ['version'];
 const RELAYED_KEYS = [...INPUT_KEYS, 'at'];
 const SNAPSHOT_KEYS = [
   'version',
@@ -44,7 +43,6 @@ export type SimulationSnapshotPayload = {
 export type SimulationRelayedInputPayload = SimulationInputPayload & {
   at: number;
 };
-type SimulationRequestPayload = { version: 1 };
 type Fields = Readonly<Record<string, unknown>>;
 
 function hasExactly(value: unknown, keys: readonly string[]): value is Fields {
@@ -110,17 +108,9 @@ function isSnapshotPayload(value: unknown): value is SimulationSnapshotPayload {
   );
 }
 
-function isRequestPayload(value: unknown): value is SimulationRequestPayload {
-  return hasExactly(value, REQUEST_KEYS) && value['version'] === 1;
-}
-
 export const SubmitSimulationInput = ns<SimulationInputPayload>(
   'input',
   isInputPayload
-);
-export const RequestSimulationSnapshot = ns<SimulationRequestPayload>(
-  'request',
-  isRequestPayload
 );
 export const SimulationStateChanged = ns<SimulationSnapshotPayload>(
   'snapshot',
@@ -130,3 +120,5 @@ export const SimulationInputRelayed = ns<SimulationRelayedInputPayload>(
   'relayed-input',
   isRelayedInputPayload
 );
+
+export { RequestSimulationSnapshot } from '@libs/game-simulation-protocol-shared-ts/simulation-snapshot-request';
