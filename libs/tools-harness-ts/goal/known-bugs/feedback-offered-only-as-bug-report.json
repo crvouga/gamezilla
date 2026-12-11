@@ -1,0 +1,4 @@
+{
+  "summary": "The app offered its feedback form only as Report a bug, though the team uses it for ideas and any other feedback too. It now offers Send feedback everywhere it is opened, and its notices speak of feedback instead of a bug report.",
+  "regressionTest": "pkgs/feedback-client-ts/tests/copy.test.ts"
+}

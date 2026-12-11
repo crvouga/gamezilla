@@ -2,7 +2,7 @@ import { PRODUCT_NAME } from '@libs/product-identity-shared-ts/product-identity'
 import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { ErrorState } from '@pkgs/ui-root-client-ts/error-state';
-import { BugIcon } from '@pkgs/ui-root-client-ts/icons';
+import { FeedbackIcon } from '@pkgs/ui-root-client-ts/icons';
 import { MutationModal } from '@pkgs/ui-root-client-ts/mutation-modal';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import type { JSX } from '@solidjs/web';
@@ -100,10 +100,10 @@ export function LocalDatabaseBootErrorScreenView(
         details={
           <StackHorizontal justify="center">
             <Button
-              title={t`Report a bug`}
+              title={t`Send feedback`}
               intent="neutral"
               variant="ghost"
-              startIcon={<BugIcon size="sm" />}
+              startIcon={<FeedbackIcon size="sm" />}
               onClick={() => props.onReportBug()}
             />
           </StackHorizontal>

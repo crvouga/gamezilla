@@ -165,7 +165,7 @@ test('a bug report sent to the intake is an open, labelled issue on GitHub', asy
   expect((await send()).status).toBe(201);
   const [issue, ...others] = await openBugReports();
   expect(others).toHaveLength(0);
-  expect(issue?.title).toBe('Bug report: The board froze');
+  expect(issue?.title).toBe('Feedback: The board froze');
   expect(issue?.labels.map((label) => label.name).sort()).toEqual([
     'bug',
     'bug-report',

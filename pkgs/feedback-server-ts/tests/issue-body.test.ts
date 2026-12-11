@@ -75,7 +75,7 @@ test('the issue carries the words, the pictures and the debug info', () => {
     repository: 'team/app',
     notes: (report) => [`Look up \`${report.id}\` in telemetry.`],
   });
-  expect(issue.title).toBe('Bug report: The board froze after a move');
+  expect(issue.title).toBe('Feedback: The board froze after a move');
   expect(issue.body).toContain('The board froze after a move\nIt was my turn');
   expect(issue.body).toContain(
     '![Screenshot 1](https://app.example/api/bug-reports/reports/11111111-1111-4111-8111-111111111111/screenshots/1)'
