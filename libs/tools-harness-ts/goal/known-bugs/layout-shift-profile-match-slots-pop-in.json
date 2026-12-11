@@ -1,0 +1,4 @@
+{
+  "summary": "On the Profile screen the Match stats, Recent match activity and Match leaderboard sections drew nothing while their code downloaded, then appeared and pushed everything below them down. The deferred sections now draw the same placeholders from the first frame, so the page holds still on slow connections.",
+  "regressionTest": "libs/game-matchmaking-client-ts/tests/profile-match-slots-hold-place.test.tsx"
+}
