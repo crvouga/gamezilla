@@ -1,3 +1,4 @@
+import { useOptionalTimers } from '@pkgs/clock-client-ts/solid';
 import { asKeyword } from '@pkgs/keyword-shared-ts/keyword';
 import { createKvState } from '@pkgs/kv-root-client-ts/solid';
 import { booleanKvCodec } from '@pkgs/kv-root-shared-ts/kv-state-codec';
@@ -8,30 +9,93 @@ import type { JSX } from '@solidjs/web';
 import { Button as SdkButton } from '@ui-sdk/solid/button';
 import {
   type Accessor,
+  createEffect,
   createMemo,
   createSignal,
   omit,
+  onSettled,
   Show,
   untrack,
 } from 'solid-js';
+import robotImage from '../../assets/fluent-emoji/robot.webp?inline';
 import {
   type SpeakingAvatarSpeaker,
   type SpeakingAvatarSpeech,
   type SpeakingAvatarSpeechArgs,
   useCoachVoice,
 } from '../coach-voice';
+import { iconPixels } from '../create-icon/index';
+import { AutomationArt } from '../illustration/index';
 import type { SoundIndicatorState } from '../sound-indicator/index';
 import { SoundIndicator } from '../sound-indicator/index';
 import { SpeechBubble } from '../speech-bubble/index';
 import { useUiCue } from '../theme-context/index';
-import { CoachFace, type CoachFaceProps } from './coach-face';
+import styles from './coach-face.module.css';
 
 export type {
   SpeakingAvatarSpeaker,
   SpeakingAvatarSpeech,
   SpeakingAvatarSpeechArgs,
 } from '../coach-voice';
-export type { CoachMood } from './coach-face';
+
+export type CoachMood = 'calm' | 'pleased' | 'concerned' | 'thinking';
+
+type CoachFaceProps = {
+  readonly size: number;
+  readonly mood: CoachMood;
+  readonly speaking: boolean;
+  /** Each new value is a small nod: the coach has something new to say. */
+  readonly saying: string;
+};
+
+const BLINK_EVERY_MS = 5200;
+
+function createBlink(): () => number {
+  const timers = useOptionalTimers();
+  const [blinks, setBlinks] = createSignal(0);
+  onSettled(() => {
+    if (timers === undefined) return undefined;
+    const blink = timers.setInterval(
+      () => setBlinks((count) => count + 1),
+      BLINK_EVERY_MS
+    );
+    return () => timers.clearInterval(blink);
+  });
+  return blinks;
+}
+
+function createNods(saying: () => string): () => number {
+  const [nods, setNods] = createSignal(0);
+  createEffect(saying, (_words, before) => {
+    if (before !== undefined) setNods((count) => count + 1);
+  });
+  return nods;
+}
+
+function turn(count: number): 'first' | 'even' | 'odd' {
+  if (count === 0) return 'first';
+  return count % 2 === 0 ? 'even' : 'odd';
+}
+
+function CoachFace(props: CoachFaceProps): JSX.Element {
+  const blinks = createBlink();
+  const nods = createNods(() => props.saying);
+  return (
+    <span
+      class={styles['face']}
+      style={{ '--coach-art': `url("${robotImage}")` }}
+      data-mood={props.mood}
+      data-speaking={String(props.speaking)}
+      data-nod={turn(nods())}
+      data-blink={turn(blinks())}
+      data-component="CoachFace"
+    >
+      <AutomationArt size={iconPixels(props.size)} />
+      <span class={styles['lid']} data-eye="left" aria-hidden="true" />
+      <span class={styles['lid']} data-eye="right" aria-hidden="true" />
+    </span>
+  );
+}
 
 const MUTED_ROW_KEY = asKeyword('ui/speaking-avatar-muted');
 const MUTED_VALUE_ATTR = asKeyword('ui/value');

@@ -9,7 +9,7 @@ const FIXED_STAGE = source(
   'game-ui-client-ts/src/game-session-layout/fixed-stage.module.css'
 );
 const SIDEBAR = source(
-  'game-ui-client-ts/src/game-session-layout/fixed-sidebar.module.css'
+  'game-ui-client-ts/src/game-session-layout/game-session-layout.module.css'
 );
 const TILE_BOARD = source(
   'game-board-ui-client-ts/src/tile-board/tile-board.module.css'

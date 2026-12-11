@@ -13,8 +13,8 @@ const COLUMNS =
 
 // regression: board-measure-mismatch
 test("a square puzzle board takes a game board's measure", () => {
-  expect(source('game-session-layout/fixed-sidebar.module.css')).toContain(
-    COLUMNS
-  );
+  expect(
+    source('game-session-layout/game-session-layout.module.css')
+  ).toContain(COLUMNS);
   expect(source('puzzle-screen/puzzle-screen.module.css')).toContain(COLUMNS);
 });

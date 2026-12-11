@@ -12,7 +12,6 @@ import type { JSX } from '@solidjs/web';
 import { children, createSignal, Show } from 'solid-js';
 import { GameCommandBar } from '../game-action-bar/index';
 import { GameActions } from '../game-section/index';
-import sidebar from './fixed-sidebar.module.css';
 import styles from './fixed-stage.module.css';
 import {
   createGameResultDialog,
@@ -233,7 +232,7 @@ export function FixedGameSession(props: FixedGameSessionProps): JSX.Element {
   const alerts = children(() => props.notices);
   return (
     <div
-      class={`${styles['fixed']} ${sidebar['fixed']} ${layoutStyles['compactFixed']}`}
+      class={`${styles['fixed']} ${layoutStyles['compactFixed']}`}
       data-game-fixed="true"
       {...dataAttrs({ component: 'GameSessionLayout', ...props.dataSet })}
     >
