@@ -1,3 +1,4 @@
+import { simulationDeviceRoom } from '@libs/game-session-harness-ts/simulation-device-room';
 import { simulationRoomFixture } from '@libs/game-session-harness-ts/simulation-room-fixture';
 import {
   browserTimers,
@@ -99,28 +100,28 @@ function presentShown(device: Device, errors: unknown[]) {
 }
 
 function recordReceived(
-  replica: ReturnType<typeof connectSimulationRoomFixture>['replica'],
+  room: FrameRoom,
   device: Device,
   now: () => number
-): void {
-  const receive = replica.receive.bind(replica);
-  replica.receive = (message, epoch) => {
-    const accepted = receive(message, epoch);
-    if (accepted && SimulationStateChanged.is(message)) {
+): () => void {
+  return room.subscribeSignal((message) => {
+    if (SimulationStateChanged.is(message)) {
       const payload: SimulationSnapshotPayload = message.payload;
       const state = pongPositionCodec.decode(payload.state);
       if (state !== null)
         device.received.push({ tick: payload.tick, at: now(), state });
     }
-    return accepted;
-  };
+  });
 }
 
 function connectFrameDevice(args: FrameDeviceArgs) {
   const { session, profile, device, errors } = args;
+  const room = simulationDeviceRoom(args.room, device.id);
+  session.onDispose(recordReceived(room, device, args.now));
   const connection = connectSimulationRoomFixture(pongGameShared, {
     owner: device.id,
-    room: slowLiveStorage(args.room, session, profile.storageMs),
+    clientId: device.id,
+    room: slowLiveStorage(room, session, profile.storageMs),
     clock: session.ports.clock,
     timers: args.timers,
     frames: args.display,
@@ -128,7 +129,6 @@ function connectFrameDevice(args: FrameDeviceArgs) {
     changed: presentShown(device, errors),
     failed: (error) => errors.push(error),
   });
-  recordReceived(connection.replica, device, args.now);
   return connection;
 }
 

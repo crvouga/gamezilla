@@ -1,3 +1,4 @@
+import { simulationDeviceRoom } from '@libs/game-session-harness-ts/simulation-device-room';
 import {
   simulationRoomCourt,
   simulationRoomFixture,
@@ -97,6 +98,7 @@ function connectNetworkOwner(
 ) {
   const connection = connectSimulationRoomFixture(pongGameShared, {
     owner,
+    clientId: owner,
     room,
     clock: session.ports.clock,
     timers: session.ports.timers,
@@ -135,7 +137,10 @@ async function createNetworkPong(session: Session) {
   for (const owner of ['alice', 'bob', 'carol']) {
     const client = await kit.addClient({ id: owner });
     await kit.drain();
-    const room = present(client.room(), 'client.room()');
+    const room = simulationDeviceRoom(
+      present(client.room(), 'client.room()'),
+      owner
+    );
     session.onDispose(
       room.subscribeSignal((message) => {
         if (SimulationStateChanged.is(message))
@@ -221,32 +226,25 @@ export const challengePongInput = defineAction({
     const court = simulationRoomCourt(await s.kit.server.readCommittedState());
     if (court === null) throw new Error('No live Pong authority');
     const epoch = `${court.execution.epoch}:${court.execution.inputGeneration}`;
-    present(
-      present(s.kit.clients.get('carol'), "s.kit.clients .get('carol')").room(),
-      "s.kit.clients .get('carol')! .room()"
-    ).sendSignal(
-      SubmitSimulationInput({
-        version: 1,
-        epoch,
-        playerId: 'white',
-        sequence: 9000,
-        tick: court.execution.tick + 3,
-        value: { kind: 'target', target: 1 },
-      })
-    );
-    present(
-      present(s.kit.clients.get('alice'), "s.kit.clients .get('alice')").room(),
-      "s.kit.clients .get('alice')! .room()"
-    ).sendSignal(
-      SubmitSimulationInput({
-        version: 1,
-        epoch,
-        playerId: 'white',
-        sequence: 9000,
-        tick: 1,
-        value: { kind: 'target', target: 1 },
-      })
-    );
+    for (const [owner, tick] of [
+      ['carol', court.execution.tick + 3],
+      ['alice', 1],
+    ] as const) {
+      const client = present(s.kit.clients.get(owner), 'network client');
+      simulationDeviceRoom(
+        present(client.room(), 'client.room()'),
+        owner
+      ).sendSignal(
+        SubmitSimulationInput({
+          version: 1,
+          epoch,
+          playerId: 'white',
+          sequence: 9000,
+          tick,
+          value: { kind: 'target', target: 1 },
+        })
+      );
+    }
     await s.kit.drain();
   },
 });
