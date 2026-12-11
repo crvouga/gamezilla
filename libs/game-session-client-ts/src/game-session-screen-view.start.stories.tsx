@@ -9,6 +9,7 @@ import {
   frameArgs,
   PEOPLE,
 } from './game-frame-story.example';
+import { StoryOtherGame } from './game-session-other-game.example';
 import { PlayBotsScreenView } from './play-bots-screen-view';
 import { PlayFriendScreenView } from './play-friend-screen-view';
 
@@ -200,4 +201,42 @@ export const KingOfTheHill: Story = {
     ).toBeChecked();
     await expect(canvas.getByTestId('game-session-create')).toBeVisible();
   },
+};
+
+/** Playing bots needs the host: someone who may not start a game waits for them. */
+export const PlayBotWaitingForHost: Story = {
+  args: { canCreate: false },
+  render: (args) => <PlayBotsScreenView {...args} />,
+};
+
+/**
+ * A bot game is still being set up in the space: Play a Friend says it has
+ * to be finished or cancelled before a table for friends opens.
+ */
+export const BotGameElsewhere: Story = {
+  render: (args) => (
+    <StoryOtherGame
+      opened="Connect Four"
+      shown="Connect Four"
+      situation={{ kind: 'elsewhere', mode: 'vs-bot' }}
+    >
+      {(notice) => <FrameStory {...args} otherGame={notice} />}
+    </StoryOtherGame>
+  ),
+};
+
+/**
+ * A table for friends is still being set up in the space: Play Bots says it
+ * has to be finished or cancelled before a bot game starts.
+ */
+export const FriendTableElsewhere: Story = {
+  render: (args) => (
+    <StoryOtherGame
+      opened="Connect Four"
+      shown="Connect Four"
+      situation={{ kind: 'elsewhere', mode: 'vs-human' }}
+    >
+      {(notice) => <PlayBotsScreenView {...args} otherGame={notice} />}
+    </StoryOtherGame>
+  ),
 };

@@ -15,6 +15,8 @@ const meta = {
     identity: STORY_IDENTITY,
     status: 'ready',
     onRetry: fn(),
+    onOpenDetails: fn(),
+    onOpenSocialPrivacy: fn(),
     onOpenPrivacy: fn(),
     onOpenUsername: fn(),
     onOpenAvatar: fn(),
@@ -23,7 +25,11 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** The editor menu: privacy, username and avatar, each with what it changes. */
+/**
+ * The editor menu: username and avatar, the social profile (about, location
+ * and interests; social privacy), and account privacy, each with what it
+ * changes.
+ */
 export const Menu: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
@@ -62,5 +68,18 @@ export const OpenUsername: Story = {
     await userEvent.click(await canvas.findByText('Username'));
     await expect(args.onOpenUsername).toHaveBeenCalledOnce();
     await expect(args.onOpenAvatar).not.toHaveBeenCalled();
+  },
+};
+
+/** The social profile rows open the About & location and Social privacy editors. */
+export const OpenSocialProfile: Story = {
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(
+      await canvas.findByText('About, location & interests')
+    );
+    await expect(args.onOpenDetails).toHaveBeenCalledOnce();
+    await userEvent.click(await canvas.findByText('Social privacy'));
+    await expect(args.onOpenSocialPrivacy).toHaveBeenCalledOnce();
   },
 };

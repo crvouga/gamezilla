@@ -1,10 +1,16 @@
 import { LiveSpacePill } from '@pkgs/ui-root-client-ts/app-bar';
+import { StackHorizontal } from '@pkgs/ui-root-client-ts/stack';
 import { expect, fn, userEvent, within } from 'storybook/test';
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
 import { STORY_SIGNED_IN_IDENTITY } from './account-face-story.example';
 import { AppBarView } from './app-bar-view';
 import { AppHeaderGlobalMenuView } from './app-header-global-menu-view';
 import { STORY_APP_TABS, STORY_LONG_APP_TABS } from './app-tabs-story.example';
+import type { ConnectionCause } from './connection-cause';
+import { ConnectionStatusIndicator } from './connection-notice';
+import type { OfflineNetworkController } from './offline-network-controller';
+import { OfflinePreferenceProvider } from './offline-preference';
+import { WorkOfflineStatus } from './work-offline-status';
 
 function accountMenu() {
   return (
@@ -13,6 +19,28 @@ function accountMenu() {
       connectivity="online"
       onNavigate={fn()}
     />
+  );
+}
+
+function offlineController(offline: boolean): OfflineNetworkController {
+  return {
+    isOffline: () => offline,
+    setOffline: fn(),
+    subscribe: () => () => undefined,
+    ready: () => Promise.resolve(),
+    persisted: () => Promise.resolve(),
+  };
+}
+
+function statusAndAccount(cause: ConnectionCause, workingOffline: boolean) {
+  return (
+    <OfflinePreferenceProvider controller={offlineController(workingOffline)}>
+      <StackHorizontal align="center" gap="sm">
+        <WorkOfflineStatus />
+        <ConnectionStatusIndicator cause={cause} />
+        {accountMenu()}
+      </StackHorizontal>
+    </OfflinePreferenceProvider>
   );
 }
 
@@ -131,5 +159,26 @@ export const LiveSpaceReconnecting: Story = {
         />
       }
     />
+  ),
+};
+
+/** Work offline is on: a badge says so and the connection mark shows why. */
+export const WorkingOffline: Story = {
+  render: (args) => (
+    <AppBarView {...args} trailing={statusAndAccount('workingOffline', true)} />
+  ),
+};
+
+/** The device has no internet: the connection mark appears beside the account. */
+export const DeviceOffline: Story = {
+  render: (args) => (
+    <AppBarView {...args} trailing={statusAndAccount('deviceOffline', false)} />
+  ),
+};
+
+/** Online, but the server can't be reached: the server mark, not the Wi-Fi one. */
+export const ServerUnreachable: Story = {
+  render: (args) => (
+    <AppBarView {...args} trailing={statusAndAccount('unreachable', false)} />
   ),
 };

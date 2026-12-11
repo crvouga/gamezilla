@@ -24,6 +24,8 @@ import {
   YOUR_TURN_MOVES,
   YOUR_TURN_RECORD,
 } from './game-frame-story.example';
+import type { GameSessionScreenViewProps } from './game-session-screen-view';
+import { PlayBotsScreenView } from './play-bots-screen-view';
 import { PlayFriendScreenView } from './play-friend-screen-view';
 
 const meta = {
@@ -338,5 +340,145 @@ export const ResignAsked: Story = {
       await canvas.findByTestId('game-session-resign-confirm')
     ).toBeVisible();
     await expect(args.onChoose).not.toHaveBeenCalled();
+  },
+};
+
+/**
+ * The viewer offered a draw: the status line says it waits for an answer,
+ * and play goes on meanwhile.
+ */
+export const DrawOfferSent: Story = {
+  args: {
+    play: {
+      ...FRAME_NO_PLAY,
+      drawOffered: true,
+      drawOfferer: { person: PEOPLE.avery, plainName: 'avery' },
+      canResign: true,
+    },
+  },
+};
+
+/** The opponent just left: the line says the win may be claimed after a minute. */
+export const OpponentJustLeft: Story = {
+  args: {
+    table: {
+      shape: 'strip',
+      near: playSeat(AVERY, { deciding: true }),
+      others: [
+        playSeat(JORDAN, {
+          state: { kind: 'reconnecting', label: 'Away' },
+        }),
+      ],
+    },
+    play: {
+      ...FRAME_NO_PLAY,
+      away: {
+        person: PEOPLE.jordan,
+        plainName: 'jordan_plays',
+        twoSided: true,
+      },
+      canOfferDraw: true,
+      canResign: true,
+    },
+  },
+};
+
+/**
+ * At a bigger table the player whose turn it is left: nobody may claim the
+ * win, and their turn waits until they return.
+ */
+export const AwayAtBiggerTable: Story = {
+  args: {
+    sides: ['white', 'black', 'red', 'blue'],
+    status: status({
+      lineup:
+        'Red circle: avery. Yellow diamond: jordan_plays. Third seat: morgan. Fourth seat: Bot.',
+      description: 'Third seat to move.',
+      emphasis: 'thinking',
+    }),
+    table: {
+      shape: 'rail',
+      near: playSeat(AVERY),
+      others: [
+        playSeat(JORDAN),
+        playSeat(seat('red', person('morgan'), 'morgan'), {
+          deciding: true,
+          state: { kind: 'reconnecting', label: 'Away' },
+        }),
+        playSeat(seat('blue', { kind: 'bot' }, 'Bot')),
+      ],
+    },
+    play: {
+      ...FRAME_NO_PLAY,
+      away: { person: PEOPLE.morgan, plainName: 'morgan', twoSided: false },
+      canResign: true,
+    },
+  },
+};
+
+/** A move just made online is on its way: the line says so and the board waits. */
+export const SendingMove: Story = {
+  args: {
+    record: record(YOUR_TURN_RECORD),
+    status: status({ sending: true, emphasis: 'neutral' }),
+  },
+  render: (args) => onBoard(YOUR_TURN_MOVES)(args),
+};
+
+const BOT_LINEUP = 'Red circle: avery. Yellow diamond: Bot (medium).';
+
+const BOT_GAME: Partial<GameSessionScreenViewProps> = {
+  status: status({ lineup: BOT_LINEUP }),
+  table: {
+    shape: 'strip',
+    near: playSeat(AVERY, { deciding: true }),
+    others: [playSeat(BOT)],
+  },
+  play: { ...FRAME_NO_PLAY, canResign: true, canCancel: true },
+  record: record(YOUR_TURN_RECORD),
+};
+
+/**
+ * Play Bots' own board on the viewer's turn: Resign and Game menu, no draw
+ * to offer, and the game's facts over the board.
+ */
+export const BotGameYourTurn: Story = {
+  args: BOT_GAME,
+  render: (args) => onBoard(YOUR_TURN_MOVES, PlayBotsScreenView)(args),
+};
+
+/** The bot is thinking: the line says the bot is to move and the board waits. */
+export const BotThinking: Story = {
+  args: {
+    ...BOT_GAME,
+    record: record(MID_GAME_RECORD.slice(0, 7)),
+    status: status({
+      lineup: BOT_LINEUP,
+      description: 'Yellow diamond to move.',
+      emphasis: 'thinking',
+    }),
+    table: {
+      shape: 'strip',
+      near: playSeat(AVERY),
+      others: [playSeat(BOT, { deciding: true })],
+    },
+  },
+  render: (args) => onBoard(OPPONENT_TURN_MOVES, PlayBotsScreenView)(args),
+};
+
+/** Offline against a bot: the game carries on on this device, and says so. */
+export const BotGameOffline: Story = {
+  args: { ...BOT_GAME, connection: 'offline-local' },
+  render: (args) => onBoard(YOUR_TURN_MOVES, PlayBotsScreenView)(args),
+};
+
+/** The bot game's engine stopped: Reopen game is the one command. */
+export const BotGameStopped: Story = {
+  args: { ...BOT_GAME, stopped: true, onReopen: fn() },
+  render: (args) => onBoard(YOUR_TURN_MOVES, PlayBotsScreenView)(args),
+  play: async ({ args, canvasElement }) => {
+    const page = within(canvasElement.ownerDocument.body);
+    await userEvent.click(await page.findByTestId('play-bots-reopen'));
+    await expect(args.onReopen).toHaveBeenCalled();
   },
 };

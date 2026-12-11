@@ -1,4 +1,9 @@
+import {
+  DenialSurfaceView,
+  type DenialView,
+} from '@libs/permissions-client-ts/denial-surface-view';
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
+import { ContentScreen } from '@pkgs/ui-root-client-ts/content-screen';
 import {
   AutomationArt,
   PuzzleArt,
@@ -8,17 +13,29 @@ import { MenuRow } from '@pkgs/ui-root-client-ts/menu-row';
 import { MenuScreen } from '@pkgs/ui-root-client-ts/menu-screen';
 import { MenuSection } from '@pkgs/ui-root-client-ts/menu-section';
 import type { JSX } from '@solidjs/web';
+import { Show } from 'solid-js';
 
-/**
- * Home screen for signed-in administrators. Each menu row opens a tool through
- * its callback, and the Sign out action opens the account confirmation.
- */
-export function AdminDashboardScreenView(props: {
+export type AdminDashboardScreenViewProps = {
+  /** Set when the person may not administer; replaces the dashboard. */
+  readonly denial?: DenialView | undefined;
   readonly onObservatory: () => void;
   readonly onPopulation: () => void;
   readonly onPuzzles: () => void;
   readonly onSignOut: () => void;
-}): JSX.Element {
+};
+
+function AdminDenial(props: { denial: DenialView }): JSX.Element {
+  return (
+    <ContentScreen
+      screenId="admin-denied"
+      breadcrumbs={[{ name: <Trans>Administration</Trans> }]}
+    >
+      <DenialSurfaceView denial={props.denial} />
+    </ContentScreen>
+  );
+}
+
+function AdminDashboardMenu(props: AdminDashboardScreenViewProps): JSX.Element {
   return (
     <MenuScreen
       screenId="admin-dashboard"
@@ -63,5 +80,20 @@ export function AdminDashboardScreenView(props: {
         />
       </MenuSection>
     </MenuScreen>
+  );
+}
+
+/**
+ * Home screen for signed-in administrators. Each menu row opens a tool through
+ * its callback, and the Sign out action opens the account confirmation. Its
+ * denied state replaces it.
+ */
+export function AdminDashboardScreenView(
+  props: AdminDashboardScreenViewProps
+): JSX.Element {
+  return (
+    <Show when={props.denial} fallback={<AdminDashboardMenu {...props} />}>
+      {(denial) => <AdminDenial denial={denial()} />}
+    </Show>
   );
 }

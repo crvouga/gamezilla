@@ -1,3 +1,4 @@
+import { RefusedChangeCard } from '@libs/app-env-client-ts/refused-change-card';
 import { UserIcon } from '@pkgs/ui-root-client-ts/icons';
 import { expect, fn, userEvent, within } from 'storybook/test';
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
@@ -82,6 +83,30 @@ export const NoThemes: Story = {
 /** With no puzzle on the board there is nothing to share. */
 export const NoPuzzle: Story = {
   args: { stage: 'empty', share: null },
+};
+
+/** Saved settings the server refused: said over the settings, with a way to put it away. */
+export const SettingsRefused: Story = {
+  render: (args, context) =>
+    renderPuzzlePlayScene(
+      {
+        ...args,
+        notices: (
+          <RefusedChangeCard
+            refusal={{
+              mutationId: '3b9f0c2e-0000-4000-8000-000000000011',
+              mutationName: 'savePuzzleFeedSettings',
+              code: 'CHESS_FEED_SETTINGS_INVALID',
+              message: 'These feed settings could not be read.',
+              meta: null,
+            }}
+            onDismiss={fn()}
+          />
+        ),
+      },
+      context,
+      StoryPuzzleBoard
+    ),
 };
 
 /** A setting's row opens its own screen; choosing there returns with the value. */

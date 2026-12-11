@@ -47,6 +47,15 @@ export const EventOpened: Story = {
   },
 };
 
+/** A search that matches no event name or correlation: no rows. */
+export const SearchMatchesNothing: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.type(canvas.getByLabelText('Find events'), 'Resigned');
+    await expect(await canvas.findByText('No events yet')).toBeVisible();
+  },
+};
+
 /** A person without permission: the denial replaces the screen. */
 export const Denied: Story = {
   args: {

@@ -1,13 +1,19 @@
-import { expect, userEvent, within } from 'storybook/test';
+import { expect, fn, userEvent, within } from 'storybook/test';
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
+import {
+  ContentAuthorCopiesListView,
+  type ContentAuthorCopy,
+} from './content-author-copies-list';
 import { ContentAuthorScreenView } from './content-author-screen-view';
 import {
   AUTHOR_STORY_ARGS,
   AUTHOR_STORY_PACK,
   AUTHOR_STORY_PARAMETERS,
   renderAuthorStory,
+  STORY_COPIES,
   StoryCopies,
 } from './content-author-story.example';
+import { ContentLoadMore } from './content-load-more';
 
 const meta = {
   id: 'screens-puzzle-packs-builder-copies',
@@ -71,4 +77,81 @@ export const ConfirmCopy: Story = {
       await page.findByText('Keep working from “Count to five”?')
     ).toBeVisible();
   },
+};
+
+/**
+ * An edit is not saved yet: the other copies wait until it is, only the one
+ * being edited stands out.
+ */
+export const UnsavedChanges: Story = {
+  args: { save: { saving: false, dirty: true, error: null } },
+  render: (args) =>
+    renderAuthorStory(args, {
+      slots: () => ({
+        keptCopies: (
+          <ContentAuthorCopiesListView
+            copies={STORY_COPIES}
+            currentId={STORY_COPIES[0]?.id ?? ''}
+            disabled
+            onSelect={fn()}
+          />
+        ),
+      }),
+    }),
+};
+
+const MANY_COPIES: readonly ContentAuthorCopy[] = [
+  ...STORY_COPIES,
+  {
+    id: 'copy-untitled',
+    title: '',
+    difficulty: '',
+    description: '',
+    conflicted: false,
+    validation: 'unchecked',
+  },
+  {
+    id: 'copy-needs-changes',
+    title: 'Count to seven, the long way round through every number',
+    difficulty: 'Medium',
+    description:
+      'Reach seven exactly, but only one step at a time, and never skip a number on the way there even when a bigger step would land on it.',
+    conflicted: false,
+    validation: 'invalid',
+  },
+  {
+    id: 'copy-first',
+    title: 'Count to three',
+    difficulty: 'Easy',
+    description: 'The very first try.',
+    conflicted: true,
+    validation: 'valid',
+  },
+];
+
+/**
+ * Many kept copies, a further page still to read: an untitled one, one that
+ * needs changes, long details clipped to two lines.
+ */
+export const ManyCopies: Story = {
+  render: (args) =>
+    renderAuthorStory(args, {
+      slots: () => ({
+        keptCopies: (
+          <ContentAuthorCopiesListView
+            copies={MANY_COPIES}
+            currentId={MANY_COPIES[0]?.id ?? ''}
+            disabled={false}
+            onSelect={fn()}
+            more={
+              <ContentLoadMore
+                page={{ hasMore: () => true, more: fn() }}
+                loadedCount={MANY_COPIES.length}
+                label="Loading more draft copies"
+              />
+            }
+          />
+        ),
+      }),
+    }),
 };

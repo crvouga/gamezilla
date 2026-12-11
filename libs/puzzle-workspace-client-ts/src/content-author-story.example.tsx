@@ -70,6 +70,8 @@ export type AuthorStoryOptions = {
   readonly publication?: Publication | undefined;
   readonly slots?: (() => Partial<Slots>) | undefined;
   readonly refused?: boolean | undefined;
+  readonly playtestStarted?: boolean | undefined;
+  readonly confirms?: (() => JSX.Element) | undefined;
 };
 
 function StoryRefusal(): JSX.Element {
@@ -159,6 +161,7 @@ function storyPublication(
                 disabled={args.disabled}
                 next={next()}
                 again={publication.proven}
+                started={options.playtestStarted === true}
               />
             )
       }
@@ -208,13 +211,16 @@ export function renderAuthorStory(
         setWithdrawing(true)
       )}
       confirms={
-        <StoryConfirms
-          title={args.body.title}
-          withdrawing={withdrawing}
-          copying={copying}
-          setWithdrawing={setWithdrawing}
-          setCopying={setCopying}
-        />
+        <>
+          <StoryConfirms
+            title={args.body.title}
+            withdrawing={withdrawing}
+            copying={copying}
+            setWithdrawing={setWithdrawing}
+            setCopying={setCopying}
+          />
+          {options.confirms?.()}
+        </>
       }
     />
   );

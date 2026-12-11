@@ -116,3 +116,11 @@ export const Marathon: Story = { ...catalogStory(19, 1) };
 export const MarathonSolved: Story = {
   ...catalogStory(19, 1, true),
 };
+
+/**
+ * The last board of the first pack, joined by its witness: solved, and with
+ * no next puzzle in the pack, only the pack overview is offered.
+ */
+export const PackFinaleSolved: Story = {
+  ...catalogStory(0, 32, true),
+};

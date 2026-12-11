@@ -105,3 +105,15 @@ export const Taken: Story = {
     );
   },
 };
+
+/** The new name saved: a toast confirms it. */
+export const Saved: Story = {
+  args: { value: 'avery_plays', onSave: fn(() => Promise.resolve()) },
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement);
+    const body = within(canvasElement.ownerDocument.body);
+    await userEvent.click(await canvas.findByRole('button', { name: 'Save' }));
+    await expect(args.onSave).toHaveBeenCalledOnce();
+    await expect(await body.findByTestId('toast')).toHaveTextContent('Saved');
+  },
+};

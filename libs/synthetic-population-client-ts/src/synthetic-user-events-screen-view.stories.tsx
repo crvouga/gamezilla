@@ -1,5 +1,5 @@
 import { KeyRoundIcon } from '@pkgs/ui-root-client-ts/icons';
-import { fn } from 'storybook/test';
+import { expect, fn, userEvent, within } from 'storybook/test';
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
 import { EVENTS, userDetail } from './synthetic-population.example';
 import { SyntheticUserEventsScreenView } from './synthetic-user-events-screen-view';
@@ -43,6 +43,17 @@ export const FailedKeepsRows: Story = { args: { failed: true } };
 
 /** A Synthetic User that has recorded nothing yet. */
 export const Empty: Story = { args: { events: [] } };
+
+/** An event opened: its correlation and context, read-only. */
+export const EventOpened: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByLabelText('Open GameStarted'));
+    await expect(
+      await canvas.findByTestId('synthetic-population-event-context')
+    ).toBeVisible();
+  },
+};
 
 /** A person without inspect: the denial replaces the screen. */
 export const Denied: Story = {

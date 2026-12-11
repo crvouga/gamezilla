@@ -182,7 +182,10 @@ export function ContentAttemptReplay(props: {
  * Restart promised, not the earlier attempt.
  */
 export function ContentAttemptRestartConfirm(props: {
-  tools: ContentAttemptRestartTools;
+  tools: Pick<
+    ContentAttemptRestartTools,
+    'asking' | 'close' | 'restart' | 'open'
+  >;
 }): JSX.Element {
   return (
     <MutationModal

@@ -6,7 +6,15 @@ import type { JSX } from '@solidjs/web';
 import { For } from 'solid-js';
 import { ContentPackItemRow } from './content-pack-editor-view';
 
-const PACK_PUZZLES = [
+export type StoryPackPuzzle = {
+  readonly id: string;
+  readonly title: string;
+  readonly caption: string;
+  readonly status: 'published' | 'draft';
+  readonly open?: 'edit' | 'view' | null;
+};
+
+const PACK_PUZZLES: readonly StoryPackPuzzle[] = [
   {
     id: 'puzzle-count-to-five',
     title: 'Count to five',
@@ -25,7 +33,7 @@ const PACK_PUZZLES = [
     caption: 'Open it to publish it first',
     status: 'draft',
   },
-] as const;
+];
 
 export const PACK_STORY_COUNT = PACK_PUZZLES.length;
 
@@ -42,9 +50,13 @@ export function renderCountingPreview(definition: string): JSX.Element {
   return <StoryCountingPreview definition={definition} />;
 }
 
-export function StoryPackOrder(props: { disabled?: boolean }): JSX.Element {
+export function StoryPackOrder(props: {
+  disabled?: boolean;
+  puzzles?: readonly StoryPackPuzzle[];
+}): JSX.Element {
+  const puzzles = () => props.puzzles ?? PACK_PUZZLES;
   return (
-    <For each={PACK_PUZZLES}>
+    <For each={puzzles()}>
       {(puzzle, index) => (
         <ContentPackItemRow
           id={puzzle.id}
@@ -53,9 +65,9 @@ export function StoryPackOrder(props: { disabled?: boolean }): JSX.Element {
           caption={puzzle.caption}
           status={puzzle.status}
           first={index() === 0}
-          last={index() === PACK_PUZZLES.length - 1}
+          last={index() === puzzles().length - 1}
           disabled={props.disabled === true}
-          open="edit"
+          open={puzzle.open === undefined ? 'edit' : puzzle.open}
           onOpen={() => undefined}
           onUp={() => undefined}
           onDown={() => undefined}

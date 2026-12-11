@@ -4,7 +4,7 @@ import {
   placeIn,
 } from '@pkgs/turn-game-client-ts/screen-places';
 import type { JSX } from '@solidjs/web';
-import { createSignal, untrack } from 'solid-js';
+import { createSignal, omit, untrack } from 'solid-js';
 import { ConnectFourStoryBoard } from './connect-four-story-board.example';
 import { recordReviewing } from './game-frame-moves-view';
 import { record, WON_LINE, WON_MOVES } from './game-frame-story.example';
@@ -16,12 +16,17 @@ import {
 import type { GameSessionScreenViewProps } from './game-session-screen-view';
 import { PlayFriendScreenView } from './play-friend-screen-view';
 
+export type FrameStoryView = (props: GameSessionScreenViewProps) => JSX.Element;
+
 export function FrameStory(
   props: GameSessionScreenViewProps & {
     readonly board?: JSX.Element;
     readonly setupBoard?: JSX.Element;
+    readonly view?: FrameStoryView | undefined;
   }
 ): JSX.Element {
+  const rest = omit(props, 'view');
+  const View = untrack(() => props.view ?? PlayFriendScreenView);
   const [opened, setOpened] = createSignal<OpenedPlace<
     FramePhase,
     GameSessionPlace
@@ -29,8 +34,8 @@ export function FrameStory(
   const place = (): GameSessionPlace =>
     placeIn(GAME_SESSION_PLACES, props.phase, opened());
   return (
-    <PlayFriendScreenView
-      {...props}
+    <View
+      {...rest}
       place={place()}
       onOpen={(next) => {
         props.onOpen(next);
@@ -79,10 +84,11 @@ function boardPrompt(args: GameSessionScreenViewProps): string | undefined {
     : undefined;
 }
 
-export function onBoard(moves: readonly number[]) {
+export function onBoard(moves: readonly number[], view?: FrameStoryView) {
   return (args: GameSessionScreenViewProps) => (
     <FrameStory
       {...args}
+      view={view}
       board={
         <ConnectFourStoryBoard
           moves={moves}

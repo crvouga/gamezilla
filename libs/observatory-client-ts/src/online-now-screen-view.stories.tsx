@@ -83,6 +83,62 @@ export const LongContent: Story = {
   },
 };
 
+/** Someone online whose account has no username yet: the row says Unnamed. */
+export const Unnamed: Story = {
+  args: { entries: [onlineEntry(9, ''), ...ONLINE_NOW] },
+};
+
+const MANY_NAMES = [
+  'amara_o',
+  'BenjiMoves',
+  'chess_cat_42',
+  'dmitri.v',
+  'eloise_r',
+  'farhan_plays',
+  'GretaG',
+  'hiro_tanaka',
+  'ines_m',
+  'JonasBoard',
+  'kalinda_w',
+  'leo_rossi',
+  'mei_lin',
+  'nadia_k',
+  'oskar_p',
+  'priya_s',
+  'quentin_d',
+  'rosa_alvarez',
+  'sven_n',
+  'tamsin_j',
+  'umar_f',
+  'valentina_c',
+  'wendell_b',
+  'xiu_zhang',
+] as const;
+
+/** A busy hour: dozens online now, the table runs long and keeps its header. */
+export const ManyOnline: Story = {
+  args: {
+    entries: [
+      ...ONLINE_NOW,
+      ...MANY_NAMES.map((name, index) =>
+        onlineEntry(
+          20 + index,
+          name,
+          index % 3 === 0
+            ? { place: 'space', activity: 'playing', game: 'Checkers' }
+            : index % 3 === 1
+              ? {
+                  kind: 'synthetic',
+                  syntheticUserId: `5447c5be-a070-49ca-8c97-${String(index).padStart(12, '0')}`,
+                  place: 'spaces',
+                }
+              : { place: 'profile' }
+        )
+      ),
+    ],
+  },
+};
+
 /** A person without permission: the denial replaces the screen. */
 export const Denied: Story = {
   args: {

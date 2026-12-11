@@ -169,3 +169,19 @@ export const RateLimitedWithLocalResults: Story = {
     search: { ...IDLE, rateLimited: true, results: RESULTS.slice(0, 1) },
   },
 };
+
+/**
+ * Nothing typed while people have asked to be friends: the requests waiting
+ * sit in the desktop column over how finding people works, and as the
+ * Friend requests entry under the field on a phone.
+ */
+export const IdleWithFriendRequests: Story = {
+  args: { recentQueries: ['jordan', 'morgan'] },
+  render: (args) => (
+    <SearchScreenView
+      {...args}
+      aside={<StoryRequestsAside />}
+      requests={<StoryRequestsEntry />}
+    />
+  ),
+};
