@@ -3,9 +3,11 @@ import type { PlayMode } from '@libs/game-session-shared-ts/game-session-state';
 import type { DenialView } from '@libs/permissions-client-ts/denial-surface-view';
 import type { GameSide } from '@pkgs/turn-game-shared-ts/game-rules';
 import type { JSX } from '@solidjs/web';
+import type { CoachReview } from './coach-review-view';
 import type { FrameReviewHandlers } from './game-frame-moves-view';
 import type { FrameConfirmOperation } from './game-frame-shell';
 import type {
+  FrameCoach,
   FrameConnection,
   FrameInvitee,
   FrameNext,
@@ -69,6 +71,10 @@ export type GameFrameScreenData = FrameReviewHandlers & {
   readonly result: FrameResult | null;
   readonly next: FrameNext;
   readonly record: FrameRecord | null;
+  /** The coach beside a game against a bot; absent where there is none. */
+  readonly coach?: FrameCoach | null | undefined;
+  /** The coach's review of a finished game; absent where there is none. */
+  readonly coachReview?: CoachReview | null | undefined;
   /** The game's own board and its controls; the only part the game draws. */
   readonly board?: JSX.Element;
   /** The game's own private setup board, while the viewer arranges theirs. */

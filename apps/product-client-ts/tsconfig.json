@@ -512,6 +512,10 @@
       ],
       "@pkgs/tts-root-server-ts/*": ["../../pkgs/tts-root-server-ts/src/*"],
       "@pkgs/tts-root-shared-ts/*": ["../../pkgs/tts-root-shared-ts/src/*"],
+      "@pkgs/game-coach-client-ts/fixtures/*": [
+        "../../pkgs/game-coach-client-ts/storybook/fixtures/*"
+      ],
+      "@pkgs/game-coach-client-ts/*": ["../../pkgs/game-coach-client-ts/src/*"],
       "@pkgs/game-ui-client-ts/fixtures/*": [
         "../../pkgs/game-ui-client-ts/storybook/fixtures/*"
       ],

@@ -15,15 +15,12 @@ const TILE_BOARD = source(
   'game-board-ui-client-ts/src/tile-board/tile-board.module.css'
 );
 
-test('wide puzzle attempts keep commands in the bottom bar below the board instead of a top-aligned sidebar', () => {
-  expect(FIXED_STAGE).not.toMatch(
-    /\.fixed\[data-puzzle-attempt\]\s*\{[^}]*grid-template-columns:/
+test('wide, the board fills the left column and everything else the right sidebar', () => {
+  expect(SIDEBAR).toMatch(
+    /> \[data-game-board\] \{[^}]*grid-area: 1 \/ 1 \/ -1 \/ 2;/
   );
-  expect(FIXED_STAGE).not.toMatch(
-    /\.fixed\[data-puzzle-attempt\][\s\S]*?& > \.commands\s*\{[^}]*grid-column:\s*2;/
-  );
-  expect(FIXED_STAGE).not.toMatch(
-    /\.fixed\[data-puzzle-attempt\][\s\S]*?& > \.commands\s*\{[^}]*align-self:\s*start;/
+  expect(SIDEBAR).toMatch(
+    /> \[data-game-slot="controls"\] \{[^}]*grid-area: commands \/ 2;/
   );
 });
 
@@ -45,7 +42,7 @@ test('wide puzzle stages frame the board with clean inset spacing and filled til
   );
 });
 
-test('the bottom command bar keeps its surface and border when a result dialog opens', () => {
+test('the bottom command bar stays in view when a result dialog opens', () => {
   expect(FIXED_STAGE).not.toMatch(
     /\.commands\[data-empty="true"\]\s*\{[^}]*background:\s*transparent;/
   );

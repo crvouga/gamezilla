@@ -1,4 +1,5 @@
 import { t } from '@lingui/core/macro';
+import { CoachLine } from '@pkgs/game-coach-client-ts/coach-line';
 import {
   type GameResultPlayer,
   GameResultPlayers,
@@ -9,6 +10,7 @@ import {
 } from '@pkgs/game-ui-client-ts/game-stage-overlay';
 import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
+import { reviewHeadline, reviewRead } from './coach-review-view';
 import { FrameHolderAvatar, FrameHolderName } from './game-frame-people';
 import { FrameResultView } from './game-frame-result-view';
 import type {
@@ -125,6 +127,15 @@ export function FrameOutcomeCard(props: Props): JSX.Element {
       titleDataSet={{ testid: 'game-session-result-headline' }}
       dataSet={{ testid: 'game-session-outcome' }}
     >
+      <Show when={props.coachReview}>
+        {(review) => (
+          <CoachLine
+            message={reviewHeadline(review())}
+            contextKey={`${review().id}:result`}
+            thinking={!reviewRead(review())}
+          />
+        )}
+      </Show>
       <Show when={props.result}>
         {(result) => (
           <>

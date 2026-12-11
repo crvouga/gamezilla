@@ -95,6 +95,7 @@ export function ChessBoardGuidance(props: {
   return (
     <div
       class={`box gap-ui-xs ${styles['guidance']}`}
+      data-board-guidance=""
       data-gutter={gutter() ? 'start' : undefined}
     >
       <Show when={full()}>

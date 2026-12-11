@@ -12,6 +12,7 @@ export type GameMoveListEntry = {
   readonly ply: number;
   readonly label: string;
   readonly swatch?: GameSeatLook | undefined;
+  readonly badge?: (() => JSX.Element) | undefined;
   readonly accessibleName: string;
   readonly testId?: string | undefined;
 };
@@ -135,6 +136,7 @@ function MoveButton(props: {
         }}
       >
         {props.move.label}
+        <Show when={props.move.badge}>{(badge) => badge()()}</Show>
       </SdkButton>
     </span>
   );

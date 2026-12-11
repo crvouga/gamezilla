@@ -23,6 +23,8 @@ import { P } from '@pkgs/ui-root-client-ts/text';
 import { useDocumentShortcuts } from '@pkgs/ui-root-client-ts/use-document-shortcuts';
 import type { JSX } from '@solidjs/web';
 import { createMemo, For, Match, Show, Switch } from 'solid-js';
+import { CoachReviewCommands } from './coach-review-commands';
+import { type CoachReview, CoachReviewPanel } from './coach-review-view';
 import { FramePersonAvatar } from './game-frame-people';
 import { OwnSeatMark } from './game-frame-seat-tags';
 import type { FramePeople } from './game-frame-view-types';
@@ -62,6 +64,10 @@ export type GameReplayScreenViewProps = {
   readonly position: string;
   /** The game's own board, read-only, at `position`. */
   readonly board: JSX.Element;
+  /** The coach's review, for a game that has a coach. */
+  readonly review?: CoachReview | null | undefined;
+  /** The review opens on the coach's report (the default). */
+  readonly reportOpen?: boolean | undefined;
   readonly people?: FramePeople | undefined;
   /** Show the position after `ply` moves. */
   readonly onSeek: (ply: number) => void;
@@ -192,6 +198,26 @@ function ReplaySteps(props: GameReplayScreenViewProps): JSX.Element {
           last: 'game-history-review-last',
         }}
       />
+      <CoachReviewCommands
+        review={props.review}
+        ply={props.ply}
+        onSeek={props.onSeek}
+      />
+    </Show>
+  );
+}
+
+function ReplayCoach(props: GameReplayScreenViewProps): JSX.Element {
+  return (
+    <Show when={props.review}>
+      {(review) => (
+        <CoachReviewPanel
+          review={review()}
+          ply={props.ply}
+          onSeek={props.onSeek}
+          opened={props.reportOpen !== false}
+        />
+      )}
     </Show>
   );
 }
@@ -320,6 +346,8 @@ export function GameReplayScreenView(
     >
       <FixedGameSession
         status={<ShownPosition {...props} />}
+        statusSpokenOnly={props.review != null}
+        coach={<ReplayCoach {...props} />}
         actions={<ReplaySteps {...props} />}
         history={<ReplayMoveStrip {...props} />}
       >

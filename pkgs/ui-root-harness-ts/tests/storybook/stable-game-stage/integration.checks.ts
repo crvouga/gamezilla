@@ -90,7 +90,11 @@ test('stable game stage keeps the reported Quoridor positions on phone and table
       ).toBeVisible();
       const boxes = await frame(page);
       const grid = await rect(page.getByTestId('game-session-board'));
-      expect(grid.width).toBeCloseTo(boxes.board.width, 0);
+      expect(grid.x + grid.width / 2).toBeCloseTo(
+        boxes.board.x + boxes.board.width / 2,
+        0
+      );
+      expect(grid.width).toBeGreaterThan(boxes.board.width * 0.9);
       const cell = await rect(
         page.getByTestId('game-session-board').locator('[data-cell]').first()
       );

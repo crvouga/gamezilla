@@ -159,7 +159,7 @@
   --whole-board-room: 18rem;
   max-inline-size: min(
     100%,
-    36rem,
+    48rem,
     var(--whole-board-fit, calc(100dvh - var(--whole-board-room)))
   );
   margin-inline: auto;

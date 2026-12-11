@@ -38,10 +38,26 @@
       gap: var(--ui-space-2);
     }
   }
+  [data-component="SpaceShell"][data-layout="wide"]
+    [data-game-column]:has(> .railed)
+    > [data-game-heading]:not(
+      [data-keep-title="true"],
+      :has([data-component="ScreenIntroActions"])
+    ):nth-child(n):nth-child(n) {
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    border: 0;
+    padding: var(--ui-space-0);
+    & + .railed {
+      --game-side-head: 0;
+    }
+  }
   .railed
     > [data-game-slot="controls"][data-component="GameControls"]:nth-child(n) {
     z-index: 1;
-    grid-area: 4 / 2;
+    grid-area: 5 / 2;
     align-items: stretch;
     min-block-size: 4rem;
     margin: var(--ui-space-none);

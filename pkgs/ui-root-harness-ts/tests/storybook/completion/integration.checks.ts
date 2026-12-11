@@ -6,7 +6,7 @@ import {
   test,
 } from '@playwright/test';
 import {
-  expectActionBelowBoard,
+  expectActionClearOfBoard,
   expectFinalBoardReachable,
 } from './board-reachability';
 
@@ -108,7 +108,7 @@ for (const screen of [
       expect(await box(board)).toEqual(before);
       for (const action of await actions.all()) {
         await expect(action).toBeInViewport({ ratio: 1 });
-        await expectActionBelowBoard(action, board);
+        await expectActionClearOfBoard(action, board);
         await expectOnTop(action);
       }
     });
@@ -271,7 +271,10 @@ test('storybook integration: literal drawn geometry has no winning line', async 
   await expect(board).toHaveAttribute('data-won', 'false');
   await expect(board.locator('[data-winning="true"]')).toHaveCount(0);
   await page.getByTestId('game-result-close').click();
-  await expectActionBelowBoard(page.getByTestId('game-session-rematch'), board);
+  await expectActionClearOfBoard(
+    page.getByTestId('game-session-rematch'),
+    board
+  );
 });
 
 async function boardWidth(page: Page, story: string) {
@@ -307,7 +310,7 @@ async function expectCompletedBoard(
   const board = page.getByTestId('game-session-board');
   for (const action of await actions.all()) {
     await expect(action).toBeInViewport({ ratio: 1 });
-    await expectActionBelowBoard(action, board);
+    await expectActionClearOfBoard(action, board);
   }
   await expect(board.locator('[data-winning="true"]')).toHaveCount(
     story.endsWith('--drawn') ? 0 : 4

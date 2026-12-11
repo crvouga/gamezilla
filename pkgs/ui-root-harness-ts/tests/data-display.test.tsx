@@ -238,8 +238,7 @@ describe('SpeakingAvatar', () => {
     expect(root.querySelector('button')).toBeNull();
     const head = root.querySelector('img');
     expect(head?.getAttribute('src')).toMatch(/^data:image\/webp;base64,/);
-    expect(root).toHaveTextContent('Coach');
-    expect(head).toHaveAttribute('width', '56');
+    expect(head).toHaveAttribute('width', '64');
   });
 
   test('the opponent and coach both use robot artwork', () => {

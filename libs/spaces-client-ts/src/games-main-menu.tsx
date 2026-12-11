@@ -176,11 +176,13 @@ function SelectedGameMenu(
   );
 }
 
-function useSelectSpaceAction(chooseGame: (game: SelectedGameId) => void): {
+function useSelectSpaceAction(
+  chooseGame: (game: SelectedGameId) => void,
+  live: () => boolean
+): {
   readonly recentActionKeys: () => readonly string[];
   readonly onSelectAction: (gameId: string, screen: string) => void;
 } {
-  const engine = useSyncEngine();
   const rooms = useSpaceOpenRooms();
   const recentActionKeys = createSubscriptionSignal(rooms.recentActions);
   const dispatch = useSpaceRoomDispatch();
@@ -190,7 +192,7 @@ function useSelectSpaceAction(chooseGame: (game: SelectedGameId) => void): {
       rooms.recentActions.touch(key);
     }
     chooseGame(gameId);
-    if (engine.status().online) {
+    if (live()) {
       dispatch(ShowGameScreen({ screen }));
     }
   };
@@ -232,11 +234,14 @@ export function GamesMainMenu(props: {
   const engine = useSyncEngine();
   const origin = createOriginAvailabilitySnapshot();
   const selectedGame = useSpaceRoomSelector(GamesRoomAttr.selected.from);
-  const { shownGame, chooseGame, showList } = useOfflineGameBrowse(
+  const { shownGame, chooseGame, showList, live } = useOfflineGameBrowse(
     selectedGame,
     props.browse
   );
-  const { recentActionKeys, onSelectAction } = useSelectSpaceAction(chooseGame);
+  const { recentActionKeys, onSelectAction } = useSelectSpaceAction(
+    chooseGame,
+    live
+  );
   const sessionUi = useSpaceSessionUi();
   const canSelectGame = useSpaceCan(
     () => sessionUi.spaceId,

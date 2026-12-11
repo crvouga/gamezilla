@@ -12,17 +12,15 @@
 }
 
 .shell[data-layout="compact"] {
-  gap: var(--ui-space-none);
+  gap: var(--ui-space-xs);
 }
 .shell[data-layout="compact"] > :first-child {
-  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
-    var(--ui-space-none) env(safe-area-inset-left, 0px);
-  background-color: var(--ui-color-surface);
+  padding: calc(var(--ui-space-xs) + env(safe-area-inset-top, 0px))
+    calc(var(--ui-space-xs) + env(safe-area-inset-right, 0px))
+    var(--ui-space-none)
+    calc(var(--ui-space-xs) + env(safe-area-inset-left, 0px));
 }
 .shell[data-layout="compact"] > :first-child > * {
-  border-radius: var(--ui-radius-none);
-  border-block-end: var(--ui-space-hairline) solid var(--ui-color-border);
-  box-shadow: none;
   min-height: calc(var(--ui-control-size-md) + 2 * var(--ui-space-xs));
 }
 
@@ -42,9 +40,6 @@
 }
 .stage[data-scroll="fixed"] {
   overflow: hidden;
-}
-.stage[data-scroll="fixed"]:has([data-bar]) {
-  overflow: visible;
 }
 
 .spaceBarFrame {
@@ -67,6 +62,24 @@
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+.shell[data-layout="wide"]:has(
+    :is([data-game-fixed], [data-component="PuzzleScreen"])
+  )
+  .spaceBarWhere {
+  position: static;
+  width: auto;
+  height: auto;
+  padding-inline: var(--ui-space-sm);
+  clip-path: none;
+}
+.shell[data-layout="wide"]:has(
+    :is([data-game-fixed], [data-component="PuzzleScreen"])
+  )
+  .spaceBarWhere
+  > *
+  + * {
+  display: none;
 }
 
 .spaceBarTools {

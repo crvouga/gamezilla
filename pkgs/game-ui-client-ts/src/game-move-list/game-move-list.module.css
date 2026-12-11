@@ -110,6 +110,7 @@
 .moveButton {
   display: inline-flex;
   align-items: center;
+  gap: var(--ui-space-1);
   min-width: 32px;
   min-height: 32px;
   padding-inline: var(--ui-space-2);
@@ -181,6 +182,20 @@
     [data-game-slot="history"]
     .list[data-layout="table"] {
     max-height: none;
+  }
+  [data-game-fixed="true"]
+    [data-game-slot="history"]
+    .list[data-layout="table"][data-one-a-row="true"]
+    .turns {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  [data-game-fixed="true"]
+    [data-game-slot="history"]
+    .list[data-layout="table"][data-one-a-row="true"]
+    .turn {
+    display: flex;
+    grid-column: auto;
+    padding-inline-start: var(--ui-space-1);
   }
 }
 @container game-column (max-width: 879.98px) {

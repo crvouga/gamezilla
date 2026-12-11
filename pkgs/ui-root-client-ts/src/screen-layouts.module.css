@@ -272,9 +272,6 @@
   gap: var(--ui-space-2);
   min-width: 0;
 }
-.panelCard {
-  display: none;
-}
 .overlay {
   display: flex;
   flex-direction: column;

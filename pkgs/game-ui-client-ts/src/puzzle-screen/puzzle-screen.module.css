@@ -40,7 +40,7 @@
   .info {
     height: auto;
     min-height: 36px;
-    padding-block: var(--ui-space-2);
+    padding: var(--ui-space-2) 0;
     overflow: visible;
     white-space: normal;
   }
@@ -74,9 +74,7 @@
   overflow: auto;
   padding: var(--ui-space-1) var(--ui-space-2)
     calc(var(--ui-space-1) + env(safe-area-inset-bottom, 0px));
-  border-block-start: 1px solid var(--ui-color-border);
-  background-color: var(--ui-color-surface-elevated);
-  background-image: var(--ui-finish-surface);
+  background: var(--ui-color-background);
 }
 .dock:empty {
   display: none;

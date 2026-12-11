@@ -1,7 +1,10 @@
 import { SpectatorIndicator } from '@pkgs/game-ui-client-ts/spectator-indicator';
 import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { Badge } from '@pkgs/ui-root-client-ts/badge';
-import { SpeakingAvatar } from '@pkgs/ui-root-client-ts/speaking-avatar';
+import {
+  type CoachMood,
+  SpeakingAvatar,
+} from '@pkgs/ui-root-client-ts/speaking-avatar';
 import { useLayoutMode } from '@pkgs/ui-root-client-ts/use-layout-mode';
 import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
@@ -53,6 +56,14 @@ export function finishedAfterFailing(
   );
 }
 
+function statusMood(
+  kind: PuzzleStageScreenViewProps['statusKind'],
+  correct: boolean | undefined
+): CoachMood {
+  if (kind === 'solved' || correct === true) return 'pleased';
+  return kind === 'failed' ? 'concerned' : 'calm';
+}
+
 /**
  * The board's one status line: whose move it is or how the attempt stands,
  * the coach's words about it under that, and the clock at its end. A line
@@ -76,6 +87,7 @@ export function PuzzleStatusLine(
       contextKey={props.coach.contextKey}
       bubbleResolving={props.coachResolving}
       speaker={props.speaker}
+      mood={statusMood(props.statusKind, props.correct)}
       dataSet={handles() ? { testid: 'puzzle-assistant' } : undefined}
       data-observation={handles()?.observation}
       data-purpose={handles()?.purpose}

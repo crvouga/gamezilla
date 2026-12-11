@@ -208,6 +208,13 @@ function LessonCoach(
         message={message()}
         contextKey={`${props.attempt.run}-${props.attempt.moves.length}-${props.attempt.retries}-${props.attempt.hint ? 1 : 0}`}
         speaker={props.speaker}
+        mood={
+          props.complete
+            ? 'pleased'
+            : props.attempt.refused
+              ? 'concerned'
+              : 'calm'
+        }
         header={
           <P variant="bodyBold">
             {props.complete

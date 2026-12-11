@@ -3,7 +3,7 @@
   top: 0;
   z-index: 2;
   padding-block-end: var(--ui-space-1);
-  background: var(--ui-finish-surface) var(--ui-color-surface);
+  background: var(--ui-color-background);
 }
 
 .outcome {
