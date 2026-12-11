@@ -1,3 +1,5 @@
+import { replayOpponentSearchReceipt } from '@libs/game-matchmaking-search-shared-ts/opponent-search-receipt';
+import { OPPONENT_SEARCH_SCHEMA } from '@libs/game-matchmaking-search-shared-ts/search-config';
 import { requireInMutation } from '@libs/permissions-shared-ts/mutation-permission';
 import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
 import { present } from '@pkgs/assert-root-shared-ts/present';
@@ -6,16 +8,25 @@ import sql from '@pkgs/sql-root-shared-ts/sql';
 import { defineMutation } from '@pkgs/sync-engine-shared-ts/define-mutation';
 import { MutationError } from '@pkgs/sync-engine-shared-ts/mutations-types';
 import { z } from 'zod';
-import { OPPONENT_SEARCH_SCHEMA } from './search-config';
+import {
+  multiplayerSpaceControl,
+  requireOwnedMultiplayerDeviceControl,
+} from './multiplayer-device-control';
 import { projectOpponentSearch } from './search-projection';
 
 export const stopFindingOpponentMutation = defineMutation({
   name: 'stopFindingChessOpponent',
   requiresOnline: true,
   pendingUx: 'pending',
-  args: z.object({ requestId: z.string().min(1), searchId: z.string().min(1) }),
+  args: z.object({
+    requestId: z.string().min(1),
+    searchId: z.string().min(1),
+    spaceId: z.string().min(1).optional(),
+    spaceControl: multiplayerSpaceControl.optional(),
+  }),
   async run(ctx, args) {
     await requireInMutation(ctx, PERMISSION.matchmakingStop);
+    if (await replayOpponentSearchReceipt(ctx, args.requestId, 'stop')) return;
     if (ctx.env.serverNow === undefined) {
       const waits = await ctx.tx.query(sql<{
         id: string;
@@ -30,6 +41,7 @@ export const stopFindingOpponentMutation = defineMutation({
     }
     const now = () =>
       present(ctx.env.serverNow, 'ctx.env.serverNow')().getTime();
+    await requireOwnedMultiplayerDeviceControl(ctx, args);
     const result = await new SearchCommands(ctx.tx, {
       now,
       schema: OPPONENT_SEARCH_SCHEMA,

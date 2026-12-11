@@ -45,7 +45,7 @@ export function ContentPackItems(props: {
 /** Taking a puzzle out of the working pack asks first. */
 export function ContentPackRemoval(props: {
   puzzleId: string | null;
-  tools: Tools;
+  tools: Pick<Tools, 'run'>;
   onClose: () => void;
 }): JSX.Element {
   const removePuzzle = async (): Promise<void> => {

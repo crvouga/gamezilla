@@ -94,7 +94,8 @@ function entryKey(topic: string, moduleName: string): string {
 function createEntry(
   deps: BunRoomHostDeps,
   topic: string,
-  module: AnyModule
+  module: AnyModule,
+  readRoom: (topic: string) => Promise<RoomState>
 ): Entry {
   const schedule = createTimerScheduleStack({
     clock: deps.clock,
@@ -107,6 +108,7 @@ function createEntry(
     topic,
     module,
     storage: new InMemoryRoomStorage(),
+    readRoom,
     clock: deps.clock,
     timers: deps.timers,
     onError: (error) => deps.enqueueWake(topic, () => Promise.reject(error)),
@@ -191,16 +193,24 @@ function createEntryFor(
   modules: ReadonlyMap<string, AnyModule>,
   entries: Map<string, Entry>
 ): (topic: string, moduleName: string) => Entry | null {
-  return (topic, moduleName) => {
+  const entryFor = (topic: string, moduleName: string): Entry | null => {
     const module = modules.get(moduleName);
     if (module === undefined) return null;
     const key = entryKey(topic, moduleName);
     const existing = entries.get(key);
     if (existing !== undefined) return existing;
-    const created = createEntry(deps, topic, module);
+    const created = createEntry(deps, topic, module, async (sourceTopic) => {
+      const source = entries.get(
+        entryKey(sourceTopic, sourceTopic.split(':')[0] ?? '')
+      );
+      if (source === undefined) throw new Error('source room is unavailable');
+      await source.ready;
+      return source.server.readCommittedState();
+    });
     entries.set(key, created);
     return created;
   };
+  return entryFor;
 }
 
 function admitSocket(

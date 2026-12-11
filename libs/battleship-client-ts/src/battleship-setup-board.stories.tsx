@@ -82,6 +82,24 @@ export const Complete: Story = { args: { setup: FULL_FLEET } };
 /** A ready fleet is locked: it says so, and no ship can be chosen or moved. */
 export const Locked: Story = { args: { setup: FULL_FLEET, locked: true } };
 
+/**
+ * A placed ship chosen again: the Destroyer, already at G3 down, offers
+ * Rotate and Remove, and the guidance says how to move it.
+ */
+export const PlacedShipChosen: Story = {
+  args: { initialPlacement: 'full', setup: FULL_FLEET },
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(
+      await canvas.findByTestId('game-session-setup-ship-destroyer')
+    );
+    await expect(
+      await canvas.findByTestId('game-session-setup-remove')
+    ).toBeVisible();
+    await expect(args.onChange).not.toHaveBeenCalled();
+  },
+};
+
 /** A Carrier with its bow at J1 would run off the board: refused, with the reason. */
 export const RefusedOffBoard: Story = {
   args: { initialPlacement: 'full' },

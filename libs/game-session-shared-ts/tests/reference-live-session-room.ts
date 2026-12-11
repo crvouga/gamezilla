@@ -9,9 +9,17 @@ import {
   GameSessionsAttr,
   newGameSession,
 } from '@libs/game-session-shared-ts/game-session-state';
+import { SubmitMatchSimulationInput } from '@libs/game-session-shared-ts/simulation-match-input';
+import { SubmitSimulationInput } from '@libs/game-simulation-shared-ts/simulation-messages';
 import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
 import { gameModules } from '@libs/spaces-shared-ts/game-modules';
 import { GamesRoomAttr } from '@libs/spaces-shared-ts/games';
+import {
+  isSpaceDevicePassiveCommand,
+  SpaceDeviceCommand,
+  SpaceDeviceControlAttr,
+  UseSpaceDevice,
+} from '@libs/spaces-shared-ts/space-device-control';
 import { SpaceMembersRoomAttr } from '@libs/spaces-shared-ts/space-members-messages';
 import { createSpaceModule } from '@libs/spaces-shared-ts/space-module';
 import { createSpaceRoomAuthorizer } from '@libs/spaces-shared-ts/space-room-authorize';
@@ -164,6 +172,7 @@ function liveRaceRoomSetup(
     nextId: counter(),
     matched,
     definition,
+    sourceStates: new Map<string, RoomState>(),
   };
 }
 
@@ -180,6 +189,7 @@ async function startLiveServer(setup: LiveSetup) {
     topic,
     module,
     storage,
+    readRoom: async (sourceTopic) => setup.sourceStates.get(sourceTopic) ?? {},
     ...time,
     authorize: createSpaceRoomAuthorizer([definition]),
     effectHandlers: [schedules.handler],
@@ -216,6 +226,47 @@ async function settleDevices(
   await server.readCommittedState();
 }
 
+function deviceCommands(identity: string, device: string, setup: LiveSetup) {
+  return (state: RoomState, message: Message) => {
+    if (setup.matched && SubmitSimulationInput.is(message)) {
+      const control = SpaceDeviceControlAttr.controls.from(
+        setup.sourceStates.get(`space:${identity}`) ?? {}
+      )[identity];
+      return SubmitMatchSimulationInput({
+        spaceId: identity,
+        clientId: device,
+        token: control?.token ?? '',
+        input: message,
+      });
+    }
+    if (
+      setup.matched ||
+      UseSpaceDevice.is(message) ||
+      isSpaceDevicePassiveCommand(message)
+    )
+      return message;
+    const control = SpaceDeviceControlAttr.controls.from(state)[identity];
+    return control === undefined
+      ? message
+      : SpaceDeviceCommand({
+          clientId: device,
+          token: control.token,
+          command: message,
+        });
+  };
+}
+
+function clientModule(
+  module: LiveSetup['module'],
+  clientId: string
+): LiveSetup['module'] {
+  return {
+    ...module,
+    handle: (state, command, actor) =>
+      module.handle(state, { ...command, clientId }, actor),
+  };
+}
+
 function connectDevices(
   setup: LiveSetup,
   live: Awaited<ReturnType<typeof startLiveServer>>
@@ -233,6 +284,7 @@ function connectDevices(
     clientStorage: ClientRoomStorage = new InMemoryClientStorage(),
     device: string = identity
   ) => {
+    ensureSourceSpace(setup, identity, device);
     const transport = new LoopbackRoomTransport({
       server,
       connectionId: device,
@@ -245,10 +297,13 @@ function connectDevices(
       topic,
       createId: () => `local-wake-${nextId()}`,
     });
+    const prepare = deviceCommands(identity, device, setup);
     const room = await RoomClient.open({
       topic,
-      module,
+      module: clientModule(module, device),
       identity,
+      prepareCommand: prepare,
+      prepareSignal: prepare,
       storage: clientStorage,
       transport,
       ...time,
@@ -257,9 +312,7 @@ function connectDevices(
       effectHandlers: [localSchedules.handler],
       onDestroy: localSchedules.dispose,
     });
-    localSchedules.bindInject(({ payload }) => {
-      room.dispatch(payload);
-    });
+    localSchedules.bindInject(({ payload }) => void room.dispatch(payload));
     await room.untilSynced();
     clients.set(device, room);
     transports.set(device, transport);
@@ -289,6 +342,7 @@ export async function liveSessionRoom(
     ...setup.time,
     server,
     storage: setup.storage,
+    sourceStates: setup.sourceStates,
     module: setup.module,
     errors: setup.errors,
     ...devices,
@@ -310,4 +364,16 @@ export async function liveSessionRoom(
       schedules.dispose();
     },
   };
+}
+
+function ensureSourceSpace(setup: LiveSetup, identity: string, device: string) {
+  if (setup.matched && !setup.sourceStates.has(`space:${identity}`))
+    setup.sourceStates.set(`space:${identity}`, {
+      ...SpaceMembersRoomAttr.hostMemberId(identity),
+      ...SpaceDeviceControlAttr.controls({
+        [identity]: { clientId: device, token: `initial:${device}` },
+      }),
+      ...SpaceDeviceControlAttr.roster([{ id: identity, clientId: device }]),
+      ...SpaceMembersRoomAttr.seats({ [identity]: { joinedAt: '2026-10-23' } }),
+    });
 }

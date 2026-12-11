@@ -2,6 +2,10 @@
 Feature: Play a game session on the host's device without a connection
   When a host plays without anyone else taking part, they want the board, bots and clock to work on their device, so shared play being unavailable never stops their own game session. It holds for every game without a private setup; a game session of a game with one needs the connection for its moves to count.
 
+  These offline choices belong to the host's controlling device. Opening
+  another device does not transfer control. If another device takes control,
+  older offline changes cannot replace shared play when the phone reconnects.
+
   Rule: The host can create a game session, with people or against a bot, without another person while offline
     No counter-example: being offline never stops the host's choices involving no other person.
 

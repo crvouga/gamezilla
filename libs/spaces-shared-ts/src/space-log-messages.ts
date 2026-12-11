@@ -1,3 +1,4 @@
+import { SpaceDeviceControlAttr } from '@libs/spaces-device-shared-ts/space-device-state';
 import {
   createMessageNamespace,
   isPlainRecord,
@@ -6,7 +7,6 @@ import type { MessageRouter } from '@pkgs/message-shared-ts/router';
 import { createMessageRouter } from '@pkgs/message-shared-ts/router';
 import type { HandleResult, RoomState } from '@pkgs/room-root-shared-ts/types';
 import { ROOM_ERROR_TYPE } from '@pkgs/room-root-shared-ts/types';
-
 import type { GameCommandContext } from './game';
 import { SpaceMembersRoomAttr } from './space-members-messages';
 
@@ -89,5 +89,7 @@ export const spaceLogEventReducer: MessageRouter<RoomState, void, RoomState> =
     .on(SpaceEnded, (state) => ({
       ...state,
       ...SpaceMembersRoomAttr.stopped(true),
+      ...SpaceDeviceControlAttr.controls({}),
+      ...SpaceDeviceControlAttr.roster([]),
       ...SpaceMembersRoomAttr.seats({}),
     }));

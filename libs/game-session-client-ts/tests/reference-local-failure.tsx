@@ -9,6 +9,7 @@ import {
 } from '@libs/spaces-client-ts/space-open-rooms-store';
 import { SpaceRoomProvider } from '@libs/spaces-client-ts/space-room-context';
 import { GamesRoomAttr } from '@libs/spaces-shared-ts/games';
+import { SpaceDeviceControlAttr } from '@libs/spaces-shared-ts/space-device-control';
 import { SpaceMembersRoomAttr } from '@libs/spaces-shared-ts/space-members-messages';
 import { createSpaceModule } from '@libs/spaces-shared-ts/space-module';
 import { ClockProvider } from '@pkgs/clock-client-ts/solid';
@@ -80,6 +81,9 @@ function localModule(game: GameSession, now: () => number) {
     ...base,
     initialState: () => ({
       ...base.initialState(),
+      ...SpaceDeviceControlAttr.controls({
+        alice: { clientId: 'alice-tab', token: 'initial' },
+      }),
       ...GamesRoomAttr.selected(raceGame.id),
       ...SpaceMembersRoomAttr.seats({ alice: { joinedAt: '2026-10-24' } }),
       ...GameSessionsAttr({ current: game, history: [] }),

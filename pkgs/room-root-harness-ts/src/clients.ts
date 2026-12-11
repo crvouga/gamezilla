@@ -156,7 +156,15 @@ async function openSlotRoom<
   });
   const room = await RoomClient.open<S, C, E, string>({
     topic: k.topic,
-    module: k.module,
+    module: {
+      ...k.module,
+      handle: (state, command, identity) =>
+        k.module.handle(
+          state,
+          { ...command, clientId: slot.clientId },
+          identity
+        ),
+    },
     storage: slot.clientStorage,
     transport,
     identity: slot.identity,

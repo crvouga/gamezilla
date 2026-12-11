@@ -61,8 +61,7 @@ export function PackPuzzleGrid(props: {
   );
 }
 
-type PackView = NonNullable<ReturnType<typeof packProgress>>;
-type PackPlayer = ReturnType<typeof useContentPlay>;
+export type ContentPackProgress = NonNullable<ReturnType<typeof packProgress>>;
 
 function PackNextButton(props: {
   next: PackPuzzleProgress | null;
@@ -87,17 +86,20 @@ function PackNextButton(props: {
   );
 }
 
-function PackPlayFailure(props: { player: PackPlayer }): JSX.Element {
+function PackPlayFailure(props: {
+  failure: string | null;
+  onRetry: () => void;
+}): JSX.Element {
   const { t } = useLingui();
   return (
     <ToastStack>
-      <Show when={props.player.failure()}>
+      <Show when={props.failure}>
         {(failure) => (
           <ErrorState
             variant="compact"
             title={t`The puzzle was not started`}
-            body={failure().message}
-            retry={{ onClick: props.player.retry }}
+            body={failure()}
+            retry={{ onClick: () => props.onRetry() }}
             dataSet={{ testid: 'content-play-failed' }}
           />
         )}
@@ -107,8 +109,9 @@ function PackPlayFailure(props: { player: PackPlayer }): JSX.Element {
 }
 
 function PackBody(props: {
-  pack: PackView;
-  player: PackPlayer;
+  pack: ContentPackProgress;
+  failure: string | null;
+  onRetry: () => void;
   open: (revisionId: string) => void;
 }): JSX.Element {
   const { t } = useLingui();
@@ -131,7 +134,7 @@ function PackBody(props: {
           </Trans>
         </Notice>
       </Show>
-      <PackPlayFailure player={props.player} />
+      <PackPlayFailure failure={props.failure} onRetry={props.onRetry} />
       <Show
         when={props.pack.total > 0}
         fallback={
@@ -154,6 +157,52 @@ function PackBody(props: {
   );
 }
 
+export type ContentPackOverviewViewProps = {
+  /** The pack's progress; null when the pack has not reached this device. */
+  readonly pack: ContentPackProgress | null;
+  /** Its puzzles are still arriving: a spinner instead of a partial pack. */
+  readonly loading: boolean;
+  /** Why the last puzzle opened from here did not start, if it did not. */
+  readonly failure: string | null;
+  readonly onRetry: () => void;
+  /** Starts or continues the puzzle `revisionId` inside this pack. */
+  readonly onOpen: (revisionId: string) => void;
+};
+
+/**
+ * A published pack's body, presentational: how many of its puzzles are
+ * done, the next one to play, its puzzles as numbered tiles — or loading,
+ * not-on-this-device, partly-arrived, empty and failed-to-start states.
+ */
+export function ContentPackOverviewView(
+  props: ContentPackOverviewViewProps
+): JSX.Element {
+  return (
+    <Show when={!props.loading} fallback={<LoadingState />}>
+      <Show
+        when={props.pack}
+        fallback={
+          <Notice tone="error">
+            <Trans>
+              This pack is not available on this device. Reconnect and open it
+              again.
+            </Trans>
+          </Notice>
+        }
+      >
+        {(pack) => (
+          <PackBody
+            pack={pack()}
+            failure={props.failure}
+            onRetry={props.onRetry}
+            open={props.onOpen}
+          />
+        )}
+      </Show>
+    </Show>
+  );
+}
+
 export function ContentPackOverview(props: {
   revisionId: string;
 }): JSX.Element {
@@ -170,23 +219,13 @@ export function ContentPackOverview(props: {
     return pack !== null && pack.items.length === pack.total;
   });
   const player = useContentPlay();
-  const open = (revisionId: string): void =>
-    player.play(revisionId, props.revisionId);
   return (
-    <Show when={available() || !data.isFetching()} fallback={<LoadingState />}>
-      <Show
-        when={progress()}
-        fallback={
-          <Notice tone="error">
-            <Trans>
-              This pack is not available on this device. Reconnect and open it
-              again.
-            </Trans>
-          </Notice>
-        }
-      >
-        {(pack) => <PackBody pack={pack()} player={player} open={open} />}
-      </Show>
-    </Show>
+    <ContentPackOverviewView
+      pack={progress()}
+      loading={!available() && data.isFetching()}
+      failure={player.failure()?.message ?? null}
+      onRetry={player.retry}
+      onOpen={(revisionId) => player.play(revisionId, props.revisionId)}
+    />
   );
 }

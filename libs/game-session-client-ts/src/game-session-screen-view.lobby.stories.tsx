@@ -3,6 +3,7 @@ import type { Meta, StoryObj } from 'storybook-solidjs-vite';
 import { FrameStory } from './game-frame-board.example';
 import { FRAME_NO_PLAY } from './game-frame-empty';
 import {
+  BOT_CHOICES,
   BOT_SEAT,
   FRAME_CONFIGURING as CONFIGURING,
   FRAME_GUEST,
@@ -25,6 +26,8 @@ import {
   setupSeat,
   status,
 } from './game-frame-story.example';
+import type { FrameSetupSeat } from './game-frame-view-types';
+import { StoryOtherGame } from './game-session-other-game.example';
 import { GameSessionStartExample } from './game-session-start.example';
 import { PlayBotsScreenView } from './play-bots-screen-view';
 import { PlayFriendScreenView } from './play-friend-screen-view';
@@ -380,4 +383,97 @@ export const BotTableStartsInOnePress: Story = {
     await expect(args.onStartBots).toHaveBeenCalledTimes(1);
     await expect(args.onChoose).not.toHaveBeenCalled();
   },
+};
+
+/**
+ * The person opened Quoridor while a game of Connect Four is still being
+ * set up: the lobby shown is that game's, and says what has to happen first.
+ */
+export const OtherGameBeingSetUp: Story = {
+  render: (args) => (
+    <StoryOtherGame
+      opened="Quoridor"
+      shown="Connect Four"
+      situation={{ kind: 'setting-up' }}
+    >
+      {(notice) => <FrameStory {...args} otherGame={notice} />}
+    </StoryOtherGame>
+  ),
+};
+
+function botSeat(
+  side: 'black' | 'red' | 'blue',
+  level: 'easy' | 'medium' | 'hard'
+): FrameSetupSeat {
+  return setupSeat(seat(side, { kind: 'bot', level }, `Bot (${level})`), {
+    ready: true,
+    choices: { ...BOT_CHOICES, difficulty: level },
+  });
+}
+
+/**
+ * A four-seat game against bots: each bot has its own strength, chosen on
+ * its card, and Start game is still one press.
+ */
+export const BotTableManyBots: Story = {
+  args: {
+    sides: ['white', 'black', 'red', 'blue'],
+    status: status({
+      lineup:
+        'Red circle: avery. Yellow diamond: Bot (easy). Third seat: Bot (medium). Fourth seat: Bot (hard).',
+      description: 'Ready to start.',
+      emphasis: 'neutral',
+      tone: 'success',
+    }),
+    setup: setup(
+      [
+        HOST_SEAT,
+        botSeat('black', 'easy'),
+        botSeat('red', 'medium'),
+        botSeat('blue', 'hard'),
+      ],
+      { options: HOST_CLOCK_ONLY }
+    ),
+  },
+  render: (args) => <PlayBotsScreenView {...args} />,
+};
+
+/**
+ * Someone in the space watches another person set up a bot game: no
+ * commands, only what is chosen and that the host starts it.
+ */
+export const WatchingBotSetup: Story = {
+  args: {
+    viewerSide: null,
+    play: FRAME_NO_PLAY,
+    status: status({
+      lineup: 'Red circle: jordan_plays. Yellow diamond: Bot (medium).',
+      description: 'Waiting for participants and readiness.',
+      emphasis: 'neutral',
+    }),
+    setup: setup(
+      [
+        setupSeat(seat('white', person('jordan'), 'jordan_plays'), {
+          host: true,
+        }),
+        setupSeat(
+          seat('black', { kind: 'bot', level: 'medium' }, 'Bot (medium)'),
+          {
+            ready: true,
+          }
+        ),
+      ],
+      {
+        viewerNotice: "You're watching this game.",
+        options: { ...HOST_CLOCK_ONLY, editable: false },
+        start: {
+          reason: { kind: 'unready', count: 1 },
+          hostStarts: false,
+          readiness: null,
+          canStart: false,
+        },
+      }
+    ),
+  },
+  render: (args) => <PlayBotsScreenView {...args} />,
 };

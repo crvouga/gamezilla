@@ -23,6 +23,7 @@ import type { AudioPlaybackPort } from '@pkgs/sounds-shared-ts/ports';
 import type { AppLifecycle } from '@pkgs/sync-engine-shared-ts/app-lifecycle';
 import type { OpenExternalUrl } from '@pkgs/ui-root-client-ts/external-url';
 import type { CreateId, Random } from '@pkgs/uuid-shared-ts/create-id';
+import type { SessionIdentityPort } from '@pkgs/uuid-shared-ts/session-identity';
 import type { ClientPubSubArgs } from './create-client-pubsub';
 
 export type CreateRoomTransportArgs = {
@@ -74,6 +75,7 @@ export type ClientEnv = {
   readonly canSubscribe?: (topic: Topic, ctx: ChannelsCtx) => boolean;
   readonly openSqlClient: OpenSqlClient;
   readonly syncLease: SyncLeasePort;
+  readonly sessionIdentity?: SessionIdentityPort;
   readonly reconcileIntervalMs?: number;
   readonly kv: Kv;
   readonly secureStorage: SecureStorageStore;

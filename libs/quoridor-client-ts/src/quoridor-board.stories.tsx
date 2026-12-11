@@ -1,3 +1,4 @@
+import { GamePreferencesDevice } from '@libs/game-menu-client-ts/game-preferences-device';
 import {
   BOARD_CONTROLS_EXCLUDE,
   boardArgs,
@@ -24,6 +25,10 @@ import {
   expectQuoridorPawnInk,
   expectQuoridorTargetVisible,
 } from './quoridor-precision.example';
+import {
+  quoridorCoordinates,
+  quoridorLegalMoves,
+} from './quoridor-preferences';
 import {
   expectQuoridorSpatialArea,
   expectQuoridorWallPreview,
@@ -77,6 +82,28 @@ export const Opening: Story = {
 export const YourTurn: Story = {
   args: { position: classic(MID_GAME) },
   parameters: { table: { moves: moves(MID_GAME) } satisfies GameTableStory },
+};
+
+/**
+ * Square names and legal-move marks switched off in Quoridor preferences:
+ * the same mid-game turn on a bare board, with the hint asking for any
+ * square the pawn can reach.
+ */
+export const PlainBoard: Story = {
+  args: { position: classic(MID_GAME) },
+  parameters: { table: { moves: moves(MID_GAME) } satisfies GameTableStory },
+  decorators: [
+    (Story) => (
+      <GamePreferencesDevice
+        saved={[
+          [quoridorCoordinates, false],
+          [quoridorLegalMoves, false],
+        ]}
+      >
+        <Story />
+      </GamePreferencesDevice>
+    ),
+  ],
 };
 
 /** The four- and eight-move positions reported from a game against the bot. */

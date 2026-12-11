@@ -10,6 +10,7 @@ import {
   FRAME_CONTROLS_EXCLUDE,
   frameArgs,
   JORDAN,
+  MID_GAME_MOVES,
   MID_GAME_RECORD,
   MORGAN,
   OPPONENT_TURN_MOVES,
@@ -176,18 +177,15 @@ export const Cancelled: Story = {
   },
 };
 
-/** Offline once the game is over: the dialog says Rematch is sent when the connection returns, right above it. */
+/** The game is over while the connection is unavailable. */
 export const ConnectionNeeded: Story = { args: { connection: 'needed' } };
 
-/** J12 offline: the notice sits in the Game over dialog, and Rematch under it still asks. */
+/** Rematch can still be requested from the result dialog while offline. */
 export const RematchOffline: Story = {
   args: { connection: 'needed' },
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement);
     const dialog = await canvas.findByRole('dialog', { name: 'Game over' });
-    await expect(
-      within(dialog).getByTestId('game-session-connection-needed')
-    ).toBeVisible();
     const rematch = within(dialog).getByTestId('game-session-rematch');
     await expect(rematch).toBeVisible();
     await userEvent.click(rematch);
@@ -279,5 +277,120 @@ export const FinishFromGameMenu: Story = {
         }
       />
     );
+  },
+};
+
+/**
+ * A timed game lost on time: the viewer's clock reads 0:00, the headline is
+ * theirs to read, and the card says the opponent won by time.
+ */
+export const LostOnTime: Story = {
+  render: (args) => onBoard(MID_GAME_MOVES)(args),
+  args: {
+    record: record(MID_GAME_RECORD),
+    status: status({
+      description: 'Yellow diamond wins by time.',
+      emphasis: 'neutral',
+      minutes: 5,
+      increment: 3,
+    }),
+    table: {
+      shape: 'strip',
+      near: playSeat(
+        seat('white', person('avery'), 'avery', {
+          value: '0:00',
+          active: false,
+        })
+      ),
+      others: [
+        playSeat(
+          seat('black', person('jordan'), 'jordan_plays', {
+            value: '2:41',
+            active: false,
+          })
+        ),
+      ],
+    },
+    result: {
+      headline: 'You lost',
+      note: null,
+      scoreLabel: null,
+      standings: [
+        { ...STANDINGS[1], place: 1 },
+        { ...STANDINGS[0], place: 2 },
+      ],
+    },
+  },
+};
+
+/**
+ * The opponent stayed away and the viewer claimed the win: the game ends
+ * where it stood, won by the opponent staying away.
+ */
+export const WonOpponentAway: Story = {
+  render: (args) => onBoard(MID_GAME_MOVES)(args),
+  args: {
+    record: record(MID_GAME_RECORD),
+    status: status({
+      description: 'Red circle wins by opponent staying away.',
+      emphasis: 'neutral',
+    }),
+  },
+};
+
+/**
+ * A four-player game the viewer finished second in: every player's place
+ * and score, and the host starts the rematch.
+ */
+export const FourPlayerResult: Story = {
+  render: (args) => onBoard(MID_GAME_MOVES)(args),
+  args: {
+    sides: ['white', 'black', 'red', 'blue'],
+    record: record(MID_GAME_RECORD),
+    status: status({
+      lineup:
+        'Red circle: avery. Yellow diamond: jordan_plays. Third seat: morgan. Fourth seat: Bot.',
+      description: 'Yellow diamond wins on points.',
+      emphasis: 'neutral',
+    }),
+    table: {
+      shape: 'rail',
+      near: playSeat(AVERY),
+      others: [
+        playSeat(JORDAN),
+        playSeat(seat('red', person('morgan'), 'morgan')),
+        playSeat(seat('blue', { kind: 'bot' }, 'Bot')),
+      ],
+    },
+    next: { plays: true, canCreate: false, reviewable: true },
+    result: {
+      headline: 'You came 2nd',
+      note: 'Host starts the rematch.',
+      scoreLabel: 'Points',
+      standings: [
+        { ...STANDINGS[1], place: 1, score: '31' },
+        { ...STANDINGS[0], place: 2, score: '24' },
+        {
+          id: 'red',
+          place: 3,
+          name: 'morgan',
+          holder: person('morgan'),
+          score: '18',
+          you: false,
+          testId: 'game-session-standing-red',
+          readiness: null,
+        },
+        {
+          id: 'blue',
+          place: 4,
+          name: 'Bot',
+          holder: { kind: 'bot' },
+          score: '9',
+          you: false,
+          testId: 'game-session-standing-blue',
+          readiness: null,
+        },
+      ],
+    },
   },
 };

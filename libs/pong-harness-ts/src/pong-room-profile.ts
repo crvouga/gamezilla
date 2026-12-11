@@ -1,3 +1,4 @@
+import { simulationDeviceRoom } from '@libs/game-session-harness-ts/simulation-device-room';
 import { simulationRoomFixture } from '@libs/game-session-harness-ts/simulation-room-fixture';
 import {
   RequestSimulationSnapshot,
@@ -36,9 +37,12 @@ const simulation = present(
 );
 
 function addPeer(session: Session, kit: RoomHarnessRuntime, id: string): Peer {
-  const room = present(
-    present(kit.clients.get(id), 'kit.clients.get(id)').room(),
-    'kit.clients.get(id)!.room()'
+  const room = simulationDeviceRoom(
+    present(
+      present(kit.clients.get(id), 'profile client').room(),
+      'profile room'
+    ),
+    id
   );
   const replica = new SimulationReplica({
     simulation,

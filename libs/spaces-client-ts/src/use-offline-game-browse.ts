@@ -2,11 +2,16 @@ import { useMyId } from '@libs/auth-client-ts/use-current-user';
 import type { SelectedGameId } from '@libs/spaces-shared-ts/games';
 import { SelectGame } from '@libs/spaces-shared-ts/games';
 import { useLogger } from '@pkgs/logger-client-ts/solid';
+import { RoomMetaAttr } from '@pkgs/room-root-client-ts/room-meta';
 import { useSecureStorageStore } from '@pkgs/secure-storage-root-client-ts/solid';
+import { useSpaceSessionStatus } from '@pkgs/space-ui-client-ts/space-shell';
 import { useSyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-context';
 import { createEffect, createMemo, createSignal, untrack } from 'solid-js';
 import { useSpaceRoomSessionId } from './space-room-context';
-import { useSpaceRoomDispatch } from './use-space-room-selector';
+import {
+  useSpaceRoomDispatch,
+  useSpaceRoomSelector,
+} from './use-space-room-selector';
 
 type LocalBrowse =
   | { readonly kind: 'room' }
@@ -65,6 +70,8 @@ function usePromoteStoredBrowse(
 ): void {
   const dispatch = useSpaceRoomDispatch();
   const engine = useSyncEngine();
+  const session = useSpaceSessionStatus();
+  const synced = useSpaceRoomSelector(RoomMetaAttr.isSynced.from);
   const promotion = { active: false };
   createEffect(
     () => ({
@@ -72,9 +79,21 @@ function usePromoteStoredBrowse(
       online: engine.status().online,
       selected: selectedGame(),
       ready: stored.ready(),
+      following: session?.readOnly ?? false,
+      synced: synced(),
     }),
     (now) => {
-      if (!now.ready || !now.online || now.choice.kind === 'room') {
+      if (now.following) {
+        if (now.choice.kind !== 'room') stored.choose({ kind: 'room' });
+        promotion.active = false;
+        return;
+      }
+      if (
+        !now.ready ||
+        !now.online ||
+        !now.synced ||
+        now.choice.kind === 'room'
+      ) {
         promotion.active = false;
         return;
       }
@@ -97,15 +116,18 @@ export function useOfflineGameBrowse(
   const dispatch = useSpaceRoomDispatch();
   const engine = useSyncEngine();
   const { local, choose } = stored;
+  const session = useSpaceSessionStatus();
   usePromoteStoredBrowse(stored, selectedGame);
   return {
     shownGame: () => {
+      if (session?.readOnly) return selectedGame();
       const choice = local();
       if (choice.kind === 'list') return null;
       if (choice.kind === 'game') return choice.game;
       return selectedGame();
     },
     chooseGame: (game: SelectedGameId) => {
+      if (session?.readOnly) return;
       if (!engine.status().online) {
         choose(game === null ? { kind: 'list' } : { kind: 'game', game });
         return;
@@ -114,6 +136,7 @@ export function useOfflineGameBrowse(
       dispatch(SelectGame({ game }));
     },
     showList: () => {
+      if (session?.readOnly) return;
       if (!engine.status().online) {
         choose({ kind: 'list' });
         return;

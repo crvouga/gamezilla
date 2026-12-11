@@ -40,13 +40,17 @@ function heldLease(): {
 }
 
 export async function tryAcquireSyncOwnerLease(
-  dbName: string
+  dbName: string,
+  requireLock = false
 ): Promise<SyncOwnerLease> {
+  const fallback = requireLock
+    ? { isOwner: false, release: () => undefined }
+    : OWNER_WITHOUT_LOCK;
   const locks = readLockManager();
-  if (locks === null) return OWNER_WITHOUT_LOCK;
+  if (locks === null) return fallback;
 
   return new Promise<SyncOwnerLease>((resolve) => {
-    const ownAlone = (): void => resolve(OWNER_WITHOUT_LOCK);
+    const ownAlone = (): void => resolve(fallback);
     const onLock = (lock: unknown): Promise<void> | undefined => {
       if (lock === null) {
         resolve({ isOwner: false, release: () => undefined });

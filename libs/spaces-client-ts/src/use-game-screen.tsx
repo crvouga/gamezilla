@@ -4,6 +4,7 @@ import {
   SelectGame,
   ShowGameScreen,
 } from '@libs/spaces-shared-ts/games';
+import { useSpaceSessionStatus } from '@pkgs/space-ui-client-ts/space-shell';
 import type { JSX } from '@solidjs/web';
 import {
   type Accessor,
@@ -47,45 +48,63 @@ export type VisitedGameScreen = GameScreen & {
 };
 const ScreenContext = createContext<VisitedGameScreen | null>(null);
 
+function useRecordShownScreen(
+  screen: Accessor<string>,
+  game: Accessor<string>,
+  space: Accessor<string | null>
+): void {
+  const games = useGamesRegistry();
+  const rooms = useSpaceOpenRooms();
+  createEffect(
+    () => {
+      const shown = screen();
+      const id = game();
+      const recordable =
+        shown !== GAME_HOME_SCREEN &&
+        (games
+          .find((entry) => entry.id === id)
+          ?.actions?.some((action) => action.screen === shown) ??
+          false);
+      return [space(), id, shown, recordable] as const;
+    },
+    ([spaceId, gameId, shown, recordable]) => {
+      if (spaceId !== null) rooms.history.visit(spaceId, gameId, shown);
+      if (!recordable) return;
+      const key = encodeSpaceActionKey(gameId, shown);
+      if (rooms.recentActions.getSnapshot()[0] !== key) {
+        rooms.recentActions.touch(key);
+      }
+    }
+  );
+}
+
 /** The room keeps playing while someone steps away from its board on their device. */
 export function GameScreenProvider(props: {
   readonly game: string;
   readonly children: JSX.Element;
 }): JSX.Element {
   const shared = useSharedGameScreen();
+  const session = useSpaceSessionStatus();
   const space = useSpaceRoomSessionId();
-  const games = useGamesRegistry();
-  const rooms = useSpaceOpenRooms();
-  const history = rooms.history;
+  const history = useSpaceOpenRooms().history;
   const [personal, setPersonal] = createSignal<string | null>(() => {
     shared.screen();
     space();
     props.game;
     return null;
   });
-  const screen = createMemo(() => personal() ?? shared.screen());
   createEffect(
-    () => {
-      const shown = screen();
-      const game = props.game;
-      const recordable =
-        shown !== GAME_HOME_SCREEN &&
-        (games
-          .find((entry) => entry.id === game)
-          ?.actions?.some((action) => action.screen === shown) ??
-          false);
-      return [space(), game, shown, recordable] as const;
-    },
-    ([id, game, shown, recordable]) => {
-      if (id !== null) history.visit(id, game, shown);
-      if (!recordable) return;
-      const key = encodeSpaceActionKey(game, shown);
-      if (rooms.recentActions.getSnapshot()[0] !== key) {
-        rooms.recentActions.touch(key);
-      }
+    () => session?.readOnly ?? false,
+    (following) => {
+      if (following) setPersonal(null);
     }
   );
+  const screen = createMemo(() =>
+    session?.readOnly ? shared.screen() : (personal() ?? shared.screen())
+  );
+  useRecordShownScreen(screen, () => props.game, space);
   const show = (next: string): void => {
+    if (session?.readOnly) return;
     if (personal() === null) shared.show(next);
     else setPersonal(next === shared.screen() ? null : next);
   };
@@ -94,10 +113,12 @@ export function GameScreenProvider(props: {
     show,
     showChoices: () => show(GAME_HOME_SCREEN),
     showInRoom: (next: string) => {
+      if (session?.readOnly) return;
       setPersonal(null);
       if (next !== shared.screen()) shared.show(next);
     },
     backFromBoard: (onlyHere: boolean) => {
+      if (session?.readOnly) return;
       const next = history.back(space() ?? '', props.game, screen());
       if (onlyHere) setPersonal(next);
       else show(next);

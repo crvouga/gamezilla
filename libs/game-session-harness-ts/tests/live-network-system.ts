@@ -11,6 +11,7 @@ import { ROOM_VIRTUAL_RUNTIME } from '@pkgs/room-root-harness-ts/boot';
 import { createRoomHarnessRuntime } from '@pkgs/room-root-harness-ts/create-room-harness';
 import type { RoomFaultProfile } from '@pkgs/room-root-harness-ts/network';
 import { createTurnGames } from '@pkgs/turn-game-shared-ts/game-rules';
+import { simulationDeviceRoom } from '../src/simulation-device-room';
 import { decode, networkRace } from './network-race';
 
 async function createNetworkSurface(session: Session) {
@@ -26,6 +27,7 @@ async function createNetworkSurface(session: Session) {
   Object.assign(session, { waitForIdle: kit.drain });
   const positions = new Map<string, string | null>();
   const distances = new Map<string, number[]>();
+  const stale = new Map<string, boolean>();
   const errors: unknown[] = [];
   const connections = new Map<
     string,
@@ -41,9 +43,10 @@ async function createNetworkSurface(session: Session) {
       'GameSessionsAttr.from(room.getSnapshot()).current'
     );
     const connection = connectRoomSimulation({
-      room,
+      room: simulationDeviceRoom(room, identity),
       game,
       owner: identity,
+      clientId: identity,
       rules,
       clock: session.ports.clock,
       timers: session.ports.timers,
@@ -51,6 +54,7 @@ async function createNetworkSurface(session: Session) {
       createId: session.ports.createId,
       changed: (next) => {
         positions.set(identity, next.position);
+        stale.set(identity, next.stale);
         const state = next.position === null ? null : decode(next.position);
         if (state === null || next.paused) return;
         const history = distances.get(identity) ?? [];
@@ -63,7 +67,7 @@ async function createNetworkSurface(session: Session) {
     session.onDispose(connection.dispose);
   }
   await kit.drain();
-  return { session, kit, positions, distances, errors, connections };
+  return { session, kit, positions, distances, stale, errors, connections };
 }
 export type NetworkSurface = Awaited<ReturnType<typeof createNetworkSurface>>;
 export type NetworkWindow = {
@@ -89,17 +93,7 @@ export const impairNetwork = defineAction({
         s.connections.get('bob'),
         "s.connections.get('bob')"
       ).replica.control('black', 7);
-      for (let frame = 0; frame < 12; frame++) {
-        present(
-          s.connections.get('alice'),
-          "s.connections.get('alice')"
-        ).replica.pump();
-        present(
-          s.connections.get('bob'),
-          "s.connections.get('bob')"
-        ).replica.pump();
-        await s.kit.scheduler.runFor(40);
-      }
+      await s.kit.scheduler.runFor(480);
     } finally {
       hold?.restore();
       for (const effect of effects) effect.restore();

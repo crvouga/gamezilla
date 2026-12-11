@@ -26,7 +26,8 @@ terms:
   - term: device
     definition: >-
       One phone, tablet or computer a person uses the app on. A person may
-      use several; each keeps its own place.
+      use several; each keeps its own local preferences. Devices viewing the
+      same space share its game and board.
     forms: [phone, tablet, computer, another device, other device]
     avoid: [client, browser]
 
@@ -51,7 +52,8 @@ terms:
       and says what cannot be shared yet. What a person does
       offline and the app accepts shows for them at once; sharing those
       accepted changes waits for the connection, with nothing for the person
-      to do. A choice refused while offline does not happen later on its own.
+      to do, provided they are still allowed when the connection returns.
+      A choice refused while offline does not happen later on its own.
     forms: [offline, online, back online, connected, disconnected]
     avoid: [network error, socket]
 

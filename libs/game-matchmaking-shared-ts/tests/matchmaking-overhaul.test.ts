@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
+import { opponentSearchRange } from '@libs/game-matchmaking-search-shared-ts/search-config';
 import { multiplayerOfferStatus } from '@libs/game-matchmaking-shared-ts/multiplayer-offer';
-import { opponentSearchRange } from '@libs/game-matchmaking-shared-ts/search-config';
 
 const TWO_SEAT = {
   white_id: 'alice',

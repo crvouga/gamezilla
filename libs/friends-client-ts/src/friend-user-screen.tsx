@@ -6,7 +6,7 @@ import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
 import { useProfileScreenSlots } from '@libs/profile-client-ts/profile-screen-slots';
 import {
   type ProfileTabKey,
-  SocialProfileTabsView,
+  SocialProfileTabs,
 } from '@libs/profile-client-ts/social-profile-tabs-view';
 import { useUserProfileView } from '@libs/profile-client-ts/use-social-profile';
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
@@ -109,7 +109,7 @@ function FriendUserScreenBody(props: { userId: string }): JSX.Element {
       onSelectTab={setActiveTab}
       onShareProfile={shareProfile}
       tabsContent={
-        <SocialProfileTabsView
+        <SocialProfileTabs
           userId={userId()}
           isOwnProfile={false}
           activeTab={activeTab()}

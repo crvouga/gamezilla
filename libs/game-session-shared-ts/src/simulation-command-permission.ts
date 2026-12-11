@@ -9,6 +9,7 @@ import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
 import type { GameDefinition } from '@libs/spaces-shared-ts/game';
 import type { Message } from '@pkgs/message-shared-ts/message';
 import { ROOM_SERVICE_GRANT } from '@pkgs/room-root-shared-ts/service-identity';
+import { SubmitMatchSimulationInput } from './simulation-match-input';
 import {
   CheckpointLocalSimulation,
   CheckpointSimulation,
@@ -34,7 +35,7 @@ export function simulationCommandPermission(
       key: matched ? ROOM_SERVICE_GRANT : PERMISSION.gameSessionCreate,
       reason: 'only the creator shares a game running on this device',
     };
-  if (SubmitSimulationInput.is(message))
+  if (isSimulationInput(message))
     return {
       key: matched
         ? PERMISSION.gameMultiplayerPlay
@@ -49,4 +50,10 @@ export function simulationCommandPermission(
       reason: 'join the space to watch',
     };
   return null;
+}
+
+function isSimulationInput(message: Message): boolean {
+  return (
+    SubmitSimulationInput.is(message) || SubmitMatchSimulationInput.is(message)
+  );
 }

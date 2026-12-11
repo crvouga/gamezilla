@@ -221,7 +221,7 @@ async function assertShotOutcome(
     await expect(canvas.getByText('You won', { exact: true })).toBeVisible();
   await expect(
     canvas.getByTestId('game-session-board-target-e6')
-  ).toHaveAccessibleName('E6: not fired at');
+  ).toHaveAccessibleName(wins ? 'E6: not fired at' : 'Queue a shot at E6');
 }
 
 function shotJourney(
@@ -278,7 +278,7 @@ function shotJourney(
   };
 }
 
-/** A miss stays visible and the player can no longer fire on Red's turn. */
+/** A miss stays visible and, on Red's turn, the player can only queue their next shot. */
 export const FireAShot: Story = {
   ...shotJourney(VOLLEYS, 'e5', 'E5: miss, latest shot'),
 };

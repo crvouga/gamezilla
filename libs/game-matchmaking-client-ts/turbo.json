@@ -5,6 +5,7 @@
     "src": {
       "dependsOn": [
         "@libs/auth-client-ts#src",
+        "@libs/game-matchmaking-search-shared-ts#src",
         "@libs/game-matchmaking-shared-ts#src",
         "@libs/game-session-client-ts#src",
         "@libs/game-session-shared-ts#src",
@@ -15,6 +16,7 @@
         "@libs/permissions-shared-ts#src",
         "@libs/profile-client-ts#src",
         "@libs/spaces-client-ts#src",
+        "@libs/spaces-device-shared-ts#src",
         "@libs/sub-client-ts#src",
         "@pkgs/async-root-client-ts#src",
         "@pkgs/clock-client-ts#src",
@@ -29,6 +31,7 @@
         "@pkgs/permissions-shared-ts#src",
         "@pkgs/room-root-client-ts#src",
         "@pkgs/room-root-shared-ts#src",
+        "@pkgs/space-ui-client-ts#src",
         "@pkgs/sql-root-shared-ts#src",
         "@pkgs/sync-engine-client-ts#src",
         "@pkgs/sync-engine-shared-ts#src",

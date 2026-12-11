@@ -47,6 +47,7 @@ export type CreateDurableObjectAdapterOptions<
     RoomEvent,
     string
   >['authorize'];
+  readRoom?: (env: Env, topic: string) => Promise<RoomState>;
   ready?: () => Promise<void>;
   createStorage?: (
     state: DurableObjectInstanceState,
@@ -108,6 +109,7 @@ function resolveOptions<S extends RoomState, Env>(
     timers: options.timers,
     createId: options.createId,
     authorize: options.authorize,
+    readRoom: options.readRoom,
     ready: options.ready ?? (() => Promise.resolve()),
     effectHandlers: options.effectHandlers ?? [],
     telemetry: options.telemetry,

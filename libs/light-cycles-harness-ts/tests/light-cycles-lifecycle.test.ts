@@ -16,19 +16,20 @@ const IDLE: ResourceSample = {
   pendingCommands: 0,
 };
 
+const DEVICE_HANDOFF_SUBSCRIPTIONS = 2;
 const RUNNING: Readonly<Record<LifecycleMode, ResourceSample>> = {
   'duel-practice': {
     ...IDLE,
     deviceTimers: 2,
     tickSubscriptions: 1,
-    roomSubscriptions: 3,
+    roomSubscriptions: 3 + DEVICE_HANDOFF_SUBSCRIPTIONS,
   },
   'quad-shared': {
     ...IDLE,
     roomTimers: 1,
     deviceTimers: 2,
     tickSubscriptions: 1,
-    roomSubscriptions: 4,
+    roomSubscriptions: 4 + 2 * DEVICE_HANDOFF_SUBSCRIPTIONS,
   },
 };
 

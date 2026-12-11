@@ -1,0 +1,4 @@
+{
+  "summary": "A failed deferred JavaScript or stylesheet download silently reloaded the whole app and hid the error screen. Route changes re-enabled the reload guard. Download failures now keep the document open with an explicit recovery action.",
+  "regressionTest": "libs/app-root-client-ts/tests/deferred-route.test.tsx"
+}

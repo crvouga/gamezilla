@@ -1,3 +1,4 @@
+import { useOptionalClientEnv } from '@libs/app-env-client-ts/client-env-context';
 import { SPACE_RECENT_ACTIONS_KEY } from '@libs/spaces-shared-ts/games';
 import { createSpaceOpenRoomsPending } from '@libs/spaces-shared-ts/space-open-rooms-pending';
 import { SpaceOpenSessionStore } from '@libs/spaces-shared-ts/space-open-session-store';
@@ -10,12 +11,14 @@ import type {
 } from '@pkgs/room-root-shared-ts/types';
 import { HistoryStore } from '@pkgs/ui-root-shared-ts/history-store';
 import type { CreateId } from '@pkgs/uuid-shared-ts/create-id';
+import type { SessionIdentityPort } from '@pkgs/uuid-shared-ts/session-identity';
 import type { JSX } from '@solidjs/web';
 import {
   type Accessor,
   createContext,
   createMemo,
   createSignal,
+  onCleanup,
   useContext,
 } from 'solid-js';
 
@@ -41,7 +44,7 @@ type SpaceOpenRoomsApi = {
     spaceId: string,
     installId: string,
     createId: CreateId
-  ) => string;
+  ) => Promise<string>;
   readonly clearClientId: (spaceId: string, installId: string) => void;
 };
 
@@ -121,6 +124,7 @@ function createRegistryWriter(
 }
 
 type ApiDeps = {
+  readonly sessionIdentity: SessionIdentityPort | undefined;
   readonly history: GameScreenHistory;
   readonly recentActions: HistoryStore;
   readonly viewingIds: Accessor<ReadonlySet<string>>;
@@ -134,15 +138,19 @@ function createSpaceOpenRoomsApi(deps: ApiDeps): SpaceOpenRoomsApi {
     current: null,
   };
   const { history, recentActions, committed, pendingRef, changeView } = deps;
+  onCleanup(() => sessionRef.current?.dispose());
   return {
     history,
     recentActions,
     clientId: (spaceId, installId, createId) => {
-      sessionRef.current ??= new SpaceOpenSessionStore(createId);
+      sessionRef.current ??= new SpaceOpenSessionStore(
+        createId,
+        deps.sessionIdentity
+      );
       return sessionRef.current.getOrCreate(spaceId, installId);
     },
     clearClientId: (spaceId, installId) => {
-      sessionRef.current?.clear(spaceId, installId);
+      void sessionRef.current?.clear(spaceId, installId).catch(() => undefined);
       history.forget(spaceId);
     },
     viewingIds: deps.viewingIds,
@@ -187,6 +195,7 @@ export function SpaceOpenRoomsStoreProvider(props: {
   });
   void recentActions.hydrate();
   const api = createSpaceOpenRoomsApi({
+    sessionIdentity: useOptionalClientEnv()?.sessionIdentity,
     history: new GameScreenHistory(),
     recentActions,
     viewingIds,

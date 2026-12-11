@@ -19,6 +19,7 @@ import { otherDevice } from '@libs/harness-ts/platform';
 import { focusActor } from '@libs/harness-ts/shell-actions';
 import type { HarnessWorld } from '@libs/harness-ts/spec-world';
 import { joinViaLink, startSpace } from '@libs/spaces-harness-ts/space-actions';
+import { useThisDevice } from '@libs/spaces-harness-ts/space-device-control-ui';
 import { readSpaceLink } from '@libs/spaces-harness-ts/spaces-ui-reads';
 import { gameOf } from './game-world';
 
@@ -103,6 +104,7 @@ Given(
   '{actor} has picked the game for the space from her other device',
   async (w, host: Actor) => {
     await putOtherDeviceInSpace(w, host);
+    await w.s.apply(useThisDevice, otherDevice(host));
     await picked(w, otherDevice(host), [host, ...rememberedSpaceGuests(w)]);
   }
 );
@@ -111,6 +113,7 @@ Given(
   async (w, host: Actor, guest: Actor) => {
     await hostWithGuest(w, host, guest);
     await putOtherDeviceInSpace(w, host);
+    await w.s.apply(useThisDevice, otherDevice(host));
     await picked(w, otherDevice(host), []);
   }
 );

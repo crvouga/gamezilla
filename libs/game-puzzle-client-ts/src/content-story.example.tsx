@@ -1,4 +1,3 @@
-import { PuzzleGrid } from '@pkgs/game-board-ui-client-ts/puzzle-grid';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import {
   RedoIcon,
@@ -8,7 +7,6 @@ import {
 import { MenuRow } from '@pkgs/ui-root-client-ts/menu-row';
 import { MenuSection } from '@pkgs/ui-root-client-ts/menu-section';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
-import { P } from '@pkgs/ui-root-client-ts/text';
 import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
 
@@ -28,45 +26,6 @@ export function StoryStartAttempt(props: {
         fullWidth
         disabled={props.disabled}
       />
-    </StackVertical>
-  );
-}
-
-export function StoryPackOverview(props: {
-  numbered?: boolean | undefined;
-}): JSX.Element {
-  return (
-    <StackVertical gap="lg">
-      <P role="status">
-        {props.numbered
-          ? '3 of 12 puzzles completed'
-          : '1 of 3 puzzles completed'}
-      </P>
-      <Button
-        title={props.numbered ? 'Play Dock 04' : 'Continue Count to seven'}
-        fullWidth
-      />
-      <Show
-        when={props.numbered}
-        fallback={
-          <MenuSection title="Choose any puzzle">
-            <MenuRow title="Count to five" value="Completed" />
-            <MenuRow title="Count to seven" value="In progress" />
-            <MenuRow title="Count to nine" value="Unplayed" />
-          </MenuSection>
-        }
-      >
-        <PuzzleGrid
-          label="Puzzles in this pack"
-          tiles={Array.from({ length: 12 }, (_, index) => ({
-            key: `dock-${index + 1}`,
-            number: index + 1,
-            label: `Dock ${index + 1}`,
-            state: index < 3 ? 'solved' : index === 3 ? 'current' : 'open',
-            onPress: () => undefined,
-          }))}
-        />
-      </Show>
     </StackVertical>
   );
 }

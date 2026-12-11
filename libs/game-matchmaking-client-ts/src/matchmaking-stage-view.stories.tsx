@@ -123,3 +123,65 @@ export const OpenCommands: Story = {
     await expect(await canvas.findByTestId('multiplayer-resign')).toBeVisible();
   },
 };
+
+/** The opponent's turn: their seat is the live one and the board waits. */
+export const OpponentsTurn: Story = {
+  render: (args) =>
+    renderStory({
+      announcement: { title: "Your opponent's turn.", emphasis: 'thinking' },
+    })(args),
+};
+
+/** The person offered a draw: the offer is held in the bar, waiting for an answer. */
+export const DrawOfferSent: Story = {
+  render: (args) =>
+    renderStory({
+      announcement: {
+        title: "Your opponent's turn.",
+        detail: 'You offered a draw.',
+        emphasis: 'thinking',
+      },
+    })(args),
+  args: { game: { ...STORY_GAME, draw: 'offered' } },
+};
+
+/** At a bigger table a draw needs everyone: the bar counts who has agreed. */
+export const DrawVotes: Story = {
+  render: (args) =>
+    renderStory({
+      announcement: {
+        title: "Bob's turn.",
+        detail: 'Draw offered (2 of 4 agreed).',
+        emphasis: 'thinking',
+      },
+    })(args),
+  args: {
+    title: 'Hearts',
+    game: {
+      ...STORY_GAME,
+      players: 4,
+      draw: 'offered',
+      drawVotes: { agreed: 2, total: 4 },
+    },
+  },
+};
+
+/** The person's clock is nearly used up: it turns red and the turn line warns. */
+export const ClockLow: Story = {
+  render: (args) =>
+    renderStory({
+      lowClock: true,
+      announcement: { title: 'Your turn.', tone: 'warning' },
+    })(args),
+};
+
+/** The opponent lost their connection: the clocks pause until they return. */
+export const OpponentDisconnected: Story = {
+  render: (args) =>
+    renderStory({
+      announcement: {
+        title: "Multiplayer clocks are paused. Your opponent's turn.",
+        emphasis: 'thinking',
+      },
+    })(args),
+};

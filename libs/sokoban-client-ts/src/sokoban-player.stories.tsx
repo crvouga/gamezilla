@@ -1,3 +1,4 @@
+import { GamePreferencesDevice } from '@libs/game-menu-client-ts/game-preferences-device';
 import { sokobanPuzzleContent } from '@libs/sokoban-shared-ts/sokoban-puzzle-content';
 import { expect, fn, userEvent, within } from 'storybook/test';
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
@@ -10,6 +11,7 @@ import {
   SOLVING_MOVES,
   TWO_CRATES,
 } from './sokoban-player.example';
+import { largeBoardView, moveButtons } from './sokoban-preferences';
 
 const openLibrary = fn();
 
@@ -142,6 +144,60 @@ export const BlockedMove: Story = {
     await expect(canvas.getByTestId('sokoban-refusal')).not.toHaveTextContent(
       'undo'
     );
+  },
+};
+
+/**
+ * Pushing a crate into the other crate is refused, with the reason, and the
+ * worker stays below it.
+ */
+export const CrateCannotMove: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    (await canvas.findByTestId('sokoban-board')).focus();
+    await userEvent.keyboard('{ArrowDown}{ArrowRight}');
+    await expect(canvas.getByTestId('sokoban-counts')).toHaveAttribute(
+      'data-moves',
+      '2'
+    );
+    await userEvent.keyboard('{ArrowUp}');
+    await expect(
+      await canvas.findByTestId('sokoban-refusal')
+    ).toHaveTextContent('That crate cannot move.');
+  },
+};
+
+/** With Move buttons off in Sokoban preferences, the board stands alone. */
+export const WithoutMoveButtons: Story = {
+  args: { state: playedTwoCrates(SOLVING_MOVES.slice(0, 2)) },
+  decorators: [
+    (Story) => (
+      <GamePreferencesDevice saved={[[moveButtons, false]]}>
+        <Story />
+      </GamePreferencesDevice>
+    ),
+  ],
+};
+
+/**
+ * Large boards set to open close up: the twenty-by-twenty board starts on
+ * the squares around the worker, with Show whole board beside it.
+ */
+export const LargeBoardCloseUp: Story = {
+  args: { definition: MAXIMUM_BOARD, state: maximumStart.state },
+  decorators: [
+    (Story) => (
+      <GamePreferencesDevice saved={[[largeBoardView, 'closer']]}>
+        <Story />
+      </GamePreferencesDevice>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    await expect(
+      await within(canvasElement).findByRole('button', {
+        name: /^Show whole board/,
+      })
+    ).toBeVisible();
   },
 };
 
