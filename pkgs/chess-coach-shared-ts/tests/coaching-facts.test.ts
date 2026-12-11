@@ -102,11 +102,14 @@ describe('what a player stands to lose', () => {
       square: 'd1',
       by: 'r',
     });
-    expect(threatTo('4k3/8/8/2p5/3Q4/2P5/8/4K3 w - - 0 1')).toMatchObject({
+    expect(threatTo('4k3/8/1p6/2p5/3Q4/2P5/8/4K3 w - - 0 1')).toMatchObject({
       kind: 'outgunned',
       piece: 'q',
       by: 'p',
     });
+  });
+  test('nothing, when the attacker can simply be taken', () => {
+    expect(threatTo('4k3/8/8/2p5/3Q4/2P5/8/4K3 w - - 0 1')).toBeNull();
   });
   test('nothing, when all is defended or the king must answer first', () => {
     expect(threatTo(new Chess().fen())).toBeNull();
