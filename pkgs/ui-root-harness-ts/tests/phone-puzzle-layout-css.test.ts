@@ -79,3 +79,23 @@ test('the warehouse board keeps its controls beneath the puzzle result overlay',
     /\[data-board-theme="warehouse"\]\[data-size\] \{[^}]*isolation: isolate;/
   );
 });
+
+const PAIRED_PANELS = source(
+  'ui-root-client-ts/src/paired-panels/paired-panels.module.css'
+);
+
+// regression: issue-2143-paired-boards-stretch-across-wide-window
+test('side-by-side paired panels have a max width and sit next to each other on a wide window', () => {
+  for (const marker of [
+    '@container (min-width: 44rem)',
+    '@container (min-width: 48rem)',
+  ]) {
+    const block = PAIRED_PANELS.slice(PAIRED_PANELS.indexOf(marker));
+    const pair = block.slice(block.indexOf('{') + 1, block.indexOf('}'));
+    expect(pair).toContain('minmax(0, var(--paired-panel-max))');
+    expect(pair).toContain('justify-content: center;');
+    expect(pair).not.toContain('1fr');
+  }
+  expect(PAIRED_PANELS).toMatch(/:first-of-type \{\s*justify-items: end;/);
+  expect(PAIRED_PANELS).toMatch(/:last-of-type \{\s*justify-items: start;/);
+});

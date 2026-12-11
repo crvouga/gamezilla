@@ -17,7 +17,7 @@ function stage(
         {...overrides}
       >
         {(information) => (
-          <GameBoardStage information={information} others={<p>Players</p>}>
+          <GameBoardStage information={information} players={<p>Players</p>}>
             <div data-testid="board" />
           </GameBoardStage>
         )}

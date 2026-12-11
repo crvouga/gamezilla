@@ -289,7 +289,8 @@ async function playerBounds({ canvasElement }: { canvasElement: HTMLElement }) {
     const bounds = card.getBoundingClientRect();
     for (const child of card.querySelectorAll('span')) {
       const rect = child.getBoundingClientRect();
-      if (rect.width === 0) continue;
+      if (rect.width === 0 || child.closest('[title]')) continue;
+      if (child.querySelector('[title]')) continue;
       const range = child.ownerDocument.createRange();
       range.selectNodeContents(child);
       for (const text of range.getClientRects()) {
@@ -432,7 +433,7 @@ export const SharedSwipe: Story = {
 
 async function quadIdentityLines(canvas: HTMLElement) {
   const rail = canvas.querySelector(
-    '[data-component="GameSessionParticipants"], [data-testid="game-session-scoreboard"]'
+    '[data-component="GamePlayerRail"], [data-testid="game-session-scoreboard"]'
   );
   if (!rail) throw new Error('Missing participant rail');
   const labels = rail.querySelectorAll(
@@ -440,6 +441,7 @@ async function quadIdentityLines(canvas: HTMLElement) {
   );
   await expect(labels.length).toBeGreaterThanOrEqual(8);
   for (const label of labels) {
+    if (label.getBoundingClientRect().width === 0) continue;
     const tops = textLineTops(label);
     await expect(
       tops.size,

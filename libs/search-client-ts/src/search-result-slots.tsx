@@ -6,6 +6,7 @@ export type SearchResultSlots = {
   readonly userRow?: (user: UserSearchResult, query: string) => JSX.Element;
   readonly aside?: () => JSX.Element;
   readonly requests?: () => JSX.Element;
+  readonly suggestions?: () => JSX.Element;
 };
 
 const SearchResultSlotsContext =

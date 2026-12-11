@@ -1,7 +1,5 @@
-// @io-wall-ok locale
 import { useMyId } from '@libs/auth-client-ts/use-current-user';
 import type { AttemptLibrary } from '@libs/game-puzzle-shared-ts/attempt-library';
-import { isBundledContent } from '@libs/game-puzzle-shared-ts/bundled-content';
 import {
   type ContentLibrary,
   discoverContent,
@@ -25,6 +23,7 @@ import { byContentId } from '@libs/puzzle-draft-client-ts/use-content-pages';
 import { useDeniedView } from '@libs/puzzle-draft-client-ts/use-denied-view';
 import { dynamic, type JSX } from '@solidjs/web';
 import { createMemo } from 'solid-js';
+import { shippedPacks } from './content-packs';
 import {
   type ContentLibraryAttempt,
   type ContentLibraryDraft,
@@ -162,27 +161,6 @@ function publishedEditions(
     .map((edition) => withPreview(content, play, edition));
 }
 
-function platformPackPreviews(
-  content: ContentLibrary,
-  play: AttemptLibrary,
-  gameId: string
-) {
-  const publishedAt = new Map(
-    content.documents.map((doc) => [doc.id, doc.published_at ?? ''])
-  );
-  return discoverContent(content, gameId)
-    .filter(
-      (edition) => edition.kind === 'pack' && isBundledContent(edition.id)
-    )
-    .sort(
-      (a, b) =>
-        (publishedAt.get(a.document_id) ?? '').localeCompare(
-          publishedAt.get(b.document_id) ?? ''
-        ) || a.id.localeCompare(b.id)
-    )
-    .map((edition) => withPreview(content, play, edition));
-}
-
 function useLibraryDenials() {
   const decision = useDecision(PERMISSION.puzzlesReadOwnContent);
   const personalDenial = useDeniedView({
@@ -211,6 +189,17 @@ function libraryAttempts(
   });
 }
 
+function useBundledPacks(
+  data: ReturnType<typeof useContentLibraryState>,
+  gameId: string
+) {
+  return createMemo(() =>
+    shippedPacks(data.content(), gameId).map((pack) =>
+      withPreview(data.content(), data.play(), pack)
+    )
+  );
+}
+
 export function ContentLibraryScreen(): JSX.Element {
   const game = useContentGame();
   const nav = useContentPlace();
@@ -219,9 +208,7 @@ export function ContentLibraryScreen(): JSX.Element {
   const { personalDenial, createDenial } = useLibraryDenials();
   const creation = useContentCreate();
   const pages = data.pages;
-  const bundled = createMemo(() =>
-    platformPackPreviews(data.content(), data.play(), game.id)
-  );
+  const bundled = useBundledPacks(data, game.id);
   const preview = game.client.Preview;
   const Preview = dynamic(() => preview);
   const openEdition = (revisionId: string): void =>

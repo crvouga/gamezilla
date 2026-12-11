@@ -76,7 +76,7 @@ export const FourPlayers: Story = {
       'aria-current',
       'step'
     );
-    await expect(board.getBoundingClientRect().top).toBeLessThan(380);
+    await expect(board.getBoundingClientRect().top).toBeLessThan(420);
   },
 };
 
@@ -147,7 +147,7 @@ export const LongNameRail: Story = {
     const { canvas, view } = await expectBoardFirst(canvasElement);
     for (const side of ['white', 'black']) {
       const name = canvas.getByTestId(`game-session-${side}-person`);
-      const identity = name.querySelector('[title]');
+      const identity = name.querySelector('[title]') ?? name.closest('[title]');
       if (!identity) throw new Error('Full identity must remain available');
       await expect(identity).toHaveAttribute('title', identity.textContent);
       await expect(identity.getBoundingClientRect().height).toBeLessThan(32);

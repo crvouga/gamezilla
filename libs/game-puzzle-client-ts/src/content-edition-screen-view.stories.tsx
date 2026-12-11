@@ -120,6 +120,7 @@ function render(
                   : COUNTING_PACK
             }
             loading={body.loading ?? false}
+            nextPack={body.nextPack ?? null}
             failure={body.failure ?? null}
             onRetry={fn()}
             onOpen={fn()}
@@ -167,19 +168,38 @@ export const Withdrawn: Story = { args: { available: false } };
 /** A pack: its puzzles as numbered tiles and the person's progress through them. */
 export const Pack: Story = { args: { edition: PACK } };
 
-/** Every puzzle in the pack is solved: no next puzzle, a check on each tile. */
+const DONE_PACK = packOf(
+  COUNTING_PUZZLES.map((item) => ({ ...item, status: 'completed' as const })),
+  null
+);
+
+/** Every puzzle in the pack is solved: celebrated, and the next pack leads. */
 export const PackCompleted: Story = {
   args: { edition: PACK },
   render: (args) =>
     render(args, {
-      pack: packOf(
-        COUNTING_PUZZLES.map((item) => ({
-          ...item,
-          status: 'completed' as const,
-        })),
-        null
-      ),
+      pack: DONE_PACK,
+      nextPack: { title: 'The long count', onOpen: fn() },
     }),
+};
+
+/** The last unfinished pack is solved: celebrated, with no next pack to offer. */
+export const LastPackCompleted: Story = {
+  args: { edition: PACK },
+  render: (args) => render(args, { pack: DONE_PACK }),
+};
+
+/** A pack nobody has started: an empty bar and Play on its first puzzle. */
+export const PackNotStarted: Story = {
+  args: { edition: PACK },
+  render: (args) => {
+    const items = COUNTING_PUZZLES.map((item) => ({
+      ...item,
+      status: 'unplayed' as const,
+      attemptId: null,
+    }));
+    return render(args, { pack: packOf(items, items[0] ?? null) });
+  },
 };
 
 /** Some of the pack's puzzles have not reached this device yet: said, with what is here. */

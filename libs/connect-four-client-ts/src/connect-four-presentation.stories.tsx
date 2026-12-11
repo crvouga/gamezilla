@@ -60,9 +60,9 @@ export const Opening: Story = {
 
 /**
  * Mid-game on the person's turn, ten discs in: every open column offers a
- * drop. The one pointed at (column 6) takes a tint and a red ring round its
- * number, a dashed red outline marks where the disc would land, and the
- * line under the board says `Drop in column 6`.
+ * drop. The one pointed at (column 6) takes a tint, a dashed red outline
+ * marks where the disc would land, and the board's description says `Drop
+ * in column 6`.
  */
 export const YourTurn: Story = {
   args: { position: after(MID_GAME_LONGER) },
@@ -81,7 +81,7 @@ export const YourTurn: Story = {
 };
 
 /**
- * Yellow has offered a draw on Red's turn: the line under the board says a
+ * Yellow has offered a draw on Red's turn: the board's description says a
  * drop declines the offer and play goes on.
  */
 export const DrawOffered: Story = {
@@ -278,9 +278,11 @@ export const FullColumn: Story = {
       .getByTestId('game-session-board')
       .getAttribute('data-cells');
     await userEvent.click(column);
-    await expect(
-      canvas.getByTestId('game-session-board-prompt')
-    ).toHaveTextContent('Column 1 is full. Choose another column.');
+    const prompt = canvas.getByTestId('game-session-board-prompt');
+    await expect(prompt).toHaveTextContent(
+      'Column 1 is full. Choose another column.'
+    );
+    await expect(prompt).toHaveAttribute('data-notice', 'true');
     await expect(canvas.getByTestId('game-session-board')).toHaveAttribute(
       'data-cells',
       before
@@ -325,8 +327,8 @@ const confirming = { confirmDrop: true };
 
 /**
  * With Confirm before dropping on, a first selection only chooses the column:
- * its tint, number ring and dashed landing outline stay put, and the line
- * under the board says to select it again.
+ * its tint and dashed landing outline stay put, and the board's description
+ * says to select it again.
  */
 export const ColumnChosen: Story = {
   args: { position: after(MID_GAME_LONGER) },

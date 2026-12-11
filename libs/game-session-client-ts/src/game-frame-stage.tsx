@@ -1,43 +1,16 @@
 import { GameActionBar } from '@pkgs/game-ui-client-ts/game-action-bar';
 import { GameBoardStage } from '@pkgs/game-ui-client-ts/game-board-stage';
 import { GameTableSeats } from '@pkgs/game-ui-client-ts/game-table-seat';
-import { useLayoutMode } from '@pkgs/ui-root-client-ts/use-layout-mode';
 import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
 import { FrameErrorView } from './game-frame-status-view';
-import {
-  FrameBoardSeatView,
-  FrameNearSeatView,
-  FrameOthersView,
-} from './game-frame-table-view';
+import { FrameBoardSeatView, FramePlayersView } from './game-frame-table-view';
 import type { FramePlaySeat, FrameTable } from './game-frame-view-types';
 import type { FramePlaceProps } from './game-session-screen-view';
 
 type Props = FramePlaceProps;
 
-function seatInforms(seat: FramePlaySeat): boolean {
-  return seat.stat !== null || seat.clock !== null || seat.reclaim;
-}
-
-function coached(props: Props): boolean {
-  return props.place.screen === 'moves'
-    ? props.coachReview != null
-    : props.coach != null;
-}
-
-function seatsGoWithoutSaying(props: Props): boolean {
-  const { near, others, shape } = props.table;
-  return (
-    shape === 'strip' &&
-    props.viewerSide !== null &&
-    (props.mode === 'vs-bot' || coached(props)) &&
-    ![near, ...others].some((seat) => seat !== null && seatInforms(seat))
-  );
-}
-
 function stageTable(props: Props): FrameTable {
-  if (seatsGoWithoutSaying(props))
-    return { ...props.table, shape: 'none', near: null, others: [] };
   const table = props.table;
   const still = (seat: FramePlaySeat): FramePlaySeat =>
     seat.deciding ? { ...seat, deciding: false } : seat;
@@ -80,8 +53,6 @@ function FrameBoard(props: Props): JSX.Element {
 export function FrameStage(
   props: Props & { information: JSX.Element }
 ): JSX.Element {
-  const mode = useLayoutMode();
-  const compact = (): boolean => mode() !== 'wide';
   return (
     <GameBoardStage
       seatCount={props.table.others.length + Number(props.table.near !== null)}
@@ -93,16 +64,13 @@ export function FrameStage(
         ...props.boardState,
         testid: 'game-session-public',
       }}
-      others={
-        <>
-          <FrameOthersView
-            table={stageTable(props)}
-            people={props.people}
-            onChoose={props.onChoose}
-            viewerSide={props.viewerSide}
-            compact={compact()}
-          />
-        </>
+      players={
+        <FramePlayersView
+          table={stageTable(props)}
+          people={props.people}
+          onChoose={props.onChoose}
+          viewerSide={props.viewerSide}
+        />
       }
       feedback={
         <Show when={props.place.screen === 'stage' ? props.error : ''}>
@@ -116,15 +84,6 @@ export function FrameStage(
             <GameActionBar items={props.play.boardActions} />
           </Show>
         </Show>
-      }
-      own={
-        <FrameNearSeatView
-          table={stageTable(props)}
-          people={props.people}
-          onChoose={props.onChoose}
-          viewerSide={props.viewerSide}
-          compact={compact()}
-        />
       }
     >
       <FrameBoard {...props} />

@@ -157,21 +157,14 @@ function SharePeopleIntro(props: { readonly canManage: boolean }): JSX.Element {
       <H3 size="label">
         <Trans>People with access</Trans>
       </H3>
-      <P variant="caption">
-        <Show
-          when={props.canManage}
-          fallback={
-            <Trans>
-              People the host adds find this space in Spaces, under Shared with
-              you.
-            </Trans>
-          }
-        >
+      <Show when={!props.canManage}>
+        <P variant="caption">
           <Trans>
-            People you add find this space in Spaces, under Shared with you.
+            People the host adds find this space in Spaces, under Shared with
+            you.
           </Trans>
-        </Show>
-      </P>
+        </P>
+      </Show>
     </>
   );
 }

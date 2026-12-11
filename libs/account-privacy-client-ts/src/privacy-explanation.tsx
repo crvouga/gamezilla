@@ -7,17 +7,17 @@ import type { JSX } from '@solidjs/web';
 function DeletionChanges(): JSX.Element {
   return (
     <>
-      <H2>
+      <H2 size="heading">
         <Trans>What deletion changes</Trans>
       </H2>
-      <P>
+      <P tone="secondary">
         <Trans>
           Account deletion is permanent. Every device will be signed out,
           including offline devices when they reconnect. Signing in later starts
           a new account.
         </Trans>
       </P>
-      <P>
+      <P tone="secondary">
         <Trans>
           You can take a personal-data export before deleting the account. Your
           profile, friends, progress and preferences will be erased within 30
@@ -31,10 +31,10 @@ function DeletionChanges(): JSX.Element {
 function SpacesAndPayments(): JSX.Element {
   return (
     <>
-      <H2>
+      <H2 size="heading">
         <Trans>Spaces and membership payments</Trans>
       </H2>
-      <P>
+      <P tone="secondary">
         <Trans>
           Hosted spaces will stop. If you have Plus, Plus ends at once: the
           remaining paid time and Plus credit are not refunded. Future
@@ -52,7 +52,7 @@ function RetentionNotices(props: {
 }): JSX.Element {
   return (
     <StackVertical gap="sm" testId="privacy-retention">
-      <H2>
+      <H2 size="heading">
         <Trans>Data retention and legal obligations</Trans>
       </H2>
       <P tone="secondary">

@@ -20,6 +20,7 @@ import {
   type PublicationActionPlace,
   PublicationSteps,
 } from './content-publication-steps';
+import { type LeadFace, useLeadFace } from './lead-face';
 
 export type ContentPublicationPending = 'offline' | 'online' | null;
 
@@ -214,8 +215,9 @@ function usePublicationActions(props: ContentPublicationControlsViewProps) {
 
 type PublicationActions = ReturnType<typeof usePublicationActions>;
 
-function placed(place: PublicationActionPlace) {
-  if (place === 'lead') return { intent: 'primary', variant: 'solid' } as const;
+function placed(place: PublicationActionPlace, face: LeadFace) {
+  if (place === 'lead')
+    return { intent: 'primary', variant: 'solid', ...face } as const;
   if (place === 'done')
     return { intent: 'neutral', variant: 'outline', size: 'sm' } as const;
   return {
@@ -231,7 +233,8 @@ function PublishButton(props: {
   actions: PublicationActions;
   place: PublicationActionPlace;
 }): JSX.Element {
-  const weight = () => placed(props.place);
+  const face = useLeadFace();
+  const weight = () => placed(props.place, face());
   return (
     <Show
       when={props.controls.publishDenial}
@@ -262,7 +265,7 @@ function PublishedEdition(props: {
         <P variant="label" tone="secondary">
           <Trans>Published edition</Trans>
         </P>
-        <StackHorizontal gap="md" wrap align="center">
+        <StackHorizontal gap="sm" wrap align="center">
           <Show
             when={
               !(
@@ -280,6 +283,7 @@ function PublishedEdition(props: {
               }
               intent="neutral"
               variant="outline"
+              flex="content"
               onClick={() => props.controls.onViewPublication()}
               dataSet={{ testid: 'content-view-publication' }}
             />
@@ -290,6 +294,7 @@ function PublishedEdition(props: {
                 title={t`Withdraw published edition`}
                 intent="danger"
                 variant="outline"
+                flex="content"
                 onClick={() => withdraw()()}
                 disabled={props.controls.disabled}
                 dataSet={{ testid: 'content-withdraw' }}
@@ -342,8 +347,9 @@ export function ContentPublicationControlsView(
   props: ContentPublicationControlsViewProps
 ): JSX.Element {
   const actions = usePublicationActions(props);
+  const face = useLeadFace();
   return (
-    <StackVertical gap="sm">
+    <StackVertical gap="md">
       <Finding {...props} />
       <PublicationSteps
         kind={props.kind}
@@ -356,7 +362,7 @@ export function ContentPublicationControlsView(
         validate={(place) => (
           <Button
             {...actions.validate.buttonProps}
-            {...placed(place)}
+            {...placed(place, face())}
             dataSet={{ testid: 'content-validate' }}
           />
         )}

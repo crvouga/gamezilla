@@ -112,9 +112,10 @@ export const pongFrame: GameFrame<JSX.Element> = {
     const state = readPosition(position);
     if (state === null) return t`This game can't be shown on this device.`;
     if (state.phase === 'completed') return pongStatus(state, undefined);
-    return viewer === null
-      ? t`Watching the rally.`
-      : t`Drag or use the arrow keys to move your paddle.`;
+    if (viewer === null) return t`Watching the rally.`;
+    return viewer === 'white'
+      ? t`You play the left paddle.`
+      : t`You play the right paddle.`;
   },
   result: (position, winner) => ({
     scoreLabel: t`Points`,

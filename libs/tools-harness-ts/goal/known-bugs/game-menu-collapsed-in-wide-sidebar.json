@@ -1,0 +1,4 @@
+{
+  "summary": "Beside a wide board the sidebar had room for every game command, yet Offer draw, Review moves, History and Resign hid behind one Game menu button. On a wide screen they now stand in the sidebar as rows; a phone keeps the menu.",
+  "regressionTest": "libs/game-session-client-ts/tests/game-frame-play-places.test.tsx"
+}

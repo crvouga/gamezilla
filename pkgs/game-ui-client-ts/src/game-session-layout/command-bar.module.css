@@ -1,0 +1,194 @@
+.commandBar,
+.primary,
+.footer {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+:is(.primary, .row, .footer):empty {
+  display: none;
+}
+
+.commandBar,
+.primary {
+  gap: var(--ui-space-2);
+  width: 100%;
+}
+
+.primary :global(.btn) {
+  width: 100%;
+  min-height: var(--ui-control-size-md);
+}
+
+.row {
+  width: 100%;
+  &,
+  & :global([data-component="GameActions"]),
+  & :global([data-component="GameActionBar"]) {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: stretch;
+    justify-content: safe center;
+    gap: var(--ui-space-1);
+    min-width: 0;
+  }
+  & :global([data-component="GameActions"]),
+  & :global([data-component="GameActionBar"]) {
+    flex: 1 1 auto;
+  }
+  & :global([data-component="GameActions"]) > div:has(> :global(.btn)),
+  & > div:has(> :global(.btn)) {
+    display: contents;
+  }
+  & :global(.btn) {
+    flex: 1 1 auto;
+    min-width: fit-content;
+    max-width: 100%;
+  }
+}
+
+.footer {
+  gap: var(--ui-space-1);
+}
+
+:global([data-component="AppFrame"][data-mode="compact"])
+  .commandBar[data-layout="bar"]
+  .row {
+  & :global([data-component="GameActions"]),
+  & :global([data-component="GameActionBar"]) {
+    display: contents;
+  }
+  & :global([data-component="ArrowKeyGroup"]) {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: row;
+    gap: var(--ui-space-1);
+  }
+  & :global([data-component="PopoverAnchor"]) {
+    flex: 1 1 0;
+    min-width: fit-content;
+  }
+  & :global(.btn) {
+    flex: 1 1 0;
+    height: 48px;
+    min-height: 48px;
+    padding-block: var(--ui-space-0);
+    padding-inline: var(--ui-space-1);
+    border-radius: var(--ui-radius-control);
+    @media (max-height: 560px) {
+      height: var(--ui-control-size-md);
+      min-height: var(--ui-control-size-md);
+    }
+  }
+  & :global(.btn) > span > div {
+    flex-direction: column;
+    gap: var(--ui-space-xs);
+    @media (max-height: 560px) {
+      flex-direction: row;
+      gap: var(--ui-space-2);
+    }
+  }
+  & :global(.btn) > span > div > p {
+    font-size: var(--ui-text-caption-size);
+    line-height: 1.2;
+  }
+  & :global(.btn[data-variant="outline"]:not([aria-pressed="true"])),
+  & :global(.btn[data-variant="ghost"]:not([aria-pressed="true"])) {
+    border-color: transparent;
+    background: transparent;
+    box-shadow: none;
+    @media (hover: hover) and (pointer: fine) {
+      &:hover {
+        background: var(--ui-color-surface-muted);
+      }
+    }
+  }
+}
+
+@media (max-width: 879.98px) {
+  [data-game-fixed="true"]:not([data-puzzle-attempt])
+    .commandBar[data-layout="bar"]:has(> .primary):nth-child(n) {
+    flex-direction: row;
+    gap: var(--ui-space-1);
+    & > .primary {
+      flex: 1.4 1 0;
+      width: auto;
+      min-width: fit-content;
+      & :global(.btn) {
+        height: 48px;
+        min-height: 48px;
+        padding-block: var(--ui-space-0);
+        padding-inline: var(--ui-space-2);
+      }
+      & :global(.btn) > span > div {
+        flex-direction: column;
+        gap: var(--ui-space-xs);
+      }
+      & :global(.btn) > span > div > p {
+        font-size: var(--ui-text-caption-size);
+        line-height: 1.2;
+      }
+    }
+    & > .row {
+      flex: 3 1 auto;
+      width: auto;
+    }
+  }
+}
+
+@container puzzle-frame (min-width: 880px) {
+  .commandBar[data-layout="bar"] .row:nth-child(n) {
+    flex-flow: column;
+    & :global([data-component="GameActions"]),
+    & :global([data-component="GameActionBar"]) {
+      display: contents;
+    }
+    & :global([data-component="PopoverAnchor"]) {
+      width: 100%;
+    }
+    & :global(.btn) {
+      flex: none;
+      justify-content: flex-start;
+      width: 100%;
+      min-height: 2.75rem;
+      padding-inline: var(--ui-space-3);
+    }
+    & :global(.btn) > span > div {
+      flex-direction: row;
+      gap: var(--ui-space-2);
+    }
+    & :global(.btn) > span > div > p {
+      font-size: var(--ui-text-body-size);
+      line-height: var(--ui-text-body-leading);
+    }
+    & :global(.btn[data-variant="outline"]) {
+      border-color: var(--ui-color-border);
+      background: var(--ui-color-surface);
+    }
+  }
+}
+
+:global([data-component="AppFrame"][data-mode="wide"])
+  [data-game-fixed="true"]
+  .commandBar[data-layout="bar"] {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: safe center;
+  gap: var(--ui-space-2);
+  & > .primary {
+    width: auto;
+    flex: none;
+    & :global(.btn) {
+      width: auto;
+    }
+  }
+  & > .row {
+    width: auto;
+    flex: var(--game-command-row-flex, 0 1 auto);
+    & :global(.btn) {
+      flex: var(--game-command-flex, none);
+    }
+  }
+}

@@ -352,11 +352,7 @@ function Arena(props: ArenaProps): JSX.Element {
       primarySide(props.board.simulation, controlled())
     );
   return (
-    <StackVertical
-      gap="md"
-      paddingX={mode() === 'wide' ? undefined : 'sm'}
-      testId={props.board.testId}
-    >
+    <StackVertical gap="md" testId={props.board.testId}>
       <Scores state={props.state} testId={props.board.testId} />
       <VisuallyHidden>
         <P id={descriptionId} testId={`${props.board.testId}-description`}>

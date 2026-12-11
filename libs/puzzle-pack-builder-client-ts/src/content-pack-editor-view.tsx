@@ -10,7 +10,7 @@ import {
   PlusIcon,
   Trash2Icon,
 } from '@pkgs/ui-root-client-ts/icons';
-import { PuzzleArt } from '@pkgs/ui-root-client-ts/illustration';
+import { PuzzleArt, SearchArt } from '@pkgs/ui-root-client-ts/illustration';
 import { MenuRow } from '@pkgs/ui-root-client-ts/menu-row';
 import { MenuSection } from '@pkgs/ui-root-client-ts/menu-section';
 import { Notice } from '@pkgs/ui-root-client-ts/notice';
@@ -182,6 +182,26 @@ function CandidateRow(
   );
 }
 
+function NoCandidates(props: { readonly searching: boolean }): JSX.Element {
+  const { t } = useLingui();
+  return (
+    <EmptyState
+      icon={props.searching ? SearchArt : PuzzleArt}
+      variant="compact"
+      title={
+        props.searching
+          ? t`No matching puzzles.`
+          : t`No published puzzles available to add.`
+      }
+      body={
+        props.searching
+          ? t`Try another title.`
+          : t`Publish a puzzle, or create one in this pack.`
+      }
+    />
+  );
+}
+
 function Candidates(props: ContentPackEditorViewProps): JSX.Element {
   const { t } = useLingui();
   const [query, setQuery] = createSignal('');
@@ -197,6 +217,7 @@ function Candidates(props: ContentPackEditorViewProps): JSX.Element {
       <TextInput
         label={t`Find a published puzzle`}
         type="search"
+        placeholder={t`Search by title`}
         value={query()}
         onChangeText={setQuery}
       />
@@ -209,13 +230,7 @@ function Candidates(props: ContentPackEditorViewProps): JSX.Element {
         <MenuSection>
           <Show
             when={visible().size > 0}
-            fallback={
-              <Text variant="caption" tone="secondary">
-                {query().trim()
-                  ? t`No matching puzzles.`
-                  : t`No published puzzles available to add.`}
-              </Text>
-            }
+            fallback={<NoCandidates searching={query().trim() !== ''} />}
           >
             <For each={Array.from(visible().keys())}>
               {(id) => {

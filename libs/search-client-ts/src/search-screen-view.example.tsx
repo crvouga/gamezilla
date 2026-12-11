@@ -6,6 +6,7 @@ import {
 import type { UserSearchResult } from '@libs/user-search-shared-ts/user-search-types';
 import { Badge } from '@pkgs/ui-root-client-ts/badge';
 import { Button } from '@pkgs/ui-root-client-ts/button';
+import { H2 } from '@pkgs/ui-root-client-ts/heading';
 import {
   HighlightedText,
   rangesOfMatch,
@@ -159,6 +160,50 @@ function StoryRequesterRow(props: {
       caption="Wants to be friends"
       onClick={() => undefined}
     />
+  );
+}
+
+const STORY_SUGGESTIONS = [
+  { person: storyResult('20', 'quinn'), why: '4 mutual friends' },
+  { person: storyResult('21', 'dana_r'), why: 'Played together' },
+  { person: storyResult('22', 'lee_wins'), why: 'Plays Chess' },
+];
+
+export function StorySuggestions(): JSX.Element {
+  return (
+    <StackVertical gap="sm">
+      <H2 size="subtitle">People you may know</H2>
+      <MenuList>
+        <For each={STORY_SUGGESTIONS}>
+          {(each) => (
+            <MenuRow
+              leading={
+                <DeviceAvatar
+                  avatarConfig={parseAvatarConfig(each.person.avatarConfig)}
+                  seedFallback={each.person.userId}
+                  name={each.person.username}
+                  size="md"
+                />
+              }
+              title={each.person.username}
+              caption={each.why}
+              hideChevron
+              onClick={() => undefined}
+              accessory={
+                <Button
+                  title="Add"
+                  intent="neutral"
+                  variant="outline"
+                  size="sm"
+                  icon={UserPlusIcon}
+                  onClick={() => undefined}
+                />
+              }
+            />
+          )}
+        </For>
+      </MenuList>
+    </StackVertical>
   );
 }
 

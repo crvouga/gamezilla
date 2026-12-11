@@ -83,6 +83,11 @@ function edgesAt(
   });
 }
 
+function wallFrom(walls: readonly string[], id: string): 'h' | 'v' | undefined {
+  const wall = walls.find((each) => each.startsWith(id));
+  return wall === undefined ? undefined : wall[2] === 'h' ? 'h' : 'v';
+}
+
 function cellIdentity(
   game: Quoridor,
   cell: number,
@@ -170,6 +175,7 @@ function boardCell(
       interactive && game.winner === null && anchorEnabled(cell, tool, move),
     edges,
     previewEdges: [],
+    wall: wallFrom(game.walls, id),
   };
 }
 
@@ -204,10 +210,13 @@ export function withWallPreview(
     const index = anchor + offset;
     const cell = cells[index];
     const edge = previewEdge(offset, horizontal);
-    if (cell && !cell.edges?.includes(edge))
+    if (!cell) continue;
+    const walled = cell.edges?.includes(edge) === true;
+    if (!walled || offset === 0)
       next[index] = {
         ...cell,
-        previewEdges: [edge],
+        previewEdges: walled ? [] : [edge],
+        previewWall: offset === 0 ? wall.direction : undefined,
         emphasis: refused ? 'refused' : 'none',
       };
   }

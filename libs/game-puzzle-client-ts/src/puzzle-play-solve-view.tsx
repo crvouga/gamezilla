@@ -6,6 +6,7 @@ import { ChevronsRightIcon, HistoryIcon } from '@pkgs/ui-root-client-ts/icons';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { P } from '@pkgs/ui-root-client-ts/text';
 import { useLayoutMode } from '@pkgs/ui-root-client-ts/use-layout-mode';
+import { VisuallyHidden } from '@pkgs/ui-root-client-ts/visually-hidden';
 import type { JSX } from '@solidjs/web';
 import { For, Show } from 'solid-js';
 import { PuzzleActionBar } from './puzzle-action-bar';
@@ -32,6 +33,23 @@ export function SpectatorAllowance(props: { label: string }): JSX.Element {
   );
 }
 
+function LatestMoveButton(props: PuzzleStageScreenViewProps): JSX.Element {
+  const { t } = useLingui();
+  return (
+    <Button
+      title={<Trans>Latest</Trans>}
+      aria-label={t`Back to the latest move`}
+      icon={ChevronsRightIcon}
+      intent="neutral"
+      variant="outline"
+      size="sm"
+      flex="content"
+      onClick={() => props.line.nav.onNavigate(PUZZLE_NAV_INTENT.end)}
+      dataSet={{ testid: 'chess-puzzle-return-live' }}
+    />
+  );
+}
+
 /**
  * What is done about the puzzle, as the solve state allows it
  * (`buildPuzzleActionBarPlan`). While the board shows an earlier move the
@@ -53,17 +71,24 @@ export function PuzzleSolveActions(
         onSkip={props.onSkip}
         onNext={props.onNext}
         beside={
-          <Show when={props.line.plies.length > 0}>
-            <Button
-              title={<Trans>Look back</Trans>}
-              icon={HistoryIcon}
-              intent="neutral"
-              variant="outline"
-              size="sm"
-              flex="content"
-              onClick={() => props.onOpen({ screen: 'line' })}
-              dataSet={{ testid: 'chess-puzzle-line-open' }}
-            />
+          <Show
+            when={props.canGoForward}
+            fallback={
+              <Show when={props.line.plies.length > 0}>
+                <Button
+                  title={<Trans>Look back</Trans>}
+                  icon={HistoryIcon}
+                  intent="neutral"
+                  variant="outline"
+                  size="sm"
+                  flex="content"
+                  onClick={() => props.onOpen({ screen: 'line' })}
+                  dataSet={{ testid: 'chess-puzzle-line-open' }}
+                />
+              </Show>
+            }
+          >
+            <LatestMoveButton {...props} />
           </Show>
         }
         settings={
@@ -81,34 +106,31 @@ export function PuzzleSolveActions(
   );
 }
 
+/**
+ * Says to a listener that the board shows an earlier move. On screen the
+ * line's highlighted move and the bar's "Latest" say it, so nothing is
+ * added over the board and it never moves.
+ */
 export function EarlierPosition(
   props: PuzzleStageScreenViewProps
 ): JSX.Element {
   return (
     <Show when={props.canGoForward && !props.spectator}>
-      <StackHorizontal align="center" gap="sm" paddingX="lg" wrap>
-        <P variant="caption" tone="secondary">
-          <Trans>The board shows an earlier move.</Trans>
-        </P>
-        <Button
-          title={<Trans>Back to the latest move</Trans>}
-          icon={ChevronsRightIcon}
-          intent="neutral"
-          variant="ghost"
-          size="sm"
-          onClick={() => props.line.nav.onNavigate(PUZZLE_NAV_INTENT.end)}
-          dataSet={{ testid: 'chess-puzzle-return-live' }}
-        />
-      </StackHorizontal>
+      <VisuallyHidden role="status">
+        <Trans>The board shows an earlier move.</Trans>
+      </VisuallyHidden>
     </Show>
   );
 }
 
 /**
- * The line so far as one quiet strip of moves, read not pressed, and the
- * one control that opens the screen where it is stepped through.
+ * The line so far as one quiet strip of moves in the row over the board:
+ * read, not pressed, while solving; on the line's own screen each move is
+ * a step to it.
  */
-export function CompactLine(props: PuzzleStageScreenViewProps): JSX.Element {
+export function CompactLine(
+  props: PuzzleStageScreenViewProps & { readonly stepping?: boolean }
+): JSX.Element {
   const { t } = useLingui();
   const hasPlies = (): boolean => props.line.plies.length > 0;
   return (
@@ -121,9 +143,13 @@ export function CompactLine(props: PuzzleStageScreenViewProps): JSX.Element {
                 <HistoryPlyCluster
                   ply={ply}
                   selectedSolveIdx={props.line.selectedSolveIdx}
-                  interactive={false}
+                  interactive={
+                    props.stepping === true && props.line.interactive
+                  }
                   writing={props.line.writing}
-                  onSeek={ignoreSeek}
+                  onSeek={
+                    props.stepping === true ? props.line.onSeek : ignoreSeek
+                  }
                 />
               )}
             </For>

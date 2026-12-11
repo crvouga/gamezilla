@@ -11,19 +11,26 @@ import type { ProfileTabKey } from '@libs/profile-client-ts/social-profile-tabs-
 import type { UserProfileViewResult } from '@libs/profile-shared-ts/social-result-queries';
 import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { Button } from '@pkgs/ui-root-client-ts/button';
-import { ContentScreen } from '@pkgs/ui-root-client-ts/content-screen';
-import { ShareIcon } from '@pkgs/ui-root-client-ts/icons';
+import { CollectionScreen } from '@pkgs/ui-root-client-ts/collection-screen';
+import { EllipsisIcon, ShareIcon } from '@pkgs/ui-root-client-ts/icons';
+import { OverflowMenuButton } from '@pkgs/ui-root-client-ts/overflow-menu-button';
 import { ProfileScreenLayout } from '@pkgs/ui-root-client-ts/profile-screen-layout';
 import type { ScreenBaseAction } from '@pkgs/ui-root-client-ts/screen-base-types';
-import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
+import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
+import { useLayoutMode } from '@pkgs/ui-root-client-ts/use-layout-mode';
 import type { JSX } from '@solidjs/web';
 import { createMemo, Show } from 'solid-js';
-import type { FriendRequestOutcome } from './friend-request-feedback-view';
+import { FriendProfileAvatar } from './friend-profile-avatar';
+import { FriendProfileHeader } from './friend-profile-header';
+import {
+  FriendRequestFeedbackView,
+  type FriendRequestOutcome,
+} from './friend-request-feedback-view';
 import { FriendUserDangerModals } from './friend-user-danger-modals';
 import type { FriendUserPresence } from './friend-user-screen-content';
 import {
-  FriendUserIdentity,
   FriendUserIdentityActions,
+  FriendUserPlaceholder,
 } from './friend-user-screen-content';
 import { useFriendUserOverflowMenu } from './use-friend-user-overflow-menu';
 import { friendUserBreadcrumbName } from './use-friend-user-profile';
@@ -47,6 +54,10 @@ export type FriendUserScreenViewProps = {
   /** Inline notice for a refused friend change, under the identity. */
   readonly notice?: JSX.Element;
   readonly profileView?: UserProfileViewResult | null | undefined;
+  /** What they are doing in a live space now, under their name. */
+  readonly liveStatus?: JSX.Element | undefined;
+  /** Join (or Open) the live space they are in, among their actions. */
+  readonly liveAction?: JSX.Element | undefined;
   readonly tabsContent?: JSX.Element | undefined;
   readonly onSelectTab?: ((tab: ProfileTabKey) => void) | undefined;
   readonly onShareProfile?: (() => void) | undefined;
@@ -62,17 +73,24 @@ export type FriendUserScreenViewProps = {
   readonly onBlock: () => Promise<void>;
 };
 
+function useMenuActions(props: FriendUserScreenViewProps) {
+  return useFriendUserOverflowMenu({
+    status: () => props.status,
+    onRemove: () => props.onRequestRemove(),
+    onBlock: () => props.onRequestBlock(),
+    username: () => props.profile.username,
+    onShare: () => props.onShareProfile,
+  });
+}
+
 function useHeaderActions(props: FriendUserScreenViewProps) {
-  const menuActions = useFriendUserOverflowMenu(
-    () => props.status,
-    () => props.onRequestRemove(),
-    () => props.onRequestBlock(),
-    () => props.profile.username
-  );
+  const menuActions = useMenuActions(props);
+  const mode = useLayoutMode();
   return createMemo((): ScreenBaseAction[] => {
-    if (props.presence !== 'shown') return [];
+    if (props.presence !== 'shown' || mode() === 'wide') return [];
     return menuActions().map((action) => ({
-      type: 'default' as const,
+      type: action.type,
+      icon: action.icon,
       label: action.label,
       onClick: action.onPress,
       overflow: 'always' as const,
@@ -82,44 +100,108 @@ function useHeaderActions(props: FriendUserScreenViewProps) {
   });
 }
 
-function FriendUserActionsColumn(
-  props: Pick<
-    FriendUserScreenViewProps,
-    | 'profile'
-    | 'status'
-    | 'actions'
-    | 'addFailureCode'
-    | 'onChanged'
-    | 'onShareProfile'
-  >
-): JSX.Element {
+function WideMenu(props: FriendUserScreenViewProps): JSX.Element {
   const { t } = useLingui();
+  const menuActions = useMenuActions(props);
+  const mode = useLayoutMode();
   return (
-    <StackVertical gap="sm" self="stretch">
-      <FriendUserIdentityActions
-        profile={props.profile}
-        status={props.status}
-        mutations={props.actions}
-        addFailureCode={props.addFailureCode}
-        onChanged={() => props.onChanged()}
+    <Show when={mode() === 'wide'}>
+      <OverflowMenuButton
+        aria-label={t`More`}
+        icon={EllipsisIcon}
+        placement="bottom-end"
+        actions={menuActions().map((action) => ({
+          id: action.id,
+          label: action.label,
+          icon: action.icon,
+          onClick: action.onPress,
+          tone: action.type,
+          endsGroup: action.endsGroup,
+          dataSet: action.dataSet,
+        }))}
       />
-      <Show when={props.onShareProfile !== undefined}>
-        <Button
-          title={t`Share profile`}
-          intent="neutral"
-          variant="outline"
-          icon={ShareIcon}
-          onClick={() => props.onShareProfile?.()}
-          dataSet={{ testid: 'friend-profile-share' }}
-        />
-      </Show>
-    </StackVertical>
+    </Show>
   );
 }
 
-function FriendUserProfileView(props: FriendUserScreenViewProps): JSX.Element {
+function ShareProfileButton(props: {
+  readonly grow: boolean;
+  readonly onShare: () => void;
+}): JSX.Element {
+  const { t } = useLingui();
+  return (
+    <Button
+      title={t`Share`}
+      aria-label={t`Share profile`}
+      intent="neutral"
+      variant="outline"
+      icon={ShareIcon}
+      flex={props.grow ? 1 : undefined}
+      onClick={() => props.onShare()}
+      dataSet={{ testid: 'friend-profile-share' }}
+    />
+  );
+}
+
+function isSettled(status: FriendshipStatus): boolean {
+  return status === 'friends' || status === 'blocked_by_them';
+}
+
+function FriendUserActionsRow(props: FriendUserScreenViewProps): JSX.Element {
+  const mode = useLayoutMode();
+  return (
+    <StackHorizontal width="full" align="end" gap="sm">
+      <Show when={props.status === 'friends'}>{props.liveAction}</Show>
+      <Show when={!isSettled(props.status)}>
+        <StackVertical grow>
+          <FriendUserIdentityActions
+            profile={props.profile}
+            status={props.status}
+            mutations={props.actions}
+            addFailureCode={props.addFailureCode}
+            onChanged={() => props.onChanged()}
+          />
+        </StackVertical>
+      </Show>
+      <Show when={props.onShareProfile}>
+        {(share) => (
+          <ShareProfileButton
+            grow={isSettled(props.status) && mode() !== 'wide'}
+            onShare={() => share()()}
+          />
+        )}
+      </Show>
+      <WideMenu {...props} />
+    </StackHorizontal>
+  );
+}
+
+function FriendUserWords(props: FriendUserScreenViewProps): JSX.Element {
+  return (
+    <FriendProfileHeader
+      profile={props.profile}
+      displayName={props.profileView?.displayName}
+      joinedAt={props.profileView?.joinedAt}
+      status={
+        <>
+          <Show when={isSettled(props.status)}>
+            <FriendUserIdentityActions
+              profile={props.profile}
+              status={props.status}
+              mutations={props.actions}
+              addFailureCode={props.addFailureCode}
+              onChanged={() => props.onChanged()}
+            />
+          </Show>
+          {props.liveStatus}
+        </>
+      }
+    />
+  );
+}
+
+function useFriendUserBreadcrumbs(props: FriendUserScreenViewProps) {
   const moderation = useModeration();
-  const headerActions = useHeaderActions(props);
   const heading = () => {
     if (props.presence === 'deleted') return <Trans>Account deleted</Trans>;
     if (props.presence === 'unavailable')
@@ -130,51 +212,59 @@ function FriendUserProfileView(props: FriendUserScreenViewProps): JSX.Element {
       props.profile.userId
     );
   };
-  const breadcrumbs = createMemo(() => [
+  return createMemo(() => [
     { name: <Trans>Profile</Trans>, href: '/profile' },
     { name: heading() },
   ]);
+}
+
+function FriendUserShownView(props: FriendUserScreenViewProps): JSX.Element {
+  const headerActions = useHeaderActions(props);
+  const breadcrumbs = useFriendUserBreadcrumbs(props);
   return (
     <ProfileScreenLayout
       screenId="friend-user"
       breadcrumbs={breadcrumbs()}
       actions={headerActions()}
-      identity={
-        <StackVertical gap="sm">
-          <FriendUserIdentity
-            presence={props.presence}
-            profile={props.profile}
-            requestOutcome={props.requestOutcome}
-            notice={props.notice}
+      avatar={<FriendProfileAvatar profile={props.profile} size="xl" />}
+      identity={<FriendUserWords {...props} />}
+      identityActions={<FriendUserActionsRow {...props} />}
+      identityBanner
+    >
+      <FriendRequestFeedbackView outcome={props.requestOutcome} />
+      {props.notice}
+      <ProfileBioMetaView
+        view={props.profileView ?? null}
+        onSelectTab={(tab) => props.onSelectTab?.(tab)}
+      />
+      {props.tabsContent}
+      <FriendUserDangerModals
+        username={props.profile.username}
+        removeOpen={props.confirming === 'remove'}
+        blockOpen={props.confirming === 'block'}
+        onCloseRemove={() => props.onCancelConfirm()}
+        onCloseBlock={() => props.onCancelConfirm()}
+        onRemove={() => props.onRemove()}
+        onBlock={() => props.onBlock()}
+      />
+    </ProfileScreenLayout>
+  );
+}
+
+function FriendUserProfileView(props: FriendUserScreenViewProps): JSX.Element {
+  const breadcrumbs = useFriendUserBreadcrumbs(props);
+  const missing = () => (props.presence === 'shown' ? null : props.presence);
+  return (
+    <Show when={missing()} fallback={<FriendUserShownView {...props} />}>
+      {(presence) => (
+        <CollectionScreen screenId="friend-user" breadcrumbs={breadcrumbs()}>
+          <FriendUserPlaceholder
+            presence={presence()}
             onRetry={() => props.onRetry()}
           />
-          <Show when={props.presence === 'shown'}>
-            <ProfileBioMetaView
-              view={props.profileView ?? null}
-              onSelectTab={(tab) => props.onSelectTab?.(tab)}
-            />
-          </Show>
-        </StackVertical>
-      }
-      identityActions={
-        <Show when={props.presence === 'shown'}>
-          <FriendUserActionsColumn {...props} />
-        </Show>
-      }
-    >
-      <Show when={props.presence === 'shown'}>
-        {props.tabsContent}
-        <FriendUserDangerModals
-          username={props.profile.username}
-          removeOpen={props.confirming === 'remove'}
-          blockOpen={props.confirming === 'block'}
-          onCloseRemove={() => props.onCancelConfirm()}
-          onCloseBlock={() => props.onCancelConfirm()}
-          onRemove={() => props.onRemove()}
-          onBlock={() => props.onBlock()}
-        />
-      </Show>
-    </ProfileScreenLayout>
+        </CollectionScreen>
+      )}
+    </Show>
   );
 }
 
@@ -190,7 +280,7 @@ export function FriendUserScreenView(
   return (
     <Show when={props.denial} fallback={<FriendUserProfileView {...props} />}>
       {(denial) => (
-        <ContentScreen
+        <CollectionScreen
           screenId="friends-permission-gate"
           breadcrumbs={[
             { name: <Trans>Profile</Trans>, href: '/profile' },
@@ -198,7 +288,7 @@ export function FriendUserScreenView(
           ]}
         >
           <DenialSurfaceView denial={denial()} />
-        </ContentScreen>
+        </CollectionScreen>
       )}
     </Show>
   );

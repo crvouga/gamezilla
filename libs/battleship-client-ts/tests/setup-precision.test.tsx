@@ -77,7 +77,7 @@ test('overlap recovery stays in the placement workspace with ship, direction and
   expect(screen.queryByTestId('setup-refusal')).toBeNull();
 });
 
-test('a phone opens comfortable placement without a mode discovery step', () => {
+test('a phone opens on the whole board, as on a wide screen', () => {
   // regression: battleship-phone-placement-default
   const original = Object.getOwnPropertyDescriptor(window, 'matchMedia');
   Object.defineProperty(window, 'matchMedia', {
@@ -100,11 +100,9 @@ test('a phone opens comfortable placement without a mode discovery step', () => 
         />
       </SurfaceStackProvider>
     ));
-    expect(screen.queryByTestId('setup-precision-cell-a1')).not.toBeNull();
-    expect(byTestId('setup-grid').closest('[inert]')).not.toBeNull();
-    expect(
-      screen.getByRole('button', { name: /^Ship to place:/ }).textContent
-    ).toContain('Carrier');
+    expect(screen.queryByTestId('setup-precision-cell-a1')).toBeNull();
+    expect(byTestId('setup-grid').closest('[inert]')).toBeNull();
+    expect(screen.queryByTestId('setup-cell-j10')).not.toBeNull();
   } finally {
     if (original) Object.defineProperty(window, 'matchMedia', original);
     else Reflect.deleteProperty(window, 'matchMedia');

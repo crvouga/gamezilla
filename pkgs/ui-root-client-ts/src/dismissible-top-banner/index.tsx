@@ -110,15 +110,7 @@ export type DismissibleBannerProps = {
   dataSet?: ComponentDataSet | undefined;
 };
 
-function toneTextClass(tone: DismissibleBannerTone): Record<string, boolean> {
-  return {
-    'text-warning': tone === 'warning',
-    'text-info': tone === 'info',
-  };
-}
-
 function DismissibleBannerPromptBody(props: {
-  tone: DismissibleBannerTone;
   title: JSX.Element;
   subtitle: JSX.Element | undefined;
   actionLabel: JSX.Element | undefined;
@@ -127,14 +119,10 @@ function DismissibleBannerPromptBody(props: {
 }): JSX.Element {
   return (
     <div class="box flex-1 min-w-0 flex-row items-center gap-2 flex-wrap">
-      <div class="box flex-1 min-w-0">
-        <p class={['text textBodyBold', toneTextClass(props.tone)]}>
-          {props.title}
-        </p>
+      <div class="box flex-1 min-w-56">
+        <p class="text textBodyBold">{props.title}</p>
         <Show when={props.subtitle !== undefined && props.subtitle !== null}>
-          <p class={['text textCaption', toneTextClass(props.tone)]}>
-            {props.subtitle}
-          </p>
+          <p class="text textCaption text-text-secondary">{props.subtitle}</p>
         </Show>
       </div>
       <Show
@@ -204,10 +192,9 @@ function DismissibleBannerFrame(
   const { t } = useLingui();
   return (
     <div class={sheetClass(props.position, props.tone)}>
-      <div class="box w-full max-w-ui-space mx-auto flex-row items-center gap-3 py-1 pl-4 pr-2">
+      <div class="box w-full max-w-ui-space mx-auto flex-row items-center gap-3 py-2 pl-4 pr-2">
         <BannerToneIcon tone={props.tone} />
         <DismissibleBannerPromptBody
-          tone={props.tone}
           title={props.title}
           subtitle={props.subtitle}
           actionLabel={props.actionLabel}

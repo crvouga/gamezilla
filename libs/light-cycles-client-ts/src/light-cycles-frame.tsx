@@ -25,7 +25,7 @@ import type { GameSide } from '@pkgs/turn-game-shared-ts/game-rules';
 import type { JSX } from '@solidjs/web';
 import { createMemo } from 'solid-js';
 import { decodeLightCycles } from './light-cycles-decode';
-import { riderName, steeringLine } from './light-cycles-view';
+import { steeringLine } from './light-cycles-view';
 
 const LightCyclesBoardView = deferredComponent(
   () => import('./light-cycles-board-view'),
@@ -135,7 +135,7 @@ function lightCyclesSeats(
       mark: LIGHT_CYCLES_RIDERS[side].mark,
     }),
     stat: (position, side) => ({
-      label: t`${riderName(side)} wins`,
+      label: t`Wins`,
       value: String(roundWins(readPosition(position), side)),
     }),
     facts: () => [],
@@ -156,6 +156,7 @@ export function lightCyclesFrame(
   const sides = LIGHT_CYCLES_SEATS[count];
   const readPosition = positionReader();
   return {
+    compactInset: 'narrowest',
     drawOffers: false,
     players: lightCyclesPlayers(count),
     options: lightCyclesOptions(readPosition),

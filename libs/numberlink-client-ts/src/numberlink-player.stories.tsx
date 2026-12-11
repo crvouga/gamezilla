@@ -271,6 +271,13 @@ export const DenseBoardHalfDrawn: Story = {
   args: { definition: JSON.stringify(DENSE_NUMBERLINK) },
 };
 
+/** The finished board: every pair joined, every square under a pipe. */
+export const SolvedBoard: Story = {
+  render: (args) => (
+    <DrawPathsAttempt puzzle={PUZZLE} args={args} saved={SOLUTION} />
+  ),
+};
+
 /** Long matching labels remain meaningful without distinct pair colors. */
 export const LongLabels: Story = {
   render: (args) => <DrawPathsAttempt puzzle={LONG_LABEL_PUZZLE} args={args} />,

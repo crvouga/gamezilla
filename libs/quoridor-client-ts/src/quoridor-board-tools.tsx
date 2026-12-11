@@ -11,6 +11,7 @@ import {
   ChevronsRightIcon,
   CompassIcon,
 } from '@pkgs/ui-root-client-ts/icons';
+import { Pressable } from '@pkgs/ui-root-client-ts/pressable';
 import { Select } from '@pkgs/ui-root-client-ts/select';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import type { JSX } from '@solidjs/web';
@@ -47,7 +48,9 @@ export function QuoridorBoardTools(props: {
       <For keyed={false} each={props.actions}>
         {(action) => (
           <Button
-            size="sm"
+            size={action().emphasis === 'primary' ? 'md' : 'sm'}
+            flex={action().emphasis === 'primary' ? 1 : undefined}
+            intent={action().emphasis === 'primary' ? 'primary' : 'neutral'}
             title={action().id === 'mode-move' ? t`Move` : action().label}
             aria-label={action().label}
             icon={toolIconFor(action())}
@@ -94,7 +97,11 @@ export function QuoridorTargetPicker(props: {
   onClose: () => void;
 }): JSX.Element {
   return (
-    <StackHorizontal gap="xs" dataSet={{ 'quoridor-coordinates': 'true' }}>
+    <StackHorizontal
+      gap="xs"
+      align="center"
+      dataSet={{ 'quoridor-coordinates': 'true' }}
+    >
       <StackVertical grow shrink>
         <Select
           aria-label={
@@ -121,12 +128,14 @@ export function QuoridorTargetPicker(props: {
           onValueChange={props.onActivate}
         />
       </StackVertical>
-      <Button
-        title={t`Done`}
-        icon={CheckIcon}
-        variant="ghost"
-        onClick={props.onClose}
-      />
+      <Pressable
+        shape="round"
+        padding="md"
+        aria-label={t`Done`}
+        onPress={props.onClose}
+      >
+        <CheckIcon size="md" />
+      </Pressable>
     </StackHorizontal>
   );
 }

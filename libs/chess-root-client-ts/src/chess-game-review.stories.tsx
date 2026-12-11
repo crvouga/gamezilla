@@ -1,22 +1,25 @@
 import { withChessPreferences } from '@libs/chess-puzzle-client-ts/chess-puzzle-story.example';
+import type { CoachReviewStoryArgs as Args } from '@libs/game-session-client-ts/coach-review-story.example';
 import { expect, userEvent, within } from 'storybook/test';
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
 import { withChessBoardContext } from './chess-board-story.example';
-import { ChessResultStory, ChessReviewStory } from './chess-coach-demo';
+import { ChessResultStory, ChessReviewStory } from './chess-coach-demo.example';
+import { ChessGameBoard } from './chess-game-presentation';
 
-const meta = {
+const meta: Meta<Args> = {
   id: 'screens-games-chess-review',
   title: 'Screens/Space/Coach/Game review',
-  component: ChessReviewStory,
+  component: ChessGameBoard,
+  render: (args) => <ChessReviewStory {...args} />,
   tags: ['autodocs', 'viewport-native-height'],
   decorators: [withChessBoardContext, withChessPreferences({})],
   parameters: { appRouter: true },
   args: { ply: 13, report: false },
-} satisfies Meta<typeof ChessReviewStory>;
+};
 export default meta;
-type Story = StoryObj<typeof meta>;
+type Story = StoryObj<Args>;
 
-/** The review opens on the coach's report: how it went, the swing of the game and every grade. */
+/** The review opens on the coach's report: the story of the game, where it turned, and every grade. */
 export const Report: Story = { args: { report: true } };
 
 /** The coach is still reading the game; the report fills in as it goes. */

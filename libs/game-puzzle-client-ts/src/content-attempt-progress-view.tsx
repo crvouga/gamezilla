@@ -1,3 +1,4 @@
+import { ContentDifficultyChip } from '@libs/puzzle-publication-client-ts/content-chips';
 import { GameSection } from '@pkgs/game-ui-client-ts/game-section';
 import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { Button } from '@pkgs/ui-root-client-ts/button';
@@ -157,23 +158,18 @@ function AttemptPanel(props: PuzzlePackStageScreenViewProps): JSX.Element {
       <Show when={props.pack}>{(pack) => <PackTrack pack={pack()} />}</Show>
       <Show when={props.attempt.difficulty}>
         {(difficulty) => (
-          <P
-            variant="caption"
-            tone="secondary"
-            testId="puzzle-attempt-difficulty"
-          >
-            {difficulty()}
-          </P>
+          <StackHorizontal testId="puzzle-attempt-difficulty">
+            <ContentDifficultyChip difficulty={difficulty()} />
+          </StackHorizontal>
         )}
       </Show>
       <Show when={(props.pack ?? null) !== null || props.playtest}>
-        <StackHorizontal
+        <StackVertical
           gap="sm"
-          wrap
           dataSet={{ testid: 'puzzle-attempt-pack-actions' }}
         >
           {props.wayOn}
-        </StackHorizontal>
+        </StackVertical>
       </Show>
       <AttemptFigures {...props} />
       <Show when={!completionSaved(props)}>
@@ -209,9 +205,10 @@ export function ContentAttemptProgressView(props: {
       <AttemptPanel {...props.view} />
       {props.view.keptPositions}
       <Button
-        title={t`Back to the board`}
+        title={t`Done`}
         intent="neutral"
         variant="outline"
+        size="lg"
         fullWidth
         keyHint="Esc"
         shortcuts={RETURN_BOARD_SHORTCUTS}

@@ -1,6 +1,7 @@
 import { startPuzzlePlaytestMutation } from '@libs/game-puzzle-shared-ts/start-playtest-mutation';
 import { useContentGame } from '@libs/puzzle-draft-client-ts/game-context';
 import type { useContentDraftSave } from '@libs/puzzle-draft-client-ts/use-content-draft-save';
+import { useLeadFace } from '@libs/puzzle-publication-client-ts/lead-face';
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { useMutationClient } from '@pkgs/sync-engine-client-ts/mutation-client-context';
 import { Button } from '@pkgs/ui-root-client-ts/button';
@@ -108,13 +109,16 @@ function OpenPlaytestButton(props: { attemptId: string | null }): JSX.Element {
  */
 export function ContentDraftPlaytest(props: DraftPlaytestProps): JSX.Element {
   const start = usePlaytestStart(props);
+  const face = useLeadFace();
+  const lead = () => props.next === true && face().fullWidth;
   return (
-    <StackVertical gap="sm">
+    <StackVertical gap="sm" width={lead() ? 'full' : 'auto'}>
       <Button
         {...start.buttonProps}
         intent={props.next === true ? 'primary' : 'neutral'}
         variant={props.next === true ? 'solid' : 'outline'}
-        size={props.next === true ? 'md' : 'sm'}
+        size={props.next === true ? face().size : 'sm'}
+        fullWidth={lead()}
         dataSet={{ testid: 'content-start-playtest' }}
       />
       <OpenPlaytestButton attemptId={props.attemptId} />

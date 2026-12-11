@@ -20,6 +20,7 @@ export function SearchScreen(): JSX.Element {
     <SearchScreenView
       aside={slots.aside?.()}
       requests={slots.requests?.()}
+      suggestions={slots.suggestions?.()}
       query={query()}
       recentQueries={history.queries}
       search={state}

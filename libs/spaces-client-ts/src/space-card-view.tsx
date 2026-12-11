@@ -1,14 +1,15 @@
 import { Handles } from '@libs/test-ids-shared-ts/handles';
+import { deferredModule } from '@pkgs/async-root-client-ts/deferred-component';
+import type { GameTileMotif } from '@pkgs/game-ui-client-ts/game-tile';
 import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { AvatarGroup } from '@pkgs/ui-root-client-ts/avatar-group';
 import { CurrentBadge, LiveBadge } from '@pkgs/ui-root-client-ts/badge';
-import { ChevronRightIcon } from '@pkgs/ui-root-client-ts/icons';
 import { NameText } from '@pkgs/ui-root-client-ts/name-text';
 import { Pressable } from '@pkgs/ui-root-client-ts/pressable';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { P, Text } from '@pkgs/ui-root-client-ts/text';
-import type { JSX } from '@solidjs/web';
-import { For, Match, Show, Switch } from 'solid-js';
+import { dynamic, type JSX } from '@solidjs/web';
+import { createEffect, createSignal, For, Match, Show, Switch } from 'solid-js';
 import {
   DeferredSpaceCardActionsMenu,
   DeferredSpaceCardFacts,
@@ -35,6 +36,7 @@ export type SpaceCardData = {
   readonly hostHere: boolean;
   readonly guests: readonly SpacePerson[];
   readonly gameTitle?: string | null | undefined;
+  readonly gameMotif?: string | null | undefined;
   readonly startedAt?: string | null | undefined;
   readonly canStop?: boolean | undefined;
   readonly canLeave?: boolean | undefined;
@@ -44,7 +46,6 @@ export type SpaceCardData = {
 const GUEST_AVATAR_SIZE = 'xs';
 const GUEST_AVATAR_MAX_VISIBLE = 6;
 const GUEST_NAMES_SHOWN = 3;
-const ACTION_ICON_SIZE = 'sm';
 
 /**
  * "Current" when this device has the space open, otherwise "Live": one tag
@@ -271,10 +272,10 @@ function SpaceCardMetaLine(props: {
   readonly space: SpaceCardData;
 }): JSX.Element {
   return (
-    <StackHorizontal align="center" justify="between" gap="sm">
+    <StackHorizontal wrap align="center" justify="between" gap="xs">
       <StackVertical shrink>
-        <P variant="caption" lines={2}>
-          <SpaceHostPhrase space={props.space} />
+        <P variant="caption" lines={1}>
+          <SpaceHostPhrase space={props.space} oneLine />
         </P>
       </StackVertical>
       <SpaceCardGuests space={props.space} />
@@ -282,23 +283,66 @@ function SpaceCardMetaLine(props: {
   );
 }
 
+const gamePictures = deferredModule(
+  () => import('@pkgs/game-ui-client-ts/game-tile')
+);
+
+function useGamePicture(motif: () => string | null | undefined) {
+  const [pictures, setPictures] = createSignal(gamePictures.peek());
+  createEffect(motif, (wanted) => {
+    if (wanted == null || gamePictures.peek() !== undefined) return;
+    void gamePictures.load().then(
+      (module) => setPictures(module),
+      () => undefined
+    );
+  });
+  return {
+    motif: (): GameTileMotif | undefined =>
+      pictures()?.GAME_TILE_MOTIFS.find((each) => each === motif()),
+    Tile: dynamic(() => pictures()?.GameTile),
+  };
+}
+
 /**
- * The card's trailing word for what a press does, with a chevron: it names
- * the card's one action. The whole card is the control, so this is a label,
+ * What stands for the space in a list: the picture of the game being
+ * played in it, or the space's own mark while it is playing none or its
+ * picture has not arrived.
+ */
+export function SpaceCardMark(props: {
+  readonly space: SpaceCardData;
+  readonly size: 'md' | 'lg' | 'xl';
+}): JSX.Element {
+  const picture = useGamePicture(() => props.space.gameMotif);
+  return (
+    <Show
+      when={picture.motif()}
+      fallback={
+        <SpaceMarkView
+          spaceId={props.space.spaceId}
+          title={props.space.title}
+          size={props.size === 'md' ? 'md' : 'lg'}
+        />
+      }
+    >
+      {(known) => <picture.Tile motif={known()} size={props.size} />}
+    </Show>
+  );
+}
+
+/**
+ * The card's trailing word for what a press does: it names the card's one
+ * action. The whole card is the control, so this is a label,
  * not a second button.
  */
 export function SpaceCardActionLabel(props: {
   readonly action: SpaceCardAction;
 }): JSX.Element {
   return (
-    <StackHorizontal align="center" gap="xs">
-      <Text variant="rowTitle" tone="tint">
-        <Show when={props.action === 'open'} fallback={<Trans>Join</Trans>}>
-          <Trans>Open</Trans>
-        </Show>
-      </Text>
-      <ChevronRightIcon size={ACTION_ICON_SIZE} tone="tint" />
-    </StackHorizontal>
+    <Text variant="rowTitle" tone="tint">
+      <Show when={props.action === 'open'} fallback={<Trans>Join</Trans>}>
+        <Trans>Open</Trans>
+      </Show>
+    </Text>
   );
 }
 
@@ -317,8 +361,8 @@ export function spaceCardTestId(space: SpaceCardData): string | undefined {
 }
 
 /**
- * One row in the lobby panel, in one anatomy for every space: the space's
- * own mark; the name, with what pressing it does at the end of the name's line,
+ * One row in the lobby panel, in one anatomy for every space: the game
+ * being played (or the space's own mark); the name, with what pressing it does at the end of the name's line,
  * over who hosts it and who else is in it. The action is Open for a space
  * the viewer already belongs to (their own, or the one they are in), Join
  * for someone else's. Every space listed is live, so the row names the next
@@ -347,10 +391,7 @@ export function SpaceCardView(props: {
           align="center"
           testId={Handles.spaceLobbyCard(props.space.spaceId)}
         >
-          <SpaceMarkView
-            spaceId={props.space.spaceId}
-            title={props.space.title}
-          />
+          <SpaceCardMark space={props.space} size="md" />
           <StackVertical grow shrink gap="xs">
             <StackHorizontal align="center" justify="between" gap="sm">
               <StackVertical shrink>
@@ -358,11 +399,13 @@ export function SpaceCardView(props: {
                   {props.space.title}
                 </Text>
               </StackVertical>
-              <SpaceCardActionLabel action={spaceCardAction(props.space)} />
+              <StackHorizontal>
+                <SpaceCardActionLabel action={spaceCardAction(props.space)} />
+              </StackHorizontal>
             </StackHorizontal>
             <SpaceCardMetaLine space={props.space} />
             <Show when={hasSpaceCardFacts(props.space)}>
-              <DeferredSpaceCardFacts space={props.space} size="sm" />
+              <DeferredSpaceCardFacts space={props.space} />
             </Show>
           </StackVertical>
         </StackHorizontal>

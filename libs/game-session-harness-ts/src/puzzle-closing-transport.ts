@@ -12,8 +12,9 @@ export async function puzzleClosingTransport(
   s: ProductHarness,
   actor: string,
   spaceId: string,
-  identity: string
+  member: { readonly identity: string; readonly clientId: string }
 ): Promise<ClientTransport> {
+  const { identity, clientId } = member;
   const env = await s.harness.client(actor);
   const http = productExtra(s).http;
   const topic = `space:${spaceId}`;
@@ -31,7 +32,7 @@ export async function puzzleClosingTransport(
       apiUrl: '',
       identity,
       installId: installId ?? `${actor}-finish`,
-      clientId: `${actor}-finish-${env.createId()}`,
+      clientId,
       getSessionToken: () => sessionToken,
       clock: env.clock,
       timers: env.timers,
@@ -47,7 +48,7 @@ export async function puzzleClosingTransport(
       module: 'space',
       sessionToken,
       installId,
-      clientId: `${actor}-finish-${env.createId()}`,
+      clientId,
     }),
     clock: env.clock,
     timers: env.timers,

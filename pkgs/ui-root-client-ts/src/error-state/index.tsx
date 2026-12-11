@@ -8,7 +8,7 @@ import { type Accessor, createEffect, createSignal, Show } from 'solid-js';
 import { Button } from '../button/index';
 import { BUTTON_SIZES, type ButtonSize } from '../button-parts/index';
 import type { IconComponent } from '../create-icon/index';
-import { XIcon } from '../icons';
+import { CircleAlertIcon } from '../icons';
 import type { StateBlockVariant } from '../state-block/index';
 import { StateBlock, StateBlockIcon } from '../state-block/index';
 
@@ -42,7 +42,7 @@ export type ErrorStateRecovery =
     };
 
 export type ErrorStateProps = ErrorStateRecovery & {
-  /** Defaults to the X mark from the design-system icon set. */
+  /** Defaults to the alert mark from the design-system icon set. */
   icon?: IconComponent | undefined;
   /** What broke, in sentence case and without an exclamation mark. */
   title: JSX.Element;
@@ -293,7 +293,7 @@ function ErrorStateFill(props: ErrorStateProps): JSX.Element {
       role="alert"
       dataSet={{ component: 'ErrorState', ...props.dataSet }}
     >
-      <StateBlockIcon icon={props.icon ?? XIcon} tone="destructive" />
+      <StateBlockIcon icon={props.icon ?? CircleAlertIcon} tone="destructive" />
       <h1 class="text textSubtitle text-center w-full">{props.title}</h1>
       <p class="text textBody text-text-secondary text-center w-full">
         {props.body}
@@ -312,7 +312,7 @@ function ErrorStateFill(props: ErrorStateProps): JSX.Element {
 }
 
 function ErrorStateCompact(props: ErrorStateProps): JSX.Element {
-  const StateIcon = dynamic(() => props.icon ?? XIcon);
+  const StateIcon = dynamic(() => props.icon ?? CircleAlertIcon);
   return (
     <div
       class="box flex-row items-start gap-3 px-4 py-3 bg-destructive-surface rounded-control"
@@ -383,7 +383,7 @@ function ErrorStateBand(props: ErrorStateProps): JSX.Element {
 }
 
 function BandMessage(props: ErrorStateProps): JSX.Element {
-  const StateIcon = dynamic(() => props.icon ?? XIcon);
+  const StateIcon = dynamic(() => props.icon ?? CircleAlertIcon);
   return (
     <div
       class="box w-full min-h-0 items-center gap-2 overflow-hidden"

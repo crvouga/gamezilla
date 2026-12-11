@@ -8,6 +8,8 @@ import { resolveColor } from '@pkgs/ui-root-shared-ts/resolve-color';
 import type { JSX } from '@solidjs/web';
 import { Button as SdkButton } from '@ui-sdk/solid/button';
 import { children, Show } from 'solid-js';
+import { bindElementTargets } from '../element-targets';
+import type { FocusTarget } from '../focus';
 import { OnColorProvider } from '../on-color-context/index';
 import type { UiCueChoice } from '../theme-context/index';
 import { emitCue, useThemeTokens, useUiCue } from '../theme-context/index';
@@ -83,6 +85,8 @@ export type IconButtonProps = {
   /** Popup semantics for menu triggers. */
   'aria-haspopup'?: 'menu' | 'dialog' | 'listbox' | true | undefined;
   'aria-expanded'?: boolean | undefined;
+  /** From `createFocusTarget()`: lets the screen move focus to this button. */
+  focusTarget?: FocusTarget | undefined;
   /** DOM `data-*` identifiers (`data-component`, `data-src`, …). */
   dataSet?: ComponentDataSet | undefined;
 };
@@ -226,6 +230,7 @@ function IconButtonFace(
   const tokens = useThemeTokens();
   const tooltip = useTooltipTrigger();
   const cue = useUiCue();
+  const targetRef = bindElementTargets(props);
   const label = children(() => props.label);
   const size = (): number => iconButtonEdge(props.size);
   const isAvatar = (): boolean => props.variant === 'avatar';
@@ -240,6 +245,7 @@ function IconButtonFace(
 
   return (
     <SdkButton
+      ref={targetRef}
       class={[
         `clickable clickableTint ${hitBoxClass()}`,
         {

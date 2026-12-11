@@ -1,13 +1,16 @@
 import { useClock } from '@pkgs/clock-client-ts/solid';
+import { GameDisclosure } from '@pkgs/game-board-ui-client-ts/game-disclosure';
 import { GameActionButton } from '@pkgs/game-ui-client-ts/game-action-button';
 import { GameBoardStage } from '@pkgs/game-ui-client-ts/game-board-stage';
 import { GameChoiceGrid } from '@pkgs/game-ui-client-ts/game-choice-grid';
 import { GameClock } from '@pkgs/game-ui-client-ts/game-clock';
 import { GameCountdown } from '@pkgs/game-ui-client-ts/game-countdown';
-import { GameDisclosure } from '@pkgs/game-ui-client-ts/game-disclosure';
-import { GamePlayerBar } from '@pkgs/game-ui-client-ts/game-player-bar';
+import {
+  GamePlayerChip,
+  GamePlayerRail,
+} from '@pkgs/game-ui-client-ts/game-player-rail';
 import { GameLayout } from '@pkgs/game-ui-client-ts/game-screen';
-import { GameSearchState } from '@pkgs/game-ui-client-ts/game-search-state';
+import { GameSearchStage } from '@pkgs/game-ui-client-ts/game-search-stage';
 import { GameActions, GameSection } from '@pkgs/game-ui-client-ts/game-section';
 import { GameStat } from '@pkgs/game-ui-client-ts/game-stat';
 import { GameTurnPill } from '@pkgs/game-ui-client-ts/game-turn-pill';
@@ -15,6 +18,7 @@ import { Badge } from '@pkgs/ui-root-client-ts/badge';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { ExampleRoot } from '@pkgs/ui-root-client-ts/fixtures/example-root';
 import { ScreenIntro } from '@pkgs/ui-root-client-ts/screen-intro';
+import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import type { JSX } from '@solidjs/web';
 import { createSignal, Show } from 'solid-js';
 import { DiscDropBoardExample } from '../../storybook/fixtures/disc-drop-board-example';
@@ -27,11 +31,20 @@ const PACES = [
 
 function ArenaOpponent(): JSX.Element {
   return (
-    <GamePlayerBar
+    <GamePlayerChip
       name="Atlas"
       tags={<Badge intent="neutral" label="Rival" />}
       trailing={<GameClock label="Atlas" value="5:00" />}
     />
+  );
+}
+
+function ArenaPlayers(): JSX.Element {
+  return (
+    <GamePlayerRail aria-label="Players">
+      <ArenaOwnPlayer />
+      <ArenaOpponent />
+    </GamePlayerRail>
   );
 }
 
@@ -78,32 +91,31 @@ function PaceChooser(props: {
 
 function SearchingState(props: { onStop: () => void }): JSX.Element {
   return (
-    <GameSearchState
-      title="Finding a rival"
-      description="Looking for a round at your chosen pace."
-      elapsed="0 seconds"
-      actions={
+    <StackVertical gap="md">
+      <GameSearchStage
+        motif="discs"
+        title="Finding a rival"
+        description="Looking for a round at your chosen pace."
+        elapsed="0 seconds"
+      />
+      <GameActions>
         <Button
           title="Stop searching"
           variant="outline"
           onClick={props.onStop}
         />
-      }
-    />
+      </GameActions>
+    </StackVertical>
   );
 }
 
 function ArenaOwnPlayer(): JSX.Element {
   return (
-    <GamePlayerBar
+    <GamePlayerChip
       name="Nova"
       active
-      tags={
-        <>
-          <Badge intent="neutral" label="You" />
-          <Badge intent="success" label="Ready" />
-        </>
-      }
+      nameTag={<Badge intent="neutral" label="You" />}
+      tags={<Badge intent="success" label="Ready" />}
       trailing={<GameClock label="Nova" value="5:00" active />}
     />
   );
@@ -138,8 +150,8 @@ export default function GameArenaExample(
         }
       >
         <GameBoardStage
-          others={<ArenaOpponent />}
-          turn={
+          players={<ArenaPlayers />}
+          information={
             <GameTurnPill
               emphasis="yours"
               title="Your turn."
@@ -151,7 +163,6 @@ export default function GameArenaExample(
               }
             />
           }
-          own={<ArenaOwnPlayer />}
         >
           <DiscDropBoardExample interactive={props.boardInteractive ?? true} />
         </GameBoardStage>

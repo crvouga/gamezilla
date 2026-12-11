@@ -1,8 +1,5 @@
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
-import {
-  isRegretted,
-  type MoveGrade,
-} from '@pkgs/turn-game-shared-ts/game-coach';
+import type { MoveGrade } from '@pkgs/turn-game-shared-ts/game-coach';
 import {
   SpeakingAvatar,
   type SpeakingAvatarProps,
@@ -22,7 +19,13 @@ export type CoachLineMove = {
 
 export type CoachLineProps = Pick<
   SpeakingAvatarProps,
-  'message' | 'contextKey' | 'speaker' | 'speak' | 'mood' | 'numberOfLines'
+  | 'message'
+  | 'contextKey'
+  | 'speaker'
+  | 'speak'
+  | 'mood'
+  | 'hushed'
+  | 'numberOfLines'
 > & {
   readonly move?: CoachLineMove | null | undefined;
   /** The coach is still thinking. */
@@ -32,17 +35,19 @@ export type CoachLineProps = Pick<
 
 const PORTRAIT = 80;
 
-const PLEASING: ReadonlySet<MoveGrade> = new Set<MoveGrade>([
-  'brilliant',
-  'great',
-  'best',
-  'excellent',
-]);
-
-function gradeMood(grade: MoveGrade): SpeakingAvatarProps['mood'] {
-  if (PLEASING.has(grade)) return 'pleased';
-  return isRegretted(grade) ? 'concerned' : 'calm';
-}
+const GRADE_MOODS: Readonly<Record<MoveGrade, SpeakingAvatarProps['mood']>> = {
+  brilliant: 'delighted',
+  great: 'delighted',
+  best: 'pleased',
+  excellent: 'pleased',
+  good: 'calm',
+  book: 'calm',
+  forced: 'calm',
+  inaccuracy: 'curious',
+  mistake: 'concerned',
+  miss: 'concerned',
+  blunder: 'alarmed',
+};
 
 function CoachLineHeader(props: { readonly move: CoachLineMove }): JSX.Element {
   const label = useMoveGradeLabel();
@@ -80,7 +85,10 @@ export function CoachLine(props: CoachLineProps): JSX.Element {
         speak={props.speak}
         bubbleResolving={props.thinking}
         avatarSize={PORTRAIT}
-        mood={props.move ? gradeMood(props.move.grade) : props.mood}
+        mood={
+          props.mood ?? (props.move ? GRADE_MOODS[props.move.grade] : undefined)
+        }
+        hushed={props.hushed}
         numberOfLines={props.numberOfLines}
         dataSet={{ testid: 'coach-line', ...props.dataSet }}
         header={props.move ? <CoachLineHeader move={props.move} /> : undefined}

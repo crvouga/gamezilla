@@ -12,6 +12,7 @@ import {
   createEffect,
   createMemo,
   createSignal,
+  For,
   omit,
   onSettled,
   Show,
@@ -38,7 +39,16 @@ export type {
   SpeakingAvatarSpeechArgs,
 } from '../coach-voice';
 
-export type CoachMood = 'calm' | 'pleased' | 'concerned' | 'thinking';
+export type CoachMood =
+  | 'calm'
+  | 'pleased'
+  | 'delighted'
+  | 'kind'
+  | 'curious'
+  | 'thinking'
+  | 'surprised'
+  | 'concerned'
+  | 'alarmed';
 
 type CoachFaceProps = {
   readonly size: number;
@@ -66,8 +76,8 @@ function createBlink(): () => number {
 
 function createNods(saying: () => string): () => number {
   const [nods, setNods] = createSignal(0);
-  createEffect(saying, (_words, before) => {
-    if (before !== undefined) setNods((count) => count + 1);
+  createEffect(saying, (words, before) => {
+    if (before !== undefined && words !== '') setNods((count) => count + 1);
   });
   return nods;
 }
@@ -91,8 +101,19 @@ function CoachFace(props: CoachFaceProps): JSX.Element {
       data-component="CoachFace"
     >
       <AutomationArt size={iconPixels(props.size)} />
-      <span class={styles['lid']} data-eye="left" aria-hidden="true" />
-      <span class={styles['lid']} data-eye="right" aria-hidden="true" />
+      <For each={['left', 'right', 'mouth']}>
+        {(part) => (
+          <span class={styles['patch']} data-part={part} aria-hidden="true" />
+        )}
+      </For>
+      <For each={['left', 'right']}>
+        {(eye) => (
+          <span class={styles['eye']} data-eye={eye} aria-hidden="true">
+            <span class={styles['glow']} />
+          </span>
+        )}
+      </For>
+      <span class={styles['mouth']} aria-hidden="true" />
     </span>
   );
 }
@@ -125,8 +146,13 @@ export type SpeakingAvatarProps = Omit<
    */
   speaker?: SpeakingAvatarSpeaker | undefined;
   avatarSize?: number | undefined;
-  /** How the coach feels about what it says. Defaults to `calm`. */
-  mood?: CoachFaceProps['mood'] | undefined;
+  /** The face the coach makes while it says this. Defaults to `calm`. */
+  mood?: CoachMood | undefined;
+  /**
+   * A standing remark rather than something new: it is shown, but neither
+   * spoken aloud nor nodded at.
+   */
+  hushed?: boolean | undefined;
   /**
    * When `true` (default), audio playback is permitted (given a `speaker`).
    * `'tap'` keeps the coach quiet until its portrait is pressed, for a
@@ -199,6 +225,7 @@ function speakingAvatarRest(props: SpeakingAvatarProps) {
     'speaker',
     'avatarSize',
     'mood',
+    'hushed',
     'speak',
     'numberOfLines',
     'fixedHeight',
@@ -263,7 +290,9 @@ function createSpeechSwitch(onTap: Accessor<boolean>) {
 
 /**
  * `SpeakingAvatar` -- the coach's portrait, paired with the speech bubble that
- * holds what it is saying, in sync with TTS playback.
+ * holds what it is saying, in sync with TTS playback. The portrait is the one
+ * robot drawing; a mood only moves, stretches and trims that drawing's own eyes
+ * and mouth.
  *
  * Purely presentational: the message comes in as a plain string. Callers
  * resolve any i18n upstream before passing it in.
@@ -297,13 +326,14 @@ export function SpeakingAvatar(props: SpeakingAvatarProps): JSX.Element {
     enabled:
       !toggle.silent() &&
       props.bubbleResolving !== true &&
+      props.hushed !== true &&
       props.message.trim().length > 0,
   }));
   const speech = createSpeech === undefined ? SILENT : createSpeech(speechArgs);
 
   return (
     <div
-      class="box flex-row items-center px-4 gap-1 min-w-0"
+      class="box flex-row items-center px-3 py-2 gap-2 min-w-0"
       {...rest}
       data-muted={String(toggle.silent())}
       data-speaking={String(speech.isSpeaking())}
@@ -317,7 +347,7 @@ export function SpeakingAvatar(props: SpeakingAvatarProps): JSX.Element {
           props.bubbleResolving === true ? 'thinking' : (props.mood ?? 'calm')
         }
         speaking={speech.isSpeaking()}
-        saying={props.message}
+        saying={props.hushed === true ? '' : props.message}
         indicator={resolveIndicatorState(toggle.silent(), speech.isSpeaking())}
         pressed={toggle.silent()}
         label={toggle.label()}

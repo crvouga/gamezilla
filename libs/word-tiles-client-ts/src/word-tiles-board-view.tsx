@@ -4,7 +4,6 @@ import { t } from '@lingui/core/macro';
 import { TileRack } from '@pkgs/game-board-ui-client-ts/tile-rack';
 import { WordTileBoard } from '@pkgs/game-board-ui-client-ts/word-tile-board';
 import {
-  WordTileActions,
   WordTileWorkbench,
   WordTileWorkspace,
 } from '@pkgs/game-board-ui-client-ts/word-tile-workbench';
@@ -19,6 +18,7 @@ import { ToastStack } from '@pkgs/ui-root-client-ts/toast-stack';
 import type { JSX } from '@solidjs/web';
 import { createMemo, createUniqueId, Show } from 'solid-js';
 import type { LexiconState } from './use-word-tiles-lexicon';
+import { WordTilesActionRow } from './word-tiles-action-row';
 import { wordTilesActions } from './word-tiles-actions';
 import {
   assignBlank,
@@ -39,6 +39,7 @@ import { useWordTilesLook, type WordTilesLook } from './word-tiles-look';
 import {
   seatName,
   WordTilesBlankChooser,
+  WordTilesInset,
   WordTilesPreviewPanel,
 } from './word-tiles-panels';
 import type { WordTilesPreview } from './word-tiles-preview';
@@ -100,6 +101,32 @@ function SeatBoard(props: {
   );
 }
 
+function OwnRack(props: {
+  boardId: string;
+  draft: WordTilesDraft;
+  tiles: ReturnType<typeof rackTiles>;
+  look: WordTilesLook;
+}): JSX.Element {
+  return (
+    <TileRack
+      placement={
+        props.draft.editable() && props.draft.candidate().exchange === null
+          ? {
+              boardId: props.boardId,
+              place: (id, square) =>
+                props.draft.update((c) => dropTile(c, id, square)),
+            }
+          : undefined
+      }
+      label={t`Your rack`}
+      testId={`${props.draft.props.testId}-rack`}
+      tiles={props.tiles}
+      showPoints={props.look.showPoints()}
+      onActivate={(id) => props.draft.update((c) => pressTile(c, Number(id)))}
+    />
+  );
+}
+
 function SeatWorkspace(props: {
   boardId: string;
   draft: WordTilesDraft;
@@ -116,7 +143,10 @@ function SeatWorkspace(props: {
         <WordTileWorkspace
           finished={props.position.ended !== null}
           rack={
-            <P tone="secondary">{t`Racks stay private to their players.`}</P>
+            <P
+              tone="secondary"
+              align="center"
+            >{t`Racks stay private to their players.`}</P>
           }
           board={props.board()}
         />
@@ -125,35 +155,26 @@ function SeatWorkspace(props: {
       <WordTileWorkspace
         finished={props.position.ended !== null}
         rack={
-          <TileRack
-            placement={
-              props.draft.editable() &&
-              props.draft.candidate().exchange === null
-                ? {
-                    boardId: props.boardId,
-                    place: (id, square) =>
-                      props.draft.update((c) => dropTile(c, id, square)),
-                  }
-                : undefined
-            }
-            label={t`Your rack`}
-            testId={`${props.draft.props.testId}-rack`}
+          <OwnRack
+            boardId={props.boardId}
+            draft={props.draft}
             tiles={props.tiles}
-            showPoints={props.look.showPoints()}
-            onActivate={(id) =>
-              props.draft.update((c) => pressTile(c, Number(id)))
-            }
+            look={props.look}
           />
         }
         actions={
-          <WordTileWorkbench>
-            <LocalActions draft={props.draft} random={props.random} />
-          </WordTileWorkbench>
+          <WordTilesInset>
+            <WordTileWorkbench>
+              <LocalActions draft={props.draft} random={props.random} />
+            </WordTileWorkbench>
+          </WordTilesInset>
         }
         feedback={
-          <WordTileWorkbench>
-            <DraftControls draft={props.draft} position={props.position} />
-          </WordTileWorkbench>
+          <WordTilesInset>
+            <WordTileWorkbench>
+              <DraftControls draft={props.draft} position={props.position} />
+            </WordTileWorkbench>
+          </WordTilesInset>
         }
         board={props.board()}
       />
@@ -248,6 +269,7 @@ function waitingPreview(
     ? {
         kind: 'none',
         playable: false,
+        prompt: true,
         message: t`Plan your next word while you wait.`,
       }
     : preview;
@@ -330,20 +352,13 @@ function LocalActions(props: {
   });
   return (
     <>
-      <WordTileActions
-        label={t`Word actions`}
-        moreLabel={t`More actions`}
+      <WordTilesActionRow
         testId={props.draft.props.testId}
-        items={wordTilesActions(props.draft, props.random)
+        actions={wordTilesActions(props.draft, props.random)
           .filter(
             (action) =>
               action.id !== 'submit' ||
               props.draft.candidate().exchange === null
-          )
-          .toSorted(
-            (a, b) =>
-              Number(b.emphasis === 'primary') -
-              Number(a.emphasis === 'primary')
           )
           .map((action) => ({
             id: action.id,

@@ -8,19 +8,22 @@ import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { queryRegion } from '@pkgs/sync-engine-client-ts/query-region';
 import { useRouter } from '@pkgs/ui-root-client-ts/app-router';
 import { Badge } from '@pkgs/ui-root-client-ts/badge';
-import { Card } from '@pkgs/ui-root-client-ts/card';
 import { EmptyState } from '@pkgs/ui-root-client-ts/empty-state';
-import { Grid } from '@pkgs/ui-root-client-ts/grid';
-import { LockIcon, UsersIcon } from '@pkgs/ui-root-client-ts/icons';
+import { LockIcon } from '@pkgs/ui-root-client-ts/icons';
+import {
+  FriendsArt,
+  MatchmakingArt,
+} from '@pkgs/ui-root-client-ts/illustration';
 import { LoadingState } from '@pkgs/ui-root-client-ts/loading-state';
 import { MenuRow } from '@pkgs/ui-root-client-ts/menu-row';
 import { MenuSection } from '@pkgs/ui-root-client-ts/menu-section';
+import { MetricStrip } from '@pkgs/ui-root-client-ts/metric-strip';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { type TabItem, Tabs } from '@pkgs/ui-root-client-ts/tabs';
-import { P } from '@pkgs/ui-root-client-ts/text';
 import type { JSX } from '@solidjs/web';
 import { createMemo, For, Match, Show, Switch } from 'solid-js';
 import { DeviceAvatar } from './device-avatar';
+import { profileWinRate } from './profile-bio-meta-view';
 import { useProfileScreenSlots } from './profile-screen-slots';
 import { SocialActivityFeedView } from './social-activity-feed-view';
 import { useUserActivityFeed, useUserFriendsList } from './use-social-profile';
@@ -98,7 +101,7 @@ export function FriendsTabView(props: FriendsTabViewProps): JSX.Element {
         <Match when={(props.data?.friends.length ?? 0) === 0}>
           <EmptyState
             variant="compact"
-            icon={UsersIcon}
+            icon={FriendsArt}
             title={<Trans>No friends yet</Trans>}
             body={
               props.isOwnProfile ? (
@@ -141,45 +144,30 @@ function FriendsTabContent(props: {
   );
 }
 
-function StatsSummaryGrid(props: {
+function StatsSummary(props: {
   readonly view: UserProfileViewResult | null;
 }): JSX.Element {
-  const winRate = () => {
-    const v = props.view;
-    if (v === null || v.matchesCount === null || v.winsCount === null) return 0;
-    return v.matchesCount === 0
-      ? 0
-      : Math.round((v.winsCount / v.matchesCount) * 100);
-  };
+  const { t } = useLingui();
   return (
     <Show when={props.view}>
       {(view) => (
-        <Grid columns={3} gap="sm">
-          <Card>
-            <StackVertical gap="xs">
-              <P variant="caption" tone="secondary">
-                <Trans>Matches</Trans>
-              </P>
-              <P variant="label">{String(view().matchesCount ?? 0)}</P>
-            </StackVertical>
-          </Card>
-          <Card>
-            <StackVertical gap="xs">
-              <P variant="caption" tone="secondary">
-                <Trans>Wins</Trans>
-              </P>
-              <P variant="label">{String(view().winsCount ?? 0)}</P>
-            </StackVertical>
-          </Card>
-          <Card>
-            <StackVertical gap="xs">
-              <P variant="caption" tone="secondary">
-                <Trans>Win rate</Trans>
-              </P>
-              <P variant="label">{`${String(winRate())}%`}</P>
-            </StackVertical>
-          </Card>
-        </Grid>
+        <MetricStrip
+          aria-label={t`Match stats`}
+          metrics={[
+            {
+              label: <Trans>Matches</Trans>,
+              value: String(view().matchesCount ?? 0),
+            },
+            {
+              label: <Trans>Wins</Trans>,
+              value: String(view().winsCount ?? 0),
+            },
+            {
+              label: <Trans>Win rate</Trans>,
+              value: `${String(profileWinRate(view()) ?? 0)}%`,
+            },
+          ]}
+        />
       )}
     </Show>
   );
@@ -208,7 +196,7 @@ function MatchesTabContent(props: {
       {props.matchActivity ?? (
         <EmptyState
           variant="compact"
-          icon={UsersIcon}
+          icon={MatchmakingArt}
           title={<Trans>No matches yet</Trans>}
           body={<Trans>Finished matches will appear here.</Trans>}
         />
@@ -235,7 +223,7 @@ function StatsTabContent(props: {
       }
     >
       <StackVertical gap="md">
-        <StatsSummaryGrid view={props.view} />
+        <StatsSummary view={props.view} />
         {props.leaderboard}
       </StackVertical>
     </Show>
@@ -284,7 +272,7 @@ function ProfileTabPanel(props: {
 }): JSX.Element {
   return (
     <StackHorizontal>
-      <StackVertical grow gap="md">
+      <StackVertical grow gap="md" paddingTop="lg">
         <Switch>
           <Match when={props.tab === 'activity'}>{props.activity}</Match>
           <Match when={props.tab === 'friends'}>{props.friends}</Match>

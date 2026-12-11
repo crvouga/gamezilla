@@ -11,7 +11,7 @@ test('the Quoridor board leaves each tool row a control and its gap', () => {
     ),
     'utf8'
   ).replace(/\s+/g, ' ');
-  for (const rows of [2, 4])
+  for (const rows of [2, 3])
     expect(css).toContain(
       `--under: calc((var(--ui-control-size-md) + var(--ui-space-1)) * ${rows});`
     );
@@ -21,7 +21,7 @@ test('the Quoridor board leaves each tool row a control and its gap', () => {
 });
 
 // regression: quoridor-wall-box-shrinks-board
-test('only the pressed precise tool row, not the wall box, buys four rows', () => {
+test('only the pressed precise tool row, not the wall box, buys a third row', () => {
   const css = readFileSync(
     join(
       import.meta.dirname,

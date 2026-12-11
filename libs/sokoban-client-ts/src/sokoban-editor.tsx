@@ -14,11 +14,13 @@ import {
   type CellGridPaletteItem,
 } from '@pkgs/game-board-ui-client-ts/cell-grid-palette';
 import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
+import { WarehouseWorkshop } from '@pkgs/sokoban-board-client-ts/workshop';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { EditorWorkbench } from '@pkgs/ui-root-client-ts/editor-workbench';
 import { Notice } from '@pkgs/ui-root-client-ts/notice';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { P } from '@pkgs/ui-root-client-ts/text';
+import { VisuallyHidden } from '@pkgs/ui-root-client-ts/visually-hidden';
 import type { JSX } from '@solidjs/web';
 import { createMemo, For, Show } from 'solid-js';
 import { cellOf, squareLabel } from './sokoban-board-view';
@@ -208,28 +210,34 @@ export function SokobanEditor(props: PuzzleEditorProps): JSX.Element {
       }
     >
       {(board) => (
-        <EditorWorkbench
-          tools={<ToolPalette editor={editor} disabled={props.disabled} />}
-          canvas={
-            <Board editor={editor} board={board()} disabled={props.disabled} />
-          }
-          notes={
-            <>
-              <SokobanSizeControls
+        <WarehouseWorkshop>
+          <EditorWorkbench
+            tools={<ToolPalette editor={editor} disabled={props.disabled} />}
+            canvas={
+              <Board
+                editor={editor}
                 board={board()}
                 disabled={props.disabled}
-                onResize={editor.resize}
               />
-              <Feedback editor={editor} board={board()} />
-              <P variant="caption" tone="secondary">
-                <Trans>
-                  Choose a tool, then a square. Walls and outside squares remove
-                  any piece on them; erasing makes plain floor.
-                </Trans>
-              </P>
-            </>
-          }
-        />
+            }
+            notes={
+              <>
+                <SokobanSizeControls
+                  board={board()}
+                  disabled={props.disabled}
+                  onResize={editor.resize}
+                />
+                <Feedback editor={editor} board={board()} />
+                <VisuallyHidden>
+                  <Trans>
+                    Choose a tool, then a square. Walls and outside squares
+                    remove any piece on them; erasing makes plain floor.
+                  </Trans>
+                </VisuallyHidden>
+              </>
+            }
+          />
+        </WarehouseWorkshop>
       )}
     </Show>
   );

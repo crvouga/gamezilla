@@ -1,61 +1,3 @@
-[data-board-theme="quoridor"][data-fill] {
-  background-image: var(--ui-finish-piece);
-  box-shadow: var(--ui-elev-card);
-}
-[data-board-theme="quoridor"][data-fill] [data-goal="true"] {
-  background-image: repeating-linear-gradient(
-    135deg,
-    transparent 0 var(--ui-space-1),
-    var(--ui-color-game-quoridor-muted) var(--ui-space-1) var(--ui-space-2)
-  );
-  background-position: center;
-  background-size: 64% var(--ui-space-1);
-  background-repeat: no-repeat;
-}
-[data-board-theme="quoridor"][data-fill]
-  [data-goal="true"][data-tone="occupied"],
-[data-board-theme="quoridor"][data-fill]
-  [data-goal="true"][data-emphasis="preview"] {
-  background-position: center 90%;
-}
-
-[data-board-theme="quoridor"][data-fill] [data-cell="e5"][data-goal="true"] {
-  background-image: radial-gradient(
-    ellipse at center,
-    transparent 51%,
-    var(--ui-color-game-quoridor-muted) 52% 55%,
-    transparent 56% 68%,
-    var(--ui-color-game-quoridor-muted) 69% 72%,
-    transparent 73%
-  );
-  background-size: 100% 100%;
-  background-position: center;
-}
-
-[data-board-theme="quoridor"][data-fill]
-  [data-emphasis="preview"]:not(:focus-visible) {
-  outline: none;
-}
-[data-board-theme="quoridor"][data-fill]
-  [data-emphasis="preview"]:is(:hover, :focus-visible)
-  > span {
-  color: var(--ui-color-game-quoridor-ink);
-}
-[data-board-theme="quoridor"][data-fill] [data-cell]:focus-visible {
-  outline: var(--ui-space-1) solid var(--ui-color-game-quoridor-accent);
-  outline-offset: calc(-1 * var(--ui-space-1));
-}
-
-[data-board-theme="quoridor"][data-fill]
-  [data-cell]:is(
-    [data-preview-edge-top="true"],
-    [data-preview-edge-bottom="true"],
-    [data-preview-edge-left="true"],
-    [data-preview-edge-right="true"]
-  ) {
-  background-color: var(--ui-color-game-quoridor-surface);
-}
-
 [data-quoridor-surface] {
   flex-shrink: 0;
   position: relative;
@@ -92,85 +34,39 @@
       translate: 0 0;
     }
   }
-  [data-quoridor-surface] [data-arriving="top"] {
-    animation: quoridor-wall-top var(--ui-duration-fast)
+  [data-quoridor-surface] [data-arriving][data-wall]::before {
+    animation: quoridor-wall-set var(--ui-duration-fast)
       var(--ui-easing-standard);
   }
-  @keyframes quoridor-wall-top {
+  @keyframes quoridor-wall-set {
     from {
-      border-top-color: var(--ui-color-game-quoridor-surface);
-    }
-  }
-  [data-quoridor-surface] [data-arriving="bottom"] {
-    animation: quoridor-wall-bottom var(--ui-duration-fast)
-      var(--ui-easing-standard);
-  }
-  @keyframes quoridor-wall-bottom {
-    from {
-      border-bottom-color: var(--ui-color-game-quoridor-surface);
-    }
-  }
-  [data-quoridor-surface] [data-arriving="left"] {
-    animation: quoridor-wall-left var(--ui-duration-fast)
-      var(--ui-easing-standard);
-  }
-  @keyframes quoridor-wall-left {
-    from {
-      border-left-color: var(--ui-color-game-quoridor-surface);
-    }
-  }
-  [data-quoridor-surface] [data-arriving="right"] {
-    animation: quoridor-wall-right var(--ui-duration-fast)
-      var(--ui-easing-standard);
-  }
-  @keyframes quoridor-wall-right {
-    from {
-      border-right-color: var(--ui-color-game-quoridor-surface);
+      opacity: 0;
     }
   }
 }
 
 @media (max-width: 767px) {
   @container quoridor-room (min-width: 22rem) {
-    [data-game-fixed="true"]
-      [data-board-workspace="true"]
-      [data-quoridor-mode="hill"]
-      > [data-quoridor-surface] {
-      --controls-height: calc(
-        2 *
-        (var(--ui-control-size-md) + var(--ui-space-1))
-      );
-      width: min(
-        calc(100% + 2 * var(--game-board-workspace-inset, 0px)),
-        calc(100cqb - var(--controls-height) + var(--ui-space-2))
-      );
-    }
-
-    [data-quoridor-mode="hill"]:has(> [data-quoridor-coordinates]) {
+    [data-quoridor-mode]:has(> [data-quoridor-confirmation]) {
       display: grid;
-      grid-template-columns: minmax(0, 1fr) fit-content(55%);
+      grid-template-columns: minmax(0, 1fr) max-content;
       align-items: center;
     }
 
-    [data-quoridor-mode="hill"]:has(> [data-quoridor-coordinates]) > * {
+    [data-quoridor-mode]:has(> [data-quoridor-confirmation]) > * {
       grid-column: 1 / -1;
     }
 
-    [data-quoridor-mode="hill"]:has(> [data-quoridor-coordinates])
+    [data-quoridor-mode]:has(> [data-quoridor-confirmation])
       > [data-quoridor-coordinates] {
       grid-area: 3 / 1;
     }
 
-    [data-quoridor-mode="hill"]:has(> [data-quoridor-coordinates])
-      > :is([role="status"], [data-quoridor-confirmation]) {
+    [data-quoridor-mode] > [data-quoridor-confirmation] {
       grid-area: 3 / 2;
     }
 
-    [data-quoridor-mode="hill"]:has(> [data-quoridor-confirmation]) {
-      grid-template-columns: minmax(0, 1fr) max-content;
-    }
-
-    [data-quoridor-mode="hill"] > [data-quoridor-confirmation] {
+    [data-quoridor-mode] > [data-quoridor-confirmation] {
       flex-wrap: nowrap;
     }
   }

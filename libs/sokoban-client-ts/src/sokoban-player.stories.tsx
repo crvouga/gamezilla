@@ -100,6 +100,23 @@ export const Solved: Story = {
   },
 };
 
+/** The finished board once its result is put away: every crate checked green. */
+export const SolvedBoard: Story = {
+  args: { state: playedTwoCrates(SOLVING_MOVES) },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByTestId('game-result-close'));
+    await expect(
+      canvasElement.querySelectorAll('[data-tone="settled"]')
+    ).toHaveLength(2);
+  },
+};
+
+/** A crate shoved past its goal against the wall: only Undo or Restart helps. */
+export const Stuck: Story = {
+  args: { state: playedTwoCrates(['right', 'right', 'right']) },
+};
+
 /** While the shared player is not taking moves, the board stays still. */
 export const Disabled: Story = { args: { disabled: true } };
 
@@ -181,7 +198,7 @@ export const WithoutMoveButtons: Story = {
 
 /**
  * Large boards set to open close up: the twenty-by-twenty board starts on
- * the squares around the worker, with Show whole board beside it.
+ * the squares around the worker, with Show whole board under it.
  */
 export const LargeBoardCloseUp: Story = {
   args: { definition: MAXIMUM_BOARD, state: maximumStart.state },

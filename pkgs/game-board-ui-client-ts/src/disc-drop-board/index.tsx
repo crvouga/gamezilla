@@ -15,6 +15,7 @@ import {
   For,
   Show,
 } from 'solid-js';
+import { focusVisible, nextColumn } from './column-focus';
 import styles from './disc-drop-board.module.css';
 import { RackViewport } from './rack-gestures';
 export type DiscDropBoardProps = {
@@ -30,10 +31,8 @@ export type DiscDropBoardProps = {
   readonly label: string;
   /**
    * What to do while the board takes a drop (`Pick a column to drop your
-   * disc`): a short line under the columns, and the board's description
-   * for assistive technology; `''` while someone else is to move, when the
-   * line stays empty at its height, so the board never moves when the turn
-   * changes. Leave it out when nobody is to move (the game is over).
+   * disc`): the board's description for assistive technology; `''` while
+   * someone else is to move. Leave it out when nobody is to move (the game is over).
    */
   readonly prompt?: string | undefined;
   /**
@@ -68,17 +67,16 @@ export type DiscDropBoardProps = {
   readonly onDrop: (column: number) => void;
 };
 /**
- * A board of columns a disc drops down. Each column is one native,
- * full-height button (also a practical touch target) headed by its number.
- * The prompt (`Pick a column to drop your disc`) says what to do in one
- * line under the columns while it is the viewer's move, and describes the
- * board to assistive technology. While the board takes a drop the column
- * pointed at or focused takes a tint and its number a hollow ring in the
- * dropping side's colour, its landing cell shows a dashed, empty outline in
- * that colour. The prompt names the column (`Drop in
- * column 6`).
+ * A flat rack of columns a disc drops down. Each column is one native,
+ * full-height button (also a practical touch target). The prompt (`Pick a
+ * column to drop your disc`), the column numbers and the Inspect control
+ * are for assistive technology only, so the rack stands alone; keyboard
+ * help and the refusal of a full column show over it while they apply.
+ * While the board takes a drop the column pointed at or focused takes a
+ * tint, and its landing cell shows a dashed, empty outline in the dropping
+ * side's colour.
  * The last disc played falls into place (not under reduced motion), and
- * once four connect their outlines emphasize the win while every disc stays readable. As a
+ * once four connect they sit in white sockets while every disc stays readable. As a
  * `GameBoardStage` preview (a game still being set up) it draws only its
  * discs: no prompt or numbers.
  */
@@ -201,6 +199,7 @@ function BoardPrompt(props: {
     <p
       id={props.id}
       data-turn={turn() ? props.board.active : undefined}
+      data-notice={String(props.input.refusing())}
       class={`${styles['prompt']} text textCaption`}
       data-testid={`${props.board.testId}-prompt`}
     >
@@ -230,6 +229,10 @@ function InspectionToggle(props: {
   );
 }
 
+function focusColumn(root: HTMLDivElement | undefined, column: number): void {
+  root?.querySelector<HTMLButtonElement>(`[data-column="${column}"]`)?.focus();
+}
+
 function createBoardInput(
   props: DiscDropBoardProps,
   root: () => HTMLDivElement | undefined
@@ -249,6 +252,10 @@ function createBoardInput(
       ? landing(props, column)
       : null;
   };
+  const refusing = (): boolean =>
+    !inspecting() &&
+    isRefusing(props, target(), preview() ?? focused()) &&
+    props.fullColumnPrompt !== undefined;
   const promptText = (): string =>
     inspecting()
       ? (props.inspection?.guidance ?? '')
@@ -262,9 +269,7 @@ function createBoardInput(
     const next = nextColumn(key, column, props.columns);
     if (next === null) return;
     event.preventDefault();
-    root()
-      ?.querySelector<HTMLButtonElement>(`[data-column="${next}"]`)
-      ?.focus();
+    focusColumn(root(), next);
   };
   return {
     registerInspection(action: () => void) {
@@ -282,6 +287,7 @@ function createBoardInput(
     keyboard,
     columns,
     target,
+    refusing,
     promptText,
     navigate,
   };
@@ -338,15 +344,23 @@ function boardPrompt(
   at: number | null,
   column: number | null
 ): string {
-  if (
+  return column !== null && isRefusing(props, at, column)
+    ? fullColumnText(props, column)
+    : previewText(props, at);
+}
+
+function isRefusing(
+  props: DiscDropBoardProps,
+  at: number | null,
+  column: number | null
+): boolean {
+  return (
     props.interactive &&
     isPrompting(props.prompt) &&
     column !== null &&
     column >= 0 &&
     at === null
-  )
-    return fullColumnText(props, column);
-  return previewText(props, at);
+  );
 }
 
 function fullColumnText(props: DiscDropBoardProps, column: number): string {
@@ -410,9 +424,7 @@ function DropMarker(props: {
       data-disc={props.previewed ? props.board.active : 0}
       aria-hidden="true"
     >
-      <span class={`${styles['number']} text textCaption`}>
-        {props.column + 1}
-      </span>
+      <span>{props.column + 1}</span>
     </span>
   );
 }
@@ -580,21 +592,4 @@ function ColumnDescription(props: {
         .join('. ')}
     </span>
   );
-}
-
-function nextColumn(key: string, column: number, count: number): number | null {
-  if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(key)) return null;
-  return key === 'Home'
-    ? 0
-    : key === 'End'
-      ? count - 1
-      : (column + (key === 'ArrowRight' ? 1 : count - 1)) % count;
-}
-
-function focusVisible(element: Element): boolean {
-  try {
-    return element.matches(':focus-visible');
-  } catch {
-    return false;
-  }
 }

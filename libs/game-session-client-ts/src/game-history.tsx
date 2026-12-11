@@ -29,7 +29,7 @@ import {
   type GameReplayPlayer,
   GameReplayScreenView,
 } from './game-replay-screen-view';
-import { useCoachReading } from './use-coach-reading';
+import { type ReviewedGame, useCoachReading } from './use-coach-reading';
 import { useCoachReview } from './use-coach-review';
 import { type GameHistoryRecord, useGameRecords } from './use-game-records';
 
@@ -119,6 +119,13 @@ function RecordBoard(props: {
   );
 }
 
+function reviewedOutcome(
+  outcome: ReturnType<typeof recordOutcome>
+): ReviewedGame['outcome'] {
+  if (outcome === 'draw') return 'drawn';
+  return outcome === 'cancelled' ? null : outcome;
+}
+
 function useRecordCoach(
   record: () => GameHistoryRecord,
   shown: {
@@ -134,6 +141,7 @@ function useRecordCoach(
     viewer:
       record().participants.find(({ person }) => person === shown.myId())
         ?.side ?? null,
+    outcome: reviewedOutcome(recordOutcome(record(), shown.myId())),
   }));
   const sides = createMemo(() =>
     record().participants.map(({ side, person }) => ({

@@ -34,27 +34,44 @@ function thePlacePart1(): void {
   // regression: game-rail-commands-detached
   // regression: game-rail-actions-ragged
   // regression: arena-commands-loose
-  test.each([390, 1440] as const)(
-    'at %ipx it holds the board, the seats, one line and one way to the commands',
-    (width) => {
-      mountFrame(() => frameProps(), width);
-      expect(shown('game-session-seat-near')).toBe(true);
-      expect(shown('game-session-black')).toBe(true);
-      expect(shown('game-session-commands')).toBe(true);
-      for (const absent of [
-        'game-session-review-first',
-        'game-session-review-back',
-        'game-session-review-forward',
-        'game-session-review-live',
-        'game-session-review-ply',
-        'game-session-resign',
-        'game-session-offer',
-        'game-session-cancel',
-        'game-session-history-stats',
-      ])
-        expect(shown(absent)).toBe(false);
-    }
-  );
+  test('on a phone it holds the board, the seats, one line and one way to the commands', () => {
+    mountFrame(() => frameProps(), 390);
+    expect(shown('game-session-seat-near')).toBe(true);
+    expect(shown('game-session-black')).toBe(true);
+    expect(shown('game-session-commands')).toBe(true);
+    for (const absent of [
+      'game-session-review-first',
+      'game-session-review-back',
+      'game-session-review-forward',
+      'game-session-review-live',
+      'game-session-review-ply',
+      'game-session-resign',
+      'game-session-offer',
+      'game-session-cancel',
+      'game-session-history-stats',
+      'game-session-commands-inline',
+    ])
+      expect(shown(absent)).toBe(false);
+  });
+
+  // regression: game-menu-collapsed-in-wide-sidebar
+  test('on a wide screen the sidebar stacks every command as a row instead of folding them behind a menu', () => {
+    mountFrame(() => frameProps(), 1440);
+    expect(shown('game-session-seat-near')).toBe(true);
+    expect(shown('game-session-black')).toBe(true);
+    expect(shown('game-session-commands')).toBe(false);
+    expect(shown('game-session-resume')).toBe(false);
+    const commands = screen.getByTestId('game-session-commands-inline');
+    for (const row of [
+      'game-session-offer',
+      'game-session-review-moves',
+      'game-session-history-stats',
+      'game-session-resign',
+    ])
+      expect(within(commands).getAllByTestId(row)).toHaveLength(1);
+    expect(shown('game-session-resign-now')).toBe(false);
+    expect(shown('game-session-offer-draw')).toBe(false);
+  });
 }
 
 function thePlacePart2(): void {
@@ -112,7 +129,7 @@ function thePlacePart3(): void {
   // regression: phone-game-status-buried
   // regression: frame-sending-chip-shifts-layout
   test.each([390, 1440] as const)(
-    'at %ipx the turn is said once between the players and the board',
+    'at %ipx the turn is said once, over the board',
     (width) => {
       mountFrame(
         () =>
@@ -127,10 +144,11 @@ function thePlacePart3(): void {
       const lines = screen.getAllByTestId('game-session-status');
       expect(lines).toHaveLength(1);
       const line = present(lines[0], 'the one status line');
-      expect(precedes(screen.getByTestId('game-session-seat-near'), line)).toBe(
-        true
-      );
-      expect(precedes(line, screen.getByTestId('story-board'))).toBe(true);
+      const board = screen.getByTestId('story-board');
+      expect(precedes(line, board)).toBe(true);
+      expect(
+        precedes(screen.getByTestId('game-session-seat-near'), board)
+      ).toBe(true);
       expect(line.textContent).toContain('Your turn.');
     }
   );
@@ -289,61 +307,9 @@ function thePlacePart7(): void {
   });
 }
 
-function thePlacePart8(): void {
-  // regression: pong-phone-players-named-thrice
-  test('phone: a board that names its players draws no seat above or below it', () => {
-    mountFrame(() =>
-      frameProps({
-        record: REAL_TIME,
-        table: {
-          shape: 'strip',
-          named: true,
-          near: playSeat('white', 'avery'),
-          others: [playSeat('black', 'jordan')],
-        },
-      })
-    );
-    expect(shown('game-session-seat-near')).toBe(false);
-    expect(shown('game-session-black')).toBe(false);
-  });
-}
-
-function thePlacePart8b(): void {
-  const rows = (): boolean =>
-    shown('game-session-seat-near') || shown('game-session-black');
-  const scored = playSeat('black', 'Bot', {
-    stat: { label: 'Score', value: '3' },
-  });
-
-  test('a game against a bot is the board alone, with no row for each player', () => {
-    mountFrame(() => frameProps(), 390, 'vs-bot');
-    expect(shown('story-board')).toBe(true);
-    expect(rows()).toBe(false);
-  });
-
-  test('the rows stay where they keep the score, or for someone watching', () => {
-    mountFrame(
-      () =>
-        frameProps({
-          table: {
-            shape: 'strip',
-            near: playSeat('white', 'avery'),
-            others: [scored],
-          },
-        }),
-      390,
-      'vs-bot'
-    );
-    expect(rows()).toBe(true);
-    cleanup();
-    mountFrame(() => frameProps({ viewerSide: null }), 390, 'vs-bot');
-    expect(rows()).toBe(true);
-  });
-}
-
 function thePlacePart9(): void {
   // regression: hearts-seats-shown-twice
-  test('a board that seats its players is lent each player and no seat is drawn around it', () => {
+  test('a board that seats its players is lent each player, and the list of players keeps their ids', () => {
     const Seated = () => {
       const lend = useGameTableSeat();
       const player = lend?.('black');
@@ -364,12 +330,14 @@ function thePlacePart9(): void {
       },
     }));
     expect(
-      document.querySelector('[data-component="GamePlayerRail"]')
-    ).toBeNull();
-    expect(shown('game-session-seat-near')).toBe(false);
-    const lent = screen.getByTestId('game-session-black');
-    expect(lent.getAttribute('data-component')).toBe('GameTableSeat');
+      document.querySelectorAll('[data-component="GamePlayerChip"]')
+    ).toHaveLength(3);
     expect(screen.getAllByTestId('game-session-black')).toHaveLength(1);
+    const lent = present(
+      document.querySelector('[data-component="GameTableSeat"]'),
+      'the lent seat'
+    );
+    expect(lent.textContent).toContain('jordan');
     // regression: hearts-seat-dots-unexplained
     expect(lent.querySelector('[data-component="GameSeatSwatch"]')).toBeNull();
   });
@@ -443,8 +411,6 @@ describe('the play place', () => {
   thePlacePart5();
   thePlacePart6();
   thePlacePart7();
-  thePlacePart8();
-  thePlacePart8b();
   thePlacePart9();
   thePlacePart10();
   thePlacePart11();

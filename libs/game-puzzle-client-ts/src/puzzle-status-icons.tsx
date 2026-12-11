@@ -1,12 +1,12 @@
 import type { PuzzleStatusKind } from '@libs/game-puzzle-shared-ts/status-kind';
 import {
   ChevronsRightIcon,
+  CircleCheckIcon,
   ClockIcon,
   SearchIcon,
   WifiOffIcon,
   XIcon,
 } from '@pkgs/ui-root-client-ts/icons';
-import { VictoryArt } from '@pkgs/ui-root-client-ts/illustration';
 import { Spinner } from '@pkgs/ui-root-client-ts/spinner';
 import type { JSX } from '@solidjs/web';
 import { Match, Switch } from 'solid-js';
@@ -37,10 +37,10 @@ export function PuzzleStatusIcon(props: {
         <ClockIcon size={ICON_SIZE} tone="secondary" />
       </Match>
       <Match when={kind() === 'solved'}>
-        <VictoryArt />
+        <CircleCheckIcon size={ICON_SIZE} tone="success" bold />
       </Match>
       <Match when={kind() === 'failed'}>
-        <XIcon size={ICON_SIZE} tone="destructive" />
+        <XIcon size={ICON_SIZE} tone="destructive" bold />
       </Match>
       <Match when={kind() === 'skipped'}>
         <ChevronsRightIcon size={ICON_SIZE} tone="secondary" />

@@ -84,7 +84,8 @@ export type PuzzlePackStageScreenViewProps = {
   readonly replay?: JSX.Element;
   /**
    * `attempt`: once solved, straight onto the pack's next unfinished
-   * puzzle; the bar's one filled command when set.
+   * puzzle, or to the next pack once this one is finished; the bar's one
+   * filled command when set.
    */
   readonly next?: JSX.Element;
   /** `attempt`: the player's quieter aids, under its commands. */
@@ -200,6 +201,11 @@ function SolvedCard(props: PuzzlePackStageScreenViewProps): JSX.Element {
     <GameResultCard
       tone="won"
       title={title()}
+      caption={
+        props.packComplete === true && props.pack ? (
+          <Trans>You finished every puzzle in {props.pack.title}.</Trans>
+        ) : undefined
+      }
       live
       titleDataSet={{ testid: 'puzzle-solved-title' }}
       dataSet={{ testid: 'puzzle-solved' }}
@@ -342,7 +348,7 @@ function AttemptStageSession(
       {(information) => (
         <GameBoardStage
           information={information}
-          others={<RulesChangedNotice {...props} />}
+          players={<RulesChangedNotice {...props} />}
           workspace
         >
           <Show when={!props.unopenable} fallback={<Unopenable {...props} />}>

@@ -8,23 +8,26 @@ const source = (file: string): string =>
 const FIXED_STAGE = source(
   'game-ui-client-ts/src/game-session-layout/fixed-stage.module.css'
 );
-const SIDEBAR = source(
-  'game-ui-client-ts/src/game-session-layout/game-session-layout.module.css'
+const COMMAND_BAR = source(
+  'game-ui-client-ts/src/game-session-layout/command-bar.module.css'
 );
 const TILE_BOARD = source(
   'game-board-ui-client-ts/src/tile-board/tile-board.module.css'
 );
 
-test('wide, the board fills the left column and everything else the right sidebar', () => {
-  expect(SIDEBAR).toMatch(
-    /> \[data-game-board\] \{[^}]*grid-area: 1 \/ 1 \/ -1 \/ 2;/
+test('wide app-frame command bar horizontal centering applies to puzzle attempts too', () => {
+  expect(COMMAND_BAR).not.toMatch(
+    /:global\(\[data-component="AppFrame"\]\[data-mode="wide"\]\)\s*\[data-game-fixed="true"\]:not\(\[data-puzzle-attempt\]\)\s*\.commandBar\[data-layout="bar"\]/
   );
-  expect(SIDEBAR).toMatch(
-    /> \[data-game-slot="controls"\] \{[^}]*grid-area: commands \/ 2;/
+  expect(COMMAND_BAR).toMatch(
+    /:global\(\[data-component="AppFrame"\]\[data-mode="wide"\]\)\s*\[data-game-fixed="true"\]\s+\.commandBar\[data-layout="bar"\]\s*\{[^}]*flex-direction:\s*row;[^}]*justify-content:\s*safe center;/
   );
 });
 
-test('a filled tile board carries card elevation', () => {
+test('wide puzzle stages frame the board with clean inset spacing and filled tile boards carry card elevation', () => {
+  expect(FIXED_STAGE).toMatch(
+    /\.fixed\[data-puzzle-attempt\]\s+\[data-board-workspace="true"\]\s+\[data-game-board-content\]\s*\{[^}]*--board-fit-block-size:\s*max\(16rem,\s*100dvh - 9rem\);[^}]*padding-block:/
+  );
   expect(TILE_BOARD).toMatch(
     /\.board\[data-size="fill"\]\s*\{[^}]*box-shadow:\s*var\(--ui-elev-inset\),\s*var\(--ui-elev-card\);/
   );

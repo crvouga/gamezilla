@@ -2,12 +2,19 @@ import { isShipId, SHIPS } from '@libs/battleship-shared-ts/battleship-board';
 import { t } from '@lingui/core/macro';
 import { BattleshipNavigableGrid } from '@pkgs/battleship-board-client-ts/navigable-grid';
 import { BattleshipPlacementLayout } from '@pkgs/game-board-ui-client-ts/battleship-placement-layout';
-import { BattleshipRegionOverview } from '@pkgs/game-board-ui-client-ts/battleship-target-layout';
-import { Button } from '@pkgs/ui-root-client-ts/button';
+import {
+  BattleshipRegionOverview,
+  BattleshipWholeBoard,
+} from '@pkgs/game-board-ui-client-ts/battleship-target-layout';
+import { IconButton } from '@pkgs/ui-root-client-ts/icon-button';
 import { Maximize2Icon, Minimize2Icon } from '@pkgs/ui-root-client-ts/icons';
 import { Select } from '@pkgs/ui-root-client-ts/select';
-import { Stack, StackVertical } from '@pkgs/ui-root-client-ts/stack';
-import { P } from '@pkgs/ui-root-client-ts/text';
+import {
+  Stack,
+  StackHorizontal,
+  StackVertical,
+} from '@pkgs/ui-root-client-ts/stack';
+import { VisuallyHidden } from '@pkgs/ui-root-client-ts/visually-hidden';
 import type { JSX } from '@solidjs/web';
 import { createMemo, createSignal, Show } from 'solid-js';
 import {
@@ -119,16 +126,24 @@ type PrecisionProps = {
   feedback: JSX.Element;
 };
 
-function EnlargeToggle(props: PrecisionProps): JSX.Element {
+function SetupHeader(props: PrecisionProps): JSX.Element {
+  const label = () => (props.open ? t`Show full board` : t`Enlarge board`);
   return (
-    <Button
-      title={props.open ? t`Show full board` : t`Enlarge board`}
-      icon={props.open ? Minimize2Icon : Maximize2Icon}
-      variant="outline"
-      intent="neutral"
-      onClick={() => props.onOpenChange(!props.open)}
-      dataSet={{ testid: `${props.testId}-enlarge` }}
-    />
+    <StackHorizontal align="center" justify="between" gap="sm" width="full">
+      <StackVertical grow>{props.progress}</StackVertical>
+      <IconButton
+        label={label()}
+        size="lg"
+        background="surfaceElevated"
+        tooltipPlacement="bottom-end"
+        onClick={() => props.onOpenChange(!props.open)}
+        dataSet={{ testid: `${props.testId}-enlarge` }}
+      >
+        <Show when={props.open} fallback={<Maximize2Icon size="md" />}>
+          <Minimize2Icon size="md" />
+        </Show>
+      </IconButton>
+    </StackHorizontal>
   );
 }
 
@@ -136,24 +151,23 @@ function FullBoard(props: PrecisionProps): JSX.Element {
   return (
     <Stack
       direction={{ base: 'vertical', lg: 'horizontal' }}
-      gap="lg"
+      gap={{ base: 'md', lg: 'xl' }}
       justify="center"
       width="full"
     >
+      <StackVertical gap="sm" width="full" shrink>
+        <BattleshipWholeBoard scrolls>
+          <SetupHeader {...props} />
+          {props.overview}
+        </BattleshipWholeBoard>
+      </StackVertical>
       <Show when={!props.locked}>
-        <StackVertical align="center">
-          <StackVertical gap="sm" align="start" maxWidth="form">
-            {props.progress}
-            {props.choices}
-            {props.commands}
-            {props.feedback}
-          </StackVertical>
+        <StackVertical gap="sm" width="full" maxWidth="form" self="center">
+          {props.choices}
+          {props.commands}
+          {props.feedback}
         </StackVertical>
       </Show>
-      <StackVertical gap="sm" align="center" width="full" shrink>
-        {props.overview}
-        <EnlargeToggle {...props} />
-      </StackVertical>
     </Stack>
   );
 }
@@ -195,51 +209,48 @@ function EnlargedBoard(
   props: PrecisionProps & { region: Region }
 ): JSX.Element {
   return (
-    <StackVertical gap="sm" width="full" align="center">
-      {props.progress}
-      <BattleshipPlacementLayout
-        inspection={props.locked}
-        overviewLabel={props.locked ? t`Inspect your fleet` : t`Choose region`}
-        overview={
-          <BattleshipRegionOverview
-            overview={props.overview}
-            placement
-            label={t`Fleet overview`}
-            region={['nw', 'ne', 'sw', 'se'].indexOf(props.region.area())}
-            regions={regionOptions().map((option) => option.label)}
-            onRegion={(index) =>
-              props.region.setArea(['nw', 'ne', 'sw', 'se'][index] ?? 'nw')
-            }
-            testId={props.testId}
-          />
-        }
-        feedback={props.feedback}
-        commands={props.commands}
-        controls={
-          <SetupShipPicker
-            setup={props.setup}
-            locked={props.locked}
-            testId={props.testId}
-          />
-        }
-        region={
-          <P variant="label" testId={`${props.testId}-region-heading`}>
-            {props.locked
-              ? t`Inspect ${regionLabel(props.region.area())}`
-              : t`Place in ${regionLabel(props.region.area())}`}
-          </P>
-        }
-        working={
-          <EnlargedGrid
-            setup={props.setup}
-            locked={props.locked}
-            testId={props.testId}
-            region={props.region}
-          />
-        }
-      />
-      <EnlargeToggle {...props} />
-    </StackVertical>
+    <BattleshipPlacementLayout
+      header={<SetupHeader {...props} />}
+      inspection={props.locked}
+      overviewLabel={props.locked ? t`Inspect your fleet` : t`Choose region`}
+      overview={
+        <BattleshipRegionOverview
+          overview={props.overview}
+          placement
+          label={t`Fleet overview`}
+          region={['nw', 'ne', 'sw', 'se'].indexOf(props.region.area())}
+          regions={regionOptions().map((option) => option.label)}
+          onRegion={(index) =>
+            props.region.setArea(['nw', 'ne', 'sw', 'se'][index] ?? 'nw')
+          }
+          testId={props.testId}
+        />
+      }
+      feedback={props.feedback}
+      commands={props.commands}
+      controls={
+        <SetupShipPicker
+          setup={props.setup}
+          locked={props.locked}
+          testId={props.testId}
+        />
+      }
+      region={
+        <VisuallyHidden testId={`${props.testId}-region-heading`}>
+          {props.locked
+            ? t`Inspect ${regionLabel(props.region.area())}`
+            : t`Place in ${regionLabel(props.region.area())}`}
+        </VisuallyHidden>
+      }
+      working={
+        <EnlargedGrid
+          setup={props.setup}
+          locked={props.locked}
+          testId={props.testId}
+          region={props.region}
+        />
+      }
+    />
   );
 }
 

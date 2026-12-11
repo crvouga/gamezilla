@@ -92,48 +92,17 @@ test("a phone's setup picture is a slim row, the thumbnail beside its label", ()
 // regression: phone-three-players-two-rows
 // regression: light-cycles-phone-chips-tall
 // regression: light-cycles-rider-cards-uneven
-test('players on a phone share one row when two, rows of two from three', () => {
-  const css = readFileSync(
-    uiPath('game-player-rail/game-player-rail.module.css'),
-    'utf8'
+test('players are one list: a row on a phone, a column beside a wide board', () => {
+  const file = 'game-player-rail/game-player-rail.module.css';
+  expect(rule(file, '.playerRail > *')).toMatch(/flex: 1 1 0;/);
+  const css = readFileSync(uiPath(file), 'utf8');
+  const wide = css.slice(
+    css.indexOf('@container game-column (min-width: 880px)')
   );
-  const phone = css.slice(
-    css.indexOf('@container game-column (max-width: 879px)')
+  expect(wide).toMatch(/\.playerRail \{\s*flex-flow: column;/);
+  expect(rule(file, '.chipFacts')).toMatch(
+    /flex-wrap: wrap;[\s\S]*overflow: hidden;/
   );
-  const rail = phone.slice(phone.indexOf('.playerRail {'));
-  const oneRow = rail.slice(0, rail.indexOf('}'));
-  expect(oneRow).toMatch(/grid-auto-flow: column;/);
-  expect(oneRow).toMatch(/grid-auto-columns: minmax\(0, 1fr\);/);
-  expect(oneRow).not.toMatch(/overflow-x: auto;/);
-  expect(phone).not.toContain('.playerRail:has(> :nth-child(4)) {');
-  const three = phone.slice(
-    phone.indexOf('.playerRail:has(> :nth-child(3)) {')
-  );
-  expect(three.slice(0, three.indexOf('}'))).toMatch(
-    /grid-template-columns: repeat\(2, minmax\(0, 1fr\)\);[\s\S]*grid-auto-flow: row;/
-  );
-  expect(
-    rule(
-      'game-player-rail/game-player-rail.module.css',
-      '  .playerRail .chipFacts'
-    )
-  ).toMatch(/flex-wrap: wrap;[\s\S]*overflow: hidden;/);
-});
-
-test('beside a narrow board four or more chips stand in rows of two', () => {
-  const css = readFileSync(
-    uiPath('game-session-layout/game-session-layout.module.css'),
-    'utf8'
-  );
-  expect(
-    rule('game-session-layout/game-session-layout.module.css', '.participants')
-  ).toContain('container: game-participants / inline-size;');
-  const narrow = css.slice(
-    css.indexOf('@container game-participants (max-width: 36rem)')
-  );
-  const rows = narrow.slice(0, narrow.indexOf('}'));
-  expect(rows).toContain('.participants > [role="list"]:has(> :nth-child(4))');
-  expect(rows).toMatch(/grid-template-columns: repeat\(2, minmax\(0, 1fr\)\);/);
 });
 
 // regression: battleship-phone-targets-small
@@ -321,10 +290,7 @@ test("a rail's chips share their row's height, a stacked chip's lines from its t
   expect(frame.slice(0, frame.indexOf(';'))).toMatch(/\bflex-1'/);
   expect(source).toMatch(/class="box min-w-0 flex-1"\s*role=/);
   expect(
-    rule(
-      'game-player-rail/game-player-rail.module.css',
-      '  .playerRail .chipFacts'
-    )
+    rule('game-player-rail/game-player-rail.module.css', '.chipFacts')
   ).toMatch(/flex-wrap: wrap;[\s\S]*overflow: hidden;/);
 });
 

@@ -63,9 +63,10 @@ test('screens-spaces-share--added regression space-share-toast-covers-close', as
       suffix: '',
     });
     const dialog = page.getByRole('dialog', { name: 'People in this space' });
-    const alert = page.getByRole('region', { name: 'Alerts' });
-    await expect(alert.getByRole('status')).toHaveText('morgan added');
-    await expect(alert).toBeInViewport({ ratio: 1 });
+    await expect(dialog.getByTestId('space-add-success')).toContainText(
+      'morgan added'
+    );
+    await expect(page.getByRole('region', { name: 'Alerts' })).toHaveCount(0);
     await dialog.getByRole('button', { name: 'Close', exact: true }).click({
       trial: true,
     });
@@ -73,9 +74,6 @@ test('screens-spaces-share--added regression space-share-toast-covers-close', as
       animations: 'disabled',
       path: info.outputPath(`sharing-alert-${width}x${height}.png`),
     });
-    await alert.getByRole('button', { name: 'Close', exact: true }).click();
-    await expect(alert).toHaveCount(0);
-    await expect(dialog).toBeVisible();
   }
 });
 

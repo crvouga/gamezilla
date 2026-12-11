@@ -3,9 +3,14 @@ import { Button } from '@pkgs/ui-root-client-ts/button';
 import { Notice } from '@pkgs/ui-root-client-ts/notice';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { P, Text } from '@pkgs/ui-root-client-ts/text';
+import { VisuallyHidden } from '@pkgs/ui-root-client-ts/visually-hidden';
 import { Show } from 'solid-js';
-import { WordTilesPreviewPanel } from './word-tiles-panels';
+import { NO_BREAK_SPACE, WordTilesPreviewPanel } from './word-tiles-panels';
 import type { WordTilesPreview } from './word-tiles-preview';
+
+function HeldLine() {
+  return <P variant="caption">{NO_BREAK_SPACE}</P>;
+}
 
 function sentence(message: string): string {
   return /[.!?…]$/.test(message) ? message : `${message}.`;
@@ -25,7 +30,7 @@ export function PuzzlePlacementFeedback(props: {
     <Show
       when={props.hasPlacement && !props.preview.playable}
       fallback={
-        <StackVertical gap="xs">
+        <StackVertical gap="none">
           <WordTilesPreviewPanel
             preview={props.preview}
             testId="word-tiles-puzzle"
@@ -36,27 +41,41 @@ export function PuzzlePlacementFeedback(props: {
               props.preview.kind === 'score' &&
               props.preview
             }
+            fallback={<HeldLine />}
           >
             {(score) => (
               <P
+                variant="caption"
+                align="center"
                 role="status"
                 dataSet={{ testid: 'word-tiles-puzzle-shortfall' }}
               >
-                {score().total < props.target
-                  ? t`You need ${props.target - score().total} more points to reach ${props.target}. Try adding tiles or using a bonus square.`
-                  : t`This word reaches the ${props.target}-point target. Play it to finish.`}
+                <Show
+                  when={score().total < props.target}
+                  fallback={t`This word reaches the ${props.target}-point target. Play it to finish.`}
+                >
+                  {t`You need ${props.target - score().total} more points to reach ${props.target}.`}{' '}
+                  <VisuallyHidden>{t`Try adding tiles or using a bonus square.`}</VisuallyHidden>
+                </Show>
               </P>
             )}
           </Show>
         </StackVertical>
       }
     >
-      <P role="alert" dataSet={{ testid: 'word-tiles-puzzle-status' }}>
-        <Text variant="bodyBold" tone="destructive">
-          {sentence(props.preview.message)}
-        </Text>{' '}
-        {t`Recall tiles to try another word. Your rack is kept.`}
-      </P>
+      <StackVertical gap="none">
+        <P
+          role="alert"
+          align="center"
+          dataSet={{ testid: 'word-tiles-puzzle-status' }}
+        >
+          <Text variant="bodyBold" tone="destructive">
+            {sentence(props.preview.message)}
+          </Text>{' '}
+          <VisuallyHidden>{t`Recall tiles to try another word. Your rack is kept.`}</VisuallyHidden>
+        </P>
+        <HeldLine />
+      </StackVertical>
     </Show>
   );
 }

@@ -3,13 +3,20 @@ import { DenialSurfaceView } from '@libs/permissions-client-ts/denial-surface-vi
 import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { useLingui as useLinguiRuntime } from '@pkgs/lingui-solid-client-ts/runtime';
 import { Button } from '@pkgs/ui-root-client-ts/button';
+import { Card } from '@pkgs/ui-root-client-ts/card';
+import type { IconComponent } from '@pkgs/ui-root-client-ts/create-icon';
 import { H2 } from '@pkgs/ui-root-client-ts/heading';
+import {
+  CircleCheckIcon,
+  DatabaseIcon,
+  Trash2Icon,
+} from '@pkgs/ui-root-client-ts/icons';
 import { LoadingState } from '@pkgs/ui-root-client-ts/loading-state';
 import { MutationModal } from '@pkgs/ui-root-client-ts/mutation-modal';
 import { Notice } from '@pkgs/ui-root-client-ts/notice';
-import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
+import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { P } from '@pkgs/ui-root-client-ts/text';
-import type { JSX } from '@solidjs/web';
+import { dynamic, type JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
 import { ExportChoice } from './export-choice';
 import { ExportDownload } from './export-download';
@@ -92,6 +99,20 @@ function PrivacyLegalNotice(props: PrivacyScreenViewProps): JSX.Element {
   );
 }
 
+function TaskHeading(props: {
+  readonly icon: IconComponent;
+  readonly tone?: 'destructive' | 'success' | undefined;
+  readonly children: JSX.Element;
+}): JSX.Element {
+  const TaskIcon = dynamic(() => props.icon);
+  return (
+    <StackHorizontal align="center" gap="sm">
+      <TaskIcon size="md" tone={props.tone} />
+      <H2 size="heading">{props.children}</H2>
+    </StackHorizontal>
+  );
+}
+
 function DeletionOutcome(props: {
   readonly receipt: DeletionReceipt;
 }): JSX.Element {
@@ -102,10 +123,10 @@ function DeletionOutcome(props: {
     return ms === null ? '' : formatPrivacyDay(ms, i18n().locale);
   };
   return (
-    <StackVertical gap="sm" testId="privacy-deletion-receipt">
-      <H2>
+    <Card dataSet={{ testid: 'privacy-deletion-receipt' }}>
+      <TaskHeading icon={CircleCheckIcon} tone="success">
         <Trans>Account deletion receipt</Trans>
-      </H2>
+      </TaskHeading>
       <P testId="privacy-deletion-outcome">
         {t`Account deletion was confirmed. Ordinary personal-data erasure will complete by ${eraseBy()}.`}
       </P>
@@ -122,18 +143,18 @@ function DeletionOutcome(props: {
           <Trans>Membership cancellation has completed.</Trans>
         </Show>
       </P>
-    </StackVertical>
+    </Card>
   );
 }
 
 function DeletionSection(props: PrivacyScreenViewProps): JSX.Element {
   const { t } = useLingui();
   return (
-    <StackVertical gap="md" testId="privacy-deletion-task">
-      <H2>
+    <Card dataSet={{ testid: 'privacy-deletion-task' }}>
+      <TaskHeading icon={Trash2Icon} tone="destructive">
         <Trans>Delete your account</Trans>
-      </H2>
-      <P>
+      </TaskHeading>
+      <P tone="secondary">
         <Trans>
           Account deletion is permanent. Take an export first if you want a copy
           of your personal data.
@@ -143,6 +164,8 @@ function DeletionSection(props: PrivacyScreenViewProps): JSX.Element {
         <Button
           title={t`Delete account`}
           intent="danger"
+          variant="outline"
+          fullWidth
           onClick={() => props.onReviewDelete()}
           dataSet={{ testid: 'privacy-delete-review' }}
         />
@@ -159,7 +182,7 @@ function DeletionSection(props: PrivacyScreenViewProps): JSX.Element {
       <Show when={props.deletionDenial}>
         {(denial) => <DenialSurfaceView denial={denial()} variant="compact" />}
       </Show>
-    </StackVertical>
+    </Card>
   );
 }
 
@@ -177,12 +200,17 @@ export function PrivacyScreenView(props: PrivacyScreenViewProps): JSX.Element {
         <Show when={props.deletionReceipt}>
           {(receipt) => <DeletionOutcome receipt={receipt()} />}
         </Show>
-        <StackVertical gap="md" testId="privacy-export-task">
-          <H2>
+        <Card dataSet={{ testid: 'privacy-export-task' }}>
+          <TaskHeading icon={DatabaseIcon}>
             <Trans>Export your data</Trans>
-          </H2>
+          </TaskHeading>
+          <P tone="secondary">
+            <Trans>
+              A copy of your profile, friends, progress and preferences
+            </Trans>
+          </P>
           <PrivacyExport {...props} />
-        </StackVertical>
+        </Card>
         <DeletionSection {...props} />
         <PrivacyExplanation legalNotice={<PrivacyLegalNotice {...props} />} />
       </StackVertical>

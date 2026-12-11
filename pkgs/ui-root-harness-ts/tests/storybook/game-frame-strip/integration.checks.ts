@@ -5,7 +5,7 @@ test.use({ trace: 'retain-on-failure', hasTouch: true });
 async function openNarrowPlay(page: Page) {
   await page.setViewportSize({ width: 320, height: 640 });
   await page.goto(
-    '/iframe.html?id=screens-game-sessions-stage--move-waiting&viewMode=story'
+    '/iframe.html?id=screens-game-sessions-stage--your-turn&viewMode=story'
   );
   await expect(page.locator('#storybook-root')).toHaveAttribute(
     'data-story-ready',
