@@ -231,6 +231,41 @@ describe('room server: presence', () => {
   });
 });
 
+describe('room server: who counts as present', () => {
+  test('a connection the module does not count leaves the person absent', async () => {
+    const seen: (readonly string[])[] = [];
+    const rig = await startServer({
+      module: {
+        ...gameRoomModule,
+        presenceCommand: (_state, present) => {
+          seen.push(present);
+          return null;
+        },
+        presentActor: (actor) => !actor.clientId.startsWith('lobby:'),
+      },
+    });
+    connectPerson(rig, 'alice');
+    await rig.server.readCommittedState();
+    rig.server.registerConnection(
+      'bob-lobby',
+      () => {},
+      { id: 'bob', clientId: 'lobby:bob' },
+      { grants: [] }
+    );
+    await rig.server.readCommittedState();
+    rig.server.registerConnection(
+      'bob-viewing',
+      () => {},
+      { id: 'bob', clientId: 'bob' },
+      { grants: [] }
+    );
+    await rig.server.readCommittedState();
+    rig.server.unregisterConnection('bob-viewing');
+    await rig.server.readCommittedState();
+    expect(seen).toEqual([['alice'], ['alice', 'bob'], ['alice']]);
+  });
+});
+
 describe('room server: the authorize hook', () => {
   const turnAwayEve: StartServerOpts = {
     authorize: async (identity) =>
