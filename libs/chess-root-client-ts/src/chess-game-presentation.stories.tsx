@@ -85,6 +85,19 @@ export const YourTurn: Story = {
   parameters: { table: { turn: 'white', moves: GIUOCO_MOVES } },
 };
 
+export const SpectatorView: Story = {
+  ...YourTurn,
+  globals: { spaceDevice: 'mirror' },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const flip = await canvas.findByTestId('space-flip-board');
+    await userEvent.click(flip);
+    await expect(flip).toHaveAttribute('aria-pressed', 'true');
+    await expect(canvas.queryByTestId('game-session-resign')).toBeNull();
+    await expect(canvas.queryByTestId('game-session-resign-now')).toBeNull();
+  },
+};
+
 async function pickUpKnight(canvasElement: HTMLElement): Promise<void> {
   const canvas = within(canvasElement);
   const knight = canvas.getByRole('button', { name: 'f3, White knight' });

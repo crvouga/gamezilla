@@ -104,7 +104,7 @@
       [data-hearts-table]
       [data-table-felt][role="group"] {
       --card-w: clamp(48px, 8dvh, 84px);
-      min-height: max(20rem, 100dvh - 23rem);
+      min-height: max(16rem, 100dvh - 27rem);
     }
     [data-game-fixed="true"] [data-hearts-table] > :nth-child(2) {
       --hand-card: min(72px, (100cqw - 12 * var(--ui-space-1)) / 13);
@@ -113,6 +113,10 @@
     }
     [data-game-fixed="true"] [data-hearts-table] [role="toolbar"] {
       display: flex;
+      justify-content: center;
+      &::before {
+        content: none;
+      }
       padding-inline: 0;
       gap: var(--ui-space-1);
     }
@@ -121,6 +125,7 @@
       [role="toolbar"]
       > [data-card] {
       --card-w: var(--hand-card);
+      translate: none;
       flex: none;
       margin: 0;
     }

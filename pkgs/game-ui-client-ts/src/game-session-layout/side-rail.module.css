@@ -54,7 +54,16 @@
       --game-side-head: 0;
     }
   }
-  .railed
+  [data-space-session] .railed[data-bottom-actions] {
+    &::before,
+    & > [data-game-slot="stage"] {
+      grid-row-end: -2;
+    }
+    & > [data-game-slot="controls"] {
+      grid-area: 5 / 1 / 6 / -1;
+    }
+  }
+  .railed:not([data-space-session] [data-bottom-actions])
     > [data-game-slot="controls"][data-component="GameControls"]:nth-child(n) {
     z-index: 1;
     grid-area: 5 / 2;

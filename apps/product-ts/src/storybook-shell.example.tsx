@@ -3,6 +3,7 @@ import { AppBarView } from '@libs/app-root-client-ts/app-bar-view';
 import { AppHeaderGlobalMenuView } from '@libs/app-root-client-ts/app-header-global-menu-view';
 import { AppTabBarView } from '@libs/app-root-client-ts/app-tab-bar-view';
 import { STORY_APP_TABS } from '@libs/app-root-client-ts/app-tabs-story.example';
+import { SpaceControlSession } from '@libs/spaces-client-ts/space-device-control-bar';
 import { StorySpaceFrame } from '@libs/spaces-client-ts/space-screen-chrome-story.example';
 import { SpacesScreenView } from '@libs/spaces-client-ts/spaces-screen-view';
 import { LOBBY_SPACES } from '@libs/spaces-client-ts/spaces-story.example';
@@ -77,7 +78,36 @@ function MinimizedLobby(props: {
   );
 }
 
+function guestDevice(device: unknown) {
+  return (
+    device === 'guest' || device === 'guestMirror' || device === 'hostOffline'
+  );
+}
+
+function StoryDevice(props: {
+  readonly device: unknown;
+  readonly children: JSX.Element;
+}): JSX.Element {
+  const [claimed, setClaimed] = createSignal(false);
+  const mirror = () =>
+    props.device === 'mirror' || props.device === 'guestMirror';
+  return (
+    <SpaceControlSession
+      role={guestDevice(props.device) ? 'guest' : 'host'}
+      hostName={guestDevice(props.device) ? 'jordan_plays' : 'avery'}
+      online
+      following={mirror() && !claimed()}
+      hostOffline={props.device === 'hostOffline'}
+      offlineGuests={props.device === 'guestOffline' ? 'robin_42' : ''}
+      onTakeControl={() => setClaimed(true)}
+    >
+      {props.children}
+    </SpaceControlSession>
+  );
+}
+
 function MinimizableSpace(props: {
+  readonly device: unknown;
   readonly title: string | undefined;
   readonly storyId: string;
   readonly children: JSX.Element;
@@ -96,6 +126,13 @@ function MinimizableSpace(props: {
       }
     >
       <StorySpaceFrame
+        guest={guestDevice(props.device)}
+        multipleDevices={
+          props.device === 'mirror' ||
+          props.device === 'guestMirror' ||
+          props.device === 'control'
+        }
+        disconnected={props.device === 'hostOffline'}
         title={props.title}
         onMinimize={() => setMinimized(true)}
       >
@@ -106,6 +143,7 @@ function MinimizableSpace(props: {
 }
 
 function RouteBody(props: {
+  readonly device: unknown;
   readonly route: StoryRoute;
   readonly storyId: string;
   readonly children: JSX.Element;
@@ -128,6 +166,7 @@ function RouteBody(props: {
     >
       <Match when={props.route.spaceBody === 'shell'}>
         <MinimizableSpace
+          device={props.device}
           title={props.route.spaceTitle}
           storyId={props.storyId}
         >
@@ -140,6 +179,7 @@ function RouteBody(props: {
 }
 
 function StoryFrame(props: {
+  readonly device: unknown;
   readonly story: () => JSX.Element;
   readonly id: string;
   readonly route: StoryRoute;
@@ -158,7 +198,7 @@ function StoryFrame(props: {
         />
       }
     >
-      <RouteBody route={props.route} storyId={props.id}>
+      <RouteBody route={props.route} storyId={props.id} device={props.device}>
         {screen}
       </RouteBody>
     </AppFrame>
@@ -166,6 +206,7 @@ function StoryFrame(props: {
 }
 
 export function StoryProductShell(props: {
+  readonly spaceDevice?: unknown;
   readonly story: () => JSX.Element;
   readonly id: string;
   readonly route?: StoryRoute;
@@ -175,17 +216,26 @@ export function StoryProductShell(props: {
       props.id.startsWith('screens-admin-') ||
       props.id.startsWith('screens-puzzles-import')
   );
+  const route = storyRoute(props.id, props.route);
+  const Frame = () => (
+    <StoryFrame
+      device={props.spaceDevice}
+      id={props.id}
+      admin={admin}
+      story={props.story}
+      route={route}
+    />
+  );
   return (
     <AppFrameChromeProvider
       screenNavigation={!admin}
       globalTrailing={admin ? undefined : <AccountMenu />}
     >
-      <StoryFrame
-        id={props.id}
-        admin={admin}
-        story={props.story}
-        route={storyRoute(props.id, props.route)}
-      />
+      <Show when={route.spaceBody === 'shell'} fallback={<Frame />}>
+        <StoryDevice device={props.spaceDevice}>
+          <Frame />
+        </StoryDevice>
+      </Show>
     </AppFrameChromeProvider>
   );
 }

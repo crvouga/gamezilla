@@ -7,6 +7,7 @@ import { GameScreen } from '@pkgs/game-ui-client-ts/game-screen';
 import { FixedGameSession } from '@pkgs/game-ui-client-ts/game-session-layout';
 import { GameResultCard } from '@pkgs/game-ui-client-ts/game-stage-overlay';
 import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
+import { useSpaceSessionStatus } from '@pkgs/space-ui-client-ts/space-shell';
 import { Badge } from '@pkgs/ui-root-client-ts/badge';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { EmbeddedScreen } from '@pkgs/ui-root-client-ts/embedded-screen';
@@ -315,6 +316,7 @@ function AttemptStageSession(
 ): JSX.Element {
   const { t } = useLingui();
   const solved = () => props.complete && !props.unopenable;
+  const device = useSpaceSessionStatus();
   return (
     <FixedGameSession
       dataSet={{ 'puzzle-attempt': 'true' }}
@@ -331,18 +333,20 @@ function AttemptStageSession(
         </Show>
       }
       primaryAction={
-        <Show when={solved()}>
+        <Show when={solved() && !device?.readOnly}>
           <SolvedPrimaryAction {...props} />
         </Show>
       }
-      actions={<AttemptBoardActions {...props} />}
+      actions={
+        device?.readOnly ? undefined : <AttemptBoardActions {...props} />
+      }
       sheetActions={
-        <>
+        <Show when={!device?.readOnly}>
           {props.replay}
           <Show when={props.packComplete || props.next !== undefined}>
             <OpenProgress {...props} />
           </Show>
-        </>
+        </Show>
       }
     >
       {(information) => (
@@ -353,7 +357,7 @@ function AttemptStageSession(
         >
           <Show when={!props.unopenable} fallback={<Unopenable {...props} />}>
             {props.player}
-            {props.support}
+            <Show when={!device?.readOnly}>{props.support}</Show>
           </Show>
         </GameBoardStage>
       )}

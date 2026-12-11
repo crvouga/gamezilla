@@ -52,7 +52,11 @@
   gap: var(--ui-space-1);
 }
 
-:global([data-component="AppFrame"][data-mode="compact"])
+:is(
+    :global([data-component="AppFrame"][data-mode="compact"]),
+    [data-space-session] [data-bottom-actions],
+    [data-view-actions]
+  )
   .commandBar[data-layout="bar"]
   .row {
   & :global([data-component="GameActions"]),
@@ -170,7 +174,7 @@
 }
 
 :global([data-component="AppFrame"][data-mode="wide"])
-  [data-game-fixed="true"]
+  [data-game-fixed="true"]:not([data-space-session] [data-bottom-actions])
   .commandBar[data-layout="bar"] {
   flex-direction: row;
   flex-wrap: wrap;
@@ -190,5 +194,23 @@
     & :global(.btn) {
       flex: var(--game-command-flex, none);
     }
+  }
+}
+
+[data-space-session]
+  :is([data-bottom-actions], [data-view-actions])
+  .commandBar[data-layout="bar"]
+  .row {
+  max-width: 42rem;
+  margin-inline: auto;
+  & :global(.btn) {
+    flex: 1 1 0;
+    max-width: 9rem;
+  }
+  & :global(.btn[aria-pressed="true"]) {
+    background: transparent;
+    border-color: transparent;
+    box-shadow: none;
+    color: var(--ui-color-primary-strong);
   }
 }

@@ -81,7 +81,7 @@ export const OfferDraw: Story = {
     await userEvent.click(await canvas.findByTestId('game-session-offer'));
     await expect(args.onChoose).toHaveBeenCalledWith({ operation: 'offer' });
     await expect(
-      await canvas.findByTestId('game-session-commands')
+      await canvas.findByTestId('game-session-content')
     ).toBeVisible();
   },
 };

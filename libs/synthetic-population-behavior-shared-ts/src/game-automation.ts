@@ -18,6 +18,12 @@ async function awaitSpaceStage(driver: Driver): Promise<void> {
   }
 }
 
+async function tapSpaceChoice(driver: Driver, testId: string): Promise<void> {
+  const choice = driver.get(testId);
+  await choice.wait('enabled', { timeoutMs: SPACE_STAGE_WAIT_MS });
+  await choice.tap();
+}
+
 export async function openMultiplayer(
   driver: Driver,
   games: readonly { readonly rules: Pick<GamePositionRules, 'id'> }[],
@@ -26,7 +32,7 @@ export async function openMultiplayer(
 ): Promise<void> {
   await awaitSpaceStage(driver);
   if (await driver.get(FIND_AN_OPPONENT).isVisible()) {
-    await driver.get(FIND_AN_OPPONENT).tap();
+    await tapSpaceChoice(driver, FIND_AN_OPPONENT);
     return;
   }
   const offered: (typeof games)[number][] = [];
@@ -40,8 +46,8 @@ export async function openMultiplayer(
     choices.length === 1 ? 0 : Math.floor(random() * choices.length);
   const selected = choices[index];
   if (selected === undefined) throw new Error('Invalid game selection draw');
-  await driver.get(Handles.gameMenu(selected.rules.id)).tap();
-  await driver.get(FIND_AN_OPPONENT).tap();
+  await tapSpaceChoice(driver, Handles.gameMenu(selected.rules.id));
+  await tapSpaceChoice(driver, FIND_AN_OPPONENT);
 }
 
 const PLACE_WAIT_MS = 1000;
@@ -93,8 +99,8 @@ export async function findOpponentFor(
 ): Promise<boolean> {
   for (let step = 0; step < 8; step += 1) {
     if (await driver.get(Handles.gameMenu(demand.gameId)).isVisible()) {
-      await driver.get(Handles.gameMenu(demand.gameId)).tap();
-      await driver.get(FIND_AN_OPPONENT).tap();
+      await tapSpaceChoice(driver, Handles.gameMenu(demand.gameId));
+      await tapSpaceChoice(driver, FIND_AN_OPPONENT);
       await openSearchHub(driver);
       if (!(await chooseClock(driver, clockOf(demand.timeControl))))
         return false;

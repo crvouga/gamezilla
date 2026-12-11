@@ -6,6 +6,7 @@ import {
 } from '@pkgs/game-ui-client-ts/game-action-bar';
 import { GameActionButton } from '@pkgs/game-ui-client-ts/game-action-button';
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
+import { BoardViewActions } from '@pkgs/space-ui-client-ts/space-shell';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import {
   CrownIcon,
@@ -16,7 +17,7 @@ import {
 import { P } from '@pkgs/ui-root-client-ts/text';
 import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
-import { FrameGameMenu } from './game-frame-commands-view';
+import { compactChoices, FrameGameMenu } from './game-frame-commands-view';
 import {
   FrameFactsView,
   FrameStageConditionLine,
@@ -126,18 +127,18 @@ function PlayActions(props: Props): JSX.Element {
         width="content"
       >
         <ClaimWinAction {...props} />
-        <Show
-          when={
-            props.play.canResign && !props.menuMatchCommands && !rail.inline()
-          }
-        >
+        <Show when={props.play.canResign && !rail.inline()}>
           <Button
             title={<Trans>Resign</Trans>}
             icon={FlagIcon}
             variant="outline"
             intent="danger"
             onClick={() => props.onConfirm('resign')}
-            dataSet={{ testid: 'play-bots-resign-now' }}
+            dataSet={{
+              testid: compactChoices(props, rail).menu
+                ? 'play-bots-resign-now'
+                : 'game-session-resign',
+            }}
           />
         </Show>
         <Show when={props.play.heldResign}>
@@ -150,7 +151,10 @@ function PlayActions(props: Props): JSX.Element {
             dataSet={{ testid: 'play-bots-resign-held' }}
           />
         </Show>
-        <Show when={commandsOffered(props)}>
+        <Show
+          when={commandsOffered(props)}
+          fallback={<BoardViewActions canFlip={props.canFlip} focus />}
+        >
           <FrameGameMenu {...props} rail={rail} />
         </Show>
       </GameActionBar>

@@ -1,3 +1,4 @@
+import { GameCommandBar } from '@pkgs/game-ui-client-ts/game-action-bar';
 import { createHeldValue } from '@pkgs/game-ui-client-ts/held-value';
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { Bar } from '@pkgs/ui-root-client-ts/app-bar';
@@ -12,8 +13,10 @@ import {
   ActivityIcon,
   ChevronLeftIcon,
   LogOutIcon,
+  Maximize2Icon,
   Minimize2Icon,
   PowerIcon,
+  RefreshCwIcon,
   SettingsIcon,
   UsersIcon,
 } from '@pkgs/ui-root-client-ts/icons';
@@ -24,23 +27,86 @@ import { VisuallyHidden } from '@pkgs/ui-root-client-ts/visually-hidden';
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
-import { createContext, Show, useContext } from 'solid-js';
+import { createContext, createSignal, Show, useContext } from 'solid-js';
 import { spaceDataSet } from '../space-data-set';
 import type { SpacePersonCapability } from '../space-person-actions';
 import type { SpaceActivityPill, SpaceRole } from '../space-types';
 import styles from './space-shell.module.css';
 
 type SpaceSessionStatus = {
+  readonly toolbar?: JSX.Element;
+  readonly following?: boolean;
+  readonly paused?: boolean;
   readonly content: JSX.Element;
   readonly readOnly: boolean;
 };
 
 const Context = createContext<SpaceSessionStatus | null>(null);
 
+function createBoardView() {
+  const [flipped, setFlipped] = createSignal(false);
+  return {
+    flipped,
+    flip: () => setFlipped((value) => !value),
+  };
+}
+
+const BoardView = createContext<ReturnType<typeof createBoardView> | null>(
+  null
+);
+
+export function useBoardView() {
+  return useContext(BoardView);
+}
+
+export function BoardViewActions(props: {
+  readonly canFlip?: boolean | undefined;
+  readonly focus?: boolean | undefined;
+}): JSX.Element {
+  const view = useBoardView();
+  const [focused, setFocused] = createSignal(false);
+  const { t } = useLingui();
+  return (
+    <Show when={view} keyed>
+      {(current) => (
+        <>
+          <Show when={props.canFlip}>
+            <Button
+              title={t`Flip board`}
+              icon={RefreshCwIcon}
+              intent="neutral"
+              variant="outline"
+              aria-pressed={current.flipped()}
+              onClick={current.flip}
+              dataSet={{ testid: 'space-flip-board', action: 'flip-board' }}
+            />
+          </Show>
+          <Show when={props.focus}>
+            <Button
+              title={focused() ? t`Show details` : t`Focus board`}
+              icon={focused() ? Minimize2Icon : Maximize2Icon}
+              intent="neutral"
+              variant="outline"
+              aria-pressed={focused()}
+              onClick={() => setFocused((value) => !value)}
+              dataSet={{ testid: 'space-focus-board', action: 'focus-board' }}
+            />
+          </Show>
+        </>
+      )}
+    </Show>
+  );
+}
+
 export function SpaceSessionStatusProvider(
   props: SpaceSessionStatus & { readonly children: JSX.Element }
 ): JSX.Element {
-  return <Context value={props}>{props.children}</Context>;
+  const view = createBoardView();
+  return (
+    <Context value={props}>
+      <BoardView value={view}>{props.children}</BoardView>
+    </Context>
+  );
 }
 
 export function useSpaceSessionStatus(): SpaceSessionStatus | null {
@@ -133,6 +199,7 @@ export function SpaceShell(props: SpaceShellProps): JSX.Element {
   return (
     <div
       class={styles['shell']}
+      data-space-session={session ? '' : undefined}
       data-role={props.role}
       data-layout={mode()}
       {...dataAttrs({ component: 'SpaceShell', ...props.dataSet })}
@@ -155,6 +222,13 @@ export function SpaceShell(props: SpaceShellProps): JSX.Element {
           {props.children}
         </fieldset>
       </main>
+      <Show when={session?.readOnly}>
+        <div class={styles['viewActions']} data-view-actions>
+          <GameCommandBar>
+            <BoardViewActions canFlip focus />
+          </GameCommandBar>
+        </div>
+      </Show>
     </div>
   );
 }
@@ -318,6 +392,7 @@ function ActivityButton(props: SpaceBarProps): JSX.Element {
 
 function SpaceTools(props: SpaceBarProps): JSX.Element {
   const { t } = useLingui();
+  const session = useSpaceSessionStatus();
   return (
     <div class={styles['spaceBarTools']} data-space-row="tools">
       <BarButton
@@ -325,7 +400,7 @@ function SpaceTools(props: SpaceBarProps): JSX.Element {
         label={t`Space settings`}
         shortLabel={t`Settings`}
         icon={SettingsIcon}
-        onPress={props.onSettings}
+        onPress={session?.following ? undefined : props.onSettings}
         testId={props.testIds?.settings}
       />
       <BarButton
@@ -351,7 +426,11 @@ function SpaceTools(props: SpaceBarProps): JSX.Element {
         shortLabel={t`Leave`}
         icon={LogOutIcon}
         destructive
-        onPress={props.onStop ? undefined : props.onLeave}
+        onPress={
+          props.onStop || (session?.following && !session.paused)
+            ? undefined
+            : props.onLeave
+        }
         testId={props.testIds?.leave}
       />
       <BarButton
@@ -360,7 +439,7 @@ function SpaceTools(props: SpaceBarProps): JSX.Element {
         shortLabel={t`Stop`}
         icon={PowerIcon}
         destructive
-        onPress={props.onStop}
+        onPress={session?.following ? undefined : props.onStop}
         testId={props.testIds?.stop}
       />
     </div>
@@ -414,6 +493,7 @@ function Where(props: SpaceBarProps): JSX.Element {
  */
 export function SpaceBar(props: SpaceBarProps): JSX.Element {
   const { t } = useLingui();
+  const session = useSpaceSessionStatus();
   const globalStatus = useAppFrameGlobalStatus();
   const notifications = useAppFrameNotifications();
   return (
@@ -432,6 +512,7 @@ export function SpaceBar(props: SpaceBarProps): JSX.Element {
             testId={props.testIds?.back}
           />
           <Where {...props} />
+          {session?.toolbar}
           {notifications()}
           {globalStatus()}
         </div>

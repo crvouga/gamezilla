@@ -147,7 +147,6 @@ export type GameFrame<View> = {
   readonly boardFit?: 'square';
   readonly boardAlign?: 'start';
   readonly boardWorkspace?: boolean;
-  readonly menuMatchCommands?: boolean;
   readonly options: readonly GameOptionGroup[];
   readonly target?: (position: string) => string;
   readonly seats: {

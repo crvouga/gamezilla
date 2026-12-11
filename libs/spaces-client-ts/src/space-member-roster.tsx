@@ -1,7 +1,10 @@
 import { useMyId } from '@libs/auth-client-ts/use-current-user';
 import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
+import { SpaceDeviceControlAttr } from '@libs/spaces-device-shared-ts/space-device-state';
+import { useNamedRoomRoster } from '@pkgs/room-root-client-ts/room-clients-context';
 import type { JSX } from '@solidjs/web';
 import { createEffect, createMemo, mapArray } from 'solid-js';
+import { memberDevices } from './space-member-devices';
 import type { SpaceMemberRow } from './space-member-roster-view';
 import { SpaceMemberRosterView } from './space-member-roster-view';
 import type { SpacePerson } from './space-person-view';
@@ -12,6 +15,10 @@ import { useSpaceCan } from './use-space-can';
 import { useClearSpaceQuiet } from './use-space-device-quiet';
 import { useSpaceParticipantColors } from './use-space-participant-colors';
 import { useSpacePerson } from './use-space-people';
+import {
+  SPACE_ROOM_NAME,
+  useSpaceRoomSelector,
+} from './use-space-room-selector';
 
 export type SpaceMemberRosterProps = {
   spaceId: string;
@@ -31,6 +38,11 @@ export function SpaceMemberRoster(props: SpaceMemberRosterProps): JSX.Element {
   const presence = useOpenSpacePresence(() => props.spaceId);
   const colors = useSpaceParticipantColors(() => props.spaceId);
   const selfClientId = useSpaceRoomClientId();
+  const roster = useNamedRoomRoster(SPACE_ROOM_NAME);
+  const controls = useSpaceRoomSelector(SpaceDeviceControlAttr.controls.from);
+  const devices = createMemo(() =>
+    memberDevices(roster(), controls(), myId(), selfClientId())
+  );
   const clearQuiet = useClearSpaceQuiet();
   const canManage = useSpaceCan(
     () => props.spaceId,
@@ -52,7 +64,7 @@ export function SpaceMemberRoster(props: SpaceMemberRosterProps): JSX.Element {
         person: shown(),
         color: colors.colorForParticipant(person.id),
         isYou: person.id === myId(),
-        isThisTab: person.clientId === selfClientId(),
+        devices: presence.live() ? devices()(person.id) : null,
         idle: presence.idle().has(person.id),
         isHost: role() === 'host',
       })
@@ -61,7 +73,7 @@ export function SpaceMemberRoster(props: SpaceMemberRosterProps): JSX.Element {
 
   return (
     <SpaceMemberRosterView
-      onShare={props.onShare}
+      onShare={presence.live() ? props.onShare : undefined}
       onRemove={canManage() ? props.onRemove : undefined}
       members={members().map((member) => member())}
     />

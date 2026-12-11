@@ -2,15 +2,17 @@ import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { resolveParticipantColor } from '@pkgs/collab-root-shared-ts/participant-color';
 import type { PresenceRosterRow } from '@pkgs/collab-ui-client-ts/presence-roster-list';
 import { PresenceRosterList } from '@pkgs/collab-ui-client-ts/presence-roster-list';
-import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
+import { Plural, Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import type { RoomActor } from '@pkgs/room-root-shared-ts/types';
-import { Badge, HostBadge } from '@pkgs/ui-root-client-ts/badge';
+import { HostBadge } from '@pkgs/ui-root-client-ts/badge';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { EmptyState } from '@pkgs/ui-root-client-ts/empty-state';
 import { FriendsArt } from '@pkgs/ui-root-client-ts/illustration';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
+import { Text } from '@pkgs/ui-root-client-ts/text';
 import type { JSX } from '@solidjs/web';
-import { createMemo, Show } from 'solid-js';
+import { createMemo, Match, Show, Switch } from 'solid-js';
+import type { MemberDevices } from './space-member-devices';
 import type { SpacePerson } from './space-person-view';
 import { SpacePersonAvatar, SpacePersonName } from './space-person-view';
 import type { SpacePresenceFace } from './space-presence-strip-view';
@@ -18,7 +20,7 @@ import { SpaceProbe } from './space-probe';
 
 export type SpaceMemberRow = SpacePresenceFace & {
   readonly isYou: boolean;
-  readonly isThisTab: boolean;
+  readonly devices: MemberDevices | null;
   readonly idle: boolean;
   readonly isHost: boolean;
 };
@@ -48,14 +50,6 @@ function SpaceMemberBadges(props: {
       <Show when={props.member.isHost}>
         <HostBadge size="sm" />
       </Show>
-      <Show when={props.member.isThisTab}>
-        <Badge
-          label={<Trans>This device</Trans>}
-          intent="neutral"
-          tone="subtle"
-          size="sm"
-        />
-      </Show>
       <Show when={removable()} keyed>
         {(person) => (
           <Button
@@ -69,6 +63,92 @@ function SpaceMemberBadges(props: {
         )}
       </Show>
     </StackHorizontal>
+  );
+}
+
+function DeviceRoles(props: { readonly devices: MemberDevices }): JSX.Element {
+  const devices = props.devices;
+  const watching = devices.count - 1 - Number(devices.controller === 'other');
+  return (
+    <Switch>
+      <Match when={devices.controller === 'absent'}>
+        <Text variant="caption" tone="warning">
+          <Trans>Controlling device offline</Trans>
+        </Text>
+      </Match>
+      <Match
+        when={
+          devices.here && devices.count > 1 && devices.controller !== 'unknown'
+        }
+      >
+        <Text variant="caption" tone="secondary">
+          <Show
+            when={devices.controller === 'here'}
+            fallback={<Trans>Other device · In control</Trans>}
+          >
+            <Trans>This device · In control</Trans>
+          </Show>
+        </Text>
+        <Show when={devices.controller === 'other'}>
+          <Text variant="caption" tone="info">
+            <Trans>This device · Spectating</Trans>
+          </Text>
+        </Show>
+        <Show when={watching > 0}>
+          <Text variant="caption" tone="secondary">
+            <Plural
+              value={watching}
+              one="Other device · Spectating"
+              other="# other devices · Spectating"
+            />
+          </Text>
+        </Show>
+      </Match>
+    </Switch>
+  );
+}
+
+function MemberPresence(props: {
+  readonly member: SpaceMemberRow;
+}): JSX.Element {
+  const devices = props.member.devices;
+  if (!devices)
+    return (
+      <Text variant="caption" tone="secondary">
+        <Trans>Offline</Trans>
+      </Text>
+    );
+  if (!devices.count)
+    return (
+      <Text variant="caption" tone="secondary">
+        <Trans>In lobby</Trans>
+      </Text>
+    );
+  return (
+    <>
+      <Text variant="caption" tone="secondary">
+        <Show when={props.member.idle} fallback={<Trans>Online</Trans>}>
+          <Text
+            variant="inherit"
+            testId={Handles.spaceMemberIdle(props.member.actor.id)}
+          >
+            <Trans>Idle</Trans>
+          </Text>
+        </Show>
+        <Show when={!props.member.person?.bot}>
+          {' · '}
+          <Show
+            when={devices.here && devices.count === 1}
+            fallback={
+              <Plural value={devices.count} one="# device" other="# devices" />
+            }
+          >
+            <Trans>This device</Trans>
+          </Show>
+        </Show>
+      </Text>
+      <DeviceRoles devices={devices} />
+    </>
   );
 }
 
@@ -94,31 +174,18 @@ function rosterRow(
             testId={Handles.spaceMemberName(id)}
           />
         )}
-        <Show when={member.idle}>
-          <StackHorizontal>
-            <Badge
-              label={<Trans>Idle</Trans>}
-              intent="neutral"
-              tone="subtle"
-              size="sm"
-              dataSet={{ testid: Handles.spaceMemberIdle(id) }}
-            />
-          </StackHorizontal>
-        </Show>
+        <MemberPresence member={member} />
       </StackVertical>
     ),
     isYou: member.isYou,
-    isThisTab: member.isThisTab,
+    isThisTab: member.devices?.here ?? false,
+    offline: member.devices === null,
     idle: member.idle,
     badges: <SpaceMemberBadges member={member} onRemove={onRemove} />,
     dataSet: { testid: Handles.spaceMemberRow(id) },
   };
 }
 
-/**
- * People in the space, one row each, with idle / host / you / this-tab
- * badges.
- */
 export function SpaceMemberRosterView(
   props: SpaceMemberRosterViewProps
 ): JSX.Element {
@@ -140,8 +207,20 @@ export function SpaceMemberRosterView(
           <EmptyState
             icon={FriendsArt}
             variant="compact"
-            title={<Trans>No one else is here yet</Trans>}
-            body={<Trans>Share the space link to invite people.</Trans>}
+            title={
+              props.onShare ? (
+                <Trans>No one else is here yet</Trans>
+              ) : (
+                <Trans>Presence unavailable</Trans>
+              )
+            }
+            body={
+              props.onShare ? (
+                <Trans>Share the space link to invite people.</Trans>
+              ) : (
+                <Trans>Waiting for the space to reconnect.</Trans>
+              )
+            }
             action={
               props.onShare === undefined
                 ? undefined

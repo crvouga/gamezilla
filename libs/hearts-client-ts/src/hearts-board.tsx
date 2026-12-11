@@ -109,7 +109,7 @@ function boardCenter(
   if (awaitingHand) return t`Your cards are on their way.`;
   return tableCenter(
     props,
-    props.hand === null ? null : props.orientation,
+    props.hand === null || !props.interactive ? null : props.orientation,
     nameOf,
     true
   );

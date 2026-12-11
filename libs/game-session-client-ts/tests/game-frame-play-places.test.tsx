@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, test } from 'bun:test';
 import { FRAME_NO_PLAY } from '@libs/game-session-client-ts/game-frame-empty';
+import { actionSlots } from '@libs/game-session-client-ts/use-rail-commands';
 import { present } from '@pkgs/assert-root-shared-ts/present';
 import { useGameTableSeat } from '@pkgs/game-ui-client-ts/game-table-seat';
 import { cleanup, fireEvent, screen, within } from '@solidjs/testing-library';
@@ -14,6 +15,14 @@ import {
 import { over, precedes, shown, stage } from './frame-place-fixture';
 
 afterEach(cleanup);
+
+test('the command bar reserves enough room for readable labels at phone widths', () => {
+  expect(actionSlots(0)).toBe(0);
+  expect(actionSlots(320)).toBe(4);
+  expect(actionSlots(375)).toBe(5);
+  expect(actionSlots(390)).toBe(5);
+  expect(actionSlots(450)).toBe(6);
+});
 
 const REAL_TIME = record([], { turns: false });
 

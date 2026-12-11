@@ -28,13 +28,11 @@ export type GamePlayerRailProps = {
 
 /**
  * `GamePlayerRail` + `GamePlayerChip` -- everyone at the table, as one list
- * of equal seats: side by side in one row above the board on a phone, one
+ * of equal seats: paired above the board on a phone, one
  * under another in the panel beside a wide board. The band's height follows
  * the table's size only, so the board never moves with a state of the game.
- * Each chip shows the player's avatar, then their swatch and name on one
- * line and their figure, out / reconnecting word and any short facts
- * (`tags`) under it, and their clock (`trailing`) at its far edge; a
- * `nameTag` (`You`) follows the name on its line and never gives way. The
+ * The name has its own line. The swatch, viewer badge, clock and facts
+ * share the next line. Narrow timed seats make room by hiding avatars. The
  * facts line keeps, in order, the figure, the out / reconnecting word, then
  * the tags: one that does not fit whole is hidden whole, never cut.
  *

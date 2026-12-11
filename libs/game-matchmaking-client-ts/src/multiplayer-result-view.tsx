@@ -272,6 +272,7 @@ export function MultiplayerResultView(props: ResultProps): JSX.Element {
   return (
     <MultiplayerStagePlace {...props} title={props.title}>
       <FixedGameSession
+        dataSet={{ 'bottom-actions': '' }}
         notices={props.notices}
         status={null}
         sheet={<MultiplayerResultCard result={props.result} />}

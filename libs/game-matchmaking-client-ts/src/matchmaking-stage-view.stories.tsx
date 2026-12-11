@@ -104,23 +104,20 @@ export const OpenMove: Story = {
 export const OfferDrawNow: Story = {
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement);
-    await userEvent.click(
-      await canvas.findByTestId('multiplayer-offer-draw-now')
-    );
+    await userEvent.click(await canvas.findByTestId('multiplayer-offer-draw'));
     await expect(args.commands.offerDraw).toHaveBeenCalled();
-    await userEvent.click(await canvas.findByTestId('multiplayer-leave-now'));
+    await userEvent.click(await canvas.findByTestId('multiplayer-resign'));
     await expect(args.commands.ask).toHaveBeenCalledWith('resign');
   },
 };
 
-/** The menu beside them opens the rest of the game's commands. */
-export const OpenCommands: Story = {
+export const ReviewMoves: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await userEvent.click(
-      await canvas.findByTestId('multiplayer-open-commands')
-    );
-    await expect(await canvas.findByTestId('multiplayer-resign')).toBeVisible();
+    await userEvent.click(await canvas.findByTestId('multiplayer-open-moves'));
+    await expect(
+      await canvas.findByTestId('multiplayer-review-back')
+    ).toBeVisible();
   },
 };
 
