@@ -35,6 +35,7 @@ import {
 } from '@pkgs/http-client-shared-ts/origin-availability';
 import { LoggerProvider } from '@pkgs/logger-client-ts/solid';
 import { createLogger } from '@pkgs/logger-shared-ts/logger';
+import { RoomMetaAttr } from '@pkgs/room-root-client-ts/room-meta';
 import { SecureStorageStoreProvider } from '@pkgs/secure-storage-root-client-ts/solid';
 import { SecureStorageStore } from '@pkgs/secure-storage-root-shared-ts/secure-storage-store';
 import { SyncEngineProvider } from '@pkgs/sync-engine-client-ts/sync-engine-context';
@@ -170,10 +171,21 @@ async function openHostSpaceRoom() {
   const baseSubscribe = base.subscribe.bind(base);
   const baseDispatch = base.dispatch.bind(base);
   let selected: SelectedGameId = null;
+  let synced = true;
+  const selections: SelectedGameId[] = [];
   const listeners = new Set<() => void>();
+  const notify = (): void => {
+    for (const listener of listeners) listener();
+  };
   return Object.assign(base, {
+    selections,
+    setSynced: (next: boolean) => {
+      synced = next;
+      notify();
+    },
     getSnapshot: () => ({
       ...baseSnapshot(),
+      ...RoomMetaAttr.isSynced(synced),
       ...GamesRoomAttr.selected(selected),
     }),
     subscribe: (listener: () => void) => {
@@ -187,7 +199,8 @@ async function openHostSpaceRoom() {
     dispatch: (payload: Parameters<typeof base.dispatch>[0]) => {
       if (SelectGame.is(payload)) {
         selected = payload.payload.game;
-        for (const listener of listeners) listener();
+        selections.push(selected);
+        notify();
         return;
       }
       baseDispatch(payload);
@@ -416,6 +429,7 @@ async function mountSpaceGames(options: {
 
   return {
     view,
+    room,
     outerErrors,
     browse: browseState.current,
     setOnline: sync.setOnline,
@@ -514,4 +528,46 @@ test('online module download failures and ordinary errors still reach the root b
   fireEvent.click(screen.getByTestId(Handles.gameMenu(GAME_ID)));
   await waitFor(() => expect(screen.getByTestId('root-crash')).toBeTruthy());
   expect(second.outerErrors).toHaveLength(1);
+});
+
+function readyGame(): GameClientDefinition {
+  return deferredGame(() =>
+    Promise.resolve({
+      Menu: () => <div data-testid="game-ready">Game ready</div>,
+    })
+  );
+}
+
+test('a game picked before the space room syncs opens at once and reaches the room once it syncs', async () => {
+  const mounted = await mountSpaceGames({
+    online: true,
+    game: readyGame(),
+  });
+  mounted.room.setSynced(false);
+  flush();
+
+  fireEvent.click(screen.getByTestId(Handles.gameMenu(GAME_ID)));
+
+  await waitFor(() => expect(screen.getByTestId('game-ready')).toBeTruthy());
+  expect(mounted.browse()).toEqual({ kind: 'game', game: GAME_ID });
+  expect(mounted.room.selections).toEqual([]);
+
+  mounted.room.setSynced(true);
+
+  await waitFor(() => expect(mounted.room.selections).toEqual([GAME_ID]));
+  await waitFor(() => expect(mounted.browse()).toEqual({ kind: 'room' }));
+  expect(screen.getByTestId('game-ready')).toBeTruthy();
+});
+
+test('a game picked once the space room has synced goes straight to the room', async () => {
+  const mounted = await mountSpaceGames({
+    online: true,
+    game: readyGame(),
+  });
+
+  fireEvent.click(screen.getByTestId(Handles.gameMenu(GAME_ID)));
+
+  await waitFor(() => expect(screen.getByTestId('game-ready')).toBeTruthy());
+  expect(mounted.room.selections).toEqual([GAME_ID]);
+  expect(mounted.browse()).toEqual({ kind: 'room' });
 });
