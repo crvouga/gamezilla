@@ -31,7 +31,6 @@ export function avatarStyle(key: string): AvatarStyle | undefined {
   return style;
 }
 
-/** The style's art has arrived, or is not coming. */
 export function avatarStyleSettled(key: string): boolean {
   return avatarStyle(key) !== undefined || unavailable.has(key);
 }

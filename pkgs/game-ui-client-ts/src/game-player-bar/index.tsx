@@ -168,6 +168,29 @@ function PlayerTagRow(props: {
   );
 }
 
+function PlayerTurnSlot(props: {
+  label: GamePlayerBarProps['turnLabel'];
+  keep: boolean;
+  present: boolean;
+}): JSX.Element {
+  return (
+    <Show
+      when={props.keep}
+      fallback={
+        <span class={line['turn']}>
+          <Show when={props.present}>
+            <PlayerTurn label={props.label} />
+          </Show>
+        </span>
+      }
+    >
+      <Show when={props.present}>
+        <PlayerTurn label={props.label} />
+      </Show>
+    </Show>
+  );
+}
+
 function PlayerIdentity(props: GamePlayerBarProps): JSX.Element {
   const tags = createScreenSlot(() => props.tags);
   const turnLabel = createScreenSlot(() => props.turnLabel);
@@ -213,20 +236,11 @@ function PlayerIdentity(props: GamePlayerBarProps): JSX.Element {
             </Show>
           </span>
           <Show when={inline() && facts()}>{tagRow()}</Show>
-          <Show
-            when={keep()}
-            fallback={
-              <span class={line['turn']}>
-                <Show when={turn()}>
-                  <PlayerTurn label={props.turnLabel} />
-                </Show>
-              </span>
-            }
-          >
-            <Show when={turn()}>
-              <PlayerTurn label={props.turnLabel} />
-            </Show>
-          </Show>
+          <PlayerTurnSlot
+            label={props.turnLabel}
+            keep={keep()}
+            present={turn()}
+          />
         </span>
         <Show when={!inline() && facts()}>{tagRow()}</Show>
       </span>

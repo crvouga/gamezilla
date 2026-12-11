@@ -1,3 +1,4 @@
+// @io-wall-ok environment
 import { defineConfig } from '@playwright/test';
 export default defineConfig({
   testDir: '../tests/storybook',

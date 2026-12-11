@@ -32,7 +32,7 @@ const PLAY_SOURCE = /\.(?:stories|example)\.tsx(?:$|\?)/;
 const TEST_IMPORT =
   /import \{([^}]*)\buserEvent\b,?([^}]*)\} from 'storybook\/test'/;
 const realPlayInput = {
-  name: 'gamezilla:real-play-input',
+  name: 'real-play-input',
   enforce: 'pre' as const,
   transform: (code: string, id: string) =>
     PLAY_SOURCE.test(id)

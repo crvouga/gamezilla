@@ -91,10 +91,6 @@ function startSettling(view: FrameScheduler): Settling {
   return started;
 }
 
-/**
- * Runs a fit's `read` until every fit that mounted with it agrees, before
- * the browser paints any of them. `read` reports the fit it arrived at.
- */
 export function settleBeforePaint(
   view: FrameScheduler,
   read: FitReader
