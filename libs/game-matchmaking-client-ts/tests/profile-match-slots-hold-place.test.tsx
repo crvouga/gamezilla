@@ -11,10 +11,10 @@ afterEach(cleanup);
 function SlotsUnderTest() {
   const slots = useProfileScreenSlots();
   return (
-    <>
+    <div data-waits-in-order>
       {slots.matchActivity?.()}
       {slots.leaderboard?.()}
-    </>
+    </div>
   );
 }
 
