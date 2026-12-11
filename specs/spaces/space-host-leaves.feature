@@ -45,6 +45,12 @@ Feature: The host leaving stops the space
 
   Rule: Other people are disconnected while the host is offline and the host keeps their space
 
+    While verifying the host connection guests cannot play. A confirmed
+    absence shows who is offline and that reconnection is automatic.
+    Nobody inherits hosting. A guest's own lost connection takes priority
+    over guesses about the host. The host can still use supported solo
+    games offline. A returning host restores live status, not a new space.
+
     Background:
       Given Alice is hosting a space that Bob joined from the link
 

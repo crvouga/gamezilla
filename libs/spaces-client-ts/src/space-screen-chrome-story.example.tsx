@@ -67,7 +67,9 @@ export function StorySpaceFrame(props: {
     spaceName: props.spaceName ?? STORY_SPACE_CHROME.spaceName,
     title: props.title ?? STORY_SPACE_CHROME.title,
     onMinimize: props.onMinimize ?? STORY_SPACE_CHROME.onMinimize,
-    people: props.people ?? STORY_SPACE_CHROME.people,
+    get people() {
+      return props.people ?? STORY_SPACE_CHROME.people;
+    },
     hostOffline: props.hostOffline ?? STORY_SPACE_CHROME.hostOffline,
     status: props.status ?? STORY_SPACE_CHROME.status,
     activity: props.activity ?? STORY_SPACE_CHROME.activity,

@@ -18,6 +18,7 @@ import {
   spaceGameFit,
   spaceGameFitDimmed,
 } from '../space-game-fit';
+import { useSpaceSessionStatus } from '../space-shell';
 import type { SpaceGame, SpaceRole } from '../space-types';
 import styles from './space-launcher.module.css';
 
@@ -68,6 +69,7 @@ export type SpaceLauncherProps = {
 
 function useCopy(props: SpaceLauncherProps) {
   const { t } = useLingui();
+  const session = useSpaceSessionStatus();
   const host = () => props.role === 'host';
   const suggests = () => props.onSuggest !== undefined;
   const choosing = () =>
@@ -87,11 +89,21 @@ function useCopy(props: SpaceLauncherProps) {
       ? t`Only the host starts a game. Dimmed games don't fit ${props.present} players.`
       : t`Only the host starts a game.`;
   return {
-    status: () => (host() ? picking() : choosing()),
-    hint: () =>
-      host()
+    status: () => {
+      if (session?.paused) return t`Waiting to reconnect`;
+      if (session?.following && host()) return t`Watching game selection`;
+      return host() ? picking() : choosing();
+    },
+    hint: () => {
+      if (session?.paused)
+        return t`Game choices will update when the space reconnects.`;
+      if (session?.following)
+        return t`The game will appear here when it starts.`;
+      return host()
         ? t`Choose one to set it up. You'll pick its mode and any bots next.`
-        : guestHint(),
+        : guestHint();
+    },
+    showActions: () => host() && !session?.readOnly,
     section: () => (host() || !suggests() ? t`Games` : t`Suggest a game`),
     quickActions: () => t`Quick actions`,
     recentActions: () => t`Recent actions`,
@@ -161,7 +173,7 @@ export function SpaceLauncher(props: SpaceLauncherProps): JSX.Element {
         label={copy.section()}
         foot={copy.foot()}
       />
-      <Show when={props.role === 'host'}>
+      <Show when={copy.showActions()}>
         <SpaceLauncherActionSection
           title={copy.quickActions()}
           actions={props.quickActions ?? []}

@@ -1,10 +1,69 @@
-import { SpaceSessionStatusProvider } from '@pkgs/space-ui-client-ts/space-shell';
+import { useTimers } from '@pkgs/clock-client-ts/solid';
+import type { SpaceActivityPill } from '@pkgs/space-ui-client-ts/space-types';
+import { advanceStoryTime } from '@pkgs/ui-root-client-ts/story-time';
+import { createEffect, createSignal } from 'solid-js';
 import { expect, fn, userEvent, within } from 'storybook/test';
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
-import { SpaceDeviceControlBar } from './space-device-control-bar';
+import {
+  SpaceControlSession,
+  SpaceDeviceControlBar,
+} from './space-device-control-bar';
 import { SpaceHomeScreenView } from './space-home-screen-view';
-import { StorySpaceFrame } from './space-screen-chrome-story.example';
-import { GAMES } from './spaces-story.example';
+import {
+  STORY_SPACE_CHROME,
+  StorySpaceFrame,
+} from './space-screen-chrome-story.example';
+import { AVERY, GAMES, JORDAN, MORGAN } from './spaces-story.example';
+
+type SessionArgs = Parameters<typeof SpaceDeviceControlBar>[0];
+
+function SessionStory(
+  args: SessionArgs & { readonly activity?: SpaceActivityPill }
+) {
+  const guest = args.role === 'guest';
+  const people = () =>
+    STORY_SPACE_CHROME.people
+      .filter((person) => {
+        if (!args.online || args.hostOffline) return !guest && person.host;
+        return !args.offlineGuests?.includes(person.name);
+      })
+      .map((person) => ({
+        ...person,
+        you: person.id === (guest ? JORDAN.id : AVERY.id),
+      }));
+  return (
+    <SpaceControlSession {...args} hostName={AVERY.name}>
+      <StorySpaceFrame guest={guest} people={people()} activity={args.activity}>
+        <SpaceHomeScreenView
+          games={GAMES}
+          canSelectGame={!guest}
+          onSelectGame={() => undefined}
+        />
+      </StorySpaceFrame>
+    </SpaceControlSession>
+  );
+}
+
+function TransitionStory(
+  props: SessionArgs & { readonly event: 'return' | 'handoff' }
+) {
+  const timers = useTimers();
+  const [changed, setChanged] = createSignal(false);
+  createEffect(
+    () => props.event,
+    () => {
+      const timer = timers.setTimeout(() => setChanged(true), 600);
+      return () => timers.clearTimeout(timer);
+    }
+  );
+  return (
+    <SessionStory
+      {...props}
+      following={props.event === 'handoff' && changed()}
+      hostOffline={props.event === 'return' && !changed()}
+    />
+  );
+}
 
 const meta = {
   id: 'screens-space-device-control',
@@ -13,20 +72,7 @@ const meta = {
   tags: ['autodocs'],
   parameters: { appRouter: true },
   args: { following: true, online: true, devices: 2, onTakeControl: fn() },
-  render: (args) => (
-    <SpaceSessionStatusProvider
-      readOnly={args.following}
-      content={<SpaceDeviceControlBar {...args} />}
-    >
-      <StorySpaceFrame>
-        <SpaceHomeScreenView
-          games={GAMES}
-          canSelectGame
-          onSelectGame={() => undefined}
-        />
-      </StorySpaceFrame>
-    </SpaceSessionStatusProvider>
-  ),
+  render: (args) => <SessionStory {...args} />,
 } satisfies Meta<typeof SpaceDeviceControlBar>;
 export default meta;
 type Story = StoryObj<typeof meta>;
@@ -36,6 +82,83 @@ export const Following: Story = {};
 
 /** This device plays, with another one connected. */
 export const InControl: Story = { args: { following: false } };
+
+export const HostOneDevice: Story = { args: { following: false, devices: 1 } };
+export const ControllerDisconnected: Story = {
+  args: { devices: 1, controllerAbsent: true },
+};
+export const HostOfflineSolo: Story = {
+  args: { following: false, online: false, devices: 0 },
+};
+export const GuestSpectating: Story = { args: { role: 'guest' } };
+export const GuestInControl: Story = {
+  args: { role: 'guest', following: false },
+};
+export const GuestOffline: Story = {
+  args: { role: 'guest', following: false, online: false },
+};
+export const GuestMirrorOffline: Story = {
+  args: { role: 'guest', online: false },
+};
+export const GuestCheckingHost: Story = {
+  args: { role: 'guest', following: false, checking: true },
+};
+export const GuestHostOffline: Story = {
+  args: { role: 'guest', following: false, hostOffline: true },
+};
+export const GuestMirrorHostOffline: Story = {
+  args: { role: 'guest', hostOffline: true },
+};
+export const GuestHostMirrorOnly: Story = {
+  args: { role: 'guest', following: false, hostWaiting: true },
+};
+export const GuestDisconnected: Story = {
+  args: { following: false, offlineGuests: MORGAN.name },
+};
+export const OtherGuestDisconnected: Story = {
+  args: { role: 'guest', following: false, offlineGuests: MORGAN.name },
+};
+
+export const HostReturns: Story = {
+  args: { role: 'guest' },
+  render: (args) => <TransitionStory {...args} event="return" />,
+  play: async ({ canvasElement }) => {
+    await expect(
+      await within(canvasElement).findByText('avery is offline')
+    ).toBeVisible();
+    advanceStoryTime(canvasElement, 600);
+    await expect(
+      await within(canvasElement).findByText('Reconnected to the space.')
+    ).toBeVisible();
+  },
+};
+
+export const ControlMovedElsewhere: Story = {
+  render: (args) => <TransitionStory {...args} event="handoff" />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(
+      await canvas.findByText('This device is in control.')
+    ).toBeVisible();
+    advanceStoryTime(canvasElement, 600);
+    await expect(
+      await canvas.findByText('Control moved to another device.')
+    ).toBeVisible();
+    await expect(
+      canvas.queryByRole('button', { name: 'Stop space' })
+    ).toBeNull();
+  },
+};
+
+export const GuestReturns: Story = {
+  args: { following: false },
+  render: (args) => (
+    <SessionStory
+      {...args}
+      activity={{ id: 'back', text: 'morgan is back', tone: 'arrival' }}
+    />
+  ),
+};
 
 /** Taking over is on its way. */
 export const Switching: Story = { args: { pending: true } };
@@ -48,6 +171,19 @@ export const Offline: Story = { args: { online: false } };
 
 /** Use this device takes control. */
 export const TakeControl: Story = {
+  render: (args) => {
+    const [following, setFollowing] = createSignal(true);
+    return (
+      <SessionStory
+        {...args}
+        following={following()}
+        onTakeControl={() => {
+          args.onTakeControl();
+          setFollowing(false);
+        }}
+      />
+    );
+  },
   play: async ({ args, canvasElement }) => {
     await userEvent.click(
       await within(canvasElement).findByRole('button', {
@@ -55,5 +191,8 @@ export const TakeControl: Story = {
       })
     );
     await expect(args.onTakeControl).toHaveBeenCalled();
+    await expect(
+      await within(canvasElement).findByText('This device is in control.')
+    ).toBeVisible();
   },
 };

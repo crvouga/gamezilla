@@ -4,6 +4,7 @@ import type { SpacePerson as SpaceShellPerson } from '@pkgs/space-ui-client-ts/s
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { expect, fn, userEvent, within } from 'storybook/test';
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
+import { SpaceControlSession } from './space-device-control-bar';
 import { encodeSpaceActionKey } from './space-home-actions';
 import { SpaceHomeScreenView } from './space-home-screen-view';
 import { SpaceOfferProvider } from './space-offer-context';
@@ -160,9 +161,19 @@ export const WithRecentActions: Story = {
 export const GuestHostOffline: Story = {
   args: { canSelectGame: false },
   render: (args) => (
-    <StorySpaceFrame guest hostOffline>
-      <SpaceHomeScreenView {...args} />
-    </StorySpaceFrame>
+    <SpaceControlSession
+      role="guest"
+      hostName={AVERY.name}
+      hostOffline
+      online
+      following={false}
+      devices={1}
+      onTakeControl={fn()}
+    >
+      <StorySpaceFrame guest people={[]}>
+        <SpaceHomeScreenView {...args} />
+      </StorySpaceFrame>
+    </SpaceControlSession>
   ),
 };
 

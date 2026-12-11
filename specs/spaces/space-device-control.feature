@@ -9,6 +9,24 @@ Feature: One controlling device per person in a space
   replace the control each request saw; two requests based on the same
   control have exactly one winner.
 
+  Every stage names the viewer's role and device mode. Control is per
+  person, not ownership of the space or entitlement to a turn. Only the
+  host chooses the game. A guest can control their own actions, never
+  the host's. A spectator sees shared changes and activity but cannot
+  act on the board. Leaving or stopping is an account-level decision,
+  not a way to close a mirror. Back and minimize remain available.
+
+  A switch stays read-only until control is confirmed. A refusal keeps
+  the previous owner and offers a retry. Reconnecting reads the current
+  owner; it never retries a switch. A disconnected controller with a
+  connected mirror is still one present person. Their mirror explains
+  why play is waiting and offers a handoff. Other people see no device IDs.
+  The two affected devices announce the switch for five seconds, then
+  keep their new mode visible. The former controller closes management
+  dialogs. Spectators can still read activity and minimize the space.
+  While play is disconnected even a guest's mirror offers account-wide
+  Leave with confirmation; it never enables a handoff while paused.
+
   Rule: The first connected viewing device controls until an explicit handoff
 
     Scenario: Another device mirrors the person's space

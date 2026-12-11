@@ -27,6 +27,7 @@ export function spaceFeedItemIsMine(
   const event = item.event;
   if (
     (event.kind === 'joined' ||
+      event.kind === 'back' ||
       event.kind === 'left' ||
       event.kind === 'removed') &&
     event.personId === myId

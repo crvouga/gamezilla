@@ -38,6 +38,9 @@
 .controls {
   display: contents;
 }
+.controls:disabled {
+  pointer-events: none;
+}
 .stage[data-scroll="fixed"] {
   overflow: hidden;
 }
