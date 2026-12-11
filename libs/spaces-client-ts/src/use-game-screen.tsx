@@ -47,62 +47,6 @@ export type VisitedGameScreen = GameScreen & {
 };
 const ScreenContext = createContext<VisitedGameScreen | null>(null);
 
-export type GameScreenArrival = 'chosen' | 'restored';
-
-type ShownScreen = {
-  readonly screen: string;
-  readonly arrival: GameScreenArrival;
-};
-
-const ArrivalContext = createContext<Accessor<GameScreenArrival> | null>(null);
-
-export function createScreenArrival(
-  screen: Accessor<string>
-): Accessor<GameScreenArrival> {
-  const shown = createMemo<ShownScreen>((previous) => {
-    const next = screen();
-    if (previous === undefined) return { screen: next, arrival: 'restored' };
-    return previous.screen === next
-      ? previous
-      : { screen: next, arrival: 'chosen' };
-  });
-  return () => shown().arrival;
-}
-
-export function useGameScreenArrival(): Accessor<GameScreenArrival> {
-  return useContext(ArrivalContext) ?? (() => 'restored');
-}
-
-function useRecordShownScreen(
-  screen: Accessor<string>,
-  game: Accessor<string>,
-  space: Accessor<string | null>
-): void {
-  const games = useGamesRegistry();
-  const rooms = useSpaceOpenRooms();
-  createEffect(
-    () => {
-      const shown = screen();
-      const id = game();
-      const recordable =
-        shown !== GAME_HOME_SCREEN &&
-        (games
-          .find((entry) => entry.id === id)
-          ?.actions?.some((action) => action.screen === shown) ??
-          false);
-      return [space(), id, shown, recordable] as const;
-    },
-    ([spaceId, gameId, shown, recordable]) => {
-      if (spaceId !== null) rooms.history.visit(spaceId, gameId, shown);
-      if (!recordable) return;
-      const key = encodeSpaceActionKey(gameId, shown);
-      if (rooms.recentActions.getSnapshot()[0] !== key) {
-        rooms.recentActions.touch(key);
-      }
-    }
-  );
-}
-
 /** The room keeps playing while someone steps away from its board on their device. */
 export function GameScreenProvider(props: {
   readonly game: string;
@@ -110,7 +54,9 @@ export function GameScreenProvider(props: {
 }): JSX.Element {
   const shared = useSharedGameScreen();
   const space = useSpaceRoomSessionId();
-  const history = useSpaceOpenRooms().history;
+  const games = useGamesRegistry();
+  const rooms = useSpaceOpenRooms();
+  const history = rooms.history;
   const [personal, setPersonal] = createSignal<string | null>(() => {
     shared.screen();
     space();
@@ -118,7 +64,27 @@ export function GameScreenProvider(props: {
     return null;
   });
   const screen = createMemo(() => personal() ?? shared.screen());
-  useRecordShownScreen(screen, () => props.game, space);
+  createEffect(
+    () => {
+      const shown = screen();
+      const game = props.game;
+      const recordable =
+        shown !== GAME_HOME_SCREEN &&
+        (games
+          .find((entry) => entry.id === game)
+          ?.actions?.some((action) => action.screen === shown) ??
+          false);
+      return [space(), game, shown, recordable] as const;
+    },
+    ([id, game, shown, recordable]) => {
+      if (id !== null) history.visit(id, game, shown);
+      if (!recordable) return;
+      const key = encodeSpaceActionKey(game, shown);
+      if (rooms.recentActions.getSnapshot()[0] !== key) {
+        rooms.recentActions.touch(key);
+      }
+    }
+  );
   const show = (next: string): void => {
     if (personal() === null) shared.show(next);
     else setPersonal(next === shared.screen() ? null : next);
@@ -137,12 +103,7 @@ export function GameScreenProvider(props: {
       else show(next);
     },
   };
-  const arrival = createScreenArrival(screen);
-  return (
-    <ScreenContext value={navigation}>
-      <ArrivalContext value={arrival}>{props.children}</ArrivalContext>
-    </ScreenContext>
-  );
+  return <ScreenContext value={navigation}>{props.children}</ScreenContext>;
 }
 
 export function useGameScreen(): GameScreen {

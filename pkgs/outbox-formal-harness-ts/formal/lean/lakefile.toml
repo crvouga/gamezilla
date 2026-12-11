@@ -1,0 +1,5 @@
+name = "outboxproofs"
+defaultTargets = ["outboxproofs"]
+
+[[lean_lib]]
+name = "outboxproofs"
