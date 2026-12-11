@@ -1,6 +1,5 @@
 // @io-wall-ok network build storage
 
-import { installDeferredModuleRecovery } from '@libs/app-root-client-ts/crash-recovery';
 import {
   showBrowserStartupFailure,
   startBrowserApplication,
@@ -65,13 +64,6 @@ watchStartupStallOnWall({
     sessionStorage.setItem(STARTUP_STALL_RELOAD_KEY, 'attempted'),
   clearAutoReloadAttempted: () =>
     sessionStorage.removeItem(STARTUP_STALL_RELOAD_KEY),
-});
-
-installDeferredModuleRecovery({
-  document,
-  storage: () => sessionStorage,
-  reload: () => location.reload(),
-  build: import.meta.env.VITE_COMMIT_HASH ?? 'unknown',
 });
 
 bootBrowserBugReports({

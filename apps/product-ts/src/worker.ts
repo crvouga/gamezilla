@@ -4,7 +4,10 @@ import type {
   ExecutionContext,
   ExportedHandler,
 } from '@libs/app-root-shared-ts/worker-handler';
+import { createGlobalHttpClient } from '@pkgs/http-client-shared-ts/global';
 import { type AssetFetcher, serveAsset } from './asset-fallback';
+import { retainedAssetStore } from './retained-asset-store';
+import { serveRetainedAsset } from './retained-assets';
 
 export { PubSubHub } from '@apps/product-api-ts/pubsub-hub';
 export { RoomServer } from '@apps/product-api-ts/room';
@@ -42,7 +45,10 @@ export default {
         })
       );
     }
-    return serveAsset(request, env.ASSETS);
+    return serveAsset(request, env.ASSETS, async (request) => {
+      const store = await retainedAssetStore(env, createGlobalHttpClient());
+      return store === null ? null : serveRetainedAsset(request, store);
+    });
   },
   scheduled: api.scheduled,
 } satisfies ExportedHandler<AppWorkerEnv>;

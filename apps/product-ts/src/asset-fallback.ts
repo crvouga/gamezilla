@@ -1,4 +1,5 @@
 import { SSO_CALLBACK_COOP, SSO_CALLBACK_PATH } from './document-policy';
+import { retainedAssetKey } from './retained-assets';
 
 export type AssetFetcher = { fetch(request: Request): Promise<Response> };
 
@@ -48,10 +49,26 @@ async function applicationDocument(
 
 export async function serveAsset(
   request: Request,
-  assets: AssetFetcher
+  assets: AssetFetcher,
+  retained?: (request: Request) => Promise<Response | null>
 ): Promise<Response> {
   const found = await assets.fetch(request);
   if (found.status !== 404) return found;
+  if (
+    retained !== undefined &&
+    (request.method === 'GET' || request.method === 'HEAD') &&
+    retainedAssetKey(new URL(request.url).pathname) !== null
+  ) {
+    try {
+      const archived = await retained(request);
+      if (archived !== null) return archived;
+    } catch {
+      return new Response('Asset temporarily unavailable', {
+        status: 503,
+        headers: { 'Cache-Control': 'no-store', 'Retry-After': '5' },
+      });
+    }
+  }
   return isPageNavigation(request)
     ? applicationDocument(request, assets)
     : missingAsset();
