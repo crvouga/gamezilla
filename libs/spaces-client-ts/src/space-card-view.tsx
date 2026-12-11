@@ -1,5 +1,6 @@
 import { Handles } from '@libs/test-ids-shared-ts/handles';
-import { GAME_TILE_MOTIFS, GameTile } from '@pkgs/game-ui-client-ts/game-tile';
+import { deferredModule } from '@pkgs/async-root-client-ts/deferred-component';
+import type { GameTileMotif } from '@pkgs/game-ui-client-ts/game-tile';
 import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { AvatarGroup } from '@pkgs/ui-root-client-ts/avatar-group';
 import { CurrentBadge, LiveBadge } from '@pkgs/ui-root-client-ts/badge';
@@ -7,8 +8,8 @@ import { NameText } from '@pkgs/ui-root-client-ts/name-text';
 import { Pressable } from '@pkgs/ui-root-client-ts/pressable';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { P, Text } from '@pkgs/ui-root-client-ts/text';
-import type { JSX } from '@solidjs/web';
-import { For, Match, Show, Switch } from 'solid-js';
+import { dynamic, type JSX } from '@solidjs/web';
+import { createEffect, createSignal, For, Match, Show, Switch } from 'solid-js';
 import {
   DeferredSpaceCardActionsMenu,
   DeferredSpaceCardFacts,
@@ -282,19 +283,39 @@ function SpaceCardMetaLine(props: {
   );
 }
 
+const gamePictures = deferredModule(
+  () => import('@pkgs/game-ui-client-ts/game-tile')
+);
+
+function useGamePicture(motif: () => string | null | undefined) {
+  const [pictures, setPictures] = createSignal(gamePictures.peek());
+  createEffect(motif, (wanted) => {
+    if (wanted == null || gamePictures.peek() !== undefined) return;
+    void gamePictures.load().then(
+      (module) => setPictures(module),
+      () => undefined
+    );
+  });
+  return {
+    motif: (): GameTileMotif | undefined =>
+      pictures()?.GAME_TILE_MOTIFS.find((each) => each === motif()),
+    Tile: dynamic(() => pictures()?.GameTile),
+  };
+}
+
 /**
  * What stands for the space in a list: the picture of the game being
- * played in it, or the space's own mark while it is playing none.
+ * played in it, or the space's own mark while it is playing none or its
+ * picture has not arrived.
  */
 export function SpaceCardMark(props: {
   readonly space: SpaceCardData;
   readonly size: 'md' | 'lg' | 'xl';
 }): JSX.Element {
-  const motif = () =>
-    GAME_TILE_MOTIFS.find((each) => each === props.space.gameMotif);
+  const picture = useGamePicture(() => props.space.gameMotif);
   return (
     <Show
-      when={motif()}
+      when={picture.motif()}
       fallback={
         <SpaceMarkView
           spaceId={props.space.spaceId}
@@ -303,7 +324,7 @@ export function SpaceCardMark(props: {
         />
       }
     >
-      {(known) => <GameTile motif={known()} size={props.size} />}
+      {(known) => <picture.Tile motif={known()} size={props.size} />}
     </Show>
   );
 }
