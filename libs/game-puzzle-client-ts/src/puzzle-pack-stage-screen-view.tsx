@@ -11,7 +11,7 @@ import { Badge } from '@pkgs/ui-root-client-ts/badge';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { EmbeddedScreen } from '@pkgs/ui-root-client-ts/embedded-screen';
 import { ErrorState } from '@pkgs/ui-root-client-ts/error-state';
-import { ListChecksIcon } from '@pkgs/ui-root-client-ts/icons';
+import { ArrowRightIcon, ListChecksIcon } from '@pkgs/ui-root-client-ts/icons';
 import { LoadingState } from '@pkgs/ui-root-client-ts/loading-state';
 import { Notice } from '@pkgs/ui-root-client-ts/notice';
 import { Text } from '@pkgs/ui-root-client-ts/text';
@@ -210,7 +210,8 @@ const PROGRESS_SHORTCUTS = ['p'] as const;
 
 function OpenProgress(props: PuzzlePackStageScreenViewProps): JSX.Element {
   const { t } = useLingui();
-  const lead = () => props.complete && props.next === undefined;
+  const lead = () =>
+    props.complete && !props.packComplete && props.next === undefined;
   return (
     <Button
       title={lead() ? t`What next` : t`Progress`}
@@ -261,6 +262,28 @@ function attemptDataSet(props: PuzzlePackStageScreenViewProps) {
   };
 }
 
+function SolvedPrimaryAction(
+  props: PuzzlePackStageScreenViewProps
+): JSX.Element {
+  const { t } = useLingui();
+  return (
+    <Show
+      when={props.packComplete}
+      fallback={props.next ?? <OpenProgress {...props} />}
+    >
+      <Button
+        title={t`Next pack`}
+        icon={ArrowRightIcon}
+        intent="primary"
+        variant="solid"
+        size="md"
+        onClick={props.onReturnToLibrary}
+        dataSet={{ testid: 'content-next-pack' }}
+      />
+    </Show>
+  );
+}
+
 function AttemptStageSession(
   props: PuzzlePackStageScreenViewProps & {
     readonly resultDismissed: boolean;
@@ -285,12 +308,18 @@ function AttemptStageSession(
         </Show>
       }
       primaryAction={
-        <Show when={solved()}>{props.next ?? <OpenProgress {...props} />}</Show>
+        <Show when={solved()}>
+          <SolvedPrimaryAction {...props} />
+        </Show>
       }
       actions={
         <>
           {props.controls}
-          <Show when={!props.complete || props.next !== undefined}>
+          <Show
+            when={
+              !props.complete || props.packComplete || props.next !== undefined
+            }
+          >
             <OpenProgress {...props} />
           </Show>
           <Show when={!props.complete}>{props.next}</Show>
@@ -299,7 +328,7 @@ function AttemptStageSession(
       sheetActions={
         <>
           {props.replay}
-          <Show when={props.next !== undefined}>
+          <Show when={props.packComplete || props.next !== undefined}>
             <OpenProgress {...props} />
           </Show>
         </>
