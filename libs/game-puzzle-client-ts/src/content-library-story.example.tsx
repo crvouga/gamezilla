@@ -19,7 +19,29 @@ export const COUNTING_STARTER: ContentLibraryEdition = {
   progress: { completed: 2, total: 5 },
 };
 
-const BUNDLED: readonly ContentLibraryEdition[] = [COUNTING_STARTER];
+const BUNDLED: readonly ContentLibraryEdition[] = [
+  {
+    id: 'bundled-counting-warmup-r1',
+    document_id: 'bundled-counting-warmup',
+    kind: 'pack',
+    title: 'Warm up',
+    description: 'One step at a time.',
+    difficulty: 'Easy',
+    preview: 'target:3',
+    progress: { completed: 4, total: 4 },
+  },
+  COUNTING_STARTER,
+  {
+    id: 'bundled-counting-long-r1',
+    document_id: 'bundled-counting-long',
+    kind: 'pack',
+    title: 'The long count',
+    description: 'Past twenty, with no room to spare.',
+    difficulty: 'Hard',
+    preview: 'target:13',
+    progress: { completed: 0, total: 12 },
+  },
+];
 
 export const COUNT_TO_SEVEN: ContentLibraryEdition = {
   id: '7c1e0a00-0000-4000-8000-000000000001',

@@ -76,7 +76,8 @@ export function StoryPackActions(props: {
           <Button
             title={`Next puzzle: ${next().title}`}
             icon={ArrowRightIcon}
-            size="sm"
+            size="md"
+            fullWidth
             onClick={next().open}
             dataSet={{ testid: 'content-next-puzzle' }}
           />
@@ -87,7 +88,8 @@ export function StoryPackActions(props: {
         icon={LayoutGridIcon}
         intent="neutral"
         variant="outline"
-        size="sm"
+        size="md"
+        fullWidth
         onClick={props.onOverview}
       />
     </>

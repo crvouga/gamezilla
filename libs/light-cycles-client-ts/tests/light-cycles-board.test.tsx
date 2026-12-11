@@ -360,15 +360,15 @@ test('shared pads follow the left Ember and right Comet swipe regions', () => {
 });
 
 // regression: light-cycles-rider-name-and-result-hierarchy
-test('seat statistics name riders while round context does not repeat the outcome', () => {
+test('seat statistics count wins while round context does not repeat the outcome', () => {
   const state = until(
     running(lightCyclesStart(3, 3)),
     (value) => value.phase === 'round-over'
   );
   const position = trio.encode(state);
   const frame = lightCyclesFrame(3);
-  expect(frame.seats.stat(position, 'white')?.label).toContain('Comet');
-  expect(frame.seats.stat(position, 'black')?.label).toContain('Ember');
+  expect(frame.seats.stat(position, 'white')?.label).toBe('Wins');
+  expect(frame.seats.stat(position, 'black')?.label).toBe('Wins');
   expect(frame.turnStatus(position, 'white', [], () => null)).toContain(
     'Round 1'
   );

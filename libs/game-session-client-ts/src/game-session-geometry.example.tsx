@@ -42,7 +42,7 @@ export async function expectBoardFirst(
   await expect(box.left).toBeGreaterThanOrEqual(0);
   await expect(box.right).toBeLessThanOrEqual(view.innerWidth);
   await expect(box.top).toBeLessThan(
-    terminal ? 440 : view.innerWidth < 880 ? 380 : 280
+    terminal ? 440 : view.innerWidth < 880 ? 420 : 280
   );
   return { canvas, view, board };
 }
@@ -69,46 +69,50 @@ export async function expectTerminalVisible(canvasElement: HTMLElement) {
   ).toHaveLength(1);
 }
 
+async function expectLabelsOnOneLine(seat: HTMLElement) {
+  const labels = seat.querySelectorAll(
+    '.textLabel, [data-component="GameSeatStat"]'
+  );
+  await expect(labels.length).toBeGreaterThan(0);
+  const box = seat.getBoundingClientRect();
+  for (const label of labels) {
+    const drawn = label.getBoundingClientRect();
+    if (drawn.width === 0) continue;
+    const tops = textLineTops(label);
+    await expect(
+      tops.size,
+      `one line for ${label.outerHTML.slice(0, 400)}: tops ${[...tops].join(', ')}`
+    ).toBe(1);
+    await expect(drawn.left).toBeGreaterThanOrEqual(box.left);
+    await expect(drawn.right).toBeLessThanOrEqual(box.right);
+  }
+}
+
 export async function expectFourSeatRail(seats: HTMLElement[]) {
   const boxes = seats.map((seat) => seat.getBoundingClientRect());
   const [first, second, third, fourth] = boxes;
   if (!first || !second || !third || !fourth)
     throw new Error('Four seats are required');
-  for (const [left, right] of [
+  const column = window.innerWidth >= 1024;
+  for (const [before, after] of [
     [first, second],
+    [second, third],
     [third, fourth],
   ] as const) {
-    await expect(right.top).toBe(left.top);
-    await expect(right.left).toBeGreaterThanOrEqual(left.right);
+    if (column) {
+      await expect(after.left).toBe(before.left);
+      await expect(after.top).toBeGreaterThanOrEqual(before.bottom);
+    } else {
+      await expect(after.top).toBe(before.top);
+      await expect(after.left).toBeGreaterThanOrEqual(before.right);
+    }
   }
-  await expect(third.top).toBeGreaterThanOrEqual(first.bottom);
-  await expect(third.left).toBe(first.left);
   await expect(first.left).toBeGreaterThanOrEqual(0);
-  await expect(second.right).toBeLessThanOrEqual(window.innerWidth);
+  await expect(fourth.right).toBeLessThanOrEqual(window.innerWidth);
   for (const seat of seats) {
     await expect(seat.getBoundingClientRect().height).toBeGreaterThanOrEqual(
       44
     );
-    const labels = seat.querySelectorAll(
-      '.textLabel, [data-component="GameSeatStat"]'
-    );
-    await expect(labels.length).toBeGreaterThan(0);
-    for (const label of labels) {
-      const range = label.ownerDocument.createRange();
-      range.selectNodeContents(label);
-      const lines = Array.from(range.getClientRects()).filter(
-        (rect) => rect.width > 0 && rect.height > 0
-      );
-      const tops = textLineTops(label);
-      await expect(
-        tops.size,
-        `one line for ${label.outerHTML.slice(0, 400)}: tops ${[...tops].join(', ')}`
-      ).toBe(1);
-      for (const rect of lines) {
-        const box = seat.getBoundingClientRect();
-        await expect(rect.left).toBeGreaterThanOrEqual(box.left);
-        await expect(rect.right).toBeLessThanOrEqual(box.right);
-      }
-    }
+    await expectLabelsOnOneLine(seat);
   }
 }

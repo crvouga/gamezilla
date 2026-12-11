@@ -125,10 +125,14 @@ test('the targeting grid shows only the public shots, never a ship that was not 
     'B1: hit, sunk Destroyer, latest shot'
   );
   expect(byTestId('board').textContent).not.toContain('Destroyer sunk');
-  expect(battleshipFrame.seats.facts(POSITION, 'black', [])).toEqual([
-    'Destroyer sunk',
-  ]);
-  expect(battleshipFrame.seats.facts(POSITION, 'white', [])).toEqual([]);
+  expect(battleshipFrame.seats.stat(POSITION, 'black')).toEqual({
+    label: 'Ships',
+    value: '4',
+  });
+  expect(battleshipFrame.seats.stat(POSITION, 'white')).toEqual({
+    label: 'Ships',
+    value: '5',
+  });
 });
 
 test('interactive targets fire through onAction and wait, aiming, for the outcome', () => {
@@ -190,7 +194,7 @@ test("the frame's turn line announces the latest shot and whose turn it is", () 
   board({ setup: FLEET });
   expect(document.querySelector('[data-testid="board-status"]')).toBeNull();
   expect(battleshipFrame.turnStatus(POSITION, 'white', [], () => null)).toBe(
-    'Red fleet hit C3. Your turn.'
+    'Hit at C3. Your turn.'
   );
 });
 
@@ -207,7 +211,7 @@ test('the other side sees its own fleet and shots from its orientation', () => {
   expect(target('c3').getAttribute('data-tone')).toBe('alert');
   expect(target('e5').getAttribute('data-tone')).toBe('quiet');
   expect(battleshipFrame.turnStatus(POSITION, 'black', [], () => null)).toBe(
-    'You hit C3. Blue fleet is firing.'
+    'Hit at C3. Blue to fire.'
   );
 });
 
@@ -223,7 +227,7 @@ test('a watcher sees two public shot boards named by side, with no ships', () =>
   expect(own('c3').getAttribute('aria-label')).toBe('C3: hit, latest shot');
   expect(own('d3').getAttribute('data-tone')).toBe('open');
   expect(battleshipFrame.turnStatus(POSITION, null, [], () => null)).toBe(
-    'Red fleet hit C3. Blue fleet to fire.'
+    'Hit at C3. Blue to fire.'
   );
 });
 

@@ -9,7 +9,7 @@ function measureBoardEdges() {
   };
   const board = rect('[data-testid="game-session-board"]');
   const commands = rect(
-    '[data-game-slot="controls"] [data-component="GameActionBar"]'
+    '[data-game-slot="controls"] [data-component="GameCommandBar"]'
   );
   const heading = document.querySelector('[data-component="GameHeading"]');
   if (!heading) return { board, commands, meta: null };

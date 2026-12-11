@@ -31,8 +31,8 @@ export type IconProps = {
 export type IconComponent = Component<IconProps>;
 
 const DEFAULT_ICON_COLOR = 'var(--ui-on-icon)';
-const STROKE_DEFAULT = 2;
-const STROKE_BOLD = 2.5;
+const STROKE_DEFAULT = 2.7;
+const STROKE_BOLD = 3.4;
 
 const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
 

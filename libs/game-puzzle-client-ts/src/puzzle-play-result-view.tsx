@@ -14,22 +14,17 @@ import {
 } from '@pkgs/ui-root-client-ts/icons';
 import { MenuSection } from '@pkgs/ui-root-client-ts/menu-section';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
-import { P, Text } from '@pkgs/ui-root-client-ts/text';
+import { Text } from '@pkgs/ui-root-client-ts/text';
 import { useLayoutMode } from '@pkgs/ui-root-client-ts/use-layout-mode';
 import { VisuallyHidden } from '@pkgs/ui-root-client-ts/visually-hidden';
 import type { JSX } from '@solidjs/web';
-import { createMemo, Match, Show, Switch } from 'solid-js';
+import { createMemo, For, Match, Show, Switch } from 'solid-js';
 import type { PuzzleStageScreenViewProps } from './puzzle-play-screen-model';
 import { PuzzleRatingBadge } from './puzzle-rating-badge';
 import { PuzzleSettingsRow } from './puzzle-settings-row';
 import { PuzzleShareLabel } from './puzzle-share-label';
+import { finishedAfterFailing } from './puzzle-status-line';
 import { PuzzleSummaryCard } from './puzzle-summary-card';
-
-function finishedAfterFailing(props: PuzzleStageScreenViewProps): boolean {
-  return (
-    props.status === 'solved' && props.result.completion?.outcome === 'failed'
-  );
-}
 
 function ResultTitle(props: PuzzleStageScreenViewProps): JSX.Element {
   return (
@@ -75,7 +70,7 @@ function ResultFacts(props: PuzzleStageScreenViewProps): JSX.Element {
   const themeLabel = (theme: string): string =>
     props.feed.themes?.label(theme) ?? theme;
   return (
-    <StackHorizontal gap="sm" wrap>
+    <StackHorizontal gap="sm" wrap shrink>
       <Show when={props.result.puzzleRating > 0}>
         <PuzzleRatingBadge
           rating={props.result.puzzleRating}
@@ -84,11 +79,16 @@ function ResultFacts(props: PuzzleStageScreenViewProps): JSX.Element {
         />
       </Show>
       <Show when={props.result.themes.length > 0}>
-        <Badge
-          intent="neutral"
-          label={props.result.themes.map(themeLabel).join(', ')}
-          dataSet={{ testid: Handles.chessPuzzleFeedPuzzleThemes }}
-        />
+        <StackHorizontal
+          gap="sm"
+          wrap
+          shrink
+          testId={Handles.chessPuzzleFeedPuzzleThemes}
+        >
+          <For each={props.result.themes}>
+            {(theme) => <Badge intent="neutral" label={themeLabel(theme)} />}
+          </For>
+        </StackHorizontal>
       </Show>
     </StackHorizontal>
   );
@@ -312,18 +312,9 @@ export function PuzzleResultSummary(
           <ResultTitle {...props} />
         </H2>
       </VisuallyHidden>
-      <Show
-        when={finishedAfterFailing(props)}
-        fallback={
-          <VisuallyHidden>
-            <ResultCaption {...props} />
-          </VisuallyHidden>
-        }
-      >
-        <P variant="caption" tone="secondary">
-          <ResultCaption {...props} />
-        </P>
-      </Show>
+      <VisuallyHidden>
+        <ResultCaption {...props} />
+      </VisuallyHidden>
       <ResultCommands {...props} />
     </StackVertical>
   );

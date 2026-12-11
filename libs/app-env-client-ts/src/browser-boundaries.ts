@@ -134,6 +134,7 @@ export function createScreenExperience(now: () => number) {
   const screens = createScreenTiming(now);
   return {
     leaving: (): void => screens.leaving(),
+    hidden: (): void => screens.hidden(),
     shown: (path: string): void => {
       const shown = screens.arrived(path);
       if (shown !== null) recordExperience(shown.stage, shown.ms);

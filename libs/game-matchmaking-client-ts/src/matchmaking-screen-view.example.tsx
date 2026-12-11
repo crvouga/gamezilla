@@ -3,10 +3,12 @@ import { SpacePersonAvatar } from '@libs/spaces-client-ts/space-person-view';
 import { AVERY, JORDAN } from '@libs/spaces-client-ts/spaces-story.example';
 import { GameBoardStage } from '@pkgs/game-ui-client-ts/game-board-stage';
 import { GameClock } from '@pkgs/game-ui-client-ts/game-clock';
+import { GameMotifContext } from '@pkgs/game-ui-client-ts/game-motif';
 import {
-  GAME_PLAYER_AVATAR_SIZE,
-  GamePlayerBar,
-} from '@pkgs/game-ui-client-ts/game-player-bar';
+  GAME_PLAYER_CHIP_AVATAR_SIZE,
+  GamePlayerChip,
+  GamePlayerRail,
+} from '@pkgs/game-ui-client-ts/game-player-rail';
 import { GameActions, GameSection } from '@pkgs/game-ui-client-ts/game-section';
 import {
   GameTurnPill,
@@ -121,7 +123,7 @@ export function storyCommands(): MultiplayerGameCommands {
   };
 }
 
-function StoryAvatar(props: {
+export function StoryAvatar(props: {
   readonly who: 'alice' | 'bob';
   readonly size: AvatarSizeName;
 }): JSX.Element {
@@ -133,17 +135,16 @@ function StoryAvatar(props: {
   );
 }
 
-function StoryOpponentBar(props: {
+function StoryOpponentSeat(props: {
   readonly active?: boolean | undefined;
 }): JSX.Element {
   return (
-    <GamePlayerBar
+    <GamePlayerChip
       name="Bob (1487)"
-      avatar={<StoryAvatar who="bob" size={GAME_PLAYER_AVATAR_SIZE} />}
+      avatar={<StoryAvatar who="bob" size={GAME_PLAYER_CHIP_AVATAR_SIZE} />}
       swatch={{ color: 'disc-two', mark: '◆' }}
       swatchLabel="Yellow"
       active={props.active === true}
-      turnLabel="To move"
       trailing={
         <GameClock label="Yellow" value="4:12" active={props.active === true} />
       }
@@ -151,7 +152,7 @@ function StoryOpponentBar(props: {
   );
 }
 
-function StoryOwnBar(props: {
+function StoryOwnSeat(props: {
   readonly ownName?: string | undefined;
   readonly watching?: boolean | undefined;
   readonly offline?: boolean | undefined;
@@ -160,10 +161,9 @@ function StoryOwnBar(props: {
 }): JSX.Element {
   const live = () => props.active && props.offline !== true;
   return (
-    <GamePlayerBar
+    <GamePlayerChip
       name={props.ownName ?? 'alice'}
-      plainName={props.ownName}
-      avatar={<StoryAvatar who="alice" size={GAME_PLAYER_AVATAR_SIZE} />}
+      avatar={<StoryAvatar who="alice" size={GAME_PLAYER_CHIP_AVATAR_SIZE} />}
       swatch={{ color: 'disc-one', mark: '●' }}
       swatchLabel="Red"
       nameTag={
@@ -185,9 +185,7 @@ function StoryOwnBar(props: {
           <Badge intent="warning" label="Offline" />
         </Show>
       }
-      tagsPlacement="line"
       active={live()}
-      turnLabel={props.watching === true ? 'To move' : undefined}
       trailing={
         <GameClock
           label="Red"
@@ -223,8 +221,12 @@ export function StoryStage(props: {
       seatCount={2}
       information={props.information}
       feedback={props.feedback}
-      others={<StoryOpponentBar active={props.theirTurn} />}
-      own={<StoryOwnBar {...props} active={props.active && !props.theirTurn} />}
+      players={
+        <GamePlayerRail aria-label="Players">
+          <StoryOwnSeat {...props} active={props.active && !props.theirTurn} />
+          <StoryOpponentSeat active={props.theirTurn} />
+        </GamePlayerRail>
+      }
     >
       {props.preparation}
       <ConnectFourStoryBoard
@@ -400,36 +402,40 @@ export type StorySlots = {
 
 export function renderStory(slots: StorySlots = {}) {
   return (args: MatchmakingScreenViewProps): JSX.Element => (
-    <StoryPlaces
-      {...args}
-      you={{
-        avatar: <Avatar kind="person" />,
-        name: args.you?.name ?? 'River',
-      }}
-      board={(stage) => (
-        <StoryStage
-          shown={slots.shown}
-          ownName={slots.ownName}
-          watching={slots.watching}
-          offline={slots.offline}
-          answering={slots.announcement?.answer === true}
-          theirTurn={slots.announcement?.emphasis === 'thinking'}
-          lowClock={slots.lowClock}
-          active={slots.announcement !== undefined}
-          information={stage.information}
-          preparation={stage.setup}
-          feedback={stage.feedback}
-        />
-      )}
-      status={
-        slots.announcement === undefined ? undefined : (
-          <StoryAnnouncement {...slots.announcement} />
-        )
-      }
-      result={slots.result}
-      setup={
-        slots.setup === undefined ? undefined : <StorySetup {...slots.setup} />
-      }
-    />
+    <GameMotifContext value={() => 'discs'}>
+      <StoryPlaces
+        {...args}
+        you={{
+          avatar: <Avatar kind="person" />,
+          name: args.you?.name ?? 'River',
+        }}
+        board={(stage) => (
+          <StoryStage
+            shown={slots.shown}
+            ownName={slots.ownName}
+            watching={slots.watching}
+            offline={slots.offline}
+            answering={slots.announcement?.answer === true}
+            theirTurn={slots.announcement?.emphasis === 'thinking'}
+            lowClock={slots.lowClock}
+            active={slots.announcement !== undefined}
+            information={stage.information}
+            preparation={stage.setup}
+            feedback={stage.feedback}
+          />
+        )}
+        status={
+          slots.announcement === undefined ? undefined : (
+            <StoryAnnouncement {...slots.announcement} />
+          )
+        }
+        result={slots.result}
+        setup={
+          slots.setup === undefined ? undefined : (
+            <StorySetup {...slots.setup} />
+          )
+        }
+      />
+    </GameMotifContext>
   );
 }

@@ -12,6 +12,7 @@ import { SurfaceStackProvider } from '@pkgs/ui-root-client-ts/surface-stack';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
 import { fireEvent } from '@solidjs/testing-library';
 import { createSignal, flush } from 'solid-js';
+import { renderUi } from './render';
 
 function example() {
   const { clock, timers } = createHarnessClock();
@@ -90,7 +91,7 @@ test('a received tile settles on the board while previously placed tiles stay st
         enabled: false,
       };
     });
-  const view = render(() => (
+  const view = renderUi(() => (
     <WordTileBoard
       testId="watch"
       label="Word board"
@@ -127,7 +128,7 @@ test('the board reads its squares once per change, however a caller computes the
       enabled: true,
     }));
   };
-  const view = render(() => (
+  const view = renderUi(() => (
     <WordTileBoard
       label="Counted board"
       testId="counted"

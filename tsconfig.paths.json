@@ -198,6 +198,7 @@
       "@pkgs/chess-board-root-shared-ts/*": [
         "./pkgs/chess-board-root-shared-ts/src/*"
       ],
+      "@pkgs/chess-coach-shared-ts/*": ["./pkgs/chess-coach-shared-ts/src/*"],
       "@pkgs/chess-rules-shared-ts/*": ["./pkgs/chess-rules-shared-ts/src/*"],
       "@pkgs/clock-client-ts/*": ["./pkgs/clock-client-ts/src/*"],
       "@pkgs/clock-shared-ts/*": ["./pkgs/clock-shared-ts/src/*"],
@@ -452,6 +453,10 @@
       ],
       "@pkgs/tts-root-server-ts/*": ["./pkgs/tts-root-server-ts/src/*"],
       "@pkgs/tts-root-shared-ts/*": ["./pkgs/tts-root-shared-ts/src/*"],
+      "@pkgs/game-coach-client-ts/fixtures/*": [
+        "./pkgs/game-coach-client-ts/storybook/fixtures/*"
+      ],
+      "@pkgs/game-coach-client-ts/*": ["./pkgs/game-coach-client-ts/src/*"],
       "@pkgs/game-ui-client-ts/fixtures/*": [
         "./pkgs/game-ui-client-ts/storybook/fixtures/*"
       ],

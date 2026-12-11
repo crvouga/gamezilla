@@ -37,6 +37,7 @@ export const LINGUI_CATALOG_SOURCES = [
   'pkgs/chess-board-root-client-ts/src',
   'pkgs/design-system-client-ts/src',
   'pkgs/game-board-ui-client-ts/src',
+  'pkgs/game-coach-client-ts/src',
   'pkgs/game-ui-client-ts/src',
   'pkgs/space-ui-client-ts/src',
   'pkgs/ui-catalog-client-ts/src',

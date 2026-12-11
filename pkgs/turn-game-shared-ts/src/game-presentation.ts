@@ -1,3 +1,4 @@
+import type { GameCoach } from './game-coach';
 import type { GameCues } from './game-cue';
 import type { GameFrame } from './game-frame';
 import type { GameSide } from './game-rules';
@@ -55,6 +56,11 @@ export type GameBoardProps = {
    */
   readonly drawToAnswer?: boolean | undefined;
   readonly arrival?: GameArrival | null | undefined;
+  /**
+   * An action the coach points at on the board, as the game writes it;
+   * `null` or absent when it points at none.
+   */
+  readonly suggested?: string | null | undefined;
 };
 export type GameSetupBoardProps = {
   /** The arrangement so far, as the game writes it; `''` before anything is placed. */
@@ -68,6 +74,7 @@ export type GameSetupBoardProps = {
 export type GamePresentation<View = unknown> = {
   readonly name: () => string;
   readonly goal?: () => string;
+  readonly coach?: () => Promise<GameCoach>;
   readonly canFlip: boolean;
   readonly id: string;
   readonly Board: (props: GameBoardProps) => View;

@@ -13,7 +13,6 @@ import { Button as SdkButton } from '@ui-sdk/solid/button';
 import { createParts } from '@ui-sdk/solid/primitive';
 import { createMemo, createSignal, For, Show } from 'solid-js';
 import {
-  BattleshipChartBackdrop,
   type BattleshipShipOverlayItem,
   BattleshipShipsLayer,
 } from '../battleship-ships/index';
@@ -41,6 +40,8 @@ export type CellGridCell = {
   readonly enabled: boolean;
   readonly edges?: readonly CellGridEdge[] | undefined;
   readonly previewEdges?: readonly CellGridEdge[] | undefined;
+  readonly wall?: 'h' | 'v' | undefined;
+  readonly previewWall?: 'h' | 'v' | undefined;
   readonly identity?: 'one' | 'two' | 'three' | 'four' | undefined;
 };
 export type CellGridBoardProps = {
@@ -282,6 +283,8 @@ function CellButton(props: {
       data-emphasis={cell()?.emphasis ?? 'none'}
       data-outlined={String(cell()?.outlined === true)}
       data-identity={cell()?.identity}
+      data-wall={cell()?.wall}
+      data-preview-wall={cell()?.previewWall}
       {...edgeMarks(cell()?.edges, 'edge')}
       {...edgeMarks(cell()?.previewEdges, 'preview-edge')}
       aria-label={cell()?.label}
@@ -430,10 +433,6 @@ function BattleshipOceanBackdrop(props: {
       when={props.isBattleship && props.board.battleshipSurface !== undefined}
     >
       <div class={battleship['oceanField']} aria-hidden="true">
-        <BattleshipChartBackdrop
-          surface={props.board.battleshipSurface ?? 'fleet'}
-          cropped={props.board.gridOrigin !== undefined}
-        />
         <Show when={props.board.battleshipShips}>
           {(ships) => (
             <BattleshipShipsLayer

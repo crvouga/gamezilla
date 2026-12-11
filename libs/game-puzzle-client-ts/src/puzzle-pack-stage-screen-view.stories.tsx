@@ -172,7 +172,7 @@ export const PackNextPuzzle: Story = {
   render: (args) => render({ ...args, next: <StoryNextPuzzle /> }),
 };
 
-/** The pack's last unfinished puzzle solved: the whole pack is complete. */
+/** The pack's last unfinished puzzle solved: celebrated, and choosing the next pack leads. */
 export const PackFinished: Story = {
   args: {
     pack: { ...PACK, position: 4 },

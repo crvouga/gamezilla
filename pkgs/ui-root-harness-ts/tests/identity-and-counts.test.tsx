@@ -272,7 +272,7 @@ describe('Rows and panels', () => {
       </>
     ));
     for (const title of screen.getAllByText(long)) {
-      expect(title.className).toMatch(/\bline-clamp-1\b/);
+      expect(title.className).toMatch(/\b(?:line-clamp-1|truncate)\b/);
       const column = title.closest('.panelRule');
       expect(column).not.toBeNull();
       expect(

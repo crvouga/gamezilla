@@ -83,12 +83,12 @@ function CrashScreenDetails(props: CrashScreenDetailsProps): JSX.Element {
     <>
       <Show when={props.reference}>
         {(reference) => (
-          <P variant="caption" wrap="break" selectable>
+          <P variant="caption" wrap="break" align="center" selectable>
             <Trans>Reference: {reference()}</Trans>
           </P>
         )}
       </Show>
-      <StackHorizontal wrap align="start" gap="sm">
+      <StackHorizontal wrap align="center" justify="center" gap="sm">
         <Show when={props.recovery === 'retry'}>
           <Button
             title={t`Reload app`}

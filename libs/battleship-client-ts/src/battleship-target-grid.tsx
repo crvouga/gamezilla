@@ -3,12 +3,11 @@ import { BattleshipNavigableGrid } from '@pkgs/battleship-board-client-ts/naviga
 import type { BattleshipShipOverlayItem } from '@pkgs/game-board-ui-client-ts/battleship-ships';
 import {
   BattleshipConfirmationSlot,
-  BattleshipTargetHeader,
   BattleshipWholeBoard,
 } from '@pkgs/game-board-ui-client-ts/battleship-target-layout';
 import type { CellGridCell } from '@pkgs/game-board-ui-client-ts/cell-grid-board';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
-import { P } from '@pkgs/ui-root-client-ts/text';
+import { VisuallyHidden } from '@pkgs/ui-root-client-ts/visually-hidden';
 import type { JSX } from '@solidjs/web';
 import { createMemo, Show } from 'solid-js';
 import { COLUMN_LABELS, ROW_LABELS } from './battleship-copy';
@@ -31,12 +30,10 @@ function WholeWaters(props: {
   return (
     <StackVertical gap="xs" width="full">
       <BattleshipWholeBoard finished={props.finished}>
-        <BattleshipTargetHeader>
-          <P variant="caption">
-            {props.aim ? t`Choose a cell` : t`Shots so far`}
-          </P>
+        <VisuallyHidden>
+          {props.aim ? t`Choose a cell` : t`Shots so far`}
           {props.legend}
-        </BattleshipTargetHeader>
+        </VisuallyHidden>
         <BattleshipNavigableGrid
           fitLabel={t`Fit board`}
           battleshipSurface="target"
@@ -74,7 +71,7 @@ export type BattleshipTargetGridProps = {
    * Omitted, it follows the cells: inspecting when none can be aimed at.
    */
   inspect?: boolean;
-  /** The key to the marks, shown beside the aiming instruction. */
+  /** The key to the marks, read by assistive technology only. */
   legend?: JSX.Element;
   /** The game is over: the board leaves room for the result above it. */
   finished?: boolean | undefined;

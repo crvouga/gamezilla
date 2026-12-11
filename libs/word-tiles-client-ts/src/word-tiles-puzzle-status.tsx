@@ -23,28 +23,42 @@ export function WordTilesPuzzleStatus(props: {
 }) {
   return (
     <>
-      <P variant="bodyBold" dataSet={{ testid: 'word-tiles-puzzle-target' }}>
+      <P
+        variant="bodyBold"
+        align="center"
+        dataSet={{ testid: 'word-tiles-puzzle-target' }}
+      >
         {t`Score at least ${props.target} points in one move.`}
       </P>
       <Show when={props.score !== null}>
-        <P role="status" dataSet={{ testid: 'word-tiles-puzzle-score' }}>
+        <P
+          role="status"
+          align="center"
+          dataSet={{ testid: 'word-tiles-puzzle-score' }}
+        >
           {t`Your last move scored ${props.score ?? 0} of ${props.target}.`}
         </P>
       </Show>
       <Show when={props.complete}>
         <P
           variant="bodyBold"
+          align="center"
           role="status"
           dataSet={{ testid: 'word-tiles-puzzle-complete' }}
         >
           {t`Target reached. Puzzle solved!`}
         </P>
-        <StackHorizontal gap="sm">
-          <Button title={t`Puzzle library`} onClick={props.onReturnToLibrary} />
-        </StackHorizontal>
+        <Button
+          title={t`Puzzle library`}
+          fullWidth
+          onClick={props.onReturnToLibrary}
+        />
       </Show>
       <Show when={props.disabled && !props.complete}>
-        <P role="status">{t`This attempt is read-only. Placement is unavailable.`}</P>
+        <P
+          role="status"
+          align="center"
+        >{t`This attempt is read-only. Placement is unavailable.`}</P>
       </Show>
       <PuzzleLexiconNotice
         hidden={props.complete || props.lexicon.status === 'ready'}

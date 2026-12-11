@@ -20,7 +20,7 @@ test.use({
 });
 
 // regression: wide-chess-puzzle-dock-clips-first-rank
-test('a 1280x800 chess puzzle keeps the first rank above the action dock', async ({
+test('a 1280x800 chess puzzle keeps its actions beside the whole board', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
@@ -31,7 +31,8 @@ test('a 1280x800 chess puzzle keeps the first rank above the action dock', async
   const hint = await page.getByRole('button', { name: /^Hint/ }).boundingBox();
   if (!king || !hint)
     throw new Error('Expected the first rank and puzzle controls');
-  expect(king.y + king.height).toBeLessThanOrEqual(hint.y);
+  expect(king.y + king.height).toBeLessThanOrEqual(800);
+  expect(king.x + king.width).toBeLessThanOrEqual(hint.x);
 });
 
 test('storybook integration: chess tablet recovery keeps every square anchored', async ({

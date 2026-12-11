@@ -37,7 +37,7 @@ test('storybook integration: game frame keeps the own seat, its actions and a wa
 });
 
 // regression: game-frame-desktop-board-rail-gap
-test('storybook integration: game frame record sits above the full-width board at 1440x900', async ({
+test('storybook integration: game frame record sits in the side panel beside the board at 1440x900', async ({
   page,
 }) => {
   await page.setViewportSize(DESKTOP);
@@ -48,6 +48,6 @@ test('storybook integration: game frame record sits above the full-width board a
     .first()
     .boundingBox();
   if (board === null || record === null) throw new Error('Frame not shown');
-  expect(record.y + record.height).toBeLessThanOrEqual(board.y);
+  expect(record.x).toBeGreaterThanOrEqual(board.x + board.width);
   expect(record.x + record.width).toBeLessThanOrEqual(DESKTOP.width);
 });

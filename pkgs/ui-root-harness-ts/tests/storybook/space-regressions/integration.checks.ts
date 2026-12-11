@@ -64,9 +64,10 @@ test('screens-spaces-share--added regression space-share-toast-covers-close', as
       suffix: '',
     });
     const dialog = page.getByRole('dialog', { name: 'People in this space' });
-    const alert = page.getByRole('region', { name: 'Alerts' });
-    await expect(alert.getByRole('status')).toHaveText('morgan added');
-    await expect(alert).toBeInViewport({ ratio: 1 });
+    await expect(dialog.getByTestId('space-add-success')).toContainText(
+      'morgan added'
+    );
+    await expect(page.getByRole('region', { name: 'Alerts' })).toHaveCount(0);
     await dialog.getByRole('button', { name: 'Close', exact: true }).click({
       trial: true,
     });
@@ -74,9 +75,6 @@ test('screens-spaces-share--added regression space-share-toast-covers-close', as
       animations: 'disabled',
       path: info.outputPath(`sharing-alert-${width}x${height}.png`),
     });
-    await alert.getByRole('button', { name: 'Close', exact: true }).click();
-    await expect(alert).toHaveCount(0);
-    await expect(dialog).toBeVisible();
   }
 });
 
@@ -171,7 +169,8 @@ test('screens-space-home--host-choosing regression space-canvas-restarts-in-cont
     const actions = page.locator('[data-space-row="actions"]');
     await expectCanvasBehind(launcher);
     await expect(actions).toHaveAttribute('data-component', 'SpaceBar');
-    await expect(actions).not.toHaveCSS('background-image', 'none');
+    await expect(actions).toHaveCSS('background-image', 'none');
+    await expect(actions).toHaveCSS('box-shadow', 'none');
 
     const row = await launcher.boundingBox();
     if (!row) throw new Error('Missing space launcher');

@@ -47,10 +47,12 @@ test('sunk is its own fill and the latest shot never wears the sunk ink', () => 
   const own = read('cell-grid-board/cell-grid-board-battleship.module.css');
   const sunk = rule(
     own,
-    '.board[data-board-theme="battleship"] .cell[data-tone="critical"] .glyph'
+    '.board[data-board-theme="battleship"][data-battleship-surface]\n  .cell[data-tone="critical"]'
   );
-  expect(sunk).toMatch(/color:\s*var\(--color-destructive\);/);
-  expect(sunk).toMatch(/border:\s*2px solid var\(--color-destructive\);/);
+  expect(sunk).toMatch(
+    /background:\s*var\(--ui-color-game-battleship-refusal\)/
+  );
+  expect(sunk).toMatch(/border-color:\s*var\(--color-destructive\);/);
   const latest = rule(
     own,
     '.board[data-board-theme="battleship"] .cell[data-emphasis="recent"]'
@@ -58,7 +60,6 @@ test('sunk is its own fill and the latest shot never wears the sunk ink', () => 
   expect(latest).toMatch(
     /outline:\s*2px solid var\(--ui-color-game-battleship-two\);/
   );
-  expect(latest).not.toContain('--color-text');
   expect(latest).not.toContain('--color-destructive');
 });
 

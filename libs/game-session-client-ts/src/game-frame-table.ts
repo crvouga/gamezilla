@@ -1,19 +1,5 @@
 import { present } from '@pkgs/assert-root-shared-ts/present';
-import type { GameFrameSeatLayout } from '@pkgs/turn-game-shared-ts/game-frame';
 import type { GameSide } from '@pkgs/turn-game-shared-ts/game-rules';
-
-export function frameUsesRail(
-  shape: FrameTable['shape'] | 'board',
-  compact: boolean | undefined,
-  layout: GameFrameSeatLayout | undefined
-): boolean {
-  return (
-    shape === 'rail' ||
-    (shape === 'strip' &&
-      compact === true &&
-      (layout === 'compact-rail' || layout === 'score-rail'))
-  );
-}
 
 export type FrameTable = {
   readonly near: GameSide | null;

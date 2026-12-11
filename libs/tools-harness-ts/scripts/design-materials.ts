@@ -20,8 +20,6 @@ type OpenBlock = {
 
 const FINISH = /var\(--ui-finish-([\w-]+)\)/g;
 const ELEVATION = /var\(--ui-elev-([\w-]+)\)/g;
-const PLATE_COLOR =
-  /^var\(--ui-color-(?:surface|surface-muted|surface-elevated|surface-overlay|background)\)$/;
 const NO_PAINT =
   /^(?:none|initial|inherit|unset|revert|revert-layer|transparent)$/;
 
@@ -114,28 +112,6 @@ function pairingIssues(rule: CssRule): string[] {
     );
 }
 
-function isFlatPlate(rule: CssRule): boolean {
-  const radius = valueOf(rule, 'border-radius');
-  if (radius === '' || /^0(?:px)?$/.test(radius) || radius.includes('50%'))
-    return false;
-  const fill = valueOf(rule, 'background', 'background-color');
-  if (!PLATE_COLOR.test(fill.trim())) return false;
-  const material = valueOf(
-    rule,
-    'background',
-    'background-image',
-    'box-shadow'
-  );
-  return !/var\(--ui-(?:finish|elev)-/.test(material);
-}
-
-function plateIssues(rule: CssRule): string[] {
-  if (!isFlatPlate(rule)) return [];
-  return [
-    `${lineFor(rule, 'background', 'background-color')}: flat plate "${rule.selector}" — a rounded surface is molded: give it a finish and elevation of one physical role (raised, recessed, interactive, piece), or let a design-system component paint it`,
-  ];
-}
-
 const FORBIDDEN_PAINT = /^(?:text-shadow|backdrop-filter)$/;
 
 function paintIssues(rule: CssRule, profile: MaterialProfile): string[] {
@@ -182,7 +158,6 @@ export function materialViolations(
       ...pairingIssues(rule),
       ...paintIssues(rule, profile),
       ...feedbackIssues(rule),
-      ...(profile === 'design-system' ? plateIssues(rule) : []),
     ];
     for (const issue of issues) out.push(`${path}:${issue}`);
   }

@@ -110,6 +110,7 @@
 .moveButton {
   display: inline-flex;
   align-items: center;
+  gap: var(--ui-space-1);
   min-width: 32px;
   min-height: 32px;
   padding-inline: var(--ui-space-2);
@@ -176,162 +177,121 @@
   justify-content: center;
 }
 
-[data-game-fixed="true"] [data-game-slot="history"] .list[data-layout="table"] {
-  flex: 1 1 0;
-  flex-direction: row-reverse;
-  align-items: center;
-  gap: var(--ui-space-3);
-  max-height: none;
-  overflow: auto hidden;
-  scrollbar-width: none;
-  padding-inline: var(--ui-space-8) var(--ui-space-2);
-  mask-image: linear-gradient(
-    to right,
-    transparent 0,
-    var(--ui-color-text) var(--ui-space-10)
-  );
+@container game-column (min-width: 880px) {
+  [data-game-fixed="true"]
+    [data-game-slot="history"]
+    .list[data-layout="table"] {
+    max-height: none;
+  }
+  [data-game-fixed="true"]
+    [data-game-slot="history"]
+    .list[data-layout="table"][data-one-a-row="true"]
+    .turns {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  [data-game-fixed="true"]
+    [data-game-slot="history"]
+    .list[data-layout="table"][data-one-a-row="true"]
+    .turn {
+    display: flex;
+    grid-column: auto;
+    padding-inline-start: var(--ui-space-1);
+  }
 }
-[data-game-fixed="true"]
-  [data-game-slot="history"]
-  .list[data-layout="table"]
-  > :not(.turns, .heading) {
-  order: 1;
-}
-[data-game-fixed="true"]
-  [data-game-slot="history"]
-  .list[data-layout="table"]
-  .turns {
-  display: flex;
-  flex-direction: row;
-  flex: none;
-  margin-inline-end: auto;
-  padding-inline-end: calc(
-    var(--ui-space-2) +
-    var(--strip-room, var(--ui-space-1)) +
-    var(--strip-end, 0px)
-  );
-  overflow: visible;
-  gap: var(--ui-space-2);
-}
-[data-game-fixed="true"]
-  [data-game-slot="history"]
-  .list[data-layout="table"]
-  .turn {
-  display: flex;
-  align-items: center;
-  gap: var(--ui-space-1);
-  padding-inline: var(--ui-space-2);
-  border: 1px solid var(--ui-color-border);
-  border-radius: var(--ui-radius-full);
-}
-[data-game-fixed="true"]
-  [data-game-slot="history"]
-  .list[data-layout="table"]
-  .turn:has([aria-current="step"]) {
-  border-color: var(--ui-color-tint);
-  background: var(--ui-color-tint-subtle);
-}
-[data-game-fixed="true"]
-  [data-game-slot="history"]
-  .list[data-layout="table"]
-  .moveButton[data-current="true"] {
-  background: transparent;
-}
-[data-game-fixed="true"]
-  [data-game-slot="history"]
-  .list[data-layout="table"]
-  .number {
-  min-width: 0;
-  color: var(--ui-color-text-secondary);
-  font-size: var(--ui-font-size-xs);
-}
-[data-game-fixed="true"]
-  [data-game-slot="history"]
-  .list[data-layout="table"]:has(> .heading) {
-  padding-inline: 0;
-  --strip-room: var(--ui-space-1);
-  mask-image: linear-gradient(
-    to left,
-    transparent 0,
-    var(--ui-color-text) var(--ui-space-3)
-  );
-}
-[data-game-fixed="true"]
-  [data-game-slot="history"]
-  .list[data-layout="table"][data-more-after="true"] {
-  mask-image: linear-gradient(
-    to right,
-    transparent 0,
-    var(--ui-color-text) var(--ui-space-10),
-    var(--ui-color-text) calc(100% - var(--ui-space-8)),
-    transparent 100%
-  );
-}
-[data-game-fixed="true"]
-  [data-game-slot="history"]
-  .list[data-layout="table"][data-more-after="true"]:has(> .heading) {
-  mask-image: linear-gradient(
-    to left,
-    transparent 0,
-    var(--ui-color-text) var(--ui-space-8)
-  );
-}
-[data-game-fixed="true"]
-  [data-game-slot="history"]
-  .list[data-layout="table"]
-  .heading {
-  position: sticky;
-  inset-inline-start: 0;
-  z-index: 1;
-  order: 2;
-  flex: none;
-  align-self: stretch;
-  display: flex;
-  align-items: center;
-  padding-inline: var(--ui-space-3);
-  border-inline-end: 1px solid var(--ui-color-text-secondary);
-  background: var(--ui-color-background);
-}
-[data-game-fixed="true"]
-  [data-game-slot="history"]
-  .list[data-layout="table"]
-  .heading
-  .tableWord {
-  display: none;
-}
-[data-game-fixed="true"]
-  [data-game-slot="history"]
-  .list[data-layout="table"]
-  .heading
-  .stripWord {
-  display: inline;
-}
-[data-game-fixed="true"]
-  [data-game-slot="history"]
-  .list[data-layout="table"]
-  .turn[data-under-key="true"] {
-  visibility: hidden;
-}
-[data-game-fixed="true"]
-  [data-game-slot="history"]
-  .list[data-layout="table"]
-  .heading::after {
-  content: "";
-  position: absolute;
-  inset-block: 0;
-  inset-inline-start: 100%;
-  width: var(--ui-space-2);
-  background: linear-gradient(
-    to right,
-    var(--ui-color-background),
-    transparent
-  );
-  pointer-events: none;
-}
-[data-game-fixed="true"]
-  [data-game-slot="history"]
-  .list[data-layout="table"]
-  .moveButton {
-  padding-block: 0;
-  white-space: nowrap;
+@container game-column (max-width: 879.98px) {
+  [data-game-fixed="true"]
+    [data-game-slot="history"]
+    .list[data-layout="table"] {
+    flex: 1 1 0;
+    flex-direction: row-reverse;
+    align-items: center;
+    gap: var(--ui-space-3);
+    max-height: none;
+    overflow: auto hidden;
+    scrollbar-width: none;
+    padding-inline: var(--ui-space-2);
+    mask-image: linear-gradient(
+      to right,
+      transparent 0,
+      var(--ui-color-text) var(--ui-space-6)
+    );
+  }
+  [data-game-fixed="true"]
+    [data-game-slot="history"]
+    .list[data-layout="table"]
+    > :not(.turns, .heading) {
+    order: 1;
+  }
+  [data-game-fixed="true"]
+    [data-game-slot="history"]
+    .list[data-layout="table"]
+    .turns {
+    display: flex;
+    flex-direction: row;
+    flex: none;
+    margin-inline-end: auto;
+    padding-inline-end: calc(
+      var(--ui-space-2) +
+      var(--strip-room, var(--ui-space-1)) +
+      var(--strip-end, 0px)
+    );
+    overflow: visible;
+    gap: var(--ui-space-2);
+  }
+  [data-game-fixed="true"]
+    [data-game-slot="history"]
+    .list[data-layout="table"]
+    .turn {
+    display: flex;
+    align-items: center;
+    gap: var(--ui-space-1);
+    padding-inline: var(--ui-space-2);
+    border: 1px solid var(--ui-color-border);
+    border-radius: var(--ui-radius-full);
+  }
+  [data-game-fixed="true"]
+    [data-game-slot="history"]
+    .list[data-layout="table"]
+    .turn:has([aria-current="step"]) {
+    border-color: var(--ui-color-tint);
+    background: var(--ui-color-tint-subtle);
+  }
+  [data-game-fixed="true"]
+    [data-game-slot="history"]
+    .list[data-layout="table"]
+    .moveButton[data-current="true"] {
+    background: transparent;
+  }
+  [data-game-fixed="true"]
+    [data-game-slot="history"]
+    .list[data-layout="table"]
+    .number {
+    min-width: 0;
+    color: var(--ui-color-text-secondary);
+    font-size: var(--ui-font-size-xs);
+  }
+  [data-game-fixed="true"]
+    [data-game-slot="history"]
+    .list[data-layout="table"][data-more-after="true"] {
+    mask-image: linear-gradient(
+      to right,
+      transparent 0,
+      var(--ui-color-text) var(--ui-space-6),
+      var(--ui-color-text) calc(100% - var(--ui-space-8)),
+      transparent 100%
+    );
+  }
+  [data-game-fixed="true"]
+    [data-game-slot="history"]
+    .list[data-layout="table"]
+    .moveButton {
+    padding-block: 0;
+    white-space: nowrap;
+  }
+  [data-game-fixed="true"]
+    [data-game-slot="history"]
+    .list[data-layout="table"]
+    .heading {
+    display: none;
+  }
 }

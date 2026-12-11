@@ -1,13 +1,10 @@
-import { SvgFinish } from '@pkgs/ui-root-client-ts/create-icon';
 import type { JSX } from '@solidjs/web';
-import { createUniqueId, Match, Switch } from 'solid-js';
+import { Match, Switch } from 'solid-js';
 import { CruiserArt, DestroyerArt, SubmarineArt } from './escort-hulls';
 import {
   type BattleshipShipClass,
-  HULL_COLORS,
   paintFor,
   SHIP_LENGTHS,
-  ShipHullShadow,
   type ShipPaint,
   Turret,
   type WarshipState,
@@ -106,21 +103,9 @@ function CarrierIsland(props: { readonly paint: ShipPaint }): JSX.Element {
   );
 }
 
-function CarrierArt(props: {
-  readonly paint: ShipPaint;
-  readonly state: WarshipState;
-}): JSX.Element {
+function CarrierArt(props: { readonly paint: ShipPaint }): JSX.Element {
   return (
     <g opacity={props.paint.opacity}>
-      <path
-        d="M468 20 Q494 34 496 50 Q494 66 468 80"
-        fill="none"
-        stroke={props.paint.wake}
-        stroke-opacity="0.3"
-        stroke-width="3"
-        stroke-linecap="round"
-      />
-      <ShipHullShadow d={CARRIER_HULL} state={props.state} />
       <path
         d={CARRIER_HULL}
         fill={props.paint.hull}
@@ -197,21 +182,9 @@ function BattleshipCitadel(props: { readonly paint: ShipPaint }): JSX.Element {
   );
 }
 
-function BattleshipArt(props: {
-  readonly paint: ShipPaint;
-  readonly state: WarshipState;
-}): JSX.Element {
+function BattleshipArt(props: { readonly paint: ShipPaint }): JSX.Element {
   return (
     <g opacity={props.paint.opacity}>
-      <path
-        d="M366 24 Q392 36 396 50 Q392 64 366 76"
-        fill="none"
-        stroke={props.paint.wake}
-        stroke-opacity="0.32"
-        stroke-width="3"
-        stroke-linecap="round"
-      />
-      <ShipHullShadow d={BATTLESHIP_HULL} state={props.state} />
       <path
         d={BATTLESHIP_HULL}
         fill={props.paint.hull}
@@ -237,15 +210,10 @@ export function WarshipArtwork(props: {
   readonly state: WarshipState;
   readonly class?: string | undefined;
 }): JSX.Element {
-  const gradId = createUniqueId();
   const length = () => SHIP_LENGTHS[props.ship];
   const width = () => (props.orientation === 'h' ? length() * 100 : 100);
   const height = () => (props.orientation === 'h' ? 100 : length() * 100);
-  const paint = () => paintFor(props.state, gradId);
-  const hullBase = () =>
-    props.state === 'sunk' ? HULL_COLORS.surface : HULL_COLORS.steel;
-  const hullLit = () =>
-    props.state === 'sunk' ? HULL_COLORS.hit : HULL_COLORS.highlight;
+  const paint = () => paintFor(props.state);
   return (
     <svg
       class={props.class}
@@ -253,18 +221,6 @@ export function WarshipArtwork(props: {
       preserveAspectRatio="none"
       aria-hidden="true"
     >
-      <defs>
-        <SvgFinish
-          id={gradId}
-          tone={hullBase()}
-          shape={{ kind: 'linear', x2: '0', y2: '1' }}
-          stops={[
-            { at: 0, role: 'lit', color: hullLit() },
-            { at: 0.45, role: 'tone' },
-            { at: 1, role: 'shade', color: HULL_COLORS.sea },
-          ]}
-        />
-      </defs>
       <g
         transform={
           props.orientation === 'v' ? 'translate(100 0) rotate(90)' : undefined
@@ -272,19 +228,19 @@ export function WarshipArtwork(props: {
       >
         <Switch>
           <Match when={props.ship === 'carrier'}>
-            <CarrierArt paint={paint()} state={props.state} />
+            <CarrierArt paint={paint()} />
           </Match>
           <Match when={props.ship === 'battleship'}>
-            <BattleshipArt paint={paint()} state={props.state} />
+            <BattleshipArt paint={paint()} />
           </Match>
           <Match when={props.ship === 'cruiser'}>
-            <CruiserArt paint={paint()} state={props.state} />
+            <CruiserArt paint={paint()} />
           </Match>
           <Match when={props.ship === 'submarine'}>
-            <SubmarineArt paint={paint()} state={props.state} />
+            <SubmarineArt paint={paint()} />
           </Match>
           <Match when={props.ship === 'destroyer'}>
-            <DestroyerArt paint={paint()} state={props.state} />
+            <DestroyerArt paint={paint()} />
           </Match>
         </Switch>
       </g>

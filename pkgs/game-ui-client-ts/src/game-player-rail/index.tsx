@@ -18,8 +18,7 @@ import styles from './game-player-rail.module.css';
 export const GAME_PLAYER_CHIP_AVATAR_SIZE = 'sm';
 
 export type GamePlayerRailProps = {
-  scoreRail?: boolean;
-  /** Names the list of players (`Other players`). */
+  /** Names the list of players (`Players`). */
   'aria-label': string;
   /** `GamePlayerChip`s, in seat order. */
   children: JSX.Element;
@@ -28,21 +27,16 @@ export type GamePlayerRailProps = {
 };
 
 /**
- * `GamePlayerRail` + `GamePlayerChip` -- the players at a table of three or
- * more, as compact chips above the board, every seat (the person's own
- * too) the same weight: rows of chips beside a wide board; on a phone two
- * share one row and three or more stand in rows of two, so every seat is
- * in view with its name, figure and status whole. The band's height
- * follows the table's size only, so the board never moves with a state of
- * the game. Every chip's facts are one line. Each chip shows the player's
- * avatar and name on its first line, then their swatch, figure, out /
- * reconnecting word and any short facts (`tags`) on the second, so the
- * name keeps the chip's width; a `nameTag` (`You`) follows the name on its
- * line and never gives way. The facts line keeps, in order, the swatch, the
- * figure, the out / reconnecting word, then the tags: one that does not fit
- * whole is hidden whole, never cut. The chips of a row share its height,
- * and a stacked chip's lines start at its top, so avatars, names and
- * figures line up across the row.
+ * `GamePlayerRail` + `GamePlayerChip` -- everyone at the table, as one list
+ * of equal seats: side by side in one row above the board on a phone, one
+ * under another in the panel beside a wide board. The band's height follows
+ * the table's size only, so the board never moves with a state of the game.
+ * Each chip shows the player's avatar, then their swatch and name on one
+ * line and their figure, out / reconnecting word and any short facts
+ * (`tags`) under it, and their clock (`trailing`) at its far edge; a
+ * `nameTag` (`You`) follows the name on its line and never gives way. The
+ * facts line keeps, in order, the figure, the out / reconnecting word, then
+ * the tags: one that does not fit whole is hidden whole, never cut.
  *
  * The active chip (the player to move) is the soft tint (`tintSubtle` fill,
  * `primaryStrong` border) and `aria-current="step"`. With `onPress` a chip is
@@ -50,7 +44,7 @@ export type GamePlayerRailProps = {
  *
  * @example
  * ```tsx
- * <GamePlayerRail aria-label="Other players">
+ * <GamePlayerRail aria-label="Players">
  *   <GamePlayerChip name="Erin" swatch={{ color: 'player2' }} active />
  *   <GamePlayerChip name="Sam" state={{ kind: 'out', label: 'Out' }} />
  * </GamePlayerRail>
@@ -59,10 +53,7 @@ export type GamePlayerRailProps = {
 export function GamePlayerRail(props: GamePlayerRailProps): JSX.Element {
   return (
     <div
-      class={[
-        styles['playerRail'],
-        { [styles['scoreRail'] ?? '']: props.scoreRail === true },
-      ]}
+      class={styles['playerRail']}
       role="list"
       aria-label={props['aria-label']}
       {...dataAttrs({ ...props.dataSet, component: 'GamePlayerRail' })}
@@ -89,10 +80,14 @@ export type GamePlayerChipProps = {
   /** The player's `Avatar` (32px). Defaults to the person placeholder. */
   avatar?: JSX.Element;
   swatch?: GameSeatLook | undefined;
+  /** What the swatch stands for (the side's name), when no word says it. */
+  swatchLabel?: string | undefined;
   stat?: GameSeatStat | null | undefined;
   state?: GamePlayerState | null | undefined;
   /** Short facts about the player, each its own `Badge` (`Passed`, `5 cards`). */
   tags?: JSX.Element;
+  /** At the chip's far edge: the player's `GameClock`. */
+  trailing?: JSX.Element;
   /** This player is to move. */
   active?: boolean | undefined;
   /** Makes the chip a button (open the player). */
@@ -130,19 +125,25 @@ function ChipFace(props: GamePlayerChipProps): JSX.Element {
   const out = (): boolean => props.state?.kind === 'out';
   const tags = createScreenSlot(() => props.tags);
   const nameTag = createScreenSlot(() => props.nameTag);
+  const trailing = createScreenSlot(() => props.trailing);
   return (
     <>
       <ChipAvatar avatar={props.avatar} out={out()} />
-      <span class="box flex-1 min-w-0 items-start gap-1">
+      <span class={`box flex-1 min-w-0 items-start ${styles['chipLines']}`}>
         <span
           class={`box flex-row items-center gap-1 min-w-0 max-w-full ${styles['chipNameLine']}`}
         >
+          <Show when={props.swatch}>
+            {(look) => (
+              <GameSeatSwatch look={look()} label={props.swatchLabel} />
+            )}
+          </Show>
           <span
             class={[
               `text textLabel min-w-0 max-w-full ${styles['chipName']}`,
               { 'text-on-primary-soft': props.active === true },
             ]}
-            title={props.name}
+            title={props.name === '' ? undefined : props.name}
           >
             {props.nameContent ?? props.name}
           </span>
@@ -151,9 +152,6 @@ function ChipFace(props: GamePlayerChipProps): JSX.Element {
         <span
           class={`box flex-row flex-wrap items-center gap-1 min-w-0 ${styles['chipFacts']}`}
         >
-          <Show when={props.swatch}>
-            {(look) => <GameSeatSwatch look={look()} />}
-          </Show>
           <Show when={props.stat}>
             {(stat) => (
               <>
@@ -171,6 +169,11 @@ function ChipFace(props: GamePlayerChipProps): JSX.Element {
           {tags.content()}
         </span>
       </span>
+      <Show when={trailing.present()}>
+        <span class={`box shrink-0 ${styles['chipTrailing']}`}>
+          {trailing.content()}
+        </span>
+      </Show>
     </>
   );
 }

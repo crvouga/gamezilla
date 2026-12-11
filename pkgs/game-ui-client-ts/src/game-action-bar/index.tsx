@@ -17,7 +17,7 @@ import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
 import { createMemo, For, Show } from 'solid-js';
-import styles from '../game-session-layout/fixed-stage.module.css';
+import styles from '../game-session-layout/command-bar.module.css';
 
 export type GameActionIconName =
   | 'check'

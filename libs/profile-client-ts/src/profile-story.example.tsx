@@ -96,7 +96,7 @@ export function StoryFriendsCount(props: {
   readonly count: number;
 }): JSX.Element {
   return (
-    <Text variant="stat" numeral>
+    <Text variant="label" numeral>
       {String(props.count)}
     </Text>
   );

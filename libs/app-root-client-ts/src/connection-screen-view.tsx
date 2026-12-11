@@ -109,6 +109,7 @@ function ConnectionSection(props: ConnectionScreenViewProps): JSX.Element {
       <MenuRow
         title={t`Check again`}
         leading={<RefreshCwIcon size={BUTTON_ICON_SIZE} />}
+        iconTone="success"
         disabled={props.cause === 'workingOffline'}
         onClick={props.onCheckAgain}
         hideChevron

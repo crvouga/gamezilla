@@ -34,6 +34,36 @@
   align-self: center;
 }
 
+.players,
+.tools {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-space-1);
+  min-width: 0;
+}
 .players {
-  display: contents;
+  align-self: center;
+  justify-self: center;
+  width: 100%;
+  max-width: max(24rem, var(--game-board-room, 100%));
+}
+.players [data-component="GamePlayerBar"] {
+  padding-inline: var(--ui-space-3);
+  border-radius: var(--ui-radius-none);
+  background: transparent;
+  box-shadow: none;
+}
+.players [data-component="GamePlayerRail"] {
+  padding: var(--ui-space-1) var(--ui-space-2);
+}
+.players:empty,
+.tools:empty {
+  display: none;
+}
+
+.tools {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-space-1);
+  min-width: 0;
 }

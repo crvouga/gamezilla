@@ -5,6 +5,7 @@ import {
 } from '@pkgs/game-ui-client-ts/game-move-list';
 import type { JSX } from '@solidjs/web';
 import { createMemo, Show } from 'solid-js';
+import { gradeBadge } from './coach-review-view';
 import type { GameReplayScreenViewProps } from './game-replay-screen-view';
 
 /**
@@ -23,6 +24,7 @@ export function ReplayMoveStrip(props: GameReplayScreenViewProps): JSX.Element {
         ply,
         label: move.label,
         swatch: move.swatch,
+        badge: gradeBadge(props.review?.verdicts[index]),
         accessibleName:
           move.sideLabel === undefined
             ? t`Move ${ply} · ${named}`

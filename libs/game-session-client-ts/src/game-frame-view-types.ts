@@ -1,3 +1,4 @@
+import type { CoachLineProps } from '@pkgs/game-coach-client-ts/coach-line';
 import type { GameActionItem } from '@pkgs/game-ui-client-ts/game-action-bar';
 import type {
   GamePlayerState,
@@ -10,7 +11,6 @@ import type {
 } from '@pkgs/game-ui-client-ts/game-turn-pill';
 import type {
   GameFrameCompactInset,
-  GameFrameSeatLayout,
   GameOptionGroup,
   GameOutlineStep,
 } from '@pkgs/turn-game-shared-ts/game-frame';
@@ -66,9 +66,7 @@ export type FramePlaySeat = FrameSeat & {
 
 export type FrameTable = {
   readonly shape: 'strip' | 'rail' | 'none' | 'board';
-  readonly seatLayout?: GameFrameSeatLayout | undefined;
   readonly compactInset?: GameFrameCompactInset | undefined;
-  readonly named?: boolean | undefined;
   readonly near: FramePlaySeat | null;
   readonly others: readonly FramePlaySeat[];
 };
@@ -179,6 +177,15 @@ export type FramePlay = {
   readonly boardActions: readonly GameActionItem[];
   readonly leadingBoardActions: readonly GameActionItem[];
   readonly sessionActions: readonly GameActionItem[];
+};
+
+export type FrameCoach = {
+  readonly line: Pick<
+    CoachLineProps,
+    'message' | 'contextKey' | 'move' | 'mood' | 'thinking' | 'hushed'
+  >;
+  readonly canHint: boolean;
+  readonly onHint: () => void;
 };
 
 export type FrameStanding = {

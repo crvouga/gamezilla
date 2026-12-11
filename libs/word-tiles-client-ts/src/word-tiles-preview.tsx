@@ -22,6 +22,7 @@ export type WordTilesPreview =
     }
   | {
       readonly kind: 'none';
+      readonly prompt?: boolean;
       readonly playable: boolean;
       readonly message: string;
     };
@@ -72,6 +73,7 @@ export function previewCandidate(
     return {
       kind: 'none',
       playable: false,
+      prompt: true,
       message: t`Choose a tile, then a square.`,
     };
   if (candidate.blankAt !== null)

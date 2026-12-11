@@ -5,10 +5,10 @@ import type {
 import { CANCELLATION_COMMENT_LIMIT } from '@libs/billing-shared-ts/cancellation-feedback';
 import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { Button } from '@pkgs/ui-root-client-ts/button';
+import { Card } from '@pkgs/ui-root-client-ts/card';
 import { FormField } from '@pkgs/ui-root-client-ts/form-field';
 import { H2 } from '@pkgs/ui-root-client-ts/heading';
 import { Select } from '@pkgs/ui-root-client-ts/select';
-import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { P } from '@pkgs/ui-root-client-ts/text';
 import { Textarea } from '@pkgs/ui-root-client-ts/textarea';
 import { useToast } from '@pkgs/ui-root-client-ts/toaster';
@@ -60,7 +60,7 @@ export function CancellationFeedbackForm(
     }
   );
   return (
-    <StackVertical gap="md" testId="billing-cancellation-feedback">
+    <Card dataSet={{ testid: 'billing-cancellation-feedback' }}>
       <CancellationFeedbackIntro />
       <CancellationAnswerFields
         reason={reason()}
@@ -85,7 +85,7 @@ export function CancellationFeedbackForm(
         delivery={props.delivery}
         online={props.online}
       />
-    </StackVertical>
+    </Card>
   );
 }
 
@@ -121,7 +121,7 @@ function useSaveFeedbackButton(
 function CancellationFeedbackIntro(): JSX.Element {
   return (
     <>
-      <H2>
+      <H2 size="heading">
         <Trans>Help us improve Plus</Trans>
       </H2>
       <P>

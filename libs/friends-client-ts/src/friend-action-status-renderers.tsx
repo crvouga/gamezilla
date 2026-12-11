@@ -130,7 +130,7 @@ function renderPendingOutgoing(
   return compact ? (
     cancel
   ) : (
-    <StackVertical align="center" gap="sm" self="stretch">
+    <StackVertical align="start" gap="sm" self="stretch">
       <FriendRequestSentTag />
       <StackVertical self="stretch">{cancel}</StackVertical>
     </StackVertical>

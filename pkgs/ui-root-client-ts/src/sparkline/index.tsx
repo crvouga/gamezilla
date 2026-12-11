@@ -15,6 +15,8 @@ export type SparklineProps = {
   tone?: ColorTone | undefined;
   /** Height of the plot, on the control-size scale. Default `md`. */
   size?: ControlSizeToken | undefined;
+  /** Tint the area under the line, for a chart that stands on its own. */
+  filled?: boolean | undefined;
   /** Makes the line an image with this name; unset, it is decorative. */
   'aria-label'?: string | undefined;
   /** Rendered as `data-testid`. */
@@ -26,7 +28,7 @@ const PLOT = { across: 280, down: 48, inset: 1 } as const;
 const SIZE: Readonly<Record<ControlSizeToken, string>> = {
   sm: 'h-ui-control-sm',
   md: 'h-ui-control-md',
-  lg: 'h-ui-control-lg',
+  lg: 'h-24',
 };
 
 export function sparklinePoints(values: readonly number[]): string {
@@ -77,6 +79,13 @@ export function Sparkline(props: SparklineProps): JSX.Element {
         data-testid={props.testId}
         data-component={componentId('Sparkline')}
       >
+        <Show when={props.filled === true}>
+          <polygon
+            points={`0,${PLOT.down} ${points()} ${PLOT.across},${PLOT.down}`}
+            fill="currentColor"
+            fill-opacity={0.16}
+          />
+        </Show>
         <polyline
           points={points()}
           fill="none"

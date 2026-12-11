@@ -1,3 +1,16 @@
+[data-game-surface="sokoban"],
+[data-board-theme="sokoban"] {
+  --ui-color-game-sokoban-canvas: var(--ui-color-game-quoridor-canvas);
+  --ui-color-game-sokoban-surface: var(--ui-color-game-quoridor-surface);
+  --ui-color-game-sokoban-floor-deep: var(--ui-color-game-quoridor-ink);
+  --ui-color-game-sokoban-wall: var(--ui-color-text-faint);
+  --ui-color-game-sokoban-ink: var(--ui-color-game-word-tiles-ink);
+  --ui-color-game-sokoban-muted: var(--ui-color-game-quoridor-muted);
+  --ui-color-game-sokoban-accent: var(--ui-color-game-battleship-two);
+  --ui-color-game-sokoban-one: var(--ui-color-board-dark);
+  --ui-color-game-sokoban-two: var(--ui-color-game-numberlink-two);
+}
+
 .piece {
   display: block;
   width: 100%;
@@ -6,73 +19,55 @@
   overflow: hidden;
   pointer-events: none;
 }
-.ink,
 .uniform {
-  fill: var(--ui-color-game-sokoban-canvas);
+  fill: var(--ui-color-game-battleship-surface);
 }
 .face {
-  fill: var(--ui-color-game-sokoban-one);
-}
-.brace {
-  fill: var(--ui-color-game-sokoban-ink);
+  fill: var(--ui-color-game-word-tiles-one);
 }
 .helmet {
   fill: var(--ui-color-game-sokoban-accent);
 }
-.helmet,
-.brace {
-  stroke: var(--ui-color-game-sokoban-canvas);
-  stroke-width: 2;
-  stroke-linejoin: round;
-}
-.wood,
-.grain {
+.ink {
   fill: var(--ui-color-game-sokoban-canvas);
-  opacity: 0.2;
 }
-.timberLip {
-  fill: none;
-  stroke: var(--ui-color-game-sokoban-ink);
-  stroke-opacity: 0.55;
-  stroke-width: 2;
-}
-.grain,
 .line {
   fill: none;
   stroke: var(--ui-color-game-sokoban-canvas);
   stroke-width: 2;
   stroke-linecap: round;
 }
-.check,
-.straps {
+.timber {
   fill: none;
-  stroke: var(--ui-color-game-sokoban-two);
+  stroke: var(--ui-color-board-border);
   stroke-width: 4;
+  stroke-linejoin: round;
+}
+.check {
+  fill: none;
+  stroke: var(--ui-color-game-sokoban-ink);
+  stroke-width: 5;
   stroke-linejoin: round;
   stroke-linecap: round;
 }
-.straps {
-  stroke: var(--ui-color-game-sokoban-accent);
+.delivered,
+[data-tone="settled"] .timber {
+  opacity: 0;
+}
+[data-tone="settled"] .delivered {
+  opacity: 1;
 }
 
 [data-board-theme="warehouse"][data-size] {
   isolation: isolate;
-  --tile-unit: calc(100cqw / var(--tile-board-columns));
-  --tile-board-actor: var(--ui-color-game-sokoban-ink);
+  opacity: 1;
+  background: transparent;
+  box-shadow: none;
+  --tile-board-grout: var(--ui-color-game-sokoban-muted);
+  --tile-board-wall-edge: var(--ui-color-shadow-inner);
+  --tile-board-actor: var(--ui-color-game-battleship-canvas);
   --tile-board-object: var(--ui-color-game-sokoban-one);
   --tile-board-settled: var(--ui-color-game-sokoban-two);
-}
-[data-board-theme="warehouse"]
-  [data-board-layer="terrain"]
-  [data-terrain="solid"] {
-  box-shadow: var(--ui-elev-bevel);
-  position: relative;
-  z-index: 1;
-}
-[data-board-theme="warehouse"]
-  [data-board-layer="terrain"]
-  [data-marked="true"] {
-  box-shadow: inset 0 0 0 var(--ui-ring-edge) var(--ui-color-game-sokoban-two);
 }
 
 [data-board-theme="warehouse"] [data-board-layer] {
@@ -87,22 +82,9 @@
 }
 
 [data-board-theme="warehouse"] [data-board-layer="pieces"] [data-tone] > span {
-  width: 88%;
-  height: 88%;
-  box-shadow: var(--ui-elev-piece);
-}
-[data-board-theme="warehouse"]
-  [data-board-layer="pieces"]
-  [data-tone="actor"]
-  > span {
-  width: 84%;
-  height: 84%;
-}
-[data-board-theme="warehouse"] [data-tone="object"] > span,
-[data-board-theme="warehouse"] [data-tone="settled"] > span {
-  background-image: var(--ui-finish-piece);
-  box-shadow: var(--ui-elev-bevel);
-  border-radius: 16%;
+  width: 82%;
+  height: 82%;
+  border: 0;
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -118,56 +100,164 @@
 @keyframes warehouse-delivered {
   0% {
     transform: scale(1);
-    filter: brightness(1);
   }
   45% {
-    transform: scale(1.16);
-    filter: brightness(1.3);
+    transform: scale(1.14);
   }
   100% {
     transform: scale(1);
-    filter: brightness(1);
   }
 }
 
-.delivered {
-  opacity: 0;
-}
-[data-tone="settled"] .delivered {
-  opacity: 1;
-}
-.fit,
-.switch {
+.fit {
   position: absolute;
   z-index: 2;
-  inset-block-start: var(--ui-space-1);
-  background: var(--ui-color-game-sokoban-canvas);
-  border-radius: var(--ui-radius-control);
-}
-.fit {
   display: none;
-  inset-inline-end: var(--ui-space-1);
-}
-.switch {
-  inset-inline-start: var(--ui-space-1);
+  inset-block-start: var(--ui-space-2);
+  inset-inline-end: var(--ui-space-2);
 }
 [data-board-theme="warehouse"][data-magnified="true"] .fit {
   display: block;
 }
+
+.controls {
+  container: warehouse-controls / inline-size;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  gap: var(--ui-space-2);
+  width: 100%;
+  padding-block-end: var(--ui-space-4);
+}
+.view {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ui-space-3);
+  width: 100%;
+  min-height: 2.75rem;
+  padding-inline: var(--ui-space-2);
+}
+.switch {
+  flex: none;
+}
 .chip {
-  position: absolute;
-  z-index: 2;
-  inset-block-end: var(--ui-space-1);
-  inset-inline-start: var(--ui-space-1);
-  max-width: calc(100% - var(--ui-space-2));
+  flex: 0 1 auto;
+  min-width: 0;
   margin: 0;
-  padding: 0 var(--ui-space-2);
-  border-radius: var(--ui-radius-full);
-  background: var(--ui-color-game-sokoban-canvas);
-  color: var(--ui-color-game-sokoban-ink);
+  color: var(--ui-color-text-secondary);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  pointer-events: none;
+}
+@container warehouse-controls (max-width: 16rem) {
+  .view {
+    flex-direction: column;
+  }
+  .chip {
+    white-space: normal;
+    text-align: center;
+  }
+}
+.pad {
+  width: min(100%, 12rem);
+}
+.pad [data-component="DirectionPad"][data-size] [data-heading] > svg {
+  width: var(--ui-icon-size-lg);
+  height: var(--ui-icon-size-lg);
+}
+
+.workshop[data-workshop] [data-board-theme="sokoban"] {
+  margin-inline: auto;
+  padding: 0;
+  border-radius: var(--ui-radius-sm);
+  background: transparent;
+  box-shadow: none;
+  overflow: clip;
+}
+.workshop[data-workshop] [data-board-theme="sokoban"] [data-tone] {
+  border: max(1px, calc(1cqw / var(--cell-grid-columns))) solid
+    var(--ui-color-game-sokoban-muted);
+  background: var(--ui-color-game-sokoban-floor-deep);
+  color: var(--ui-color-game-sokoban-canvas);
+}
+.workshop[data-workshop]
+  [data-board-theme="sokoban"]
+  [data-tone]:focus-visible {
+  outline: 3px solid var(--ui-color-game-sokoban-canvas);
+  outline-offset: -3px;
+}
+.workshop[data-workshop] [data-board-theme="sokoban"] [data-tone="occupied"] {
+  border-color: var(--ui-color-shadow-inner);
+  background: var(--ui-color-game-sokoban-wall);
+}
+.workshop[data-workshop] [data-board-theme="sokoban"] [data-tone="quiet"] {
+  color: var(--ui-color-text-muted);
+  border-color: var(--ui-color-edge-light);
+  background: transparent;
+}
+.workshop[data-workshop]
+  [data-board-theme="sokoban"]
+  [data-tone][data-identity] {
+  background: var(--ui-color-game-sokoban-floor-deep);
+}
+.workshop[data-workshop]
+  [data-board-theme="sokoban"]
+  [data-tone][data-identity]
+  > span {
+  border: 0;
+  border-radius: var(--ui-radius-sm);
+  box-shadow: none;
+}
+.workshop[data-workshop]
+  [data-board-theme="sokoban"]
+  [data-tone][data-identity="one"]
+  > span {
+  border: max(1px, calc(7cqw / var(--cell-grid-columns))) solid
+    var(--ui-color-board-border);
+  background: var(--ui-color-game-sokoban-one);
+  color: var(--ui-color-game-sokoban-ink);
+  font-size: calc(36cqw / var(--cell-grid-columns));
+}
+.workshop[data-workshop]
+  [data-board-theme="sokoban"]
+  [data-tone][data-identity="two"]
+  > span {
+  background: var(--ui-color-game-sokoban-two);
+  color: var(--ui-color-game-sokoban-ink);
+}
+.workshop[data-workshop]
+  [data-board-theme="sokoban"]
+  [data-tone][data-identity="three"]
+  > span {
+  border-radius: var(--ui-radius-full);
+  background: var(--ui-color-game-battleship-canvas);
+  color: var(--ui-color-game-sokoban-accent);
+  font-size: calc(64cqw / var(--cell-grid-columns));
+}
+.workshop[data-workshop]
+  [data-board-theme="sokoban"]
+  [data-tone][data-identity="four"]
+  > span {
+  width: 52%;
+  height: 52%;
+  border: max(1px, calc(7cqw / var(--cell-grid-columns))) solid
+    var(--ui-color-game-sokoban-two);
+  border-radius: var(--ui-radius-full);
+  background: transparent;
+}
+.workshop[data-workshop] [data-board-theme="sokoban"] [data-corner] {
+  color: var(--ui-color-game-sokoban-canvas);
+}
+
+.workshop[data-workshop]
+  [data-board-theme="sokoban"]
+  [data-tone][data-identity="four"]
+  > span::after {
+  content: "";
+  width: 34%;
+  height: 34%;
+  border-radius: var(--ui-radius-full);
+  background: var(--ui-color-game-sokoban-two);
 }

@@ -4,7 +4,6 @@ import { DenialSurfaceView } from '@libs/permissions-client-ts/denial-surface-vi
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { CollectionScreen } from '@pkgs/ui-root-client-ts/collection-screen';
-import { ContentScreen } from '@pkgs/ui-root-client-ts/content-screen';
 import { EmptyState } from '@pkgs/ui-root-client-ts/empty-state';
 import { ErrorState } from '@pkgs/ui-root-client-ts/error-state';
 import { H2 } from '@pkgs/ui-root-client-ts/heading';
@@ -262,12 +261,12 @@ function renderFriendsListItem(
 
 function DeniedFriendsScreen(props: { denial: DenialView }): JSX.Element {
   return (
-    <ContentScreen
+    <CollectionScreen
       screenId="friends-permission-gate"
       breadcrumbs={BREADCRUMBS()}
     >
       <DenialSurfaceView denial={props.denial} />
-    </ContentScreen>
+    </CollectionScreen>
   );
 }
 
@@ -304,22 +303,26 @@ export function FriendsListScreenView(
           }
           aside={props.aside}
         >
-          <ScreenBodyVirtualList
-            items={items()}
-            keyExtractor={(item) => item.key}
-            estimateSize={ROW_ESTIMATE}
-            empty={
+          <Show
+            when={items().length > 0}
+            fallback={
               <FriendsListPlaceholder
                 status={props.status}
                 onFindFriends={props.onFindFriends}
                 onRetry={props.onRetry}
               />
             }
-            panelGroups={(item) =>
-              item.kind === 'friend' ? item.place : 'heading'
-            }
-            renderItem={(item) => renderFriendsListItem(props, item)}
-          />
+          >
+            <ScreenBodyVirtualList
+              items={items()}
+              keyExtractor={(item) => item.key}
+              estimateSize={ROW_ESTIMATE}
+              panelGroups={(item) =>
+                item.kind === 'friend' ? item.place : 'heading'
+              }
+              renderItem={(item) => renderFriendsListItem(props, item)}
+            />
+          </Show>
         </CollectionScreen>
       }
     >

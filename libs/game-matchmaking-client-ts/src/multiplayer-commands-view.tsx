@@ -1,5 +1,13 @@
 import { t } from '@lingui/core/macro';
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
+import {
+  ArrowLeftRightIcon,
+  FlagIcon,
+  Gamepad2Icon,
+  ListIcon,
+  RefreshCwIcon,
+  XIcon,
+} from '@pkgs/ui-root-client-ts/icons';
 import { MenuRow } from '@pkgs/ui-root-client-ts/menu-row';
 import { MenuSection } from '@pkgs/ui-root-client-ts/menu-section';
 import { ResponsiveSurface } from '@pkgs/ui-root-client-ts/responsive-surface';
@@ -49,6 +57,7 @@ function LeaveRows(
             when={leave() === 'resign'}
             fallback={
               <MenuRow
+                leading={<XIcon size="md" />}
                 title={
                   <Trans>
                     Abort<VisuallyHidden> the multiplayer game</VisuallyHidden>
@@ -64,6 +73,7 @@ function LeaveRows(
             }
           >
             <MenuRow
+              leading={<FlagIcon size="md" />}
               title={
                 <Trans>
                   Resign<VisuallyHidden> multiplayer game</VisuallyHidden>
@@ -90,6 +100,8 @@ function BoardRows(
       <Show when={props.game.flip}>
         {(flip) => (
           <MenuRow
+            leading={<RefreshCwIcon size="md" />}
+            iconTone="info"
             title={<Trans>Flip board</Trans>}
             value={
               <Show when={flip().flipped} fallback={<Trans>Your side</Trans>}>
@@ -109,6 +121,8 @@ function BoardRows(
       <Show when={props.stage === 'playing' && props.game.moves}>
         {(moves) => (
           <MenuRow
+            leading={<ListIcon size="md" />}
+            iconTone="info"
             title={<Trans>Review moves</Trans>}
             value={moves().moves.length}
             disabled={props.busy}
@@ -128,6 +142,8 @@ function DrawRows(
     <>
       <Show when={props.game.draw === 'offer'}>
         <MenuRow
+          leading={<ArrowLeftRightIcon size="md" />}
+          iconTone="success"
           title={
             <Trans>
               Offer a<VisuallyHidden> multiplayer</VisuallyHidden> draw
@@ -146,6 +162,8 @@ function DrawRows(
       </Show>
       <Show when={props.game.draw === 'offered'}>
         <MenuRow
+          leading={<ArrowLeftRightIcon size="md" />}
+          iconTone="success"
           title={<Trans>Draw offered</Trans>}
           caption={
             <Show
@@ -204,6 +222,8 @@ export function MultiplayerCommandsView(props: CommandsProps): JSX.Element {
         <Show when={props.game.leave !== null}>
           <MenuSection>
             <MenuRow
+              leading={<Gamepad2Icon size="md" />}
+              iconTone="brand"
               title={<Trans>Game choices</Trans>}
               caption={<Trans>Keep this game to return to later.</Trans>}
               disabled={draw.sending()}

@@ -6,6 +6,7 @@ import type {
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { EmptyState } from '@pkgs/ui-root-client-ts/empty-state';
 import { ErrorState } from '@pkgs/ui-root-client-ts/error-state';
+import { WifiOffIcon } from '@pkgs/ui-root-client-ts/icons';
 import { ProfileArt } from '@pkgs/ui-root-client-ts/illustration';
 
 import { LoadingState } from '@pkgs/ui-root-client-ts/loading-state';
@@ -14,11 +15,6 @@ import { TextLink } from '@pkgs/ui-root-client-ts/text-link';
 import type { JSX } from '@solidjs/web';
 import { Match, Switch } from 'solid-js';
 import { FriendActionPillsForStatus } from './friend-action-pills-by-status';
-import { FriendProfileHeader } from './friend-profile-header';
-import {
-  FriendRequestFeedbackView,
-  type FriendRequestOutcome,
-} from './friend-request-feedback-view';
 
 export type FriendUserPresence =
   | 'loading'
@@ -27,30 +23,19 @@ export type FriendUserPresence =
   | 'deleted'
   | 'shown';
 
-/** The identity block of another person's profile, in every state it can be in. */
-export function FriendUserIdentity(props: {
-  presence: FriendUserPresence;
-  profile: FriendProfile;
-  requestOutcome: FriendRequestOutcome | null;
-  notice?: JSX.Element;
-  onRetry: () => void;
+/** The whole screen while there is no person to show, and why. */
+export function FriendUserPlaceholder(props: {
+  readonly presence: Exclude<FriendUserPresence, 'shown'>;
+  readonly onRetry: () => void;
 }): JSX.Element {
   return (
-    <Switch
-      fallback={
-        <>
-          <FriendProfileHeader profile={props.profile} />
-          <FriendRequestFeedbackView outcome={props.requestOutcome} />
-          {props.notice}
-        </>
-      }
-    >
+    <Switch>
       <Match when={props.presence === 'loading'}>
-        <LoadingState variant="compact" />
+        <LoadingState />
       </Match>
       <Match when={props.presence === 'unreachable'}>
         <ErrorState
-          variant="compact"
+          icon={WifiOffIcon}
           title={<Trans>This profile could not be loaded</Trans>}
           body={<Trans>Check your connection and try again.</Trans>}
           retry={{ onClick: props.onRetry }}
@@ -61,7 +46,6 @@ export function FriendUserIdentity(props: {
         when={props.presence === 'unavailable' || props.presence === 'deleted'}
       >
         <EmptyState
-          variant="compact"
           icon={ProfileArt}
           title={
             props.presence === 'deleted' ? (

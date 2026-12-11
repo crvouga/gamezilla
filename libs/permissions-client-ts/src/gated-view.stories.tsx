@@ -1,7 +1,7 @@
 import { expect, fn, userEvent, within } from 'storybook/test';
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
 import { GatedView } from './gated-view';
-import { withToolbar } from './permissions-story.example';
+import { StoryHostButton, withToolbar } from './permissions-story.example';
 
 const meta = {
   id: 'screens-permissions-gated',
@@ -30,10 +30,24 @@ type Story = StoryObj<typeof meta>;
 export const Locked: Story = {};
 
 /** Allowed: the gated content renders unchanged. */
-export const Allowed: Story = { args: { access: 'allowed' } };
+export const Allowed: Story = {
+  args: { access: 'allowed' },
+  render: (args) => (
+    <GatedView {...args}>
+      <StoryHostButton />
+    </GatedView>
+  ),
+};
 
 /** Denied with `soft`: the content stays; the attempt itself is gated. */
-export const Soft: Story = { args: { access: 'soft' } };
+export const Soft: Story = {
+  args: { access: 'soft' },
+  render: (args) => (
+    <GatedView {...args}>
+      <StoryHostButton />
+    </GatedView>
+  ),
+};
 
 /** Denied with `hide`: nothing renders in the content's place. */
 export const Hidden: Story = { args: { access: 'hide' } };

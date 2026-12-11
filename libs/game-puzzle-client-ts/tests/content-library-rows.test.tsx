@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, test } from 'bun:test';
 import type { PuzzlePacksHomeScreenViewProps } from '@libs/game-puzzle-client-ts/puzzle-packs-home-screen-view';
-import { cleanup, screen } from '@solidjs/testing-library';
+import { cleanup, fireEvent, screen } from '@solidjs/testing-library';
 import {
   chip,
   PUBLISHED_PUZZLE,
@@ -153,15 +153,46 @@ test('difficulty tags take distinct tints that climb with how hard', () => {
   expect(intents).toEqual(['success', 'warning', 'destructive', 'info']);
 });
 
-test('a starter pack is a plain row: its name and how many are solved', () => {
+test('a starter pack row shows its cover and how many are solved', () => {
   renderPlace('packs', {});
   const row = screen.getByTestId('content-bundled-bundled-1');
-  expect(row.querySelector('[data-testid="content-thumbnail"]')).toBe(null);
-  expect(row.querySelector('[data-testid="content-chip-kind"]')).toBe(null);
-  expect(row.querySelector('[data-testid="content-chip-difficulty"]')).toBe(
-    null
+  expect(chip(row, 'content-thumbnail').getAttribute('data-stacked')).toBe(
+    'true'
   );
+  expect(row.querySelector('[data-testid="content-chip-kind"]')).toBe(null);
   expect(row.textContent).toContain('Starter pack');
-  expect(row.textContent).toContain('2/5');
-  expect(screen.queryByText('Choose a pack, then a puzzle.')).toBeNull();
+  expect(chip(row, 'content-pack-solved').textContent).toBe('2 of 5 solved');
+  expect(row.querySelector('[role="progressbar"]')).not.toBe(null);
+  expect(screen.queryByTestId('content-pack-continue')).toBeNull();
+});
+
+test('over a choice of packs, the one under way leads with Continue', () => {
+  const pack = (id: string, completed: number) => ({
+    id,
+    document_id: `doc-${id}`,
+    kind: 'pack' as const,
+    title: `Pack ${id}`,
+    description: '',
+    difficulty: '',
+    progress: { completed, total: 4 },
+  });
+  const opened: string[] = [];
+  const onOpenEdition = (id: string) => opened.push(id);
+  renderPlace('packs', {
+    bundledPacks: [pack('done', 4), pack('new', 0), pack('mid', 1)],
+    onOpenEdition,
+  });
+  const onward = screen.getByTestId('content-pack-continue');
+  expect(onward.textContent).toBe('Continue');
+  fireEvent.click(onward);
+  expect(opened).toEqual(['mid']);
+  cleanup();
+  renderPlace('packs', {
+    bundledPacks: [pack('done', 4), pack('new', 0)],
+    onOpenEdition,
+  });
+  expect(screen.getByTestId('content-pack-continue').textContent).toBe('Start');
+  cleanup();
+  renderPlace('packs', { bundledPacks: [pack('done', 4), pack('done2', 4)] });
+  expect(screen.queryByTestId('content-pack-continue')).toBeNull();
 });

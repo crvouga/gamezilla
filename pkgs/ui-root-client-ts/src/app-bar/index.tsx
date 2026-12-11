@@ -20,47 +20,35 @@ import { BreadcrumbPills } from '../screen-breadcrumb-trail/pills';
 import { useUiCue } from '../theme-context/index';
 import styles from './bar-surface.module.css';
 
-export type BarAccent = 'primary' | 'amber' | 'coral' | 'mint' | 'sky';
-
-export type BarSurfaceProps = {
-  /**
-   * `bar`: a floating bar, one row at the bar height and radius (the app
-   * bar, a space's bar, the phone's tab bar). `sheet`: a padded panel.
-   */
-  shape: 'bar' | 'sheet';
-  /** The landmark the sheet is. */
+export type BarProps = {
+  /** The landmark the bar is. */
   as?: 'header' | 'nav' | 'div' | undefined;
   /** Names a `nav` landmark. */
   label?: string | undefined;
-  /** Tints the sheet with a space's accent. */
-  accent?: BarAccent | undefined;
   children: JSX.Element;
   /** DOM `data-*` identifiers (`data-component`, `data-src`, …). */
   dataSet?: ComponentDataSet | undefined;
 };
 
 /**
- * `BarSurface` -- the plastic the app's floating bars are made of: the
- * table's panel finish on a deeper floating shadow (`--elev-bar`), 58px
- * tall with an 18px radius. With an `accent` it is the lighter raised
- * plastic washed with that color: a space's bar. Text, icons and focus keep the app's roles. Features never paint a
- * bar themselves: they compose `AppBar`, `SpaceBar`, `BottomTabBar` or this.
+ * `Bar` -- one row across the top or the bottom of the app, at the bar
+ * height. It is flat: its controls sit straight on the page, with no
+ * surface, edge or shadow of its own. `AppBar`, `SpaceBar` and
+ * `BottomTabBar` are made of it.
  *
  * @example
  * ```tsx
- * <BarSurface shape="bar" as="header" accent="primary">…</BarSurface>
+ * <Bar as="header">…</Bar>
  * ```
  */
-export function BarSurface(props: BarSurfaceProps): JSX.Element {
+export function Bar(props: BarProps): JSX.Element {
   const Host = dynamic(() => props.as ?? 'div');
   return (
     <Host
-      class={styles['surface']}
+      class={styles['bar']}
       data-bar=""
-      data-shape={props.shape}
-      data-accent={props.accent}
       aria-label={props.label}
-      {...dataAttrs({ component: 'BarSurface', ...props.dataSet })}
+      {...dataAttrs({ component: 'Bar', ...props.dataSet })}
     >
       {props.children}
     </Host>
@@ -129,8 +117,7 @@ function NavItem(props: { item: AppNavItem }): JSX.Element {
 }
 
 /**
- * `AppBar` -- the app's own bar when no space is open: a floating plastic
- * sheet with the product's mark, the primary destinations centered (the
+ * `AppBar` -- the app's own bar when no space is open: one flat row with the product's mark, the primary destinations centered (the
  * current one a raised tile of violet plastic, `aria-current="page"`), and
  * the account. A minimized space’s `LiveSpacePill` sits inside the bar before
  * the account, so it never adds a row or moves the page. On a subscreen (a
@@ -151,11 +138,7 @@ export function AppBar(props: AppBarProps): JSX.Element {
   const trailing = (): JSX.Element => props.trailing ?? globalTrailing();
   return (
     <div class={styles['appBarFrame']}>
-      <BarSurface
-        shape="bar"
-        as="header"
-        dataSet={{ component: 'AppBar', ...props.dataSet }}
-      >
+      <Bar as="header" dataSet={{ component: 'AppBar', ...props.dataSet }}>
         <div class={styles['appBarBrand']}>{props.leading}</div>
         <Show
           when={breadcrumbs().length > 1}
@@ -181,7 +164,7 @@ export function AppBar(props: AppBarProps): JSX.Element {
             {(node) => <div class={styles['appBarAccount']}>{node()}</div>}
           </Show>
         </div>
-      </BarSurface>
+      </Bar>
     </div>
   );
 }

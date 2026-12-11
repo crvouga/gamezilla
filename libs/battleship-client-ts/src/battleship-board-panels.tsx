@@ -6,7 +6,7 @@ import {
 } from '@pkgs/game-board-ui-client-ts/battleship-fleet-roster';
 import type { BattleshipShipOverlayItem } from '@pkgs/game-board-ui-client-ts/battleship-ships';
 import {
-  BattleshipTargetHeader,
+  BattleshipConfirmationSlot,
   BattleshipWholeBoard,
 } from '@pkgs/game-board-ui-client-ts/battleship-target-layout';
 import {
@@ -19,6 +19,7 @@ import { ProgressBar } from '@pkgs/ui-root-client-ts/progress-bar';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { SwapText } from '@pkgs/ui-root-client-ts/swap-text';
 import { P } from '@pkgs/ui-root-client-ts/text';
+import { VisuallyHidden } from '@pkgs/ui-root-client-ts/visually-hidden';
 import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
 import { COLUMN_LABELS, GLYPHS, ROW_LABELS } from './battleship-copy';
@@ -38,20 +39,17 @@ function BoardPanel(props: {
   legend: JSX.Element;
   heading: string | null;
   finished: boolean;
+  reserveConfirmation: boolean;
   onFire?: (cell: string) => void;
 }): JSX.Element {
   const aids = useBoardAids();
   return (
     <StackVertical gap="xs" align="center" width="full">
       <BattleshipWholeBoard finished={props.finished}>
-        <Show when={props.heading} fallback={props.legend}>
-          {(heading) => (
-            <BattleshipTargetHeader>
-              <P variant="caption">{heading()}</P>
-              {props.legend}
-            </BattleshipTargetHeader>
-          )}
-        </Show>
+        <VisuallyHidden>
+          {props.heading}
+          {props.legend}
+        </VisuallyHidden>
         <BattleshipNavigableGrid
           fitLabel={t`Fit board`}
           battleshipSurface={props.heading === null ? 'fleet' : 'target'}
@@ -69,6 +67,9 @@ function BoardPanel(props: {
           onActivate={props.onFire}
         />
         {props.roster}
+        <Show when={props.reserveConfirmation}>
+          <BattleshipConfirmationSlot>{null}</BattleshipConfirmationSlot>
+        </Show>
       </BattleshipWholeBoard>
     </StackVertical>
   );
@@ -117,31 +118,47 @@ function lockOnText(status: LockOnStatusProps): string {
     : t`Tap a cell to fire`;
 }
 
+const QUIET_STAGES = new Set<LockOnStage>(['hint', 'queue-hint']);
+
 /**
- * The line under the radar: how to fire, then the cell locking on with a
- * bar draining away the time left to cancel it, then the shot on its way.
- * On the rival's turn it says how to queue the next shot, then which cell
- * is queued.
+ * The line under the radar: the cell locking on with a bar draining away
+ * the time left to cancel it, then the shot on its way. On the rival's turn
+ * it says which cell is queued. How to fire, or to queue, is there for
+ * assistive technology only.
  */
 export function LockOnStatus(props: LockOnStatusProps): JSX.Element {
   const stage = () => lockOnStage(props);
   return (
     <StackVertical
       gap="xs"
+      align="center"
       justify="center"
       width="full"
       testId={`${props.testId}-confirmation`}
     >
-      <P
-        variant="caption"
-        align="center"
-        role="status"
-        aria-live="polite"
-        aria-atomic
-        testId={`${props.testId}-${stage()}`}
+      <Show
+        when={!QUIET_STAGES.has(stage())}
+        fallback={
+          <VisuallyHidden
+            role="status"
+            aria-live="polite"
+            aria-atomic
+            testId={`${props.testId}-${stage()}`}
+          >
+            {lockOnText(props)}
+          </VisuallyHidden>
+        }
       >
-        <SwapText>{lockOnText(props)}</SwapText>
-      </P>
+        <P
+          variant="caption"
+          role="status"
+          aria-live="polite"
+          aria-atomic
+          testId={`${props.testId}-${stage()}`}
+        >
+          <SwapText>{lockOnText(props)}</SwapText>
+        </P>
+      </Show>
       <Show when={stage() === 'lock-on'}>
         <ProgressBar
           progress={props.remaining}
@@ -172,6 +189,7 @@ function OwnBoardPanel(props: {
       ships={props.ships}
       heading={props.hasOwnFleet ? null : t`Shots so far`}
       finished={props.finished}
+      reserveConfirmation={props.hasOwnFleet}
       legend={
         <CellGridLegend
           label={t`Key`}

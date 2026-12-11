@@ -1,18 +1,42 @@
 import { Button } from '@pkgs/ui-root-client-ts/button';
+import { Maximize2Icon, Minimize2Icon } from '@pkgs/ui-root-client-ts/icons';
 import type { JSX } from '@solidjs/web';
 import styles from './warehouse.module.css';
 
 const VIEW_SWITCH_SHORTCUTS = ['v'] as const;
 
-/** Switches between the whole warehouse and a close view, over the board's corner. */
+/** What stands under the board: how much of it shows, then the move pad. */
+export function WarehouseControls(props: {
+  readonly children: JSX.Element;
+}): JSX.Element {
+  return <div class={styles['controls']}>{props.children}</div>;
+}
+
+/** The move pad, in the middle and a thumb wide. */
+export function WarehousePad(props: {
+  readonly children: JSX.Element;
+}): JSX.Element {
+  return <div class={styles['pad']}>{props.children}</div>;
+}
+
+/** One line of view tools; it keeps its height so the board never moves. */
+export function WarehouseViewRow(props: {
+  readonly children: JSX.Element;
+}): JSX.Element {
+  return <div class={styles['view']}>{props.children}</div>;
+}
+
+/** Switches between the whole warehouse and a close view of the worker. */
 export function WarehouseViewSwitch(props: {
   label: string;
+  closer: boolean;
   onSwitch: () => void;
 }): JSX.Element {
   return (
     <div class={styles['switch']}>
       <Button
         title={props.label}
+        icon={props.closer ? Minimize2Icon : Maximize2Icon}
         onClick={props.onSwitch}
         intent="neutral"
         variant="outline"
@@ -24,7 +48,7 @@ export function WarehouseViewSwitch(props: {
   );
 }
 
-/** One line over the board's lower corner; it takes no room of its own. */
+/** One line of text beside the view switch. */
 export function WarehouseChip(props: {
   children: JSX.Element;
   testId: string;

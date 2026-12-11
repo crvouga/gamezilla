@@ -2,10 +2,7 @@ import { afterEach, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { HeartsBoard } from '@libs/hearts-client-ts/hearts-board';
-import {
-  heartsFrame,
-  heartsOutline,
-} from '@libs/hearts-client-ts/hearts-frame';
+import { heartsFrame } from '@libs/hearts-client-ts/hearts-frame';
 import { heartsRules } from '@libs/hearts-shared-ts/hearts-rules';
 import type { GameBoardProps } from '@pkgs/turn-game-shared-ts/game-presentation';
 import { cleanup, fireEvent } from '@solidjs/testing-library';
@@ -35,13 +32,14 @@ function board(overrides: Partial<GameBoardProps> = {}) {
 }
 
 // regression: hearts-seat-facts-shown-twice
-test("the players' strips name their seat; the table alone says each seat's cards and score", () => {
+test("the list of players says each seat's score; the table says its cards too", () => {
   const position = heartsRules.initial();
-  expect(heartsFrame.seats.stat(position, 'black')).toBeNull();
-  expect(heartsFrame.seats.facts(position, 'black', [])).toEqual(['West']);
-  expect(heartsFrame.seats.facts(position, 'white', ['white'])).toEqual([
-    'South',
-  ]);
+  expect(heartsFrame.seats.stat(position, 'black')).toEqual({
+    label: 'Score',
+    value: '0',
+  });
+  expect(heartsFrame.seats.facts(position, 'black', [])).toEqual([]);
+  expect(heartsFrame.seats.facts(position, 'white', ['white'])).toEqual([]);
   board();
   const west = byTestId('hearts-seat-black').textContent ?? '';
   expect(west).toContain('13 cards');
@@ -156,14 +154,12 @@ test('the middle of the table shows where the pass goes and the cards chosen', (
   expect(placed[0]?.textContent).toContain('♣');
 });
 
-test('the passing order of the four deals, the one under way marked', () => {
-  expect(heartsFrame.outline).toBe(heartsOutline);
-  expect(heartsOutline(heartsRules.initial())).toEqual([
-    { label: 'Deal 1', detail: 'Pass left', current: true },
-    { label: 'Deal 2', detail: 'Pass right', current: false },
-    { label: 'Deal 3', detail: 'Pass across', current: false },
-    { label: 'Deal 4', detail: 'No passing', current: false },
-  ]);
+test('the turn line alone says where this deal passes, with no table of deals over the board', () => {
+  const position = heartsRules.initial();
+  expect(heartsFrame.outline).toBeUndefined();
+  expect(heartsFrame.turnStatus(position, 'white', [], () => null)).toBe(
+    'Passing to the left'
+  );
 });
 
 // regression: hearts-story-pass-already-sent

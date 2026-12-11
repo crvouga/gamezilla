@@ -52,6 +52,14 @@ describe('a cancellation during a GitHub outage', () => {
     expect(result.report).toContain('the next sweep retries it');
   });
 
+  test('a cancellation answered with an unparseable body is reported and does not fail the watchdog', () => {
+    const result = sweepWhereCancelFails(
+      'gh api -X POST repos/o/r/actions/runs/1/cancel failed: unexpected end of JSON input'
+    );
+    expect(result.failed).toBe(false);
+    expect(result.report).toContain('the next sweep retries it');
+  });
+
   test('a rejected cancellation still fails the watchdog', () => {
     expect(sweepWhereCancelFails('403').failed).toBe(true);
   });
@@ -72,6 +80,17 @@ describe('GitHub CLI cancel retry', () => {
       expect(results).toEqual([]);
     }
   );
+
+  test('retries a cancel whose response body gh cannot parse', () => {
+    const results = [failure('unexpected end of JSON input'), success('{}')];
+    const output = ghCommand(
+      ['api', '-X', 'POST', 'repos/example/ci/actions/runs/1/force-cancel'],
+      () => results.shift() ?? failure('exhausted'),
+      () => undefined
+    );
+    expect(output).toBe('{}');
+    expect(results).toEqual([]);
+  });
 
   test('never retries a non-idempotent write', () => {
     const results = [failure('gh: Server Error (HTTP 503)'), success('{}')];

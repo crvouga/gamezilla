@@ -14,10 +14,10 @@ test("a short screen's command bar is never shorter than a full-height command",
   const baseOpen = css.indexOf('{', css.indexOf('.commands {'));
   const baseRule = css.slice(baseOpen + 1, css.indexOf('}', baseOpen));
   expect(baseRule.replace(/\s+/g, ' ')).toContain(
-    'padding: var(--ui-space-xs) var(--ui-space-sm);'
+    'padding: var(--ui-space-xs) calc(var(--ui-space-sm) + env(safe-area-inset-right, 0px))'
   );
   expect(baseRule.replace(/\s+/g, ' ')).toContain(
-    'min-height: calc( var(--game-command-height) + var(--game-command-extra, 0px) + 2 * var(--ui-space-xs) );'
+    'min-height: calc(var(--game-command-height) + 2 * var(--ui-space-xs));'
   );
   const short = css.slice(css.indexOf('@media (max-height: 560px)'));
   const open = short.indexOf('{', short.indexOf('  .commands {'));

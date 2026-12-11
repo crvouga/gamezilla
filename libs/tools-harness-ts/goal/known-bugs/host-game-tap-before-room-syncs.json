@@ -1,0 +1,4 @@
+{
+  "summary": "A host who tapped a game right after starting a space, before the space's room had synced, saw the game picker stay on screen because the choice waited in a queue instead of opening.",
+  "regressionTest": "libs/spaces-client-ts/tests/space-home-actions.test.tsx"
+}

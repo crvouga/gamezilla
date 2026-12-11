@@ -80,11 +80,12 @@ export function StoryPackOrder(props: {
 
 export function StoryPackCreate(props: { disabled?: boolean }): JSX.Element {
   return (
-    <StackVertical align="start">
+    <StackVertical>
       <Button
         title="Create puzzle in this pack"
         intent="neutral"
         variant="outline"
+        fullWidth
         startIcon={<PlusIcon size="md" />}
         disabled={props.disabled}
       />
