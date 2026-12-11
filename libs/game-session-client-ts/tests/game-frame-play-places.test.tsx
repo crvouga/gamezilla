@@ -34,27 +34,44 @@ function thePlacePart1(): void {
   // regression: game-rail-commands-detached
   // regression: game-rail-actions-ragged
   // regression: arena-commands-loose
-  test.each([390, 1440] as const)(
-    'at %ipx it holds the board, the seats, one line and one way to the commands',
-    (width) => {
-      mountFrame(() => frameProps(), width);
-      expect(shown('game-session-seat-near')).toBe(true);
-      expect(shown('game-session-black')).toBe(true);
-      expect(shown('game-session-commands')).toBe(true);
-      for (const absent of [
-        'game-session-review-first',
-        'game-session-review-back',
-        'game-session-review-forward',
-        'game-session-review-live',
-        'game-session-review-ply',
-        'game-session-resign',
-        'game-session-offer',
-        'game-session-cancel',
-        'game-session-history-stats',
-      ])
-        expect(shown(absent)).toBe(false);
-    }
-  );
+  test('on a phone it holds the board, the seats, one line and one way to the commands', () => {
+    mountFrame(() => frameProps(), 390);
+    expect(shown('game-session-seat-near')).toBe(true);
+    expect(shown('game-session-black')).toBe(true);
+    expect(shown('game-session-commands')).toBe(true);
+    for (const absent of [
+      'game-session-review-first',
+      'game-session-review-back',
+      'game-session-review-forward',
+      'game-session-review-live',
+      'game-session-review-ply',
+      'game-session-resign',
+      'game-session-offer',
+      'game-session-cancel',
+      'game-session-history-stats',
+      'game-session-commands-inline',
+    ])
+      expect(shown(absent)).toBe(false);
+  });
+
+  // regression: game-menu-collapsed-in-wide-sidebar
+  test('on a wide screen the sidebar stacks every command as a row instead of folding them behind a menu', () => {
+    mountFrame(() => frameProps(), 1440);
+    expect(shown('game-session-seat-near')).toBe(true);
+    expect(shown('game-session-black')).toBe(true);
+    expect(shown('game-session-commands')).toBe(false);
+    expect(shown('game-session-resume')).toBe(false);
+    const commands = screen.getByTestId('game-session-commands-inline');
+    for (const row of [
+      'game-session-offer',
+      'game-session-review-moves',
+      'game-session-history-stats',
+      'game-session-resign',
+    ])
+      expect(within(commands).getAllByTestId(row)).toHaveLength(1);
+    expect(shown('game-session-resign-now')).toBe(false);
+    expect(shown('game-session-offer-draw')).toBe(false);
+  });
 }
 
 function thePlacePart2(): void {
