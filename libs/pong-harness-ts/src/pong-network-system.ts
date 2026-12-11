@@ -2,7 +2,10 @@ import {
   simulationRoomCourt,
   simulationRoomFixture,
 } from '@libs/game-session-harness-ts/simulation-room-fixture';
-import { connectSimulationRoomFixture } from '@libs/game-session-harness-ts/simulation-room-presentation';
+import {
+  connectSimulationRoomFixture,
+  networkDeviceRoom,
+} from '@libs/game-session-harness-ts/simulation-room-presentation';
 import { FixedStepSimulation } from '@libs/game-simulation-shared-ts/simulation-engine';
 import {
   type SimulationSnapshotPayload,
@@ -215,16 +218,18 @@ export const interruptPongConnection = defineAction({
   },
 });
 
+function pongDeviceRoom(s: PongNetwork, id: string) {
+  const client = present(s.kit.clients.get(id), 'Pong client');
+  return networkDeviceRoom(present(client.room(), 'Pong room'), id);
+}
+
 export const challengePongInput = defineAction({
   name: 'challengePongInput',
   act: async (s: PongNetwork) => {
     const court = simulationRoomCourt(await s.kit.server.readCommittedState());
     if (court === null) throw new Error('No live Pong authority');
     const epoch = `${court.execution.epoch}:${court.execution.inputGeneration}`;
-    present(
-      present(s.kit.clients.get('carol'), "s.kit.clients .get('carol')").room(),
-      "s.kit.clients .get('carol')! .room()"
-    ).sendSignal(
+    pongDeviceRoom(s, 'carol').sendSignal(
       SubmitSimulationInput({
         version: 1,
         epoch,
@@ -234,10 +239,7 @@ export const challengePongInput = defineAction({
         value: { kind: 'target', target: 1 },
       })
     );
-    present(
-      present(s.kit.clients.get('alice'), "s.kit.clients .get('alice')").room(),
-      "s.kit.clients .get('alice')! .room()"
-    ).sendSignal(
+    pongDeviceRoom(s, 'alice').sendSignal(
       SubmitSimulationInput({
         version: 1,
         epoch,

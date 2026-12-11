@@ -11,7 +11,7 @@ import { ROOM_VIRTUAL_RUNTIME } from '@pkgs/room-root-harness-ts/boot';
 import { createRoomHarnessRuntime } from '@pkgs/room-root-harness-ts/create-room-harness';
 import type { RoomFaultProfile } from '@pkgs/room-root-harness-ts/network';
 import { createTurnGames } from '@pkgs/turn-game-shared-ts/game-rules';
-import { networkDeviceRoom } from './network-device-room';
+import { networkDeviceRoom } from '../src/network-device-room';
 import { decode, networkRace } from './network-race';
 
 async function createNetworkSurface(session: Session) {

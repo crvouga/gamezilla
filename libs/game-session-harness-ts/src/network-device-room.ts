@@ -1,10 +1,12 @@
 import type { connectRoomSimulation } from '@libs/game-session-client-ts/room-simulation-session';
+import { SubmitSimulationInput } from '@libs/game-simulation-shared-ts/simulation-messages';
 import {
   isSpaceDevicePassiveCommand,
   SpaceDeviceCommand,
   SpaceDeviceControlAttr,
 } from '@libs/spaces-shared-ts/space-device-control';
 import { present } from '@pkgs/assert-root-shared-ts/present';
+import type { RoomCommandPayload } from '@pkgs/room-root-shared-ts/types';
 
 type Room = Parameters<typeof connectRoomSimulation>[0]['room'];
 
@@ -33,4 +35,11 @@ export function networkDeviceRoom(room: Room, identity: string): Room {
             })
       ),
   };
+}
+
+export function simulationInputOf(payload: RoomCommandPayload) {
+  const command = SpaceDeviceCommand.is(payload)
+    ? payload.payload.command
+    : payload;
+  return SubmitSimulationInput.is(command) ? command.payload : null;
 }

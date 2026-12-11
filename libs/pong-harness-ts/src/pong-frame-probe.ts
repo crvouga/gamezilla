@@ -7,10 +7,7 @@ import {
   slowLiveStorage,
 } from '@libs/game-session-harness-ts/simulation-room-presentation';
 import { FixedStepSimulation } from '@libs/game-simulation-shared-ts/simulation-engine';
-import {
-  type SimulationSnapshotPayload,
-  SimulationStateChanged,
-} from '@libs/game-simulation-shared-ts/simulation-messages';
+import { SimulationStateChanged } from '@libs/game-simulation-shared-ts/simulation-messages';
 import {
   pongGameShared,
   pongPositionCodec,
@@ -98,27 +95,9 @@ function presentShown(device: Device, errors: unknown[]) {
   };
 }
 
-function recordReceived(
-  replica: ReturnType<typeof connectSimulationRoomFixture>['replica'],
-  device: Device,
-  now: () => number
-): void {
-  const receive = replica.receive.bind(replica);
-  replica.receive = (message, epoch) => {
-    const accepted = receive(message, epoch);
-    if (accepted && SimulationStateChanged.is(message)) {
-      const payload: SimulationSnapshotPayload = message.payload;
-      const state = pongPositionCodec.decode(payload.state);
-      if (state !== null)
-        device.received.push({ tick: payload.tick, at: now(), state });
-    }
-    return accepted;
-  };
-}
-
 function connectFrameDevice(args: FrameDeviceArgs) {
   const { session, profile, device, errors } = args;
-  const connection = connectSimulationRoomFixture(pongGameShared, {
+  return connectSimulationRoomFixture(pongGameShared, {
     owner: device.id,
     room: slowLiveStorage(args.room, session, profile.storageMs),
     clock: session.ports.clock,
@@ -126,10 +105,14 @@ function connectFrameDevice(args: FrameDeviceArgs) {
     frames: args.display,
     createId: session.ports.createId,
     changed: presentShown(device, errors),
+    accepted: (message) => {
+      if (!SimulationStateChanged.is(message)) return;
+      const { state: encoded, tick } = message.payload;
+      const state = pongPositionCodec.decode(encoded);
+      if (state !== null) device.received.push({ tick, at: args.now(), state });
+    },
     failed: (error) => errors.push(error),
   });
-  recordReceived(connection.replica, device, args.now);
-  return connection;
 }
 
 function frameClocks(session: Session, profile: PongFrameProfile) {

@@ -56,6 +56,9 @@ type RoomSimulationOptions = {
   }) => void;
   readonly failed: (error: unknown) => void;
   readonly latestSnapshot?: () => SimulationSnapshotPayload | undefined;
+  readonly accepted?: Parameters<
+    typeof connectSimulationPresentation
+  >[0]['accepted'];
   readonly steered?: (steering: Readonly<Record<string, string>>) => void;
 };
 
@@ -166,6 +169,7 @@ function connectSimulationDevice(
     subscribeSignal: subscribeSimulationSignals(room, local, options.steered),
     subscribeRoom: room.subscribe.bind(room),
     changed: options.changed,
+    accepted: options.accepted,
     measure: simulationReplicaMeasures(mode),
   });
   if (local === null) connection.refresh();
@@ -225,6 +229,7 @@ export function connectRoomSimulation(options: RoomSimulationOptions) {
       control: (...args: Parameters<typeof connection.replica.control>) =>
         ownsControl() && connection.replica.control(...args),
       release: () => connection.replica.release(),
+      confirmedPosition: () => connection.replica.confirmedPosition(),
     },
     chooseLocal: (choice: GameSessionChoice) =>
       ownsControl() ? connection.chooseLocal(choice) : null,

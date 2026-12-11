@@ -1,7 +1,5 @@
-import {
-  SimulationStateChanged,
-  SubmitSimulationInput,
-} from '@libs/game-simulation-shared-ts/simulation-messages';
+import { simulationInputOf } from '@libs/game-session-harness-ts/simulation-room-presentation';
+import { SimulationStateChanged } from '@libs/game-simulation-shared-ts/simulation-messages';
 import { ROOM_SERVER_ENDPOINT } from '@pkgs/room-root-harness-ts/network';
 import {
   type ClientToServerWire,
@@ -59,7 +57,7 @@ export class PongRoomTraffic {
       this.add(this.snapshots, bytes);
       if (firstDelivery) this.add(this.snapshotPublications, bytes);
     }
-    if (!server && SubmitSimulationInput.is(wire.payload))
+    if (!server && simulationInputOf(wire.payload) !== null)
       this.add(this.inputs, bytes);
   }
 
