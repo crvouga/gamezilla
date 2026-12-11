@@ -365,6 +365,7 @@ export const DESIGN_SYSTEM_PACKAGES: ReadonlySet<string> = new Set([
   'pkgs/ui-root-client-ts',
   'pkgs/design-system-client-ts',
   'pkgs/game-sensory-client-ts',
+  'pkgs/game-coach-client-ts',
   'pkgs/game-ui-client-ts',
   'pkgs/game-board-ui-client-ts',
   'pkgs/space-ui-client-ts',

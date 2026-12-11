@@ -46,10 +46,23 @@ export default function SpeakingAvatarExample(): JSX.Element {
         />
       </div>
 
+      <p class="text textCaption">{'Pleased, concerned and thinking'}</p>
+      <SpeakingAvatar
+        message="That wins the queen!"
+        mood="pleased"
+        speak={false}
+      />
+      <SpeakingAvatar
+        message="Careful: your knight is undefended."
+        mood="concerned"
+        speak={false}
+      />
+      <SpeakingAvatar message="" bubbleResolving speak={false} />
+
       <p class="text textCaption">{'Larger avatar'}</p>
       <SpeakingAvatar
         message="A larger portrait."
-        avatarSize={40}
+        avatarSize={96}
         speak={false}
       />
     </ExampleRoot>

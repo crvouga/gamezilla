@@ -99,6 +99,11 @@
 .body > [data-component="GameResultCard"] > :not(:first-child) {
   order: 4;
 }
+.body
+  > [data-component="GameResultCard"]
+  > :not(:first-child):has([data-component="CoachLine"]) {
+  order: 1;
+}
 .footer {
   order: 5;
 }

@@ -103,9 +103,6 @@
   min-width: 0;
   padding-block: var(--ui-space-3)
     calc(var(--ui-space-3) + env(safe-area-inset-bottom, 0px));
-  border-top: 1px solid var(--ui-color-border);
-  background: var(--ui-color-surface);
-  background-image: var(--ui-finish-surface);
 }
 .dock[data-inset="true"] {
   padding-inline: var(--ui-space-4);
@@ -141,8 +138,6 @@
 }
 .screen[data-wide="true"] > .dock {
   padding-block: var(--ui-space-2) var(--ui-space-6);
-  border-top: 0;
-  background: none;
 }
 
 .screen [data-component="ScrollViewContent"] > p,

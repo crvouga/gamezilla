@@ -89,10 +89,28 @@ export const competitorScreens: readonly CompetitorScreen[] = [
     storyTitle: 'Screens/Space/Matchmaking/Result · After the game',
   },
   {
+    screenshot: 'chess-com-game-review-1.png',
+    label: 'Chess.com game review summary',
+    story: 'screens-games-chess-review--report',
+    storyTitle: 'Screens/Space/Coach/Game review · Report',
+  },
+  {
+    screenshot: 'chess-com-game-review-2.png',
+    label: 'Chess.com coach on one move',
+    story: 'screens-games-chess-review--slip',
+    storyTitle: 'Screens/Space/Coach/Game review · Slip',
+  },
+  {
     screenshot: 'chess-com-play-coach-2.png',
     label: 'Chess.com coach beside the board',
-    story: 'screens-puzzles-stage--long-coach-line',
-    storyTitle: 'Screens/Space/Puzzles/Stage · Long coach line',
+    story: 'screens-games-chess-coach--last-move',
+    storyTitle: 'Screens/Space/Coach/Playing a bot · Last move',
+  },
+  {
+    screenshot: 'chess-com-play-coach-3.png',
+    label: 'Chess.com coach during a game',
+    story: 'screens-games-chess-coach--hint-move',
+    storyTitle: 'Screens/Space/Coach/Playing a bot · Hint move',
   },
   {
     screenshot: 'chess-com-puzzle-1.png',

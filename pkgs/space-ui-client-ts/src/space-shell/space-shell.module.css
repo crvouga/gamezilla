@@ -41,9 +41,6 @@
 .stage[data-scroll="fixed"] {
   overflow: hidden;
 }
-.stage[data-scroll="fixed"]:has([data-bar]) {
-  overflow: visible;
-}
 
 .spaceBarFrame {
   container: space-bar / inline-size;
@@ -65,6 +62,24 @@
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+.shell[data-layout="wide"]:has(
+    :is([data-game-fixed], [data-component="PuzzleScreen"])
+  )
+  .spaceBarWhere {
+  position: static;
+  width: auto;
+  height: auto;
+  padding-inline: var(--ui-space-sm);
+  clip-path: none;
+}
+.shell[data-layout="wide"]:has(
+    :is([data-game-fixed], [data-component="PuzzleScreen"])
+  )
+  .spaceBarWhere
+  > *
+  + * {
+  display: none;
 }
 
 .spaceBarTools {

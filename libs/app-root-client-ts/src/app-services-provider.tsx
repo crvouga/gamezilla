@@ -5,7 +5,8 @@ import { useHttpClient } from '@pkgs/http-client-client-ts/solid';
 import { useKv } from '@pkgs/kv-root-client-ts/solid';
 import { LlmContextProvider } from '@pkgs/llm-root-client-ts/solid';
 import { ObjectStoreProvider } from '@pkgs/object-store-root-client-ts/solid';
-import { TtsProvider } from '@pkgs/tts-root-client-ts/solid';
+import { createSpeak, TtsProvider } from '@pkgs/tts-root-client-ts/solid';
+import { CoachVoiceProvider } from '@pkgs/ui-root-client-ts/coach-voice';
 import type { JSX } from '@solidjs/web';
 
 function AppLlm(props: { readonly children: JSX.Element }): JSX.Element {
@@ -30,7 +31,9 @@ export function AppServicesProvider(props: {
     <ObjectStoreProvider value={env.objectStore}>
       <AppLlm>
         <TtsProvider apiUrl={env.serverUrl} fetch={fetch}>
-          {props.children}
+          <CoachVoiceProvider value={createSpeak}>
+            {props.children}
+          </CoachVoiceProvider>
         </TtsProvider>
       </AppLlm>
     </ObjectStoreProvider>

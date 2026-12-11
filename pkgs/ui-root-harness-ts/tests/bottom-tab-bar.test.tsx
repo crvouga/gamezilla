@@ -54,7 +54,7 @@ test('is a named navigation landmark of buttons with the current page marked', a
   const failures = auditTree(document.body, [requiredOwned, requiredContext]);
   expect(failures.map(formatFailure)).toEqual([]);
   const nav = screen.getByRole('navigation', { name: 'Main' });
-  expect(nav.getAttribute('data-shape')).toBe('bar');
+  expect(nav.hasAttribute('data-bar')).toBe(true);
   expect(nav.closest('[data-component="BottomTabBar"]')?.className).toMatch(
     /\bsafeBottom\b/
   );

@@ -40,11 +40,13 @@ import {
   useFramePlay,
   useFrameRecord,
 } from './use-frame-play';
+import { useFrameReview } from './use-frame-review';
 import { useFrameOpponents, useFrameTable } from './use-frame-seats';
 import { useFrameSetup } from './use-frame-setup';
 import { useGameSessionReview } from './use-game-session-review';
 import type { GameSessionScreenModel } from './use-game-session-screen';
 import { useGameSessionScreen } from './use-game-session-screen';
+import { useLiveCoach } from './use-live-coach';
 import { useSessionCues } from './use-session-cues';
 
 const views = {
@@ -137,7 +139,16 @@ function useFrameState(props: FrameProps) {
   const review = useGameSessionReview(model);
   const place = useGameSessionPlace(model, review);
   const heard = useHeardTable(model);
-  const board = useFrameBoard(model, review, heard.arrival);
+  const live = useLiveCoach(model);
+  const reviewed = useFrameReview(model, review, place.place);
+  const board = useFrameBoard(
+    model,
+    review,
+    heard.arrival,
+    () =>
+      (review.live() ? live.pointed() : null) ??
+      reviewed.pointed(review.displayedPly())
+  );
   const refusal = useRefusalText();
   const status = useStageStatus(model, board);
   const setup = useFrameSetup(model);
@@ -162,6 +173,8 @@ function useFrameState(props: FrameProps) {
     review,
     place,
     heard,
+    live,
+    reviewed,
     board,
     refusal,
     status,
@@ -217,6 +230,8 @@ function FrameScreenView(props: {
       result={frame.result()}
       next={frame.next()}
       record={frame.record()}
+      coach={frame.live.coach()}
+      coachReview={frame.reviewed.review()}
       board={<FrameBoardMount board={frame.board} />}
       setupBoard={<GameSessionSetupBoard model={model} />}
       boardState={frame.boardState()}
@@ -233,7 +248,7 @@ function FrameScreenView(props: {
         model.privateSetup.random();
       }}
       onBack={frame.leave}
-      onSeek={frame.review.seek}
+      onSeek={frame.reviewed.seek}
       onReturnLive={frame.review.returnLive}
       onSelectRecord={frame.review.select}
       onOpenHistory={() => model.openHistory?.()}
