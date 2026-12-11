@@ -85,17 +85,19 @@ function StageInformation(props: StageInformationProps): JSX.Element {
   const { t } = useLingui();
   return (
     <div class={styles['information']} data-game-information>
-      <Show when={props.source.statusSpokenOnly}>
-        <div class="sr-only">{props.source.status}</div>
-      </Show>
       <Show
         when={
-          ('status' in props.source &&
-            props.source.statusSpokenOnly !== true) ||
+          'status' in props.source ||
           (props.outcome.present() && !props.dialog.open())
         }
       >
-        <div class={styles['status']} data-component="GameStageStatus">
+        <div
+          class={styles['status']}
+          data-component="GameStageStatus"
+          data-spoken-only={
+            props.source.statusSpokenOnly === true ? 'true' : undefined
+          }
+        >
           <ScrollView
             role="region"
             aria-label={t`Game status`}

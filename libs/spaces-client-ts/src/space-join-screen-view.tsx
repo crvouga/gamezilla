@@ -174,7 +174,7 @@ function SpaceJoinInvitation(props: {
   return (
     <Card>
       <StackVertical gap="lg">
-        <StackHorizontal align="center" gap="md">
+        <StackHorizontal align="start" gap="md">
           <SpaceMarkView
             spaceId={props.space.spaceId}
             title={props.space.title}

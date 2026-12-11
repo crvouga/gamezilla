@@ -153,11 +153,11 @@ function SeatRow(
           </Text>
           <StackHorizontal gap="sm" align="center">
             <SeatTags seat={props.seat} />
+            <SeatState seat={props.seat} />
           </StackHorizontal>
         </StackHorizontal>
       }
       caption={<SeatFacts seat={props.seat} />}
-      value={<SeatState seat={props.seat} />}
       onClick={
         seatOpens(props.seat)
           ? () => props.onOpen({ screen: 'seat', side: side() })

@@ -14,11 +14,12 @@
 .status {
   display: flex;
   flex-direction: column;
-  align-items: center;
+  align-items: stretch;
   gap: var(--ui-space-1);
+  width: 100%;
   max-width: 560px;
   margin-inline: auto;
-  text-align: center;
+  text-align: start;
 }
 .muted {
   color: var(--ui-color-text-secondary);

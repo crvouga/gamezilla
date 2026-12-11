@@ -25,10 +25,26 @@
 }
 [data-game-column]:has(> .fixed) > [data-game-heading] {
   align-content: center;
-  justify-content: center;
-  flex-wrap: wrap;
-  row-gap: var(--ui-space-1);
+  justify-content: flex-start;
+  flex-wrap: nowrap;
   min-height: 40px;
+  & > * {
+    min-width: 0;
+  }
+  & > :last-child {
+    flex-wrap: nowrap;
+    overflow: hidden;
+  }
+  & :is([data-component="GameTurnPill"], [data-component="GameTurnPillBody"]),
+  & [data-component="GameTurnPill"] > * {
+    flex-wrap: nowrap;
+    min-width: 0;
+  }
+  & [data-component="GameTurnPillWords"] {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
 }
 [data-game-column]:has(> .fixed) > [data-game-heading] > :first-child {
   max-width: 100%;
@@ -130,14 +146,22 @@
 .statusLine {
   display: flex;
   flex: 1;
-  align-items: center;
+  align-items: flex-start;
   justify-content: flex-start;
   gap: var(--ui-space-2);
-  padding-inline: var(--ui-space-3);
+  padding: calc(var(--ui-space-1) + 2 * var(--ui-space-hairline))
+    var(--ui-space-3);
   text-align: start;
   & > [data-component="Notice"] {
     flex: 1 1 100%;
     min-width: 0;
+  }
+}
+.status[data-spoken-only] {
+  background: transparent;
+  box-shadow: none;
+  & .statusLine > :not([data-component="GameShowResult"]) {
+    clip-path: inset(50%);
   }
 }
 .fixed[data-puzzle-attempt] .status,
