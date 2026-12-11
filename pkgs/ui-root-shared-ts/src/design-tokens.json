@@ -34,9 +34,9 @@
       "$description": "Dialogs and the lit stop of raised keys (`--surface-3`).",
       "$value": {
         "colorSpace": "srgb",
-        "components": [0.2314, 0.2235, 0.2627],
+        "components": [0.2118, 0.2039, 0.2392],
         "alpha": 1,
-        "hex": "#3b3943"
+        "hex": "#36343d"
       }
     },
     "well": {
@@ -164,9 +164,9 @@
       "$description": "Danger, errors, misses (`--coral`).",
       "$value": {
         "colorSpace": "srgb",
-        "components": [1, 0.4196, 0.4196],
+        "components": [1, 0.4471, 0.4471],
         "alpha": 1,
-        "hex": "#ff6b6b"
+        "hex": "#ff7272"
       }
     },
     "coralTop": {
@@ -392,6 +392,20 @@
     "tintActive": {
       "$description": "The primary play or commit fill, paired with onPrimary.",
       "$value": "{color.primaryFace}"
+    },
+    "fieldOutline": {
+      "$description": "The hairline around a text field at rest.",
+      "$value": "{color.outline}",
+      "$extensions": {
+        "ui.alpha": 0.45
+      }
+    },
+    "bannerAccent": {
+      "$description": "The accent band across the top of a profile.",
+      "$value": "{color.primary}",
+      "$extensions": {
+        "ui.alpha": 0.36
+      }
     },
     "tintSubtle": {
       "$description": "Selected chip, active turn, active player, your avatar.",
@@ -942,6 +956,29 @@
         "hex": "#151821"
       }
     },
+    "gameConnectFourHole": {
+      "$description": "ConnectFour board only: an empty place in the rack.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.0784, 0.1412, 0.251],
+        "alpha": 1,
+        "hex": "#142440"
+      }
+    },
+    "gameConnectFourMarkOne": {
+      "$description": "ConnectFour board only: the mark on a player one disc.",
+      "$value": "{color.gameConnectFourOnOne}",
+      "$extensions": {
+        "ui.alpha": 0.78
+      }
+    },
+    "gameConnectFourMarkTwo": {
+      "$description": "ConnectFour board only: the mark on a player two disc.",
+      "$value": "{color.gameConnectFourOnTwo}",
+      "$extensions": {
+        "ui.alpha": 0.62
+      }
+    },
     "gameBattleshipCanvas": {
       "$description": "Battleship board only: deep navy water.",
       "$value": {
@@ -1154,6 +1191,29 @@
         "components": [0.902, 0.702, 0.4157],
         "alpha": 1,
         "hex": "#e6b36a"
+      }
+    },
+    "gameQuoridorSquare": {
+      "$description": "Quoridor board only: one square of the flat wood board.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.3765, 0.2745, 0.1843],
+        "alpha": 1,
+        "hex": "#60462f"
+      }
+    },
+    "gameQuoridorGoal": {
+      "$description": "Quoridor board only: the wash over a goal square.",
+      "$value": "{color.gameQuoridorAccent}",
+      "$extensions": {
+        "ui.alpha": 0.22
+      }
+    },
+    "gameQuoridorHover": {
+      "$description": "Quoridor board only: the wash over a square under the pointer.",
+      "$value": "{color.gameQuoridorInk}",
+      "$extensions": {
+        "ui.alpha": 0.14
       }
     },
     "gameQuoridorOne": {

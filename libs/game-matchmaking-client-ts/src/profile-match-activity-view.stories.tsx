@@ -12,7 +12,6 @@ import {
 } from './profile-match-activity.example';
 import { ProfileMatchActivityView } from './profile-match-activity-view';
 
-/** On the profile's own inset, as the page draws it. */
 const onProfile = createJSXDecorator((Story) => (
   <StackVertical padding="lg">
     <Story />

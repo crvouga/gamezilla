@@ -1,24 +1,19 @@
 .roster {
+  container: fleet-roster / inline-size;
+  position: relative;
   box-sizing: border-box;
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--ui-space-1) var(--ui-space-2);
+  gap: var(--ui-space-2);
   width: 100%;
-  padding: calc(var(--ui-space-1) / 2) var(--ui-space-2);
-  border-radius: var(--ui-radius-sm);
-  border: var(--ui-space-hairline) solid var(--ui-color-game-battleship-surface);
-  background: var(--ui-finish-battleship-bezel)
-    var(--ui-color-game-battleship-canvas);
-  color: var(--ui-color-game-battleship-ink);
-  box-shadow: var(--ui-elev-inset);
+  min-block-size: var(--ui-space-8);
+  padding-inline: var(--ui-space-1);
 }
 .ships {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: var(--ui-space-2);
+  gap: var(--ui-space-3);
   list-style: none;
   margin: 0;
   padding: 0;
@@ -28,37 +23,55 @@
   display: inline-flex;
   flex-direction: column;
   align-items: center;
-  gap: calc(var(--ui-space-1) / 2);
-  position: relative;
+  gap: var(--ui-space-hairline);
 }
 .item[data-sunk="true"] {
   opacity: 0.62;
 }
 .pips {
   display: inline-flex;
-  gap: calc(var(--ui-space-1) / 2);
+  gap: var(--ui-space-hairline);
 }
 .pip {
   width: 6px;
   height: 4px;
   border-radius: var(--ui-radius-full);
-  background: var(--ui-color-game-battleship-muted);
+  background: var(--ui-color-text-muted);
 }
 .pip[data-damaged="true"] {
   background: var(--ui-color-game-battleship-one);
 }
 .summary {
-  font-size: var(--ui-font-size-xs);
+  font-size: var(--ui-font-size-sm);
   font-weight: var(--ui-font-weight-semibold);
   font-variant-numeric: tabular-nums;
-  color: var(--ui-color-game-battleship-accent);
+  color: var(--ui-color-text-secondary);
   white-space: nowrap;
 }
 .summary[data-critical="true"] {
-  color: var(--ui-color-game-battleship-one);
+  color: var(--ui-color-destructive);
 }
-@media (max-width: 480px) {
+@media (max-width: 639px) {
+  .roster {
+    padding-inline: var(--ui-space-4);
+  }
+}
+@media (max-width: 374px) {
   .ships {
-    gap: var(--ui-space-1);
+    gap: var(--ui-space-2);
+  }
+}
+@container fleet-roster (max-width: 17rem) {
+  .ships {
+    flex: 1;
+    justify-content: space-between;
+    gap: 0;
+  }
+  .summary {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
 }

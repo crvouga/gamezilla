@@ -7,7 +7,11 @@ import {
 import type { ContentRevision } from '@libs/game-puzzle-shared-ts/content-types';
 import { packProgress } from '@libs/game-puzzle-shared-ts/pack-progress';
 
-/** The packs the game ships with, in the order they were published. */
+function byCodeUnit(a: string, b: string): number {
+  if (a === b) return 0;
+  return a < b ? -1 : 1;
+}
+
 export function shippedPacks(
   content: ContentLibrary,
   gameId: string
@@ -21,17 +25,13 @@ export function shippedPacks(
     )
     .sort(
       (a, b) =>
-        (publishedAt.get(a.document_id) ?? '').localeCompare(
+        byCodeUnit(
+          publishedAt.get(a.document_id) ?? '',
           publishedAt.get(b.document_id) ?? ''
-        ) || a.id.localeCompare(b.id)
+        ) || byCodeUnit(a.id, b.id)
     );
 }
 
-/**
- * The pack to play once `packRevisionId` is done: the first unfinished one
- * after it, else the first unfinished one before it; null when every pack
- * the game ships is finished.
- */
 export function nextPackAfter(args: {
   readonly content: ContentLibrary;
   readonly play: AttemptLibrary;

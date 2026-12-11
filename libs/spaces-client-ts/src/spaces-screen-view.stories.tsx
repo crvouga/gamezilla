@@ -22,7 +22,6 @@ const STORY_NOW_MS = 1_700_000_000_000;
 const minutesAgo = (minutes: number): string =>
   new Date(STORY_NOW_MS - minutes * 60_000).toISOString();
 
-/** What each lobby space is playing; the last one is playing nothing. */
 const PLAYING = [
   { gameTitle: 'Chess', gameMotif: 'checkered' },
   { gameTitle: 'Numberlink', gameMotif: 'paths' },

@@ -18,7 +18,6 @@ export type MultiplayerResultShown = {
   readonly title: JSX.Element;
   readonly caption?: JSX.Element | undefined;
   readonly rating?: JSX.Element | undefined;
-  /** The two sides, the viewer's first; absent at a bigger table. */
   readonly players?: readonly [GameResultPlayer, GameResultPlayer] | undefined;
 };
 

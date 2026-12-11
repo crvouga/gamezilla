@@ -304,7 +304,6 @@ test("the words over the board are readable in the board's ink", () => {
   }
 });
 
-// regression: connect-four-board-helper-clutter
 test('column numbers, the instruction and Inspect are for assistive technology only', () => {
   const start = boardCss().indexOf('.drop,\n.hidden,');
   const hidden = boardCss().slice(start, boardCss().indexOf('}', start));

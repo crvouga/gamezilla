@@ -280,7 +280,6 @@ export function checkHeartsSeats(canvas: HTMLElement) {
   );
 }
 
-/** A phone's table may grow with its screen, never past two fifths of it. */
 export function assertHeartsContextBounds(
   context: Bounds,
   viewportHeight = 0,

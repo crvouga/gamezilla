@@ -22,7 +22,6 @@ export type WordTilesPreview =
     }
   | {
       readonly kind: 'none';
-      /** What to do before anything is tried: read out, not shown. */
       readonly prompt?: boolean;
       readonly playable: boolean;
       readonly message: string;

@@ -139,7 +139,6 @@ test('play: a board on an earlier move holds the hint and offers the way back to
   const resume = screen.getByRole('button', {
     name: 'Back to the latest move',
   });
-  // regression: puzzle-earlier-move-notice-shifts-board
   expect(region('PuzzleActions').contains(resume)).toBe(true);
   expect(
     screen

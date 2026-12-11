@@ -249,27 +249,17 @@
   outline: var(--ui-space-hairline) solid var(--ui-color-focus-ring);
 }
 .cameraPicker {
-  --chevron: var(--ui-color-text-secondary);
-  appearance: none;
   z-index: 1;
   max-width: calc(100% - 2 * var(--ui-space-2));
   min-height: var(--ui-control-size-md);
   padding-block: 0;
-  padding-inline: var(--ui-space-4) var(--ui-space-8);
+  padding-inline: var(--ui-space-4) var(--ui-space-2);
   font: inherit;
   font-size: var(--ui-font-size-sm);
   font-weight: var(--ui-font-weight-semibold);
   color: var(--ui-color-text);
   text-overflow: ellipsis;
   background-color: var(--ui-color-surface-elevated);
-  background-image:
-    linear-gradient(45deg, transparent 50%, var(--chevron) 50%),
-    linear-gradient(135deg, var(--chevron) 50%, transparent 50%);
-  background-position:
-    calc(100% - var(--ui-space-4)) 55%,
-    calc(100% - var(--ui-space-4) + 0.3125rem) 55%;
-  background-size: 0.3125rem 0.3125rem;
-  background-repeat: no-repeat;
   border: 0;
   border-radius: var(--ui-radius-full);
   cursor: pointer;

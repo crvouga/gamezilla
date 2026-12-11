@@ -35,7 +35,6 @@ export type SpaceCardData = {
   readonly hostHere: boolean;
   readonly guests: readonly SpacePerson[];
   readonly gameTitle?: string | null | undefined;
-  /** The picture of the game being played, in place of the space's mark. */
   readonly gameMotif?: string | null | undefined;
   readonly startedAt?: string | null | undefined;
   readonly canStop?: boolean | undefined;

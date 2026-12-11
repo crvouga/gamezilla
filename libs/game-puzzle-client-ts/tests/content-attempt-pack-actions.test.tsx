@@ -60,7 +60,6 @@ test("a solved pack puzzle's way on sits in its pack card, not the command row",
   expect(bar?.textContent).toBe('What nextUndo Redo Restart');
 });
 
-// regression: puzzle-pack-completed-loops
 test('finishing a pack celebrates the pack and leads to the next one', () => {
   renderWithI18n(() => (
     <StageProviders width={390}>

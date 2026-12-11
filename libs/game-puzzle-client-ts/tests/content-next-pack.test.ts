@@ -60,7 +60,6 @@ function after(pack: string, solved: readonly string[]): string | undefined {
   })?.title;
 }
 
-// regression: puzzle-pack-completed-loops
 test('a finished pack leads to the next unfinished one, and never to itself', () => {
   expect(after('a', ['a'])).toBe('b');
   expect(after('a', ['a', 'b'])).toBe('c');

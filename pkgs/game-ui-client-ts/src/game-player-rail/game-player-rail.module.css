@@ -16,6 +16,9 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
     grid-auto-flow: row;
   }
+  .playerRail:has(> :nth-child(3):last-child) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
   .playerRail > * {
     min-width: 0;
   }

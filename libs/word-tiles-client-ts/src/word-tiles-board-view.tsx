@@ -101,6 +101,32 @@ function SeatBoard(props: {
   );
 }
 
+function OwnRack(props: {
+  boardId: string;
+  draft: WordTilesDraft;
+  tiles: ReturnType<typeof rackTiles>;
+  look: WordTilesLook;
+}): JSX.Element {
+  return (
+    <TileRack
+      placement={
+        props.draft.editable() && props.draft.candidate().exchange === null
+          ? {
+              boardId: props.boardId,
+              place: (id, square) =>
+                props.draft.update((c) => dropTile(c, id, square)),
+            }
+          : undefined
+      }
+      label={t`Your rack`}
+      testId={`${props.draft.props.testId}-rack`}
+      tiles={props.tiles}
+      showPoints={props.look.showPoints()}
+      onActivate={(id) => props.draft.update((c) => pressTile(c, Number(id)))}
+    />
+  );
+}
+
 function SeatWorkspace(props: {
   boardId: string;
   draft: WordTilesDraft;
@@ -129,24 +155,11 @@ function SeatWorkspace(props: {
       <WordTileWorkspace
         finished={props.position.ended !== null}
         rack={
-          <TileRack
-            placement={
-              props.draft.editable() &&
-              props.draft.candidate().exchange === null
-                ? {
-                    boardId: props.boardId,
-                    place: (id, square) =>
-                      props.draft.update((c) => dropTile(c, id, square)),
-                  }
-                : undefined
-            }
-            label={t`Your rack`}
-            testId={`${props.draft.props.testId}-rack`}
+          <OwnRack
+            boardId={props.boardId}
+            draft={props.draft}
             tiles={props.tiles}
-            showPoints={props.look.showPoints()}
-            onActivate={(id) =>
-              props.draft.update((c) => pressTile(c, Number(id)))
-            }
+            look={props.look}
           />
         }
         actions={

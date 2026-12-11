@@ -22,7 +22,6 @@ import { useCreateId } from '@pkgs/uuid-client-ts/solid';
 import type { JSX } from '@solidjs/web';
 import { createMemo, createSignal, For, Show } from 'solid-js';
 
-/** Why people are suggested, in the words a suggestion's caption uses. */
 function useReasonLabel(): (reason: FriendRecommendationReason) => string {
   const { t } = useLingui();
   return (r) => {

@@ -1,7 +1,7 @@
 import { startPuzzlePlaytestMutation } from '@libs/game-puzzle-shared-ts/start-playtest-mutation';
 import { useContentGame } from '@libs/puzzle-draft-client-ts/game-context';
 import type { useContentDraftSave } from '@libs/puzzle-draft-client-ts/use-content-draft-save';
-import { useLeadFace } from '@libs/puzzle-publication-client-ts/use-lead-face';
+import { useLeadFace } from '@libs/puzzle-publication-client-ts/lead-face';
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { useMutationClient } from '@pkgs/sync-engine-client-ts/mutation-client-context';
 import { Button } from '@pkgs/ui-root-client-ts/button';

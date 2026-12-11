@@ -278,7 +278,6 @@
   }
 }
 
-/* Beside the board: the moves as a list when wide, everything when short. */
 @container game-column (min-width: 880px) {
   .stage:has([data-board-drawing][data-board-sizing="width"]) {
     --game-stage-room: 1;

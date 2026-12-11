@@ -112,7 +112,6 @@ function ShareProfileButton(props: {
   );
 }
 
-/** Whether the friendship is words under the name rather than a control. */
 function isSettled(status: FriendshipStatus): boolean {
   return status === 'friends' || status === 'blocked_by_them';
 }

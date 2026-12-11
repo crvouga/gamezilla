@@ -74,6 +74,15 @@ function useShareUserLink(userId: () => string) {
   };
 }
 
+function useReadyProfileView(userId: () => string) {
+  const viewQuery = useUserProfileView(userId);
+  const viewRegion = createMemo(() => queryRegion(viewQuery(), (val) => val));
+  return () => {
+    const r = viewRegion();
+    return r.kind === 'ready' ? r.values : null;
+  };
+}
+
 function FriendUserScreenBody(props: { userId: string }): JSX.Element {
   const userId = () => props.userId;
   const slots = useProfileScreenSlots();
@@ -84,12 +93,7 @@ function FriendUserScreenBody(props: { userId: string }): JSX.Element {
   const danger = useFriendUserDanger(userId);
   const [activeTab, setActiveTab] = createSignal<ProfileTabKey>('activity');
   const shareProfile = useShareUserLink(userId);
-  const viewQuery = useUserProfileView(userId);
-  const viewRegion = createMemo(() => queryRegion(viewQuery(), (val) => val));
-  const profileView = () => {
-    const r = viewRegion();
-    return r.kind === 'ready' ? r.values : null;
-  };
+  const profileView = useReadyProfileView(userId);
   const actions = useFriendActionMutations({
     userId,
     incomingRequestId: requestIds.incomingRequestId,

@@ -7,12 +7,9 @@ import styles from './game-result-players.module.css';
 export type GameResultPlayer = {
   readonly id: string;
   readonly name: JSX.Element;
-  /** An `Avatar` at `lg`. */
   readonly avatar: JSX.Element;
-  /** Their side of the score (`1`, `½`, `12`). */
   readonly score: string;
   readonly winner: boolean;
-  /** Under the name: their rating. */
   readonly detail?: JSX.Element | undefined;
 };
 

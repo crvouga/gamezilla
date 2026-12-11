@@ -31,7 +31,7 @@ export function MetricStrip(props: MetricStripProps): JSX.Element {
       <For each={props.metrics}>
         {(metric) => (
           <div
-            class="box gap-0.5 min-w-0 rounded-card bg-surface px-3 py-3"
+            class="box gap-1 min-w-0 rounded-card bg-surface px-3 py-3"
             data-testid={metric.testId}
           >
             <dt class="text textCaption line-clamp-1">{metric.label}</dt>

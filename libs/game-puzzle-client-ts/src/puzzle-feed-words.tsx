@@ -58,7 +58,6 @@ export function targetLabel(config: PuzzleFeedConfig, rating: number): string {
     : t`Custom target ${slot}`;
 }
 
-/** The target as a settings row's short value (`Auto · 1500`). */
 export function targetValue(config: PuzzleFeedConfig, rating: number): string {
   const slot = ratingSlot(rating);
   return config.mode === 'auto' ? t`Auto · ${slot}` : slot;

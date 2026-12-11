@@ -20,7 +20,7 @@ import {
   type PublicationActionPlace,
   PublicationSteps,
 } from './content-publication-steps';
-import { type LeadFace, useLeadFace } from './use-lead-face';
+import { type LeadFace, useLeadFace } from './lead-face';
 
 export type ContentPublicationPending = 'offline' | 'online' | null;
 

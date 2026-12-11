@@ -8,7 +8,6 @@ import { Show } from 'solid-js';
 import { NO_BREAK_SPACE, WordTilesPreviewPanel } from './word-tiles-panels';
 import type { WordTilesPreview } from './word-tiles-preview';
 
-/** The second line's place, so a verdict never moves the rack below it. */
 function HeldLine() {
   return <P variant="caption">{NO_BREAK_SPACE}</P>;
 }

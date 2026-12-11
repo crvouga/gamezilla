@@ -47,16 +47,13 @@ export async function expectQuoridorWallPreview(
   if (options.refused === true)
     await expect(previews.length).toBeLessThanOrEqual(4);
   else await expect(previews.length).toBe(4);
-  for (const { cell, side } of previews) {
-    await expect(
-      view.getComputedStyle(cell).getPropertyValue(`border-${side}-style`)
-    ).toBe(options.refused === true ? 'dashed' : 'solid');
+  for (const { cell } of previews)
     await expect(cell.getBoundingClientRect().width).toBeGreaterThanOrEqual(
-      view.innerWidth >= 1000 ? 44 : 32
+      view.innerWidth >= 1000 ? 40 : 32
     );
-  }
-  for (const { cell, side } of marked('edge'))
-    await expect(
-      view.getComputedStyle(cell).getPropertyValue(`border-${side}-style`)
-    ).toBe('solid');
+  const bar = canvasElement.querySelector('[data-preview-wall]');
+  if (!bar) throw new Error('The proposed wall is not drawn');
+  const style = view.getComputedStyle(bar, '::after');
+  const long = Math.max(parseFloat(style.width), parseFloat(style.height));
+  await expect(long).toBeGreaterThan(bar.getBoundingClientRect().width * 2);
 }

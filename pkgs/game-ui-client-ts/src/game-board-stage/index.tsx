@@ -2,7 +2,7 @@ import { createScreenSlot } from '@pkgs/ui-root-client-ts/screen-slot';
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
-import { createSignal, Show } from 'solid-js';
+import { createSignal, For, Show } from 'solid-js';
 import precision from '../game-screen/game-screen.module.css';
 import { GameStageOverlayFrame } from '../game-stage-overlay/index';
 import styles from '../game-ui.module.css';
@@ -84,7 +84,6 @@ function createBoardFit(
 
 type StageSlot = ReturnType<typeof createScreenSlot>;
 
-/** One side's seats, over (`far`) or under (`near`) the board. */
 function StageSeats(props: {
   place: 'far' | 'near';
   slots: readonly StageSlot[];
@@ -92,7 +91,7 @@ function StageSeats(props: {
   return (
     <Show when={props.slots.some((slot) => slot.present())}>
       <div class={componentStyles['players']} data-game-players={props.place}>
-        {props.slots.map((slot) => slot.content())}
+        <For each={props.slots}>{(slot) => slot.content()}</For>
       </div>
     </Show>
   );

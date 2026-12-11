@@ -130,7 +130,6 @@ function MenuRowTrailing(props: {
   hideChevron: boolean;
   expanded: boolean | undefined;
   selected: boolean;
-  /** A chosen row of a list of choices: it ends in a check. */
   picked: boolean;
 }): JSX.Element {
   const end = (): JSX.Element => (

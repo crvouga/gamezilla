@@ -98,7 +98,6 @@ function ProfileAbout(props: {
   );
 }
 
-/** One of the profile's numbers, as a tile that opens the tab it counts. */
 function StatTile(props: {
   readonly label: JSX.Element;
   readonly value: string;

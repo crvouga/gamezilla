@@ -9,7 +9,7 @@ import { Text } from '@pkgs/ui-root-client-ts/text';
 import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
 import type { ContentPublicationCopyState } from './content-publication-copy-state';
-import { useLeadFace } from './use-lead-face';
+import { useLeadFace } from './lead-face';
 
 export function publicationCopyLabel(
   state: ContentPublicationCopyState

@@ -53,7 +53,6 @@ function isComplete(progress: ContentLibraryProgress | undefined): boolean {
   );
 }
 
-/** How far through a pack the person is: a bar, then the count in words. */
 function PackSolved(props: {
   progress: ContentLibraryProgress;
   size: 'sm' | 'md';
@@ -131,7 +130,6 @@ function EditionFacts(props: {
   );
 }
 
-/** One pack or puzzle as a card: its cover, what it is, how much is solved. */
 function EditionCard(props: {
   view: View;
   edition: ContentLibraryEdition;
@@ -172,7 +170,7 @@ function EditionCard(props: {
           when={isComplete(props.edition.progress)}
           fallback={<ChevronRightIcon size="md" />}
         >
-          <CircleCheckIcon size="md" color="success" bold />
+          <CircleCheckIcon size="md" tone="success" bold />
         </Show>
       </Pressable>
     </Surface>
@@ -196,7 +194,6 @@ function EditionSection(props: {
   );
 }
 
-/** The pack to play now: the one under way, else the first not started. */
 export function packToContinue(
   packs: readonly ContentLibraryEdition[]
 ): ContentLibraryEdition | undefined {
@@ -212,10 +209,6 @@ export function packToContinue(
   );
 }
 
-/**
- * The one thing to do here, over a choice of packs: the pack under way, its
- * cover and its way in. A single pack's own row says as much.
- */
 function ContinuePack(props: { view: View }): JSX.Element {
   return (
     <Show

@@ -10,7 +10,7 @@ import { P } from '@pkgs/ui-root-client-ts/text';
 import type { JSX } from '@solidjs/web';
 import { createMemo, Show, untrack } from 'solid-js';
 import { ContentStatusChip } from './content-chips';
-import { useLeadFace } from './use-lead-face';
+import { useLeadFace } from './lead-face';
 
 export type PublicationStep = 'puzzles' | 'playtest' | 'validate' | 'publish';
 

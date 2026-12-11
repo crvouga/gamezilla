@@ -5,7 +5,6 @@ export type LeadFace = {
   readonly fullWidth: boolean;
 };
 
-/** The one next step's button: across the screen on a phone. */
 export function useLeadFace(): () => LeadFace {
   const mode = useLayoutMode();
   return () =>

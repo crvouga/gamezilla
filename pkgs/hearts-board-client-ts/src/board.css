@@ -83,7 +83,6 @@
   }
 }
 
-/* Flat table: the seats are people on the felt, not plates. */
 [data-hearts-table] [data-card] {
   background: var(--ui-color-board-card-face);
   border-color: transparent;
@@ -139,7 +138,6 @@
   border-color: var(--ui-color-tint);
   box-shadow: 0 0 0 var(--ui-ring-focus) var(--ui-color-tint);
 }
-/* Screen readers keep these; the turn line and the lit seat say them to the eye. */
 [data-hearts-table]
   [role="toolbar"]
   ~ div
@@ -160,7 +158,6 @@
   font-weight: var(--ui-font-weight-semibold);
   text-decoration: none;
 }
-/* The pass (or play) is one full-width action under the hand. */
 [data-hearts-table] div:has(> p[aria-live] + button) {
   flex-direction: column;
   align-items: stretch;

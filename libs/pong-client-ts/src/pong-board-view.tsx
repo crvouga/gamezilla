@@ -393,7 +393,6 @@ function courtInput(
   };
 }
 
-/** The points in large figures over a portrait court: left paddle first. The court summary says them to a listener. */
 function Scoreline(props: {
   score: PongState['score'];
   testId: string;

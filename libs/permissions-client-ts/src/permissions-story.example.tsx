@@ -16,7 +16,6 @@ export const withScreenBehind = createJSXDecorator((Story) => (
   </StackVertical>
 ));
 
-/** A whole screen, so a fill state stands centered in its area. */
 export const withScreen = createJSXDecorator((Story) => (
   <StackVertical padding="lg" minHeight="screen">
     <Story />
@@ -30,7 +29,6 @@ export const withToolbar = createJSXDecorator((Story) => (
   </StackHorizontal>
 ));
 
-/** What a person allowed to host sees in the gate's place. */
 export function StoryHostButton(): JSX.Element {
   return <Button title="Host a space" onClick={() => undefined} />;
 }

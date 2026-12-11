@@ -47,7 +47,6 @@ export async function assertClear(
   }
 }
 
-/** A round button's corners are not its own: its middle must be. */
 async function assertPressable(button: HTMLElement): Promise<void> {
   const rect = await assertFits(button, true);
   const hit = button.ownerDocument.elementFromPoint(

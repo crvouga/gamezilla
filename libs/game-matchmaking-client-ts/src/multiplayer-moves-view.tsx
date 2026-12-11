@@ -17,7 +17,7 @@ import {
   ScrollTextIcon,
 } from '@pkgs/ui-root-client-ts/icons';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
-import { P } from '@pkgs/ui-root-client-ts/text';
+import { P, Text } from '@pkgs/ui-root-client-ts/text';
 import { VisuallyHidden } from '@pkgs/ui-root-client-ts/visually-hidden';
 import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
@@ -79,14 +79,14 @@ function Reviewing(props: StepsProps): JSX.Element {
                 )}
               </Show>
             </VisuallyHidden>
-            <span aria-hidden="true">
+            <Text variant="inherit" aria-hidden>
               <Show
                 when={reviewing().after}
                 fallback={<Trans>At the start</Trans>}
               >
                 {(move) => <Trans>After {move()}</Trans>}
               </Show>
-            </span>
+            </Text>
           </P>
           <Button
             title={

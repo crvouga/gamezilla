@@ -24,7 +24,7 @@ const meta = {
   render: (args) => {
     const [fleet, setFleet] = createSignal(args.setup);
     return (
-      <ScrollView grow>
+      <ScrollView grow paddingX="lg" paddingY="sm">
         <Show when={args.initialPlacement} keyed>
           <BattleshipSetupBoard
             {...args}

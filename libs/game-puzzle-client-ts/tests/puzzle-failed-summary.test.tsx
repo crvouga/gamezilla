@@ -45,7 +45,6 @@ test('result: a line finished after a wrong move says failed, and the coach says
   const why = screen.getByText(/This one counts as failed/);
   expect(hidden(why)).toBe(false);
   expect(region('PuzzleHeader').contains(why)).toBe(true);
-  // regression: puzzle-failed-caption-shifts-board
   const summary = screen.getByText(/already counts as failed/);
   expect(hidden(summary)).toBe(true);
   expect(summary.textContent).toContain('half credit');

@@ -34,12 +34,9 @@ test('storybook integration: battleship targeting instructions label their surfa
       mapBounds.y
     );
     expect(mapBounds.y + mapBounds.height).toBeLessThanOrEqual(rosterBounds.y);
-    expect(rosterBounds.y + rosterBounds.height).toBeLessThanOrEqual(
-      fireBounds.y
-    );
-    expect(mapBounds.x).toBeGreaterThanOrEqual(12);
-    expect(mapBounds.x + mapBounds.width).toBeLessThanOrEqual(378);
-    expect(mapBounds.width).toBeGreaterThanOrEqual(320);
+    expect(fireBounds.y).toBeGreaterThanOrEqual(mapBounds.y + mapBounds.height);
+    expect(mapBounds.x).toBe(0);
+    expect(mapBounds.width).toBe(390);
   } finally {
     await captureBattleEvidence(page, info);
   }
@@ -138,8 +135,8 @@ test('storybook integration: battleship finished game keeps the switch and own s
     );
     const boardBox = await board.boundingBox();
     if (!boardBox) throw new Error('Missing finished fleet board');
-    expect(boardBox.x).toBeGreaterThanOrEqual(12);
-    expect(boardBox.x + boardBox.width).toBeLessThanOrEqual(378);
+    expect(boardBox.x).toBeGreaterThanOrEqual(0);
+    expect(boardBox.x + boardBox.width).toBeLessThanOrEqual(390);
     const segments = page
       .getByTestId('game-session-board-view')
       .getByRole('radio');

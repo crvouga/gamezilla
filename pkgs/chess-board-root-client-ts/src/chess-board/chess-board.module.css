@@ -340,7 +340,6 @@
   white-space: nowrap;
 }
 
-/* Read aloud always; drawn over the board's foot while the keyboard is in it. */
 .guidance:not(:has(:focus-visible)) {
   position: absolute;
   width: 1px;

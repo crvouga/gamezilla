@@ -64,7 +64,6 @@ export function usePackCompleted(
   });
 }
 
-/** The pack to play after `packRevisionId`, or null when all are done. */
 export function useNextPack(packRevisionId: () => string | null) {
   const game = useContentGame();
   const data = useContentLibraryState();

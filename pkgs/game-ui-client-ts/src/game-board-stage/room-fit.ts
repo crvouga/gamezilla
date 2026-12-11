@@ -168,11 +168,6 @@ function drawnBoardWidth(surface: HTMLElement): number {
   return surface.offsetWidth;
 }
 
-/**
- * The height the stage's own rows take from the board: every row over or
- * under its box. Rows side by side count once, and one beside the box takes
- * none.
- */
 export function stageChrome(stage: HTMLElement, box: HTMLElement): number {
   const gap = Number.parseFloat(getComputedStyle(stage).rowGap) || 0;
   const board = box.getBoundingClientRect();

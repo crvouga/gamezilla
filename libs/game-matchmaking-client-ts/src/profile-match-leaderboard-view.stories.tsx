@@ -8,7 +8,6 @@ import {
 import { POPULATED_LEADERBOARD } from './profile-match-leaderboard.example';
 import { ProfileMatchLeaderboardView } from './profile-match-leaderboard-view';
 
-/** On the profile's own inset, as the page draws it. */
 const onProfile = createJSXDecorator((Story) => (
   <StackVertical padding="lg">
     <Story />

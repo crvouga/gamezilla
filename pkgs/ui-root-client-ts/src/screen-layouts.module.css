@@ -125,11 +125,7 @@
   inset-inline: 0;
   z-index: -1;
   block-size: var(--profile-banner-block-size);
-  background-color: color-mix(
-    in srgb,
-    var(--ui-color-primary) 36%,
-    var(--ui-color-surface-elevated)
-  );
+  background: var(--ui-color-banner-accent);
 }
 .profile[data-identity-banner="true"]
   > .profileAside

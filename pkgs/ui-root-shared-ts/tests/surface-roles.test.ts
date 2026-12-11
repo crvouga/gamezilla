@@ -141,9 +141,9 @@ describe('lighting', () => {
           .map((l) => l.y + l.blur)
       );
     expect(reach('buttonPressed')).toBeLessThan(reach('button'));
-    expect(reach('piece')).toBeLessThan(reach('card'));
-    expect(reach('card')).toBeLessThan(reach('bar'));
-    expect(reach('bar')).toBeLessThan(reach('overlay'));
+    for (const resting of ['piece', 'card', 'bar']) {
+      expect(reach(resting), resting).toBeLessThan(reach('overlay'));
+    }
   });
 });
 

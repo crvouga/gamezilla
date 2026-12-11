@@ -1,3 +1,4 @@
+import { SHIPS } from '@libs/battleship-shared-ts/battleship-board';
 import { sunkShipCells } from '@libs/battleship-shared-ts/battleship-intel';
 import {
   BATTLESHIP_PREFIX,
@@ -19,7 +20,6 @@ import {
   TWO_PLAYER_SIDES,
 } from '@pkgs/turn-game-shared-ts/game-rules';
 import type { JSX } from '@solidjs/web';
-import { shipName } from './battleship-copy';
 import { statusText } from './battleship-status';
 
 const BattleshipBoard = deferredComponent(
@@ -40,17 +40,15 @@ export const battleshipFrame: GameFrame<JSX.Element> = {
   options: [],
   seats: {
     look: (side) => ({ color: side === 'white' ? 1 : 7 }),
-    stat: () => null,
-    facts: (position, side) => {
+    stat: (position, side) => {
       const incoming =
         battle(position).shots[otherSide(requireTwoPlayerSide(side))];
-      const ships = [...sunkShipCells(incoming).keys()];
-      const first = ships[0];
-      if (first === undefined) return [];
-      if (ships.length === 1) return [t`${shipName(first)} sunk`];
-      const count = ships.length;
-      return [t`${count} ships sunk`];
+      return {
+        label: t`Ships`,
+        value: String(SHIPS.length - sunkShipCells(incoming).size),
+      };
     },
+    facts: () => [],
     out: () => false,
   },
   createBoard: boardOnly(BattleshipBoard),

@@ -50,7 +50,7 @@ export async function expectHillDestinationVisible(canvasElement: HTMLElement) {
   const view = goal.ownerDocument.defaultView;
   if (!view) throw new Error('Hill story has no browser window');
   await expect(view.getComputedStyle(goal).backgroundImage).toContain(
-    'radial-gradient'
+    'linear-gradient'
   );
   const bounds = goal.getBoundingClientRect();
   await expect(bounds.width).toBeGreaterThan(0);

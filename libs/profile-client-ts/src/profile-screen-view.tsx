@@ -101,7 +101,6 @@ function ProfileName(
   );
 }
 
-/** What went wrong or is still on its way, above the rest of the profile. */
 function ProfileNotices(
   props: Pick<
     ProfileScreenViewProps,
@@ -148,7 +147,6 @@ function StandInNoticeView(props: { readonly alias: string }): JSX.Element {
 }
 
 const EDIT_BADGE_ICON_SIZE = 'sm';
-/** A username past this many characters is drawn a size down, to wrap less. */
 const LONG_USERNAME = 16;
 const AVATAR_SIZE = 'xl';
 
@@ -348,6 +346,17 @@ function ProfileRail(
   );
 }
 
+function ProfileScreenRail(props: ProfileScreenViewProps): JSX.Element {
+  return (
+    <ProfileRail
+      leaderboard={props.leaderboard}
+      friendsStats={props.friendsStats}
+      friendsActions={props.friendsActions}
+      onOpenSettings={props.onOpenSettings}
+    />
+  );
+}
+
 /**
  * The player's identity card (picture, name, facts and shortcuts) leads into
  * their stats, recent matches and friends' live rooms. Opponent standings and
@@ -386,12 +395,7 @@ export function ProfileScreenView(props: ProfileScreenViewProps): JSX.Element {
       identityBanner
       rail={
         props.tabsContent === undefined ? (
-          <ProfileRail
-            leaderboard={props.leaderboard}
-            friendsStats={props.friendsStats}
-            friendsActions={props.friendsActions}
-            onOpenSettings={props.onOpenSettings}
-          />
+          <ProfileScreenRail {...props} />
         ) : undefined
       }
     >

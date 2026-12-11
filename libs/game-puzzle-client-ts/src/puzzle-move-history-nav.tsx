@@ -26,7 +26,6 @@ type NavSlot = {
   readonly intent: PuzzleNavIntent;
   readonly icon: IconComponent;
   readonly label: string;
-  /** The word under the icon in a command bar, part of `label`. */
   readonly short: string;
   readonly disabled: boolean;
 };

@@ -125,6 +125,29 @@ function RetryButton(props: {
   );
 }
 
+function NextButton(props: {
+  onNext: () => void;
+  row?: boolean | undefined;
+  fullWidth?: boolean | undefined;
+}): JSX.Element {
+  return (
+    <Button
+      title={
+        <Show when={props.fullWidth === true} fallback={<Trans>Next</Trans>}>
+          <Trans>Next puzzle</Trans>
+        </Show>
+      }
+      intent="primary"
+      size={props.row === true ? 'sm' : undefined}
+      flex={props.row === true ? 'content' : undefined}
+      fullWidth={props.fullWidth}
+      icon={ArrowRightIcon}
+      onClick={() => props.onNext()}
+      dataSet={{ testid: 'chess-puzzle-action-next' }}
+    />
+  );
+}
+
 /** One slot of the plan as its button; Skip is drawn after them. */
 export function PuzzleActionButton(props: {
   slot: Exclude<PuzzleActionBarSlot, { id: 'skip' }>;
@@ -167,22 +190,10 @@ export function PuzzleActionButton(props: {
         )}
       </Match>
       <Match when={props.slot.id === 'next'}>
-        <Button
-          title={
-            <Show
-              when={props.fullWidth === true}
-              fallback={<Trans>Next</Trans>}
-            >
-              <Trans>Next puzzle</Trans>
-            </Show>
-          }
-          intent="primary"
-          size={props.row === true ? 'sm' : undefined}
-          flex={props.row === true ? 'content' : undefined}
+        <NextButton
+          onNext={props.model.onNext}
+          row={props.row}
           fullWidth={props.fullWidth}
-          icon={ArrowRightIcon}
-          onClick={() => props.model.onNext()}
-          dataSet={{ testid: 'chess-puzzle-action-next' }}
         />
       </Match>
     </Switch>

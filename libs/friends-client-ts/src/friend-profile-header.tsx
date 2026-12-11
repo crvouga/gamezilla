@@ -8,7 +8,6 @@ import { P, Text } from '@pkgs/ui-root-client-ts/text';
 import type { JSX } from '@solidjs/web';
 import { createMemo, Show } from 'solid-js';
 
-/** A handle past this many characters is drawn a size down, to wrap less. */
 const LONG_HANDLE = 16;
 
 function useMonthLabel(at: () => string | null): () => string | null {
@@ -20,6 +19,7 @@ function useMonthLabel(at: () => string | null): () => string | null {
     return new Intl.DateTimeFormat(i18n().locale, {
       month: 'long',
       year: 'numeric',
+      timeZone: 'UTC',
     }).format(date);
   };
 }

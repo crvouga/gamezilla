@@ -32,7 +32,6 @@ export type SpacesScreenViewProps = {
   readonly cardActions?: SpaceCardQuickActions | undefined;
 };
 
-/** A phone's "New space": the full width under the list, never over it. */
 function StartSpaceButton(props: {
   readonly action: ScreenBasePrimaryAction;
 }): JSX.Element {

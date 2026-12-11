@@ -1,5 +1,5 @@
 import type { ContentBody } from '@libs/game-puzzle-shared-ts/content-types';
-import { useLeadFace } from '@libs/puzzle-publication-client-ts/use-lead-face';
+import { useLeadFace } from '@libs/puzzle-publication-client-ts/lead-face';
 import { TileBoard } from '@pkgs/game-board-ui-client-ts/tile-board';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { RedoIcon, UndoIcon } from '@pkgs/ui-root-client-ts/icons';

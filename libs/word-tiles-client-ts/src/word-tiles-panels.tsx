@@ -15,7 +15,6 @@ import type { JSX } from '@solidjs/web';
 import { For, Show } from 'solid-js';
 import type { WordTilesPreview } from './word-tiles-preview';
 
-/** Holds a line's height while the line shows nothing. */
 export const NO_BREAK_SPACE = '\u00a0';
 
 export function seatName(seat: number): string {

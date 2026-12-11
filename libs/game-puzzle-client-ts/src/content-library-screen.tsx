@@ -1,4 +1,3 @@
-// @io-wall-ok locale
 import { useMyId } from '@libs/auth-client-ts/use-current-user';
 import type { AttemptLibrary } from '@libs/game-puzzle-shared-ts/attempt-library';
 import {
@@ -190,6 +189,17 @@ function libraryAttempts(
   });
 }
 
+function useBundledPacks(
+  data: ReturnType<typeof useContentLibraryState>,
+  gameId: string
+) {
+  return createMemo(() =>
+    shippedPacks(data.content(), gameId).map((pack) =>
+      withPreview(data.content(), data.play(), pack)
+    )
+  );
+}
+
 export function ContentLibraryScreen(): JSX.Element {
   const game = useContentGame();
   const nav = useContentPlace();
@@ -198,11 +208,7 @@ export function ContentLibraryScreen(): JSX.Element {
   const { personalDenial, createDenial } = useLibraryDenials();
   const creation = useContentCreate();
   const pages = data.pages;
-  const bundled = createMemo(() =>
-    shippedPacks(data.content(), game.id).map((pack) =>
-      withPreview(data.content(), data.play(), pack)
-    )
-  );
+  const bundled = useBundledPacks(data, game.id);
   const preview = game.client.Preview;
   const Preview = dynamic(() => preview);
   const openEdition = (revisionId: string): void =>

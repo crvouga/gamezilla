@@ -86,7 +86,6 @@ type SearchResultsProps = {
   ) => JSX.Element;
 };
 
-/** The server asked for a pause: said over local results, or alone. */
 function SearchRateLimited(props: {
   readonly hasResults: boolean;
 }): JSX.Element {
@@ -249,7 +248,6 @@ function SearchAside(props: {
   );
 }
 
-/** Nothing typed yet: recent searches or an invitation, then suggestions. */
 function SearchIdle(
   props: Pick<
     SearchScreenViewProps,

@@ -169,7 +169,6 @@ const STORY_SUGGESTIONS = [
   { person: storyResult('22', 'lee_wins'), why: 'Plays Chess' },
 ];
 
-/** People the friends sub suggests before anything is typed. */
 export function StorySuggestions(): JSX.Element {
   return (
     <StackVertical gap="sm">

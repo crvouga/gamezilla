@@ -33,6 +33,25 @@ export type GameSearchStageProps = {
 
 const OPPONENT_FACE = 'lg';
 
+function SearchBoard(props: {
+  readonly motif: GameSearchStageProps['motif'];
+  readonly active: boolean;
+}): JSX.Element {
+  return (
+    <div class={styles['board']} data-game-slot="search-board">
+      <div class={styles['tileFrame']} data-active={String(props.active)}>
+        <Show when={props.active}>
+          <span class={styles['pulse']} aria-hidden="true" />
+        </Show>
+        <GameTile motif={props.motif} size="xl" />
+      </div>
+      <Show when={props.active}>
+        <Spinner size="md" />
+      </Show>
+    </div>
+  );
+}
+
 /**
  * The game to come, laid out as it will be played: the opponent's place over
  * the board, still empty, with what is being looked for and for how long;
@@ -94,17 +113,7 @@ export function GameSearchStage(props: GameSearchStageProps): JSX.Element {
           </Show>
         </div>
       </div>
-      <div class={styles['board']} data-game-slot="search-board">
-        <div class={styles['tileFrame']} data-active={String(active())}>
-          <Show when={active()}>
-            <span class={styles['pulse']} aria-hidden="true" />
-          </Show>
-          <GameTile motif={props.motif} size="xl" />
-        </div>
-        <Show when={active()}>
-          <Spinner size="md" />
-        </Show>
-      </div>
+      <SearchBoard motif={props.motif} active={active()} />
       <Show when={seat.present()}>
         <div class={styles['seat']} data-game-slot="search-seat">
           {seat.content()}
