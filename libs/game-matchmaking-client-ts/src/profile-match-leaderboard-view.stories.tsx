@@ -1,5 +1,6 @@
 import { expect, fn, userEvent, within } from 'storybook/test';
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
+import { POPULATED_LEADERBOARD } from './profile-match-leaderboard.example';
 import { ProfileMatchLeaderboardView } from './profile-match-leaderboard-view';
 
 const meta = {
@@ -67,3 +68,31 @@ export const TiedLeaders: Story = {
     ).toHaveTextContent('0 wins');
   },
 };
+
+/** Several games played: a game picker over the standings, all games first. */
+export const PerGame: Story = {
+  args: { state: POPULATED_LEADERBOARD },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByTestId('profile-leaderboard-game')).toBeVisible();
+    await expect(canvas.getByTestId('profile-standing-mika')).toHaveTextContent(
+      'You'
+    );
+  },
+};
+
+/** Offline with results saved earlier: the standings, and when they were saved. */
+export const SavedOffline: Story = {
+  args: {
+    state:
+      POPULATED_LEADERBOARD.kind === 'ready'
+        ? {
+            ...POPULATED_LEADERBOARD,
+            notice: { kind: 'offline', validatedAt: '2026-11-30T07:30:00Z' },
+          }
+        : POPULATED_LEADERBOARD,
+  },
+};
+
+/** An account that may not see match results is told so. */
+export const Denied: Story = { args: { state: { kind: 'denied' } } };

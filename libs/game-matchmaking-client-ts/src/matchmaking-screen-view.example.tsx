@@ -8,7 +8,11 @@ import {
   GamePlayerBar,
 } from '@pkgs/game-ui-client-ts/game-player-bar';
 import { GameActions, GameSection } from '@pkgs/game-ui-client-ts/game-section';
-import { GameTurnPill } from '@pkgs/game-ui-client-ts/game-turn-pill';
+import {
+  GameTurnPill,
+  type GameTurnPillEmphasis,
+  type GameTurnPillTone,
+} from '@pkgs/game-ui-client-ts/game-turn-pill';
 import type { AvatarSizeName } from '@pkgs/ui-root-client-ts/avatar';
 import { Avatar } from '@pkgs/ui-root-client-ts/avatar';
 import { Badge } from '@pkgs/ui-root-client-ts/badge';
@@ -129,14 +133,20 @@ function StoryAvatar(props: {
   );
 }
 
-function StoryOpponentBar(): JSX.Element {
+function StoryOpponentBar(props: {
+  readonly active?: boolean | undefined;
+}): JSX.Element {
   return (
     <GamePlayerBar
       name="Bob (1487)"
       avatar={<StoryAvatar who="bob" size={GAME_PLAYER_AVATAR_SIZE} />}
       swatch={{ color: 'disc-two', mark: '◆' }}
       swatchLabel="Yellow"
-      trailing={<GameClock label="Yellow" value="4:12" />}
+      active={props.active === true}
+      turnLabel="To move"
+      trailing={
+        <GameClock label="Yellow" value="4:12" active={props.active === true} />
+      }
     />
   );
 }
@@ -145,6 +155,7 @@ function StoryOwnBar(props: {
   readonly ownName?: string | undefined;
   readonly watching?: boolean | undefined;
   readonly offline?: boolean | undefined;
+  readonly lowClock?: boolean | undefined;
   readonly active: boolean;
 }): JSX.Element {
   const live = () => props.active && props.offline !== true;
@@ -177,7 +188,14 @@ function StoryOwnBar(props: {
       tagsPlacement="line"
       active={live()}
       turnLabel={props.watching === true ? 'To move' : undefined}
-      trailing={<GameClock label="Red" value="3:47" active={live()} />}
+      trailing={
+        <GameClock
+          label="Red"
+          value={props.lowClock === true ? '0:09' : '3:47'}
+          active={live()}
+          low={props.lowClock === true}
+        />
+      }
     />
   );
 }
@@ -191,6 +209,9 @@ export function StoryStage(props: {
   readonly watching?: boolean | undefined;
   readonly offline?: boolean | undefined;
   readonly answering?: boolean | undefined;
+
+  readonly theirTurn?: boolean | undefined;
+  readonly lowClock?: boolean | undefined;
   readonly information: JSX.Element;
   readonly preparation?: JSX.Element;
   readonly feedback?: JSX.Element;
@@ -202,15 +223,18 @@ export function StoryStage(props: {
       seatCount={2}
       information={props.information}
       feedback={props.feedback}
-      others={<StoryOpponentBar />}
-      own={<StoryOwnBar {...props} />}
+      others={<StoryOpponentBar active={props.theirTurn} />}
+      own={<StoryOwnBar {...props} active={props.active && !props.theirTurn} />}
     >
       {props.preparation}
       <ConnectFourStoryBoard
         onDrop={props.onDrop}
         moves={drops()}
         interactive={
-          props.active && props.watching !== true && props.offline !== true
+          props.active &&
+          props.theirTurn !== true &&
+          props.watching !== true &&
+          props.offline !== true
         }
         prompt={
           props.answering === true
@@ -226,12 +250,18 @@ export function StoryAnnouncement(props: {
   readonly title: string;
   readonly detail?: string | undefined;
   readonly answer?: boolean | undefined;
+
+  readonly emphasis?: GameTurnPillEmphasis | undefined;
+
+  readonly tone?: GameTurnPillTone | undefined;
 }): JSX.Element {
+  const tone = () => props.tone ?? 'neutral';
   return (
     <GameTurnPill
       live
-      look={props.answer === true ? 'pill' : 'plain'}
-      emphasis="yours"
+      look={props.answer === true || tone() !== 'neutral' ? 'pill' : 'plain'}
+      emphasis={props.answer === true ? 'yours' : (props.emphasis ?? 'yours')}
+      tone={tone()}
       title={props.title}
       detail={props.detail}
     />
@@ -360,7 +390,10 @@ export type StorySlots = {
     readonly title: string;
     readonly detail?: string;
     readonly answer?: boolean;
+    readonly emphasis?: GameTurnPillEmphasis;
+    readonly tone?: GameTurnPillTone;
   };
+  readonly lowClock?: boolean;
   readonly result?: MultiplayerResultShown;
   readonly setup?: { readonly status: string; readonly choosing?: boolean };
 };
@@ -380,6 +413,8 @@ export function renderStory(slots: StorySlots = {}) {
           watching={slots.watching}
           offline={slots.offline}
           answering={slots.announcement?.answer === true}
+          theirTurn={slots.announcement?.emphasis === 'thinking'}
+          lowClock={slots.lowClock}
           active={slots.announcement !== undefined}
           information={stage.information}
           preparation={stage.setup}

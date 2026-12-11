@@ -38,6 +38,9 @@ export const PreferencesChanged: Story = {
   },
 };
 
+/** Sync hit a problem: the connection row reads "Sync issue". */
+export const SyncIssue: Story = { args: { connectivity: 'warning' } };
+
 /** Bug reports that could not be sent yet are counted on the row. */
 export const BugReportsWaiting: Story = { args: { bugReportsWaiting: 2 } };
 

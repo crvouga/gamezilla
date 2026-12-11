@@ -21,6 +21,27 @@ export type SpaceEndOrLeaveButtonProps = {
   ) => void;
 };
 
+/** Miniplayer control, presentational: Stop for the host, Leave for a guest. */
+export function SpaceStopOrLeaveButtonView(props: {
+  readonly canStop: boolean;
+  readonly onPress: () => void;
+}): JSX.Element {
+  const { t } = useLingui();
+  return (
+    <Button
+      size="sm"
+      intent="neutral"
+      onClick={() => props.onPress()}
+      aria-label={props.canStop ? t`Stop space` : t`Leave space`}
+      title={
+        <Show when={props.canStop} fallback={<Trans>Leave</Trans>}>
+          <Trans>Stop</Trans>
+        </Show>
+      }
+    />
+  );
+}
+
 /**
  * Miniplayer control: ends as host or leaves as guest. Requestors are injected
  * from above portal boundaries (portals lose context).
@@ -29,7 +50,6 @@ export function SpaceStopOrLeaveButton(
   props: SpaceEndOrLeaveButtonProps
 ): JSX.Element {
   const canStopSpace = useSpaceCan(() => props.spaceId, PERMISSION.spacesStop);
-  const { t } = useLingui();
   const onPress = (): void => {
     if (canStopSpace()) {
       props.requestStopSpace(props.spaceId);
@@ -39,16 +59,6 @@ export function SpaceStopOrLeaveButton(
   };
 
   return (
-    <Button
-      size="sm"
-      intent="neutral"
-      onClick={onPress}
-      aria-label={canStopSpace() ? t`Stop space` : t`Leave space`}
-      title={
-        <Show when={canStopSpace()} fallback={<Trans>Leave</Trans>}>
-          <Trans>Stop</Trans>
-        </Show>
-      }
-    />
+    <SpaceStopOrLeaveButtonView canStop={canStopSpace()} onPress={onPress} />
   );
 }

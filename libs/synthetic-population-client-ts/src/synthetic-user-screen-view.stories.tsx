@@ -1,4 +1,5 @@
 import { KeyRoundIcon } from '@pkgs/ui-root-client-ts/icons';
+import { outlastLoadingDelay } from '@pkgs/ui-root-client-ts/story-time';
 import { expect, fn, userEvent, within } from 'storybook/test';
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
 import {
@@ -42,17 +43,16 @@ type Story = StoryObj<typeof meta>;
  */
 export const Running: Story = {};
 
+const PAUSED_USER = userDetail({
+  paused: true,
+  activity: 'browsing',
+  worker_id: null,
+  lease_until: null,
+});
+
 /** A paused user: the state row says so and no live capture is current. */
 export const Paused: Story = {
-  args: {
-    user: userDetail({
-      paused: true,
-      activity: 'browsing',
-      worker_id: null,
-      lease_until: null,
-    }),
-    snapshot: null,
-  },
+  args: { user: PAUSED_USER, snapshot: null },
 };
 
 /** A Synthetic User recorded before personas: the persona says so. */
@@ -174,5 +174,58 @@ export const RestartRequested: Story = {
     );
     await expect(args.onCommand).toHaveBeenCalledWith('restart');
     await expect(await canvas.findByText('Restart requested')).toBeVisible();
+  },
+};
+
+/** Resume on a paused Synthetic User asks first. */
+export const ConfirmResume: Story = {
+  args: { user: PAUSED_USER, snapshot: null },
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByTestId('synthetic-population-resume'));
+    await expect(
+      await canvas.findByText('Resume this Synthetic User?')
+    ).toBeVisible();
+    await expect(args.onCommand).not.toHaveBeenCalled();
+  },
+};
+
+async function confirmPause(canvasElement: HTMLElement): Promise<void> {
+  const canvas = within(canvasElement);
+  await userEvent.click(canvas.getByTestId('synthetic-population-pause'));
+  await userEvent.click(
+    await canvas.findByTestId('synthetic-population-pause-confirm')
+  );
+}
+
+/** Pause confirmed and still running: its own dialog shows the wait. */
+export const PausePending: Story = {
+  args: { onCommand: fn(() => new Promise<void>(() => undefined)) },
+  play: async ({ args, canvasElement }) => {
+    await confirmPause(canvasElement);
+    await expect(args.onCommand).toHaveBeenCalledWith('pause');
+    outlastLoadingDelay(canvasElement);
+    await expect(
+      await within(canvasElement).findByText('Working…')
+    ).toBeVisible();
+  },
+};
+
+/** Pause was refused: its dialog says why and offers Try again. */
+export const PauseFailed: Story = {
+  args: {
+    onCommand: fn(async () => {
+      throw new Error(
+        'That Synthetic User no longer exists. Refresh and try again.'
+      );
+    }),
+  },
+  play: async ({ canvasElement }) => {
+    await confirmPause(canvasElement);
+    await expect(
+      await within(canvasElement).findByText(
+        'That Synthetic User no longer exists. Refresh and try again.'
+      )
+    ).toBeVisible();
   },
 };

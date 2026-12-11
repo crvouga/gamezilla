@@ -20,10 +20,16 @@ export type ActiveSpaceSheetRowProps = {
   ) => void;
 };
 
-/** One live space in the active-spaces sheet — open, end, or leave. */
-export function ActiveSpaceSheetRow(
-  props: ActiveSpaceSheetRowProps
-): JSX.Element {
+/**
+ * One live space in the active-spaces sheet, presentational: its summary
+ * opens it; its trailing control stops or leaves it.
+ */
+export function ActiveSpaceSheetRowView(props: {
+  readonly spaceId: string;
+  readonly onOpen: () => void;
+  readonly summary: JSX.Element;
+  readonly exit: JSX.Element;
+}): JSX.Element {
   return (
     <StackHorizontal align="center" gap="md" minHeight="row">
       <MiniplayerOpenSpacePressable
@@ -31,16 +37,30 @@ export function ActiveSpaceSheetRow(
         paddingStart="lg"
         onAfterOpen={props.onOpen}
       >
-        <MiniplayerSpaceSummary spaceId={props.spaceId} />
+        {props.summary}
         <MiniplayerLiveBadge />
       </MiniplayerOpenSpacePressable>
-      <StackVertical paddingEnd="lg">
+      <StackVertical paddingEnd="lg">{props.exit}</StackVertical>
+    </StackHorizontal>
+  );
+}
+
+/** One live space in the active-spaces sheet — open, end, or leave. */
+export function ActiveSpaceSheetRow(
+  props: ActiveSpaceSheetRowProps
+): JSX.Element {
+  return (
+    <ActiveSpaceSheetRowView
+      spaceId={props.spaceId}
+      onOpen={props.onOpen}
+      summary={<MiniplayerSpaceSummary spaceId={props.spaceId} />}
+      exit={
         <SpaceStopOrLeaveButton
           spaceId={props.spaceId}
           requestStopSpace={props.requestStopSpace}
           requestLeaveSpace={props.requestLeaveSpace}
         />
-      </StackVertical>
-    </StackHorizontal>
+      }
+    />
   );
 }

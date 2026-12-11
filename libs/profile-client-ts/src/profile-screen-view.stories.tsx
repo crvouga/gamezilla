@@ -1,9 +1,19 @@
 import { RefusedChangeCard } from '@libs/app-env-client-ts/refused-change-card';
 import { withShippedModeration } from '@libs/moderation-client-ts/moderation-story.example';
 import { moderationAlias } from '@libs/moderation-shared-ts/alias';
+import type { UserProfileViewResult } from '@libs/profile-shared-ts/social-result-queries';
+import type { ComponentProps } from '@solidjs/web';
+import { createSignal } from 'solid-js';
 import { expect, fn, userEvent, within } from 'storybook/test';
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
 import { ProfileScreenView } from './profile-screen-view';
+import {
+  STORY_NEW_PROFILE_VIEW,
+  STORY_PROFILE_VIEW,
+  type StoryFeed,
+  type StoryFriendsTab,
+  StorySocialTabs,
+} from './profile-social-story.example';
 import {
   STORY_FRIEND_COUNT,
   STORY_IDENTITY,
@@ -12,6 +22,7 @@ import {
   StoryFriendsPlaying,
   StoryFriendsStats,
 } from './profile-story.example';
+import type { ProfileTabKey } from './social-profile-tabs-view';
 
 const meta = {
   id: 'screens-profile-tab',
@@ -197,5 +208,169 @@ export const OpenEditProfile: Story = {
     const canvas = within(canvasElement);
     await userEvent.click(await canvas.findByText('Edit profile'));
     await expect(args.onEditProfile).toHaveBeenCalledOnce();
+  },
+};
+
+type ProfileArgs = ComponentProps<typeof ProfileScreenView>;
+
+function SocialProfile(props: {
+  readonly args: ProfileArgs;
+  readonly tab?: ProfileTabKey;
+  readonly view: UserProfileViewResult | null;
+  readonly friendCount?: number;
+  readonly feed?: StoryFeed;
+  readonly friends?: StoryFriendsTab;
+}) {
+  const [tab, setTab] = createSignal<ProfileTabKey>(
+    () => props.tab ?? 'activity'
+  );
+  const count = () => props.friendCount ?? STORY_FRIEND_COUNT;
+  return (
+    <ProfileScreenView
+      {...props.args}
+      profileView={props.view}
+      friendsCount={<StoryFriendsCount count={count()} />}
+      friendsStats={<StoryFriendsStats count={count()} />}
+      friendsActions={<StoryFriendsActions />}
+      onSelectTab={setTab}
+      tabsContent={
+        <StorySocialTabs
+          activeTab={tab()}
+          onTabChange={setTab}
+          isOwnProfile
+          profileView={props.view}
+          feed={props.feed}
+          friends={props.friends}
+          friendsPlaying={count() > 0 ? <StoryFriendsPlaying /> : undefined}
+        />
+      }
+    />
+  );
+}
+
+const SOCIAL_ARGS = {
+  onOpenFriends: fn(),
+  onOpenPrivacy: fn(),
+  onShareProfile: fn(),
+};
+
+/**
+ * `/profile` as a signed-in person sees it: the identity band with their
+ * display name, bio, location and play-style badges, favorite games and
+ * interests, and the Friends / Matches / Win rate counts; Edit profile,
+ * Privacy and Share; then the Activity tab: the status composer over a
+ * day-grouped timeline of posts, matches, new friends and spaces.
+ */
+export const Social: Story = {
+  args: SOCIAL_ARGS,
+  render: (args) => <SocialProfile args={args} view={STORY_PROFILE_VIEW} />,
+};
+
+/** A brand-new account: nothing filled in, no friends, and an empty activity feed. */
+export const SocialFirstRun: Story = {
+  args: SOCIAL_ARGS,
+  render: (args) => (
+    <SocialProfile
+      args={args}
+      view={STORY_NEW_PROFILE_VIEW}
+      friendCount={0}
+      feed={{ items: [] }}
+    />
+  ),
+};
+
+/** The social profile and the activity feed are still being read. */
+export const SocialLoading: Story = {
+  args: SOCIAL_ARGS,
+  render: (args) => (
+    <SocialProfile args={args} view={null} feed={{ loading: true }} />
+  ),
+};
+
+/** A private account says so in its badges; its owner still sees everything. */
+export const SocialPrivateAccount: Story = {
+  args: SOCIAL_ARGS,
+  render: (args) => (
+    <SocialProfile
+      args={args}
+      view={{ ...STORY_PROFILE_VIEW, isPrivateAccount: true }}
+    />
+  ),
+};
+
+/** A bio at its full length wraps inside the identity band. */
+export const SocialLongBio: Story = {
+  args: SOCIAL_ARGS,
+  render: (args) => (
+    <SocialProfile
+      args={args}
+      view={{
+        ...STORY_PROFILE_VIEW,
+        displayName: 'Avery Alexandra Chen-Montgomery',
+        bio: 'Weekend chess player and weeknight puzzle solver. I play mostly blitz and rapid, love a long endgame, and am always happy to teach a newcomer the ropes. Ping me for a game of connect four, a hand of hearts, or a co-op run any evening after seven.',
+        locationLabel: 'Saint-Jean-sur-Richelieu, Quebec, Canada',
+        favoriteGames: ['Chess', 'Connect four', 'Hearts', 'Word tiles'],
+        interests: ['blitz', 'endgames', 'puzzles', 'weekend tournaments'],
+      }}
+    />
+  ),
+};
+
+/**
+ * The Friends tab: the rooms friends are playing in now over the friends
+ * list, each row their face, name and display name.
+ */
+export const SocialFriendsTab: Story = {
+  args: SOCIAL_ARGS,
+  render: (args) => (
+    <SocialProfile args={args} view={STORY_PROFILE_VIEW} tab="friends" />
+  ),
+};
+
+/** The Friends tab with no friends yet points at search and suggestions. */
+export const SocialFriendsTabEmpty: Story = {
+  args: SOCIAL_ARGS,
+  render: (args) => (
+    <SocialProfile
+      args={args}
+      view={STORY_NEW_PROFILE_VIEW}
+      tab="friends"
+      friendCount={0}
+      friends={{ data: { restricted: false, total: 0, friends: [] } }}
+    />
+  ),
+};
+
+/** The Friends tab while the list is still being read. */
+export const SocialFriendsTabLoading: Story = {
+  args: SOCIAL_ARGS,
+  render: (args) => (
+    <SocialProfile
+      args={args}
+      view={STORY_PROFILE_VIEW}
+      tab="friends"
+      friends={{ reading: true, data: null }}
+    />
+  ),
+};
+
+/** The Stats tab: matches, wins and win rate summed up in three cards. */
+export const SocialStatsTab: Story = {
+  args: SOCIAL_ARGS,
+  render: (args) => (
+    <SocialProfile args={args} view={STORY_PROFILE_VIEW} tab="stats" />
+  ),
+};
+
+/** Pressing the Win rate count in the identity band opens the Stats tab. */
+export const SocialOpenStatsFromCounts: Story = {
+  args: SOCIAL_ARGS,
+  render: (args) => <SocialProfile args={args} view={STORY_PROFILE_VIEW} />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(await canvas.findByText('Win rate'));
+    await expect(
+      await canvas.findByRole('tab', { name: 'Stats', selected: true })
+    ).toBeVisible();
   },
 };

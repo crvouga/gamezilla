@@ -22,9 +22,15 @@ export type ActiveSpacesDropdownProps = {
   ) => void;
 };
 
-export function ActiveSpacesDropdown(
-  props: ActiveSpacesDropdownProps
-): JSX.Element {
+/**
+ * The popover behind the miniplayer's "N live spaces" pill,
+ * presentational: one row per live space; `rows` is told how to close it.
+ */
+export function ActiveSpacesDropdownView(props: {
+  readonly trigger: PopoverProps['trigger'];
+  readonly placement: PopoverProps['placement'];
+  readonly rows: (close: () => void) => JSX.Element;
+}): JSX.Element {
   const [open, setOpen] = createSignal(false);
   const { t } = useLingui();
   return (
@@ -36,19 +42,31 @@ export function ActiveSpacesDropdown(
       onOpenChange={setOpen}
     >
       <ScrollView maxHeight="lg">
-        <List>
-          <For each={props.spaceIds}>
-            {(spaceId) => (
-              <ActiveSpaceSheetRow
-                spaceId={spaceId}
-                onOpen={() => setOpen(false)}
-                requestStopSpace={props.requestStopSpace}
-                requestLeaveSpace={props.requestLeaveSpace}
-              />
-            )}
-          </For>
-        </List>
+        <List>{props.rows(() => setOpen(false))}</List>
       </ScrollView>
     </Popover>
+  );
+}
+
+export function ActiveSpacesDropdown(
+  props: ActiveSpacesDropdownProps
+): JSX.Element {
+  return (
+    <ActiveSpacesDropdownView
+      trigger={props.trigger}
+      placement={props.placement}
+      rows={(close) => (
+        <For each={props.spaceIds}>
+          {(spaceId) => (
+            <ActiveSpaceSheetRow
+              spaceId={spaceId}
+              onOpen={close}
+              requestStopSpace={props.requestStopSpace}
+              requestLeaveSpace={props.requestLeaveSpace}
+            />
+          )}
+        </For>
+      )}
+    />
   );
 }
