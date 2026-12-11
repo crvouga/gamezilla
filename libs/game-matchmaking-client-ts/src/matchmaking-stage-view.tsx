@@ -148,26 +148,33 @@ function DrawOfferedAction(props: PlayProps): JSX.Element {
 }
 
 type QuickProps = PlayProps & { readonly menu: boolean };
+
+function OfferDrawAction(props: QuickProps): JSX.Element {
+  return (
+    <Show when={props.game.draw === 'offer'}>
+      <GameActionButton
+        operation={props.commands.offerDraw}
+        icon={ArrowLeftRightIcon}
+        title={
+          <Trans>
+            Offer<VisuallyHidden> a multiplayer</VisuallyHidden> draw
+          </Trans>
+        }
+        disabled={props.offline === true}
+        dataSet={{
+          testid: props.menu
+            ? 'multiplayer-offer-draw-now'
+            : 'multiplayer-offer-draw',
+        }}
+      />
+    </Show>
+  );
+}
+
 function QuickCommands(props: QuickProps): JSX.Element {
   return (
     <>
-      <Show when={props.game.draw === 'offer'}>
-        <GameActionButton
-          operation={props.commands.offerDraw}
-          icon={ArrowLeftRightIcon}
-          title={
-            <Trans>
-              Offer<VisuallyHidden> a multiplayer</VisuallyHidden> draw
-            </Trans>
-          }
-          disabled={props.offline === true}
-          dataSet={{
-            testid: props.menu
-              ? 'multiplayer-offer-draw-now'
-              : 'multiplayer-offer-draw',
-          }}
-        />
-      </Show>
+      <OfferDrawAction {...props} />
       <DrawOfferedAction {...props} />
       <Show
         when={
