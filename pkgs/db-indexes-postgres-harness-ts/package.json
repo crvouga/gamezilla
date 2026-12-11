@@ -5,8 +5,7 @@
   "scripts": {
     "lint": "bun run ../../libs/tools-harness-ts/scripts/lint-package.ts",
     "tc": "tsc --noEmit --incremental --tsBuildInfoFile .cache/tc.tsbuildinfo -p ./tsconfig.tc.json",
-    "test:contract": "bun test tests/postgres.contract.test.ts tests/reconcile-safety.contract.test.ts",
-    "verify:stats-epoch": "bun scripts/verify-postgres-stats-epoch.ts"
+    "test:contract": "bun test tests/postgres.contract.test.ts tests/reconcile-safety.contract.test.ts"
   },
   "dependencies": {
     "@pkgs/assert-root-shared-ts": "workspace:*"

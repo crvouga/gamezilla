@@ -5422,6 +5422,7 @@
       "version": "0.0.0",
       "dependencies": {
         "@pkgs/db-indexes-root-shared-ts": "workspace:*",
+        "@pkgs/fs-server-ts": "workspace:*",
       },
       "devDependencies": {
         "@types/bun": "catalog:",
@@ -5590,6 +5591,7 @@
         "@pkgs/db-schema-postgres-shared-ts": "workspace:*",
         "@pkgs/db-schema-root-shared-ts": "workspace:*",
         "@pkgs/db-schema-sqlite-shared-ts": "workspace:*",
+        "@pkgs/fs-server-ts": "workspace:*",
         "@pkgs/harness-root-shared-ts": "workspace:*",
         "@pkgs/os-server-ts": "workspace:*",
         "@pkgs/property-shared-ts": "workspace:*",

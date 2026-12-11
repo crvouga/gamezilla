@@ -1,40 +1,15 @@
 import { describe, expect, test } from 'bun:test';
-import { readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
-import {
-  field,
-  items,
-  text,
-  texts,
-} from '@pkgs/db-indexes-formal-harness-ts/formal-json';
+import { readdirSync } from 'node:fs';
+import { field, texts } from '@pkgs/db-indexes-formal-harness-ts/formal-json';
 import { TLA_DIR } from '@pkgs/db-indexes-formal-harness-ts/paths';
+import {
+  TLA_CHECKS,
+  TLA_MANIFEST,
+} from '@pkgs/db-indexes-formal-harness-ts/tla-checks';
 import { runTlc } from '@pkgs/db-indexes-formal-harness-ts/tlc';
 
-const manifestJson: unknown = JSON.parse(
-  readFileSync(join(TLA_DIR, 'manifest.json'), 'utf8')
-);
-
-const checks = items(field(manifestJson, 'checks'), 'checks').map((entry) => {
-  const expectation = text(field(entry, 'expect'), 'expect');
-  return {
-    id: text(field(entry, 'id'), 'id'),
-    config: text(field(entry, 'config'), 'config'),
-    kind: text(field(entry, 'kind'), 'kind'),
-    expectation,
-    properties:
-      expectation === 'pass'
-        ? texts(field(entry, 'properties'), 'properties')
-        : [],
-    violates:
-      expectation === 'violation'
-        ? text(field(entry, 'violates'), 'violates')
-        : '',
-    violationMessage:
-      expectation === 'violation'
-        ? text(field(entry, 'violationMessage'), 'violationMessage')
-        : '',
-  };
-});
+const manifestJson = TLA_MANIFEST;
+const checks = TLA_CHECKS;
 
 const SAFETY = [
   'ForeignUntouched',
@@ -88,7 +63,7 @@ describe('TLA+ model of index reconciliation', () => {
     ).toBeGreaterThan(3);
   });
 
-  for (const check of checks) {
+  for (const check of checks.filter((entry) => !entry.nightly)) {
     test(`${check.id} ${check.config} ${check.expectation === 'pass' ? 'passes' : `violates ${check.violates}`}`, () => {
       const result = runTlc(check.config);
       if ('error' in result) throw new Error(result.error);
@@ -105,4 +80,24 @@ describe('TLA+ model of index reconciliation', () => {
       expect(result.output, tail).toContain(check.violationMessage);
     }, 300_000);
   }
+});
+
+describe('TLA+ checks split between pull requests and nightly', () => {
+  test('every pull-request check stays small enough to finish well inside the CI budget', () => {
+    const nightly = checks
+      .filter((check) => check.nightly)
+      .map((c) => c.config);
+    expect(nightly.sort()).toEqual([
+      'liveness-deploys.cfg',
+      'safe-deploys.cfg',
+      'safe-wide.cfg',
+    ]);
+    const pr = new Set(
+      checks
+        .filter((check) => !check.nightly && check.expectation === 'pass')
+        .flatMap((check) => check.properties)
+    );
+    for (const name of [...SAFETY, 'Converges'])
+      expect(pr.has(name)).toBe(true);
+  });
 });

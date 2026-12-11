@@ -11,14 +11,28 @@
           "kind": "tla-property",
           "config": "safe",
           "name": "AtomicVisibility",
-          "bounds": "Reconcilers {r1,r2}; versions 1-3; client versions 1-3; columns {a,b,c}; rows {w1,w2}; at most 2 crashes; one long application transaction; lock timeout after 2 ticks",
+          "bounds": "Reconcilers {r1,r2}; versions 1-3; client versions 1-2; columns {a,b,c}; rows {w1,w2}; at most 2 crashes; one long application transaction; lock timeout after 2 ticks",
+          "classification": "bounded-model-checking"
+        },
+        {
+          "kind": "tla-property",
+          "config": "safe-wide",
+          "name": "AtomicVisibility",
+          "bounds": "Reconcilers {r1,r2}; versions 1-3; client versions 1-3; columns {a,b,c}; rows {w1,w2}; at most 2 crashes; one long application transaction; lock timeout after 2 ticks (nightly)",
           "classification": "bounded-model-checking"
         },
         {
           "kind": "tla-property",
           "config": "safe",
           "name": "ApplyOnce",
-          "bounds": "Reconcilers {r1,r2}; versions 1-3; client versions 1-3; columns {a,b,c}; rows {w1,w2}; at most 2 crashes; one long application transaction; lock timeout after 2 ticks",
+          "bounds": "Reconcilers {r1,r2}; versions 1-3; client versions 1-2; columns {a,b,c}; rows {w1,w2}; at most 2 crashes; one long application transaction; lock timeout after 2 ticks",
+          "classification": "bounded-model-checking"
+        },
+        {
+          "kind": "tla-property",
+          "config": "safe-wide",
+          "name": "ApplyOnce",
+          "bounds": "Reconcilers {r1,r2}; versions 1-3; client versions 1-3; columns {a,b,c}; rows {w1,w2}; at most 2 crashes; one long application transaction; lock timeout after 2 ticks (nightly)",
           "classification": "bounded-model-checking"
         },
         {
@@ -165,7 +179,14 @@
           "kind": "tla-property",
           "config": "safe",
           "name": "CellsMonotone",
-          "bounds": "Reconcilers {r1,r2}; versions 1-3; client versions 1-3; columns {a,b,c}; rows {w1,w2}; at most 2 crashes; one long application transaction; lock timeout after 2 ticks",
+          "bounds": "Reconcilers {r1,r2}; versions 1-3; client versions 1-2; columns {a,b,c}; rows {w1,w2}; at most 2 crashes; one long application transaction; lock timeout after 2 ticks",
+          "classification": "bounded-model-checking"
+        },
+        {
+          "kind": "tla-property",
+          "config": "safe-wide",
+          "name": "CellsMonotone",
+          "bounds": "Reconcilers {r1,r2}; versions 1-3; client versions 1-3; columns {a,b,c}; rows {w1,w2}; at most 2 crashes; one long application transaction; lock timeout after 2 ticks (nightly)",
           "classification": "bounded-model-checking"
         },
         {
@@ -227,7 +248,14 @@
           "kind": "tla-property",
           "config": "safe",
           "name": "ApplyOnce",
-          "bounds": "Reconcilers {r1,r2}; versions 1-3; client versions 1-3; columns {a,b,c}; rows {w1,w2}; at most 2 crashes; one long application transaction; lock timeout after 2 ticks",
+          "bounds": "Reconcilers {r1,r2}; versions 1-3; client versions 1-2; columns {a,b,c}; rows {w1,w2}; at most 2 crashes; one long application transaction; lock timeout after 2 ticks",
+          "classification": "bounded-model-checking"
+        },
+        {
+          "kind": "tla-property",
+          "config": "safe-wide",
+          "name": "ApplyOnce",
+          "bounds": "Reconcilers {r1,r2}; versions 1-3; client versions 1-3; columns {a,b,c}; rows {w1,w2}; at most 2 crashes; one long application transaction; lock timeout after 2 ticks (nightly)",
           "classification": "bounded-model-checking"
         }
       ],
@@ -280,28 +308,56 @@
           "kind": "tla-property",
           "config": "safe",
           "name": "ExclusiveLock",
-          "bounds": "Reconcilers {r1,r2}; versions 1-3; client versions 1-3; columns {a,b,c}; rows {w1,w2}; at most 2 crashes; one long application transaction; lock timeout after 2 ticks",
+          "bounds": "Reconcilers {r1,r2}; versions 1-3; client versions 1-2; columns {a,b,c}; rows {w1,w2}; at most 2 crashes; one long application transaction; lock timeout after 2 ticks",
+          "classification": "bounded-model-checking"
+        },
+        {
+          "kind": "tla-property",
+          "config": "safe-wide",
+          "name": "ExclusiveLock",
+          "bounds": "Reconcilers {r1,r2}; versions 1-3; client versions 1-3; columns {a,b,c}; rows {w1,w2}; at most 2 crashes; one long application transaction; lock timeout after 2 ticks (nightly)",
           "classification": "bounded-model-checking"
         },
         {
           "kind": "tla-property",
           "config": "safe",
           "name": "LockedStable",
-          "bounds": "Reconcilers {r1,r2}; versions 1-3; client versions 1-3; columns {a,b,c}; rows {w1,w2}; at most 2 crashes; one long application transaction; lock timeout after 2 ticks",
+          "bounds": "Reconcilers {r1,r2}; versions 1-3; client versions 1-2; columns {a,b,c}; rows {w1,w2}; at most 2 crashes; one long application transaction; lock timeout after 2 ticks",
+          "classification": "bounded-model-checking"
+        },
+        {
+          "kind": "tla-property",
+          "config": "safe-wide",
+          "name": "LockedStable",
+          "bounds": "Reconcilers {r1,r2}; versions 1-3; client versions 1-3; columns {a,b,c}; rows {w1,w2}; at most 2 crashes; one long application transaction; lock timeout after 2 ticks (nightly)",
           "classification": "bounded-model-checking"
         },
         {
           "kind": "tla-property",
           "config": "unlocked-read",
           "name": "AllDeployedSupported",
-          "bounds": "Reconcilers {r1,r2}; versions 1-3; client versions 1-3; columns {a,b,c}; rows {w1,w2}; at most 2 crashes; one long application transaction; lock timeout after 2 ticks",
+          "bounds": "Reconcilers {r1,r2}; versions 1-3; client versions 1; columns {a,b,c}; rows {w1,w2}; at most 1 crash; one long application transaction; lock timeout after 2 ticks",
+          "classification": "bounded-model-checking"
+        },
+        {
+          "kind": "tla-property",
+          "config": "unlocked-read-wide",
+          "name": "AllDeployedSupported",
+          "bounds": "Reconcilers {r1,r2}; versions 1-3; client versions 1-2; columns {a,b,c}; rows {w1,w2}; at most 1 crash; one long application transaction; lock timeout after 2 ticks (nightly)",
           "classification": "bounded-model-checking"
         },
         {
           "kind": "tla-property",
           "config": "unlocked-read",
           "name": "ApplyOnce",
-          "bounds": "Reconcilers {r1,r2}; versions 1-3; client versions 1-3; columns {a,b,c}; rows {w1,w2}; at most 2 crashes; one long application transaction; lock timeout after 2 ticks",
+          "bounds": "Reconcilers {r1,r2}; versions 1-3; client versions 1; columns {a,b,c}; rows {w1,w2}; at most 1 crash; one long application transaction; lock timeout after 2 ticks",
+          "classification": "bounded-model-checking"
+        },
+        {
+          "kind": "tla-property",
+          "config": "unlocked-read-wide",
+          "name": "ApplyOnce",
+          "bounds": "Reconcilers {r1,r2}; versions 1-3; client versions 1-2; columns {a,b,c}; rows {w1,w2}; at most 1 crash; one long application transaction; lock timeout after 2 ticks (nightly)",
           "classification": "bounded-model-checking"
         },
         {
@@ -365,7 +421,14 @@
           "kind": "tla-property",
           "config": "liveness",
           "name": "Converges",
-          "bounds": "Reconcilers {r1,r2}; versions 1-3; client versions 1-2; columns {a,b,c}; rows {w1,w2}; at most 1 crash; one long application transaction; lock timeout after 2 ticks",
+          "bounds": "Reconcilers {r1,r2}; versions 1-3; client versions 1; columns {a,b,c}; rows {w1,w2}; at most 1 crash; one long application transaction; lock timeout after 2 ticks",
+          "classification": "bounded-model-checking"
+        },
+        {
+          "kind": "tla-property",
+          "config": "liveness-wide",
+          "name": "Converges",
+          "bounds": "Reconcilers {r1,r2}; versions 1-3; client versions 1-2; columns {a,b,c}; rows {w1,w2}; at most 1 crash; one long application transaction; lock timeout after 2 ticks (nightly)",
           "classification": "bounded-model-checking"
         },
         {
@@ -405,7 +468,7 @@
       ],
       "limitations": [
         "The Lean convergence theorem has the same hypotheses as the fixpoint theorem (distinct table names, columns inside the modelled range, narrow columns are integers, unique index names). DbSchema.twinIndex_breaks_convergence shows the index hypothesis is needed: two index entries with the same table and columns but different validity do not converge in the model; Postgres cannot hold them because the planner names indexes by table and columns.",
-        "Liveness holds under weak fairness with at most one crash in the liveness configuration (client versions 1-2); the safety configuration explores two crashes and client versions 1-3. Unbounded fairness is an assumption."
+        "Every pull request checks liveness with one client version and one crash, and safety with client versions 1-2 and two crashes; the nightly run widens these to client versions 1-2 for liveness and 1-3 for safety. Unbounded fairness is an assumption."
       ]
     },
     {
@@ -507,7 +570,14 @@
           "kind": "tla-property",
           "config": "safe",
           "name": "NoDowngrade",
-          "bounds": "Reconcilers {r1,r2}; versions 1-3; client versions 1-3; columns {a,b,c}; rows {w1,w2}; at most 2 crashes; one long application transaction; lock timeout after 2 ticks",
+          "bounds": "Reconcilers {r1,r2}; versions 1-3; client versions 1-2; columns {a,b,c}; rows {w1,w2}; at most 2 crashes; one long application transaction; lock timeout after 2 ticks",
+          "classification": "bounded-model-checking"
+        },
+        {
+          "kind": "tla-property",
+          "config": "safe-wide",
+          "name": "NoDowngrade",
+          "bounds": "Reconcilers {r1,r2}; versions 1-3; client versions 1-3; columns {a,b,c}; rows {w1,w2}; at most 2 crashes; one long application transaction; lock timeout after 2 ticks (nightly)",
           "classification": "bounded-model-checking"
         },
         {
@@ -555,7 +625,14 @@
           "kind": "tla-property",
           "config": "safe",
           "name": "AllDeployedSupported",
-          "bounds": "Reconcilers {r1,r2}; versions 1-3; client versions 1-3; columns {a,b,c}; rows {w1,w2}; at most 2 crashes; one long application transaction; lock timeout after 2 ticks",
+          "bounds": "Reconcilers {r1,r2}; versions 1-3; client versions 1-2; columns {a,b,c}; rows {w1,w2}; at most 2 crashes; one long application transaction; lock timeout after 2 ticks",
+          "classification": "bounded-model-checking"
+        },
+        {
+          "kind": "tla-property",
+          "config": "safe-wide",
+          "name": "AllDeployedSupported",
+          "bounds": "Reconcilers {r1,r2}; versions 1-3; client versions 1-3; columns {a,b,c}; rows {w1,w2}; at most 2 crashes; one long application transaction; lock timeout after 2 ticks (nightly)",
           "classification": "bounded-model-checking"
         },
         {
@@ -651,14 +728,28 @@
           "kind": "tla-property",
           "config": "safe",
           "name": "QueuedSyncable",
-          "bounds": "Reconcilers {r1,r2}; versions 1-3; client versions 1-3; columns {a,b,c}; rows {w1,w2}; at most 2 crashes; one long application transaction; lock timeout after 2 ticks",
+          "bounds": "Reconcilers {r1,r2}; versions 1-3; client versions 1-2; columns {a,b,c}; rows {w1,w2}; at most 2 crashes; one long application transaction; lock timeout after 2 ticks",
+          "classification": "bounded-model-checking"
+        },
+        {
+          "kind": "tla-property",
+          "config": "safe-wide",
+          "name": "QueuedSyncable",
+          "bounds": "Reconcilers {r1,r2}; versions 1-3; client versions 1-3; columns {a,b,c}; rows {w1,w2}; at most 2 crashes; one long application transaction; lock timeout after 2 ticks (nightly)",
           "classification": "bounded-model-checking"
         },
         {
           "kind": "tla-property",
           "config": "safe",
           "name": "ClientColsMonotone",
-          "bounds": "Reconcilers {r1,r2}; versions 1-3; client versions 1-3; columns {a,b,c}; rows {w1,w2}; at most 2 crashes; one long application transaction; lock timeout after 2 ticks",
+          "bounds": "Reconcilers {r1,r2}; versions 1-3; client versions 1-2; columns {a,b,c}; rows {w1,w2}; at most 2 crashes; one long application transaction; lock timeout after 2 ticks",
+          "classification": "bounded-model-checking"
+        },
+        {
+          "kind": "tla-property",
+          "config": "safe-wide",
+          "name": "ClientColsMonotone",
+          "bounds": "Reconcilers {r1,r2}; versions 1-3; client versions 1-3; columns {a,b,c}; rows {w1,w2}; at most 2 crashes; one long application transaction; lock timeout after 2 ticks (nightly)",
           "classification": "bounded-model-checking"
         },
         {
@@ -753,7 +844,14 @@
           "kind": "tla-property",
           "config": "safe",
           "name": "AppStallBounded",
-          "bounds": "Reconcilers {r1,r2}; versions 1-3; client versions 1-3; columns {a,b,c}; rows {w1,w2}; at most 2 crashes; one long application transaction; lock timeout after 2 ticks",
+          "bounds": "Reconcilers {r1,r2}; versions 1-3; client versions 1-2; columns {a,b,c}; rows {w1,w2}; at most 2 crashes; one long application transaction; lock timeout after 2 ticks",
+          "classification": "bounded-model-checking"
+        },
+        {
+          "kind": "tla-property",
+          "config": "safe-wide",
+          "name": "AppStallBounded",
+          "bounds": "Reconcilers {r1,r2}; versions 1-3; client versions 1-3; columns {a,b,c}; rows {w1,w2}; at most 2 crashes; one long application transaction; lock timeout after 2 ticks (nightly)",
           "classification": "bounded-model-checking"
         },
         {

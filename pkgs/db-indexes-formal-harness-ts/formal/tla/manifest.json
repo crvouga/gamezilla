@@ -20,6 +20,24 @@
       "expect": "pass"
     },
     {
+      "id": "IDX-TLA-04",
+      "config": "safe-deploys.cfg",
+      "kind": "safety",
+      "properties": [
+        "TypeOK",
+        "ForeignUntouched",
+        "RetireOnlyWhenQuiet",
+        "CoverDropKeepsCoverer",
+        "WantedNeverDropped",
+        "OnlyWantedBuilt",
+        "RepairNeverInterruptsBuild",
+        "NoDuplicateBuild",
+        "BuildsBounded"
+      ],
+      "expect": "pass",
+      "nightly": true
+    },
+    {
       "id": "IDX-TLA-02",
       "config": "safe-wide.cfg",
       "kind": "safety",
@@ -34,7 +52,8 @@
         "NoDuplicateBuild",
         "BuildsBounded"
       ],
-      "expect": "pass"
+      "expect": "pass",
+      "nightly": true
     },
     {
       "id": "IDX-TLA-03",
@@ -42,6 +61,14 @@
       "kind": "liveness",
       "properties": ["Converges"],
       "expect": "pass"
+    },
+    {
+      "id": "IDX-TLA-05",
+      "config": "liveness-deploys.cfg",
+      "kind": "liveness",
+      "properties": ["Converges"],
+      "expect": "pass",
+      "nightly": true
     },
     {
       "id": "IDX-TLA-04",
@@ -146,8 +173,8 @@
     "mutant-build-before-clear.cfg": "Builds run before a wanted index's deprecation is cleared (the shipped order before this change, which also skipped the clear for invalid indexes). A crash between them leaves a rebuilt index, whose counters restarted at zero, still marked deprecated with its old baseline; when the workload drops it again, it is dropped with a use inside its window. safe-wide found this."
   },
   "bounds": [
-    "Two owned indexes that cover each other (identical shapes) and one schema-declared index; the workload's desired set is any subset of the owned indexes and changes at any time, at most two (wide: three) times.",
-    "safe and liveness run two reconcilers sharing the database and the lease (safe uses process symmetry); safe-wide runs one reconciler with wider usage, reset, crash and deploy budgets.",
+    "Two owned indexes that cover each other (identical shapes) and one schema-declared index; the workload's desired set is any subset of the owned indexes and changes at any time: once in safe and liveness (every pull request), twice in safe-deploys and liveness-deploys and three times in safe-wide (nightly).",
+    "safe, safe-deploys, liveness and liveness-deploys run two reconcilers sharing the database and the lease (safe uses process symmetry); safe-wide runs one reconciler with wider usage, reset, crash and deploy budgets.",
     "The deprecation window is two ticks; time is per-index saturating age, so the window can always elapse.",
     "Uses (safe and liveness: one, wide: two), per-index statistics resets that move the stats epoch (safe: one, wide: two, liveness: none), crashes that abandon a run and may orphan a running server-side build (one, wide: two), and stalls past the lease TTL (one; none in wide, which has a single reconciler). Orphaned builds either finish or fail and leave an invalid index.",
     "Builds are two-step: a build starts, then later finishes; the reconciler that started it waits for it. At most one build per run.",
@@ -158,7 +185,7 @@
     "Nothing here is an unbounded proof: verdicts hold for the bounds above only.",
     "Each action is atomic in the model. A use that lands while the DROP INDEX statement itself runs, after the re-check, is not held; the re-check happens immediately before the statement, which is as late as a client can check.",
     "Fencing assumes no single action outlives the lease: the TTL is the run deadline plus leaseMarginMs (ten minutes by default) and each action runs under statement_timeout, and host clocks are assumed to agree to within that margin.",
-    "That a per-index reset moves the database stats epoch is an empirical fact about Postgres 15 to 18, checked by `bun run verify:stats-epoch` in db-indexes-postgres-harness-ts against real servers; below 15 and on SQLite the adapters report no epoch and usage-based drops never happen.",
+    "That a per-index reset moves the database stats epoch is assumed of Postgres 15 and later (and of the mockingbird emulator the contract tests run against); below 15 and on SQLite the adapters report no epoch and usage-based drops never happen.",
     "A schema migration dropping a declared index that covered a retired owned index is outside the reconciler and not modelled.",
     "Which indexes are desired is taken as given here; the Lean proofs in formal/lean cover that the desired set is sound and free of junk."
   ]

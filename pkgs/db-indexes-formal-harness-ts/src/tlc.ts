@@ -1,9 +1,10 @@
 // @io-wall-ok filesystem
 
-import { existsSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync } from 'node:fs';
 import { join } from 'node:path';
+import { removeTree } from '@pkgs/fs-server-ts/remove-tree';
 import { TLA_DIR, TLC_WORK_DIR } from './paths';
-import { runTool, toolHome } from './tool-run';
+import { RUN_TIMEOUT_MS, runTool, toolHome } from './tool-run';
 
 export type TlcRun = {
   readonly config: string;
@@ -13,13 +14,20 @@ export type TlcRun = {
 };
 
 export function parseDistinctStates(output: string): number | null {
-  const states = /(\d[\d,]*) distinct states found/.exec(output);
+  const states = [...output.matchAll(/(\d[\d,]*) distinct states found/g)].at(
+    -1
+  );
   return states?.[1] === undefined
     ? null
     : Number(states[1].replaceAll(',', ''));
 }
 
-export function runTlc(config: string): TlcRun | { readonly error: string } {
+export const NIGHTLY_TLC_TIMEOUT_MS = 30 * 60_000;
+
+export function runTlc(
+  config: string,
+  timeoutMs = RUN_TIMEOUT_MS
+): TlcRun | { readonly error: string } {
   const apalache = toolHome('http:apalache', 'APALACHE_HOME');
   const jar = apalache === null ? '' : join(apalache, 'lib', 'apalache.jar');
   if (!existsSync(jar)) {
@@ -34,18 +42,20 @@ export function runTlc(config: string): TlcRun | { readonly error: string } {
     join(TLC_WORK_DIR, `${config.replace(/\.cfg$/, '')}-`)
   );
   try {
-    return tlcIn(java, jar, config, metadir);
+    return tlcIn({ java, jar, config, metadir, timeoutMs });
   } finally {
-    rmSync(metadir, { recursive: true, force: true });
+    removeTree(metadir, { whenLocked: 'leave' });
   }
 }
 
-function tlcIn(
-  java: string | null,
-  jar: string,
-  config: string,
-  metadir: string
-): TlcRun {
+function tlcIn(args: {
+  readonly java: string | null;
+  readonly jar: string;
+  readonly config: string;
+  readonly metadir: string;
+  readonly timeoutMs: number;
+}): TlcRun {
+  const { java, jar, config, metadir, timeoutMs } = args;
   const result = runTool(
     java === null ? 'java' : join(java, 'bin', 'java'),
     [
@@ -66,7 +76,7 @@ function tlcIn(
       metadir,
       'reconcile.tla',
     ],
-    { cwd: TLA_DIR }
+    { cwd: TLA_DIR, timeoutMs }
   );
   return {
     config,

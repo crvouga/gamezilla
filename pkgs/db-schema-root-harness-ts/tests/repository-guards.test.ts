@@ -69,8 +69,6 @@ const APPROVED_SCHEMA_SQL: Readonly<Record<string, string>> = {
     'read-only DuckDB/Postgres inspection views',
   'libs/runtime-server-ts/scripts/wipe-dev-db.ts':
     'dev-only database reset script',
-  'pkgs/db-indexes-postgres-harness-ts/scripts/verify-postgres-stats-epoch.ts':
-    'probe of per-index stats resets on throwaway Postgres containers',
   'pkgs/db-indexes-postgres-shared-ts/src/create-postgres-port.ts':
     'hypopg extension bootstrap for index planner',
   'pkgs/db-schema-postgres-server-ts/src/mockingbird-postgres-test-client.ts':

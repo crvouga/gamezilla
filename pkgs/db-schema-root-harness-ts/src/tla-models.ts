@@ -1,7 +1,8 @@
 // @io-wall-ok filesystem
-import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync } from 'node:fs';
 import { join } from 'node:path';
 import { present } from '@pkgs/assert-root-shared-ts/present';
+import { removeTree } from '@pkgs/fs-server-ts/remove-tree';
 import { capture } from '@pkgs/os-server-ts/command';
 import { FORMAL_ROOT, type Toolchain, WORK_ROOT } from './toolchain';
 
@@ -22,7 +23,8 @@ export type TlcOutcome =
     }
   | { readonly kind: 'error'; readonly output: string };
 
-export const TLC_TIMEOUT_MS = 900_000;
+export const TLC_TIMEOUT_MS = 300_000;
+export const NIGHTLY_TLC_TIMEOUT_MS = 30 * 60_000;
 
 const PASS = /Model checking completed\. No error has been found\./;
 const VIOLATION =
@@ -52,7 +54,11 @@ export function interpretTlcOutput(output: string): TlcOutcome {
   };
 }
 
-export function runTlc(toolchain: Toolchain, config: string): TlcOutcome {
+export function runTlc(
+  toolchain: Toolchain,
+  config: string,
+  timeoutMs = TLC_TIMEOUT_MS
+): TlcOutcome {
   const root = join(WORK_ROOT, 'tlc');
   mkdirSync(root, { recursive: true });
   const metadir = mkdtempSync(join(root, `${config}-`));
@@ -60,7 +66,7 @@ export function runTlc(toolchain: Toolchain, config: string): TlcOutcome {
     const result = capture(
       toolchain.java,
       [
-        '-Xmx2g',
+        '-Xmx3g',
         '-XX:+UseParallelGC',
         `-Djava.io.tmpdir=${metadir}`,
         '-cp',
@@ -78,12 +84,12 @@ export function runTlc(toolchain: Toolchain, config: string): TlcOutcome {
         `${config}.cfg`,
         TLA_MODULE,
       ],
-      { cwd: TLA_ROOT, timeoutMs: TLC_TIMEOUT_MS }
+      { cwd: TLA_ROOT, timeoutMs }
     );
     return interpretTlcOutput(
       `${result.stdout}${result.stderr}\nexit status: ${String(result.status)}`
     );
   } finally {
-    rmSync(metadir, { recursive: true, force: true });
+    removeTree(metadir, { whenLocked: 'leave' });
   }
 }
