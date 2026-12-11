@@ -44,6 +44,7 @@ test('fresh database workload reconciliation uses only declared columns', async 
     manifest: await extractAppWorkload(),
     db,
     clock,
+    leaseOwner: 'test-reconciler',
     logger: createLogger({
       name: 'test:workload-indexes',
       level: 'silent',

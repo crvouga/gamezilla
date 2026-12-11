@@ -87,6 +87,8 @@ export const NIGHTLY_SUITES = {
       '@pkgs/sync-engine-harness-ts#formal-nightly',
       '@pkgs/room-formal-harness-ts#formal-nightly',
       '@libs/billing-harness-ts#formal-nightly',
+      '@pkgs/db-schema-root-harness-ts#formal-nightly',
+      '@pkgs/db-indexes-formal-harness-ts#formal-nightly',
     ],
     deadlineSeconds: SHARD_DEADLINE_SECONDS,
     shards: 2,

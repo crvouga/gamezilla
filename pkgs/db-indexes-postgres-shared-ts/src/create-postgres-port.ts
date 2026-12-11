@@ -19,12 +19,17 @@ import type {
   PlanAction,
   Stmt,
   TableInfo,
-  UsageInfo,
 } from '@pkgs/db-indexes-root-shared-ts/types';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
-import { quotePgIdent } from '@pkgs/sql-client-root-shared-ts/postgres-db-scope';
+import type { PostgresDbScope } from '@pkgs/sql-client-root-shared-ts/postgres-db-scope';
+import {
+  createPostgresDbScope,
+  quotePgIdent,
+} from '@pkgs/sql-client-root-shared-ts/postgres-db-scope';
 import { unsafe } from '@pkgs/sql-root-shared-ts/sql';
+import { indexBuildInProgress, readIndexUsage } from './index-usage';
 import { readOwnedMeta, writeOwnedMeta } from './owned-meta';
+import { createLeaseStore } from './reconcile-lease';
 import {
   isConcurrentlyUnsupportedError,
   renderCreateIndexSql,
@@ -233,23 +238,6 @@ async function introspectTables(client: SqlClient): Promise<TableInfo[]> {
   );
 }
 
-async function readIndexUsage(client: SqlClient): Promise<UsageInfo[]> {
-  const rows = await client.query(
-    unsafe<{ indexrelname: string; idx_scan: number }>(`
-      SELECT indexrelname, COALESCE(idx_scan, 0)::bigint AS idx_scan
-      FROM pg_stat_user_indexes
-      WHERE schemaname = current_schema()
-      ORDER BY indexrelname
-    `)
-  );
-  return sortByName(
-    rows.map((r) => ({
-      name: r.indexrelname,
-      scans: Number(r.idx_scan),
-    }))
-  );
-}
-
 function lowConfidenceEval(cand: Candidate): Eval {
   return {
     candidateName: cand.name,
@@ -399,6 +387,12 @@ async function executeAction(
     !(action.kind === 'create' && action.definition == null),
     'create needs definition'
   );
+  if (
+    action.kind === 'repair_invalid' &&
+    (await indexBuildInProgress(client, action.name))
+  ) {
+    return { status: 'deferred', reason: 'index build still in progress' };
+  }
   const remaining = Math.max(1, deadline - clock.now());
   const outcome = await runActionStatements(client, action, remaining);
   const resetFailures = await resetActionSettings(client);
@@ -456,6 +450,7 @@ export function createPostgresPort(
   options: {
     readonly clock: Clock;
     readonly config?: Partial<Config>;
+    readonly dbScope?: PostgresDbScope;
   }
 ): DbPort {
   assert.ok(client !== undefined, 'sql client required');
@@ -464,6 +459,11 @@ export function createPostgresPort(
   const _config = { ...DEFAULT_CONFIG, ...options.config };
   void _config;
   let hypopgSchema: Promise<string | null> | null = null;
+  const lease = createLeaseStore(
+    client,
+    options.dbScope ?? createPostgresDbScope('public'),
+    clock
+  );
 
   function ensureHypopg(): Promise<string | null> {
     if (hypopgSchema === null) {
@@ -487,5 +487,7 @@ export function createPostgresPort(
       evaluateCandidates(client, ensureHypopg, stmts, cands),
     execute: (action, deadline) =>
       executeAction(client, clock, action, deadline),
+    holdReconcileLease: lease.hold,
+    releaseReconcileLease: lease.release,
   };
 }

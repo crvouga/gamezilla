@@ -59,6 +59,10 @@ export type HarnessDbOptions = {
   readonly faults?: readonly HarnessFault[];
 };
 
+export const HARNESS_STATS_EPOCH = 'harness-stats-1';
+
+type HarnessLease = { readonly owner: string; readonly expiresAt: number };
+
 export class HarnessDb implements DbPort {
   private readonly clock: Clock;
   private tables: TableInfo[];
@@ -69,6 +73,8 @@ export class HarnessDb implements DbPort {
   private defaultImprovement: number;
   private faults: HarnessFault[];
   private callCount = 0;
+  private statsEpoch = HARNESS_STATS_EPOCH;
+  private lease: HarnessLease | null = null;
   readonly externalMutations: string[] = [];
 
   constructor(opts: HarnessDbOptions) {
@@ -106,6 +112,29 @@ export class HarnessDb implements DbPort {
       'fault schedule'
     );
     this.faults = [...(opts.faults ?? [])];
+  }
+
+  async holdReconcileLease(owner: string, ttlMs: number): Promise<boolean> {
+    const now = this.clock.now();
+    const held = this.lease;
+    if (held !== null && held.owner !== owner && held.expiresAt >= now) {
+      return false;
+    }
+    this.lease = { owner, expiresAt: now + ttlMs };
+    return true;
+  }
+
+  async releaseReconcileLease(owner: string): Promise<void> {
+    if (this.lease?.owner === owner) this.lease = null;
+  }
+
+  seizeLease(owner: string, expiresAt: number): void {
+    this.lease = { owner, expiresAt };
+  }
+
+  resetStats(): void {
+    for (const name of this.scans.keys()) this.scans.set(name, 0);
+    this.statsEpoch = `${this.statsEpoch}+reset`;
   }
 
   private async applyFault(phase: string): Promise<void> {
@@ -147,7 +176,7 @@ export class HarnessDb implements DbPort {
     await this.applyFault('readIndexUsage');
     const out: UsageInfo[] = [];
     for (const [name, scans] of this.scans) {
-      out.push({ name, scans });
+      out.push({ name, scans, epoch: this.statsEpoch });
     }
     return sortByName(out);
   }

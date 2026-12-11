@@ -1,4 +1,7 @@
-import { printBackfillExpression } from '@pkgs/db-schema-root-shared-ts/backfill-expression';
+import {
+  type BackfillExpression,
+  printBackfillExpression,
+} from '@pkgs/db-schema-root-shared-ts/backfill-expression';
 import type {
   CreateTableColumn,
   ServerOperation,
@@ -108,6 +111,17 @@ export function emitServerOperation(
     case 'drop_default':
       return sql`ALTER TABLE ${ident(op.table)} ALTER COLUMN ${ident(op.column)} DROP DEFAULT`;
   }
+}
+
+export function emitAddColumnWithConstant(
+  op: Extract<ServerOperation, { kind: 'add_column' }>,
+  value: BackfillExpression
+): readonly Sql<unknown>[] {
+  const literal = raw(printBackfillExpression(value, 'postgres'));
+  return [
+    sql`ALTER TABLE ${ident(op.table)} ADD COLUMN ${ident(op.column)} ${pgTypeOf(op)} DEFAULT ${literal}`,
+    sql`ALTER TABLE ${ident(op.table)} ALTER COLUMN ${ident(op.column)} DROP DEFAULT`,
+  ];
 }
 
 export function isConcurrentlyUnsupportedError(err: unknown): boolean {

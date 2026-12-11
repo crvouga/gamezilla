@@ -65,6 +65,7 @@ function createNotesDb(clock: HarnessClock) {
 
 function reconcileNotes(db: HarnessDb, clock: HarnessClock) {
   return reconcileIndexes({
+    leaseOwner: 'test-reconciler',
     manifest: notesManifest(),
     db,
     clock,

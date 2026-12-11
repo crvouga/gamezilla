@@ -42,6 +42,8 @@ const SCHEMA_CHANGING =
   /\b(ALTER\s+TABLE|CREATE\s+(?:OR\s+REPLACE\s+)?(?:UNIQUE\s+)?(?:TABLE|INDEX|SCHEMA|EXTENSION|FUNCTION|VIEW|TYPE)|DROP\s+(?:TABLE|INDEX|COLUMN|VIEW|TYPE|SCHEMA|EXTENSION|FUNCTION)|TRUNCATE\s+TABLE|RENAME\s+(?:TO|COLUMN))\b/i;
 
 const APPROVED_SCHEMA_SQL: Readonly<Record<string, string>> = {
+  'pkgs/matchmaking-formal-harness-ts/src/lobby-rows.ts':
+    'formal harness fixture table for recording matched games',
   'pkgs/db-schema-postgres-shared-ts/src/emit.ts':
     'the closed Postgres emitter',
   'pkgs/db-schema-sqlite-shared-ts/src/emit.ts': 'the closed SQLite emitter',
@@ -98,7 +100,7 @@ const SAFE_CFG_NAMES = [
   'CellsMonotone',
   'ClientColsMonotone',
   'AtomicVisibility',
-  'Converges',
+  'AppStallBounded',
 ];
 
 function readText(path: string): string {
@@ -162,6 +164,13 @@ function assertSafeConfigRetained(): void {
   expect(cfg).toContain('DeployGuard = TRUE');
   expect(cfg).toContain('AllowDrop = FALSE');
   expect(cfg).toMatch(/MaxCrashes = [2-9]/);
+  const live = readFileSync(join(FORMAL_ROOT, 'tla', 'liveness.cfg'), 'utf8');
+  expect(live).toContain('SPECIFICATION FairSpec');
+  expect(live).toContain('Converges');
+  expect(live).toContain('ReadUnderLock = TRUE');
+  expect(live).toContain('DeployGuard = TRUE');
+  expect(live).toContain('LockTimeout = TRUE');
+  expect(live).toMatch(/MaxCrashes = [1-9]/);
 }
 
 function assertPinsIntact(): void {

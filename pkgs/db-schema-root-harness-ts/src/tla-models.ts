@@ -1,7 +1,8 @@
 // @io-wall-ok filesystem
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, mkdtempSync } from 'node:fs';
 import { join } from 'node:path';
 import { present } from '@pkgs/assert-root-shared-ts/present';
+import { removeTree } from '@pkgs/fs-server-ts/remove-tree';
 import { capture } from '@pkgs/os-server-ts/command';
 import { FORMAL_ROOT, type Toolchain, WORK_ROOT } from './toolchain';
 
@@ -21,6 +22,9 @@ export type TlcOutcome =
       readonly output: string;
     }
   | { readonly kind: 'error'; readonly output: string };
+
+export const TLC_TIMEOUT_MS = 300_000;
+export const NIGHTLY_TLC_TIMEOUT_MS = 30 * 60_000;
 
 const PASS = /Model checking completed\. No error has been found\./;
 const VIOLATION =
@@ -53,29 +57,39 @@ export function interpretTlcOutput(output: string): TlcOutcome {
 export function runTlc(
   toolchain: Toolchain,
   config: string,
-  workers = 2
+  timeoutMs = TLC_TIMEOUT_MS
 ): TlcOutcome {
-  const metadir = join(WORK_ROOT, 'tlc', config);
-  mkdirSync(metadir, { recursive: true });
-  const result = capture(
-    toolchain.java,
-    [
-      '-Xmx2g',
-      '-XX:+UseParallelGC',
-      '-cp',
-      toolchain.apalacheJar,
-      'tlc2.TLC',
-      '-nowarning',
-      '-deadlock',
-      '-workers',
-      String(workers),
-      '-metadir',
-      metadir,
-      '-config',
-      `${config}.cfg`,
-      TLA_MODULE,
-    ],
-    { cwd: TLA_ROOT, timeoutMs: 600_000 }
-  );
-  return interpretTlcOutput(`${result.stdout}${result.stderr}`);
+  const root = join(WORK_ROOT, 'tlc');
+  mkdirSync(root, { recursive: true });
+  const metadir = mkdtempSync(join(root, `${config}-`));
+  try {
+    const result = capture(
+      toolchain.java,
+      [
+        '-Xmx3g',
+        '-XX:+UseParallelGC',
+        `-Djava.io.tmpdir=${metadir}`,
+        '-cp',
+        toolchain.apalacheJar,
+        'tlc2.TLC',
+        '-nowarning',
+        '-deadlock',
+        '-lncheck',
+        'final',
+        '-workers',
+        '1',
+        '-metadir',
+        metadir,
+        '-config',
+        `${config}.cfg`,
+        TLA_MODULE,
+      ],
+      { cwd: TLA_ROOT, timeoutMs }
+    );
+    return interpretTlcOutput(
+      `${result.stdout}${result.stderr}\nexit status: ${String(result.status)}`
+    );
+  } finally {
+    removeTree(metadir, { whenLocked: 'leave' });
+  }
 }

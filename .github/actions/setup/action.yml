@@ -144,7 +144,9 @@ runs:
       with:
         path: .cache/setup-generation
         key: setup-generation-v2-${{ inputs.generate }}-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('bun.lock', 'mise.toml') }}-${{ github.sha }}
-        restore-keys: setup-generation-v2-${{ inputs.generate }}-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('bun.lock', 'mise.toml') }}-
+        restore-keys: |
+          setup-generation-v2-${{ inputs.generate }}-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('bun.lock', 'mise.toml') }}-
+          setup-generation-v2-${{ inputs.generate }}-${{ runner.os }}-${{ runner.arch }}-
 
     - name: Install frozen workspace dependencies
       if: inputs.workspace == 'true'
