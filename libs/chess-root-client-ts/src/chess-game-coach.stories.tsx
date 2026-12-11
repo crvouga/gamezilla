@@ -3,12 +3,19 @@ import { COACHED_GAME_ARGS } from '@libs/game-session-client-ts/coach-review-sto
 import { expect, userEvent, within } from 'storybook/test';
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
 import { withChessBoardContext } from './chess-board-story.example';
-import { ChessCoachedGameStory } from './chess-coach-demo';
+import {
+  ChessCoachedGameStory,
+  type CoachedArgs,
+} from './chess-coach-demo.example';
+import { ChessGameBoard } from './chess-game-presentation';
 
-const meta = {
+type Args = CoachedArgs;
+
+const meta: Meta<Args> = {
   id: 'screens-games-chess-coach',
   title: 'Screens/Space/Coach/Playing a bot',
-  component: ChessCoachedGameStory,
+  component: ChessGameBoard,
+  render: (args) => <ChessCoachedGameStory {...args} />,
   tags: ['autodocs', 'viewport-native-height'],
   decorators: [withChessBoardContext, withChessPreferences({})],
   parameters: { appRouter: true },
@@ -18,9 +25,9 @@ const meta = {
     message: 'The knight comes into the game.',
     move: { label: 'Nc3', grade: 'excellent', score: '+0.9' },
   },
-} satisfies Meta<typeof ChessCoachedGameStory>;
+};
 export default meta;
-type Story = StoryObj<typeof meta>;
+type Story = StoryObj<Args>;
 
 /** The coach says what it thought of the last move, with its grade and where the game stands. */
 export const LastMove: Story = {
