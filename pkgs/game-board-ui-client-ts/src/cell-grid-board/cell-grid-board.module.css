@@ -132,14 +132,7 @@
     transition: none;
   }
 }
-.board[data-board-theme="quoridor"] .cell {
-  container-type: inline-size;
-  border-radius: 0;
-  --color-border: var(--ui-color-game-quoridor-groove);
-}
-.board[data-board-theme="quoridor"] .cell[data-tone="occupied"] .glyph {
-  font-size: 72cqw;
-}
+
 .board[data-board-theme="checkered"] {
   --ui-color-text: var(--ui-color-board-card-ink);
   --color-text: var(--ui-color-text);
@@ -308,58 +301,6 @@
 }
 .legendMark .glyph {
   font-size: var(--ui-font-size-sm);
-}
-
-.board[data-board-theme="quoridor"] .cell[data-tone="occupied"] .glyph {
-  -webkit-text-stroke: 0.08em var(--ui-color-game-quoridor-ink);
-  paint-order: stroke fill;
-}
-
-.board[data-board-theme="quoridor"] .cell[data-goal="true"] {
-  position: relative;
-}
-.board[data-board-theme="quoridor"] .cell[data-goal="true"]::before {
-  border: none;
-  content: "";
-  position: absolute;
-  top: var(--ui-space-1);
-  left: var(--ui-space-1);
-  width: var(--ui-space-1);
-  height: var(--ui-space-1);
-  background: var(--ui-color-game-quoridor-ink);
-  transform: rotate(45deg);
-  pointer-events: none;
-}
-.board[data-board-theme="quoridor"]
-  .cell[data-goal="true"][data-tone="open"]
-  .glyph {
-  font-size: 72cqw;
-}
-
-.board[data-board-theme="quoridor"]
-  .cell:not([data-emphasis="refused"])[data-preview-edge-top="true"] {
-  border-top-style: solid;
-}
-.board[data-board-theme="quoridor"]
-  .cell:not([data-emphasis="refused"])[data-preview-edge-right="true"] {
-  border-right-style: solid;
-}
-.board[data-board-theme="quoridor"]
-  .cell:not([data-emphasis="refused"])[data-preview-edge-bottom="true"] {
-  border-bottom-style: solid;
-}
-.board[data-board-theme="quoridor"]
-  .cell:not([data-emphasis="refused"])[data-preview-edge-left="true"] {
-  border-left-style: solid;
-}
-
-.board[data-board-theme="quoridor"] .cell[data-emphasis="refused"] {
-  outline: none;
-}
-.board[data-board-theme="quoridor"] .cell[data-emphasis="preview"] .glyph {
-  font-size: 72cqw;
-  font-weight: var(--ui-font-weight-bold);
-  color: var(--ui-color-game-quoridor-accent);
 }
 
 .board {

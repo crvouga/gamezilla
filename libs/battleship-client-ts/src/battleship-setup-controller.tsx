@@ -44,6 +44,8 @@ import {
 import { type FleetDrag, pickUpShip } from './battleship-drag';
 import { draftShipOverlays, hullEdges } from './battleship-fleet-art';
 
+export type SetupGuidance = { readonly text: string; readonly hint: string };
+
 export type SetupController = {
   readonly pickup: (cell: string) => FleetDrag | undefined;
   readonly draft: Accessor<Draft>;
@@ -53,7 +55,7 @@ export type SetupController = {
   readonly cells: Accessor<readonly CellGridCell[]>;
   readonly ships: Accessor<readonly BattleshipShipOverlayItem[]>;
   readonly status: Accessor<string>;
-  readonly instruction: Accessor<string>;
+  readonly instruction: Accessor<SetupGuidance>;
   readonly choose: (ship: ShipId) => void;
   readonly place: (cell: string) => void;
   readonly rotate: () => void;
@@ -129,13 +131,19 @@ function statusText(
 function placementInstruction(
   selected: ShipId | null,
   orientation: Orientation
-): string {
+): SetupGuidance {
   if (selected === null)
-    return t`Drag a ship to move it, or choose it to rotate or remove it.`;
+    return {
+      text: '',
+      hint: t`Drag a ship to move it, or choose it to rotate or remove it.`,
+    };
   const name = shipName(selected);
   const length = shipLength(selected);
   const direction = orientationName(orientation);
-  return t`${name}: ${length} cells ${direction}. Tap its first cell to place it or drag to preview placement.`;
+  return {
+    text: t`${name}: ${length} cells ${direction}.`,
+    hint: t`Tap its first cell to place it or drag to preview placement.`,
+  };
 }
 
 function previewRefusal(
@@ -143,14 +151,17 @@ function previewRefusal(
   ship: ShipId | null,
   bow: string | null,
   orientation: Orientation
-): string | null {
+): SetupGuidance | null {
   if (ship === null || bow === null) return null;
   const outcome = placeInDraft(draft, ship, { bow, orientation });
   if (outcome.ok) return null;
-  const reason = refusalText(ship, outcome.refusal);
-  return outcome.refusal.kind === 'overlap'
-    ? t`${reason} That spot is taken: choose another bow cell or rotate.`
-    : t`${reason} Choose another bow cell or rotate.`;
+  return {
+    text: refusalText(ship, outcome.refusal),
+    hint:
+      outcome.refusal.kind === 'overlap'
+        ? t`That spot is taken: choose another bow cell or rotate.`
+        : t`Choose another bow cell or rotate.`,
+  };
 }
 
 function commit(

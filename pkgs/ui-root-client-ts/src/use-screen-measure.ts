@@ -17,9 +17,8 @@ export function useScreenMeasure(
     if (mode() === 'compact') {
       return { maxWidth: SCREEN_MAX_WIDTH[m], centered: true };
     }
-    return {
-      maxWidth: m === 'prose' ? SCREEN_MAX_WIDTH.prose : undefined,
-      centered: false,
-    };
+    return m === 'prose'
+      ? { maxWidth: SCREEN_MAX_WIDTH.prose, centered: true }
+      : { maxWidth: undefined, centered: false };
   };
 }

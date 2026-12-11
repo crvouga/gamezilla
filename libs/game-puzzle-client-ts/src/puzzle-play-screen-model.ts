@@ -5,6 +5,7 @@ import type { PuzzleHistoryPly } from '@libs/game-puzzle-shared-ts/move-history'
 import type { SolveStatus } from '@libs/game-puzzle-shared-ts/solve-status';
 import type { PuzzleStatusKind } from '@libs/game-puzzle-shared-ts/status-kind';
 import type { DenialView } from '@libs/permissions-client-ts/denial-surface-view';
+import type { CoachMood } from '@pkgs/turn-game-shared-ts/game-coach';
 import type { SpeakingAvatarSpeaker } from '@pkgs/ui-root-client-ts/speaking-avatar';
 import type { JSX } from '@solidjs/web';
 import type { Accessor } from 'solid-js';
@@ -14,6 +15,7 @@ import type { PuzzleMoveWriting } from './use-puzzle-notation';
 
 export type PuzzlePlayCoach = {
   readonly message: string;
+  readonly mood?: CoachMood | undefined;
   readonly contextKey?: string | undefined;
   readonly handles?:
     | {

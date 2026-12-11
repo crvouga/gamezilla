@@ -59,7 +59,7 @@ function MenuSectionRows(
         </Show>
       </MenuList>
       <Show when={props.footerInside !== true && hasFooter()}>
-        <p class="text textCaption px-4">{props.footer}</p>
+        <p class="text textCaption px-1">{props.footer}</p>
       </Show>
     </>
   );
@@ -86,7 +86,7 @@ export function MenuSection(props: MenuSectionProps): JSX.Element {
           {...dataAttrs({ component: 'MenuSection', ...props.dataSet })}
         >
           <Show when={hasTitle()}>
-            <h3 class="text textSectionLabel line-clamp-1 px-4">
+            <h3 class="text textSectionLabel line-clamp-1 px-1">
               {props.title}
             </h3>
           </Show>

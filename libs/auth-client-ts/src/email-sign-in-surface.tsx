@@ -5,6 +5,7 @@ import type { JSX } from '@solidjs/web';
 import { EmailSignInForm } from './email-sign-in-form';
 import { useEmailSignIn } from './use-email-sign-in';
 
+/** Signing in by email: a sheet on a phone, a dialog on a wide window. */
 export function EmailSignInSurface(props: {
   visible: boolean;
   onClose: () => void;

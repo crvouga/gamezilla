@@ -1,12 +1,9 @@
-import { t } from '@lingui/core/macro';
-import { IconButton } from '@pkgs/ui-root-client-ts/icon-button';
+import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
+import { Button } from '@pkgs/ui-root-client-ts/button';
 import { LightbulbIcon } from '@pkgs/ui-root-client-ts/icons';
 import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
 import type { CoachReview } from './coach-review-view';
-
-const SIZE = 'lg';
-const PLATE = 'surfaceMuted';
 
 function BetterMoveButton(props: {
   readonly review: CoachReview;
@@ -16,34 +13,23 @@ function BetterMoveButton(props: {
   const pointed = () => props.review.pointed?.ply === props.ply;
   const verdict = () => props.review.verdicts[props.ply - 1];
   return (
-    <Show
-      when={!pointed()}
-      fallback={
-        <IconButton
-          label={t`Back to the move played`}
-          size={SIZE}
-          background={PLATE}
-          onClick={() => props.onSeek(props.ply + 1)}
-          dataSet={{ testid: 'coach-review-best' }}
-        >
-          <LightbulbIcon />
-        </IconButton>
+    <Button
+      title={
+        <Show when={pointed()} fallback={<Trans>Better move</Trans>}>
+          <Trans>Move played</Trans>
+        </Show>
       }
-    >
-      <IconButton
-        label={t`Show the better move`}
-        size={SIZE}
-        background={PLATE}
-        disabled={!verdict()?.better}
-        onClick={() => {
-          const shown = verdict();
-          if (shown !== undefined) props.review.onPoint(shown);
-        }}
-        dataSet={{ testid: 'coach-review-best' }}
-      >
-        <LightbulbIcon />
-      </IconButton>
-    </Show>
+      icon={LightbulbIcon}
+      variant="outline"
+      intent="neutral"
+      disabled={!pointed() && !verdict()?.better}
+      onClick={() => {
+        const shown = verdict();
+        if (pointed()) props.onSeek(props.ply + 1);
+        else if (shown !== undefined) props.review.onPoint(shown);
+      }}
+      dataSet={{ testid: 'coach-review-best' }}
+    />
   );
 }
 

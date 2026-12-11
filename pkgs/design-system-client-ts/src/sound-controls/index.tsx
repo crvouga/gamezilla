@@ -50,6 +50,7 @@ function GameMusicRow(props: {
   return (
     <MenuRow
       title={t`Game music`}
+      iconTone="success"
       caption={t`Ambient soundtrack during play`}
       leading={
         <Show when={props.prefs.musicMuted()} fallback={<Volume2Icon />}>
@@ -78,10 +79,11 @@ function VolumeRow(props: {
 }): JSX.Element {
   const { t } = useLingui();
   const volume = () => Math.round(props.prefs.masterVolume() * PERCENT);
-  const percent = (): string => t`${volume()} percent`;
+  const percent = (): string => `${volume()}%`;
   return (
     <MenuRow
       title={t`Volume`}
+      iconTone="warning"
       value={percent()}
       leading={<Volume2Icon />}
       caption={
@@ -117,6 +119,7 @@ export function SoundPreferenceRows(
     <>
       <MenuRow
         title={t`Sound effects`}
+        iconTone="info"
         leading={
           <Show when={prefs.muted()} fallback={<Volume2Icon />}>
             <VolumeXIcon />

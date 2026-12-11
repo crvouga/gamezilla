@@ -334,9 +334,9 @@ export const PawnIdentityAndKeyboard: Story = {
     const glyph = pawn.querySelector('span');
     const view = canvasElement.ownerDocument.defaultView;
     if (!glyph || !view) throw new Error('Pawn rendering is missing');
-    await expect(
-      parseFloat(view.getComputedStyle(glyph).fontSize)
-    ).toBeGreaterThan(pawn.getBoundingClientRect().width * 0.6);
+    await expect(glyph.getBoundingClientRect().width).toBeGreaterThan(
+      pawn.getBoundingClientRect().width * 0.6
+    );
     const gold = view
       .getComputedStyle(pawn)
       .getPropertyValue('--ui-color-game-quoridor-three')

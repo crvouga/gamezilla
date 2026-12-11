@@ -2,22 +2,25 @@ import { DenialSurfaceView } from '@libs/permissions-client-ts/denial-surface-vi
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { KeyRoundIcon } from '@pkgs/ui-root-client-ts/icons';
 import { MutationModal } from '@pkgs/ui-root-client-ts/mutation-modal';
-import { useToast } from '@pkgs/ui-root-client-ts/toaster';
 import type { JSX } from '@solidjs/web';
-import { onSettled } from 'solid-js';
 import { expect, fn, userEvent, within } from 'storybook/test';
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
 import { removeSpacePersonCopy } from './remove-space-person-step';
 import type { SharingExampleProps } from './space-management.example';
 import { SharingExample } from './space-management.example';
 import { withSpaceScreenBehind } from './space-screen-behind.example';
+import type { SpaceAddOutcome } from './space-share-add-people-view';
 import { SpaceShareAddPeopleView } from './space-share-add-people-view';
 import { SpaceSharingPanel } from './space-sharing-panel';
 import { AVERY, JORDAN, MORGAN, PLAYBOT } from './spaces-story.example';
 
 const onPickPerson = fn();
+const onRetryAdd = fn();
 
-function addPeople(denied?: () => JSX.Element): JSX.Element {
+function addPeople(
+  denied?: () => JSX.Element,
+  outcome?: SpaceAddOutcome
+): JSX.Element {
   return (
     <SpaceShareAddPeopleView
       query=""
@@ -27,6 +30,8 @@ function addPeople(denied?: () => JSX.Element): JSX.Element {
       adding={false}
       searchDenied={denied?.()}
       onPick={onPickPerson}
+      outcome={outcome}
+      onRetry={onRetryAdd}
     />
   );
 }
@@ -38,26 +43,6 @@ function withSlots(
   }
 ): JSX.Element {
   return <SharingExample {...args} addPeople={slots.addPeople?.()} />;
-}
-
-function AdditionToast(props: {
-  readonly args: SharingExampleProps;
-  readonly failed?: boolean;
-}): JSX.Element {
-  const toast = useToast();
-  onSettled(() => {
-    if (props.failed === true) {
-      toast.error(
-        "Couldn't add morgan. Couldn't reach the server. Check your connection and try again.",
-        { retry: { onClick: fn() } }
-      );
-      return;
-    }
-    toast.success('morgan added', {
-      dataSet: { testid: Handles.spaceAddSuccess },
-    });
-  });
-  return <SharingExample {...props.args} addPeople={addPeople()} />;
 }
 
 function RemovingJordan(props: {
@@ -142,32 +127,38 @@ export const Loading: Story = {
 /** Nobody added yet: the host's own row, and the list points at the link. */
 export const Empty: Story = { args: { people: [AVERY] } };
 
-/** An addition went through: a toast says who was added, clear of the dialog's close. */
+/** An addition went through: a line under the search says who was added. */
 export const Added: Story = {
   args: { people: [AVERY, JORDAN, PLAYBOT, MORGAN] },
-  render: (args) => <AdditionToast args={args} />,
+  render: (args) =>
+    withSlots(args, {
+      addPeople: () =>
+        addPeople(undefined, { kind: 'added', name: MORGAN.name }),
+    }),
   play: async ({ canvasElement }) => {
     const body = within(canvasElement.ownerDocument.body);
-    const toast = await body.findByTestId(Handles.spaceAddSuccess);
-    await expect(toast).toHaveTextContent('morgan added');
-    const close = await body.findByTestId(Handles.spaceShareClose);
-    const alertBox = toast.getBoundingClientRect();
-    const closeBox = close.getBoundingClientRect();
     await expect(
-      alertBox.top >= closeBox.bottom ||
-        alertBox.bottom <= closeBox.top ||
-        alertBox.left >= closeBox.right ||
-        alertBox.right <= closeBox.left
-    ).toBe(true);
+      await body.findByTestId(Handles.spaceAddSuccess)
+    ).toHaveTextContent('morgan added');
   },
 };
 
-/** An addition was refused: a toast says why, with a safe retry. */
+/** An addition was refused: a line under the search says why, with a retry. */
 export const AddFailed: Story = {
-  render: (args) => <AdditionToast args={args} failed />,
+  render: (args) =>
+    withSlots(args, {
+      addPeople: () =>
+        addPeople(undefined, {
+          kind: 'failed',
+          name: MORGAN.name,
+          reason:
+            "Couldn't reach the server. Check your connection and try again.",
+        }),
+    }),
   play: async ({ canvasElement }) => {
     const body = within(canvasElement.ownerDocument.body);
-    await expect(await body.findByTestId('toast-retry')).toBeVisible();
+    await userEvent.click(await body.findByTestId(Handles.spaceAddRetry));
+    await expect(onRetryAdd).toHaveBeenCalled();
   },
 };
 

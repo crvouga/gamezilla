@@ -75,6 +75,7 @@ export function PerformanceSettingsScreenView(
           title={t`Performance monitor`}
           caption={props.enabled ? t`On` : t`Off`}
           leading={<GaugeIcon size={ROW_ICON_SIZE} />}
+          iconTone="warning"
           trailing={
             <Switch
               value={props.enabled}

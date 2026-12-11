@@ -10,6 +10,10 @@ import type { TurnGames } from '@pkgs/turn-game-shared-ts/game-rules';
 import { useLocalSearchParams } from '@pkgs/ui-root-client-ts/app-router';
 import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
+import {
+  MatchActivityFallback,
+  MatchLeaderboardFallback,
+} from './profile-match-fallbacks';
 import { useUnfinishedGame } from './use-unfinished-game';
 
 const MULTIPLAYER_LINK_SCREEN = deferredModule(
@@ -92,7 +96,7 @@ function createMatchProfileSlots(loadRules: () => Promise<TurnGames>) {
       return loaded;
     },
     'ProfileMatchActivity',
-    { fallback: () => null }
+    { fallback: () => <MatchActivityFallback /> }
   );
   const ProfileMatchLeaderboard = deferredComponent(
     async () => {
@@ -103,7 +107,7 @@ function createMatchProfileSlots(loadRules: () => Promise<TurnGames>) {
       return loaded;
     },
     'ProfileMatchLeaderboard',
-    { fallback: () => null }
+    { fallback: () => <MatchLeaderboardFallback /> }
   );
   return {
     matchActivity: (userId?: string) => (

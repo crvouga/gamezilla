@@ -133,9 +133,9 @@ export function PuzzleFeedThemesView(
         />
         <StackHorizontal>
           <Button
-            title={<Trans>Back to settings</Trans>}
-            intent="neutral"
-            variant="outline"
+            title={<Trans>Done</Trans>}
+            size="lg"
+            flex={1}
             onClick={() => props.onBack()}
             dataSet={{ testid: Handles.chessPuzzleFeedThemeDone }}
           />

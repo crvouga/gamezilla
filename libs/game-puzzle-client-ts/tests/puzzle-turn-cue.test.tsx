@@ -17,26 +17,37 @@ function mount(ui: () => JSX.Element): void {
 }
 
 // regression: puzzle-board-no-your-move-cue
-test("the solver's turn is the accent pill the game screens use, in the board's words", () => {
+test("the solver's turn heads the status line in the board's words", () => {
   mount(() => <PuzzleStatusHeader kind="started" solverSide="White" />);
   const pill = screen.getByTestId('chess-puzzle-your-move');
-  expect(pill.getAttribute('data-component')).toBe('Badge');
-  expect(pill.getAttribute('data-intent')).toBe('brand');
-  expect(pill.getAttribute('data-tone')).toBe('solid');
+  expect(pill.className).toContain('textBodyBold');
+  expect(pill.getAttribute('data-correct')).toBe('false');
   expect(screen.getByTestId('chess-puzzle-status-label').textContent).toBe(
     'White to move'
   );
 });
 
 // regression: puzzle-correct-move-neutral-pill
-test('after a right move the turn pill says so in the success colour', () => {
+test('after a right move the turn says so in the success colour', () => {
   mount(() => <PuzzleStatusHeader kind="started" solverSide="White" correct />);
   const pill = screen.getByTestId('chess-puzzle-your-move');
-  expect(pill.getAttribute('data-intent')).toBe('success');
+  expect(pill.className).toContain('text-success');
   expect(pill.getAttribute('data-correct')).toBe('true');
   expect(screen.getByTestId('chess-puzzle-status-label').textContent).toBe(
     'Correct · White to move'
   );
+});
+
+test('a solve is said in the success colour and a miss in the destructive one', () => {
+  const tone = (kind: 'solved' | 'failed', solvedLate = false): string => {
+    mount(() => <PuzzleStatusHeader kind={kind} solvedLate={solvedLate} />);
+    const words = screen.getByTestId('chess-puzzle-status-label').className;
+    cleanup();
+    return words;
+  };
+  expect(tone('solved')).toContain('text-success');
+  expect(tone('failed')).toContain('text-destructive');
+  expect(tone('solved', true)).toContain('text-destructive');
 });
 
 test('any other status keeps its plain words', () => {

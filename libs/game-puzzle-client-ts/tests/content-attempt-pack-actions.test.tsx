@@ -73,6 +73,9 @@ test('a completed pack celebrates and leads back to pack selection', () => {
   expect(screen.getByTestId('puzzle-solved-title').textContent).toBe(
     'Pack complete!'
   );
+  expect(screen.getByTestId('puzzle-solved').textContent).toContain(
+    'You finished every puzzle in Warehouse basics.'
+  );
   expect(screen.queryByTestId('content-board-next-puzzle')).toBeNull();
   fireEvent.click(screen.getByRole('button', { name: 'Next pack' }));
   expect(onReturnToLibrary).toHaveBeenCalledTimes(1);

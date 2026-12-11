@@ -76,8 +76,9 @@ type Story = StoryObj<typeof meta>;
 export const FiringOnTap: Story = {
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(await canvas.findByText('Tap a cell to fire')).toBeVisible();
-    await userEvent.click(canvas.getByTestId('game-session-board-target-e5'));
+    await userEvent.click(
+      await canvas.findByTestId('game-session-board-target-e5')
+    );
     await expect(args.onAction).not.toHaveBeenCalled();
     outlastLockOn(canvasElement);
     await expect(args.onAction).toHaveBeenCalledWith('e5');

@@ -8,6 +8,7 @@
         "@libs/harness-ts#src",
         "@libs/permissions-shared-ts#src",
         "@libs/spaces-client-ts#src",
+        "@libs/spaces-device-shared-ts#src",
         "@libs/spaces-server-ts#src",
         "@libs/spaces-shared-ts#src",
         "@libs/sub-shared-ts#src",

@@ -3,6 +3,7 @@ import {
   GameMoveList,
   type GameMoveListEntry,
 } from '@pkgs/game-ui-client-ts/game-move-list';
+import { GameMoveSteps } from '@pkgs/game-ui-client-ts/game-move-steps';
 import { GameScreen } from '@pkgs/game-ui-client-ts/game-screen';
 import { GameSeatSwatch } from '@pkgs/game-ui-client-ts/game-seat-swatch';
 import { GameSection } from '@pkgs/game-ui-client-ts/game-section';
@@ -14,12 +15,8 @@ import { GameTurnPill } from '@pkgs/game-ui-client-ts/game-turn-pill';
 import { Plural, Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { Badge } from '@pkgs/ui-root-client-ts/badge';
 import { Button } from '@pkgs/ui-root-client-ts/button';
-import { IconButton } from '@pkgs/ui-root-client-ts/icon-button';
 import {
   ArrowLeftIcon,
-  ChevronLeftIcon,
-  ChevronRightIcon,
-  ChevronsLeftIcon,
   ChevronsRightIcon,
   ListChecksIcon,
 } from '@pkgs/ui-root-client-ts/icons';
@@ -47,9 +44,6 @@ export type FrameReviewHandlers = {
 type Props = FramePlaceProps;
 
 type RecordProps = Props & { readonly record: FrameRecord };
-
-const STEP_SIZE = 'lg';
-const STEP_PLATE = 'border';
 
 const LISTED_MOVES = 40;
 
@@ -203,60 +197,28 @@ export function FrameMovesCard(props: Props): JSX.Element {
 }
 
 function RecordSteps(props: RecordProps): JSX.Element {
-  const shown = () => props.record.displayedPly;
-  const last = () => props.record.moves.length;
   return (
-    <StackHorizontal
-      gap="sm"
-      align="center"
-      justify="center"
+    <GameMoveSteps
+      aria-label={t`Moves`}
       testId="game-session-record-steps"
-    >
-      <IconButton
-        label={t`Go to the start`}
-        size={STEP_SIZE}
-        background={STEP_PLATE}
-        tooltipFloating
-        disabled={shown() === 0}
-        onClick={() => props.onSeek(0)}
-        dataSet={{ testid: 'game-session-review-first' }}
-      >
-        <ChevronsLeftIcon />
-      </IconButton>
-      <IconButton
-        label={t`Previous move`}
-        size={STEP_SIZE}
-        background={STEP_PLATE}
-        tooltipFloating
-        disabled={shown() === 0}
-        onClick={() => props.onSeek(shown() - 1)}
-        dataSet={{ testid: 'game-session-review-back' }}
-      >
-        <ChevronLeftIcon />
-      </IconButton>
-      <IconButton
-        label={t`Next move`}
-        size={STEP_SIZE}
-        background={STEP_PLATE}
-        tooltipFloating
-        disabled={shown() >= last()}
-        onClick={() => props.onSeek(shown() + 1)}
-        dataSet={{ testid: 'game-session-review-forward' }}
-      >
-        <ChevronRightIcon />
-      </IconButton>
-      <IconButton
-        label={t`Go to the latest move`}
-        size={STEP_SIZE}
-        background={STEP_PLATE}
-        tooltipFloating
-        disabled={!recordReviewing(props.record)}
-        onClick={() => props.onReturnLive()}
-        dataSet={{ testid: 'game-session-review-live' }}
-      >
-        <ChevronsRightIcon />
-      </IconButton>
-    </StackHorizontal>
+      shown={props.record.displayedPly}
+      last={props.record.moves.length}
+      atLast={!recordReviewing(props.record)}
+      onSeek={(ply) => props.onSeek(ply)}
+      onLast={() => props.onReturnLive()}
+      labels={{
+        first: t`Go to the start`,
+        back: t`Previous move`,
+        forward: t`Next move`,
+        last: t`Go to the latest move`,
+      }}
+      testIds={{
+        first: 'game-session-review-first',
+        back: 'game-session-review-back',
+        forward: 'game-session-review-forward',
+        last: 'game-session-review-live',
+      }}
+    />
   );
 }
 

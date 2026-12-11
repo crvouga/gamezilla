@@ -73,7 +73,7 @@ function ToastCard(props: {
       dataSet={{ testid: 'toast', ...props.toast.options.dataSet }}
     >
       <div class="box gap-2 items-start">
-        <p class="text textCaption">{props.toast.message}</p>
+        <p class="text textCaption text-text">{props.toast.message}</p>
         <Show when={retry()}>
           {(action) => (
             <Button

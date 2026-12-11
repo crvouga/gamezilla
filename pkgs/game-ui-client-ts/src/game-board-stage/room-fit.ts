@@ -168,6 +168,28 @@ function drawnBoardWidth(surface: HTMLElement): number {
   return surface.offsetWidth;
 }
 
+function pixels(length: string): number {
+  return Number.parseFloat(length) || 0;
+}
+
+export function stageChrome(stage: HTMLElement, box: HTMLElement): number {
+  const style = getComputedStyle(stage);
+  const gap = pixels(style.rowGap);
+  const board = box.getBoundingClientRect();
+  const rows = new Map<number, number>();
+  for (const row of stage.children) {
+    if (row === box || !(row instanceof HTMLElement)) continue;
+    const rect = row.getBoundingClientRect();
+    const beside = rect.left >= board.right - 1 || rect.right <= board.left + 1;
+    if (rect.height === 0 || beside) continue;
+    const top = Math.round(rect.top);
+    rows.set(top, Math.max(rows.get(top) ?? 0, Math.ceil(rect.height)));
+  }
+  let chrome = pixels(style.paddingTop) + pixels(style.paddingBottom);
+  for (const height of rows.values()) chrome += height + gap;
+  return Math.ceil(chrome);
+}
+
 function createRoomFitRead(
   parts: RoomFitParts,
   report: (limit: number | undefined) => void
@@ -188,15 +210,13 @@ function createRoomFitRead(
     }
     report(
       fit({
-        width: Math.min(cell.clientWidth, box.offsetWidth || cell.clientWidth),
+        width: box.clientWidth,
         height: Math.min(
           cell.clientHeight,
           wholeHeight(cell, Math.floor, cell.clientHeight)
         ),
         allowWrappedChrome: stage.dataset['viewportFit'] === 'square',
-        chrome:
-          wholeHeight(stage, Math.ceil, stage.offsetHeight) -
-          wholeHeight(box, Math.floor, box.offsetHeight),
+        chrome: stageChrome(stage, box),
         boardWidth: drawnBoardWidth(surface),
         boardHeight: boardContentHeight(surface),
         smallest: smallestIn(style),

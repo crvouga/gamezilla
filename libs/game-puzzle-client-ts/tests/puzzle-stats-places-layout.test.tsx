@@ -108,7 +108,7 @@ test('summary: the rating, played, solved and accuracy together, and the rows on
 test('summary, with nothing played: the log row says so', () => {
   mount({ screen: 'summary' }, { gameLog: [] });
   expect(screen.getByTestId('chess-stats-log-empty').textContent).toBe(
-    'Nothing played yet'
+    'None yet'
   );
   expect(shown('chess-stats-latest')).toBe(false);
 });

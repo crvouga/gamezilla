@@ -25,6 +25,7 @@ import {
 } from './game-frame-status-view';
 import { GameSessionBoardLayout } from './game-session-board-layout';
 import type { FramePlaceProps } from './game-session-screen-view';
+import { createRailCommands } from './use-rail-commands';
 
 type Props = FramePlaceProps;
 
@@ -103,6 +104,7 @@ function quietStatus(props: Props): boolean {
 }
 
 function PlayActions(props: Props): JSX.Element {
+  const rail = createRailCommands();
   return (
     <Show
       when={!(props.stopped && props.onReopen !== undefined)}
@@ -124,7 +126,11 @@ function PlayActions(props: Props): JSX.Element {
         width="content"
       >
         <ClaimWinAction {...props} />
-        <Show when={props.play.canResign && !props.menuMatchCommands}>
+        <Show
+          when={
+            props.play.canResign && !props.menuMatchCommands && !rail.inline()
+          }
+        >
           <Button
             title={<Trans>Resign</Trans>}
             icon={FlagIcon}
@@ -145,7 +151,7 @@ function PlayActions(props: Props): JSX.Element {
           />
         </Show>
         <Show when={commandsOffered(props)}>
-          <FrameGameMenu {...props} />
+          <FrameGameMenu {...props} rail={rail} />
         </Show>
       </GameActionBar>
     </Show>

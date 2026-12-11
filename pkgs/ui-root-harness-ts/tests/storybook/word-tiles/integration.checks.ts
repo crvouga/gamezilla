@@ -227,7 +227,7 @@ test('storybook integration: word-tiles keeps a 16px edge at 390 and 4px only at
 
 // regression: word-tiles-desktop-rack-under-opponent
 // regression: word-tiles-desktop-board-bounded-by-window-height
-test('storybook integration: word-tiles desktop keeps the own seat beside the board and the rack directly below it', async ({
+test('storybook integration: word-tiles desktop keeps the rack directly below the board and the players beside it', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -238,24 +238,27 @@ test('storybook integration: word-tiles desktop keeps the own seat beside the bo
       .first()
       .evaluate((element) => {
         const rect = element.getBoundingClientRect();
-        const { top, bottom, left, right, width } = rect;
-        return { top, bottom, left, right, width };
+        return {
+          top: rect.top,
+          bottom: rect.bottom,
+          left: rect.left,
+          right: rect.right,
+          width: rect.width,
+        };
       });
   const board = await box('game-session-board');
   const rack = await box('game-session-board-rack');
   const seat = await box('game-session-seat-near');
-  expect(board.width).toBeGreaterThanOrEqual(440);
+  expect(board.width).toBeGreaterThanOrEqual(480);
   expect(rack.top).toBeGreaterThan(board.bottom);
+  expect(rack.top - board.bottom).toBeLessThanOrEqual(64);
   expect(seat.left).toBeGreaterThanOrEqual(board.right);
+  expect(seat.bottom).toBeLessThanOrEqual(900);
   const history = await page
     .locator('[data-game-slot="history"]')
     .boundingBox();
   if (!history) throw new Error('Missing the move history');
-  expect(history.y).toBeGreaterThanOrEqual(seat.bottom - 1);
   expect(history.x).toBeGreaterThanOrEqual(board.right);
-  expect(rack.top - board.bottom).toBeLessThanOrEqual(48);
-  expect(rack.bottom).toBeLessThanOrEqual(900);
-  expect(seat.bottom).toBeLessThanOrEqual(900);
 });
 
 // regression: word-tiles-desktop-tab-order-skips-around

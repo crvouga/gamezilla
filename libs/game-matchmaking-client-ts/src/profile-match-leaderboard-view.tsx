@@ -7,6 +7,7 @@ import {
 } from '@pkgs/sync-engine-client-ts/query-region';
 import { Badge } from '@pkgs/ui-root-client-ts/badge';
 import { Button } from '@pkgs/ui-root-client-ts/button';
+import { EmptyState } from '@pkgs/ui-root-client-ts/empty-state';
 import { ErrorState } from '@pkgs/ui-root-client-ts/error-state';
 import { TournamentsArt } from '@pkgs/ui-root-client-ts/illustration';
 import { MenuRow } from '@pkgs/ui-root-client-ts/menu-row';
@@ -94,8 +95,15 @@ function Standings(props: {
   readonly values: MatchLeaderboardValues;
   readonly myId: string;
   readonly name: (person: string) => JSX.Element;
+  readonly onFindMatch: (() => void) | undefined;
 }): JSX.Element {
   const { t } = useLingui();
+  const findMatch = () => {
+    const find = props.onFindMatch;
+    return find === undefined
+      ? undefined
+      : { label: <Trans>Find a match</Trans>, onClick: find };
+  };
   const [choice, choose] = createSignal('');
   const current = () => props.values.games.find((game) => game.id === choice());
   const options = () => [
@@ -106,12 +114,16 @@ function Standings(props: {
   return (
     <Switch
       fallback={
-        <Text tone="secondary" testId="profile-leaderboard-empty">
-          <Trans>
-            Finish a matched game to see how you and your opponents rank by
-            wins.
-          </Trans>
-        </Text>
+        <EmptyState
+          icon={TournamentsArt}
+          variant="compact"
+          title={<Trans>No rankings yet</Trans>}
+          body={
+            <Trans>Finish a matched game to rank against your opponents.</Trans>
+          }
+          action={findMatch()}
+          dataSet={{ testid: 'profile-leaderboard-empty' }}
+        />
       }
     >
       <Match when={entries().length > 0}>
@@ -143,11 +155,12 @@ export function ProfileMatchLeaderboardView(props: {
   readonly myId: string;
   readonly name: (person: string) => JSX.Element;
   readonly onRetry: () => void;
+  /** Where an empty board sends a person to play their first match. */
+  readonly onFindMatch?: (() => void) | undefined;
 }): JSX.Element {
   return (
     <GameSection
       title={<Trans>Match leaderboard</Trans>}
-      trailing={<TournamentsArt />}
       dataSet={{ testid: 'profile-match-leaderboard' }}
     >
       {drawRegion(props.state, {
@@ -164,9 +177,15 @@ export function ProfileMatchLeaderboardView(props: {
             />
           ),
         denied: () => (
-          <Text tone="secondary" testId="profile-leaderboard-denied">
-            <Trans>This account can’t see match results right now.</Trans>
-          </Text>
+          <EmptyState
+            icon={TournamentsArt}
+            variant="compact"
+            title={<Trans>Rankings are unavailable</Trans>}
+            body={
+              <Trans>This account can’t see match results right now.</Trans>
+            }
+            dataSet={{ testid: 'profile-leaderboard-denied' }}
+          />
         ),
         ready: (state) => (
           <StackVertical gap="xs">
@@ -175,6 +194,7 @@ export function ProfileMatchLeaderboardView(props: {
               values={state.values}
               myId={props.myId}
               name={props.name}
+              onFindMatch={props.onFindMatch}
             />
           </StackVertical>
         ),

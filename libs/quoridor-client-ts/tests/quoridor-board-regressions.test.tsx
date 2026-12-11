@@ -139,14 +139,17 @@ test('a finished hill game never announces the next player to move', () => {
   view.unmount();
 });
 
-test('the turn line names the pawn to move and where it is heading', () => {
+test('the turn line names the pawn to move and where yours is heading', () => {
   const classic = encodeQuoridor(newQuoridor('classic'));
   const frame = quoridorFrame(false);
   expect(frame.turnStatus(classic, 'white', [], () => null)).toBe(
     'Your turn. Reach row 9.'
   );
   expect(frame.turnStatus(classic, 'black', [], () => null)).toBe(
-    'South red circle to move, heading for row 9.'
+    'South red circle to move.'
+  );
+  expect(frame.turnStatus(classic, 'black', [], () => 'avery')).toBe(
+    'avery to move.'
   );
   const north = encodeQuoridor(
     present(
@@ -155,7 +158,7 @@ test('the turn line names the pawn to move and where it is heading', () => {
     )
   );
   expect(frame.turnStatus(north, null, [], () => null)).toBe(
-    'North gold diamond to move, heading for row 1.'
+    'North gold diamond to move.'
   );
   expect(
     quoridorFrame(true).turnStatus(
@@ -164,7 +167,7 @@ test('the turn line names the pawn to move and where it is heading', () => {
       [],
       () => null
     )
-  ).toBe('South red circle to move. First to the center hill (e5) wins.');
+  ).toBe('South red circle to move.');
 });
 
 test('the tools are the board’s actions, one pressed, and choosing one keeps the board', () => {

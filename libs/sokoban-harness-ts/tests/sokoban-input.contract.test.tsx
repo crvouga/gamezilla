@@ -410,12 +410,18 @@ test('the player shows no counts, hints or solved text, only the board and its p
   expect(view.queryByRole('button', { name: 'More puzzles' })).toBeNull();
 });
 
-test('a close view keeps its switch and chip over the board, never beside it', () => {
+test('a large board keeps its view switch and chip under the board, never over it', () => {
   const { view, board } = player(390, MAXIMUM_BOARD);
+  const controls = view
+    .getByTestId('sokoban-playfield')
+    .querySelector('[data-playfield-slot="controls"]');
   const switchButton = view.getByRole('button', { name: 'Look closer' });
-  expect(board.contains(switchButton)).toBe(true);
+  expect(board.contains(switchButton)).toBe(false);
+  expect(controls?.contains(switchButton)).toBe(true);
   fireEvent.click(switchButton);
-  expect(board.contains(view.getByTestId('sokoban-outside-view'))).toBe(true);
+  const chip = view.getByTestId('sokoban-outside-view');
+  expect(board.contains(chip)).toBe(false);
+  expect(controls?.contains(chip)).toBe(true);
   fireEvent.click(view.getByRole('button', { name: 'Show whole board' }));
   expect(view.queryByTestId('sokoban-outside-view')).toBeNull();
 });

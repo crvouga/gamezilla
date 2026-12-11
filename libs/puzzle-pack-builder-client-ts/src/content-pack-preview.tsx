@@ -2,6 +2,7 @@ import { workingContentDraft } from '@libs/game-puzzle-shared-ts/content-library
 import { decodePackDefinition } from '@libs/game-puzzle-shared-ts/content-pack';
 import { ContentPreview } from '@libs/puzzle-draft-client-ts/content-preview';
 import { useContentLibraryState } from '@libs/puzzle-draft-client-ts/library-context';
+import { ContentStatusChip } from '@libs/puzzle-publication-client-ts/content-chips';
 import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { EmptyState } from '@pkgs/ui-root-client-ts/empty-state';
@@ -10,8 +11,8 @@ import { ArrowLeftIcon } from '@pkgs/ui-root-client-ts/icons';
 import { PuzzleArt } from '@pkgs/ui-root-client-ts/illustration';
 import { MenuRow } from '@pkgs/ui-root-client-ts/menu-row';
 import { MenuSection } from '@pkgs/ui-root-client-ts/menu-section';
-import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
-import { P } from '@pkgs/ui-root-client-ts/text';
+import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
+import { P, Text } from '@pkgs/ui-root-client-ts/text';
 import type { JSX } from '@solidjs/web';
 import { createMemo, For, Show } from 'solid-js';
 
@@ -38,7 +39,6 @@ function PackPreviewList(props: {
       fallback={
         <EmptyState
           icon={PuzzleArt}
-          variant="compact"
           title={t`This pack has no puzzles yet`}
           body={t`Open Puzzles to add a published puzzle or create a new draft.`}
         />
@@ -54,14 +54,24 @@ function PackPreviewList(props: {
         }
       >
         <For each={props.items}>
-          {(item) => (
+          {(item, index) => (
             <MenuRow
               dataSet={{ testid: `content-preview-puzzle-${item.id}` }}
+              leading={
+                <Text variant="label" tone="secondary" numeral>
+                  {String(index() + 1)}
+                </Text>
+              }
               title={item.title || t`Unavailable puzzle`}
               caption={
                 item.published
-                  ? t`Published`
+                  ? undefined
                   : t`Draft, not yet in a published pack`
+              }
+              value={
+                <ContentStatusChip
+                  status={item.published ? 'published' : 'draft'}
+                />
               }
               onClick={() => props.onSelect(item.id)}
             />
@@ -104,16 +114,16 @@ export function ContentPackPreviewView(props: {
               </H2>
             </StackVertical>
             {puzzle().board}
-            <StackHorizontal>
-              <Button
-                title={t`Back to the pack`}
-                intent="neutral"
-                variant="outline"
-                startIcon={<ArrowLeftIcon size="sm" />}
-                onClick={() => props.onBack()}
-                dataSet={{ testid: 'content-preview-back' }}
-              />
-            </StackHorizontal>
+            <Button
+              title={t`Back to the pack`}
+              intent="neutral"
+              variant="outline"
+              size="lg"
+              fullWidth
+              startIcon={<ArrowLeftIcon size="sm" />}
+              onClick={() => props.onBack()}
+              dataSet={{ testid: 'content-preview-back' }}
+            />
           </>
         )}
       </Show>

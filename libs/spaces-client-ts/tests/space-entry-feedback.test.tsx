@@ -191,7 +191,7 @@ test('an unanswered space reserves the same heading and icon slots as a missing 
   const heading = screen.getByRole('heading', { name: 'Opening the space…' });
   expect(icon).not.toBeNull();
   expect(heading.parentElement?.classList.contains('w-full')).toBe(true);
-  expect(heading.classList.contains('text-start')).toBe(true);
+  expect(heading.classList.contains('text-center')).toBe(true);
 
   setStatus('missing');
   flush();

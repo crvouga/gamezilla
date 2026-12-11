@@ -34,25 +34,33 @@ export function SpeedName(props: { readonly speed: string }): JSX.Element {
   );
 }
 
-export function SpeedIcon(props: { readonly speed: string }): JSX.Element {
+export function SpeedIcon(props: {
+  readonly speed: string;
+  /** Drawn on a menu row's icon tile, which sets its ink. */
+  readonly tiled?: boolean | undefined;
+}): JSX.Element {
+  const look = () =>
+    props.tiled === true
+      ? ({ size: 'md' } as const)
+      : ({ size: 'sm', tone: 'secondary' } as const);
   return (
     <Switch>
       <Match when={props.speed === ('bullet' satisfies MultiplayerRatingPool)}>
-        <FlameIcon size="sm" tone="secondary" />
+        <FlameIcon {...look()} />
       </Match>
       <Match when={props.speed === ('blitz' satisfies MultiplayerRatingPool)}>
-        <ActivityIcon size="sm" tone="secondary" />
+        <ActivityIcon {...look()} />
       </Match>
       <Match when={props.speed === ('rapid' satisfies MultiplayerRatingPool)}>
-        <GaugeIcon size="sm" tone="secondary" />
+        <GaugeIcon {...look()} />
       </Match>
       <Match
         when={props.speed === ('classical' satisfies MultiplayerRatingPool)}
       >
-        <ClockIcon size="sm" tone="secondary" />
+        <ClockIcon {...look()} />
       </Match>
       <Match when={props.speed === ('daily' satisfies MultiplayerRatingPool)}>
-        <SunIcon size="sm" tone="secondary" />
+        <SunIcon {...look()} />
       </Match>
     </Switch>
   );

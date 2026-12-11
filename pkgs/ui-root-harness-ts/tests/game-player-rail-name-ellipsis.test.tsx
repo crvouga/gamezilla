@@ -23,7 +23,10 @@ function rule(css: string, selector: string): string {
 // regression: game-player-rail-name-breaks-mid-word
 test('a long underscore name stays on one line and keeps the full name readable', () => {
   const name = 'jordan_plays_every_friday_night';
-  const chipName = rule(readFileSync(RAIL_CSS, 'utf8'), '.chipName');
+  const chipName = rule(
+    readFileSync(RAIL_CSS, 'utf8'),
+    '.chipName,\n.chipName > *'
+  );
   expect(chipName).toContain('white-space: nowrap');
   expect(chipName).toContain('text-overflow: ellipsis');
   expect(chipName).toContain('overflow: hidden');

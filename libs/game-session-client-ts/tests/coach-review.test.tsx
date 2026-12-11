@@ -2,7 +2,6 @@ import { describe, expect, test } from 'bun:test';
 import {
   type CoachReview,
   notableGrade,
-  reviewHeadline,
   reviewRead,
 } from '@libs/game-session-client-ts/coach-review-view';
 import { useCoachReview } from '@libs/game-session-client-ts/use-coach-review';
@@ -26,7 +25,9 @@ function verdict(
     score: '0.0',
     accuracy: 100,
     better: null,
-    comment: '',
+    message: '',
+    mood: 'calm',
+    remarks: [],
     ...over,
   };
 }
@@ -40,18 +41,25 @@ function review(over: Partial<CoachReview> = {}): CoachReview {
       { side: 'white', name: 'You', you: true },
       { side: 'black', name: 'Bot', you: false },
     ],
+    summary: { message: 'A clean win.', mood: 'delighted' },
     pointed: null,
     onPoint: () => undefined,
     ...over,
   };
 }
 
-const slip = verdict(4, 'mistake', { better: { action: 'x', label: 'X' } });
+const slip = verdict(4, 'mistake', {
+  better: { action: 'x', label: 'X', reason: 'It wins the knight.' },
+});
 
 function watchedReview(dispose: () => void) {
   const sought: number[] = [];
   const coach = useCoachReview(
-    () => ({ total: 4, verdicts: [] }),
+    () => ({
+      total: 4,
+      verdicts: [],
+      summary: { message: '', mood: 'calm' },
+    }),
     () => 'g',
     () => [],
     (ply) => {
@@ -62,21 +70,9 @@ function watchedReview(dispose: () => void) {
 }
 
 describe('the coach on a finished game', () => {
-  test('waits for the whole game before it sums it up', () => {
-    const reading = review({ verdicts: [verdict(1, 'best')] });
-    expect(reviewRead(reading)).toBe(false);
-    expect(reviewHeadline(reading)).toContain('moment');
-    expect(reviewHeadline(review())).toContain('100% accuracy');
-  });
-
-  test("counts only the viewer's own moments, and names no accuracy to a watcher", () => {
-    const verdicts = [verdict(1, 'blunder'), verdict(2, 'blunder')];
-    expect(reviewHeadline(review({ verdicts }))).toContain('1 key moment.');
-    const watched = review({
-      verdicts,
-      sides: [{ side: 'white', name: 'White', you: false }],
-    });
-    expect(reviewHeadline(watched)).toBe("Let's look at 2 key moments.");
+  test('is done when every move has been read', () => {
+    expect(reviewRead(review({ verdicts: [verdict(1, 'best')] }))).toBe(false);
+    expect(reviewRead(review())).toBe(true);
   });
 
   test('marks only the moves worth noticing', () => {
@@ -91,6 +87,11 @@ describe('the coach on a finished game', () => {
     flush();
     expect(sought).toEqual([3]);
     expect(coach.pointed(3)).toBe('x');
+    expect(coach.review()?.pointed).toMatchObject({
+      ply: 3,
+      label: 'X',
+      reason: 'It wins the knight.',
+    });
     expect(coach.pointed(4)).toBeNull();
     coach.seek(4);
     flush();

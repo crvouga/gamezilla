@@ -140,7 +140,12 @@ test('play: a board on an earlier move holds the hint and offers the way back to
   const resume = screen.getByRole('button', {
     name: 'Back to the latest move',
   });
-  expect(header.contains(resume)).toBe(true);
+  expect(region('PuzzleActions').contains(resume)).toBe(true);
+  expect(
+    screen
+      .getByText('The board shows an earlier move.')
+      .closest('[data-component="VisuallyHidden"]')
+  ).not.toBeNull();
   expect(header.contains(screen.getByTestId('chess-puzzle-move-history'))).toBe(
     true
   );
@@ -221,7 +226,7 @@ test('line, once the solution is shown: it says Solution shown and keeps retry a
   expect(
     screen.getByText('Knight takes e5, even with the queen pinned.')
   ).toBeTruthy();
-  expect(filledCommands()).toEqual(['Next']);
+  expect(filledCommands()).toEqual(['Next puzzle']);
 });
 
 test('result: how it went, the rating it made, and Next puzzle as the one filled command', () => {

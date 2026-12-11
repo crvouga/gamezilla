@@ -31,8 +31,11 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** A live space with guests: who hosts, who is there (host first), and Join. */
+/** A live space with guests: what it is playing, who hosts, who is there, and Join. */
 export const Live: Story = {
+  args: {
+    space: { ...JOINED_SPACE, gameTitle: 'Chess', gameMotif: 'checkered' },
+  },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const title = await canvas.findByRole('heading', {
@@ -40,9 +43,7 @@ export const Live: Story = {
     });
     const badge = canvas.getByText('Live').getBoundingClientRect();
     const heading = title.getBoundingClientRect();
-    await expect(
-      Math.abs(badge.top + badge.bottom - heading.top - heading.bottom)
-    ).toBeLessThan(4);
+    await expect(badge.top).toBeGreaterThan(heading.bottom);
   },
 };
 

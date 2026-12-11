@@ -3,7 +3,7 @@ import type { Friend } from '@libs/friends-shared-ts/friends-types';
 import { withShippedModeration } from '@libs/moderation-client-ts/moderation-story.example';
 import { serializeDefaultAvatarConfig } from '@libs/profile-shared-ts/avatar-config';
 import { FriendLiveSpaceJoinView } from '@libs/spaces-client-ts/friend-live-space';
-import { UsersIcon } from '@pkgs/ui-root-client-ts/icons';
+import { FriendsArt } from '@pkgs/ui-root-client-ts/illustration';
 import { Show } from 'solid-js';
 import { expect, fn, userEvent, within } from 'storybook/test';
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
@@ -228,7 +228,7 @@ export const Denied: Story = {
   args: {
     friends: [],
     denial: {
-      icon: UsersIcon,
+      icon: FriendsArt,
       title: 'Sign in to add friends',
       body: 'Friends let you find each other and jump into shared spaces.',
       action: { label: 'Sign in', onPress: fn() },

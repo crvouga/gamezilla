@@ -1,43 +1,50 @@
 import { GameSection } from '@pkgs/game-ui-client-ts/game-section';
-import { GameStat } from '@pkgs/game-ui-client-ts/game-stat';
-import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
-import { Card } from '@pkgs/ui-root-client-ts/card';
-import { Grid } from '@pkgs/ui-root-client-ts/grid';
+import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { H2 } from '@pkgs/ui-root-client-ts/heading';
-import { TournamentsArt } from '@pkgs/ui-root-client-ts/illustration';
 import { LoadingState } from '@pkgs/ui-root-client-ts/loading-state';
+import { MetricStrip } from '@pkgs/ui-root-client-ts/metric-strip';
 import { Spinner } from '@pkgs/ui-root-client-ts/spinner';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
+import { Surface } from '@pkgs/ui-root-client-ts/surface';
 import type { JSX } from '@solidjs/web';
-
-function StatPlaceholder(props: { readonly label: JSX.Element }): JSX.Element {
-  return <GameStat label={props.label} value={<Spinner size="sm" />} />;
-}
 
 function ResultRowsPlaceholder(): JSX.Element {
   return <LoadingState variant="compact" />;
 }
 
-/** The stats card and the recent-activity card, held at the size they fill once the results arrive. */
-export function MatchActivityPlaceholder(): JSX.Element {
+/** A titled block of the match record, on the profile's own surface. */
+export function MatchSection(props: {
+  readonly title: JSX.Element;
+  readonly children: JSX.Element;
+}): JSX.Element {
   return (
-    <StackVertical gap="lg">
-      <Card>
-        <H2 size="subtitle">
-          <Trans>Match stats</Trans>
-        </H2>
-        <Grid columns={3} gap="sm">
-          <StatPlaceholder label={<Trans>Finished</Trans>} />
-          <StatPlaceholder label={<Trans>Wins</Trans>} />
-          <StatPlaceholder label={<Trans>Draws</Trans>} />
-        </Grid>
-      </Card>
-      <Card>
-        <H2 size="subtitle">
-          <Trans>Recent match activity</Trans>
-        </H2>
-        <ResultRowsPlaceholder />
-      </Card>
+    <StackVertical gap="sm">
+      <H2 size="subtitle">{props.title}</H2>
+      {props.children}
+    </StackVertical>
+  );
+}
+
+/** The stats and the recent activity, held at the size they fill once the results arrive. */
+export function MatchActivityPlaceholder(): JSX.Element {
+  const { t } = useLingui();
+  return (
+    <StackVertical gap="xl">
+      <MatchSection title={<Trans>Match stats</Trans>}>
+        <MetricStrip
+          aria-label={t`Match stats`}
+          metrics={[
+            { label: <Trans>Finished</Trans>, value: <Spinner size="sm" /> },
+            { label: <Trans>Wins</Trans>, value: <Spinner size="sm" /> },
+            { label: <Trans>Draws</Trans>, value: <Spinner size="sm" /> },
+          ]}
+        />
+      </MatchSection>
+      <MatchSection title={<Trans>Recent match activity</Trans>}>
+        <Surface kind="panel">
+          <ResultRowsPlaceholder />
+        </Surface>
+      </MatchSection>
     </StackVertical>
   );
 }
@@ -52,7 +59,6 @@ export function MatchLeaderboardSectionPlaceholder(): JSX.Element {
   return (
     <GameSection
       title={<Trans>Match leaderboard</Trans>}
-      trailing={<TournamentsArt />}
       dataSet={{ testid: 'profile-match-leaderboard' }}
     >
       <MatchLeaderboardPlaceholder />

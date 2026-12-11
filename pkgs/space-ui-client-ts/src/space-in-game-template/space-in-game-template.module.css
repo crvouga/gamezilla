@@ -54,9 +54,8 @@
   align-items: center;
   gap: var(--ui-space-2);
   min-height: calc(var(--ui-control-size-md) + 2 * var(--ui-space-xs));
-  margin: var(--ui-space-xs) var(--ui-space-xs)
+  padding: var(--ui-space-xs) var(--ui-space-sm)
     calc(var(--ui-space-xs) + env(safe-area-inset-bottom, 0px));
-  padding: var(--ui-space-xs) var(--ui-space-sm);
 }
 .bar > * {
   flex: 1 1 0;

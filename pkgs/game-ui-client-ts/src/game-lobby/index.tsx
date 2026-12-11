@@ -7,6 +7,8 @@ import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
 import { For, Show } from 'solid-js';
+import { useGameMotif } from '../game-motif';
+import { GameTile } from '../game-tile/index';
 import styles from './game-lobby.module.css';
 
 export type GameModeFact = {
@@ -31,9 +33,10 @@ export type GameModeCardProps = {
 /**
  * `GameModeCard` -- what is about to be played, at the head of a lobby or a
  * search: the mode over the game's name, a line on the game, and what is
- * agreed (players, clock, rated or not) as a row of tiles. It is as tall
- * as its words and pictures no board, so the choices under it lead. It
- * only reads; nothing on it is pressed.
+ * agreed (players, clock, rated or not) as a row of tiles. The game's
+ * picture (`GameMotifContext`) stands beside its name, so the lobby opens
+ * with the same face as the game's menu. It only reads; nothing on it is
+ * pressed.
  *
  * @example
  * ```tsx
@@ -47,16 +50,28 @@ export type GameModeCardProps = {
  */
 export function GameModeCard(props: GameModeCardProps): JSX.Element {
   const summary = createScreenSlot(() => props.summary);
+  const motif = useGameMotif();
   return (
     <header
       class={styles['mode']}
       {...dataAttrs({ component: 'GameModeCard', ...props.dataSet })}
     >
+      <div class={styles['modeHead']}>
+        <Show when={motif()}>
+          {(picture) => (
+            <span class={styles['modeArt']}>
+              <GameTile motif={picture()} size="cover" />
+            </span>
+          )}
+        </Show>
+        <div class={styles['modeWords']}>
+          <p class={`text textCaption ${styles['eyebrow']}`}>{props.eyebrow}</p>
+          <h1 class="text textTitle min-w-0 max-w-full break-words">
+            {props.title}
+          </h1>
+        </div>
+      </div>
       <div class={styles['modeWords']}>
-        <p class={`text textCaption ${styles['eyebrow']}`}>{props.eyebrow}</p>
-        <h1 class="text textTitle min-w-0 max-w-full break-words">
-          {props.title}
-        </h1>
         <Show when={summary.present()}>
           <p class={`text textBody ${styles['summary']}`}>
             {summary.content()}
@@ -184,6 +199,8 @@ export type GameLobbyScreenProps = {
   children: JSX.Element;
   /** A `GameLobbyDock`: stays at the foot of the screen. */
   dock?: JSX.Element | undefined;
+  /** `full` for a lobby with a board to set up. Defaults to `menu`. */
+  measure?: 'menu' | 'full' | undefined;
   dataSet?: ComponentDataSet | undefined;
 };
 
@@ -235,7 +252,7 @@ export function GameLobbyScreen(props: GameLobbyScreenProps): JSX.Element {
         paddingTop="sm"
         paddingBottom="xl"
         gap="lg"
-        measure="menu"
+        measure={props.measure ?? 'menu'}
         measureAlign="center"
       >
         {props.children}

@@ -8,6 +8,7 @@ import { useContentLibraryState } from '@libs/puzzle-draft-client-ts/library-con
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { useMutationClient } from '@pkgs/sync-engine-client-ts/mutation-client-context';
 import { Button } from '@pkgs/ui-root-client-ts/button';
+import { PlayIcon } from '@pkgs/ui-root-client-ts/icons';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import {
   type MutationButtonLabels,
@@ -101,6 +102,8 @@ function ContinueAttemptButton(props: {
       {(id) => (
         <Button
           title={t`Continue saved attempt`}
+          icon={PlayIcon}
+          size="lg"
           fullWidth
           onClick={() => game.open({ kind: 'attempt', attemptId: id() })}
           dataSet={{ testid: 'content-continue-attempt' }}
@@ -135,6 +138,7 @@ export function ContentStartAttempt(props: StartAttemptProps): JSX.Element {
           {...start.buttonProps}
           intent={selected() === undefined ? 'primary' : 'neutral'}
           variant={selected() === undefined ? 'solid' : 'outline'}
+          size="lg"
           fullWidth
           dataSet={{ testid: 'content-start-attempt' }}
         />

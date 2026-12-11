@@ -69,7 +69,7 @@ function StoppedHistory(props: {
       </Show>
       <Show when={props.days.length > 0}>
         <StackVertical gap="sm">
-          <H2 size="heading">
+          <H2 size="subtitle">
             <Trans>Activity</Trans>
           </H2>
           <SpaceActivityTimeline
@@ -123,7 +123,7 @@ export function SpaceStoppedScreenView(
           />
         }
       >
-        <StackVertical gap="lg" paddingY="lg">
+        <StackVertical gap="lg" paddingX="lg" paddingY="lg">
           <StoppedNotice
             body={body()}
             variant="compact"

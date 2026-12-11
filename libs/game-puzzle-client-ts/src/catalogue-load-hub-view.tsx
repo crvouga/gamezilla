@@ -1,10 +1,11 @@
 import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { Button } from '@pkgs/ui-root-client-ts/button';
+import { DatabaseIcon, FileIcon } from '@pkgs/ui-root-client-ts/icons';
 import { LoadingState } from '@pkgs/ui-root-client-ts/loading-state';
 import { MenuRow } from '@pkgs/ui-root-client-ts/menu-row';
 import { MenuSection } from '@pkgs/ui-root-client-ts/menu-section';
 import { Spinner } from '@pkgs/ui-root-client-ts/spinner';
-import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
+import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { P } from '@pkgs/ui-root-client-ts/text';
 import { useMutationButton } from '@pkgs/ui-root-client-ts/use-mutation-button';
 import type { JSX } from '@solidjs/web';
@@ -186,6 +187,8 @@ function SourceButtons(props: {
           title={t`Choose ${props.sourceName}`}
           intent="primary"
           variant="solid"
+          size="lg"
+          fullWidth
           onClick={() => props.onOpenSource()}
           dataSet={{ testid: 'puzzle-load-choose' }}
         />
@@ -195,6 +198,8 @@ function SourceButtons(props: {
           title={t`Check again`}
           intent="primary"
           variant="solid"
+          size="lg"
+          fullWidth
           onClick={() => props.onRecheck()}
           dataSet={{ testid: 'puzzle-load-recheck' }}
         />
@@ -217,6 +222,8 @@ function StartOrStopButton(props: {
       fallback={
         <Button
           {...props.start.buttonProps}
+          size="lg"
+          fullWidth
           variant={
             props.loadedBefore && !props.lastFailed ? 'outline' : 'solid'
           }
@@ -229,6 +236,8 @@ function StartOrStopButton(props: {
         disabled={props.command.blocked !== null}
         intent="danger"
         variant="outline"
+        size="lg"
+        fullWidth
         onClick={() => props.onAskStop()}
         dataSet={{ testid: 'puzzle-load-stop' }}
       />
@@ -248,6 +257,8 @@ function ReplaceSourceButton(props: {
         title={t`Replace the file`}
         intent="neutral"
         variant="outline"
+        size="lg"
+        fullWidth
         onClick={() => props.onOpenSource()}
         dataSet={{ testid: 'puzzle-load-replace' }}
       />
@@ -266,7 +277,7 @@ function HubCommand(props: HubCommandProps): JSX.Element {
         sourceName={props.sourceName}
         checkFailed={props.checkFailed}
       />
-      <StackHorizontal wrap gap="md">
+      <StackVertical gap="sm">
         <SourceButtons
           blocked={blocked()}
           sourceName={props.sourceName}
@@ -286,7 +297,7 @@ function HubCommand(props: HubCommandProps): JSX.Element {
           lastFailed={props.lastFailed}
           onOpenSource={props.onOpenSource}
         />
-      </StackHorizontal>
+      </StackVertical>
     </>
   );
 }
@@ -301,11 +312,15 @@ function HubRows(
   return (
     <MenuSection>
       <MenuRow
+        leading={<DatabaseIcon size="md" />}
+        iconTone="brand"
         title={<Trans>Available puzzles</Trans>}
         value={props.pool === null ? '—' : format.count(props.pool)}
         dataSet={{ testid: 'puzzle-load-pool' }}
       />
       <MenuRow
+        leading={<FileIcon size="md" />}
+        iconTone="info"
         title={props.copy.sourceName}
         caption={<SourceValue source={props.source} />}
         trailing={

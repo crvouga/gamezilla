@@ -52,7 +52,7 @@ test.each([390, 1440] as const)(
     expect(screen.queryByTestId('game-session-ready')).toBeNull();
     expect(dock().textContent).toContain('Your private setup is incomplete.');
     const hint = screen.getByTestId('game-session-setup-hint');
-    expect(hint.textContent).toContain('Then you can get ready.');
+    expect(hint.textContent).toContain('or take a random setup.');
     expect(dock().contains(hint)).toBe(false);
     expect(
       hint.compareDocumentPosition(screen.getByTestId('story-setup-board')) &

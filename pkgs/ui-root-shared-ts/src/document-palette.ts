@@ -48,17 +48,15 @@ export function colorValue(
   return `color-mix(in srgb, ${primitive} ${percent(reference.alpha)}, transparent)`;
 }
 
-const ACCENT = `var(--ui-accent, ${colorVar('primary')})`;
-
 export const LIGHTING = {
-  '--ui-lighting-crown': '1',
-  '--ui-lighting-shade': '1',
+  '--ui-lighting-crown': '0',
+  '--ui-lighting-shade': '0.5',
 } as const;
 
 export const FEEDBACK_MOTION = {
   '--ui-motion-lift': 'translateY(-1px)',
-  '--ui-motion-press': 'translateY(3px)',
-  '--ui-motion-raise': 'translateY(-4px)',
+  '--ui-motion-press': 'translateY(2px)',
+  '--ui-motion-raise': 'translateY(-2px)',
   '--ui-motion-nudge': 'scale(0.97)',
 } as const;
 
@@ -71,35 +69,36 @@ export function materialVariables() {
     weighted(name, '--ui-lighting-shade');
   const vertical = (top: ColorTokenName, bottom: ColorTokenName) =>
     `linear-gradient(180deg, ${v(top)}, ${v(bottom)})`;
+  const flat = (name: ColorTokenName) => vertical(name, name);
   const finishes = {
-    canvas: `radial-gradient(120% 90% at 18% 0%, ${v('surface')}, ${v('background')} 62%)`,
-    surface: vertical('surfaceElevated', 'surface'),
-    raised: vertical('surfaceOverlay', 'surfaceElevated'),
+    canvas: 'none',
+    surface: 'none',
+    raised: 'none',
     'action-primary': vertical('primaryFace', 'primaryDeep'),
-    'action-amber': vertical('amberTop', 'amberBottom'),
-    'action-danger': vertical('coralTop', 'coral'),
-    'action-success': vertical('mintTop', 'mint'),
-    piece: `radial-gradient(circle at 30% 24%, ${lit('highlight')}, transparent 22%), radial-gradient(circle at 36% 30%, ${lit('sheen')}, transparent 64%), radial-gradient(circle at 50% 120%, ${shaded('shadowInner')}, transparent 62%)`,
-    slot: `linear-gradient(180deg, ${shaded('shadowInner')}, transparent 55%)`,
-    gloss: `linear-gradient(180deg, ${lit('highlight')}, transparent 55%)`,
+    'action-amber': vertical('amber', 'amberBottom'),
+    'action-danger': flat('coral'),
+    'action-success': flat('mint'),
+    piece: 'none',
+    slot: 'none',
+    gloss: 'none',
     avatar: `linear-gradient(160deg, ${v('avatarTop')}, ${v('avatarBottom')})`,
-    'pong-court': `radial-gradient(ellipse at 18% 12%, ${v('gamePongSurface')}, transparent 72%)`,
-    'hearts-felt': `radial-gradient(ellipse at 28% 18%, ${v('gameHeartsSurface')}, ${v('gameHeartsCanvas')} 85%)`,
-    'hearts-rail': `linear-gradient(135deg, ${v('gameHeartsSurface')}, ${v('gameHeartsCanvas')} 70%)`,
-    'hearts-paper': `linear-gradient(135deg, ${v('boardCardFace')}, ${v('boardLight')})`,
-    'quoridor-timber': `repeating-linear-gradient(96deg, transparent 0 8px, color-mix(in srgb, ${v('gameQuoridorTimber')} 24%, transparent) 8px 12px), linear-gradient(135deg, ${v('gameQuoridorTimberMid')}, ${v('gameQuoridorTimber')})`,
-    'quoridor-sand': `linear-gradient(145deg, ${v('gameQuoridorSurface')}, ${v('gameQuoridorCanvas')})`,
-    'connect-four-rack': `radial-gradient(ellipse at 12% 0%, ${lit('sheen')}, transparent 65%), linear-gradient(145deg, ${v('gameConnectFourSurface')}, ${v('gameConnectFourCanvas')})`,
-    'connect-four-hole': `radial-gradient(circle at 60% 85%, ${v('gameConnectFourSurface')}, ${v('gameConnectFourCanvas')} 70%)`,
+    'pong-court': 'none',
+    'hearts-felt': flat('gameHeartsCanvas'),
+    'hearts-rail': flat('gameHeartsSurface'),
+    'hearts-paper': flat('boardCardFace'),
+    'quoridor-timber': flat('gameQuoridorTimberMid'),
+    'quoridor-sand': flat('gameQuoridorSurface'),
+    'connect-four-rack': flat('gameConnectFourSurface'),
+    'connect-four-hole': flat('gameConnectFourCanvas'),
     'connect-four-disc': `radial-gradient(ellipse at 30% 15%, ${lit('highlight')}, transparent 55%), linear-gradient(145deg, transparent 45%, ${shaded('shadowInner')})`,
-    'sokoban-floor': `radial-gradient(circle at 34% 28%, ${v('gameSokobanSurface')}, ${v('gameSokobanFloorDeep')} 78%)`,
-    'battleship-water': `radial-gradient(ellipse at 32% 18%, color-mix(in srgb, ${v('gameBattleshipSurface')} 58%, transparent), transparent 64%), linear-gradient(180deg, ${v('gameBattleshipWaterTop')}, ${v('gameBattleshipCanvas')})`,
-    'battleship-radar': `radial-gradient(circle at 50% 50%, color-mix(in srgb, ${v('gameBattleshipAccent')} 16%, transparent) 0%, color-mix(in srgb, ${v('gameBattleshipWaterTop')} 52%, ${v('gameBattleshipCanvas')}) 54%, ${v('gameBattleshipCanvas')} 100%)`,
-    'battleship-bezel': `linear-gradient(160deg, color-mix(in srgb, ${v('gameBattleshipSurface')} 86%, ${v('gameBattleshipInk')}), ${v('gameBattleshipCanvas')})`,
-    'battleship-hit': `radial-gradient(circle at 38% 32%, ${v('gameBattleshipTwo')}, ${v('gameBattleshipOne')} 68%)`,
+    'sokoban-floor': flat('gameSokobanFloorDeep'),
+    'battleship-water': flat('gameBattleshipWaterTop'),
+    'battleship-radar': flat('gameBattleshipWaterTop'),
+    'battleship-bezel': flat('gameBattleshipCanvas'),
+    'battleship-hit': flat('gameBattleshipOne'),
     'battleship-splash': `radial-gradient(circle at 50% 50%, color-mix(in srgb, ${v('gameBattleshipInk')} 26%, transparent) 0 34%, transparent 38% 64%, color-mix(in srgb, ${v('gameBattleshipAccent')} 55%, transparent) 66% 80%, transparent 84%)`,
     'battleship-sweep': `conic-gradient(from 0deg, transparent 0deg 292deg, color-mix(in srgb, ${v('gameBattleshipAccent')} 14%, transparent) 338deg, color-mix(in srgb, ${v('gameBattleshipAccent')} 34%, transparent) 360deg)`,
-    'bar-accent': `linear-gradient(180deg, color-mix(in srgb, ${ACCENT} 16%, transparent), transparent 75%), ${vertical('surfaceOverlay', 'surfaceElevated')}`,
+    'bar-accent': 'none',
   };
 
   return [
@@ -109,8 +108,8 @@ export function materialVariables() {
     ...Object.entries(renderElevations()).map(
       ([name, value]) => [`--ui-elev-${kebab(name)}`, value] as const
     ),
-    ['--ui-drop-piece', `drop-shadow(0 2px 2px ${v('shadowSoft')})`] as const,
-    ['--ui-drop-lifted', `drop-shadow(0 10px 8px ${v('shadowSoft')})`] as const,
+    ['--ui-drop-piece', `drop-shadow(0 1px 1px ${v('shadowSoft')})`] as const,
+    ['--ui-drop-lifted', `drop-shadow(0 6px 6px ${v('shadowSoft')})`] as const,
     ['--ui-drop-halo', `drop-shadow(0 0 1px ${v('boardCardInk')})`] as const,
     ...Object.entries(FEEDBACK_MOTION),
     ...Object.entries(LIGHTING),

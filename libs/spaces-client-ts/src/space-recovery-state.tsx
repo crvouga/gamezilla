@@ -39,7 +39,7 @@ export function SpaceRecoveryState(
     >
       <StateBlockIcon icon={props.icon ?? OpeningIcon} tone={props.tone} />
       <StackVertical width="full">
-        <H1 align="start">{props.title}</H1>
+        <H1 align="center">{props.title}</H1>
       </StackVertical>
       <Show when={props.body}>
         <P variant="body" tone="secondary" align="center">

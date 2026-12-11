@@ -25,17 +25,18 @@
   > :first-child
   > div
   > span:first-child {
-  position: static;
-  width: auto;
-  height: auto;
-  overflow: visible;
-  clip-path: none;
-  padding-inline-end: 0;
-  white-space: normal;
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 .body > [data-component="GameResultCard"] > :first-child h2 {
   min-height: 0;
   padding-inline-end: 0;
+  font-size: var(--ui-text-display-size);
+  line-height: var(--ui-text-display-leading);
   text-align: center;
 }
 .body > [data-component="GameResultCard"] > :first-child p {
@@ -97,7 +98,7 @@
   display: none;
 }
 .body > [data-component="GameResultCard"] > :not(:first-child) {
-  order: 4;
+  order: 1;
 }
 .body
   > [data-component="GameResultCard"]
@@ -121,22 +122,6 @@
   .body [data-testid="multiplayer-onward"] {
     margin-block: calc(var(--ui-space-2) * -1);
   }
-}
-:global([data-component="GameResultDialog"])
-  :global(
-    [data-component="ModalContent"]:has(
-      [data-component="GameResultCard"][data-tone="won"]
-    )
-  ) {
-  border-top: 4px solid var(--ui-color-reward);
-}
-:global([data-component="GameResultDialog"])
-  :global(
-    [data-component="ModalContent"]:has(
-      [data-component="GameResultCard"][data-tone="lost"]
-    )
-  ) {
-  border-top: 4px solid var(--ui-color-destructive);
 }
 :global([data-component="GameResultDialog"])
   :global([data-component="ResponsiveSurfaceHeader"]) {

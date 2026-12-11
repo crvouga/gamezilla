@@ -1,9 +1,20 @@
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
+import type { IconComponent } from '@pkgs/ui-root-client-ts/create-icon';
 import { EmbeddedScreen } from '@pkgs/ui-root-client-ts/embedded-screen';
 import { EmptyState } from '@pkgs/ui-root-client-ts/empty-state';
+import {
+  CompassIcon,
+  EyeIcon,
+  Gamepad2Icon,
+  LayoutGridIcon,
+  PaintbrushIcon,
+  SettingsIcon,
+  SlidersHorizontalIcon,
+  SquareStackIcon,
+} from '@pkgs/ui-root-client-ts/icons';
 import { MenuRow } from '@pkgs/ui-root-client-ts/menu-row';
 import { MenuSection } from '@pkgs/ui-root-client-ts/menu-section';
-import type { JSX } from '@solidjs/web';
+import { dynamic, type JSX } from '@solidjs/web';
 import { For, Show } from 'solid-js';
 import type { GameSettingsPlace } from './game-settings';
 
@@ -31,6 +42,25 @@ export type GameSettingsScreenViewProps = {
   readonly controls?: JSX.Element | undefined;
   readonly onOpen: (place: GameSettingsPlace) => void;
 };
+
+const GROUP_ICONS: Readonly<Record<string, IconComponent>> = {
+  aiming: CompassIcon,
+  board: LayoutGridIcon,
+  court: LayoutGridIcon,
+  appearance: PaintbrushIcon,
+  controls: SlidersHorizontalIcon,
+  steering: SlidersHorizontalIcon,
+  view: EyeIcon,
+  table: SquareStackIcon,
+  hand: SquareStackIcon,
+  gameplay: Gamepad2Icon,
+  moves: Gamepad2Icon,
+};
+
+function GroupIcon(props: { readonly key: string }): JSX.Element {
+  const Glyph = dynamic(() => GROUP_ICONS[props.key] ?? SettingsIcon);
+  return <Glyph size="md" />;
+}
 
 /**
  * One group of a game's settings, presentational: a hub of the rows the
@@ -74,6 +104,8 @@ export function GameSettingsScreenView(
             <For each={props.rows}>
               {(row) => (
                 <MenuRow
+                  leading={<GroupIcon key={row.key} />}
+                  iconTone="brand"
                   title={row.title}
                   caption={row.caption}
                   onClick={() => props.onOpen(row.opens)}

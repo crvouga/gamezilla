@@ -10,6 +10,7 @@ import {
   type FrameBoardPaint,
   fixedPlayers,
   type GameFrame,
+  type GamePlayerName,
   standingsFromWinner,
 } from '@pkgs/turn-game-shared-ts/game-frame';
 import type { GameSide } from '@pkgs/turn-game-shared-ts/game-rules';
@@ -32,24 +33,25 @@ const playerOf = (side: GameSide) => QUORIDOR_SIDES.indexOf(side);
 
 function quoridorTurnStatus(
   position: string,
-  viewer: GameSide | null
+  viewer: GameSide | null,
+  _committed: readonly GameSide[],
+  nameOf: GamePlayerName
 ): string | null {
   const game = decodeQuoridor(position);
   if (game.winner !== null) return null;
   const yours = viewer !== null && playerOf(viewer) === game.turn;
-  const name = quoridorPlayerName(game, game.turn);
+  const side = QUORIDOR_SIDES[game.turn];
+  const name =
+    (side === undefined ? null : nameOf(side)) ??
+    quoridorPlayerName(game, game.turn);
   if (quoridorMustPass(game))
     return yours
       ? t`No pawn move or wall is legal. Pass your turn.`
       : t`${name} must pass: no pawn move or wall is legal.`;
-  if (game.mode === 'hill')
-    return yours
-      ? t`Your turn. Reach the center hill (e5) first.`
-      : t`${name} to move. First to the center hill (e5) wins.`;
+  if (!yours) return t`${name} to move.`;
+  if (game.mode === 'hill') return t`Your turn. Reach the hill.`;
   const row = game.turn === 0 ? '9' : '1';
-  return yours
-    ? t`Your turn. Reach row ${row}.`
-    : t`${name} to move, heading for row ${row}.`;
+  return t`Your turn. Reach row ${row}.`;
 }
 
 export function quoridorFrame(hill: boolean): GameFrame<JSX.Element> {
@@ -57,7 +59,6 @@ export function quoridorFrame(hill: boolean): GameFrame<JSX.Element> {
   return {
     drawOffers: true,
     boardWorkspace: true,
-    seatLayout: 'compact-rail',
     players: fixedPlayers(hill ? 4 : 2),
     options: [],
     seats: {

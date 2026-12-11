@@ -55,7 +55,7 @@ export const DrawOffered: Story = {
 export const NoMovesYet: Story = {
   render: (args) =>
     renderStory({ shown: 0, announcement: { title: 'Your turn.' } })(args),
-  args: { game: { ...STORY_GAME, leave: 'abort', moves: storyMoves(0) } },
+  args: { game: { ...STORY_GAME, leave: 'abort', moves: storyMoves(0, []) } },
 };
 
 /** A game without turns has no move list and no board to flip. */

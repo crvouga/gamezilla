@@ -388,6 +388,19 @@ export const CheckingWords: Story = {
   },
 };
 
+/** More actions open under the row: undo and redo, passing and exchanging. */
+export const MoreActions: Story = {
+  args: { position: MID_GAME },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(await canvas.findByTestId('game-session-board-more'));
+    for (const action of ['undo', 'redo', 'pass', 'exchange'])
+      await expect(
+        canvas.getByTestId(`game-session-board-${action}`)
+      ).toBeVisible();
+  },
+};
+
 /** Draft recovery asserts real tile movement, not an action callback. */
 export const RecallAndRestore: Story = {
   play: async ({ canvasElement }) => {
@@ -399,10 +412,7 @@ export const RecallAndRestore: Story = {
     await userEvent.click(cell);
     await expect(cell).toHaveAttribute('data-state', 'tentative');
     await expect(cell).toHaveAccessibleName('C 3, h8, your tentative tile');
-    await userEvent.click(canvas.getByTestId('game-session-board-more'));
-    await userEvent.click(
-      await canvas.findByTestId('game-session-board-recall')
-    );
+    await userEvent.click(canvas.getByTestId('game-session-board-recall'));
     await expect(cell).toHaveAttribute('data-state', 'empty');
     await userEvent.click(canvas.getByTestId('game-session-board-more'));
     await userEvent.click(await canvas.findByTestId('game-session-board-undo'));

@@ -1,8 +1,8 @@
 import type { PuzzleStatusKind } from '@libs/game-puzzle-shared-ts/status-kind';
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
-import { Badge } from '@pkgs/ui-root-client-ts/badge';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
-import { P } from '@pkgs/ui-root-client-ts/text';
+import { P, Text } from '@pkgs/ui-root-client-ts/text';
+import type { ColorTone } from '@pkgs/ui-root-client-ts/types';
 import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
 import { PuzzleStatusIcon } from './puzzle-status-icons';
@@ -68,6 +68,24 @@ export type PuzzleStatusHeaderProps = {
   trailing?: JSX.Element;
 };
 
+function shownKind(props: PuzzleStatusHeaderProps): PuzzleStatusKind {
+  return props.solvedLate === true && props.kind === 'solved'
+    ? 'failed'
+    : props.kind;
+}
+
+function statusTone(props: PuzzleStatusHeaderProps): ColorTone | undefined {
+  if (props.solutionShown) return undefined;
+  const kind = shownKind(props);
+  if (kind === 'solved') return 'success';
+  return kind === 'failed' ? 'destructive' : undefined;
+}
+
+/**
+ * The status line's headline: whose move it is, or how the attempt stands.
+ * A solve is said in the success colour and a miss in the destructive one,
+ * each with its mark, so the outcome reads before the words do.
+ */
 export function PuzzleStatusHeader(
   props: PuzzleStatusHeaderProps
 ): JSX.Element {
@@ -80,16 +98,15 @@ export function PuzzleStatusHeader(
       testId="chess-puzzle-status-row"
     >
       <Show when={!props.solutionShown}>
-        <PuzzleStatusIcon
-          kind={
-            props.solvedLate === true && props.kind === 'solved'
-              ? 'failed'
-              : props.kind
-          }
-        />
+        <PuzzleStatusIcon kind={shownKind(props)} />
       </Show>
       <StackVertical grow>
-        <P variant="label" lines={3} testId="chess-puzzle-status-label">
+        <P
+          variant="bodyBold"
+          lines={3}
+          tone={statusTone(props)}
+          testId="chess-puzzle-status-label"
+        >
           <Show
             when={
               !props.solutionShown && props.kind === 'started'
@@ -99,25 +116,22 @@ export function PuzzleStatusHeader(
             fallback={
               props.solutionShown ? (
                 <Trans>Solution shown</Trans>
-              ) : props.solvedLate === true && props.kind === 'solved' ? (
-                <Trans>Failed</Trans>
               ) : props.retryOpen === true && props.kind === 'failed' ? (
                 <Trans>Wrong move</Trans>
               ) : (
-                statusLabel(props.kind)
+                statusLabel(shownKind(props))
               )
             }
           >
             {(side) => (
-              <Badge
-                intent={props.correct === true ? 'success' : 'brand'}
-                tone="solid"
-                label={yourTurnLabel(side(), props.correct === true)}
-                dataSet={{
-                  testid: 'chess-puzzle-your-move',
-                  correct: String(props.correct === true),
-                }}
-              />
+              <Text
+                variant="bodyBold"
+                tone={props.correct === true ? 'success' : undefined}
+                testId="chess-puzzle-your-move"
+                dataSet={{ correct: String(props.correct === true) }}
+              >
+                {yourTurnLabel(side(), props.correct === true)}
+              </Text>
             )}
           </Show>
         </P>

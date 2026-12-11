@@ -126,17 +126,11 @@ export async function expectQuoridorGoalMarker(
   if (!view) throw new Error('The story requires a browser window');
   await expect(goal).toHaveAttribute('data-goal', 'true');
   await expect(goal).toHaveAttribute('data-outlined', 'false');
-  await expect(view.getComputedStyle(goal).boxShadow).toBe('none');
-  const marker = view.getComputedStyle(goal, '::before');
-  await expect(marker.borderTopStyle).toBe('none');
-  await expect(parseFloat(marker.width)).toBe(4);
-  await expect(parseFloat(marker.height)).toBe(4);
+  const plain = canvasElement.querySelector('[data-cell]:not([data-goal])');
+  if (!plain) throw new Error('The board has no ordinary square');
   await expect(
-    contrastRatio(
-      marker.backgroundColor,
-      view.getComputedStyle(goal).backgroundColor
-    )
-  ).toBeGreaterThanOrEqual(3);
+    luminance(view.getComputedStyle(goal).backgroundColor)
+  ).toBeGreaterThan(luminance(view.getComputedStyle(plain).backgroundColor));
 }
 
 export async function expectQuoridorCellHierarchy(canvasElement: HTMLElement) {
@@ -146,17 +140,21 @@ export async function expectQuoridorCellHierarchy(canvasElement: HTMLElement) {
   const view = quiet.ownerDocument.defaultView;
   if (!view) throw new Error('The story requires a browser window');
   const style = view.getComputedStyle(quiet);
-  await expect(style.borderRadius).toBe('0px');
-  await expect(style.borderTopWidth).toBe('1px');
+  await expect(style.borderTopWidth).toBe('0px');
+  const right = canvas.getByTestId('game-session-board-action-b8');
   await expect(
-    contrastRatio(style.borderTopColor, style.backgroundColor)
-  ).toBeGreaterThanOrEqual(3);
+    right.getBoundingClientRect().left - quiet.getBoundingClientRect().right
+  ).toBeGreaterThanOrEqual(4);
   await expect(legal).toHaveTextContent('○');
-  const glyph = legal.querySelector('span');
-  if (!glyph) throw new Error('Legal destination glyph missing');
+  const dot = legal.querySelector('span');
+  if (!dot) throw new Error('Legal destination mark missing');
+  await expect(view.getComputedStyle(dot).borderTopLeftRadius).not.toBe('0px');
   await expect(
-    parseFloat(view.getComputedStyle(glyph).fontSize)
-  ).toBeGreaterThan(legal.getBoundingClientRect().width * 0.6);
+    contrastRatio(
+      view.getComputedStyle(dot).backgroundColor,
+      style.backgroundColor
+    )
+  ).toBeGreaterThanOrEqual(3);
   await expectQuoridorGoalMarker(canvasElement, 'a9');
 }
 
@@ -189,15 +187,21 @@ export async function expectQuoridorPawnInk(
     const pawn = within(canvasElement).getByTestId(
       `game-session-board-action-${cell}`
     );
-    const background = paintedBackground(pawn, view);
-    await expect(background, `${cell} square is opaque`).not.toMatch(
+    const square = paintedBackground(pawn, view);
+    await expect(square, `${cell} square is opaque`).not.toMatch(
       /rgba\(.*, 0?\.\d+\)$/
     );
-    const inks = [view.getComputedStyle(pawn).color, background].map(luminance);
-    const contrast = (Math.max(...inks) + 0.05) / (Math.min(...inks) + 0.05);
-    await expect(contrast, `${cell} pawn ink contrast`).toBeGreaterThanOrEqual(
-      4.5
-    );
+    const disc = pawn.querySelector('span');
+    if (!disc) throw new Error(`${cell} has no pawn`);
+    const face = view.getComputedStyle(disc);
+    await expect(
+      contrastRatio(face.backgroundColor, square),
+      `${cell} pawn against its square`
+    ).toBeGreaterThanOrEqual(3);
+    await expect(
+      contrastRatio(face.color, face.backgroundColor),
+      `${cell} pawn mark`
+    ).toBeGreaterThanOrEqual(4.5);
   }
 }
 
@@ -218,10 +222,11 @@ function contrastRatio(first: string, second: string): number {
 }
 
 function luminance(color: string): number {
+  const unit = color.startsWith('color(') ? 255 : 1;
   const channels = color
     .match(/[\d.]+/g)
     ?.slice(0, 3)
-    .map(Number);
+    .map((channel) => Number(channel) * unit);
   if (channels?.length !== 3) throw new Error(`Unresolved color: ${color}`);
   return channels.reduce((sum, channel, index) => {
     const value = channel / 255;

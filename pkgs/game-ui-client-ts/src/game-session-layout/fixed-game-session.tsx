@@ -19,6 +19,7 @@ import {
   ShowResultButton,
 } from './game-result-dialog';
 import layoutStyles from './game-session-layout.module.css';
+import railStyles from './side-rail.module.css';
 
 export type GameSessionAllMoves = {
   readonly label: JSX.Element;
@@ -44,7 +45,6 @@ export type FixedGameSessionProps = {
   readonly sheetFooter?: JSX.Element;
   readonly dismissOnBackdrop?: boolean;
   readonly dialogLabel?: string;
-  readonly resultActionsWrap?: boolean;
   readonly initialResultDismissed?: boolean | undefined;
   readonly onResultDismissedChange?: ((dismissed: boolean) => void) | undefined;
   readonly dataSet?: ComponentDataSet | undefined;
@@ -123,7 +123,7 @@ function StageCoach(props: { readonly children?: JSX.Element }): JSX.Element {
   return (
     <Show when={coach.present()}>
       <div
-        class={styles['coach']}
+        class={railStyles['coach']}
         data-game-slot="coach"
         data-component="GameStageCoach"
       >
@@ -182,7 +182,6 @@ function FixedGameSessionSheet(props: SheetSlots): JSX.Element {
 
 type StageControlsProps = {
   readonly open: boolean;
-  readonly resultActionsWrap: boolean;
   readonly primary: ReturnType<typeof createScreenSlot>;
   readonly actions: JSX.Element;
 };
@@ -195,7 +194,6 @@ function StageControls(props: StageControlsProps): JSX.Element {
       data-component="GameControls"
       data-bar=""
       data-empty={props.open ? 'true' : undefined}
-      data-result-two-rows={props.resultActionsWrap ? 'true' : undefined}
       aria-hidden={props.open ? 'true' : undefined}
     >
       <Show when={!props.open}>
@@ -232,24 +230,18 @@ export function FixedGameSession(props: FixedGameSessionProps): JSX.Element {
   const alerts = children(() => props.notices);
   return (
     <div
-      class={`${styles['fixed']} ${layoutStyles['compactFixed']}`}
+      class={`${styles['fixed']} ${layoutStyles['compactFixed']} ${railStyles['railed']}`}
       data-game-fixed="true"
       {...dataAttrs({ component: 'GameSessionLayout', ...props.dataSet })}
     >
       <StageCoach>{props.coach}</StageCoach>
-      <div
-        class={`${styles['stage']} ${layoutStyles['compactStage']}`}
-        data-game-slot="stage"
-      >
+      <div class={styles['stage']} data-game-slot="stage">
         {props.children(
           <StageInformation source={props} outcome={outcome} dialog={dialog} />
         )}
       </div>
       <StageControls
         open={dialog.open()}
-        resultActionsWrap={
-          outcome.present() && props.resultActionsWrap === true
-        }
         primary={primary}
         actions={actions()}
       />

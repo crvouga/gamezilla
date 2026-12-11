@@ -1,5 +1,4 @@
 // @io-wall-ok locale
-import { GameStat } from '@pkgs/game-ui-client-ts/game-stat';
 import {
   GameTile,
   type GameTileMotif,
@@ -10,17 +9,20 @@ import {
   type QueryRegion,
 } from '@pkgs/sync-engine-client-ts/query-region';
 import { Badge } from '@pkgs/ui-root-client-ts/badge';
-import { Card } from '@pkgs/ui-root-client-ts/card';
 import { EmptyState } from '@pkgs/ui-root-client-ts/empty-state';
 import { ErrorState } from '@pkgs/ui-root-client-ts/error-state';
-import { Grid } from '@pkgs/ui-root-client-ts/grid';
-import { H2 } from '@pkgs/ui-root-client-ts/heading';
+import { MatchmakingArt } from '@pkgs/ui-root-client-ts/illustration';
 import { MenuList } from '@pkgs/ui-root-client-ts/menu-list';
 import { MenuRow } from '@pkgs/ui-root-client-ts/menu-row';
+import { MetricStrip } from '@pkgs/ui-root-client-ts/metric-strip';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
+import { Surface } from '@pkgs/ui-root-client-ts/surface';
 import type { JSX } from '@solidjs/web';
 import { createMemo, For, Match, Show, Switch } from 'solid-js';
-import { MatchActivityPlaceholder } from './profile-match-placeholders';
+import {
+  MatchActivityPlaceholder,
+  MatchSection,
+} from './profile-match-placeholders';
 import { SavedResultsCaption } from './saved-results-caption';
 
 export type MatchActivityEntry = {
@@ -75,50 +77,45 @@ function MatchActivityRow(props: {
 function MatchRecord(props: {
   readonly state: Extract<MatchActivityState, { kind: 'ready' }>;
 }): JSX.Element {
+  const { t } = useLingui();
   return (
-    <StackVertical gap="lg">
-      <SavedResultsCaption notice={props.state.notice} />
-      <Card>
-        <H2 size="subtitle">
-          <Trans>Match stats</Trans>
-        </H2>
-        <Grid columns={3} gap="sm">
-          <GameStat
-            label={<Trans>Finished</Trans>}
-            value={props.state.values.finished}
-            dataSet={{ testid: 'profile-matches-finished' }}
-          />
-          <GameStat
-            label={<Trans>Wins</Trans>}
-            value={props.state.values.won}
-            dataSet={{ testid: 'profile-matches-won' }}
-          />
-          <GameStat
-            label={<Trans>Draws</Trans>}
-            value={props.state.values.drawn}
-            dataSet={{ testid: 'profile-matches-drawn' }}
-          />
-        </Grid>
-      </Card>
-      <Card>
-        <H2 size="subtitle">
-          <Trans>Recent match activity</Trans>
-        </H2>
+    <StackVertical gap="xl">
+      <MatchSection title={<Trans>Match stats</Trans>}>
+        <SavedResultsCaption notice={props.state.notice} />
+        <MetricStrip
+          aria-label={t`Match stats`}
+          metrics={[
+            {
+              label: <Trans>Finished</Trans>,
+              value: props.state.values.finished,
+              testId: 'profile-matches-finished',
+            },
+            {
+              label: <Trans>Wins</Trans>,
+              value: props.state.values.won,
+              testId: 'profile-matches-won',
+            },
+            {
+              label: <Trans>Draws</Trans>,
+              value: props.state.values.drawn,
+              testId: 'profile-matches-drawn',
+            },
+          ]}
+        />
+      </MatchSection>
+      <MatchSection title={<Trans>Recent match activity</Trans>}>
         <Show
           when={props.state.values.recent.length > 0}
           fallback={
-            <EmptyState
-              align="start"
-              variant="compact"
-              title={<Trans>No finished matches yet</Trans>}
-              body={
-                <Trans>
-                  Find an opponent in a space. Your result will appear here when
-                  the match ends.
-                </Trans>
-              }
-              dataSet={{ testid: 'profile-match-activity-empty' }}
-            />
+            <Surface kind="panel">
+              <EmptyState
+                icon={MatchmakingArt}
+                variant="compact"
+                title={<Trans>No finished matches yet</Trans>}
+                body={<Trans>Find an opponent in a space to play one.</Trans>}
+                dataSet={{ testid: 'profile-match-activity-empty' }}
+              />
+            </Surface>
           }
         >
           <MenuList dataSet={{ testid: 'profile-match-activity-feed' }}>
@@ -127,7 +124,7 @@ function MatchRecord(props: {
             </For>
           </MenuList>
         </Show>
-      </Card>
+      </MatchSection>
     </StackVertical>
   );
 }
@@ -162,19 +159,14 @@ function MatchRecordError(props: {
   readonly onRetry: () => void;
 }): JSX.Element {
   return (
-    <StackVertical gap="lg">
-      <Card>
-        <H2 size="subtitle">
-          <Trans>Match stats</Trans>
-        </H2>
-        <ErrorState
-          variant="compact"
-          title={props.title}
-          body={props.body}
-          retry={{ onClick: props.onRetry }}
-        />
-      </Card>
-    </StackVertical>
+    <MatchSection title={<Trans>Match stats</Trans>}>
+      <ErrorState
+        variant="compact"
+        title={props.title}
+        body={props.body}
+        retry={{ onClick: props.onRetry }}
+      />
+    </MatchSection>
   );
 }
 
@@ -191,15 +183,17 @@ export function ProfileMatchActivityView(props: {
           <MatchRecordPending sync={sync} onRetry={props.onRetry} />
         ),
         denied: () => (
-          <EmptyState
-            align="start"
-            variant="compact"
-            title={<Trans>Match results are unavailable</Trans>}
-            body={
-              <Trans>This account can’t see match results right now.</Trans>
-            }
-            dataSet={{ testid: 'profile-match-activity-denied' }}
-          />
+          <Surface kind="panel">
+            <EmptyState
+              icon={MatchmakingArt}
+              variant="compact"
+              title={<Trans>Match results are unavailable</Trans>}
+              body={
+                <Trans>This account can’t see match results right now.</Trans>
+              }
+              dataSet={{ testid: 'profile-match-activity-denied' }}
+            />
+          </Surface>
         ),
         ready: (record) => <MatchRecord state={record} />,
       })}
