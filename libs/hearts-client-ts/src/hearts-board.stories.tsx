@@ -192,7 +192,11 @@ export const TrickTaken: Story = {
 export const CardsOnTheirWay: Story = {
   args: { hand: null },
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
+    const table = canvasElement.querySelector<HTMLElement>(
+      '[data-hearts-table]'
+    );
+    if (table === null) throw new Error('The table is missing');
+    const canvas = within(table);
     for (const name of ['jordan_plays', 'robin_42']) {
       const [label, ...others] = (await canvas.findAllByText(name)).filter(
         (found) => found.getAttribute('aria-hidden') !== 'true'

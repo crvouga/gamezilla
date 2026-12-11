@@ -106,7 +106,7 @@
   }
 }
 
-@media (max-width: 767.98px) {
+@media (max-width: 879.98px) {
   [data-game-fixed="true"]:not([data-puzzle-attempt])
     .commandBar[data-layout="bar"]:has(> .primary):nth-child(n) {
     flex-direction: row;

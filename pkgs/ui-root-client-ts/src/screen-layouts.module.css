@@ -291,6 +291,7 @@
 @container puzzle-frame (min-width: 880px) {
   .puzzle {
     display: contents;
+    overflow: visible;
   }
   .puzzle > .title,
   .puzzle > .header,

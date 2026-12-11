@@ -88,11 +88,16 @@
       display: none;
     }
     .playerRail:has(> :nth-child(4)) .chipName:has(+ [data-component="Badge"]) {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      overflow: hidden;
-      clip-path: inset(50%);
+      display: none;
+    }
+    .playerRail:has(> :nth-child(3))
+      .chipFacts:has(> [data-component="GamePlayerState"])
+      > :not([data-component="GamePlayerState"]),
+    .playerRail:has(> :nth-child(3))
+      .chipFacts
+      > :nth-child(2):not([data-component="GamePlayerState"]),
+    .playerRail:has(> :nth-child(3)) .chipFacts > :nth-child(n + 3) {
+      display: none;
     }
   }
 }
@@ -106,10 +111,9 @@
   }
 }
 @media (max-height: 560px) and (min-width: 600px) {
-  .playerRail {
-    flex-flow: column;
-  }
-  .playerRail > * {
-    flex: none;
+  @container game-column (max-width: 879.98px) {
+    .playerRail > * {
+      flex: 1 1 7rem;
+    }
   }
 }

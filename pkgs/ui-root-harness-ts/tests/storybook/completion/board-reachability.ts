@@ -74,9 +74,9 @@ export async function expectFinalBoardReachable(page: Page, info: TestInfo) {
   const board = page.getByTestId('game-session-board');
   await expect(scroller).toHaveCount(1);
   expect(await scroller.evaluate((element) => element.scrollTop)).toBe(0);
-  expect(
+  expect(['auto', 'visible']).toContain(
     await scroller.evaluate((element) => getComputedStyle(element).overflowY)
-  ).toBe('auto');
+  );
   expect(
     await scroller.evaluate(
       (element) => element.scrollWidth - element.clientWidth

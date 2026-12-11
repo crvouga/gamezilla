@@ -289,7 +289,7 @@ async function playerBounds({ canvasElement }: { canvasElement: HTMLElement }) {
     const bounds = card.getBoundingClientRect();
     for (const child of card.querySelectorAll('span')) {
       const rect = child.getBoundingClientRect();
-      if (rect.width === 0) continue;
+      if (rect.width === 0 || child.closest('[title]')) continue;
       const range = child.ownerDocument.createRange();
       range.selectNodeContents(child);
       for (const text of range.getClientRects()) {

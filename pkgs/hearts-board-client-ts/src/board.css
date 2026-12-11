@@ -93,7 +93,25 @@
       [data-hearts-table]
       [data-table-felt][role="group"] {
       --card-w: clamp(48px, 8dvh, 84px);
-      min-height: max(22rem, 100dvh - 25rem);
+      min-height: max(20rem, 100dvh - 23rem);
+    }
+    [data-game-fixed="true"] [data-hearts-table] > :nth-child(2) {
+      --hand-card: min(72px, (100cqw - 12 * var(--ui-space-1)) / 13);
+      --hand-h: calc(var(--hand-card) * 1.4 + var(--ui-space-4));
+      min-height: calc(var(--hand-h) + 8.25rem);
+    }
+    [data-game-fixed="true"] [data-hearts-table] [role="toolbar"] {
+      display: flex;
+      padding-inline: 0;
+      gap: var(--ui-space-1);
+    }
+    [data-game-fixed="true"]
+      [data-hearts-table]
+      [role="toolbar"]
+      > [data-card] {
+      --card-w: var(--hand-card);
+      flex: none;
+      margin: 0;
     }
   }
 }
@@ -247,5 +265,32 @@
     > span:last-child
     > span:nth-child(4) {
     display: none;
+  }
+}
+@media (max-width: 599.98px) and (max-height: 780px) {
+  [data-game-column]:has(> [data-game-fixed="true"] [data-hearts-table])
+    > [data-game-heading] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  [data-hearts-table] [data-table-felt][role="group"] {
+    --card-w: 36px;
+    min-height: 16rem;
+    row-gap: var(--ui-space-1);
+  }
+  [data-hearts-table] div:has(> p[aria-live] + button) {
+    flex-direction: row;
+    align-items: center;
+    & > button {
+      flex: 1;
+    }
+  }
+}
+@media (max-width: 599.98px) and (max-height: 700px) {
+  [data-hearts-table] [data-table-felt][role="group"] {
+    min-height: 12rem;
   }
 }
