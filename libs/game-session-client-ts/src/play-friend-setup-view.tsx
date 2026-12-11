@@ -477,7 +477,6 @@ export function PlayFriendSetupPlace(props: FriendSetupProps): JSX.Element {
       screenId="vs-human-setup"
       dock={<FriendStartDock {...props} />}
     >
-      {props.otherGame}
       <LobbyMode {...props} />
       <ClockRow {...props} />
       <FriendSeatsSection {...props} />
@@ -510,6 +509,7 @@ export function PlayFriendSetupPlace(props: FriendSetupProps): JSX.Element {
           </P>
         )}
       </Show>
+      {props.otherGame}
     </FrameLobbyPage>
   );
 }

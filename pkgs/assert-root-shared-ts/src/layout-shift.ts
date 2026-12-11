@@ -30,11 +30,18 @@ export function observeLayoutShifts(
         : node instanceof Node
           ? node.parentElement
           : null;
+    const label = (each: Element | null | undefined): string | null =>
+      each?.getAttribute('data-testid') ??
+      each?.getAttribute('data-component') ??
+      null;
+    const owner = label(
+      element?.parentElement?.closest('[data-testid], [data-component]')
+    );
     const name =
-      element?.getAttribute('data-testid') ??
-      element?.getAttribute('data-component') ??
-      element?.tagName.toLowerCase() ??
-      'removed content';
+      label(element) ??
+      (element === null
+        ? 'removed content'
+        : `${element.tagName.toLowerCase()}${owner === null ? '' : ` in ${owner}`}`);
     return `${name} ${place(field(source, 'previousRect'))} → ${place(field(source, 'currentRect'))}`;
   };
   const observer = new PerformanceObserver((list) => {
