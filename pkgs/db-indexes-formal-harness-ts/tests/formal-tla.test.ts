@@ -3,10 +3,12 @@ import { readdirSync } from 'node:fs';
 import { field, texts } from '@pkgs/db-indexes-formal-harness-ts/formal-json';
 import { TLA_DIR } from '@pkgs/db-indexes-formal-harness-ts/paths';
 import {
+  checkHolds,
   TLA_CHECKS,
   TLA_MANIFEST,
 } from '@pkgs/db-indexes-formal-harness-ts/tla-checks';
 import { runTlc } from '@pkgs/db-indexes-formal-harness-ts/tlc';
+import { RUN_TIMEOUT_MS } from '@pkgs/db-indexes-formal-harness-ts/tool-run';
 
 const manifestJson = TLA_MANIFEST;
 const checks = TLA_CHECKS;
@@ -64,21 +66,16 @@ describe('TLA+ model of index reconciliation', () => {
   });
 
   for (const check of checks.filter((entry) => !entry.nightly)) {
-    test(`${check.id} ${check.config} ${check.expectation === 'pass' ? 'passes' : `violates ${check.violates}`}`, () => {
-      const result = runTlc(check.config);
-      if ('error' in result) throw new Error(result.error);
-      const tail = result.output.slice(-2000);
-      if (check.expectation === 'pass') {
-        expect(result.status, tail).toBe(0);
-        expect(result.output, tail).toContain(
-          'Model checking completed. No error has been found.'
-        );
-        expect(result.distinctStates ?? 0, tail).toBeGreaterThan(1000);
-        return;
-      }
-      expect(result.status, tail).not.toBe(0);
-      expect(result.output, tail).toContain(check.violationMessage);
-    }, 300_000);
+    test(
+      `${check.id} ${check.config} ${check.expectation === 'pass' ? 'passes' : `violates ${check.violates}`}`,
+      () => {
+        const result = runTlc(check.config);
+        if ('error' in result) throw new Error(result.error);
+        const tail = result.output.slice(-2000);
+        expect(checkHolds(check, result), tail).toBe(true);
+      },
+      RUN_TIMEOUT_MS + 60_000
+    );
   }
 });
 

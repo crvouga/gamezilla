@@ -42,6 +42,8 @@ const SCHEMA_CHANGING =
   /\b(ALTER\s+TABLE|CREATE\s+(?:OR\s+REPLACE\s+)?(?:UNIQUE\s+)?(?:TABLE|INDEX|SCHEMA|EXTENSION|FUNCTION|VIEW|TYPE)|DROP\s+(?:TABLE|INDEX|COLUMN|VIEW|TYPE|SCHEMA|EXTENSION|FUNCTION)|TRUNCATE\s+TABLE|RENAME\s+(?:TO|COLUMN))\b/i;
 
 const APPROVED_SCHEMA_SQL: Readonly<Record<string, string>> = {
+  'pkgs/matchmaking-formal-harness-ts/src/lobby-rows.ts':
+    'formal harness fixture table for recording matched games',
   'pkgs/db-schema-postgres-shared-ts/src/emit.ts':
     'the closed Postgres emitter',
   'pkgs/db-schema-sqlite-shared-ts/src/emit.ts': 'the closed SQLite emitter',
