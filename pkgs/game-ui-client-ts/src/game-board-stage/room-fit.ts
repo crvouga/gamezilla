@@ -168,8 +168,13 @@ function drawnBoardWidth(surface: HTMLElement): number {
   return surface.offsetWidth;
 }
 
+function pixels(length: string): number {
+  return Number.parseFloat(length) || 0;
+}
+
 export function stageChrome(stage: HTMLElement, box: HTMLElement): number {
-  const gap = Number.parseFloat(getComputedStyle(stage).rowGap) || 0;
+  const style = getComputedStyle(stage);
+  const gap = pixels(style.rowGap);
   const board = box.getBoundingClientRect();
   const rows = new Map<number, number>();
   for (const row of stage.children) {
@@ -180,7 +185,7 @@ export function stageChrome(stage: HTMLElement, box: HTMLElement): number {
     const top = Math.round(rect.top);
     rows.set(top, Math.max(rows.get(top) ?? 0, Math.ceil(rect.height)));
   }
-  let chrome = 0;
+  let chrome = pixels(style.paddingTop) + pixels(style.paddingBottom);
   for (const height of rows.values()) chrome += height + gap;
   return Math.ceil(chrome);
 }

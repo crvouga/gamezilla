@@ -284,7 +284,10 @@
   }
   .stage > [data-game-board-stage]:has(> .information > .strip > *) {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) clamp(17rem, 26%, 22rem);
+    grid-template-columns: minmax(0, 1fr) var(
+        --game-side-rail,
+        clamp(17rem, 26%, 22rem)
+      );
     grid-template-rows: auto minmax(0, max-content) auto auto;
     align-content: center;
     column-gap: var(--ui-space-3);
@@ -328,6 +331,9 @@
       )
     ) {
     grid-template-rows: auto minmax(0, 1fr) auto auto;
+    & > [data-game-board] {
+      align-self: stretch;
+    }
   }
 }
 @container game-column (min-width: 880px) {

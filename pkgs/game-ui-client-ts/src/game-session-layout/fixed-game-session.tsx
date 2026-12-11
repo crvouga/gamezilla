@@ -19,6 +19,7 @@ import {
   ShowResultButton,
 } from './game-result-dialog';
 import layoutStyles from './game-session-layout.module.css';
+import railStyles from './side-rail.module.css';
 
 export type GameSessionAllMoves = {
   readonly label: JSX.Element;
@@ -207,7 +208,7 @@ export function FixedGameSession(props: FixedGameSessionProps): JSX.Element {
   const alerts = children(() => props.notices);
   return (
     <div
-      class={`${styles['fixed']} ${layoutStyles['compactFixed']}`}
+      class={`${styles['fixed']} ${layoutStyles['compactFixed']} ${railStyles['railed']}`}
       data-game-fixed="true"
       {...dataAttrs({ component: 'GameSessionLayout', ...props.dataSet })}
     >

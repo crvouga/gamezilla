@@ -6,8 +6,9 @@ import { useScreenMeasure } from '../use-screen-measure';
 
 /**
  * Shared measure and section rhythm for routed screen bodies and footers.
- * Capped and centered on compact hosts; on desktop it starts at the frame
- * column's edge, and only `prose` stays capped ({@link useScreenMeasure}).
+ * Capped and centered on compact hosts; on desktop only `prose` stays capped
+ * and centered, and every other measure fills the frame
+ * ({@link useScreenMeasure}).
  */
 export function ScreenColumn(props: {
   children: JSX.Element;

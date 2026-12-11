@@ -1,5 +1,6 @@
 import { t } from '@lingui/core/macro';
 import { GameBoardStage } from '@pkgs/game-ui-client-ts/game-board-stage';
+import { GameMoveSteps } from '@pkgs/game-ui-client-ts/game-move-steps';
 import {
   GAME_PLAYER_COMPACT_AVATAR_SIZE,
   GamePlayerBar,
@@ -14,19 +15,7 @@ import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { Avatar } from '@pkgs/ui-root-client-ts/avatar';
 import { Badge } from '@pkgs/ui-root-client-ts/badge';
 import { Button } from '@pkgs/ui-root-client-ts/button';
-import { IconButton } from '@pkgs/ui-root-client-ts/icon-button';
-import {
-  ArrowLeftIcon,
-  ChevronLeftIcon,
-  ChevronRightIcon,
-  ChevronsLeftIcon,
-  ChevronsRightIcon,
-} from '@pkgs/ui-root-client-ts/icons';
-import { KeyHints } from '@pkgs/ui-root-client-ts/key-hints';
-import {
-  createMediaQuery,
-  useHoverCapable,
-} from '@pkgs/ui-root-client-ts/media-query';
+import { ArrowLeftIcon } from '@pkgs/ui-root-client-ts/icons';
 import { useRelativeTimeLabel } from '@pkgs/ui-root-client-ts/relative-time';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { P } from '@pkgs/ui-root-client-ts/text';
@@ -78,11 +67,6 @@ export type GameReplayScreenViewProps = {
   /** Back to the list of finished games. */
   readonly onBack: () => void;
 };
-
-const PHONE_QUERY = '(max-width: 767px)';
-
-const STEP_SIZE = 'lg';
-const STEP_PLATE = 'surfaceMuted';
 
 function ShownPosition(props: GameReplayScreenViewProps): JSX.Element {
   const last = () => props.moves.length;
@@ -184,86 +168,29 @@ function useReplaySeek(props: GameReplayScreenViewProps) {
   return { last, seek };
 }
 
-function ReplayStepButtons(props: {
-  readonly ply: number;
-  readonly last: number;
-  readonly seek: (ply: number) => boolean;
-}): JSX.Element {
-  return (
-    <StackHorizontal
-      gap="sm"
-      align="center"
-      justify="between"
-      testId="game-history-review-steps"
-    >
-      <StackHorizontal gap="sm" align="center">
-        <IconButton
-          label={t`Go to the start`}
-          size={STEP_SIZE}
-          background={STEP_PLATE}
-          disabled={props.ply === 0}
-          onClick={() => props.seek(0)}
-          dataSet={{ testid: 'game-history-review-first' }}
-        >
-          <ChevronsLeftIcon />
-        </IconButton>
-
-        <IconButton
-          label={t`Previous move`}
-          size={STEP_SIZE}
-          background={STEP_PLATE}
-          disabled={props.ply === 0}
-          onClick={() => props.seek(props.ply - 1)}
-          dataSet={{ testid: 'game-history-review-back' }}
-        >
-          <ChevronLeftIcon />
-        </IconButton>
-      </StackHorizontal>
-
-      <StackHorizontal gap="sm" align="center">
-        <IconButton
-          label={t`Next move`}
-          size={STEP_SIZE}
-          background={STEP_PLATE}
-          disabled={props.ply === props.last}
-          onClick={() => props.seek(props.ply + 1)}
-          dataSet={{ testid: 'game-history-review-forward' }}
-        >
-          <ChevronRightIcon />
-        </IconButton>
-
-        <IconButton
-          label={t`Go to the final position`}
-          size={STEP_SIZE}
-          background={STEP_PLATE}
-          disabled={props.ply === props.last}
-          onClick={() => props.seek(props.last)}
-          dataSet={{ testid: 'game-history-review-last' }}
-        >
-          <ChevronsRightIcon />
-        </IconButton>
-      </StackHorizontal>
-    </StackHorizontal>
-  );
-}
-
 function ReplaySteps(props: GameReplayScreenViewProps): JSX.Element {
   const { last, seek } = useReplaySeek(props);
-  const keyboard = useHoverCapable();
-  const phone = createMediaQuery(PHONE_QUERY);
   return (
     <Show when={last() > 0}>
-      <StackHorizontal gap="md" align="center" justify="center">
-        <ReplayStepButtons ply={props.ply} last={last()} seek={seek} />
-        <Show when={keyboard() && !phone()}>
-          <KeyHints
-            hints={[
-              { keys: ['←', '→'], label: t`step` },
-              { keys: ['Home', 'End'], label: t`start or end` },
-            ]}
-          />
-        </Show>
-      </StackHorizontal>
+      <GameMoveSteps
+        aria-label={t`Moves`}
+        testId="game-history-review-steps"
+        shown={props.ply}
+        last={last()}
+        onSeek={seek}
+        labels={{
+          first: t`Go to the start`,
+          back: t`Previous move`,
+          forward: t`Next move`,
+          last: t`Go to the final position`,
+        }}
+        testIds={{
+          first: 'game-history-review-first',
+          back: 'game-history-review-back',
+          forward: 'game-history-review-forward',
+          last: 'game-history-review-last',
+        }}
+      />
     </Show>
   );
 }

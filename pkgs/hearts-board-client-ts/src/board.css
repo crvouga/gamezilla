@@ -83,6 +83,20 @@
   }
 }
 
+@container game-column (min-width: 880px) {
+  @media (min-height: 700px) {
+    [data-game-fixed="true"] [data-hearts-table] {
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--ui-space-3);
+    }
+    [data-game-fixed="true"]
+      [data-hearts-table]
+      [data-table-felt][role="group"] {
+      min-height: 22rem;
+    }
+  }
+}
+
 [data-hearts-table] [data-card] {
   background: var(--ui-color-board-card-face);
   border-color: transparent;

@@ -12,8 +12,8 @@
   gap: var(--ui-space-8);
   width: 100%;
   aspect-ratio: 1;
-  max-height: 48vh;
-  min-height: min-content;
+  max-height: 44vh;
+  min-height: 14rem;
   min-width: 0;
   padding: var(--ui-space-8);
   border-radius: var(--ui-radius-card);

@@ -144,9 +144,9 @@
   }
   & > .row {
     width: auto;
-    flex: 0 1 auto;
+    flex: var(--game-command-row-flex, 0 1 auto);
     & :global(.btn) {
-      flex: none;
+      flex: var(--game-command-flex, none);
     }
   }
 }
