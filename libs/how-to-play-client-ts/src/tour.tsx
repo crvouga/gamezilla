@@ -10,6 +10,7 @@ import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import type { GameCue, GameCues } from '@pkgs/turn-game-shared-ts/game-cue';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import {
+  type CoachMood,
   SpeakingAvatar,
   type SpeakingAvatarSpeaker,
 } from '@pkgs/ui-root-client-ts/speaking-avatar';
@@ -177,7 +178,11 @@ function lessonPrompt(
 }
 
 function LessonCoach(
-  props: PracticeProps & { position: string | undefined; complete: boolean }
+  props: PracticeProps & {
+    position: string | undefined;
+    complete: boolean;
+    courseComplete: boolean;
+  }
 ): JSX.Element {
   const { t } = useLingui();
   const message = () => {
@@ -202,19 +207,19 @@ function LessonCoach(
       t`Try again. ${prompt}`
     );
   };
+  const mood = (): CoachMood => {
+    if (props.courseComplete) return 'delighted';
+    if (props.complete) return 'pleased';
+    if (props.attempt.refused) return 'kind';
+    return props.step.challenge && !props.attempt.hint ? 'curious' : 'calm';
+  };
   return (
     <Surface kind="panel" padding="sm" gap="sm">
       <SpeakingAvatar
         message={message()}
         contextKey={`${props.attempt.run}-${props.attempt.moves.length}-${props.attempt.retries}-${props.attempt.hint ? 1 : 0}`}
         speaker={props.speaker}
-        mood={
-          props.complete
-            ? 'pleased'
-            : props.attempt.refused
-              ? 'concerned'
-              : 'calm'
-        }
+        mood={mood()}
         header={
           <P variant="bodyBold">
             {props.complete
@@ -349,6 +354,7 @@ function PracticeBody(props: {
           {...props.practice}
           position={props.state.played()?.position}
           complete={props.state.complete()}
+          courseComplete={props.state.courseComplete()}
         />
       }
       controls={

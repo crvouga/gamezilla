@@ -1,11 +1,22 @@
+import {
+  type GameSession,
+  newGameSession,
+} from '@libs/game-session-shared-ts/game-session-state';
 import { present } from '@pkgs/assert-root-shared-ts/present';
+import { useTimers } from '@pkgs/clock-client-ts/solid';
+import { TurnGamesProvider } from '@pkgs/turn-game-client-ts/turn-games-context';
 import type {
+  CoachWords,
   GameCoach,
   MoveVerdict,
 } from '@pkgs/turn-game-shared-ts/game-coach';
-import type { RecordedMove } from '@pkgs/turn-game-shared-ts/game-rules';
+import type { GamePresentation } from '@pkgs/turn-game-shared-ts/game-presentation';
+import type {
+  RecordedMove,
+  TurnGames,
+} from '@pkgs/turn-game-shared-ts/game-rules';
 import type { JSX } from '@solidjs/web';
-import { createMemo, createSignal } from 'solid-js';
+import { createEffect, createMemo, createSignal, untrack } from 'solid-js';
 import { fn } from 'storybook/test';
 import type { CoachReview, CoachReviewSide } from './coach-review-view';
 import { FrameStory } from './game-frame-board.example';
@@ -27,6 +38,7 @@ import {
   GameReplayScreenView,
 } from './game-replay-screen-view';
 import { PlayBotsScreenView } from './play-bots-screen-view';
+import { useLiveCoach } from './use-live-coach';
 
 const SIDES: readonly CoachReviewSide[] = [
   { side: 'white', name: 'You', you: true },
@@ -77,6 +89,20 @@ function readWhole(game: CoachReviewStoryGame): readonly MoveVerdict[] {
   return game.moves.flatMap(() => reviewer.next() ?? []);
 }
 
+function summaryOf(
+  game: CoachReviewStoryGame,
+  verdicts: readonly MoveVerdict[]
+): CoachWords {
+  return verdicts.length < game.moves.length
+    ? game.coach.reading('game')
+    : game.coach.recap({
+        id: 'game',
+        viewer: 'white',
+        outcome: 'won',
+        verdicts,
+      });
+}
+
 function positionAt(moves: readonly RecordedMove[], ply: number): string {
   return ply === 0
     ? present(moves[0], 'the first move').before
@@ -103,9 +129,16 @@ export function renderCoachReview(
       id: 'game',
       total: game.moves.length,
       verdicts: verdicts.slice(0, args.read ?? game.moves.length),
+      summary: summaryOf(game, verdicts.slice(0, args.read)),
       sides: SIDES,
       pointed:
-        better() === null ? null : { ply: ply(), label: better()?.label ?? '' },
+        better() === null
+          ? null
+          : {
+              ply: ply(),
+              label: better()?.label ?? '',
+              reason: better()?.reason ?? '',
+            },
       onPoint: (verdict) => {
         point(verdict);
         if (verdict !== null) setPly(verdict.ply - 1);
@@ -163,7 +196,7 @@ export function renderCoachedGame(
     readonly moves: readonly string[];
     readonly board: JSX.Element;
   },
-  args: CoachedGameStoryArgs
+  coach: FrameCoach
 ): JSX.Element {
   return (
     <FrameStory
@@ -180,9 +213,118 @@ export function renderCoachedGame(
       }}
       play={{ ...FRAME_NO_PLAY, canResign: true }}
       record={{ ...record(game.moves), moveHeading: '', movers: [] }}
-      coach={{ ...args, line: args }}
+      coach={coach}
       board={game.board}
     />
+  );
+}
+
+export type LiveCoachStoryGame = Omit<CoachReviewStoryGame, 'coach'> & {
+  readonly title: string;
+  readonly games: TurnGames;
+  readonly presentation: GamePresentation<JSX.Element>;
+};
+
+export type LiveCoachStoryArgs = {
+  readonly from: number;
+  readonly everyMs: number;
+};
+
+function sessionAt(game: LiveCoachStoryGame, ply: number): GameSession {
+  const position = positionAt(game.moves, ply);
+  return {
+    ...newGameSession({ id: 'live', creator: 'avery', position }),
+    mode: 'vs-bot',
+    status: 'active',
+    black: { kind: 'bot', person: '' },
+    turn: ply % 2 === 0 ? 'white' : 'black',
+    fen: position,
+    moves: game.moves
+      .slice(0, ply)
+      .map((move) => ({ uci: move.action ?? '', san: move.label })),
+  };
+}
+
+function usePlayedOut(props: {
+  readonly from: number;
+  readonly everyMs: number;
+  readonly game: LiveCoachStoryGame;
+}) {
+  const timers = useTimers();
+  const [ply, setPly] = createSignal(untrack(() => props.from));
+  createEffect(
+    () => (ply() < props.game.moves.length ? props.everyMs : 0),
+    (everyMs) => {
+      if (everyMs === 0) return undefined;
+      const next = timers.setInterval(
+        () => setPly((now) => Math.min(now + 1, props.game.moves.length)),
+        everyMs
+      );
+      return () => timers.clearInterval(next);
+    }
+  );
+  return createMemo(() => sessionAt(props.game, ply()));
+}
+
+const SILENT_COACH: FrameCoach = {
+  line: { message: '' },
+  canHint: false,
+  onHint: () => undefined,
+};
+
+function LiveCoachedGame(
+  props: LiveCoachStoryArgs & { readonly game: LiveCoachStoryGame }
+): JSX.Element {
+  const session = usePlayedOut(props);
+  const live = useLiveCoach({ current: session, mySide: () => 'white' });
+  const board = untrack(() =>
+    props.game.board({
+      get position() {
+        return session().fen;
+      },
+      get lastAction() {
+        return session().moves.at(-1)?.uci ?? null;
+      },
+      get suggested() {
+        return live.pointed();
+      },
+    })
+  );
+  const coach = createMemo(() => live.coach() ?? SILENT_COACH);
+  return (
+    <>
+      {renderCoachedGame(
+        {
+          title: props.game.title,
+          get moves() {
+            return session().moves.map((move) => move.san);
+          },
+          board,
+        },
+        {
+          get line() {
+            return coach().line;
+          },
+          get canHint() {
+            return coach().canHint;
+          },
+          get onHint() {
+            return coach().onHint;
+          },
+        }
+      )}
+    </>
+  );
+}
+
+export function renderLiveCoachedGame(
+  game: LiveCoachStoryGame,
+  args: LiveCoachStoryArgs
+): JSX.Element {
+  return (
+    <TurnGamesProvider rules={game.games} presentations={[game.presentation]}>
+      <LiveCoachedGame {...args} game={game} />
+    </TurnGamesProvider>
   );
 }
 
@@ -191,10 +333,12 @@ export function renderCoachedResult(
   read: number
 ): JSX.Element {
   const moves = game.moves.map((move) => move.label);
+  const verdicts = readWhole(game).slice(0, read);
   const coachReview: CoachReview = {
     id: 'game',
     total: game.moves.length,
-    verdicts: readWhole(game).slice(0, read),
+    verdicts,
+    summary: summaryOf(game, verdicts),
     sides: SIDES,
     pointed: null,
     onPoint: () => undefined,

@@ -10,7 +10,7 @@ const meta = {
 } satisfies Meta;
 export default meta;
 
-/** Every move grade in the coach's words, the evaluation graph and the review report. */
+/** Every face the coach makes, every move grade in the coach's words, the evaluation graph and the review report. */
 export const States: StoryObj = {
   parameters: { controls: { disable: true } },
   render: () => <Example />,

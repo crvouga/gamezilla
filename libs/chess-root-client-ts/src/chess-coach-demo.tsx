@@ -1,14 +1,19 @@
-import { chessTurnGame } from '@libs/chess-game-shared-ts/chess-game';
+import {
+  CHESS_TURN_GAMES,
+  chessTurnGame,
+} from '@libs/chess-game-shared-ts/chess-game';
 import {
   type CoachedGameStoryArgs,
   type CoachReviewStoryArgs,
+  type LiveCoachStoryArgs,
   renderCoachedGame,
   renderCoachedResult,
   renderCoachReview,
+  renderLiveCoachedGame,
 } from '@libs/game-session-client-ts/coach-review-story.example';
 import type { JSX } from '@solidjs/web';
 import { chessCoach } from './chess-coach';
-import { ChessGameBoard } from './chess-game-presentation';
+import { ChessGameBoard, chessPresentation } from './chess-game-presentation';
 
 const REVIEWED = [
   'e2e4',
@@ -110,6 +115,47 @@ export function ChessCoachedGameStory(props: CoachedArgs): JSX.Element {
           commitment={null}
         />
       ),
+    },
+    { ...props, line: props }
+  );
+}
+
+const FOLLOWED = [
+  'e2e4',
+  'e7e5',
+  'g1f3',
+  'd7d6',
+  'f1c4',
+  'b8c6',
+  'e1g1',
+  'c8g4',
+  'h2h3',
+  'g4h5',
+  'b1c3',
+  'c6d4',
+  'f3e5',
+  'h5d1',
+  'c4f7',
+  'e8e7',
+  'c3d5',
+];
+
+/**
+ * The coach following a whole game as it is played: what it says, and how
+ * often it says nothing. `everyMs` plays the moves out one by one.
+ */
+export function ChessLiveCoachStory(props: LiveCoachStoryArgs): JSX.Element {
+  return renderLiveCoachedGame(
+    {
+      title: GAME.title,
+      board: GAME.board,
+      moves: chessTurnGame.rules.moves(
+        chessTurnGame.rules.initial(),
+        '',
+        FOLLOWED
+      ),
+      games: CHESS_TURN_GAMES,
+      presentation: { ...chessPresentation, id: chessTurnGame.rules.id },
     },
     props
   );

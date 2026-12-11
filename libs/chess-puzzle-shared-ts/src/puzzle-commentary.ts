@@ -9,8 +9,14 @@ import {
   hangingPieces,
   knightForks,
 } from '@pkgs/chess-rules-shared-ts/tactics';
+import type { CoachMood } from '@pkgs/turn-game-shared-ts/game-coach';
 import type { ObservationFacts, ObservationKind } from './observation-policy';
 import { chooseObservation } from './observation-policy';
+import {
+  type PuzzleObservation,
+  puzzleMood,
+  puzzleWords,
+} from './puzzle-words';
 
 export type CommentaryInput = {
   readonly puzzleId: string;
@@ -25,7 +31,8 @@ export type CommentaryInput = {
   readonly viewingHistory: boolean;
 };
 export type PuzzleCommentary = {
-  readonly kind: ObservationKind | 'checkmate' | 'progress' | 'hint' | 'review';
+  readonly kind: PuzzleObservation;
+  readonly mood: CoachMood;
   readonly purpose: string;
   readonly puzzleId: string;
   readonly positionKey: string;
@@ -39,6 +46,10 @@ const PIECES = {
   n: 'knight',
   p: 'pawn',
 } as const;
+
+function chooser(input: CommentaryInput): string {
+  return `${input.puzzleId}|${input.solveIdx}|${input.layoutKey}`;
+}
 
 type Diagnosis = {
   kind: ObservationKind;
@@ -61,7 +72,7 @@ function hangingDiagnosis(
     return null;
   return {
     kind: 'hanging piece',
-    text: `That move would leave your ${PIECES[piece.piece]} on ${piece.square} hanging: it can be captured without a recapture.`,
+    text: `That hangs your ${PIECES[piece.piece]} on ${piece.square}: it can be taken without a recapture.`,
   };
 }
 
@@ -75,7 +86,7 @@ function forkDiagnosis(
     return null;
   return {
     kind: 'knight fork',
-    text: `That move allows a knight fork on ${fork.square}, attacking your ${fork.targets.map((target) => `${PIECES[target.piece]} on ${target.square}`).join(' and ')}.`,
+    text: `That allows a knight fork on ${fork.square}: your ${fork.targets.map((target) => `${PIECES[target.piece]} on ${target.square}`).join(' and ')}.`,
   };
 }
 
@@ -91,21 +102,21 @@ function diagnosis(input: CommentaryInput, board: PositionStatus): Diagnosis {
   if (chooseObservation(facts) === 'check')
     return {
       kind: 'check',
-      text: 'Your king is in check. Find a legal way to escape it.',
+      text: puzzleWords('check', chooser(input)),
     };
   if (
     chooseObservation({ ...facts, mate: hasMateInOne(fen) }) === 'missed mate'
   )
     return {
       kind: 'missed mate',
-      text: 'There is a checkmate available. Look for a move that leaves the king no escape.',
+      text: puzzleWords('missed mate', chooser(input)),
     };
   const after = attemptedFen(fen, input.wrongUci);
   return (
     hangingDiagnosis(facts, after) ??
     forkDiagnosis(facts, after) ?? {
       kind: 'wrong',
-      text: 'That move does not solve the puzzle. Try another continuation, or ask for a hint.',
+      text: puzzleWords('wrong', chooser(input)),
     }
   );
 }
@@ -119,14 +130,12 @@ function finished(
     return {
       kind,
       text: board.isCheckmate
-        ? 'Checkmate, but this attempt already counts as failed. Retry to solve it cleanly.'
-        : 'You finished the line, but this attempt already counts as failed. Retry to solve it cleanly.',
+        ? 'Checkmate, though this attempt counts as failed. Try it again from the start.'
+        : 'You got there, though this attempt counts as failed. Try it again from the start.',
     };
   return {
     kind,
-    text: board.isCheckmate
-      ? 'Checkmate! You found a valid finish.'
-      : 'Puzzle solved. Well played.',
+    text: puzzleWords(kind, chooser(input)),
   };
 }
 
@@ -137,27 +146,27 @@ function observation(
   if (input.viewingHistory)
     return {
       kind: 'review',
-      text: 'You are reviewing an earlier position. Return to the current move to continue.',
+      text: 'You’re looking back. Return to the latest move to play on.',
     };
   if (input.status === 'solving' && input.opponentReplying)
     return {
       kind: input.solveIdx > 1 ? 'progress' : 'ready',
       text:
         input.solveIdx > 1
-          ? 'Correct continuation. Watch the opponent’s reply.'
-          : 'Watch the opponent’s move, then find your continuation.',
+          ? puzzleWords('watch', chooser(input))
+          : 'Watch their move first. Then it’s your turn.',
     };
   if (input.status === 'wrong') return diagnosis(input, board);
   if (input.status === 'solved') return finished(input, board);
   if (input.status === 'revealed')
     return {
       kind: 'revealed',
-      text: 'The solution is shown. You can step through the moves to learn the line.',
+      text: 'Here’s the answer. Step through it to see why it works.',
     };
   if (input.status === 'skipped')
     return {
       kind: 'skipped',
-      text: 'Puzzle skipped. Move on when you are ready.',
+      text: 'Skipped. Move on when you’re ready.',
     };
   return ongoingObservation(input, board);
 }
@@ -171,22 +180,22 @@ function ongoingObservation(
       kind: 'hint',
       text:
         input.hint === 'highlight'
-          ? 'The highlighted piece starts the solution move.'
-          : 'The arrow shows the solution move.',
+          ? 'Start with the highlighted piece. Where could it go?'
+          : 'Follow the arrow.',
     };
   if (board.isCheck)
     return {
       kind: 'check',
-      text: 'Your king is in check. Find a legal way to escape it.',
+      text: puzzleWords('check', chooser(input)),
     };
   if (input.solveIdx > 1)
     return {
       kind: 'progress',
-      text: 'Correct continuation. The opponent has replied; find your next move.',
+      text: puzzleWords('progress', chooser(input)),
     };
   return {
     kind: 'ready',
-    text: 'Find the solution or a legal checkmate. Take your time.',
+    text: puzzleWords('ready', chooser(input)),
   };
 }
 
@@ -199,12 +208,16 @@ export function puzzleCommentary(
     board === null || input.status === 'invalid'
       ? {
           kind: 'unavailable' as const,
-          text: 'This puzzle cannot be played. Move on to another puzzle.',
+          text: 'This puzzle can’t be played. Move on to another one.',
         }
       : observation(input, board);
   const purpose = input.status === 'solving' ? 'ready' : input.status;
   return {
     ...result,
+    mood:
+      input.status === 'solved' && input.attemptFailed
+        ? 'kind'
+        : puzzleMood(result.kind),
     purpose,
     puzzleId: input.puzzleId,
     positionKey: [
