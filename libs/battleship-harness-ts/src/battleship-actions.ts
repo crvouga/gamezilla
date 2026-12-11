@@ -1,3 +1,4 @@
+import { LOCK_ON_MS } from '@libs/battleship-client-ts/battleship-board';
 import { battleshipAutomation } from '@libs/battleship-shared-ts/battleship-automation';
 import {
   SHIP_IDS,
@@ -257,6 +258,7 @@ export const shootBattleship = scenarioAction<
         }
         const lock = boardUi.get(`${GAME_SESSION_BOARD}-lock-on`);
         await lock.wait('visible');
+        await s.session.advanceTime(LOCK_ON_MS);
         await lock.wait('hidden');
         return 'made';
       });
