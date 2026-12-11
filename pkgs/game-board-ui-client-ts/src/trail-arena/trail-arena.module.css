@@ -271,9 +271,6 @@
   outline: 2px solid var(--ui-color-focus-ring);
   outline-offset: 2px;
 }
-.arena[data-interactive="true"] .cameraPicker {
-  display: none;
-}
 
 @media (prefers-reduced-motion: no-preference) {
   .followingField {

@@ -41,28 +41,30 @@ function stateOf(index: number): GamePlayerState | null {
 
 function Rail(props: { seats: readonly ExampleSeat[] }): JSX.Element {
   return (
-    <GamePlayerRail aria-label="Players">
-      <GamePlayerChip
-        name="You"
-        avatar={<Avatar you size={GAME_PLAYER_CHIP_AVATAR_SIZE} />}
-        swatch={{ color: 'player1', mark: '●' }}
-        stat={{ label: 'Score', value: '18' }}
-      />
-      <For each={props.seats}>
-        {(seat, index) => (
-          <GamePlayerChip
-            name={seat.name}
-            avatar={exampleAvatar(seat, GAME_PLAYER_CHIP_AVATAR_SIZE)}
-            swatch={seat.look}
-            stat={{ label: 'Score', value: seat.score }}
-            state={stateOf(index())}
-            tags={index() === 0 ? <Badge label="Passed" /> : undefined}
-            active={index() === 1}
-            onPress={() => undefined}
-          />
-        )}
-      </For>
-    </GamePlayerRail>
+    <div class="box w-full" style={{ container: 'game-column / inline-size' }}>
+      <GamePlayerRail aria-label="Players">
+        <GamePlayerChip
+          name="You"
+          avatar={<Avatar you size={GAME_PLAYER_CHIP_AVATAR_SIZE} />}
+          swatch={{ color: 'player1', mark: '●' }}
+          stat={{ label: 'Score', value: '18' }}
+        />
+        <For each={props.seats}>
+          {(seat, index) => (
+            <GamePlayerChip
+              name={seat.name}
+              avatar={exampleAvatar(seat, GAME_PLAYER_CHIP_AVATAR_SIZE)}
+              swatch={seat.look}
+              stat={{ label: 'Score', value: seat.score }}
+              state={stateOf(index())}
+              tags={index() === 0 ? <Badge label="Passed" /> : undefined}
+              active={index() === 1}
+              onPress={() => undefined}
+            />
+          )}
+        </For>
+      </GamePlayerRail>
+    </div>
   );
 }
 

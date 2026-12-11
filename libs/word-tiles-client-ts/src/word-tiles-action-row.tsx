@@ -62,7 +62,6 @@ function Primary(props: { action: WordTilesRowAction }): JSX.Element {
   return (
     <Button
       title={props.action.label}
-      icon={iconOf(props.action.id)}
       fullWidth
       disabled={props.action.disabled}
       dataSet={{ testid: props.action.testId, action: props.action.id }}

@@ -400,7 +400,13 @@
 @media (max-width: 359px) and (max-height: 760px) {
   [data-game-column]:has(> .fixed [data-word-tile-workspace])
     > [data-game-heading] {
-    min-height: 28px;
+    position: absolute;
+    width: 1px;
+    min-height: 0;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
   .fixed:has([data-word-tile-workspace]) .commands {
     min-height: 52px;

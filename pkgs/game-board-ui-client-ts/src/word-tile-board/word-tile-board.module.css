@@ -273,6 +273,9 @@
   user-select: none;
   overflow-anchor: none;
 }
+.viewport[data-gesture-zoom="true"] > .board[data-enlarged] {
+  max-width: none;
+}
 .viewport[data-gesture-zoom="true"] {
   scroll-snap-type: none;
 }

@@ -67,6 +67,17 @@
 [data-hearts-table]:has([aria-expanded="false"]) > [data-hearts-navigation] {
   display: none;
 }
+[data-hearts-table] {
+  position: relative;
+}
+[data-hearts-table] > [data-hearts-navigation] {
+  position: absolute;
+  z-index: 3;
+  inset-block-start: var(--ui-space-2);
+  inset-inline-end: var(--ui-space-2);
+  border-radius: var(--ui-radius-control);
+  background: var(--ui-color-surface-elevated);
+}
 
 @container game-column (min-width: 880px) {
   [data-game-fixed="true"] [data-hearts-table] {
@@ -181,7 +192,11 @@
   [role="toolbar"]
   ~ div
   p:not([aria-live], button p):not([data-emphasis="true"]),
-[data-hearts-table] > [data-hearts-navigation]:not(:focus-within),
+[data-hearts-table]
+  > [data-hearts-navigation]:not(
+    :focus-within,
+    [data-hearts-navigation="zoomed"]
+  ),
 [data-hearts-table]
   section[data-player="true"]
   > span:last-child

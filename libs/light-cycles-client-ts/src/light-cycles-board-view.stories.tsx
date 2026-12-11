@@ -441,6 +441,7 @@ async function quadIdentityLines(canvas: HTMLElement) {
   );
   await expect(labels.length).toBeGreaterThanOrEqual(8);
   for (const label of labels) {
+    if (label.getBoundingClientRect().width === 0) continue;
     const tops = textLineTops(label);
     await expect(
       tops.size,

@@ -499,7 +499,7 @@
     "destructiveSurface": {
       "$value": "{color.coral}",
       "$extensions": {
-        "ui.alpha": 0.14
+        "ui.alpha": 0.06
       }
     },
     "success": {

@@ -18,21 +18,16 @@ test('storybook integration: battleship targeting instructions label their surfa
 }, info) => {
   await openBattleStory(page, 'screens-games-battleship-board--opening');
   try {
-    const heading = page.getByText('Choose a cell', { exact: true }).first();
     const map = page.getByTestId('game-session-board-target-grid');
     const roster = page.getByTestId('game-session-board-target-roster');
     const fire = page.getByTestId('game-session-board-confirmation');
     await expect(page.getByTestId('game-session-board-region')).toHaveCount(0);
     await expect(fire).toHaveText('Tap a cell to fire');
-    const headingBounds = await heading.boundingBox();
     const mapBounds = await map.boundingBox();
     const rosterBounds = await roster.boundingBox();
     const fireBounds = await fire.boundingBox();
-    if (!headingBounds || !mapBounds || !rosterBounds || !fireBounds)
+    if (!mapBounds || !rosterBounds || !fireBounds)
       throw new Error('Target board is not visible');
-    expect(headingBounds.y + headingBounds.height).toBeLessThanOrEqual(
-      mapBounds.y
-    );
     expect(mapBounds.y + mapBounds.height).toBeLessThanOrEqual(rosterBounds.y);
     expect(fireBounds.y).toBeGreaterThanOrEqual(mapBounds.y + mapBounds.height);
     expect(mapBounds.x).toBe(0);

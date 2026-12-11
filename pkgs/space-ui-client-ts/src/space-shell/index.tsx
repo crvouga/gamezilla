@@ -128,6 +128,8 @@ export type SpaceShellProps = SpaceShellChrome & {
 export function SpaceShell(props: SpaceShellProps): JSX.Element {
   const mode = useLayoutMode();
   const session = useSpaceSessionStatus();
+  const keyboardScroll = () =>
+    session?.readOnly === true ? { tabindex: 0 } : {};
   return (
     <div
       class={styles['shell']}
@@ -144,6 +146,7 @@ export function SpaceShell(props: SpaceShellProps): JSX.Element {
         class={styles['stage']}
         data-space-row="stage"
         data-scroll={props.stage ?? 'scroll'}
+        {...keyboardScroll()}
       >
         <fieldset
           disabled={session?.readOnly ?? false}
