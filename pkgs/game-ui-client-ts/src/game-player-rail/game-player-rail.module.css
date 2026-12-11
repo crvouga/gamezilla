@@ -30,6 +30,9 @@
 .chipName > * {
   display: block;
 }
+.chipName * {
+  white-space: nowrap;
+}
 .chipNameLine {
   flex-wrap: nowrap;
   min-height: var(--ui-space-6);
