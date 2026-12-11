@@ -37,7 +37,9 @@ export const EXAMPLE_VERDICTS: readonly MoveVerdict[] = PLAYED.map(
     score,
     accuracy,
     better: null,
-    comment: '',
+    message: '',
+    mood: 'calm',
+    remarks: [],
   })
 );
 

@@ -96,7 +96,7 @@ describe('what a player stands to lose', () => {
     expect(threatTo('4r1k1/8/8/8/8/8/N4PPP/6K1 w - - 0 1')?.kind).toBe('mate');
   });
   test('the costliest piece, loose or attacked by a lesser one', () => {
-    expect(threatTo('4k3/8/8/8/3r4/8/8/K2N4 w - - 0 1')).toEqual({
+    expect(threatTo('4k3/8/8/8/3r4/8/8/K2N4 w - - 0 1')).toMatchObject({
       kind: 'loose',
       piece: 'n',
       square: 'd1',

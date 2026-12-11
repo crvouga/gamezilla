@@ -59,16 +59,12 @@ export type CoachWords = {
 };
 
 export type CoachRemark = {
-  /** What it is about: the wording turns over, and habits are counted, by it. */
   readonly topic: string;
-  /** Which one of its topic, for one that comes up more than once in a game. */
   readonly subject?: string;
-  /** The turns the coach must have been quiet for; `0` may interrupt it. */
   readonly patience: 0 | 1 | 2 | 4;
   readonly tone: 'praise' | 'critique' | 'guide';
   readonly mood: CoachMood;
   readonly lines: readonly string[];
-  /** The wording once the topic has come up before in the same game. */
   readonly again?: readonly string[];
   readonly once?: boolean;
 };
@@ -87,7 +83,6 @@ export type MoveVerdict = CoachWords & {
   readonly score: string;
   readonly accuracy: number;
   readonly better: (BetterMove & { readonly reason: string }) | null;
-  /** What is worth saying about it during the game. */
   readonly remarks: readonly CoachRemark[];
 };
 
@@ -97,7 +92,6 @@ export type GameReviewer = {
   readonly next: () => MoveVerdict | null;
 };
 
-/** Help in steps, each giving a little more away; the last names the move. */
 export type CoachSuggestion = BetterMove & {
   readonly steps: readonly string[];
 };
@@ -123,13 +117,9 @@ export type CoachHabits = Readonly<Record<string, number>>;
 export type GameCoach = {
   readonly review: (request: ReviewRequest) => GameReviewer;
   readonly suggest: (position: string) => CoachSuggestion | null;
-  /** Said before the first move, knowing what went wrong in recent games. */
   readonly greet: (habits: CoachHabits) => CoachRemark;
-  /** What the viewer, to move, should know of their opponent's last move. */
   readonly watch: (position: string) => readonly CoachRemark[];
-  /** What to aim for, shown while there is nothing to remark on. */
-  readonly plan: (position: string, viewer: GameSide) => CoachRemark;
-  /** Said while a finished game is being read. */
+  readonly outlook: (position: string, viewer: GameSide) => CoachRemark;
   readonly reading: (id: string) => CoachWords;
   readonly recap: (request: RecapRequest) => CoachWords;
 };

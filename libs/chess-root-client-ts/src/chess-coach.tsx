@@ -21,8 +21,7 @@ import {
 import { purposeOf } from './chess-move-lines';
 import { readingChess, recapChess } from './chess-recap';
 import { ChessReviewer } from './chess-review-lines';
-
-const QUICK_NODES = 12_000;
+import { ChessSecondLook } from './chess-second-look';
 
 function chessMoves(moves: readonly RecordedMove[]): ChessReviewMove[] {
   const known: ChessReviewMove[] = [];
@@ -52,10 +51,10 @@ function betterThan(verdict: ChessVerdict): MoveVerdict['better'] {
 function reviewChess(request: ReviewRequest): GameReviewer {
   const moves = chessMoves(request.moves);
   const from = request.from ?? 0;
-  const reviewer = new ChessGameReviewer(moves, {
-    from,
-    ...(request.quick === true ? { nodes: QUICK_NODES } : {}),
-  });
+  const reviewer =
+    request.quick === true
+      ? new ChessSecondLook(moves, from)
+      : new ChessGameReviewer(moves, { from });
   const words = new ChessReviewer(request.viewer);
   let ply = from;
   return {
@@ -91,7 +90,7 @@ export const chessCoach: GameCoach = {
   suggest: suggestChess,
   greet: greetChess,
   watch: watchChess,
-  plan: planChess,
+  outlook: planChess,
   reading: readingChess,
   recap: recapChess,
 };

@@ -10,6 +10,11 @@ import {
 } from './chess-coach-names';
 import { openingIdea } from './chess-opening-lines';
 
+type PieceFact = Extract<
+  MoveFact,
+  { readonly kind: 'loses piece' | 'missed capture' | 'wins piece' }
+>;
+
 function praise(
   topic: string,
   lines: Lines,
@@ -49,8 +54,30 @@ function great(): CoachRemark {
   ]);
 }
 
+function winsPiece(fact: PieceFact): CoachRemark | null {
+  const piece = pieceName(fact.piece);
+  if (fact.piece === 'p') return null;
+  return praise(
+    'wins piece',
+    fact.unguarded
+      ? [
+          t`That ${piece} was loose, and you saw it.`,
+          t`A free ${piece}. Good eyes.`,
+        ]
+      : [
+          t`Their ${piece} for something smaller. A good deal.`,
+          t`You come out ahead on that one.`,
+        ]
+  );
+}
+
 function gainRemark(fact: MoveFact): CoachRemark | null {
   switch (fact.kind) {
+    case 'mates':
+      return praise('mates', [t`Checkmate. Beautifully done.`], {
+        mood: 'delighted',
+        patience: 0,
+      });
     case 'promotes':
       return praise(
         'promotes',
@@ -67,22 +94,8 @@ function gainRemark(fact: MoveFact): CoachRemark | null {
         t`Two targets, one move: ${targets}. They can't save both.`,
       ]);
     }
-    case 'wins piece': {
-      const piece = pieceName(fact.piece);
-      if (fact.piece === 'p') return null;
-      return praise(
-        'wins piece',
-        fact.unguarded
-          ? [
-              t`That ${piece} was loose, and you saw it.`,
-              t`A free ${piece}. Good eyes.`,
-            ]
-          : [
-              t`Their ${piece} for something smaller. A good deal.`,
-              t`You come out ahead on that one.`,
-            ]
-      );
-    }
+    case 'wins piece':
+      return winsPiece(fact);
     default:
       return lineRemark(fact);
   }
@@ -93,6 +106,11 @@ function lineRemark(fact: MoveFact): CoachRemark | null {
     case 'pins': {
       const piece = pieceName(fact.piece);
       const behind = pieceName(fact.behind);
+      if (fact.behind === 'k')
+        return praise('pins', [
+          t`A pin. That ${piece} is stuck: its king is right behind it.`,
+          t`Pinned. The ${piece} can't move without giving up its king.`,
+        ]);
       return praise('pins', [
         t`A pin. If that ${piece} moves, the ${behind} behind it is exposed.`,
         t`That ${piece} is stuck in front of its ${behind}. Pile on.`,
@@ -156,7 +174,10 @@ const WELL_PLAYED: ReadonlySet<ChessVerdict['grade']> = new Set<
 export function praiseRemarks(verdict: ChessVerdict): readonly CoachRemark[] {
   if (verdict.grade === 'brilliant') return [brilliant(verdict)];
   if (!WELL_PLAYED.has(verdict.grade)) return [];
-  const gain = firstTold(verdict.merits, gainRemark);
+  const merits = verdict.retakes
+    ? verdict.merits.filter(({ kind }) => kind !== 'wins piece')
+    : verdict.merits;
+  const gain = firstTold(merits, gainRemark);
   if (gain !== null) return [gain];
   if (verdict.grade === 'great') return [great()];
   const idea = firstTold(verdict.merits, ideaRemark);

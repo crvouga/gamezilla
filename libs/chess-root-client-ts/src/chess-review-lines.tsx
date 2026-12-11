@@ -131,7 +131,7 @@ export class ChessReviewer {
     if (this.theirs(verdict)) {
       const chance = this.phrases.say('chance', [
         t`That's your chance.`,
-        t`An opening for you.`,
+        t`Something to use here.`,
         t`Good news for you.`,
       ]);
       return `${cost} ${chance}`;
@@ -165,8 +165,14 @@ export class ChessReviewer {
   private praise(verdict: ChessVerdict, grade: PlainGrade): string {
     const opening = this.opening(verdict);
     if (opening !== null) return opening;
-    const gain = firstTold(verdict.merits, gainTold);
+    const gain = verdict.retakes ? null : firstTold(verdict.merits, gainTold);
     if (gain !== null) return this.phrases.say(gain.topic, gain.lines);
+    if (verdict.retakes)
+      return this.phrases.say('takes back', [
+        t`Takes back.`,
+        t`The natural reply: take back.`,
+        t`And takes back.`,
+      ]);
     if (grade === 'great' || grade === 'forced') return this.plain(grade);
     const idea = firstTold(verdict.merits, ideaTold);
     return idea === null

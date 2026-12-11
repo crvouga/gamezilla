@@ -23,9 +23,28 @@ function costliest<T extends { readonly piece: PieceSymbol }>(
   );
 }
 
-function pieceAt(chess: Chess, uci: string): PieceSymbol {
-  const from = chess.moves({ verbose: true }).find((move) => move.lan === uci);
-  return from?.piece ?? 'p';
+type Attack = Exclude<Threat, { kind: 'mate' }> & { readonly from: Square };
+
+function attackOf(
+  chess: Chess,
+  uci: string,
+  at: Pick<Attack, 'piece' | 'square'>
+): Attack | null {
+  const move = chess.moves({ verbose: true }).find(({ lan }) => lan === uci);
+  return move === undefined
+    ? null
+    : { kind: 'loose', ...at, by: move.piece, from: move.from };
+}
+
+function answered(position: Chess, { by, from }: Attack): boolean {
+  return position
+    .moves({ verbose: true })
+    .some(
+      (move) =>
+        move.to === from &&
+        (PIECE_WORTH[move.piece] <= PIECE_WORTH[by] ||
+          position.attackers(from, move.color === 'w' ? 'b' : 'w').length === 0)
+    );
 }
 
 export function threatTo(fen: string): Threat | null {
@@ -35,12 +54,10 @@ export function threatTo(fen: string): Threat | null {
   if (moves.some((move) => move.san.endsWith('#'))) return { kind: 'mate' };
   const loose = hangingPieces(theirs.fen())
     .filter(({ piece }) => piece !== 'p')
-    .map(({ piece, square, capture }) => ({
-      kind: 'loose' as const,
-      piece,
-      square,
-      by: pieceAt(theirs, capture),
-    }));
+    .flatMap(
+      ({ piece, square, capture }) =>
+        attackOf(theirs, capture, { piece, square }) ?? []
+    );
   const outgunned = moves.flatMap((move) =>
     move.captured !== undefined &&
     PIECE_WORTH[move.captured] - PIECE_WORTH[move.piece] >= 2
@@ -50,11 +67,15 @@ export function threatTo(fen: string): Threat | null {
             piece: move.captured,
             square: move.to,
             by: move.piece,
+            from: move.from,
           },
         ]
       : []
   );
-  return costliest<Exclude<Threat, { kind: 'mate' }>>([...loose, ...outgunned]);
+  const position = new Chess(fen);
+  return costliest<Attack>(
+    [...loose, ...outgunned].filter((attack) => !answered(position, attack))
+  );
 }
 
 export function mateIsOn(fen: string): boolean {

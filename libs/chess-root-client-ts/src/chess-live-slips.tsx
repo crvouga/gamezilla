@@ -6,12 +6,13 @@ import { firstTold, type Lines, pieceName } from './chess-coach-names';
 
 export const SLIP = {
   loose: 'slip loose piece',
-  free: 'slip free piece',
+  unclaimed: 'slip free piece',
   missedMate: 'slip missed mate',
   mated: 'slip allowed mate',
   fork: 'slip missed fork',
   opening: 'slip opening',
   king: 'slip king',
+  sacrifice: 'slip sacrifice',
   swing: 'slip swing',
 } as const;
 
@@ -76,13 +77,17 @@ function looseLines(fact: PieceFact): Pick<CoachRemark, 'lines' | 'again'> {
   };
 }
 
+function patienceFor({ piece }: PieceFact): CoachRemark['patience'] {
+  if (piece === 'p') return 4;
+  return piece === 'q' || piece === 'r' ? 0 : 1;
+}
+
 function losesPiece(fact: PieceFact): CoachRemark {
-  const dear = fact.piece === 'q' || fact.piece === 'r';
   return {
     ...CRITIQUE,
     ...looseLines(fact),
     topic: SLIP.loose,
-    patience: dear ? 0 : 1,
+    patience: patienceFor(fact),
   };
 }
 
@@ -91,9 +96,9 @@ function missedCapture(fact: PieceFact): CoachRemark {
   const { square } = fact;
   return {
     ...CRITIQUE,
-    topic: SLIP.free,
+    topic: SLIP.unclaimed,
     mood: 'curious',
-    patience: 1,
+    patience: fact.piece === 'p' ? 4 : 1,
     lines: fact.unguarded
       ? [
           t`Their ${piece} on ${square} was free. Did you see it?`,
@@ -204,11 +209,29 @@ function swing(verdict: ChessVerdict): CoachRemark | null {
   return null;
 }
 
+function offered(fact: MoveFact): CoachRemark | null {
+  if (fact.kind !== 'sacrifices') return null;
+  const piece = pieceName(fact.piece);
+  return {
+    ...CRITIQUE,
+    topic: SLIP.sacrifice,
+    mood: 'curious',
+    patience: 1,
+    lines: [
+      t`Giving up the ${piece}? Bold. I don't see quite enough for it.`,
+      t`A ${piece} is a lot to give. Make every move count now.`,
+      t`Brave. You'll need to keep checking to make up for that ${piece}.`,
+    ],
+  };
+}
+
 const LOST_ANYWAY = 0.08;
 const WON_ANYWAY = 0.92;
 
 export function slipRemarks(verdict: ChessVerdict): readonly CoachRemark[] {
   if (verdict.shareBefore <= LOST_ANYWAY) return [];
+  const bold = firstTold(verdict.merits, offered);
+  if (bold !== null) return verdict.grade === 'inaccuracy' ? [] : [bold];
   const told = firstTold(verdict.faults, slipRemark);
   if (verdict.shareAfter >= WON_ANYWAY)
     return told?.topic === SLIP.missedMate ? [told] : [];

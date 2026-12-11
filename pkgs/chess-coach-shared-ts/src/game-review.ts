@@ -24,6 +24,7 @@ export type ChessVerdict = {
   readonly whiteShare: number;
   readonly shareBefore: number;
   readonly shareAfter: number;
+  readonly retakes: boolean;
   readonly opening: string | null;
   readonly score: string;
   readonly accuracy: number;
@@ -181,10 +182,15 @@ function verdictOf(judgement: Judgement, weighed: Weighed): ChessVerdict {
     whiteShare,
     shareBefore: judgement.shareBefore,
     shareAfter: judgement.shareAfter,
+    retakes: judgement.recapture,
     opening: weighed.opening,
     score: writtenScore(whiteShare, after, !white),
     accuracy: moveAccuracy(judgement.lost),
-    better: betterMove(move.before, weighed.before.best, judgement.playedBest),
+    better: betterMove(
+      move.before,
+      weighed.before.best,
+      judgement.playedBest || judgement.book
+    ),
     faults: judgement.lost < 0.05 ? [] : faultsOf(facts),
     merits: meritsOf(facts),
   };
