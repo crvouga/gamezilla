@@ -334,7 +334,7 @@ async function expectBugReportIssue(
 ): Promise<void> {
   const issues = await listBugReportIssues(gitHubUrl);
   expect(issues.map((issue) => issue.title)).toEqual([
-    'Bug report: The board froze',
+    'Feedback: The board froze',
   ]);
   expect(issues[0]?.labels.map((label) => label.name).sort()).toEqual([
     'bug',

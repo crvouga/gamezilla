@@ -75,7 +75,7 @@ export const LongMessageDetails: Story = {
 export const ReportBug: Story = {
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement);
-    const report = await canvas.findByRole('button', { name: 'Report a bug' });
+    const report = await canvas.findByRole('button', { name: 'Send feedback' });
     await userEvent.click(report);
     await expect(args.onReportBug).toHaveBeenCalledOnce();
   },
