@@ -52,7 +52,7 @@ type ConnectionGateArgs = {
 class ConnectionGateImpl {
   private connecting: Promise<void> | null = null;
   private yielding: Promise<void> | null = null;
-  private yielded = false;
+  private missedChanges = false;
   private disconnected = false;
   private hidden = false;
   private inUse = 0;
@@ -63,8 +63,12 @@ class ConnectionGateImpl {
   private async connectOnce(): Promise<void> {
     if (this.yielding !== null) await this.yielding;
     await this.args.transport.connect();
-    if (!this.yielded) return;
-    this.yielded = false;
+  }
+
+  private async returnToPage(): Promise<void> {
+    await this.ensureConnected();
+    if (this.hidden || !this.missedChanges) return;
+    this.missedChanges = false;
     this.args.onReturned();
   }
 
@@ -94,7 +98,7 @@ class ConnectionGateImpl {
     if (!this.hidden || this.inUse > 0 || this.args.prepared.size > 0) return;
     if (this.connecting === null || this.disconnected) return;
     this.connecting = null;
-    this.yielded = true;
+    this.missedChanges = true;
     this.yielding = this.handOver();
   }
 
@@ -126,8 +130,8 @@ class ConnectionGateImpl {
       this.yieldIfIdle();
       return;
     }
-    if (!this.yielded || this.disconnected) return;
-    this.ensureConnected().catch((error: unknown) => {
+    if (!this.missedChanges || this.disconnected) return;
+    this.returnToPage().catch((error: unknown) => {
       logger.warn('failed to reopen the database on return', { error });
     });
   }

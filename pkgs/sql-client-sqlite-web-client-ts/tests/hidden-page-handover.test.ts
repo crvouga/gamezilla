@@ -199,10 +199,15 @@ describe('work around a hidden page', () => {
   test('work started while hidden still runs, then hands over again', async () => {
     const page = openPage();
     await page.client.connect();
+    let changes = 0;
+    page.client.onChanged(() => {
+      changes += 1;
+    });
     page.show('hidden');
     await settle();
 
     expect(await page.client.query(SELECT)).toEqual([{ kept: 1 }]);
+    expect(changes).toBe(0);
     page.clock.advance(1_000);
     await settle();
     expect(page.isOpen()).toBe(false);
