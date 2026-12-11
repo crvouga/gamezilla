@@ -268,6 +268,7 @@ function PlayPlace(props: Props): JSX.Element {
     <Show when={props.game}>
       {(game) => (
         <MatchmakingStageView
+          onBrowse={props.onLeave}
           {...frameOf(props)}
           title={props.title}
           board={props.board}

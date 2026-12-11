@@ -25,7 +25,14 @@ export function MultiplayerFrameBoard(props: {
   const frame = createMemo(() => props.presentation.frame);
   const session = createMemo(() => {
     const current = frame();
-    return untrack(() => current.createBoard(useDeviceBoardProps(props.board)));
+    return untrack(() =>
+      current.createBoard(
+        useDeviceBoardProps(
+          props.board,
+          () => !!device?.readOnly && props.presentation.canFlip
+        )
+      )
+    );
   });
   const actions = createMemo(() =>
     frameActionItems(session().actions(), props.board.testId)

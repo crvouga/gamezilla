@@ -91,6 +91,7 @@ export function GameSessionBoardLayout(
               ? 'GameSessionContent'
               : 'PlayBotsContent',
           testid: 'game-session-content',
+          'can-flip': String(!!props.canFlip),
           phase: props.phase,
           place: props.place.screen,
         }}

@@ -41,6 +41,22 @@
 .controls:disabled {
   pointer-events: none;
 }
+.viewActions {
+  flex: none;
+  padding: var(--ui-space-xs) var(--ui-space-sm)
+    calc(var(--ui-space-xs) + env(safe-area-inset-bottom, 0px));
+}
+.shell:not(:has([data-game-fixed])) .viewActions,
+.shell:not(:has([data-can-flip="true"]))
+  .viewActions
+  [data-action="flip-board"],
+.shell:has(.viewActions) [data-game-fixed] > [data-game-slot="controls"],
+.shell[data-board-focus="true"] [data-game-heading],
+.shell[data-board-focus="true"] [data-game-players],
+.shell[data-board-focus="true"] [data-game-information],
+.shell[data-board-focus="true"] [data-game-slot="coach"] {
+  display: none;
+}
 .stage[data-scroll="fixed"] {
   overflow: hidden;
 }

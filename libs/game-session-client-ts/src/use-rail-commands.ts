@@ -8,11 +8,16 @@ const PLAYED_COLUMN = '[data-game-column]:has(> [data-game-fixed])';
 
 export type RailCommands = {
   readonly inline: Accessor<boolean>;
+  readonly slots: Accessor<number>;
 };
+
+export function actionSlots(width: number): number {
+  return Math.max(0, Math.floor((width - 12) / 72));
+}
 
 export function createRailCommands(): RailCommands {
   const mode = useLayoutMode();
-  const [measured, setMeasured] = createSignal<boolean>();
+  const [measured, setMeasured] = createSignal(0);
   createEffect(
     () => undefined,
     () => {
@@ -20,11 +25,15 @@ export function createRailCommands(): RailCommands {
       if (column === null) return undefined;
       const read = (): void => {
         const width = column.getBoundingClientRect().width;
-        if (width > 0) setMeasured(width >= RAIL_MIN_WIDTH);
+        if (width > 0) setMeasured(width);
       };
       read();
       return observeElementResize(column, read);
     }
   );
-  return { inline: () => measured() ?? mode() === 'wide' };
+  return {
+    inline: () =>
+      measured() ? measured() >= RAIL_MIN_WIDTH : mode() === 'wide',
+    slots: () => actionSlots(measured()),
+  };
 }

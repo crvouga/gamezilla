@@ -2,6 +2,7 @@ import { t } from '@lingui/core/macro';
 import { GameActionBar } from '@pkgs/game-ui-client-ts/game-action-bar';
 import { GameActionButton } from '@pkgs/game-ui-client-ts/game-action-button';
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
+import { BoardViewActions } from '@pkgs/space-ui-client-ts/space-shell';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import {
   ArrowLeftRightIcon,
@@ -15,7 +16,7 @@ import { P } from '@pkgs/ui-root-client-ts/text';
 import { VisuallyHidden } from '@pkgs/ui-root-client-ts/visually-hidden';
 import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
-import { FrameGameMenu } from './game-frame-commands-view';
+import { compactChoices, FrameGameMenu } from './game-frame-commands-view';
 import {
   FrameDrawOfferLine,
   FrameStageConditionLine,
@@ -188,24 +189,21 @@ function LiveActions(props: Props): JSX.Element {
           operation={() => props.onChoose({ operation: 'reject' })}
         />
       </Show>
-      <Show
-        when={
-          props.play.canOfferDraw && !props.menuMatchCommands && !rail.inline()
-        }
-      >
+      <Show when={props.play.canOfferDraw && !rail.inline()}>
         <GameActionButton
           title={<Trans>Offer draw</Trans>}
           icon={ArrowLeftRightIcon}
-          dataSet={{ testid: 'game-session-offer-draw' }}
+          dataSet={{
+            testid: compactChoices(props, rail).menu
+              ? 'game-session-offer-draw'
+              : 'game-session-offer',
+          }}
           operation={() => props.onChoose({ operation: 'offer' })}
         />
       </Show>
       <Show
         when={
-          props.play.canResign &&
-          !props.play.canAnswerDraw &&
-          !props.menuMatchCommands &&
-          !rail.inline()
+          props.play.canResign && !props.play.canAnswerDraw && !rail.inline()
         }
       >
         <Button
@@ -214,12 +212,22 @@ function LiveActions(props: Props): JSX.Element {
           variant="outline"
           intent="danger"
           onClick={() => props.onConfirm('resign')}
-          dataSet={{ testid: 'game-session-resign-now' }}
+          dataSet={{
+            testid: compactChoices(props, rail).menu
+              ? 'game-session-resign-now'
+              : 'game-session-resign',
+          }}
         />
       </Show>
       <HeldActions {...props} />
-      <Show when={commandsOffered(props)}>
+      <Show
+        when={commandsOffered(props)}
+        fallback={<BoardViewActions canFlip={props.canFlip} focus />}
+      >
         <FrameGameMenu {...props} rail={rail} />
+      </Show>
+      <Show when={props.viewerSide === null && commandsOffered(props)}>
+        <BoardViewActions focus />
       </Show>
     </GameActionBar>
   );

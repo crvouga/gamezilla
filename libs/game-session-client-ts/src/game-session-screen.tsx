@@ -99,6 +99,7 @@ function useFramePresentationFacts(model: FrameProps['model']) {
     name: (): string | undefined => shown()?.name(),
     goal: (): string | undefined => shown()?.goal?.(),
     boardFit: () => shown()?.frame.boardFit,
+    canFlip: () => shown()?.canFlip,
     boardAlign: () => shown()?.frame.boardAlign,
     menuMatchCommands: () => shown()?.frame.menuMatchCommands,
     boardWorkspace: () => shown()?.frame.boardWorkspace === true,
@@ -236,6 +237,7 @@ function FrameScreenView(props: {
       setupBoard={<GameSessionSetupBoard model={model} />}
       boardState={frame.boardState()}
       boardFit={frame.shown.boardFit()}
+      canFlip={frame.shown.canFlip()}
       boardAlign={frame.shown.boardAlign()}
       menuMatchCommands={frame.shown.menuMatchCommands()}
       boardWorkspace={frame.shown.boardWorkspace()}

@@ -1,5 +1,6 @@
 import { t } from '@lingui/core/macro';
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
+import { BoardViewActions } from '@pkgs/space-ui-client-ts/space-shell';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import {
   CheckCheckIcon,
@@ -14,7 +15,7 @@ import { MenuSection } from '@pkgs/ui-root-client-ts/menu-section';
 import { Popover } from '@pkgs/ui-root-client-ts/popover';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import type { JSX } from '@solidjs/web';
-import { Show } from 'solid-js';
+import { createMemo, Show } from 'solid-js';
 import { createFrameChoices, FrameChoiceRow } from './game-frame-choice';
 import { recordPlayed } from './game-frame-moves-view';
 import type { FramePlaceProps } from './game-session-screen-view';
@@ -176,20 +177,96 @@ function CommandsMenu(props: Props): JSX.Element {
   );
 }
 
-/**
- * The game's commands while it is played, each a row: offering a draw,
- * looking back at the moves or the space's history, and, apart and
- * confirmed first, resigning or cancelling. Where the sidebar has room
- * they stand in it, stacked, each one press away. Where it has none they
- * drop down from the "Game menu" button itself, so the board stays in
- * view and a press outside closes it: back to the game.
- */
-export function FrameGameMenu(
-  props: Props & { readonly rail: RailCommands }
-): JSX.Element {
+type BarProps = Props & { readonly rail: RailCommands };
+
+function reservedSlots(props: Props): number {
+  const play = props.play;
+  return (
+    play.sessionActions.length +
+    Number(!!props.canFlip) +
+    Number(!!props.coach) +
+    Number(play.heldResign) +
+    Number(play.heldOfferDraw) +
+    Number(play.canClaimWin) +
+    (play.canAnswerDraw ? 2 : 0) +
+    Number(play.canOfferDraw) +
+    Number(play.canResign && !play.canAnswerDraw)
+  );
+}
+
+export function compactChoices(props: Props, rail: RailCommands) {
+  const choices = [
+    ...(recordPlayed(props.record) ? ['moves'] : []),
+    ...(props.record?.history ? ['history'] : []),
+    ...(props.play.canCancel ? ['cancel'] : []),
+  ];
+  const required =
+    !!props.otherGame ||
+    props.play.offerAgainLater ||
+    (props.play.canAnswerDraw && props.play.canResign) ||
+    props.stopped;
+  const room = rail.slots() - reservedSlots(props);
+  const menu =
+    required || room < choices.length || props.place.screen === 'commands';
+  return {
+    menu,
+    direct:
+      props.place.screen === 'commands'
+        ? []
+        : choices.slice(0, Math.max(0, room - Number(menu))),
+  };
+}
+
+function CompactCommands(props: BarProps): JSX.Element {
+  const choices = createMemo(() => compactChoices(props, props.rail));
   return (
     <>
-      <Show when={props.rail.inline()} fallback={<CommandsMenu {...props} />}>
+      <Show when={choices().direct.includes('moves')}>
+        <Button
+          title={<Trans>Moves</Trans>}
+          icon={ListIcon}
+          variant="outline"
+          intent="neutral"
+          onClick={() => props.onOpen({ screen: 'moves' })}
+          dataSet={{ testid: 'game-session-review-moves' }}
+        />
+      </Show>
+      <Show when={choices().direct.includes('history')}>
+        <Button
+          title={<Trans>History</Trans>}
+          aria-label={t`History and stats`}
+          icon={HistoryIcon}
+          variant="outline"
+          intent="neutral"
+          onClick={props.onOpenHistory}
+          dataSet={{ testid: 'game-session-history-stats' }}
+        />
+      </Show>
+      <Show when={choices().direct.includes('cancel')}>
+        <Button
+          title={<Trans>Cancel game</Trans>}
+          icon={XIcon}
+          variant="outline"
+          intent="danger"
+          onClick={() => props.onConfirm('cancel')}
+          dataSet={{ testid: 'game-session-cancel' }}
+        />
+      </Show>
+      <Show when={choices().menu}>
+        <CommandsMenu {...props} />
+      </Show>
+    </>
+  );
+}
+
+export function FrameGameMenu(props: BarProps): JSX.Element {
+  return (
+    <>
+      <BoardViewActions canFlip={props.canFlip} />
+      <Show
+        when={props.rail.inline()}
+        fallback={<CompactCommands {...props} />}
+      >
         <StackVertical
           gap="md"
           dataSet={{ testid: 'game-session-commands-inline' }}
