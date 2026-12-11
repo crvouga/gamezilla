@@ -426,14 +426,3 @@
     max-width: min(100%, max(320px, calc(100dvh - 380px)));
   }
 }
-@container puzzle-frame (min-width: 880px) {
-  .puzzle[data-board-sizing="width"] {
-    flex: 1;
-    grid-template-columns:
-      min(
-        var(--puzzle-board-block),
-        calc(100cqw - var(--puzzle-panel-measure) - var(--ui-space-6))
-      )
-      minmax(var(--puzzle-panel-measure), 1fr);
-  }
-}

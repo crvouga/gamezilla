@@ -38,7 +38,7 @@ test('wide app-frame command bar horizontal centering applies to puzzle attempts
 
 test('wide puzzle stages frame the board with clean inset spacing and filled tile boards carry card elevation', () => {
   expect(FIXED_STAGE).toMatch(
-    /\.fixed\[data-puzzle-attempt\]\s+\[data-board-workspace="true"\]\s+\[data-game-board-content\]\s*\{[^}]*--board-fit-block-size:\s*max\(16rem,\s*100dvh - 21rem\);[^}]*padding-block:/
+    /\.fixed\[data-puzzle-attempt\]\s+\[data-board-workspace="true"\]\s+\[data-game-board-content\]\s*\{[^}]*--board-fit-block-size:\s*max\(16rem,\s*100dvh - 9rem\);[^}]*padding-block:/
   );
   expect(TILE_BOARD).toMatch(
     /\.board\[data-size="fill"\]\s*\{[^}]*box-shadow:\s*var\(--ui-elev-inset\),\s*var\(--ui-elev-card\);/

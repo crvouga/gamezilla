@@ -62,6 +62,10 @@ function DeviceControlCopy(props: DeviceControlProps): JSX.Element {
   );
 }
 
+/**
+ * The bar a space shows while one account is open on several devices: which
+ * device is in control, and the action that takes control on this one.
+ */
 export function SpaceDeviceControlBar(props: DeviceControlProps): JSX.Element {
   return (
     <Show

@@ -4,8 +4,8 @@ import { PuzzleRatingCard } from './puzzle-rating-card';
 import { STORY_NO_STATS, STORY_STATS } from './puzzle-stats-story.example';
 
 const meta = {
-  id: 'product-puzzle-rating-card',
-  title: 'Organisms/Puzzles/PuzzleRatingCard',
+  id: 'screens-puzzles-rating-card',
+  title: 'Screens/Space/Puzzles/Rating card',
   component: PuzzleRatingCard,
   tags: ['autodocs'],
   args: { stats: STORY_STATS },
