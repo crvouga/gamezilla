@@ -3,18 +3,20 @@ import { useTimers } from '@pkgs/clock-client-ts/solid';
 import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { SpaceSessionStatusProvider } from '@pkgs/space-ui-client-ts/space-shell';
 import type { SpaceRole } from '@pkgs/space-ui-client-ts/space-types';
+import { Badge } from '@pkgs/ui-root-client-ts/badge';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { Icon } from '@pkgs/ui-root-client-ts/icon';
 import {
+  ActivityIcon,
   CircleCheckIcon,
   EyeIcon,
   WifiOffIcon,
 } from '@pkgs/ui-root-client-ts/icons';
-import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
-import { Surface } from '@pkgs/ui-root-client-ts/surface';
+import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { Text } from '@pkgs/ui-root-client-ts/text';
+import { VisuallyHidden } from '@pkgs/ui-root-client-ts/visually-hidden';
 import type { JSX } from '@solidjs/web';
-import { createEffect, createSignal, Show } from 'solid-js';
+import { createEffect, createMemo, createSignal, Show } from 'solid-js';
 import { useSpaceDeviceControl } from './use-space-device-control';
 
 type DeviceControlProps = {
@@ -77,101 +79,101 @@ function useControlChange(props: DeviceControlProps) {
   return message;
 }
 
-function useControlCopy(props: DeviceControlProps) {
-  const { t } = useLingui();
-  const guest = () => props.role === 'guest';
-  const host = () => props.hostName || t`The host`;
-  const title = () => {
-    if (props.hostOffline) return t`${host()} is offline`;
-    if (props.checking) return t`Checking connection…`;
-    if (props.following)
-      return guest() ? t`Guest · Spectating` : t`Host · Spectating`;
-    if (!props.online) return guest() ? t`Guest · Offline` : t`Host · Offline`;
-    if (guest()) return t`Guest · Your device is active`;
-    return props.devices > 1
-      ? t`Host · ${props.devices} devices`
-      : t`Host · You’re in control`;
-  };
-  const offlineDetail = () => {
-    if (props.following) return t`Offline. Reconnect to use this device.`;
-    return guest()
-      ? t`Play is paused. You’ll rejoin when you reconnect.`
-      : t`Shared play is unavailable here. Supported solo games still work.`;
-  };
-  const spectatorDetail = () => {
-    if (props.pending)
-      return t`Waiting for confirmation. You’re still spectating.`;
-    if (props.failed)
-      return t`Could not switch devices. You’re still spectating. Try again.`;
-    if (props.controllerAbsent)
-      return t`Another device is in control. It’s no longer in the space.`;
-    return t`Another device is in control. Switch to play here.`;
-  };
-  const detail = () => {
-    if (props.hostOffline)
-      return t`Play is paused. You’ll reconnect automatically when the host returns.`;
-    if (props.checking) return t`Wait for the space to sync before playing.`;
-    if (!props.online) return offlineDetail();
-    if (props.following) return spectatorDetail();
-    if (guest())
-      return t`${host()} chooses the game. You control your own actions.`;
-    return props.devices > 1
-      ? t`This device is in control.`
-      : t`You choose the game and manage the space.`;
-  };
-  return { title, detail };
+function waiting(props: DeviceControlProps) {
+  return props.hostOffline || props.checking || !props.online;
 }
 
-function ControlMessage(props: DeviceControlProps): JSX.Element {
+function useControlCopy(props: DeviceControlProps) {
+  const { t } = useLingui();
+  const role = () => (props.role === 'guest' ? t`Guest` : t`Host`);
+  const host = () => props.hostName || t`The host`;
+  const title = () => {
+    if (props.following) return t`Spectating`;
+    if (props.checking) return t`Connecting`;
+    if (props.hostOffline) return t`Paused`;
+    if (!props.online) return t`Offline`;
+    return props.devices > 1 ? t`In control` : role();
+  };
+  const detail = () => {
+    if (props.hostOffline) return t`${host()} is offline`;
+    if (props.checking) return t`Waiting for the space to sync…`;
+    if (!props.online) {
+      if (props.following) return t`Reconnect to use this device.`;
+      return props.role === 'guest'
+        ? t`Play paused until you reconnect.`
+        : t`Solo play only while offline.`;
+    }
+    if (props.following && props.failed)
+      return t`Couldn’t switch devices. Try again.`;
+    if (props.controllerAbsent) return t`Your other device is disconnected.`;
+    if (props.hostWaiting) return t`Waiting for the host to resume control.`;
+    return '';
+  };
+  return { title, role, detail };
+}
+
+function DeviceNotice(props: DeviceControlProps): JSX.Element {
   const copy = useControlCopy(props);
   const change = useControlChange(props);
-  const waiting = () => props.hostOffline || props.checking || !props.online;
   return (
-    <StackVertical grow shrink>
-      <Text
-        variant="label"
-        dataSet={props.hostOffline ? { testid: Handles.spaceHostOffline } : {}}
+    <Show when={copy.detail() || change() || props.offlineGuests}>
+      <StackHorizontal
+        role="status"
+        aria-live="polite"
+        align="center"
+        gap="sm"
+        paddingX="md"
       >
-        {copy.title()}
-      </Text>
-      <Text
-        variant="caption"
-        tone={props.failed && !waiting() ? 'destructive' : 'secondary'}
-      >
-        {copy.detail()}
-      </Text>
-      <Show when={!waiting() && props.hostWaiting}>
-        <Text variant="caption" tone="warning">
-          <Trans>Waiting for the host to resume control.</Trans>
-        </Text>
-      </Show>
-      <Show when={!waiting() && change()}>
-        <Text variant="caption" tone="info">
-          {change()}
-        </Text>
-      </Show>
-      <Show when={!waiting() && props.offlineGuests}>
-        <Text variant="caption" tone="warning">
-          <Trans>Disconnected: {props.offlineGuests}</Trans>
-        </Text>
-      </Show>
-    </StackVertical>
+        <Icon
+          icon={waiting(props) ? WifiOffIcon : ActivityIcon}
+          size="sm"
+          tone={waiting(props) ? 'warning' : 'info'}
+        />
+        <StackVertical grow shrink>
+          <Show when={copy.detail()}>
+            <Text
+              variant="caption"
+              tone={props.failed ? 'destructive' : 'secondary'}
+              dataSet={
+                props.hostOffline ? { testid: Handles.spaceHostOffline } : {}
+              }
+            >
+              {copy.detail()}
+              <Show when={props.hostOffline}>
+                {' '}
+                · <Trans>Reconnecting automatically</Trans>
+              </Show>
+            </Text>
+          </Show>
+          <Show when={!waiting(props) && change()}>
+            <Text variant="caption" tone="info">
+              {change()}
+            </Text>
+          </Show>
+          <Show when={!waiting(props) && props.offlineGuests}>
+            <Text variant="caption" tone="warning">
+              <Trans>Disconnected: {props.offlineGuests}</Trans>
+            </Text>
+          </Show>
+        </StackVertical>
+      </StackHorizontal>
+    </Show>
   );
 }
 
 export function SpaceDeviceControlBar(props: DeviceControlProps): JSX.Element {
-  const waiting = () => props.hostOffline || props.checking || !props.online;
+  const copy = useControlCopy(props);
+  const { t } = useLingui();
+  const intent = () =>
+    waiting(props) ? 'warning' : props.following ? 'info' : 'success';
+  const icon = () =>
+    waiting(props) ? WifiOffIcon : props.following ? EyeIcon : CircleCheckIcon;
   return (
-    <Surface
-      kind="panel"
-      direction="horizontal"
-      align="center"
-      gap="sm"
-      paddingX="md"
-      paddingY="sm"
+    <StackHorizontal
       role="status"
       aria-live="polite"
-      aria-atomic={true}
+      align="center"
+      gap="xs"
       dataSet={{
         testid: 'space-device-control-status',
         control: props.following
@@ -181,44 +183,54 @@ export function SpaceDeviceControlBar(props: DeviceControlProps): JSX.Element {
           : 'controlling',
       }}
     >
-      <Icon
-        icon={
-          waiting() ? WifiOffIcon : props.following ? EyeIcon : CircleCheckIcon
-        }
-        tone={waiting() ? 'warning' : props.following ? 'info' : 'success'}
-      />
-      <ControlMessage {...props} />
+      <StackVertical>
+        <Badge label={copy.title()} intent={intent()} icon={icon()} />
+      </StackVertical>
+      <VisuallyHidden>
+        {copy.role()}{' '}
+        <Show
+          when={props.following}
+          fallback={
+            <Show when={!spaceReadOnly(props)}>
+              <Trans>This device is in control.</Trans>
+            </Show>
+          }
+        >
+          <Show
+            when={props.online}
+            fallback={<Trans>Reconnect to use this device.</Trans>}
+          >
+            <Trans>Another device is in control.</Trans>
+          </Show>
+        </Show>
+      </VisuallyHidden>
       <Show when={props.following}>
         <Button
-          title={
-            props.pending && !waiting() ? (
-              <Trans>Switching…</Trans>
-            ) : (
-              <Trans>Use this device</Trans>
-            )
+          title={props.pending ? t`Switching…` : t`Take over`}
+          aria-label={
+            props.pending ? t`Switching…` : t`Take over on this device`
           }
           size="sm"
-          disabled={!!waiting() || props.pending}
+          disabled={!!waiting(props) || props.pending}
           onClick={props.onTakeControl}
           dataSet={{ testid: 'space-use-this-device' }}
         />
       </Show>
-    </Surface>
+    </StackHorizontal>
   );
 }
 
 export function SpaceControlSession(
   props: DeviceControlProps & { readonly children: JSX.Element }
 ): JSX.Element {
+  const readOnly = createMemo(() => spaceReadOnly(props));
   return (
     <SpaceSessionStatusProvider
       following={props.following}
-      paused={
-        spaceReadOnly(props) &&
-        (!props.online || !!props.checking || !!props.hostOffline)
-      }
-      readOnly={spaceReadOnly(props)}
-      content={<SpaceDeviceControlBar {...props} />}
+      paused={readOnly() && !!waiting(props)}
+      readOnly={readOnly()}
+      toolbar={<SpaceDeviceControlBar {...props} />}
+      content={<DeviceNotice {...props} />}
     >
       {props.children}
     </SpaceSessionStatusProvider>

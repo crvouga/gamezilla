@@ -31,6 +31,7 @@ import type { SpaceActivityPill, SpaceRole } from '../space-types';
 import styles from './space-shell.module.css';
 
 type SpaceSessionStatus = {
+  readonly toolbar?: JSX.Element;
   readonly following?: boolean;
   readonly paused?: boolean;
   readonly content: JSX.Element;
@@ -414,6 +415,7 @@ function Where(props: SpaceBarProps): JSX.Element {
  */
 export function SpaceBar(props: SpaceBarProps): JSX.Element {
   const { t } = useLingui();
+  const session = useSpaceSessionStatus();
   const globalStatus = useAppFrameGlobalStatus();
   const notifications = useAppFrameNotifications();
   return (
@@ -432,6 +434,7 @@ export function SpaceBar(props: SpaceBarProps): JSX.Element {
             testId={props.testIds?.back}
           />
           <Where {...props} />
+          {session?.toolbar}
           {notifications()}
           {globalStatus()}
         </div>

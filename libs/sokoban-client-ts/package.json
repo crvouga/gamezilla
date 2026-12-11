@@ -23,6 +23,7 @@
     "@pkgs/game-board-ui-client-ts": "workspace:*",
     "@pkgs/lingui-solid-client-ts": "workspace:*",
     "@pkgs/sokoban-board-client-ts": "workspace:*",
+    "@pkgs/space-ui-client-ts": "workspace:*",
     "@pkgs/ui-root-client-ts": "workspace:*",
     "@solidjs/web": "catalog:",
     "solid-js": "catalog:"

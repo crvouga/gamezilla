@@ -39,6 +39,7 @@ function createStoryRouter(): AppRouter {
 }
 
 type ProductShell = (props: {
+  spaceDevice: unknown;
   story: () => JSX.Element;
   id: string;
   route: unknown;
@@ -51,6 +52,7 @@ function isProductShell(annotation: unknown): annotation is ProductShell {
 function withOptionalRouter(
   parameters: Record<string, unknown>,
   id: string,
+  spaceDevice: unknown,
   story: () => JSX.Element
 ): JSX.Element {
   if (parameters['appRouter'] !== true) return story();
@@ -61,7 +63,12 @@ function withOptionalRouter(
     <StaticAppRouterProvider router={createStoryRouter()}>
       <Show when={parameters['appFrame'] !== false} fallback={story()}>
         <div class="box h-dvh min-h-0" data-component="StoryAppViewport">
-          <Shell story={story} id={id} route={parameters['storyRoute']} />
+          <Shell
+            story={story}
+            id={id}
+            route={parameters['storyRoute']}
+            spaceDevice={spaceDevice}
+          />
         </div>
       </Show>
     </StaticAppRouterProvider>
@@ -110,9 +117,14 @@ const withProviders = createJSXDecorator((Story, context) => {
         >
           <SurfaceStackProvider>
             <ToastProvider>
-              {withOptionalRouter(context.parameters, context.id, () => (
-                <Story />
-              ))}
+              {withOptionalRouter(
+                context.parameters,
+                context.id,
+                context.globals['spaceDevice'],
+                () => (
+                  <Story />
+                )
+              )}
             </ToastProvider>
           </SurfaceStackProvider>
         </DesignSystemProvider>
@@ -139,6 +151,7 @@ export default {
     theme: 'dark',
     spaceGame: 'light-cycles',
     spaceRole: 'guest',
+    spaceDevice: 'host',
     motion: 'reduced',
     timeStep: '0',
     backgrounds: { value: 'canvas', grid: false },
@@ -147,6 +160,21 @@ export default {
     outline: false,
   },
   globalTypes: {
+    spaceDevice: {
+      description: 'Device mode on game screens',
+      toolbar: {
+        icon: 'mobile',
+        items: [
+          { value: 'host', title: 'Host · one device' },
+          { value: 'control', title: 'Host · in control' },
+          { value: 'mirror', title: 'Host · spectating' },
+          { value: 'guest', title: 'Guest · active' },
+          { value: 'guestMirror', title: 'Guest · spectating' },
+          { value: 'hostOffline', title: 'Guest · host offline' },
+          { value: 'guestOffline', title: 'Host · guest disconnected' },
+        ],
+      },
+    },
     theme: {
       description: 'Color scheme for the design system preview',
       toolbar: {

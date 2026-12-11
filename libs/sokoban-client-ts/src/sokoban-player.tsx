@@ -20,6 +20,7 @@ import {
 import { TileBoard } from '@pkgs/game-board-ui-client-ts/tile-board';
 import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { warehouseArt } from '@pkgs/sokoban-board-client-ts/piece';
+import { useSpaceSessionStatus } from '@pkgs/space-ui-client-ts/space-shell';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { LayoutGridIcon } from '@pkgs/ui-root-client-ts/icons';
 import { Notice } from '@pkgs/ui-root-client-ts/notice';
@@ -110,14 +111,17 @@ function Steering(props: {
   disabled: boolean;
   onAction: (action: string) => void;
 }): JSX.Element {
+  const device = useSpaceSessionStatus();
+  const active = createMemo(() => !props.tour && !device?.readOnly);
   const steering = createSokobanSteering({
+    readOnly: () => !!device?.readOnly,
     board: () => props.board,
     position: () => props.position,
     disabled: () => props.disabled,
     onAction: (action) => props.onAction(action),
   });
   const activeHeadings = useDirectionPadKeyboard({
-    enabled: () => !props.tour,
+    enabled: active,
     boardTestId: 'sokoban-board',
     onDirection: steering.steer,
   });
@@ -138,13 +142,13 @@ function Steering(props: {
         position={props.position}
         onDirection={steering.steer}
         startCloser={boardView() === 'closer'}
-        focusOnEntry={!props.tour}
+        focusOnEntry={active()}
         feedback={
           <SokobanRefusal
             feedback={steeringFeedback(steering, props.disabled)}
           />
         }
-        pad={!props.tour && showButtons() ? pad : undefined}
+        pad={active() && showButtons() ? pad : undefined}
         onTile={(index) => {
           if (stepOnTap()) steering.tap(index);
         }}

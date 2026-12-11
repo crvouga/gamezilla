@@ -2,9 +2,10 @@ import {
   DenialSurfaceView,
   type DenialView,
 } from '@libs/permissions-client-ts/denial-surface-view';
+import { useSpaceSessionStatus } from '@pkgs/space-ui-client-ts/space-shell';
 import { EmbeddedScreen } from '@pkgs/ui-root-client-ts/embedded-screen';
 import type { JSX } from '@solidjs/web';
-import { Match, Show, Switch } from 'solid-js';
+import { createEffect, Match, Show, Switch } from 'solid-js';
 import { FrameMovesPlace } from './game-frame-moves-view';
 import { FrameResultPlace } from './game-frame-result-place-view';
 import { createFrameConfirm, FrameConfirmDialog } from './game-frame-shell';
@@ -80,6 +81,13 @@ export function SessionScreenView(
   props: GameSessionScreenViewProps & SessionPages
 ): JSX.Element {
   const confirm = createFrameConfirm();
+  const device = useSpaceSessionStatus();
+  createEffect(
+    () => device?.readOnly,
+    (locked) => {
+      if (locked) confirm.close();
+    }
+  );
   const stable = withStableTable(props);
   return (
     <>

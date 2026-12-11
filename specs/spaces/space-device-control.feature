@@ -9,8 +9,13 @@ Feature: One controlling device per person in a space
   replace the control each request saw; two requests based on the same
   control have exactly one winner.
 
-  Every stage names the viewer's role and device mode. Control is per
-  person, not ownership of the space or entitlement to a turn. Only the
+  Every stage keeps the mode in the toolbar. A single active device shows
+  Host or Guest. With multiple devices, the active one says In control;
+  mirrors show Spectating and Take over. During play a mirror shows the
+  board and whose turn it is, not a personal turn prompt or play commands.
+  Keyboard, touch and real-time inputs cannot queue up for a later takeover.
+  Control is per person, not ownership of the space or entitlement to a
+  turn. Only the
   host chooses the game. A guest can control their own actions, never
   the host's. A spectator sees shared changes and activity but cannot
   act on the board. Leaving or stopping is an account-level decision,

@@ -11,14 +11,15 @@ import { type Accessor, createEffect, createSignal, untrack } from 'solid-js';
 import { cellOf } from './sokoban-board-view';
 
 const QUEUE_LIMIT = 4;
+type Refusal = { readonly code: string; readonly message: string };
 
 export function createSokobanSteering(args: {
   readonly board: Accessor<SokobanBoard>;
   readonly position: Accessor<SokobanPosition>;
   readonly disabled: Accessor<boolean>;
+  readonly readOnly?: Accessor<boolean>;
   readonly onAction: (action: string) => void;
 }) {
-  type Refusal = { readonly code: string; readonly message: string };
   const [refusal, setRefusal] = createSignal((): Refusal | null => {
     args.position();
     return null;
@@ -37,6 +38,7 @@ export function createSokobanSteering(args: {
     args.onAction(encodeSokobanAction(direction));
   };
   const steer = (direction: SokobanDirection, repeated = false): void => {
+    if (args.readOnly?.()) return;
     if (!args.disabled()) {
       attempt(direction);
       return;
@@ -48,8 +50,13 @@ export function createSokobanSteering(args: {
     setQueued((waiting) => [...waiting, direction]);
   };
   createEffect(
-    () => [args.disabled(), args.position()] as const,
-    ([disabled]) => {
+    () => [args.disabled(), args.position(), args.readOnly?.()] as const,
+    ([disabled, , readOnly]) => {
+      if (readOnly) {
+        setQueued([]);
+        setQueueOverflow(false);
+        return;
+      }
       const [next, ...rest] = untrack(queued);
       if (disabled || next === undefined) return;
       setQueued(rest);

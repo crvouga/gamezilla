@@ -5,6 +5,8 @@ import {
 } from '@pkgs/game-ui-client-ts/game-session-layout';
 import { GameWatcherCount } from '@pkgs/game-ui-client-ts/game-watching';
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
+import { useSpaceSessionStatus } from '@pkgs/space-ui-client-ts/space-shell';
+import { P } from '@pkgs/ui-root-client-ts/text';
 import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
 import { FrameMovesCard } from './game-frame-moves-view';
@@ -47,6 +49,22 @@ function allMovesOf(props: FramePlaceProps): GameSessionAllMoves | undefined {
   };
 }
 
+function ReadOnlyTurn(props: FramePlaceProps): JSX.Element {
+  const deciding = () =>
+    [props.table.near, ...props.table.others].filter((seat) => seat?.deciding);
+  const name = () =>
+    deciding().length === 1 ? deciding()[0]?.plainName : null;
+  return (
+    <Show when={name()}>
+      {(player) => (
+        <P variant="caption" align="center">
+          <Trans>{player()} to move.</Trans>
+        </P>
+      )}
+    </Show>
+  );
+}
+
 export function GameSessionBoardLayout(
   props: FramePlaceProps & {
     readonly facts: JSX.Element;
@@ -57,6 +75,8 @@ export function GameSessionBoardLayout(
     readonly actions: JSX.Element;
   }
 ): JSX.Element {
+  const session = useSpaceSessionStatus();
+  const active = () => !session?.readOnly;
   return (
     <GameScreen
       screenId={props.mode + '-play'}
@@ -74,13 +94,24 @@ export function GameSessionBoardLayout(
           phase: props.phase,
           place: props.place.screen,
         }}
-        status={props.statusLine}
+        status={
+          <Show
+            when={active()}
+            fallback={
+              <Show when={!session?.paused}>
+                <ReadOnlyTurn {...props} />
+              </Show>
+            }
+          >
+            {props.statusLine}
+          </Show>
+        }
         statusSpokenOnly={props.statusSpokenOnly}
-        coach={props.coachLine}
-        primaryAction={props.primaryAction}
-        actions={props.actions}
+        coach={<Show when={active()}>{props.coachLine}</Show>}
+        primaryAction={<Show when={active()}>{props.primaryAction}</Show>}
+        actions={<Show when={active()}>{props.actions}</Show>}
         history={<FrameMovesCard {...props} />}
-        allMoves={allMovesOf(props)}
+        allMoves={active() ? allMovesOf(props) : undefined}
       >
         {(information) => <FrameStage {...props} information={information} />}
       </FixedGameSession>

@@ -1,6 +1,7 @@
 import { GameActionBar } from '@pkgs/game-ui-client-ts/game-action-bar';
 import { GameBoardStage } from '@pkgs/game-ui-client-ts/game-board-stage';
 import { GameTableSeats } from '@pkgs/game-ui-client-ts/game-table-seat';
+import { useSpaceSessionStatus } from '@pkgs/space-ui-client-ts/space-shell';
 import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
 import { FrameErrorView } from './game-frame-status-view';
@@ -53,6 +54,7 @@ function FrameBoard(props: Props): JSX.Element {
 export function FrameStage(
   props: Props & { information: JSX.Element }
 ): JSX.Element {
+  const session = useSpaceSessionStatus();
   return (
     <GameBoardStage
       seatCount={props.table.others.length + Number(props.table.near !== null)}
@@ -78,7 +80,7 @@ export function FrameStage(
         </Show>
       }
       tools={
-        <Show when={props.place.screen === 'stage'}>
+        <Show when={!session?.readOnly && props.place.screen === 'stage'}>
           <GameActionBar items={props.play.leadingBoardActions} />
           <Show when={!(props.stopped && props.onReopen !== undefined)}>
             <GameActionBar items={props.play.boardActions} />

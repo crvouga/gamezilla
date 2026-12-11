@@ -80,12 +80,12 @@ test('a guest cannot play while disconnected, checking the host or spectating', 
   setChecking(false);
   setHostOffline(true);
   flush();
-  expect(screen.getByText('Alice is offline')).toBeTruthy();
+  expect(screen.getByText(/Alice is offline/)).toBeTruthy();
   expect(disabled()).toBe(true);
   setHostOffline(false);
   setOnline(false);
   flush();
-  expect(screen.getByText('Guest · Offline')).toBeTruthy();
+  expect(screen.getByText('Offline')).toBeTruthy();
   expect(disabled()).toBe(true);
   setOnline(true);
   flush();
@@ -101,7 +101,7 @@ test('a guest cannot play while disconnected, checking the host or spectating', 
   expect(screen.getByRole('button', { name: 'Leave space' })).toBeTruthy();
   expect(
     screen
-      .getByRole('button', { name: 'Use this device' })
+      .getByRole('button', { name: 'Take over on this device' })
       .hasAttribute('disabled')
   ).toBe(true);
 });
@@ -130,7 +130,9 @@ test('the follower has an explicit handoff and cannot take control offline', () 
       .getByTestId('space-device-control-status')
       .getAttribute('data-control')
   ).toBe('following');
-  fireEvent.click(screen.getByRole('button', { name: 'Use this device' }));
+  fireEvent.click(
+    screen.getByRole('button', { name: 'Take over on this device' })
+  );
   expect(claims).toBe(1);
   setOnline(false);
   flush();
@@ -141,7 +143,7 @@ test('the follower has an explicit handoff and cannot take control offline', () 
   ).toBe('offline');
   expect(
     screen
-      .getByRole('button', { name: 'Use this device' })
+      .getByRole('button', { name: 'Take over on this device' })
       .hasAttribute('disabled')
   ).toBe(true);
   setOnline(true);
@@ -152,8 +154,10 @@ test('the follower has an explicit handoff and cannot take control offline', () 
       .getByTestId('space-device-control-status')
       .getAttribute('data-control')
   ).toBe('controlling');
-  expect(screen.queryByRole('button', { name: 'Use this device' })).toBeNull();
-  expect(screen.getByText('This device is in control.')).toBeTruthy();
+  expect(
+    screen.queryByRole('button', { name: 'Take over on this device' })
+  ).toBeNull();
+  expect(screen.getByText('In control')).toBeTruthy();
 });
 
 test('mirrored game status remains readable while game buttons are disabled', () => {

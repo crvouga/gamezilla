@@ -124,7 +124,7 @@ export const HostReturns: Story = {
   render: (args) => <TransitionStory {...args} event="return" />,
   play: async ({ canvasElement }) => {
     await expect(
-      await within(canvasElement).findByText('avery is offline')
+      await within(canvasElement).findByText(/avery is offline/)
     ).toBeVisible();
     advanceStoryTime(canvasElement, 600);
     await expect(
@@ -137,9 +137,7 @@ export const ControlMovedElsewhere: Story = {
   render: (args) => <TransitionStory {...args} event="handoff" />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(
-      await canvas.findByText('This device is in control.')
-    ).toBeVisible();
+    await expect(await canvas.findByText('In control')).toBeVisible();
     advanceStoryTime(canvasElement, 600);
     await expect(
       await canvas.findByText('Control moved to another device.')
@@ -187,12 +185,12 @@ export const TakeControl: Story = {
   play: async ({ args, canvasElement }) => {
     await userEvent.click(
       await within(canvasElement).findByRole('button', {
-        name: 'Use this device',
+        name: 'Take over on this device',
       })
     );
     await expect(args.onTakeControl).toHaveBeenCalled();
     await expect(
-      await within(canvasElement).findByText('This device is in control.')
+      await within(canvasElement).findByText('In control')
     ).toBeVisible();
   },
 };

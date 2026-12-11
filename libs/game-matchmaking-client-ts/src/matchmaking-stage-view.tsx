@@ -4,6 +4,7 @@ import { GameActionButton } from '@pkgs/game-ui-client-ts/game-action-button';
 import { GameActions, GameSection } from '@pkgs/game-ui-client-ts/game-section';
 import { FixedGameSession } from '@pkgs/game-ui-client-ts/game-session-layout';
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
+import { useSpaceSessionStatus } from '@pkgs/space-ui-client-ts/space-shell';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import {
   ArrowLeftRightIcon,
@@ -260,13 +261,14 @@ function MatchHistory(props: PlayProps): JSX.Element {
  * the moves, on that position.
  */
 export function MatchmakingStageView(props: PlayProps): JSX.Element {
+  const device = useSpaceSessionStatus();
   return (
     <MultiplayerStagePlace {...props} title={props.title}>
       <FixedGameSession
         notices={props.notices}
-        status={props.status}
-        allMoves={allMovesLink(props)}
-        actions={<MatchCommandBar {...props} />}
+        status={device?.readOnly ? undefined : props.status}
+        allMoves={device?.readOnly ? undefined : allMovesLink(props)}
+        actions={device?.readOnly ? undefined : <MatchCommandBar {...props} />}
         history={<MatchHistory {...props} />}
       >
         {(information) =>
