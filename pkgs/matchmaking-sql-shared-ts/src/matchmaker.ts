@@ -318,8 +318,8 @@ export class Matchmaker {
       matches += r.matches;
       passes += r.passes;
     }
-    await this.sqlClient.run(
-      prunePartitionsQuery(new Date(this.now()).toISOString())
+    await matchmakingTransaction(this.sqlClient, (tx) =>
+      tx.run(prunePartitionsQuery(new Date(this.now()).toISOString()))
     );
     return { matches, passes, partitions: pairs.length };
   }

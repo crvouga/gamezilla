@@ -7,6 +7,7 @@ import {
   DefineBackButton,
   useGameChoicesName,
 } from '@libs/spaces-client-ts/spaces-nav-context';
+import { useGameScreenArrival } from '@libs/spaces-client-ts/use-game-screen';
 import { useGamePresentation } from '@pkgs/turn-game-client-ts/turn-games-context';
 import { useScreenPlace } from '@pkgs/turn-game-client-ts/use-screen-place';
 import { dynamic, type JSX } from '@solidjs/web';
@@ -25,6 +26,7 @@ import type {
 import { useFrameWatcherCount } from './game-frame-watchers';
 import { GameSessionBack } from './game-session-back';
 import { useRefusalText } from './game-session-error';
+import { createOpenedPlace } from './game-session-opened-over';
 import { useOtherGame } from './game-session-other-game';
 import { GAME_SESSION_PLACES } from './game-session-places';
 import { GameSessionSetupBoard } from './game-session-private-setup';
@@ -78,13 +80,18 @@ function useGameSessionPlace(
 ) {
   const phase = (): FramePhase => model.current()?.status ?? 'none';
   const navigation = useScreenPlace(GAME_SESSION_PLACES, phase);
+  const place = createOpenedPlace(
+    navigation.place,
+    model.current,
+    useGameScreenArrival()
+  );
   createEffect(
-    () => navigation.place().screen !== 'moves',
+    () => place().screen !== 'moves',
     (away) => {
       if (away) review.returnLive();
     }
   );
-  return { phase, ...navigation };
+  return { phase, ...navigation, place };
 }
 
 function useFramePresentationFacts(model: FrameProps['model']) {
