@@ -1,19 +1,17 @@
-import { formatPuzzleRating } from '@libs/game-puzzle-shared-ts/rating';
 import type { PuzzleGameLogEntry } from '@libs/game-puzzle-shared-ts/stats';
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { EmbeddedScreen } from '@pkgs/ui-root-client-ts/embedded-screen';
 import { EmptyState } from '@pkgs/ui-root-client-ts/empty-state';
-import { H2 } from '@pkgs/ui-root-client-ts/heading';
 import { HistoryArt, StatsArt } from '@pkgs/ui-root-client-ts/illustration';
 import { LoadingState } from '@pkgs/ui-root-client-ts/loading-state';
 import { MenuRow } from '@pkgs/ui-root-client-ts/menu-row';
 import { MenuSection } from '@pkgs/ui-root-client-ts/menu-section';
-import { Sparkline } from '@pkgs/ui-root-client-ts/sparkline';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
-import { P, Text } from '@pkgs/ui-root-client-ts/text';
+import { Text } from '@pkgs/ui-root-client-ts/text';
 import type { JSX } from '@solidjs/web';
 import { Match, Show, Switch } from 'solid-js';
 import { PuzzleGameLog } from './puzzle-game-log';
+import { PuzzleRatingCard } from './puzzle-rating-card';
 import { PuzzleRatingHistory } from './puzzle-rating-history';
 import { PuzzleStatsCards } from './puzzle-stats-cards';
 import type { PuzzleStatsScreenViewProps } from './puzzle-stats-screen-view';
@@ -23,22 +21,6 @@ function titleOf(
   title: () => JSX.Element
 ): JSX.Element | undefined {
   return props.titled === false ? undefined : title();
-}
-
-function StatsRating(props: PuzzleStatsScreenViewProps): JSX.Element {
-  return (
-    <StackVertical align="center" gap="sm">
-      <P variant="caption">
-        <Trans>Puzzle rating</Trans>
-      </P>
-      <H2 size="title" numeral testId="chess-stats-elo">
-        {formatPuzzleRating({
-          rating: props.stats.currentRating,
-          provisional: props.stats.provisional,
-        })}
-      </H2>
-    </StackVertical>
-  );
 }
 
 function LatestPuzzle(props: { entry: PuzzleGameLogEntry }): JSX.Element {
@@ -115,7 +97,10 @@ export function PuzzleStatsSummaryView(
     >
       <Show when={props.stage === 'ready'} fallback={<LoadingState />}>
         <StackVertical gap="xl">
-          <StatsRating {...props} />
+          <PuzzleRatingCard
+            stats={props.stats}
+            ratingTestId="chess-stats-elo"
+          />
           <PuzzleStatsCards stats={props.stats} />
           <StatsRows {...props} />
         </StackVertical>
@@ -152,12 +137,10 @@ export function PuzzleStatsTrendView(
         }
       >
         <StackVertical gap="xl">
-          <StackVertical width="full" maxWidth="form" self="center">
-            <Sparkline
-              values={props.stats.ratingSeries}
-              testId="chess-stats-sparkline"
-            />
-          </StackVertical>
+          <PuzzleRatingCard
+            stats={props.stats}
+            chartTestId="chess-stats-sparkline"
+          />
           <PuzzleRatingHistory entries={props.gameLog} />
         </StackVertical>
       </Show>

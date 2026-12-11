@@ -13,6 +13,17 @@
   min-width: 0;
   padding: var(--ui-space-2) var(--ui-space-1);
 }
+.modeHead {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-4);
+  min-width: 0;
+}
+.modeArt {
+  flex: none;
+  width: 72px;
+  height: 72px;
+}
 .modeWords {
   display: flex;
   flex-direction: column;
@@ -127,6 +138,9 @@
   align-self: stretch;
   width: 100%;
   max-width: none;
+}
+.dockActions :global([data-component="MenuSection"]) > * {
+  background: var(--ui-color-surface-elevated);
 }
 .screen[data-wide="true"] > :first-child {
   flex: 0 1 auto;

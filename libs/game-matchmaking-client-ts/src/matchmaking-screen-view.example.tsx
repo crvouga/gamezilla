@@ -7,6 +7,7 @@ import {
   GAME_PLAYER_AVATAR_SIZE,
   GamePlayerBar,
 } from '@pkgs/game-ui-client-ts/game-player-bar';
+import { GameMotifContext } from '@pkgs/game-ui-client-ts/game-motif';
 import { GameActions, GameSection } from '@pkgs/game-ui-client-ts/game-section';
 import {
   GameTurnPill,
@@ -400,36 +401,40 @@ export type StorySlots = {
 
 export function renderStory(slots: StorySlots = {}) {
   return (args: MatchmakingScreenViewProps): JSX.Element => (
-    <StoryPlaces
-      {...args}
-      you={{
-        avatar: <Avatar kind="person" />,
-        name: args.you?.name ?? 'River',
-      }}
-      board={(stage) => (
-        <StoryStage
-          shown={slots.shown}
-          ownName={slots.ownName}
-          watching={slots.watching}
-          offline={slots.offline}
-          answering={slots.announcement?.answer === true}
-          theirTurn={slots.announcement?.emphasis === 'thinking'}
-          lowClock={slots.lowClock}
-          active={slots.announcement !== undefined}
-          information={stage.information}
-          preparation={stage.setup}
-          feedback={stage.feedback}
-        />
-      )}
-      status={
-        slots.announcement === undefined ? undefined : (
-          <StoryAnnouncement {...slots.announcement} />
-        )
-      }
-      result={slots.result}
-      setup={
-        slots.setup === undefined ? undefined : <StorySetup {...slots.setup} />
-      }
-    />
+    <GameMotifContext value={() => 'discs'}>
+      <StoryPlaces
+        {...args}
+        you={{
+          avatar: <Avatar kind="person" />,
+          name: args.you?.name ?? 'River',
+        }}
+        board={(stage) => (
+          <StoryStage
+            shown={slots.shown}
+            ownName={slots.ownName}
+            watching={slots.watching}
+            offline={slots.offline}
+            answering={slots.announcement?.answer === true}
+            theirTurn={slots.announcement?.emphasis === 'thinking'}
+            lowClock={slots.lowClock}
+            active={slots.announcement !== undefined}
+            information={stage.information}
+            preparation={stage.setup}
+            feedback={stage.feedback}
+          />
+        )}
+        status={
+          slots.announcement === undefined ? undefined : (
+            <StoryAnnouncement {...slots.announcement} />
+          )
+        }
+        result={slots.result}
+        setup={
+          slots.setup === undefined ? undefined : (
+            <StorySetup {...slots.setup} />
+          )
+        }
+      />
+    </GameMotifContext>
   );
 }
