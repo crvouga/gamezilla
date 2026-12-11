@@ -1,4 +1,4 @@
-// @io-wall-ok process platform
+// @io-wall-ok process
 import type { Timers } from '@pkgs/clock-shared-ts/types';
 import type { Logger } from '@pkgs/logger-shared-ts/logger';
 import {
@@ -24,9 +24,17 @@ import {
 } from '@pkgs/sql-client-sqlite-web-shared-ts/rpc';
 import {
   SQL_DB_HOST_PROTOCOL_VERSION,
+  sqlDbHostPageLockPrefix,
   sqlDbHostSharedWorkerName,
 } from '@pkgs/sql-client-sqlite-web-shared-ts/sql-db-host-protocol';
 import { workerScriptLoadError } from '@pkgs/sql-client-sqlite-web-shared-ts/worker-script-load-error';
+import {
+  defaultLocks,
+  type HeldLock,
+  holdLivenessLock,
+  type LivenessLocks,
+  liveBrokerSuccessor,
+} from './broker-liveness';
 import type {
   OwnerRuntime,
   TransportOwnerRuntimeFactory,
@@ -45,45 +53,6 @@ export type WebSqlTransport = {
   isOwner: () => boolean;
   getOwnerRuntime: () => OwnerRuntime | null;
 };
-
-export type LivenessLocks = Pick<LockManager, 'request'>;
-
-type HeldLock = { readonly name: string; readonly release: () => void };
-
-const MAX_LIVENESS_SLOTS = 1024;
-
-function tryHoldLock(
-  locks: LivenessLocks,
-  name: string
-): Promise<HeldLock | null> {
-  return new Promise((resolve) => {
-    void locks.request(name, { ifAvailable: true }, (lock) => {
-      if (lock === null) {
-        resolve(null);
-        return;
-      }
-      return new Promise<void>((release) => resolve({ name, release }));
-    });
-  });
-}
-
-async function holdLivenessLock(
-  locks: LivenessLocks | undefined,
-  prefix: string
-): Promise<HeldLock | null> {
-  if (locks === undefined) return null;
-  for (let slot = 1; slot <= MAX_LIVENESS_SLOTS; slot++) {
-    const held = await tryHoldLock(locks, `${prefix}:${slot}`);
-    if (held !== null) return held;
-  }
-  throw new Error(
-    `No free liveness slot for "${prefix}" among ${MAX_LIVENESS_SLOTS} slots`
-  );
-}
-
-function defaultLocks(): LivenessLocks | undefined {
-  return globalThis.navigator?.locks;
-}
 
 const nextTransportOriginId = createRpcIdFactory('origin');
 
@@ -221,11 +190,18 @@ class SharedWorkerTransport implements WebSqlTransport {
     this.liveness = null;
   }
 
-  private async openBrokerPort(generation: number): Promise<ConnectResult> {
+  private async openBrokerPort(
+    generation: number,
+    successor: number
+  ): Promise<ConnectResult> {
     this.releaseLiveness();
+    const workerName = sqlDbHostSharedWorkerName(
+      this.protocolVersion,
+      successor
+    );
     const liveness = await holdLivenessLock(
       this.locks,
-      `${sqlDbHostSharedWorkerName(this.protocolVersion)}:page`
+      sqlDbHostPageLockPrefix(workerName)
     );
     if (generation !== this.generation) {
       liveness?.release();
@@ -233,7 +209,7 @@ class SharedWorkerTransport implements WebSqlTransport {
     }
     this.liveness = liveness;
     this.worker = new SharedWorker(this.workerUrl, {
-      name: sqlDbHostSharedWorkerName(this.protocolVersion),
+      name: workerName,
       type: 'module',
     });
     this.worker.onerror = (event) => {
@@ -271,12 +247,16 @@ class SharedWorkerTransport implements WebSqlTransport {
   }
 
   private async attemptBrokerHandshake(
-    generation: number
+    generation: number,
+    successor: number
   ): Promise<
     { ok: true; result: ConnectResult } | { ok: false; error: unknown }
   > {
     try {
-      return { ok: true, result: await this.openBrokerPort(generation) };
+      return {
+        ok: true,
+        result: await this.openBrokerPort(generation, successor),
+      };
     } catch (error: unknown) {
       if (generation === this.generation) this.abandonBrokerPort();
       return { ok: false, error };
@@ -286,14 +266,21 @@ class SharedWorkerTransport implements WebSqlTransport {
   private async handshakeWithBroker(
     generation: number
   ): Promise<ConnectResult> {
+    const first = await liveBrokerSuccessor(this.locks, this.protocolVersion);
     for (let attempt = 1; attempt < CONNECT_HANDSHAKE_ATTEMPTS; attempt++) {
-      const outcome = await this.attemptBrokerHandshake(generation);
+      const outcome = await this.attemptBrokerHandshake(
+        generation,
+        first + attempt - 1
+      );
       if (outcome.ok) return outcome.result;
       const retryable =
         isRpcTimeoutError(outcome.error) && generation === this.generation;
       if (!retryable) throw outcome.error;
     }
-    const finalOutcome = await this.attemptBrokerHandshake(generation);
+    const finalOutcome = await this.attemptBrokerHandshake(
+      generation,
+      first + CONNECT_HANDSHAKE_ATTEMPTS - 1
+    );
     if (finalOutcome.ok) return finalOutcome.result;
     throw finalOutcome.error;
   }

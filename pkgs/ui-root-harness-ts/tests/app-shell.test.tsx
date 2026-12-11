@@ -71,7 +71,7 @@ function renderShell(body: () => JSX.Element, size = WIDE) {
 }
 
 describe('AppBar', () => {
-  test('is a floating banner with a navigation of current-page buttons and the account', async () => {
+  test('is a banner with a navigation of current-page buttons and the account', async () => {
     const user = userEvent.setup();
     const onSettings = mock();
     renderUi(
@@ -86,7 +86,7 @@ describe('AppBar', () => {
     );
     const bar = mustQuery('[data-component="AppBar"]');
     expect(bar.tagName).toBe('HEADER');
-    expect(bar.getAttribute('data-shape')).toBe('bar');
+    expect(bar.hasAttribute('data-bar')).toBe(true);
     expect(screen.getByRole('banner') === bar).toBe(true);
     const nav = screen.getByRole('navigation', { name: 'Navigation' });
     expect(

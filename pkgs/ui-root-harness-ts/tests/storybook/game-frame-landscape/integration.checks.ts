@@ -26,10 +26,10 @@ async function checkLandscapeFrame(page: Page) {
     .all()) {
     await expect(seat).toBeInViewport({ ratio: 1 });
     const bounds = await seat.boundingBox();
-    expect(bounds && bounds.y + bounds.height).toBeLessThanOrEqual(board.y);
+    expect(bounds?.x).toBeGreaterThanOrEqual(board.x + board.width);
   }
   const actions = await box(page, '[data-testid="game-session-commands"]');
-  expect(actions.y).toBeGreaterThanOrEqual(board.y + board.height - 1);
+  expect(actions.x).toBeGreaterThanOrEqual(board.x + board.width);
   expect(actions.y + actions.height).toBeLessThanOrEqual(390);
   for (const square of ['a1', 'h8']) {
     const cell = page.locator(`[data-square="${square}"]`);

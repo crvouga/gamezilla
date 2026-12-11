@@ -1,0 +1,4 @@
+{
+  "summary": "A suspended Safari tab kept the local database open, because Safari suspends hidden pages without a freeze event, so a new tab or reload stayed on the opening screen and then failed. Hidden pages now hand the database over once idle and reopen it on return, and a database broker that stays silent is replaced instead of being asked again.",
+  "regressionTest": "pkgs/sql-client-sqlite-web-client-ts/tests/hidden-page-handover.test.ts"
+}

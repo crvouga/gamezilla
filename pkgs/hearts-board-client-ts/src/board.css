@@ -88,17 +88,6 @@
   display: none;
 }
 
-@container game-column (min-width: 880px) {
-  [data-game-fixed="true"] [data-hearts-table] {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-items: start;
-  }
-  [data-game-fixed="true"] [data-hearts-navigation] {
-    grid-column: 1;
-  }
-}
-
 [data-hearts-table] [data-card] {
   background: var(--ui-finish-hearts-paper) var(--ui-color-board-card-face);
 }

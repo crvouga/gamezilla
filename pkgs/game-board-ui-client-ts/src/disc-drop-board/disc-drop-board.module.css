@@ -19,14 +19,9 @@
     border-radius: 0;
   }
 }
-@media (min-width: 880px) {
-  [data-game-board-stage]:has(.board) [data-game-players] {
-    display: flex;
-    align-items: center;
-  }
-  [data-game-board-stage]:has(.board) [data-game-players] > * {
-    flex: 1 1 0;
-    min-width: 0;
+@container game-column (min-width: 880px) {
+  .board {
+    width: 100%;
   }
 }
 .column {

@@ -90,19 +90,16 @@ test('the actions come right after the board, the move list after them', () => {
 });
 
 // regression: puzzle-panel-short-of-column-edge
-test("wide, a square board's panel takes the rest of its column", () => {
+test("wide, a puzzle's panel reaches the edge of its column", () => {
   const css = readFileSync(
     join(
       import.meta.dirname,
-      '../../ui-root-client-ts/src/screen-layouts.module.css'
+      '../../game-ui-client-ts/src/puzzle-screen/puzzle-screen.module.css'
     ),
     'utf8'
   );
-  const square = css.indexOf('  .puzzle[data-square="true"] {');
-  expect(square).toBeGreaterThan(0);
-  const body = css.slice(square, css.indexOf('\n  }', square));
-  expect(body).toMatch(
-    /grid-template-columns:\s*min\(\s*var\(--puzzle-board-block\),[^;]*\)\s*minmax\(var\(--puzzle-panel-measure\), 1fr\);/
+  expect(css).toMatch(
+    /\.workspace \{[^}]*grid-template-columns: minmax\(0, 1fr\) clamp\(18rem, 30cqi, 24rem\);/
   );
-  expect(body).toMatch(/justify-content:\s*start;/);
+  expect(css).toMatch(/> \.dock \{[^}]*padding: var\(--ui-space-2\) 0 0;/);
 });

@@ -29,6 +29,8 @@ import { P } from '@pkgs/ui-root-client-ts/text';
 import { TextInput } from '@pkgs/ui-root-client-ts/text-input';
 import type { JSX } from '@solidjs/web';
 import { createMemo, createSignal, For, Show, untrack } from 'solid-js';
+import { CoachReviewCommands } from './coach-review-commands';
+import { CoachReviewPanel, gradeBadge } from './coach-review-view';
 import { FrameNoticesView } from './game-frame-shell';
 import { FrameStage } from './game-frame-stage';
 import { FrameErrorView, FrameStatusView } from './game-frame-status-view';
@@ -109,6 +111,7 @@ function RecordMoves(
         ply,
         label,
         swatch: mover?.swatch,
+        badge: gradeBadge(props.coachReview?.verdicts[ply - 1]),
         accessibleName: moveName(ply, label, props.record, mover?.sideLabel),
         testId: `game-session-review-move-${ply}`,
       };
@@ -377,14 +380,31 @@ function ReviewHistory(props: RecordProps): JSX.Element {
   );
 }
 
+function gameOver(phase: Props['phase']): boolean {
+  return phase === 'completed' || phase === 'cancelled';
+}
+
+function MovesCoach(props: RecordProps): JSX.Element {
+  return (
+    <Show when={gameOver(props.phase) ? props.coachReview : null}>
+      {(review) => (
+        <CoachReviewPanel
+          review={review()}
+          ply={props.record.displayedPly}
+          onSeek={props.onSeek}
+          opened={props.record.displayedPly === 0}
+        />
+      )}
+    </Show>
+  );
+}
+
 /**
  * The moves place: the board at one position of the record, the four
  * steps under it, and every move beside it. It never plays: leaving it
  * returns the board to the game as it stands.
  */
 export function FrameMovesPlace(props: RecordProps): JSX.Element {
-  const over = (): boolean =>
-    props.phase === 'completed' || props.phase === 'cancelled';
   return (
     <GameScreen
       screenId="game-session-stage-moves"
@@ -402,10 +422,15 @@ export function FrameMovesPlace(props: RecordProps): JSX.Element {
           <FrameNoticesView connection={props.connection} error={props.error} />
         }
         status={<ReviewingLine record={props.record} />}
+        statusSpokenOnly={gameOver(props.phase) && props.coachReview != null}
+        coach={<MovesCoach {...props} />}
         primaryAction={
           <Button
             title={
-              <Show when={over()} fallback={<Trans>Back to the game</Trans>}>
+              <Show
+                when={gameOver(props.phase)}
+                fallback={<Trans>Back to the game</Trans>}
+              >
                 <Trans>Back to the result</Trans>
               </Show>
             }
@@ -416,7 +441,16 @@ export function FrameMovesPlace(props: RecordProps): JSX.Element {
             dataSet={{ testid: 'game-session-back-to-live' }}
           />
         }
-        actions={<RecordSteps {...props} />}
+        actions={
+          <>
+            <RecordSteps {...props} />
+            <CoachReviewCommands
+              review={props.coachReview}
+              ply={props.record.displayedPly}
+              onSeek={props.onSeek}
+            />
+          </>
+        }
         history={<ReviewHistory {...props} />}
       >
         {(information) => (

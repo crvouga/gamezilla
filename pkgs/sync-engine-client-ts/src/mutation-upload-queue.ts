@@ -36,6 +36,7 @@ import { validMutationResponse } from './valid-mutation-response';
 const BATCH_LIMIT = Math.min(4, MAX_MUTATIONS_BATCH);
 const MAX_SQLITE_VARS = 999;
 const IDLE_DELAY_MS = 100;
+const BACKGROUND_IDLE_DELAY_MS = 10_000;
 const ERROR_DELAY_MS = 2_000;
 const MAX_ERROR_DELAY_MS = 60_000;
 const QUEUE_LOOP_TURNS = Number.MAX_SAFE_INTEGER;
@@ -265,6 +266,7 @@ export class MutationUploadQueue {
       this.options.lifecycle?.subscribe((event) => {
         if (event === 'online' || event === 'offline')
           this.setOnline(event === 'online');
+        if (event === 'foreground') this.wake();
       }) ?? null;
     this.loopPromise = this.runLoop();
   }
@@ -329,6 +331,11 @@ export class MutationUploadQueue {
         resolve();
       };
     });
+  }
+
+  private idleDelayMs(): number {
+    const foreground = this.options.lifecycle?.isForeground() ?? true;
+    return foreground ? IDLE_DELAY_MS : BACKGROUND_IDLE_DELAY_MS;
   }
 
   private consumePendingWake(): boolean {
@@ -498,7 +505,7 @@ export class MutationUploadQueue {
     try {
       this.consumePendingWake();
       const uploaded = await this.drainOnce();
-      if (!uploaded) await this.wait(IDLE_DELAY_MS);
+      if (!uploaded) await this.wait(this.idleDelayMs());
     } catch (error) {
       await this.recoverUploadError(error);
     }

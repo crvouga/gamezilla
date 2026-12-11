@@ -19,6 +19,7 @@ import {
   TWO_PLAYER_SIDES,
 } from '@pkgs/turn-game-shared-ts/game-rules';
 import type { ComponentProps, JSX } from '@solidjs/web';
+import type { ChessCoach } from './chess-coach';
 
 const ChessBoard = deferredComponent(
   () => import('@pkgs/chess-board-root-client-ts/chess-board'),
@@ -59,6 +60,12 @@ export function chessMoveSquares(
   return { from, to };
 }
 
+function pointedArrows(
+  move: BoardMove | null
+): readonly BoardMove[] | undefined {
+  return move === null ? undefined : [move];
+}
+
 /**
  * Chess as every game screen mounts it: the shared chess board in the
  * game's theme, a move sent as its from and to squares and any promotion,
@@ -92,7 +99,7 @@ export function ChessGameBoard(
       premoves={false}
       {...shown()}
       onSelectionChange={props.onSelectionChange}
-      arrows={props.guide ? [props.guide] : undefined}
+      arrows={pointedArrows(props.guide ?? chessMoveSquares(props.suggested))}
       guidancePlacement={props.classroom ? 'after' : undefined}
       guidanceDetail={props.classroom ? 'keyboard' : undefined}
       showGuidance
@@ -108,6 +115,8 @@ export const chessPresentation: GameClientPresentation = {
   cues: 'board-owned',
   name: () => t`chess`,
   goal: () => t`Checkmate the other king to win.`,
+  coach: async () =>
+    (await import('./chess-coach')).chessCoach satisfies ChessCoach,
   Board: ChessGameBoard,
   sideLabel: (side) => (side === 'white' ? t`White` : t`Black`),
   frame: {
