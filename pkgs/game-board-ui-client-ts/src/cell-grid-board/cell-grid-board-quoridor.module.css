@@ -165,7 +165,7 @@
 
   [data-game-fixed="true"]
     [data-board-workspace="true"]
-    [data-quoridor-surface]:has(~ * [aria-pressed]) {
+    [data-quoridor-surface]:has(~ [data-quoridor-tools] [aria-pressed]) {
     --under: calc((var(--ui-control-size-md) + var(--ui-space-1)) * 4);
   }
 }
