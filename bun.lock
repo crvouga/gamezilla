@@ -1335,6 +1335,7 @@
         "@lingui/core": "catalog:",
         "@pkgs/async-root-client-ts": "workspace:*",
         "@pkgs/chess-board-root-client-ts": "workspace:*",
+        "@pkgs/chess-rules-shared-ts": "workspace:*",
         "@pkgs/lingui-solid-client-ts": "workspace:*",
         "@pkgs/turn-game-shared-ts": "workspace:*",
         "@solidjs/web": "catalog:",
@@ -2104,6 +2105,7 @@
         "@pkgs/clock-client-ts": "workspace:*",
         "@pkgs/clock-shared-ts": "workspace:*",
         "@pkgs/game-board-ui-client-ts": "workspace:*",
+        "@pkgs/game-coach-client-ts": "workspace:*",
         "@pkgs/game-ui-client-ts": "workspace:*",
         "@pkgs/lingui-solid-client-ts": "workspace:*",
         "@pkgs/logger-client-ts": "workspace:*",
@@ -5354,6 +5356,7 @@
       "name": "@pkgs/chess-rules-shared-ts",
       "version": "0.0.0",
       "dependencies": {
+        "@pkgs/turn-game-shared-ts": "workspace:*",
         "chess.js": "catalog:",
       },
       "devDependencies": {
@@ -6002,6 +6005,25 @@
         "@types/bun": "catalog:",
         "@typescript/native": "catalog:",
         "fast-check": "catalog:",
+        "storybook": "catalog:",
+        "storybook-solidjs-vite": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
+    "pkgs/game-coach-client-ts": {
+      "name": "@pkgs/game-coach-client-ts",
+      "version": "0.0.0",
+      "dependencies": {
+        "@pkgs/lingui-solid-client-ts": "workspace:*",
+        "@pkgs/turn-game-shared-ts": "workspace:*",
+        "@pkgs/ui-root-client-ts": "workspace:*",
+        "@pkgs/ui-root-shared-ts": "workspace:*",
+        "@solidjs/web": "catalog:",
+        "solid-js": "catalog:",
+      },
+      "devDependencies": {
+        "@types/bun": "catalog:",
+        "@typescript/native": "catalog:",
         "storybook": "catalog:",
         "storybook-solidjs-vite": "catalog:",
         "typescript": "catalog:",
@@ -9855,6 +9877,8 @@
     "@pkgs/fs-server-ts": ["@pkgs/fs-server-ts@workspace:pkgs/fs-server-ts"],
 
     "@pkgs/game-board-ui-client-ts": ["@pkgs/game-board-ui-client-ts@workspace:pkgs/game-board-ui-client-ts"],
+
+    "@pkgs/game-coach-client-ts": ["@pkgs/game-coach-client-ts@workspace:pkgs/game-coach-client-ts"],
 
     "@pkgs/game-sensory-client-ts": ["@pkgs/game-sensory-client-ts@workspace:pkgs/game-sensory-client-ts"],
 

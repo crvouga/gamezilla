@@ -1,9 +1,19 @@
 import { t } from '@lingui/core/macro';
-import { GameActionBar } from '@pkgs/game-ui-client-ts/game-action-bar';
+import { CoachLine } from '@pkgs/game-coach-client-ts/coach-line';
+import {
+  GameActionBar,
+  type GameActionItem,
+} from '@pkgs/game-ui-client-ts/game-action-bar';
 import { GameActionButton } from '@pkgs/game-ui-client-ts/game-action-button';
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { Button } from '@pkgs/ui-root-client-ts/button';
-import { CrownIcon, FlagIcon, PlayIcon } from '@pkgs/ui-root-client-ts/icons';
+import {
+  BotIcon,
+  CrownIcon,
+  FlagIcon,
+  LightbulbIcon,
+  PlayIcon,
+} from '@pkgs/ui-root-client-ts/icons';
 import { P } from '@pkgs/ui-root-client-ts/text';
 import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
@@ -70,6 +80,36 @@ function ClaimWinAction(props: Props): JSX.Element {
   );
 }
 
+function coachItems(coach: Props['coach']): readonly GameActionItem[] {
+  if (coach === null || coach === undefined) return [];
+  return [
+    {
+      id: 'hint',
+      label: t`Hint`,
+      icon: LightbulbIcon,
+      testId: 'play-bots-hint',
+      onPress: coach.onHint,
+      disabled: !coach.canHint,
+    },
+    {
+      id: 'coach',
+      label: coach.on ? t`Hide coach` : t`Show coach`,
+      icon: BotIcon,
+      testId: 'play-bots-coach',
+      onPress: coach.onToggle,
+    },
+  ];
+}
+
+function quietStatus(props: Props): boolean {
+  return (
+    props.coach?.on === true &&
+    props.status?.plainTurn === true &&
+    props.connection !== 'offline-local' &&
+    !frameStageHeldUp(props)
+  );
+}
+
 function PlayActions(props: Props): JSX.Element {
   return (
     <Show
@@ -88,7 +128,7 @@ function PlayActions(props: Props): JSX.Element {
     >
       <GameActionBar
         aria-label={t`Game actions`}
-        items={props.play.sessionActions}
+        items={[...props.play.sessionActions, ...coachItems(props.coach)]}
         width="content"
       >
         <ClaimWinAction {...props} />
@@ -129,6 +169,12 @@ export function PlayBotsStagePlace(props: Props): JSX.Element {
     <GameSessionBoardLayout
       {...props}
       facts={<FrameFactsView status={props.status} />}
+      statusSpokenOnly={quietStatus(props)}
+      coachLine={
+        <Show when={props.coach?.on === true ? props.coach : null}>
+          {(coach) => <CoachLine {...coach().line} />}
+        </Show>
+      }
       statusLine={
         <>
           <Show when={props.connection === 'offline-local'}>

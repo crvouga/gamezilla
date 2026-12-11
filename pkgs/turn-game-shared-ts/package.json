@@ -27,15 +27,16 @@
   "category": "isomorphic",
   "gameApi": [
     "game-automation",
+    "game-coach",
     "game-cue",
     "game-frame",
     "game-presentation",
     "game-puzzles",
     "game-rules",
+    "game-simulation",
     "puzzle-content",
     "puzzle-content-catalog",
-    "simulation",
-    "game-simulation"
+    "simulation"
   ],
   "language": "typescript"
 }

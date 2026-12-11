@@ -29,6 +29,8 @@ import {
   type GameReplayPlayer,
   GameReplayScreenView,
 } from './game-replay-screen-view';
+import { useCoachReading } from './use-coach-reading';
+import { useCoachReview } from './use-coach-review';
 import { type GameHistoryRecord, useGameRecords } from './use-game-records';
 
 const PEOPLE: FramePeople = {
@@ -89,6 +91,60 @@ function reviewPlayers(
   }));
 }
 
+function RecordBoard(props: {
+  readonly record: GameHistoryRecord;
+  readonly ply: number;
+  readonly side: GameHistoryRecord['participants'][number]['side'];
+  readonly suggested: string | null;
+}): JSX.Element {
+  const presentation = useGamePresentation();
+  const position = () => reviewPosition(props.record, props.ply);
+  const Board = dynamic(() => presentation(position()).Board);
+  return (
+    <Board
+      position={position()}
+      suggested={props.suggested}
+      lastAction={props.record.moves[props.ply - 1]?.action ?? null}
+      orientation={props.side}
+      interactive={false}
+      sound={false}
+      syncKey={0}
+      onAction={() => {}}
+      testId="game-history-board"
+      setup={props.record.setup}
+      hand={props.record.hand}
+      committed={[]}
+      commitment={null}
+    />
+  );
+}
+
+function useRecordCoach(
+  record: () => GameHistoryRecord,
+  shown: {
+    readonly game: () => GamePresentationAt;
+    readonly myId: () => string;
+    readonly seek: (ply: number) => void;
+  }
+) {
+  const reading = useCoachReading(() => ({
+    id: record().id,
+    position: record().position,
+    moves: record().moves,
+    viewer:
+      record().participants.find(({ person }) => person === shown.myId())
+        ?.side ?? null,
+  }));
+  const sides = createMemo(() =>
+    record().participants.map(({ side, person }) => ({
+      side,
+      name: person === shown.myId() ? t`You` : shown.game().sideLabel(side),
+      you: person === shown.myId(),
+    }))
+  );
+  return useCoachReview(reading, () => record().id, sides, shown.seek);
+}
+
 function RecordReview(props: {
   record: GameHistoryRecord;
   onBack: () => void;
@@ -107,7 +163,11 @@ function RecordReview(props: {
     reviewPlayers(props.record, game(), myId())
   );
   const replay = createMemo(() => replayMoves(props.record));
-  const Board = dynamic(() => presentation(position()).Board);
+  const coach = useRecordCoach(() => props.record, {
+    game,
+    myId,
+    seek: setPly,
+  });
   return (
     <>
       <DefineBackButton onPress={props.onBack} label={t`Game history`} />
@@ -121,21 +181,15 @@ function RecordReview(props: {
         moveHeading={game().moveHeading?.() ?? ''}
         position={position()}
         people={PEOPLE}
-        onSeek={setPly}
+        onSeek={coach.seek}
+        review={coach.review()}
         onBack={props.onBack}
         board={
-          <Board
-            position={position()}
-            orientation={side()}
-            interactive={false}
-            sound={false}
-            syncKey={0}
-            onAction={() => {}}
-            testId="game-history-board"
-            setup={props.record.setup}
-            hand={props.record.hand}
-            committed={[]}
-            commitment={null}
+          <RecordBoard
+            record={props.record}
+            ply={ply()}
+            side={side()}
+            suggested={coach.pointed(ply())}
           />
         }
       />
