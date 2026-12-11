@@ -34,6 +34,8 @@ export type ScrollViewProps = ScrollFrameProps &
      * sets this; `ScreenBase` and `ScreenBodyScrollView` already do.
      */
     restorePosition?: boolean | undefined;
+    /** Identify an in-page view independently of the route's query string. */
+    scrollScope?: string | undefined;
     /** Hide the scrollbar (still scrollable). */
     hideScrollbar?: boolean | undefined;
     children?: JSX.Element | undefined;
@@ -85,7 +87,8 @@ function contentClassFor(
 export function ScrollView(props: ScrollViewProps): JSX.Element {
   const edge = useContentEdgePadding();
   const restoration = useScrollRestoration(
-    () => props.restorePosition === true
+    () => props.restorePosition === true || props.scrollScope !== undefined,
+    () => props.scrollScope
   );
   const flush = () => scrollFlush(edge, props);
   const scrollerClass = () => scrollerClassFor(props);
