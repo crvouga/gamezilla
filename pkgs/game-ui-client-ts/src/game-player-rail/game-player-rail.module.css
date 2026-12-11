@@ -93,10 +93,9 @@
     .playerRail:has(> :nth-child(3))
       .chipFacts:has(> [data-component="GamePlayerState"])
       > :not([data-component="GamePlayerState"]),
-    .playerRail:has(> :nth-child(3))
+    .playerRail:has(> :nth-child(4))
       .chipFacts
-      > :nth-child(2):not([data-component="GamePlayerState"]),
-    .playerRail:has(> :nth-child(3)) .chipFacts > :nth-child(n + 3) {
+      > :not(:first-child, [data-component="GamePlayerState"]) {
       display: none;
     }
   }

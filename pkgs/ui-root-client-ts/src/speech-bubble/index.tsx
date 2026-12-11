@@ -191,6 +191,7 @@ export function SpeechBubble(props: SpeechBubbleProps): JSX.Element {
       class="box flex-1 flex-row items-center min-w-0"
       data-component="SpeechBubble"
       data-theme="light"
+      style={{ filter: 'var(--ui-drop-piece)' }}
     >
       <div
         class="box size-4 -me-2 rotate-45 rounded-sm"

@@ -121,6 +121,9 @@
   border-color: transparent;
   box-shadow: none;
 }
+[data-hearts-table] [role="toolbar"] > [data-card] {
+  border-color: var(--ui-color-border);
+}
 [data-hearts-table] section[data-position] {
   gap: var(--ui-space-1) var(--ui-space-2);
   background: transparent;
@@ -149,6 +152,9 @@
   [aria-hidden="true"]:has(> [data-component="Avatar"]) {
   display: inline-flex;
 }
+[data-hearts-table] [data-component="Badge"][data-tone="solid"] {
+  background-image: none;
+}
 [data-hearts-table] [data-pass-tray] {
   background: transparent;
 }
@@ -164,7 +170,7 @@
 [data-hearts-table]
   [role="toolbar"]:has(> [data-refused="true"])
   > button[data-refused="false"]:not([aria-pressed="true"]) {
-  border-color: transparent;
+  border-color: var(--ui-color-border);
   box-shadow: none;
 }
 [data-hearts-table] [role="toolbar"] > button[aria-pressed="true"] {
