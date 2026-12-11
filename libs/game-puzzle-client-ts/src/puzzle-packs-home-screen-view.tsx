@@ -69,6 +69,7 @@ export type PuzzlePacksHomeScreenViewProps = {
   readonly status: 'loading' | 'ready';
   /** The small screen shown: the section's list, or one of build's lists. */
   readonly place: ContentLibraryPlace;
+  readonly gameId?: string | undefined;
   readonly onOpen: (place: ContentLibraryPlace) => void;
   /** The game's name. */
   readonly title: string;
@@ -209,6 +210,11 @@ export function PuzzlePacksHomeScreenView(
         {(screen) => (
           <EmbeddedScreen
             screenId={`puzzle-packs-home-${screen}`}
+            scrollScope={
+              props.gameId === undefined
+                ? undefined
+                : `puzzle-library:${props.gameId}:${screen}`
+            }
             dataSet={{ testid: 'content-library', place: screen }}
             width={screen === 'packs' ? 'menu' : 'list'}
             title={title()}

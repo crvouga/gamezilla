@@ -375,6 +375,7 @@ function AttemptBody(props: {
       {...attemptPlaySlots(slots)}
       {...attemptControlSlots(slots)}
       onRetryChange={standing.writer.retry}
+      onNextPack={game.openPacks}
       onReturnToLibrary={() => game.open({ kind: 'library' })}
     />
   );

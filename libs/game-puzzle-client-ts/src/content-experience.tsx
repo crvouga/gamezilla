@@ -128,6 +128,7 @@ type ContentExperienceProps = {
   client: PuzzleContentClient;
   /** Which of the game's puzzle choices this is: play, build, or history. */
   section: ContentSection;
+  onOpenPacks?: () => void;
   onBack: () => void;
 };
 
@@ -161,6 +162,11 @@ function contentGameValue(
     },
     open: nav.open,
     back: nav.back,
+    openPacks: () => {
+      if (props.section !== 'play' && props.onOpenPacks !== undefined)
+        props.onOpenPacks();
+      else nav.open({ kind: 'library' });
+    },
   };
 }
 
