@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test';
 import { numberlinkPuzzleContent } from '@libs/numberlink-shared-ts/numberlink-puzzle-content';
 import { fireEvent } from '@solidjs/testing-library';
+import { createSignal, flush } from 'solid-js';
 import { editorFixture, playerFixture } from './numberlink-client-fixture';
 
 test('pointer samples preview without persisting and commit one rule-checked opaque action', () => {
@@ -164,4 +165,69 @@ test('endpoint picker preserves its handles, changes only the chosen endpoint an
   expect(second.getAttribute('aria-checked')).toBe('true');
   expect(f.changes).toHaveLength(1);
   f.view.unmount();
+});
+
+test('a follower sees a provisional path, its cancellation, and the saved path independently', () => {
+  const [preview, setPreview] = createSignal<string | null>(null);
+  const driver = playerFixture(undefined, {
+    action: null,
+    show: (readAction) => setPreview(readAction?.() ?? null),
+  });
+  const follower = playerFixture(undefined, {
+    get action() {
+      return preview();
+    },
+    show: () => {},
+  });
+  const path = () => follower.board.querySelector('[data-path="pair-1"]');
+  try {
+    follower.setDisabled(true);
+    driver.pointer('pointerdown', 0);
+    driver.pointer('pointermove', 1);
+    flush();
+    expect(path()?.getAttribute('points')).toBe('50,50 150,50');
+    expect(path()?.getAttribute('data-provisional')).toBe('true');
+    expect(follower.actions).toEqual([]);
+    driver.pointer('pointercancel', 1);
+    flush();
+    expect(path()).toBeNull();
+
+    setPreview(JSON.stringify({ pairId: 'pair-1', cells: [{ x: 1, y: 0 }] }));
+    flush();
+    expect(path()).toBeNull();
+
+    driver.pointer('pointerdown', 0);
+    driver.pointer('pointerup', 2);
+    follower.setState(driver.state());
+    expect(path()?.getAttribute('data-provisional')).toBe('false');
+    expect(path()?.getAttribute('data-connected')).toBe('true');
+  } finally {
+    driver.view.unmount();
+    follower.view.unmount();
+  }
+});
+
+test('editing an earlier path keeps both SVG cables mounted when their order changes', () => {
+  const f = playerFixture();
+  const path = (id: string) => f.board.querySelector(`[data-path="${id}"]`);
+  try {
+    f.pointer('pointerdown', 0);
+    f.pointer('pointerup', 2);
+    f.pointer('pointerdown', 3);
+    f.pointer('pointerup', 5);
+    const first = path('pair-1');
+    const second = path('pair-2');
+    expect(first).not.toBeNull();
+    expect(second).not.toBeNull();
+    f.pointer('pointerdown', 0);
+    f.pointer('pointermove', 1);
+    expect(path('pair-1')).toBe(first);
+    expect(path('pair-2')).toBe(second);
+    expect(path('pair-1')?.getAttribute('points')).toBe('50,50 150,50');
+    expect(path('pair-2')?.getAttribute('points')).toBe(
+      '50,150 150,150 250,150'
+    );
+  } finally {
+    f.view.unmount();
+  }
 });
