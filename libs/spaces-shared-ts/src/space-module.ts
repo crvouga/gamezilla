@@ -62,6 +62,7 @@ import {
   SpaceMembersRoomAttr,
   spaceMembersEvtNs,
 } from './space-members-messages';
+import { isPresentSpaceClient } from './space-presence-client-id';
 import {
   SpaceQuietRoomAttr,
   spaceQuietCmdNs,
@@ -348,6 +349,7 @@ export function createSpaceModule(
         return reduce(state, ev);
       },
       presenceCommand: spacePresenceCommand,
+      presentActor: (actor) => isPresentSpaceClient(actor.clientId),
     }),
     feedProjectors: [
       ...new Set(games.flatMap((game) => (game.feed ? [game.feed] : []))),

@@ -7,7 +7,11 @@ import {
   readBattleshipPosition,
 } from '@libs/battleship-shared-ts/battleship-position';
 import { t } from '@lingui/core/macro';
-import { useTimers } from '@pkgs/clock-client-ts/solid';
+import {
+  createTimedValue,
+  useClock,
+  useTimers,
+} from '@pkgs/clock-client-ts/solid';
 import type { FleetRosterShip } from '@pkgs/game-board-ui-client-ts/battleship-fleet-roster';
 import {
   CellGridBoard,
@@ -155,20 +159,44 @@ type PlayBattle = ReturnType<typeof playBattle>;
 
 export const LOCK_ON_MS = 900;
 
+const LOCK_ON_TICK_MS = 50;
+
+function createLockCountdown(deadline: () => number | null) {
+  return createTimedValue(
+    (now) => {
+      const until = deadline();
+      return until === null
+        ? 0
+        : Math.min(1, Math.max(0, (until - now) / LOCK_ON_MS));
+    },
+    (left, now) => (left > 0 ? now + LOCK_ON_TICK_MS : null)
+  );
+}
+
+function createLockState(props: GameBoardProps) {
+  const position = createMemo(() => props.position);
+  const syncKey = createMemo(() => props.syncKey);
+  return createSignal<{
+    readonly cell: string;
+    readonly deadline: number;
+  } | null>(() => {
+    position();
+    syncKey();
+    return null;
+  });
+}
+
 function createLockOn(
   props: GameBoardProps,
   canFire: () => boolean,
   fire: (cell: string) => void
 ) {
   const cues = useGameCuePort();
+  const clock = useClock();
   const timers = useTimers();
-  const position = createMemo(() => props.position);
-  const syncKey = createMemo(() => props.syncKey);
-  const [locked, setLocked] = createSignal<string | null>(() => {
-    position();
-    syncKey();
-    return null;
-  });
+  const [lock, setLock] = createLockState(props);
+  const locked = (): string | null => lock()?.cell ?? null;
+  const remaining = createLockCountdown(() => lock()?.deadline ?? null);
   let countdown: unknown = null;
   const stopCountdown = (): void => {
     if (countdown !== null) timers.clearTimeout(countdown);
@@ -176,7 +204,7 @@ function createLockOn(
   };
   const release = (): void => {
     stopCountdown();
-    setLocked(null);
+    setLock(null);
   };
   onCleanup(stopCountdown);
   createEffect(canFire, (live) => {
@@ -184,13 +212,13 @@ function createLockOn(
   });
   const lockOn = (cell: string): void => {
     stopCountdown();
-    setLocked(cell);
+    setLock({ cell, deadline: clock.now() + LOCK_ON_MS });
     cues.play('sonar-ping');
     countdown = timers.setTimeout(
       () =>
         untrack(() => {
           countdown = null;
-          setLocked(null);
+          setLock(null);
           fire(cell);
         }),
       LOCK_ON_MS
@@ -198,11 +226,57 @@ function createLockOn(
   };
   return {
     locked,
+    remaining,
     release,
+    lockOn: (cell: string): void => {
+      if (canFire()) lockOn(cell);
+    },
     toggle: (cell: string): void => {
       if (!canFire()) return;
       if (locked() === cell) release();
       else lockOn(cell);
+    },
+  };
+}
+
+function createShotQueue(
+  props: GameBoardProps,
+  battle: () => PlayBattle,
+  interactive: () => boolean,
+  lock: ReturnType<typeof createLockOn>
+) {
+  const queueable = createMemo(
+    () =>
+      props.setup !== null &&
+      !interactive() &&
+      battle().winner === null &&
+      battle().turn !== requireTwoPlayerSide(props.orientation)
+  );
+  const [queued, setQueued] = createSignal<string | null>(null);
+  const fired = (cell: string): boolean =>
+    battle().shots[requireTwoPlayerSide(props.orientation)].some(
+      (shot) => shot.cell === cell
+    );
+  createEffect(
+    () => ({ live: interactive(), over: battle().winner !== null }),
+    ({ live, over }) =>
+      untrack(() => {
+        const next = queued();
+        if (over) setQueued(null);
+        if (!live || next === null) return;
+        setQueued(null);
+        if (!fired(next)) lock.lockOn(next);
+      })
+  );
+  return {
+    queueable,
+    queued: (): string | null => (queueable() ? queued() : null),
+    toggle: (cell: string): void => {
+      if (!queueable() || fired(cell)) return;
+      setQueued((current) => (current === cell ? null : cell));
+    },
+    clear: (): void => {
+      setQueued(null);
     },
   };
 }
@@ -218,9 +292,13 @@ function createPlayTargeting(
     () => interactive() && aim.aiming() === null,
     aim.fire
   );
+  const queue = createShotQueue(props, battle, interactive, lock);
   const [view, setViewRaw] = createSignal<BoardView>('own');
   const setView = (next: BoardView): void => {
-    if (next !== 'target') lock.release();
+    if (next !== 'target') {
+      lock.release();
+      queue.clear();
+    }
     setViewRaw(next);
   };
   createEffect(
@@ -230,11 +308,18 @@ function createPlayTargeting(
     }
   );
   const confirming = () =>
-    (interactive() || aim.aiming() !== null) && view() === 'target';
+    (interactive() || queue.queueable() || aim.aiming() !== null) &&
+    view() === 'target';
   return {
     aim,
     locked: lock.locked,
-    aimAt: lock.toggle,
+    remaining: lock.remaining,
+    queueable: queue.queueable,
+    queued: queue.queued,
+    aimAt: (cell: string): void => {
+      if (queue.queueable()) queue.toggle(cell);
+      else lock.toggle(cell);
+    },
     view,
     setView,
     confirming,
@@ -291,15 +376,20 @@ function createPlayGrids(
     () =>
       shotGridCells({
         shots: outgoing(),
-        interactive: interactive() && targeting.aim.aiming() === null,
+        interactive:
+          (interactive() || targeting.queueable()) &&
+          targeting.aim.aiming() === null,
         aiming: targeting.aim.aiming(),
+        queueing: targeting.queueable(),
       }),
     animate
   );
   const aimCells = createMemo(() =>
     markAim(
       targetCells(),
-      targeting.aim.aiming() === null ? targeting.locked() : null
+      targeting.aim.aiming() === null
+        ? (targeting.locked() ?? targeting.queued())
+        : null
     )
   );
   return {
@@ -319,7 +409,10 @@ function PlayConfirmation(props: {
     <Show when={props.targeting.confirming()}>
       <LockOnStatus
         locked={props.targeting.locked()}
+        remaining={props.targeting.remaining()}
         firing={props.targeting.aim.aiming()}
+        queueing={props.targeting.queueable()}
+        queued={props.targeting.queued()}
         testId={props.testId}
       />
     </Show>
@@ -349,10 +442,16 @@ function BattleshipPlayBoard(props: GameBoardProps): JSX.Element {
         target={grids.aimCells()}
         targetShips={grids.targetShips()}
         targetRoster={grids.targetRoster()}
-        activeTarget={targeting.aim.aiming() ?? targeting.locked()}
+        activeTarget={
+          targeting.aim.aiming() ?? targeting.locked() ?? targeting.queued()
+        }
         onAim={targeting.aimAt}
         ships={props.setup !== null}
-        inspect={!interactive() && targeting.aim.aiming() === null}
+        inspect={
+          !interactive() &&
+          !targeting.queueable() &&
+          targeting.aim.aiming() === null
+        }
         finished={battle().winner !== null}
         confirmation={() => (
           <PlayConfirmation testId={props.testId} targeting={targeting} />

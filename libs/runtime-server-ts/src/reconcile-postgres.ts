@@ -24,6 +24,7 @@ import type { PostgresDbScope } from '@pkgs/sql-client-root-shared-ts/postgres-d
 import { raw } from '@pkgs/sql-root-shared-ts/sql';
 import { mapSqlPerTable } from '@pkgs/sql-root-shared-ts/sql-batches';
 import { syncEngineServerSchema } from '@pkgs/sync-engine-shared-ts/tables';
+import type { CreateId } from '@pkgs/uuid-shared-ts/create-id';
 import { APP_AUTH_PROVIDER } from './app-auth-provider';
 import { extractAppWorkload } from './app-workload';
 import { ensurePgStatStatements } from './ensure-pg-stat-statements';
@@ -72,6 +73,7 @@ export type ReconcilePostgresDeps = {
   skipSqliteCompat?: boolean;
   skipIndexReconcile?: boolean;
   clock?: Clock;
+  createId?: CreateId;
 };
 
 function schemaReconcileFingerprint(deps: ReconcilePostgresDeps): string {
@@ -132,19 +134,23 @@ export async function reconcileWorkloadIndexes(
   workload?: WorkloadManifest
 ): Promise<void> {
   if (deps.skipIndexReconcile) return;
-  if (deps.clock === undefined) {
+  if (deps.clock === undefined || deps.createId === undefined) {
     throw new Error(
-      'reconcilePostgres: clock required when index reconcile is enabled'
+      'reconcilePostgres: clock and createId required when index reconcile is enabled'
     );
   }
   const migrateConfig = resolveConfig(MIGRATE_RECONCILE_CONFIG);
   const manifest = workload ?? (await extractAppWorkload());
-  const db = createPostgresPort(deps.sqlClient, { clock: deps.clock });
+  const db = createPostgresPort(deps.sqlClient, {
+    clock: deps.clock,
+    dbScope: deps.dbScope,
+  });
   await runMigrateIndexReconcile({
     manifest,
     db,
     clock: deps.clock,
     logger: deps.logger,
+    leaseOwner: `migrate-${deps.createId()}`,
     deadlineMs: migrateConfig.defaultDeadlineMs,
   });
 }

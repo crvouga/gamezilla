@@ -48,33 +48,6 @@ export type VisitedGameScreen = GameScreen & {
 };
 const ScreenContext = createContext<VisitedGameScreen | null>(null);
 
-export type GameScreenArrival = 'chosen' | 'restored';
-
-type ShownScreen = {
-  readonly screen: string;
-  readonly arrival: GameScreenArrival;
-};
-
-const ArrivalContext = createContext<Accessor<GameScreenArrival> | null>(null);
-
-export function createScreenArrival(
-  screen: Accessor<string>,
-  chooses: Accessor<boolean> = () => true
-): Accessor<GameScreenArrival> {
-  const shown = createMemo<ShownScreen>((previous) => {
-    const next = screen();
-    if (previous === undefined) return { screen: next, arrival: 'restored' };
-    return previous.screen === next
-      ? previous
-      : { screen: next, arrival: chooses() ? 'chosen' : 'restored' };
-  });
-  return () => shown().arrival;
-}
-
-export function useGameScreenArrival(): Accessor<GameScreenArrival> {
-  return useContext(ArrivalContext) ?? (() => 'restored');
-}
-
 function useRecordShownScreen(
   screen: Accessor<string>,
   game: Accessor<string>,
@@ -151,12 +124,7 @@ export function GameScreenProvider(props: {
       else show(next);
     },
   };
-  const arrival = createScreenArrival(screen, () => !session?.readOnly);
-  return (
-    <ScreenContext value={navigation}>
-      <ArrivalContext value={arrival}>{props.children}</ArrivalContext>
-    </ScreenContext>
-  );
+  return <ScreenContext value={navigation}>{props.children}</ScreenContext>;
 }
 
 export function useGameScreen(): GameScreen {

@@ -5,11 +5,11 @@ import type {
 import {
   ArrowLeftIcon,
   ArrowRightIcon,
-  BugIcon,
   ClipboardPasteIcon,
   CopyIcon,
   DownloadIcon,
   ExternalLinkIcon,
+  FeedbackIcon,
   ImageIcon,
   LinkIcon,
   PrinterIcon,
@@ -224,7 +224,12 @@ export function contextMenuGroups(
     id: 'report',
     items: [
       {
-        ...item('report-bug', CONTEXT_MENU.reportBug, BugIcon, actions.report),
+        ...item(
+          'report-bug',
+          CONTEXT_MENU.reportBug,
+          FeedbackIcon,
+          actions.report
+        ),
         shortcut: REPORT_SHORTCUT,
       },
     ],

@@ -37,6 +37,7 @@ describe('analyzer idempotence PBT', () => {
           { mutable: true }
         );
         await reconcileIndexes({
+          leaseOwner: 'test-reconciler',
           manifest,
           db,
           clock,

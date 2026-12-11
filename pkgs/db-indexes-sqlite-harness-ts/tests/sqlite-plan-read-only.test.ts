@@ -24,7 +24,10 @@ describe('sqlite planning is read-only', () => {
       'CREATE TABLE notes (id TEXT PRIMARY KEY, user_id TEXT, title TEXT)'
     );
     const before = schemaObjects(raw);
-    const port = createSqlitePort({ db: raw });
+    const port = createSqlitePort(
+      { db: raw },
+      { clock: createHarnessClock(0) }
+    );
 
     const plan = await planIndexes({
       manifest: {

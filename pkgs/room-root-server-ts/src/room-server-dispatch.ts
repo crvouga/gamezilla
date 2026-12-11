@@ -27,6 +27,7 @@ export type RoomDispatch<S extends RoomState, Identity> = {
     roster?: readonly RoomActor[],
     authorities?: readonly string[]
   ): RoomCommandPayload | null;
+  presentActor?(actor: RoomActor): boolean;
   availabilityChange?(
     state: S,
     available: boolean,

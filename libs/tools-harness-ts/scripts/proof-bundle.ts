@@ -21,8 +21,10 @@ const PROOF = '.cache/proof';
 const FORMAL_PACKAGES = [
   'pkgs/room-formal-harness-ts',
   'pkgs/db-schema-root-harness-ts',
+  'pkgs/db-indexes-formal-harness-ts',
   'libs/game-session-formal-harness-ts',
   'pkgs/matchmaking-formal-harness-ts',
+  'pkgs/outbox-formal-harness-ts',
 ];
 const INFRA_MAP = 'libs/infra-shared-ts/.cache/infra-map.html';
 const PACKAGE_GRAPH = 'tmp/package-deps-graph.html';

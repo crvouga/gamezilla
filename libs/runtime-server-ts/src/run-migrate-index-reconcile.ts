@@ -19,6 +19,7 @@ export type RunMigrateIndexReconcileArgs = {
   readonly db: DbPort;
   readonly clock: Clock;
   readonly logger: Logger;
+  readonly leaseOwner: string;
   readonly deadlineMs?: number;
   readonly maxRounds?: number;
 };
@@ -65,6 +66,11 @@ function isSettled(report: ReconcileReport): boolean {
 
 function assertProgressed(report: ReconcileReport): void {
   if (report.completed.length > 0) return;
+  if (report.leaseHeldElsewhere) {
+    throw new Error(
+      'autoidx reconcile skipped: another reconciler holds the index lease (a concurrent migrate is running); rerun once it finishes'
+    );
+  }
   if (report.deferred.length > 0) {
     const deferred = report.deferred
       .map((a) => `${a.kind} ${a.name}`)
@@ -105,6 +111,7 @@ export async function runMigrateIndexReconcile(
   let progress = NO_PROGRESS;
   for (let attempt = 0; attempt < maxRounds; attempt += 1) {
     const report = await reconcileIndexes({
+      leaseOwner: args.leaseOwner,
       manifest: args.manifest,
       db: args.db,
       clock: args.clock,

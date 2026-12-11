@@ -128,6 +128,7 @@ export const REQUIRED_INVARIANTS: readonly string[] = [
   'UNSAFE-OPERATIONS-UNREPRESENTABLE',
   'CROSS-DATABASE',
   'ENGINE-SEMANTICS',
+  'NO-DOWNTIME',
 ];
 
 const STRENGTH: readonly Classification[] = [

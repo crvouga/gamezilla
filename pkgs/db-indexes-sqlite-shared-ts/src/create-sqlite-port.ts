@@ -1,6 +1,7 @@
 import type { Database } from 'bun:sqlite';
 import { present } from '@pkgs/assert-root-shared-ts/present';
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';
+import type { Clock } from '@pkgs/clock-shared-ts/types';
 import { sortByName } from '@pkgs/db-indexes-root-shared-ts/compare';
 import type { Config } from '@pkgs/db-indexes-root-shared-ts/config';
 import { DEFAULT_CONFIG } from '@pkgs/db-indexes-root-shared-ts/config';
@@ -27,6 +28,7 @@ import { asOwnedIndexName } from '@pkgs/db-indexes-root-shared-ts/types';
 import { defineTable } from '@pkgs/db-schema-root-shared-ts/define-table';
 import { registerTables } from '@pkgs/db-schema-root-shared-ts/register-tables';
 import { emitSqliteCreateStatements } from '@pkgs/db-schema-sqlite-shared-ts/emit-sqlite-create';
+import { createSqliteLease } from './sqlite-lease';
 
 const META_TABLE = 'autoidx_meta';
 
@@ -282,11 +284,12 @@ async function executeAction(
 
 export function createSqlitePort(
   handle: SqlitePortHandle,
-  options?: { readonly config?: Partial<Config> }
+  options: { readonly clock: Clock; readonly config?: Partial<Config> }
 ): DbPort {
   assert.ok(handle.db !== undefined, 'sqlite handle required');
-  const config = { ...DEFAULT_CONFIG, ...options?.config };
+  const config = { ...DEFAULT_CONFIG, ...options.config };
   const db = handle.db;
+  const lease = createSqliteLease(db, options.clock);
 
   return {
     parseStatement(sqlText: string): ParsedStatement {
@@ -299,7 +302,7 @@ export function createSqlitePort(
       return sortByName(
         indexes
           .filter((i) => i.isOwned)
-          .map((i) => ({ name: i.name, scans: 0 }))
+          .map((i) => ({ name: i.name, scans: 0, epoch: null }))
       );
     },
     readOwnedMeta: () => readOwnedMeta(db),
@@ -307,5 +310,7 @@ export function createSqlitePort(
     evaluateCandidates: (_stmts: readonly Stmt[], cands) =>
       evaluateCandidates(db, cands),
     execute: (action, _deadline) => executeAction(db, handle, config, action),
+    holdReconcileLease: lease.hold,
+    releaseReconcileLease: lease.release,
   };
 }

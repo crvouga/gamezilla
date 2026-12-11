@@ -128,6 +128,7 @@ export type RoomModule<
     roster?: readonly RoomActor[],
     authorities?: readonly string[]
   ): C | null;
+  presentActor?(actor: RoomActor): boolean;
   availabilityChange?(
     state: S,
     available: boolean,

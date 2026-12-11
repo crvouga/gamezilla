@@ -1,0 +1,4 @@
+{
+  "summary": "An existing table that had lost its id column was planned an add_column for id, which Postgres and SQLite add as a nullable column. The next plan rejects a nullable id, so reconcile could never converge; the seal check threw a generic 'would not reach the declared schema' error on every run. The planners now report the missing primary key as drift with a clear message. Found by the Lean convergence proof (missingId_breaks_convergence).",
+  "regressionTest": "pkgs/db-schema-root-shared-ts/tests/missing-primary-key.test.ts"
+}

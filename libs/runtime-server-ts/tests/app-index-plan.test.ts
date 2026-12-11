@@ -89,6 +89,8 @@ function staticPort(indexes: readonly IndexInfo[]): DbPort {
     evaluateCandidates: async () => [],
     execute: unavailable,
     parseStatement: (sql) => parseWithNodeSqlParser(sql, 'PostgreSQL'),
+    holdReconcileLease: unavailable,
+    releaseReconcileLease: unavailable,
   };
 }
 
