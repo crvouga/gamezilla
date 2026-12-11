@@ -1,5 +1,6 @@
 import type {
   HandleResult,
+  RoomActor,
   RoomCommand,
   RoomCommandPayload,
   RoomConnectionView,
@@ -24,6 +25,7 @@ export type RoomDispatch<S extends RoomState, Identity> = {
     state: S,
     present: readonly string[]
   ): RoomCommandPayload | null;
+  presentActor?(actor: RoomActor): boolean;
   availabilityChange?(
     state: S,
     available: boolean,
