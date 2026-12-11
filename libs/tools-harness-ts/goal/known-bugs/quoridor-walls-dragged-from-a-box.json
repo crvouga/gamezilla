@@ -1,0 +1,4 @@
+{
+  "summary": "Quoridor walls could only be placed by tapping grooves or picking a wall tool; there was no wall box beside the board to drag a wall from into the groove it should block (#2092).",
+  "regressionTest": "libs/quoridor-client-ts/tests/quoridor-wall-tray.test.tsx"
+}
