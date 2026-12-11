@@ -1,6 +1,9 @@
 import { afterEach, describe, expect, test } from 'bun:test';
 import { createInMemorySyncLeasePort } from '@libs/app-root-shared-ts/sync-lease-port';
-import { tryAcquireSyncOwnerLease } from '@libs/app-root-shared-ts/sync-owner-lock';
+import {
+  releaseLeaseOnceHidden,
+  tryAcquireSyncOwnerLease,
+} from '@libs/app-root-shared-ts/sync-owner-lock';
 
 type Lock = (callback: (lock: unknown) => unknown) => Promise<unknown>;
 
@@ -103,5 +106,49 @@ describe('the sync owner lease', () => {
     expect(third.isOwner).toBe(true);
     third.release();
     otherDb.release();
+  });
+});
+
+function hideablePage(extra: object = {}) {
+  const listeners = new Set<() => void>();
+  const initial: { visibilityState: DocumentVisibilityState } = {
+    visibilityState: 'visible',
+  };
+  const page = {
+    ...initial,
+    ...extra,
+    addEventListener: (_type: string, listener: () => void) => {
+      listeners.add(listener);
+    },
+  };
+  return {
+    page,
+    hide: () => {
+      page.visibilityState = 'hidden';
+      for (const listener of listeners) listener();
+    },
+  };
+}
+
+describe('a page that can be suspended while hidden', () => {
+  function releasesOnHide(extra: object): number {
+    let released = 0;
+    const { page, hide } = hideablePage(extra);
+    releaseLeaseOnceHidden(page, {
+      isOwner: true,
+      release: () => {
+        released += 1;
+      },
+    });
+    hide();
+    return released;
+  }
+
+  test('gives up the sync lease when hidden', () => {
+    expect(releasesOnHide({})).toBe(1);
+  });
+
+  test('keeps the sync lease where the browser reports freezing', () => {
+    expect(releasesOnHide({ onfreeze: null })).toBe(0);
   });
 });
