@@ -39,6 +39,9 @@
 }
 [data-game-column]:has(> .fixed) > [data-game-heading],
 .status {
+  & [data-component="GameTurnPill"] {
+    align-items: flex-start;
+  }
   & :is([data-component="GameTurnPill"], [data-component="GameTurnPillBody"]),
   & [data-component="GameTurnPill"] > * {
     flex-wrap: nowrap;

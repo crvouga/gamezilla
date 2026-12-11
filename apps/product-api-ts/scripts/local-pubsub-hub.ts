@@ -5,10 +5,14 @@ import {
   createHubHost,
   type HubSocketData,
 } from '@pkgs/pubsub-websocket-server-ts/hub-host';
-import { HUB_PUBLISH_PATH } from '@pkgs/pubsub-websocket-server-ts/hub-http';
+import {
+  HUB_PUBLISH_BATCH_PATH,
+  HUB_PUBLISH_PATH,
+} from '@pkgs/pubsub-websocket-server-ts/hub-http';
 
 export const LOCAL_PUBSUB_HUB_PATH = '/__pubsub-hub';
 export const LOCAL_PUBSUB_PUBLISH_PATH = `${LOCAL_PUBSUB_HUB_PATH}${HUB_PUBLISH_PATH}`;
+export const LOCAL_PUBSUB_PUBLISH_BATCH_PATH = `${LOCAL_PUBSUB_HUB_PATH}${HUB_PUBLISH_BATCH_PATH}`;
 export const LOCAL_PUBSUB_SERVICE_PATH = `${LOCAL_PUBSUB_HUB_PATH}/service`;
 const SERVICE_TOKEN_HEADER = 'x-room-service-token';
 
@@ -34,7 +38,10 @@ export function createLocalPubSubHub(args: {
     publishVia: async (request) => {
       const headers = new Headers(request.headers);
       headers.set(SERVICE_TOKEN_HEADER, args.serviceToken);
-      const target = new URL(LOCAL_PUBSUB_PUBLISH_PATH, args.apiOrigin);
+      const target = new URL(
+        `${LOCAL_PUBSUB_HUB_PATH}${new URL(request.url).pathname}`,
+        args.apiOrigin
+      );
       const body = await request.text();
       return await fetch(
         new Request(target, { method: 'POST', headers, body })

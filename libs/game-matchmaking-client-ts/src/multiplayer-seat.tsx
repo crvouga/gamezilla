@@ -92,7 +92,7 @@ function SeatName(props: {
         }
       >
         <Text variant="inherit" testId="multiplayer-opponent">
-          {props.viewer.opponentName} ({props.viewer.opponentRating})
+          {`${props.viewer.opponentName} (${props.viewer.opponentRating})`}
         </Text>
       </Show>
       <SeatRatingDiff diff={diff()} side={props.side} />
