@@ -5,13 +5,17 @@ import {
   quoridorMustPass,
   wallRefusal,
 } from '@libs/quoridor-shared-ts/quoridor';
-import { t } from '@lingui/core/macro';
+import { plural, t } from '@lingui/core/macro';
 import { CellGridBoard } from '@pkgs/game-board-ui-client-ts/cell-grid-board';
 import {
   type BoardZoom,
   createBoardZoom,
   QuoridorSurface,
 } from '@pkgs/quoridor-board-client-ts/surface';
+import {
+  type WallOrientation,
+  WallTray,
+} from '@pkgs/quoridor-board-client-ts/wall-tray';
 import type {
   GameFrameAction,
   GameFrameBoardSession,
@@ -183,10 +187,50 @@ function PreciseControls(props: BoardControls): JSX.Element {
   );
 }
 
+function BoardWallTray(props: BoardControls): JSX.Element {
+  const cue = useUiCue();
+  const game = (): Quoridor => props.board.state.game();
+  const remaining = (): number => game().remaining[game().turn] ?? 0;
+  const pick = (orientation: WallOrientation): void => {
+    const lifted = props.board.state.tool() === orientation;
+    cue(lifted ? 'cancel' : 'choose');
+    props.selection.cancel();
+    props.board.state.setRefusal('');
+    props.board.state.setTool(lifted ? 'move' : orientation);
+  };
+  return (
+    <WallTray
+      testId={props.board.testId}
+      label={plural(remaining(), {
+        one: 'Wall box, # wall left. Drag a wall onto the board.',
+        other: 'Wall box, # walls left. Drag a wall onto the board.',
+      })}
+      remaining={remaining()}
+      enabled={remaining() > 0}
+      pieces={[
+        {
+          orientation: 'h',
+          label: toolLabel('h'),
+          pressed: props.board.state.tool() === 'h',
+        },
+        {
+          orientation: 'v',
+          label: toolLabel('v'),
+          pressed: props.board.state.tool() === 'v',
+        },
+      ]}
+      onPick={pick}
+      onWallPreview={props.selection.setDirectPreview}
+      onWall={props.selection.chooseWall}
+    />
+  );
+}
+
 function CoordinatesEntry(props: BoardControls): JSX.Element {
   return (
-    <StackHorizontal gap="xs" align="center">
+    <StackHorizontal gap="xs" align="center" wrap>
       <ZoomButton testId={props.board.testId} zoom={props.zoom} />
+      <BoardWallTray {...props} />
       <Button
         title={t`Coordinates`}
         variant="ghost"
@@ -251,11 +295,11 @@ function BoardNotes(props: BoardControls & { precise: boolean }): JSX.Element {
         dataSet={{ testid: `${props.board.testId}-wall-status` }}
       >
         {props.selection.message() ||
-          (props.precise
+          (props.precise || props.board.state.tool() !== 'move'
             ? toolGuidance(props.board.state.tool(), legalMoves())
             : legalMoves()
-              ? t`Tap a marked square to move or a gap to place a wall.`
-              : t`Tap a square to move or a gap to place a wall.`)}
+              ? t`Tap a marked square to move, or drag a wall from the box into a gap.`
+              : t`Tap a square to move, or drag a wall from the box into a gap.`)}
       </P>
     </>
   );
