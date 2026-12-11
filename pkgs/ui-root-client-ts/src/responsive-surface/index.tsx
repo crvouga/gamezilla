@@ -48,7 +48,7 @@ export type ResponsiveSurfaceProps = {
    */
   size?: ModalSize | undefined;
   /** Content-sized by default; stable keeps a tabbed surface's frame in place. */
-  height?: 'content' | 'stable' | undefined;
+  height?: 'content' | 'stable' | 'full' | undefined;
   /**
    * Confirmations only: on compact layouts keep the `size` bucket with a
    * further inset, so stacked over a surface it reads as its own dialog.

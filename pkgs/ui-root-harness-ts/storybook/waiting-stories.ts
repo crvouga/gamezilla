@@ -1,11 +1,14 @@
 export const WAITING_STORY =
-  /(?:^|-)(?:loading|downloading|reading|fetching)(?:-|$)/;
+  /(?:^|-)(?:loading|downloading|reading|fetching|connecting|checking)(?:-|$)/;
 
 type StoryEntry = {
   readonly id: string;
   readonly type: string;
   readonly importPath: string;
+  readonly tags?: readonly string[] | undefined;
 };
+
+const SETTLES_ELSEWHERE = 'settles-elsewhere';
 
 export type WaitingStory = {
   readonly id: string;
@@ -21,7 +24,10 @@ export function waitingStories(
 ): readonly WaitingStory[] {
   const stories = entries.filter((entry) => entry.type === 'story');
   return stories
-    .filter((story) => isWaiting(story.id))
+    .filter(
+      (story) =>
+        isWaiting(story.id) && story.tags?.includes(SETTLES_ELSEWHERE) !== true
+    )
     .map((story) => ({
       id: story.id,
       settlesInto: stories

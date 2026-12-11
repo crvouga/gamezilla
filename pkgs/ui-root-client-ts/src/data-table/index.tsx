@@ -180,6 +180,7 @@ export function DataTable<R, K extends string = string>(
       <DataTableHeader
         count={props.count}
         refreshing={props.loading && props.rows !== undefined}
+        waiting={props.rows === undefined}
         actions={props.actions ?? []}
       />
       <DataTableToolbar search={props.search} filter={props.filter} />
@@ -202,7 +203,10 @@ export function DataTable<R, K extends string = string>(
           <LoadingState variant="compact" caption={props.loadingLabel} />
         </Match>
       </Switch>
-      <DataTablePager paging={props.paging} disabled={props.loading} />
+      <DataTablePager
+        paging={props.rows === undefined ? undefined : props.paging}
+        disabled={props.loading}
+      />
     </section>
   );
 }

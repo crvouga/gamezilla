@@ -5,7 +5,7 @@ import { ThrowingCrashHandler } from '@pkgs/assert-root-shared-ts/crash-handler-
 import {
   installLayoutShiftAssertion,
   observeLayoutShifts,
-} from '@pkgs/ui-root-client-ts/layout-shift';
+} from '@pkgs/assert-root-shared-ts/layout-shift';
 
 type Deliver = (entries: readonly unknown[]) => void;
 type Page = { deliver: Deliver; readonly original: unknown };

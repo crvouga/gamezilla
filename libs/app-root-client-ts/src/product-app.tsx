@@ -88,10 +88,12 @@ function PrefetchAfterOpening(props: {
       if (props.installPerfAssertions) {
         disposeLongTasks ??= installLongTaskPerfAssertion();
         if (areHotAssertsEnabled())
-          void import('@pkgs/ui-root-client-ts/layout-shift').then((shift) => {
-            if (!disposed)
-              disposeLayoutShifts ??= shift.installLayoutShiftAssertion();
-          });
+          void import('@pkgs/assert-root-shared-ts/layout-shift').then(
+            (shift) => {
+              if (!disposed)
+                disposeLayoutShifts ??= shift.installLayoutShiftAssertion();
+            }
+          );
       }
       reportAppUsable();
       void Promise.allSettled([

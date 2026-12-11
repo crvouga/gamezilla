@@ -56,6 +56,7 @@ export const MorePages: Story = {
 
 /** The next page is arriving under a list that has rows: the spinner, never the empty art. */
 export const LoadingMore: Story = {
+  tags: ['settles-elsewhere'],
   args: {
     bundledPacks: MANY_STARTER_PACKS,
     published: [],

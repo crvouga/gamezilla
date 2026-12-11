@@ -133,7 +133,7 @@ function SpaceJoinWhoIsHere(props: {
   );
 }
 
-type SpaceJoinHost = 'ready' | 'checking' | 'offline' | 'unknown';
+type SpaceJoinHost = 'ready' | 'offline' | 'unknown';
 
 function spaceJoinPeopleHere(
   space: SpaceCardData,
@@ -208,14 +208,6 @@ function SpaceJoinInvitation(props: {
   );
 }
 
-function joinHostState(props: {
-  readonly checkingHost: boolean;
-  readonly needsConnection: boolean;
-}): SpaceJoinHost {
-  if (props.needsConnection) return 'unknown';
-  return props.checkingHost ? 'checking' : 'ready';
-}
-
 function SpaceJoinLiveBody(props: {
   readonly space: SpaceCardData | null;
   readonly checkingHost: boolean;
@@ -223,32 +215,35 @@ function SpaceJoinLiveBody(props: {
   readonly joinPending: boolean;
 }): JSX.Element {
   return (
-    <StackVertical gap="lg">
-      <Show when={props.space}>
-        {(space) => (
-          <SpaceJoinInvitation space={space()} host={joinHostState(props)} />
-        )}
-      </Show>
-      <Show
-        when={props.checkingHost}
-        fallback={
-          <Show when={!props.joinPending && !props.needsConnection}>
-            <P tone="secondary">
-              <Trans>
-                Join to play together. You'll go straight to whatever the space
-                is doing.
-              </Trans>
-            </P>
-          </Show>
-        }
-      >
+    <Show
+      when={!props.checkingHost}
+      fallback={
         <LoadingState
           variant="compact"
           caption={<Trans>Checking the host’s connection…</Trans>}
           dataSet={{ testid: Handles.spaceJoinCheckingHost }}
         />
-      </Show>
-    </StackVertical>
+      }
+    >
+      <StackVertical gap="lg">
+        <Show when={props.space}>
+          {(space) => (
+            <SpaceJoinInvitation
+              space={space()}
+              host={props.needsConnection ? 'unknown' : 'ready'}
+            />
+          )}
+        </Show>
+        <Show when={!props.joinPending && !props.needsConnection}>
+          <P tone="secondary">
+            <Trans>
+              Join to play together. You'll go straight to whatever the space is
+              doing.
+            </Trans>
+          </P>
+        </Show>
+      </StackVertical>
+    </Show>
   );
 }
 
@@ -289,20 +284,23 @@ function useJoinRecoveryCopy(): (status: SpaceJoinStatus) => JoinRecoveryCopy {
 
 function JoinPromptBody(props: SpaceJoinScreenViewProps): JSX.Element {
   const recovery = useJoinRecoveryCopy();
-  const copy = () => recovery(props.status);
   return (
     <Show
       when={props.status === 'live'}
       fallback={
-        <SpaceRecoveryState
-          title={copy().title}
-          body={copy().body}
-          icon={copy().icon}
-          testId={copy().testId}
-          role={props.status === 'loading' ? 'status' : undefined}
-        >
-          <SpaceJoinRecoveryActions {...props} />
-        </SpaceRecoveryState>
+        <Show when={props.status} keyed>
+          {(status) => (
+            <SpaceRecoveryState
+              title={recovery(status).title}
+              body={recovery(status).body}
+              icon={recovery(status).icon}
+              testId={recovery(status).testId}
+              role={status === 'loading' ? 'status' : undefined}
+            >
+              <SpaceJoinRecoveryActions {...props} />
+            </SpaceRecoveryState>
+          )}
+        </Show>
       }
     >
       <SpaceJoinLiveBody
@@ -350,7 +348,9 @@ export function SpaceJoinScreenView(
       width={props.status === 'live' ? 'prose' : 'full'}
       titlePlacement={props.status === 'live' ? 'header' : 'content'}
       footer={
-        props.status === 'live' ? <SpaceJoinFooter {...props} /> : undefined
+        props.status === 'live' && props.connection !== 'loading' ? (
+          <SpaceJoinFooter {...props} />
+        ) : undefined
       }
     >
       <StackVertical grow gap="md">

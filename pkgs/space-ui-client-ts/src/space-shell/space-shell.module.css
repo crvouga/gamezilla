@@ -87,6 +87,7 @@
   align-items: center;
   justify-content: flex-end;
   gap: var(--ui-space-sm);
+  position: relative;
   flex: none;
   margin-inline-start: auto;
 }
@@ -115,21 +116,11 @@
   cursor: pointer;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
-  transition:
-    background-color var(--ui-duration-fast) var(--ui-easing-spring),
-    gap var(--ui-duration-fast) var(--ui-easing-spring);
 }
 
 .activity:focus-visible {
   outline: 2px solid var(--ui-color-focus-ring);
   outline-offset: 2px;
-}
-
-.activity[data-open="true"] {
-  gap: var(--ui-space-xs);
-  padding-inline-end: var(--ui-space-md);
-  background-color: var(--ui-color-well);
-  box-shadow: var(--ui-elev-inset);
 }
 
 .activity[data-open="true"][data-tone="arrival"] {
@@ -146,20 +137,29 @@
 }
 
 .activityTold {
-  display: grid;
-  grid-template-columns: 0fr;
-  min-width: 0;
-  transition: grid-template-columns var(--ui-duration-normal)
-    var(--ui-easing-spring);
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-xs);
+  box-sizing: border-box;
+  width: min(18rem, 70cqw);
+  padding-inline: var(--ui-space-sm) var(--ui-space-md);
+  border-radius: var(--ui-radius-full);
+  background-color: var(--ui-color-well);
+  box-shadow: var(--ui-elev-inset);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--ui-duration-normal) var(--ui-easing-spring);
 }
 
 .activity[data-open="true"] .activityTold {
-  grid-template-columns: 1fr;
+  opacity: 1;
 }
 
 .activityText {
   min-width: 0;
-  max-width: min(16rem, 40cqw);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -168,30 +168,21 @@
 
 .activityLabel {
   display: block;
-  min-width: 0;
-  max-width: min(16rem, 40cqw);
+  width: min(9rem, 40cqw);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .activity,
   .activityTold {
     transition: none;
   }
 }
 
 @container space-bar (max-width: 600px) {
-  .spaceBarTools {
-    flex: 0 1 auto;
-    min-width: 0;
-  }
   .spaceBarTools[data-activity="told"]
     > :not([data-action="activity"]):not([role="status"]) {
-    display: none;
-  }
-  .activityText {
-    max-width: 100cqw;
+    visibility: hidden;
   }
 }

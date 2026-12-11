@@ -12,7 +12,7 @@ import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
 import { Button as SdkButton } from '@ui-sdk/solid/button';
-import { For, Match, Show, Switch } from 'solid-js';
+import { For, Match, Show, Switch, untrack } from 'solid-js';
 import {
   type SpaceGameFit,
   spaceGameFit,
@@ -258,13 +258,14 @@ function SpaceLauncherGamesSection(props: {
         : props.launcher.onSuggest;
     return pressed === undefined ? undefined : () => pressed(key);
   };
+  const firstPresent = untrack(() => props.launcher.present);
   return (
     <section class={styles['games']} aria-label={props.label}>
       <div class={styles['grid']}>
         <For
           each={orderedGames(
             props.launcher.games,
-            props.launcher.present,
+            firstPresent,
             props.launcher.role === 'guest' &&
               props.launcher.onSuggest === undefined
               ? 'host'

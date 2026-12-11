@@ -27,6 +27,18 @@
   max-width: 60%;
 }
 
+.appBarTrail {
+  display: flex;
+  align-items: center;
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.appBarBrand:has(+ .appBarTrail),
+.appBarTrail + .appBarEnd {
+  flex: none;
+}
+
 .appBarItem {
   display: inline-flex;
   align-items: center;

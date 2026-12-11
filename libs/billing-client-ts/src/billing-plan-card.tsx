@@ -130,9 +130,15 @@ function PlanNotice(props: { readonly view: BillingView }): JSX.Element {
 }
 
 export function BillingPlanCard(props: PlanCardProps): JSX.Element {
+  const known = () => props.view.state !== 'loading';
   return (
     <Card>
-      <Show when={props.view.state !== 'loading'}>
+      <Show
+        when={known()}
+        fallback={
+          <BillingStatusLine view={props.view} formatDate={props.formatDate} />
+        }
+      >
         <StackHorizontal align="start" gap="md">
           <StackVertical grow>
             <H2 size="heading">
@@ -141,19 +147,19 @@ export function BillingPlanCard(props: PlanCardProps): JSX.Element {
           </StackVertical>
           <TierChip tier={props.view.tier} />
         </StackHorizontal>
+        <BillingStatusLine view={props.view} formatDate={props.formatDate} />
+        <Show when={props.creditAmount}>
+          {(amount) => (
+            <CreditLine cents={props.view.creditCents} amount={amount()} />
+          )}
+        </Show>
+        <PlanNotice view={props.view} />
+        <BillingPlanActions
+          view={props.view}
+          trialDays={props.trialDays}
+          actions={props.actions}
+        />
       </Show>
-      <BillingStatusLine view={props.view} formatDate={props.formatDate} />
-      <Show when={props.creditAmount}>
-        {(amount) => (
-          <CreditLine cents={props.view.creditCents} amount={amount()} />
-        )}
-      </Show>
-      <PlanNotice view={props.view} />
-      <BillingPlanActions
-        view={props.view}
-        trialDays={props.trialDays}
-        actions={props.actions}
-      />
     </Card>
   );
 }

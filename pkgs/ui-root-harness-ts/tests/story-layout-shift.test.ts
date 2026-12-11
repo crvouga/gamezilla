@@ -1,5 +1,5 @@
 import { afterEach, expect, mock, test } from 'bun:test';
-import type { LayoutShift } from '@pkgs/ui-root-client-ts/layout-shift';
+import type { LayoutShift } from '@pkgs/assert-root-shared-ts/layout-shift';
 import { Channel } from 'storybook/internal/channels';
 import { STORY_RENDER_PHASE_CHANGED } from 'storybook/internal/core-events';
 import { assertStoryHoldsStill } from '../storybook/story-layout-shift';

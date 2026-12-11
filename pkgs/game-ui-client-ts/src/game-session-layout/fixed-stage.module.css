@@ -411,9 +411,30 @@
   gap: var(--ui-space-4);
   min-width: 0;
   padding-block: var(--ui-space-1);
+  & [data-component="CoachLine"] {
+    display: flex;
+    flex-direction: column;
+    min-height: 8.75rem;
+  }
+  & [data-component="SpeakingAvatar"] {
+    flex: 1;
+  }
+  & [data-component="SpeechBubble"] {
+    align-self: stretch;
+    & > :last-child {
+      align-self: stretch;
+      justify-content: center;
+    }
+  }
 }
 
 @container game-column (max-width: 879.98px) {
+  .coach [data-component="CoachLine"] {
+    min-height: 7rem;
+    @media (min-height: 800px) {
+      min-height: 8.25rem;
+    }
+  }
   .coach {
     justify-content: center;
     min-height: 7.5rem;

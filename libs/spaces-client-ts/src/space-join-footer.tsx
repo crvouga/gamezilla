@@ -4,7 +4,7 @@ import { Button } from '@pkgs/ui-root-client-ts/button';
 import { StackHorizontal } from '@pkgs/ui-root-client-ts/stack';
 import { useMutationButton } from '@pkgs/ui-root-client-ts/use-mutation-button';
 import type { JSX } from '@solidjs/web';
-import { Match, Show, Switch } from 'solid-js';
+import { Show } from 'solid-js';
 import type { SpaceJoinScreenViewProps } from './space-join-screen-view';
 
 function SpaceJoinButton(props: SpaceJoinScreenViewProps): JSX.Element {
@@ -144,19 +144,8 @@ export function SpaceJoinRecoveryActions(
  */
 export function SpaceJoinFooter(props: SpaceJoinScreenViewProps): JSX.Element {
   return (
-    <Switch>
-      <Match when={props.status === 'live' && props.connection !== 'loading'}>
-        <JoinPromptFooter {...props} />
-      </Match>
-      <Match when={props.status === 'live' && props.connection === 'loading'}>
-        <Button
-          title={<Trans>Back to Spaces</Trans>}
-          intent="neutral"
-          variant="outline"
-          fullWidth
-          onClick={() => props.onBackToSpaces()}
-        />
-      </Match>
-    </Switch>
+    <Show when={props.status === 'live'}>
+      <JoinPromptFooter {...props} />
+    </Show>
   );
 }

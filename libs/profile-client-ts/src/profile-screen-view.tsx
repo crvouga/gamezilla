@@ -333,7 +333,6 @@ function ProfileRail(
   const { t } = useLingui();
   return (
     <>
-      {props.leaderboard}
       <MenuSection title={<Trans>People and settings</Trans>}>
         {props.friendsStats}
         {props.friendsActions}
@@ -344,6 +343,7 @@ function ProfileRail(
           onClick={props.onOpenSettings}
         />
       </MenuSection>
+      {props.leaderboard}
     </>
   );
 }
@@ -383,15 +383,17 @@ export function ProfileScreenView(props: ProfileScreenViewProps): JSX.Element {
         />
       }
       identityActions={
-        <ProfileIdentityActions
-          onEditProfile={props.onEditProfile}
-          onOpenPrivacy={props.onOpenPrivacy}
-          onShareProfile={props.onShareProfile}
-        />
+        <Show when={props.status !== 'loading'}>
+          <ProfileIdentityActions
+            onEditProfile={props.onEditProfile}
+            onOpenPrivacy={props.onOpenPrivacy}
+            onShareProfile={props.onShareProfile}
+          />
+        </Show>
       }
       identityBanner
       rail={
-        props.tabsContent === undefined ? (
+        props.status !== 'loading' && props.tabsContent === undefined ? (
           <ProfileRail
             leaderboard={props.leaderboard}
             friendsStats={props.friendsStats}
@@ -401,12 +403,14 @@ export function ProfileScreenView(props: ProfileScreenViewProps): JSX.Element {
         ) : undefined
       }
     >
-      {props.tabsContent ?? (
-        <>
-          {props.matchActivity}
-          {props.friendsPlaying}
-        </>
-      )}
+      <Show when={props.status !== 'loading'}>
+        {props.tabsContent ?? (
+          <>
+            {props.matchActivity}
+            {props.friendsPlaying}
+          </>
+        )}
+      </Show>
     </ProfileScreenLayout>
   );
 }

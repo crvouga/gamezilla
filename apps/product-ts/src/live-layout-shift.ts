@@ -2,7 +2,7 @@
 import {
   layoutShiftMessage,
   observeLayoutShifts,
-} from '@pkgs/ui-root-client-ts/layout-shift';
+} from '@pkgs/assert-root-shared-ts/layout-shift';
 
 const MARK = '[layout-shift]';
 

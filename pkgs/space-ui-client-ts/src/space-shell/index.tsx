@@ -257,6 +257,7 @@ function CompactActivityButton(props: ActivityFaceProps): JSX.Element {
     >
       <ActivityIcon size="lg" color="icon" />
       <span class={styles['activityTold']} aria-hidden="true">
+        <ActivityIcon size="lg" color="icon" />
         <span class={styles['activityText']}>{props.told?.text}</span>
       </span>
     </button>

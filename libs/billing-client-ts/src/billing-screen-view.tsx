@@ -49,22 +49,24 @@ export function BillingScreenBody(props: BillingScreenViewProps): JSX.Element {
         actions={props.actions}
         creditAmount={creditAmount()}
       />
-      {props.cancellationFeedback}
-      <Show when={props.view.showPricing}>
-        <BillingPricing
-          prices={prices()}
-          locale={props.locale}
-          currentPriceKey={props.view.priceKey}
-          trialDays={trialDays()}
-        />
-        <BillingBenefits />
+      <Show when={props.view.state !== 'loading'}>
+        {props.cancellationFeedback}
+        <Show when={props.view.showPricing}>
+          <BillingPricing
+            prices={prices()}
+            locale={props.locale}
+            currentPriceKey={props.view.priceKey}
+            trialDays={trialDays()}
+          />
+          <BillingBenefits />
+        </Show>
+        <P variant="caption">
+          <Trans>
+            Payments are processed securely by our billing provider. We never
+            see your card details.
+          </Trans>
+        </P>
       </Show>
-      <P variant="caption">
-        <Trans>
-          Payments are processed securely by our billing provider. We never see
-          your card details.
-        </Trans>
-      </P>
     </StackVertical>
   );
 }

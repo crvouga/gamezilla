@@ -88,15 +88,7 @@ function CatalogueLoadFrame(
         <EmbeddedScreen
           screenId="puzzles-import"
           title={placeTitle(props, Title)}
-          subtitle={
-            props.place.screen === 'source' ||
-            !(
-              props.source.status === 'missing' ||
-              props.source.status === 'chosen'
-            ) ? undefined : (
-              <Subtitle />
-            )
-          }
+          subtitle={props.place.screen === 'source' ? undefined : <Subtitle />}
         >
           {props.children}
         </EmbeddedScreen>
@@ -126,14 +118,6 @@ function CatalogueLoadContent(
       testId="puzzle-load-content"
       dataSet={{ stage: props.stage, place: props.place.screen }}
     >
-      <Show when={props.link === 'offline' && props.stage !== 'denied'}>
-        <Notice dataSet={{ testid: 'puzzle-load-offline' }}>
-          <Trans>
-            You are offline. The last status is shown. Reconnect to check or
-            save the {props.copy.sourceName}, start loading, or stop loading.
-          </Trans>
-        </Notice>
-      </Show>
       <Switch>
         <Match when={props.place.screen === 'status'}>
           <Show when={props.denial}>
@@ -169,6 +153,14 @@ function CatalogueLoadContent(
           />
         </Match>
       </Switch>
+      <Show when={props.link === 'offline' && props.stage !== 'denied'}>
+        <Notice dataSet={{ testid: 'puzzle-load-offline' }}>
+          <Trans>
+            You are offline. The last status is shown. Reconnect to check or
+            save the {props.copy.sourceName}, start loading, or stop loading.
+          </Trans>
+        </Notice>
+      </Show>
     </StackVertical>
   );
 }

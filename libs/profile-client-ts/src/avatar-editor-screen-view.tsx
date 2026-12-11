@@ -5,8 +5,10 @@ import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { AvatarHero } from '@pkgs/ui-root-client-ts/avatar-hero';
 import { Card } from '@pkgs/ui-root-client-ts/card';
 import { ConfirmationModal } from '@pkgs/ui-root-client-ts/confirmation-modal';
+import { ContentScreen } from '@pkgs/ui-root-client-ts/content-screen';
 import { FormScreen } from '@pkgs/ui-root-client-ts/form-screen';
 import { Grid } from '@pkgs/ui-root-client-ts/grid';
+import { LoadingState } from '@pkgs/ui-root-client-ts/loading-state';
 import { Spinner } from '@pkgs/ui-root-client-ts/spinner';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import type { JSX } from '@solidjs/web';
@@ -67,7 +69,10 @@ function AvatarPreviewSlot(props: {
 
 function StyleAndTraits(props: AvatarEditorScreenViewProps): JSX.Element {
   const styleKey = createMemo(() => avatarStyleKey(props.draft));
-  const fields = createMemo(() => avatarEditorFields(avatarStyle(styleKey())));
+  const loadedStyle = createMemo<ReturnType<typeof avatarStyle>>(
+    (last) => avatarStyle(styleKey()) ?? last
+  );
+  const fields = createMemo(() => avatarEditorFields(loadedStyle()));
   const seed = () => props.draft.seed.trim() || props.seedFallback;
   const setOptions = (options: Record<string, unknown>) =>
     props.onDraftChange({ ...props.draft, options });
@@ -162,6 +167,15 @@ export function AvatarEditorScreenView(
   props: AvatarEditorScreenViewProps
 ): JSX.Element {
   const { t } = useLingui();
+  const styled = createMemo<boolean>(
+    (was) =>
+      was === true || avatarStyle(avatarStyleKey(props.draft)) !== undefined
+  );
+  const opened = () => props.status === 'ready' && styled();
+  const breadcrumbs = () => [
+    { name: <Trans>Profile</Trans>, onClick: () => props.onBack() },
+    { name: <Trans>Avatar</Trans> },
+  ];
   return (
     <>
       <ConfirmationModal
@@ -175,31 +189,37 @@ export function AvatarEditorScreenView(
         confirmDataSet={{ testid: Handles.profileAvatarDiscardConfirm }}
         cancelDataSet={{ testid: Handles.profileAvatarDiscardKeep }}
       />
-      <FormScreen
-        screenId="avatar-editor"
-        breadcrumbs={[
-          { name: <Trans>Profile</Trans>, onClick: () => props.onBack() },
-          { name: <Trans>Avatar</Trans> },
-        ]}
-        cancel={{
-          label: <Trans>Cancel</Trans>,
-          onClick: () => props.onBack(),
-          dataSet: { testid: Handles.profileAvatarCancel },
-        }}
-        submit={{
-          label: <Trans>Save</Trans>,
-          loadingLabel: <Trans>Saving…</Trans>,
-          successLabel: t`Saved`,
-          errorLabel: t`Couldn't save`,
-          operation: () => props.onSave(),
-          get disabled() {
-            return !props.canSave;
-          },
-          dataSet: { testid: Handles.profileAvatarSave },
-        }}
+      <Show
+        when={opened()}
+        fallback={
+          <ContentScreen screenId="avatar-editor" breadcrumbs={breadcrumbs()}>
+            <LoadingState caption={<Trans>Loading your avatar…</Trans>} />
+          </ContentScreen>
+        }
       >
-        <EditorContent {...props} />
-      </FormScreen>
+        <FormScreen
+          screenId="avatar-editor"
+          breadcrumbs={breadcrumbs()}
+          cancel={{
+            label: <Trans>Cancel</Trans>,
+            onClick: () => props.onBack(),
+            dataSet: { testid: Handles.profileAvatarCancel },
+          }}
+          submit={{
+            label: <Trans>Save</Trans>,
+            loadingLabel: <Trans>Saving…</Trans>,
+            successLabel: t`Saved`,
+            errorLabel: t`Couldn't save`,
+            operation: () => props.onSave(),
+            get disabled() {
+              return !props.canSave;
+            },
+            dataSet: { testid: Handles.profileAvatarSave },
+          }}
+        >
+          <EditorContent {...props} />
+        </FormScreen>
+      </Show>
     </>
   );
 }

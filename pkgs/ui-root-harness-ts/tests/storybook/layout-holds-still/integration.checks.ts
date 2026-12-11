@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { observeLayoutShifts } from '@pkgs/ui-root-client-ts/layout-shift';
+import { observeLayoutShifts } from '@pkgs/assert-root-shared-ts/layout-shift';
 import { expect, type Page, test } from '@playwright/test';
 import { KNOWN_DESKTOP_SHIFTS } from '../../../storybook/known-shifts';
 import { waitingStories } from '../../../storybook/waiting-stories';

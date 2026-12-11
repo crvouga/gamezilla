@@ -1,7 +1,7 @@
 import {
   layoutShiftMessage,
   observeLayoutShifts,
-} from '@pkgs/ui-root-client-ts/layout-shift';
+} from '@pkgs/assert-root-shared-ts/layout-shift';
 import type { Channel } from 'storybook/internal/channels';
 import { STORY_RENDER_PHASE_CHANGED } from 'storybook/internal/core-events';
 

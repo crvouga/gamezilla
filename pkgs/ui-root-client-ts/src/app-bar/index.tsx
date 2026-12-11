@@ -152,7 +152,7 @@ export function AppBar(props: AppBarProps): JSX.Element {
             </Show>
           }
         >
-          <div class={styles['appBarNav']}>
+          <div class={styles['appBarTrail']}>
             <BreadcrumbPills breadcrumbs={breadcrumbs()} titleId={titleId()} />
           </div>
         </Show>

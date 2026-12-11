@@ -20,6 +20,7 @@ import { PlayIcon } from '@pkgs/ui-root-client-ts/icons';
 import { ProgressBar } from '@pkgs/ui-root-client-ts/progress-bar';
 import { ResponsiveSurface } from '@pkgs/ui-root-client-ts/responsive-surface';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
+import { VisuallyHidden } from '@pkgs/ui-root-client-ts/visually-hidden';
 import type { JSX } from '@solidjs/web';
 import { createMemo, createSignal, Show, untrack } from 'solid-js';
 import type { CoachReading } from './use-coach-reading';
@@ -147,16 +148,14 @@ function ReviewFigures(
         ply={props.ply}
         onSeek={props.onSeek}
       />
-      <Show
-        when={reviewRead(props.review)}
-        fallback={
+      <ReviewReport sides={sides()} grades={props.grades} />
+      <Show when={!reviewRead(props.review)}>
+        <VisuallyHidden>
           <ProgressBar
             progress={props.review.verdicts.length / props.review.total}
             accessibleLabel={t`Reviewing the game`}
           />
-        }
-      >
-        <ReviewReport sides={sides()} grades={props.grades} />
+        </VisuallyHidden>
       </Show>
     </StackVertical>
   );
@@ -167,6 +166,21 @@ function CoachReviewFigures(props: ReviewProps): JSX.Element {
     <StackVertical dataSet={{ 'coach-figures': 'true' }}>
       <ReviewFigures {...props} grades="key" />
     </StackVertical>
+  );
+}
+
+const REPORT_MAX_HEIGHT_PX = 760;
+
+function ReportWords(props: ReviewProps): JSX.Element {
+  return (
+    <>
+      <CoachLine
+        message={reviewHeadline(props.review)}
+        contextKey={`${props.review.id}:report`}
+        dataSet={{ testid: 'coach-review-headline' }}
+      />
+      <ReviewFigures {...props} grades="all" />
+    </>
   );
 }
 
@@ -181,25 +195,27 @@ function CoachReviewReport(
       title={<Trans>Game review</Trans>}
       presentation="modal"
       size="small"
+      height="full"
+      maxHeight={REPORT_MAX_HEIGHT_PX}
       dataSet={{ component: 'CoachReviewReport' }}
     >
       <StackVertical gap="lg">
-        <CoachLine
-          message={reviewHeadline(props.review)}
-          contextKey={`${props.review.id}:report`}
-          dataSet={{ testid: 'coach-review-headline' }}
-        />
-        <ReviewFigures {...props} grades="all" />
-        <Button
-          title={<Trans>Start review</Trans>}
-          icon={PlayIcon}
-          variant="solid"
-          onClick={() => {
-            props.onSeek(1);
-            setOpen(false);
-          }}
-          dataSet={{ testid: 'coach-review-start' }}
-        />
+        <Show
+          when={reviewRead(props.review)}
+          fallback={<ReportWords {...props} />}
+        >
+          <ReportWords {...props} />
+          <Button
+            title={<Trans>Start review</Trans>}
+            icon={PlayIcon}
+            variant="solid"
+            onClick={() => {
+              props.onSeek(1);
+              setOpen(false);
+            }}
+            dataSet={{ testid: 'coach-review-start' }}
+          />
+        </Show>
       </StackVertical>
     </ResponsiveSurface>
   );

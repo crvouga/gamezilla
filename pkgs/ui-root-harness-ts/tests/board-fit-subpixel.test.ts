@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import { eventConstructor } from '@pkgs/bun-test-solid-client-ts/native-event';
-import { createStageRoomFit } from '@pkgs/game-ui-client-ts/game-board-stage/room-fit';
+import { createStageFit } from '@pkgs/game-ui-client-ts/game-board-stage/stage-fit';
 import { createRoot, flush } from 'solid-js';
 
 function box(height: () => number): DOMRect {
@@ -37,17 +37,17 @@ test('a board whose drawn height has a fraction still fits inside its room', () 
   document.body.append(cell);
   const owned = createRoot((dispose) => ({
     dispose,
-    fit: createStageRoomFit(
-      () => stage,
-      () => region,
-      () => surface
-    ),
+    fit: createStageFit({
+      root: () => stage,
+      region: () => region,
+      content: () => surface,
+    }),
   }));
   try {
     flush();
     window.dispatchEvent(new (eventConstructor(window))('resize'));
     flush();
-    const fit = owned.fit();
+    const fit = owned.fit().room;
     expect(fit).toBeDefined();
     expect((fit ?? 414) + 0.4).toBeLessThanOrEqual(366);
   } finally {

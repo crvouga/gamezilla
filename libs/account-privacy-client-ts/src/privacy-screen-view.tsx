@@ -163,6 +163,23 @@ function DeletionSection(props: PrivacyScreenViewProps): JSX.Element {
   );
 }
 
+function PrivacySections(props: PrivacyScreenViewProps): JSX.Element {
+  return (
+    <>
+      <StackVertical gap="md" testId="privacy-export-task">
+        <H2>
+          <Trans>Export your data</Trans>
+        </H2>
+        <PrivacyExport {...props} />
+      </StackVertical>
+      <Show when={props.status === 'ready'}>
+        <DeletionSection {...props} />
+        <PrivacyExplanation legalNotice={<PrivacyLegalNotice {...props} />} />
+      </Show>
+    </>
+  );
+}
+
 /**
  * `/profile/privacy` and `/profile/privacy/export/:accountId`,
  * presentational: what deletion means, the personal-data export (request,
@@ -174,17 +191,17 @@ export function PrivacyScreenView(props: PrivacyScreenViewProps): JSX.Element {
   return (
     <PrivacyScreenLayout>
       <StackVertical gap="2xl">
-        <Show when={props.deletionReceipt}>
-          {(receipt) => <DeletionOutcome receipt={receipt()} />}
+        <Show
+          when={props.deletionReceipt}
+          fallback={<PrivacySections {...props} />}
+        >
+          {(receipt) => (
+            <>
+              <DeletionOutcome receipt={receipt()} />
+              <PrivacySections {...props} />
+            </>
+          )}
         </Show>
-        <StackVertical gap="md" testId="privacy-export-task">
-          <H2>
-            <Trans>Export your data</Trans>
-          </H2>
-          <PrivacyExport {...props} />
-        </StackVertical>
-        <DeletionSection {...props} />
-        <PrivacyExplanation legalNotice={<PrivacyLegalNotice {...props} />} />
       </StackVertical>
       <MutationModal
         visible={props.deletionConfirming}

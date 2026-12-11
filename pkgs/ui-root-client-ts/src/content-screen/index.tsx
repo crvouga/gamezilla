@@ -10,6 +10,7 @@ export type ContentScreenProps = Pick<
   | 'screenId'
   | 'breadcrumbs'
   | 'actions'
+  | 'keepsActionRow'
   | 'leading'
   | 'dataSet'
   | 'footer'
@@ -39,6 +40,7 @@ export function ContentScreen(props: ContentScreenProps): JSX.Element {
       screenId={props.screenId}
       breadcrumbs={props.breadcrumbs}
       actions={props.actions}
+      keepsActionRow={props.keepsActionRow}
       leading={props.leading}
       renderActionsMenu={props.renderActionsMenu}
       titlePlacement={props.titlePlacement}

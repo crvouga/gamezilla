@@ -24,13 +24,6 @@ const QUERY_AVAILABILITY = new Set([
 const NOT_PRODUCT_SOURCE =
   /(^|\/)(tests|stories)\/|\.(test|stories|example)\.tsx?$/;
 const FRAMED_MEDIA = 'pkgs/ui-root-client-ts/src/image/index.tsx';
-const KNOWN_JUMPS: ReadonlySet<string> = new Set([
-  'libs/game-matchmaking-client-ts/src/profile-match-placeholders.tsx',
-  'libs/game-puzzle-client-ts/src/catalogue-load-hub-view.tsx',
-  'libs/game-puzzle-client-ts/src/catalogue-load-source-view.tsx',
-  'libs/game-puzzle-client-ts/src/puzzle-play-status-view.tsx',
-  'libs/game-puzzle-client-ts/src/puzzles-home-view.tsx',
-]);
 
 const HOLD_THE_PLACE =
   'show LoadingState (or a Spinner where a value or avatar belongs) so the wait is visible and the page does not move when it settles, or say why nothing can move with <AbsentWhilePending reason="…" />';
@@ -441,44 +434,11 @@ function unsizedMediaViolation(
   return `${context.path}:${lineOf(context.source, node)}: <${tag}> has no width and height, so the page moves when it loads — use Image, or give it both`;
 }
 
-function isKnownJump(node: ts.JsxElement | ts.JsxSelfClosingElement): boolean {
-  return (
-    jsxAttribute(openingElement(node).attributes, 'knownJump') !== undefined
-  );
-}
-
-function knownJumpViolation(
-  context: Context,
-  node: ts.JsxElement | ts.JsxSelfClosingElement
-): string | null {
-  return isKnownJump(node) && !KNOWN_JUMPS.has(context.path)
-    ? `${context.path}:${lineOf(context.source, node)}: knownJump excuses a layout shift, and KNOWN_JUMPS only shrinks — ${HOLD_THE_PLACE}`
-    : null;
-}
-
-function fixedJumpViolations(context: Context): readonly string[] {
-  if (!KNOWN_JUMPS.has(context.path)) return [];
-  let excused = false;
-  walkSyntax(context.source, (node) => {
-    if (
-      (ts.isJsxElement(node) || ts.isJsxSelfClosingElement(node)) &&
-      isKnownJump(node)
-    )
-      excused = true;
-  });
-  return excused
-    ? []
-    : [
-        `${context.path}: its layout shift is fixed — remove it from KNOWN_JUMPS`,
-      ];
-}
-
 function nodeViolations(context: Context, node: ts.Node): readonly string[] {
   if (ts.isJsxElement(node) || ts.isJsxSelfClosingElement(node))
     return [
       showViolation(context, node),
       unsizedMediaViolation(context, node),
-      knownJumpViolation(context, node),
     ].filter((line) => line !== null);
   if (ts.isConditionalExpression(node))
     return [conditionalViolation(context, node)].filter(
@@ -513,7 +473,7 @@ function sourceViolations(file: StabilitySource): readonly string[] {
     path: file.path,
     aliases: collectAliases(source),
   };
-  const out: string[] = [...fixedJumpViolations(context)];
+  const out: string[] = [];
   walkSyntax(source, (node) => {
     out.push(...nodeViolations(context, node));
   });

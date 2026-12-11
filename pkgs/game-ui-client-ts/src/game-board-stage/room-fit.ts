@@ -1,6 +1,3 @@
-import { createFrameResizeObserver } from '@pkgs/ui-root-client-ts/observe-element-resize';
-import { type Accessor, createEffect, createSignal } from 'solid-js';
-
 const SMALLEST_BOARD = 200;
 
 export function boardRoomLimit(room: {
@@ -124,32 +121,6 @@ function heightAt(
   return height;
 }
 
-export function createStageRoomFit(
-  root: Accessor<HTMLElement | undefined>,
-  region: Accessor<HTMLElement | undefined>,
-  board: Accessor<HTMLElement | undefined>
-): Accessor<number | undefined> {
-  const [limit, setLimit] = createSignal<number>();
-  createEffect(
-    () => [root(), region(), board()] as const,
-    ([stage, box, surface]) => {
-      const view = stage?.ownerDocument.defaultView;
-      if (!stage || !box || !surface || !view) return undefined;
-      const read = createRoomFitRead({ stage, box, surface, view }, setLimit);
-      read();
-      const observer = createFrameResizeObserver(view, read);
-      for (const target of [stage.parentElement, stage, box, surface])
-        if (target !== null) observer?.observe(target);
-      view.addEventListener('resize', read);
-      return () => {
-        observer?.disconnect();
-        view.removeEventListener('resize', read);
-      };
-    }
-  );
-  return limit;
-}
-
 type RoomFitParts = {
   readonly stage: HTMLElement;
   readonly box: HTMLElement;
@@ -168,40 +139,31 @@ function drawnBoardWidth(surface: HTMLElement): number {
   return surface.offsetWidth;
 }
 
-function createRoomFitRead(
-  parts: RoomFitParts,
-  report: (limit: number | undefined) => void
-): () => void {
+export function createRoomFitRead(
+  parts: RoomFitParts
+): () => number | undefined {
   const { stage, box, surface, view } = parts;
   const fit = createBoardRoomFitter();
   return () => {
     const cell = stage.parentElement;
-    if (cell === null) {
-      report(undefined);
-      return;
-    }
+    if (cell === null) return undefined;
     const style = view.getComputedStyle(cell);
     const fixed = style.getPropertyValue('--game-stage-room');
-    if (fixed.trim() !== '1') {
-      report(undefined);
-      return;
-    }
-    report(
-      fit({
-        width: Math.min(cell.clientWidth, box.offsetWidth || cell.clientWidth),
-        height: Math.min(
-          cell.clientHeight,
-          wholeHeight(cell, Math.floor, cell.clientHeight)
-        ),
-        allowWrappedChrome: stage.dataset['viewportFit'] === 'square',
-        chrome:
-          wholeHeight(stage, Math.ceil, stage.offsetHeight) -
-          wholeHeight(box, Math.floor, box.offsetHeight),
-        boardWidth: drawnBoardWidth(surface),
-        boardHeight: boardContentHeight(surface),
-        smallest: smallestIn(style),
-        heightAt: (width) => heightAt(stage, surface, width),
-      })
-    );
+    if (fixed.trim() !== '1') return undefined;
+    return fit({
+      width: Math.min(cell.clientWidth, box.offsetWidth || cell.clientWidth),
+      height: Math.min(
+        cell.clientHeight,
+        wholeHeight(cell, Math.floor, cell.clientHeight)
+      ),
+      allowWrappedChrome: stage.dataset['viewportFit'] === 'square',
+      chrome:
+        wholeHeight(stage, Math.ceil, stage.offsetHeight) -
+        wholeHeight(box, Math.floor, box.offsetHeight),
+      boardWidth: drawnBoardWidth(surface),
+      boardHeight: boardContentHeight(surface),
+      smallest: smallestIn(style),
+      heightAt: (width) => heightAt(stage, surface, width),
+    });
   };
 }

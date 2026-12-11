@@ -106,9 +106,6 @@ export function ContentEditionScreenView(
               : undefined
           }
         >
-          <Show when={!props.available}>
-            <WithdrawnNotice />
-          </Show>
           <Show when={edition().kind === 'puzzle' && edition().description}>
             {(description) => <P>{description()}</P>}
           </Show>
@@ -126,6 +123,9 @@ export function ContentEditionScreenView(
             {(denial) => <DenialSurfaceView denial={denial()} />}
           </Show>
           <OwnerRows {...props} />
+          <Show when={!props.available}>
+            <WithdrawnNotice />
+          </Show>
         </EmbeddedScreen>
       )}
     </Show>

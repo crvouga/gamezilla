@@ -342,6 +342,10 @@ export function ContentPublicationControlsView(
   props: ContentPublicationControlsViewProps
 ): JSX.Element {
   const actions = usePublicationActions(props);
+  const pendingAt = (): string | null =>
+    props.pending === null
+      ? null
+      : [props.copyState.kind, props.published, actions.next()].join(' ');
   return (
     <StackVertical gap="sm">
       <Finding {...props} />
@@ -375,7 +379,14 @@ export function ContentPublicationControlsView(
         }
       />
       <PublishedEdition controls={props} />
-      <PublicationPending pending={props.pending} copyState={props.copyState} />
+      <Show when={pendingAt()} keyed>
+        {(_at) => (
+          <PublicationPending
+            pending={props.pending}
+            copyState={props.copyState}
+          />
+        )}
+      </Show>
     </StackVertical>
   );
 }

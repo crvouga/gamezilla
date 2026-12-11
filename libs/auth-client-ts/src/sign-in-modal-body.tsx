@@ -1,10 +1,12 @@
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import type { OauthProviderId } from '@pkgs/auth-root-shared-ts/sign-in-method';
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
-import { AbsentWhilePending } from '@pkgs/ui-root-client-ts/absent-while-pending';
 import { LoadingState } from '@pkgs/ui-root-client-ts/loading-state';
 import { ModalBody } from '@pkgs/ui-root-client-ts/modal-parts';
-import { SocialSignInButton } from '@pkgs/ui-root-client-ts/social-sign-in-button';
+import {
+  SocialSignInButton,
+  SocialSignInRoom,
+} from '@pkgs/ui-root-client-ts/social-sign-in-button';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { P } from '@pkgs/ui-root-client-ts/text';
 import type { JSX } from '@solidjs/web';
@@ -17,6 +19,8 @@ export function signInMethodTestId(provider: OauthProviderId): string {
     ? Handles.authMethodApple
     : Handles.authMethodGoogle;
 }
+
+const HELD_LINE = '\u00a0';
 
 export function SignInModalBody(props: {
   methodsLoading?: boolean | undefined;
@@ -33,45 +37,43 @@ export function SignInModalBody(props: {
   return (
     <ModalBody>
       <StackVertical self="stretch" gap="sm" paddingTop="xs">
-        <Show when={methodsLoading() || anyMethod()}>
-          <P variant="caption">
+        <P variant="caption">
+          <Show when={methodsLoading() || anyMethod()} fallback={HELD_LINE}>
             <Trans>Choose a sign-in method</Trans>
-          </P>
-        </Show>
+          </Show>
+        </P>
 
         <ContinueWithEmailButton onClick={props.onContinueWithEmail} />
 
-        <Show
-          when={!methodsLoading()}
-          fallback={
-            <LoadingState
-              variant="compact"
-              caption={<Trans>Loading sign-in methods…</Trans>}
-            />
-          }
-        >
-          <For each={props.providers}>
-            {(provider) => (
-              <SocialSignInButton
-                provider={provider}
-                action="signIn"
-                onClick={() => props.onPress(provider)}
-                dataSet={{ testid: signInMethodTestId(provider) }}
+        <SocialSignInRoom waiting={methodsLoading()}>
+          <Show
+            when={!methodsLoading()}
+            fallback={
+              <LoadingState
+                variant="compact"
+                caption={<Trans>Loading sign-in methods…</Trans>}
               />
-            )}
-          </For>
-        </Show>
-
-        <Show
-          when={!methodsLoading() && !anyMethod()}
-          fallback={<AbsentWhilePending reason="trailing" />}
-        >
-          <P variant="caption">
-            {props.signInUnavailableReason ?? (
-              <Trans>Sign-in is not available.</Trans>
-            )}
-          </P>
-        </Show>
+            }
+          >
+            <For each={props.providers}>
+              {(provider) => (
+                <SocialSignInButton
+                  provider={provider}
+                  action="signIn"
+                  onClick={() => props.onPress(provider)}
+                  dataSet={{ testid: signInMethodTestId(provider) }}
+                />
+              )}
+            </For>
+            <Show when={!anyMethod()}>
+              <P variant="caption">
+                {props.signInUnavailableReason ?? (
+                  <Trans>Sign-in is not available.</Trans>
+                )}
+              </P>
+            </Show>
+          </Show>
+        </SocialSignInRoom>
       </StackVertical>
     </ModalBody>
   );

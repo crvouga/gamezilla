@@ -6,12 +6,12 @@ import {
   ProfileArt,
   ThemeArt,
 } from '@pkgs/ui-root-client-ts/illustration';
+import { LoadingState } from '@pkgs/ui-root-client-ts/loading-state';
 import { MenuRow } from '@pkgs/ui-root-client-ts/menu-row';
 import { MenuScreen } from '@pkgs/ui-root-client-ts/menu-screen';
 import { MenuSection } from '@pkgs/ui-root-client-ts/menu-section';
-import { Spinner } from '@pkgs/ui-root-client-ts/spinner';
 import type { JSX } from '@solidjs/web';
-import { Match, Show, Switch } from 'solid-js';
+import { Show } from 'solid-js';
 import { DeviceAvatar } from './device-avatar';
 import { ProfileAvatarFigure } from './profile-avatar-figure';
 import type {
@@ -40,21 +40,16 @@ function IdentityChoices(props: ProfileEditScreenViewProps): JSX.Element {
         caption={t`How people find you in search`}
         leading={<ProfileArt />}
         value={
-          <Switch>
-            <Match when={props.status === 'loading'}>
-              <Spinner size="sm" />
-            </Match>
-            <Match when={props.status === 'ready' && props.identity}>
-              {(person) => (
-                <UserUsernameView
-                  profileId={person().profileId}
-                  username={person().username}
-                  isBot={person().isBot}
-                  numberOfLines={1}
-                />
-              )}
-            </Match>
-          </Switch>
+          <Show when={props.status === 'ready' && props.identity}>
+            {(person) => (
+              <UserUsernameView
+                profileId={person().profileId}
+                username={person().username}
+                isBot={person().isBot}
+                numberOfLines={1}
+              />
+            )}
+          </Show>
         }
         onClick={props.onOpenUsername}
         dataSet={{ testid: Handles.profileEditUsername }}
@@ -64,27 +59,55 @@ function IdentityChoices(props: ProfileEditScreenViewProps): JSX.Element {
         caption={t`Choose your look and colors`}
         leading={<ThemeArt />}
         value={
-          <Switch>
-            <Match when={props.status === 'loading'}>
-              <Spinner size="sm" />
-            </Match>
-            <Match when={props.status === 'ready' && props.identity}>
-              {(person) => (
-                <ProfileAvatarFigure>
-                  <DeviceAvatar
-                    avatarConfig={person().avatarConfig}
-                    seedFallback={person().profileId}
-                    size="md"
-                  />
-                </ProfileAvatarFigure>
-              )}
-            </Match>
-          </Switch>
+          <Show when={props.status === 'ready' && props.identity}>
+            {(person) => (
+              <ProfileAvatarFigure>
+                <DeviceAvatar
+                  avatarConfig={person().avatarConfig}
+                  seedFallback={person().profileId}
+                  size="md"
+                />
+              </ProfileAvatarFigure>
+            )}
+          </Show>
         }
         onClick={props.onOpenAvatar}
         dataSet={{ testid: Handles.profileEditAvatar }}
       />
     </MenuSection>
+  );
+}
+
+function SocialChoices(props: ProfileEditScreenViewProps): JSX.Element {
+  const { t } = useLingui();
+  return (
+    <Show
+      when={
+        props.onOpenDetails !== undefined ||
+        props.onOpenSocialPrivacy !== undefined
+      }
+    >
+      <MenuSection title={<Trans>Social profile & privacy</Trans>}>
+        <Show when={props.onOpenDetails !== undefined}>
+          <MenuRow
+            title={t`About, location & interests`}
+            caption={t`Bio, address, geolocation, favorite games, and languages`}
+            leading={<ProfileArt />}
+            onClick={() => props.onOpenDetails?.()}
+            dataSet={{ testid: 'profile-edit-details' }}
+          />
+        </Show>
+        <Show when={props.onOpenSocialPrivacy !== undefined}>
+          <MenuRow
+            title={t`Social privacy`}
+            caption={t`Control who can see your profile, location, activity, and send requests`}
+            leading={<ArchiveArt />}
+            onClick={() => props.onOpenSocialPrivacy?.()}
+            dataSet={{ testid: 'profile-social-privacy' }}
+          />
+        </Show>
+      </MenuSection>
+    </Show>
   );
 }
 
@@ -101,51 +124,27 @@ export function ProfileEditScreenView(
         { name: <Trans>Edit profile</Trans> },
       ]}
     >
-      <Show when={props.status === 'failed'}>
-        <ErrorState
-          variant="compact"
-          title={<Trans>Your profile could not be loaded</Trans>}
-          body={<Trans>Check your connection and try again.</Trans>}
-          retry={{ onClick: props.onRetry }}
-        />
-      </Show>
-      <IdentityChoices {...props} />
-      <Show
-        when={
-          props.onOpenDetails !== undefined ||
-          props.onOpenSocialPrivacy !== undefined
-        }
-      >
-        <MenuSection title={<Trans>Social profile & privacy</Trans>}>
-          <Show when={props.onOpenDetails !== undefined}>
-            <MenuRow
-              title={t`About, location & interests`}
-              caption={t`Bio, address, geolocation, favorite games, and languages`}
-              leading={<ProfileArt />}
-              onClick={() => props.onOpenDetails?.()}
-              dataSet={{ testid: 'profile-edit-details' }}
-            />
-          </Show>
-          <Show when={props.onOpenSocialPrivacy !== undefined}>
-            <MenuRow
-              title={t`Social privacy`}
-              caption={t`Control who can see your profile, location, activity, and send requests`}
-              leading={<ArchiveArt />}
-              onClick={() => props.onOpenSocialPrivacy?.()}
-              dataSet={{ testid: 'profile-social-privacy' }}
-            />
-          </Show>
+      <Show when={props.status !== 'loading'} fallback={<LoadingState />}>
+        <IdentityChoices {...props} />
+        <SocialChoices {...props} />
+        <MenuSection title={<Trans>Account data</Trans>}>
+          <MenuRow
+            title={t`Account privacy`}
+            caption={t`Export your data or permanently delete your account`}
+            leading={<ArchiveArt />}
+            onClick={props.onOpenPrivacy}
+            dataSet={{ testid: 'profile-privacy' }}
+          />
         </MenuSection>
+        <Show when={props.status === 'failed'}>
+          <ErrorState
+            variant="compact"
+            title={<Trans>Your profile could not be loaded</Trans>}
+            body={<Trans>Check your connection and try again.</Trans>}
+            retry={{ onClick: props.onRetry }}
+          />
+        </Show>
       </Show>
-      <MenuSection title={<Trans>Account data</Trans>}>
-        <MenuRow
-          title={t`Account privacy`}
-          caption={t`Export your data or permanently delete your account`}
-          leading={<ArchiveArt />}
-          onClick={props.onOpenPrivacy}
-          dataSet={{ testid: 'profile-privacy' }}
-        />
-      </MenuSection>
     </MenuScreen>
   );
 }

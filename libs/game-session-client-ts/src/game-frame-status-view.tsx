@@ -90,6 +90,22 @@ export function FrameFactsView(props: {
   );
 }
 
+const SENDING = 'sending';
+
+function StatusWords(props: { readonly words: string }): JSX.Element {
+  return (
+    <Show when={props.words} keyed>
+      {(words) => (
+        <Text variant="inherit">
+          <Show when={words === SENDING} fallback={words}>
+            <Trans>Sending choice…</Trans>
+          </Show>
+        </Text>
+      )}
+    </Show>
+  );
+}
+
 /**
  * Where the game stands, in one line: the eye reads the state beside the
  * seats; a listener, who cannot see the seats, first hears who holds them.
@@ -135,9 +151,9 @@ export function FrameStatusView(props: {
           title={
             <>
               <VisuallyHidden>{status().lineup} </VisuallyHidden>
-              <Show when={status().sending} fallback={status().description}>
-                <Trans>Sending choice…</Trans>
-              </Show>
+              <StatusWords
+                words={status().sending ? SENDING : status().description}
+              />
             </>
           }
           spokenOnly={

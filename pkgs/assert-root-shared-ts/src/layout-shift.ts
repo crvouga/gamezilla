@@ -1,4 +1,4 @@
-import { hotAssert } from '@pkgs/assert-root-shared-ts/hot-asserts';
+import { hotAssert } from './hot-asserts';
 
 export type LayoutShift = {
   readonly value: number;

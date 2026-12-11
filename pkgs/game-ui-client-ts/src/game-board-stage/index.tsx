@@ -8,8 +8,7 @@ import { GameStageOverlayFrame } from '../game-stage-overlay/index';
 import styles from '../game-ui.module.css';
 import { GameBoardPreviewContext } from './board-presentation';
 import componentStyles from './game-board-stage.module.css';
-import { createStageRoomFit } from './room-fit';
-import { createViewportSquareFit } from './viewport-fit';
+import { createStageFit } from './stage-fit';
 
 export {
   GameBoardPreviewContext,
@@ -69,17 +68,16 @@ function createBoardFit(
   const [surface, setSurface] = createSignal<HTMLDivElement>();
   const [content, setContent] = createSignal<HTMLDivElement>();
   const square = (): boolean => fit() === 'square' && !preview();
-  const limit = createViewportSquareFit(root, square, surface, content);
-  const room = createStageRoomFit(root, surface, () =>
-    workspace() ? undefined : content()
-  );
-  const narrowed = (): boolean => {
-    const roomLimit = room();
-    const cell = root()?.parentElement;
-    return (
-      roomLimit !== undefined && !!cell && roomLimit < cell.clientWidth - 1
-    );
-  };
+  const settled = createStageFit({
+    root,
+    region: surface,
+    content,
+    square,
+    workspace,
+  });
+  const limit = () => settled().square;
+  const room = () => settled().room;
+  const narrowed = () => settled().narrowed;
   return { setRoot, setSurface, setContent, limit, room, narrowed };
 }
 

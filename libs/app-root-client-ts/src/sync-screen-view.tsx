@@ -136,8 +136,6 @@ export function SyncScreenView(props: SyncScreenViewProps): JSX.Element {
           }
         />
       </MenuSection>
-      <StateSection status={props.status} />
-      {props.refusedChanges}
       <StackVertical>
         <Button
           title={t`Retry sync`}
@@ -148,6 +146,8 @@ export function SyncScreenView(props: SyncScreenViewProps): JSX.Element {
           dataSet={{ testid: 'sync-retry' }}
         />
       </StackVertical>
+      <StateSection status={props.status} />
+      {props.refusedChanges}
     </MenuScreen>
   );
 }

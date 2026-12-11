@@ -248,7 +248,7 @@ describe('starting the load', () => {
 
   test('starting waits for the status to connect', () => {
     loader({ link: 'connecting' });
-    expect(disabled('puzzle-load-start')).toBe(true);
+    expect(shown('puzzle-load-start')).toBe(false);
     expect(screen.getByText('Connecting to puzzle status…')).toBeTruthy();
   });
 });

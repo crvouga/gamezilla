@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { contentBelow } from '@pkgs/ui-root-client-ts/settled-place';
+import { contentBelow } from '@pkgs/ui-root-client-ts/loading-state';
 
 function belowWaitIn(html: string): string | null {
   const root = document.createElement('div');

@@ -293,7 +293,11 @@ function createPlayTargeting(
     aim.fire
   );
   const queue = createShotQueue(props, battle, interactive, lock);
-  const [view, setViewRaw] = createSignal<BoardView>('own');
+  const [view, setViewRaw] = createSignal<BoardView>(
+    untrack(() => interactive() || battle().winner === props.orientation)
+      ? 'target'
+      : 'own'
+  );
   const setView = (next: BoardView): void => {
     if (next !== 'target') {
       lock.release();

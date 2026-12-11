@@ -296,6 +296,7 @@ export function FriendsListScreenView(
           screenId="friends-list"
           breadcrumbs={BREADCRUMBS()}
           actions={headerActions()}
+          keepsActionRow
           controls={
             <>
               {props.notice}

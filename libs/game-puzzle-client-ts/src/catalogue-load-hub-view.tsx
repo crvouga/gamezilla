@@ -75,11 +75,13 @@ function StartBlock(props: {
   return (
     <Switch>
       <Match when={props.blocked === 'connecting'}>
-        <LoadingState
-          knownJump
-          variant="compact"
-          caption={<Trans>Connecting to puzzle status…</Trans>}
-        />
+        <P
+          variant="caption"
+          tone="secondary"
+          dataSet={{ testid: 'puzzle-load-blocked', reason: props.blocked }}
+        >
+          <Trans>Connecting to puzzle status…</Trans>
+        </P>
       </Match>
       <Match when={props.blocked === 'offline'}>
         <P
@@ -262,19 +264,7 @@ function HubCommand(props: HubCommandProps): JSX.Element {
     props.command.kind === 'start' ? props.command.blocked : null;
   return (
     <>
-      <StartNotices
-        blocked={blocked()}
-        sourceName={props.sourceName}
-        checkFailed={props.checkFailed}
-      />
       <StackHorizontal wrap gap="md">
-        <SourceButtons
-          blocked={blocked()}
-          sourceName={props.sourceName}
-          checkFailed={props.checkFailed}
-          onOpenSource={props.onOpenSource}
-          onRecheck={props.onRecheck}
-        />
         <StartOrStopButton
           start={start}
           command={props.command}
@@ -287,7 +277,21 @@ function HubCommand(props: HubCommandProps): JSX.Element {
           lastFailed={props.lastFailed}
           onOpenSource={props.onOpenSource}
         />
+        <SourceButtons
+          blocked={blocked()}
+          sourceName={props.sourceName}
+          checkFailed={props.checkFailed}
+          onOpenSource={props.onOpenSource}
+          onRecheck={props.onRecheck}
+        />
       </StackHorizontal>
+      <StackVertical minHeight="control">
+        <StartNotices
+          blocked={blocked()}
+          sourceName={props.sourceName}
+          checkFailed={props.checkFailed}
+        />
+      </StackVertical>
     </>
   );
 }
@@ -324,15 +328,17 @@ function HubRows(
   );
 }
 
+function hubCommand(props: CatalogueLoadHubViewProps): CatalogueLoadCommand {
+  return catalogueLoadCommand({
+    stage: props.stage,
+    link: props.link,
+    source: props.source.status,
+    saved: props.source.filename !== null,
+  });
+}
+
 function HubCommandSlot(props: CatalogueLoadHubViewProps): JSX.Element {
-  const command = createMemo(() =>
-    catalogueLoadCommand({
-      stage: props.stage,
-      link: props.link,
-      source: props.source.status,
-      saved: props.source.filename !== null,
-    })
-  );
+  const command = createMemo(() => hubCommand(props));
   return (
     <HubCommand
       command={command()}
@@ -348,6 +354,15 @@ function HubCommandSlot(props: CatalogueLoadHubViewProps): JSX.Element {
   );
 }
 
+function HubConnecting(): JSX.Element {
+  return (
+    <LoadingState
+      variant="compact"
+      caption={<Trans>Connecting to puzzle status…</Trans>}
+    />
+  );
+}
+
 /**
  * The loader's hub. With a latest load: how it stands and how far it is,
  * then the one command (start, or stop the load running), the pool and
@@ -357,23 +372,29 @@ function HubCommandSlot(props: CatalogueLoadHubViewProps): JSX.Element {
 export function CatalogueLoadHubView(
   props: CatalogueLoadHubViewProps
 ): JSX.Element {
+  const opened = createMemo(
+    (before: boolean | undefined) =>
+      before === true || hubCommand(props).blocked !== 'connecting'
+  );
   return (
     <StackVertical gap="lg" testId="puzzle-load-hub">
-      <Show
-        when={props.job}
-        fallback={
-          <>
-            <HubRows {...props} />
-            <HubCommandSlot {...props} />
-          </>
-        }
-      >
-        {(job) => (
-          <CatalogueLoadResultView job={job()}>
-            <HubCommandSlot {...props} />
-            <HubRows {...props} />
-          </CatalogueLoadResultView>
-        )}
+      <Show when={opened()} fallback={<HubConnecting />}>
+        <Show
+          when={props.job}
+          fallback={
+            <>
+              <HubRows {...props} />
+              <HubCommandSlot {...props} />
+            </>
+          }
+        >
+          {(job) => (
+            <CatalogueLoadResultView job={job()}>
+              <HubCommandSlot {...props} />
+              <HubRows {...props} />
+            </CatalogueLoadResultView>
+          )}
+        </Show>
       </Show>
     </StackVertical>
   );

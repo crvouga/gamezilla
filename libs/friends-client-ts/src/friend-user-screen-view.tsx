@@ -13,6 +13,7 @@ import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { ContentScreen } from '@pkgs/ui-root-client-ts/content-screen';
 import { ShareIcon } from '@pkgs/ui-root-client-ts/icons';
+import { LoadingState } from '@pkgs/ui-root-client-ts/loading-state';
 import { ProfileScreenLayout } from '@pkgs/ui-root-client-ts/profile-screen-layout';
 import type { ScreenBaseAction } from '@pkgs/ui-root-client-ts/screen-base-types';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
@@ -117,6 +118,33 @@ function FriendUserActionsColumn(
   );
 }
 
+function FriendUserIdentityColumn(
+  props: FriendUserScreenViewProps
+): JSX.Element {
+  return (
+    <Show
+      when={props.presence !== 'loading'}
+      fallback={<LoadingState variant="compact" />}
+    >
+      <StackVertical gap="sm">
+        <FriendUserIdentity
+          presence={props.presence}
+          profile={props.profile}
+          requestOutcome={props.requestOutcome}
+          notice={props.notice}
+          onRetry={() => props.onRetry()}
+        />
+        <Show when={props.presence === 'shown'}>
+          <ProfileBioMetaView
+            view={props.profileView ?? null}
+            onSelectTab={(tab) => props.onSelectTab?.(tab)}
+          />
+        </Show>
+      </StackVertical>
+    </Show>
+  );
+}
+
 function FriendUserProfileView(props: FriendUserScreenViewProps): JSX.Element {
   const moderation = useModeration();
   const headerActions = useHeaderActions(props);
@@ -139,23 +167,8 @@ function FriendUserProfileView(props: FriendUserScreenViewProps): JSX.Element {
       screenId="friend-user"
       breadcrumbs={breadcrumbs()}
       actions={headerActions()}
-      identity={
-        <StackVertical gap="sm">
-          <FriendUserIdentity
-            presence={props.presence}
-            profile={props.profile}
-            requestOutcome={props.requestOutcome}
-            notice={props.notice}
-            onRetry={() => props.onRetry()}
-          />
-          <Show when={props.presence === 'shown'}>
-            <ProfileBioMetaView
-              view={props.profileView ?? null}
-              onSelectTab={(tab) => props.onSelectTab?.(tab)}
-            />
-          </Show>
-        </StackVertical>
-      }
+      keepsActionRow
+      identity={<FriendUserIdentityColumn {...props} />}
       identityActions={
         <Show when={props.presence === 'shown'}>
           <FriendUserActionsColumn {...props} />

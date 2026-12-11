@@ -63,6 +63,11 @@ export type ScreenBaseProps = {
    */
   breadcrumbs: readonly ScreenBaseBreadcrumb[];
   actions?: readonly ScreenBaseAction[] | undefined;
+  /**
+   * The screen's actions come and go with its data, so on wide layouts the
+   * row they sit in keeps its place and the body under it never moves.
+   */
+  keepsActionRow?: boolean | undefined;
   content: (p: BodyContentProps) => JSX.Element;
   /**
    * When true, the body scrolls as a whole with padding inside the scroller

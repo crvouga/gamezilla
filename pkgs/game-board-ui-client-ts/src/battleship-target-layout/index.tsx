@@ -1,4 +1,4 @@
-import { createFrameResizeObserver } from '@pkgs/ui-root-client-ts/observe-element-resize';
+import { observeBeforePaint } from '@pkgs/ui-root-client-ts/observe-element-resize';
 import {
   type UiCuePort,
   useUiCue,
@@ -227,18 +227,8 @@ export function createWholeBoardFit(
 
 type StageRoom = NonNullable<ReturnType<typeof stageRoom>>;
 
-type WholeBoardObserver = ReturnType<typeof createFrameResizeObserver>;
-
-function observeStageRoom(
-  observer: WholeBoardObserver,
-  watched: Set<Element>,
-  room: StageRoom
-): void {
-  for (const target of [room.region, room.content])
-    if (!watched.has(target)) {
-      watched.add(target);
-      observer?.observe(target);
-    }
+function observeStageRoom(watched: Set<Element>, room: StageRoom): void {
+  for (const target of [room.region, room.content]) watched.add(target);
 }
 
 function isSideBySide(whole: HTMLElement): boolean {
@@ -295,25 +285,24 @@ function watchWholeBoard(
   view: Window,
   setFit: Setter<number | undefined>
 ): () => void {
-  const observer = createFrameResizeObserver(view, () => read());
-  observer?.observe(whole);
-  const watched = new Set<Element>();
+  const watched = new Set<Element>([whole]);
   const read = () => {
     const room = stageRoom(whole, view);
     if (room === undefined) {
       setFit(undefined);
       return;
     }
-    observeStageRoom(observer, watched, room);
+    observeStageRoom(watched, room);
     const width = whole.getBoundingClientRect().width;
     if (width <= 0) return;
     const next = wholeBoardFit(fitInput(whole, room, width));
     setFit((last) => steadyFit(last, next));
   };
   read();
+  const stop = observeBeforePaint(view, watched, read);
   view.addEventListener('resize', read);
   return () => {
-    observer?.disconnect();
+    stop();
     view.removeEventListener('resize', read);
   };
 }

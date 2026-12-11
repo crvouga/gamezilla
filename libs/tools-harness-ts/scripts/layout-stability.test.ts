@@ -182,22 +182,6 @@ test('media with no size of its own is refused', () => {
   ).toEqual([]);
 });
 
-test('a new excused jump is refused, and a fixed one leaves the list', () => {
-  expect(
-    layoutStabilityViolations(
-      screen('export const A = () => <LoadingState knownJump />;')
-    )[0]
-  ).toContain('only shrinks');
-  expect(
-    layoutStabilityViolations([
-      {
-        path: 'libs/game-puzzle-client-ts/src/puzzles-home-view.tsx',
-        text: 'export const A = () => <LoadingState />;',
-      },
-    ])[0]
-  ).toContain('remove it from KNOWN_JUMPS');
-});
-
 test.each([
   ['transition: height 1s;', 1],
   ['transition: all 1s;', 1],

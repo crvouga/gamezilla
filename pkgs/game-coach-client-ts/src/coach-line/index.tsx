@@ -24,6 +24,7 @@ export type CoachLineProps = Pick<
   SpeakingAvatarProps,
   'message' | 'contextKey' | 'speaker' | 'speak' | 'mood' | 'numberOfLines'
 > & {
+  /** The move it talks about; `null` keeps the line's room while there is none. */
   readonly move?: CoachLineMove | null | undefined;
   /** The coach is still thinking. */
   readonly thinking?: boolean | undefined;
@@ -47,7 +48,7 @@ function gradeMood(grade: MoveGrade): SpeakingAvatarProps['mood'] {
 function CoachLineHeader(props: { readonly move: CoachLineMove }): JSX.Element {
   const label = useMoveGradeLabel();
   return (
-    <div class={styles['header']}>
+    <>
       <MoveGradeMark grade={props.move.grade} />
       <P variant="label">
         <Trans>
@@ -57,7 +58,7 @@ function CoachLineHeader(props: { readonly move: CoachLineMove }): JSX.Element {
       <Show when={props.move.score}>
         {(score) => <span class={styles['score']}>{score()}</span>}
       </Show>
-    </div>
+    </>
   );
 }
 
@@ -83,7 +84,15 @@ export function CoachLine(props: CoachLineProps): JSX.Element {
         mood={props.move ? gradeMood(props.move.grade) : props.mood}
         numberOfLines={props.numberOfLines}
         dataSet={{ testid: 'coach-line', ...props.dataSet }}
-        header={props.move ? <CoachLineHeader move={props.move} /> : undefined}
+        header={
+          props.move === undefined ? undefined : (
+            <div class={styles['header']}>
+              <Show when={props.move}>
+                {(move) => <CoachLineHeader move={move()} />}
+              </Show>
+            </div>
+          )
+        }
       />
     </div>
   );

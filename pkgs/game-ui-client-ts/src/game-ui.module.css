@@ -285,9 +285,18 @@
   min-height: 44px;
   padding: var(--ui-space-2) var(--ui-space-4);
 }
+.turn[data-look="plain"] {
+  flex: 1;
+  align-self: stretch;
+}
 .turn[data-look="plain"] .turnPill {
+  flex: 1;
   min-height: 0;
   padding: 0;
+}
+.turn[data-look="plain"] .turnPill > [data-component="GameTurnPillBody"] {
+  flex: 1;
+  text-align: center;
 }
 .turnMark {
   flex-shrink: 0;

@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import { eventConstructor } from '@pkgs/bun-test-solid-client-ts/native-event';
-import { createStageRoomFit } from '@pkgs/game-ui-client-ts/game-board-stage/room-fit';
+import { createStageFit } from '@pkgs/game-ui-client-ts/game-board-stage/stage-fit';
 import { createRoot, flush } from 'solid-js';
 
 // regression: board-fit-before-stage-attachment
@@ -26,21 +26,21 @@ test('a stage whose refs arrive before attachment fits once its room exists', ()
   });
   const owned = createRoot((dispose) => ({
     dispose,
-    fit: createStageRoomFit(
-      () => stage,
-      () => region,
-      () => surface
-    ),
+    fit: createStageFit({
+      root: () => stage,
+      region: () => region,
+      content: () => surface,
+    }),
   }));
   try {
     flush();
-    expect(owned.fit()).toBeUndefined();
+    expect(owned.fit().room).toBeUndefined();
     cell.append(stage);
     document.body.append(cell);
     window.dispatchEvent(new (eventConstructor(window))('resize'));
     flush();
-    expect(owned.fit()).toBeDefined();
-    expect(owned.fit()).toBeLessThanOrEqual(314);
+    expect(owned.fit().room).toBeDefined();
+    expect(owned.fit().room).toBeLessThanOrEqual(314);
   } finally {
     owned.dispose();
     cell.remove();

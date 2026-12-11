@@ -480,6 +480,20 @@ export function PlayFriendSetupPlace(props: FriendSetupProps): JSX.Element {
       {props.otherGame}
       <LobbyMode {...props} />
       <ClockRow {...props} />
+      <FriendSeatsSection {...props} />
+      <AgreedRows {...props} />
+      <Show when={props.play.canCancel}>
+        <GameActions sizing="fill">
+          <Button
+            title={<Trans>Cancel game</Trans>}
+            variant="ghost"
+            intent="danger"
+            size="md"
+            onClick={() => props.onConfirm('cancel')}
+            dataSet={{ testid: 'game-session-cancel' }}
+          />
+        </GameActions>
+      </Show>
       <For each={props.setup.seats}>
         {(seat) => <OwnInvitation {...props} seat={seat} />}
       </For>
@@ -495,20 +509,6 @@ export function PlayFriendSetupPlace(props: FriendSetupProps): JSX.Element {
             {text()}
           </P>
         )}
-      </Show>
-      <FriendSeatsSection {...props} />
-      <AgreedRows {...props} />
-      <Show when={props.play.canCancel}>
-        <GameActions sizing="fill">
-          <Button
-            title={<Trans>Cancel game</Trans>}
-            variant="ghost"
-            intent="danger"
-            size="md"
-            onClick={() => props.onConfirm('cancel')}
-            dataSet={{ testid: 'game-session-cancel' }}
-          />
-        </GameActions>
       </Show>
     </FrameLobbyPage>
   );

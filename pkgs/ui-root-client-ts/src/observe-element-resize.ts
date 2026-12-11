@@ -51,3 +51,40 @@ export function observeElementResize(
   observer?.observe(element);
   return () => observer?.disconnect();
 }
+
+function sizesOf(targets: ReadonlySet<Element>): string {
+  return [...targets]
+    .map((target) => {
+      const { width, height } = target.getBoundingClientRect();
+      return `${width}x${height}`;
+    })
+    .join(' ');
+}
+
+export function observeBeforePaint(
+  view: FrameScheduler,
+  targets: ReadonlySet<Element>,
+  settle: () => void
+): () => void {
+  if (typeof ResizeObserver === 'undefined') return () => undefined;
+  let frame: number | null = null;
+  let settled = '';
+  const watch = (): void => {
+    for (const target of targets) observer.observe(target);
+  };
+  const observer = new ResizeObserver(() => {
+    if (sizesOf(targets) === settled) return;
+    observer.disconnect();
+    settle();
+    settled = sizesOf(targets);
+    frame ??= view.requestAnimationFrame(() => {
+      frame = null;
+      watch();
+    });
+  });
+  watch();
+  return () => {
+    observer.disconnect();
+    if (frame !== null) view.cancelAnimationFrame(frame);
+  };
+}

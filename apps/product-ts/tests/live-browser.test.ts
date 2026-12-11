@@ -13,6 +13,7 @@ import {
   createJourneyStepRecorder,
   type JourneyStepView,
 } from '@apps/product-ts/live-journey-step-evidence';
+import { LIVE_LAYOUT_SHIFT_SCRIPT } from '@apps/product-ts/live-layout-shift';
 import { present } from '@pkgs/assert-root-shared-ts/present';
 import {
   readObjectBytes,
@@ -188,6 +189,10 @@ test('a fresh live device can cut its network through Chrome', async () => {
       {
         method: 'Page.addScriptToEvaluateOnNewDocument',
         params: { source: LIVE_CRASH_EVIDENCE_SCRIPT },
+      },
+      {
+        method: 'Page.addScriptToEvaluateOnNewDocument',
+        params: { source: LIVE_LAYOUT_SHIFT_SCRIPT },
       },
       { method: 'Network.enable', params: undefined },
       {

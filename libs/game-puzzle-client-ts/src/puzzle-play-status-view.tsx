@@ -75,10 +75,7 @@ function StatusState(props: PuzzleStageScreenViewProps): JSX.Element {
   return (
     <Switch>
       <Match when={props.stage === 'loading'}>
-        <LoadingState
-          knownJump
-          caption={<Trans>Finding your next puzzle…</Trans>}
-        />
+        <LoadingState caption={<Trans>Finding your next puzzle…</Trans>} />
       </Match>
       <Match when={props.stage === 'offline'}>
         <EmptyState
@@ -127,7 +124,7 @@ export function PuzzlePlayStatusView(
     >
       <StackVertical gap="xl">
         <StatusState {...props} />
-        <Show when={props.stage !== 'waiting'}>
+        <Show when={props.stage !== 'waiting' && props.stage !== 'loading'}>
           <MenuSection>
             <PuzzleSettingsRow
               feed={props.feed}

@@ -98,7 +98,7 @@ export function SpaceManagementView(
       visible
       title={settings() ? t`Space settings` : t`People in this space`}
       size={settings() ? 'large' : 'medium'}
-      height={settings() ? 'stable' : 'content'}
+      height="stable"
       onClose={() => props.onClose()}
       closeDataSet={{
         testid:
