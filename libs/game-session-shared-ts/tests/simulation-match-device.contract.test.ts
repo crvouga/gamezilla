@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import { SubmitSimulationInput } from '@libs/game-simulation-shared-ts/simulation-messages';
-import { SpaceDeviceControlAttr } from '@libs/spaces-shared-ts/space-device-state';
+import { SpaceDeviceControlAttr } from '@libs/space-device-shared-ts/space-device-state';
 import { SpaceMembersRoomAttr } from '@libs/spaces-shared-ts/space-members-messages';
 import { SubmitMatchSimulationInput } from '../src/simulation-match-input';
 import { heldCodec, heldGame } from './reference-held-simulation';

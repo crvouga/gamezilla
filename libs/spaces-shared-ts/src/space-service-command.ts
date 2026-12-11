@@ -1,4 +1,9 @@
 import {
+  isSpaceDeviceRoster,
+  spaceDevicePresenceEvents,
+  spaceDeviceRosterChanges,
+} from '@libs/space-device-shared-ts/space-device-state';
+import {
   createMessageNamespace,
   isPlainRecord,
 } from '@pkgs/message-shared-ts/message';
@@ -12,11 +17,6 @@ import type {
 } from '@pkgs/room-root-shared-ts/types';
 import { ROOM_ERROR_TYPE } from '@pkgs/room-root-shared-ts/types';
 import type { GameCommandContext } from './game';
-import {
-  isSpaceDeviceRoster,
-  spaceDevicePresenceEvents,
-  spaceDeviceRosterChanges,
-} from './space-device-state';
 import { MemberLeft, SpaceEnded } from './space-log-messages';
 import {
   nextSpaceAway,

@@ -9,8 +9,8 @@ import { z } from 'zod';
 import {
   multiplayerSpaceControl,
   requireOwnedMultiplayerDeviceControl,
-} from './multiplayer-device-control';
-import { replayOpponentSearchReceipt } from './opponent-search-receipt';
+} from './multiplayer-space-access';
+import { replayOpponentSearchReceipt } from './opponent-search';
 import { OPPONENT_SEARCH_SCHEMA } from './search-config';
 import { projectOpponentSearch } from './search-projection';
 

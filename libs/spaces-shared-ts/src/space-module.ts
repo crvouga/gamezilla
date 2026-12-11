@@ -1,4 +1,9 @@
 import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
+import {
+  spaceDeviceEventReducer,
+  spaceDeviceEvtNs,
+} from '@libs/space-device-shared-ts/space-device-state';
+import { isPresentSpaceClient } from '@libs/space-device-shared-ts/space-presence-client-id';
 import type { Message } from '@pkgs/message-shared-ts/message';
 import { isMessageEnvelope } from '@pkgs/message-shared-ts/message';
 import { createComposedMessageRouter } from '@pkgs/message-shared-ts/router';
@@ -40,16 +45,12 @@ import {
   spaceActivityEvtNs,
 } from './space-activity';
 import {
+  deviceControlledRuntime,
   SpaceDeviceControlAttr,
   UseSpaceDevice,
   unwrapSpaceDeviceCommand,
   useSpaceDevice,
 } from './space-device-control';
-import { deviceControlledRuntime } from './space-device-runtime';
-import {
-  spaceDeviceEventReducer,
-  spaceDeviceEvtNs,
-} from './space-device-state';
 import type { SpaceFeedProjector } from './space-feed';
 import {
   spaceLogCmdNs,
@@ -62,7 +63,6 @@ import {
   SpaceMembersRoomAttr,
   spaceMembersEvtNs,
 } from './space-members-messages';
-import { isPresentSpaceClient } from './space-presence-client-id';
 import {
   SpaceQuietRoomAttr,
   spaceQuietCmdNs,

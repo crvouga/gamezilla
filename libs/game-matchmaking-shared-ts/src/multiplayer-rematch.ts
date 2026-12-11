@@ -19,15 +19,15 @@ import { MultiplayerGameRepository } from './game-repository';
 import type { MultiplayerGame } from './game-state';
 import { isFinished, otherPerson } from './game-state';
 import {
-  type MultiplayerControlArgs,
-  requireOwnedMultiplayerDeviceControl,
-} from './multiplayer-device-control';
-import {
   multiplayerPeople,
   multiplayerSides,
   multiplayerVotes,
   rotatedSeatOwners,
 } from './multiplayer-roster';
+import {
+  type MultiplayerControlArgs,
+  requireOwnedMultiplayerDeviceControl,
+} from './multiplayer-space-access';
 import { synchronizeLiveMatchMutation } from './synchronize-live-match-mutation';
 
 export type RematchAnswer = 'offer' | 'accept' | 'decline';

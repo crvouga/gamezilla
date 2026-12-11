@@ -13,6 +13,7 @@
         "@libs/permissions-shared-ts#src",
         "@libs/profile-client-ts#src",
         "@libs/profile-shared-ts#src",
+        "@libs/space-device-shared-ts#src",
         "@libs/spaces-shared-ts#src",
         "@libs/sub-client-ts#src",
         "@libs/test-ids-shared-ts#src",

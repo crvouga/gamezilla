@@ -1,8 +1,8 @@
+import { isViewingSpaceClient } from '@libs/space-device-shared-ts/space-presence-client-id';
 import {
   NoteActivity,
   SpaceActivityAttr,
 } from '@libs/spaces-shared-ts/space-activity';
-import { isViewingSpaceClient } from '@libs/spaces-shared-ts/space-presence-client-id';
 import { useClock, useTimers } from '@pkgs/clock-client-ts/solid';
 import { RoomMetaAttr } from '@pkgs/room-root-client-ts/room-meta';
 import { useSyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-context';

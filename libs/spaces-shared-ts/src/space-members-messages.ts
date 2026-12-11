@@ -1,3 +1,4 @@
+import { SpaceDeviceControlAttr } from '@libs/space-device-shared-ts/space-device-state';
 import { createAttrNamespace } from '@pkgs/attribute-shared-ts/attribute';
 import {
   createMessageNamespace,
@@ -6,7 +7,6 @@ import {
 import type { MessageRouter } from '@pkgs/message-shared-ts/router';
 import { createMessageRouter } from '@pkgs/message-shared-ts/router';
 import type { RoomState } from '@pkgs/room-root-shared-ts/types';
-import { SpaceDeviceControlAttr } from './space-device-state';
 
 function isNonEmptyString(v: unknown): v is string {
   return typeof v === 'string' && v.trim().length > 0;

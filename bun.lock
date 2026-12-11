@@ -1681,8 +1681,8 @@
         "@libs/permissions-client-ts": "workspace:*",
         "@libs/permissions-shared-ts": "workspace:*",
         "@libs/profile-client-ts": "workspace:*",
+        "@libs/space-device-shared-ts": "workspace:*",
         "@libs/spaces-client-ts": "workspace:*",
-        "@libs/spaces-shared-ts": "workspace:*",
         "@libs/sub-client-ts": "workspace:*",
         "@lingui/core": "catalog:",
         "@pkgs/async-root-client-ts": "workspace:*",
@@ -1769,6 +1769,7 @@
         "@libs/observability-shared-ts": "workspace:*",
         "@libs/permissions-shared-ts": "workspace:*",
         "@libs/profile-shared-ts": "workspace:*",
+        "@libs/space-device-shared-ts": "workspace:*",
         "@libs/spaces-shared-ts": "workspace:*",
         "@pkgs/assert-root-shared-ts": "workspace:*",
         "@pkgs/db-schema-root-shared-ts": "workspace:*",
@@ -2232,6 +2233,7 @@
         "@libs/game-puzzle-shared-ts": "workspace:*",
         "@libs/game-simulation-shared-ts": "workspace:*",
         "@libs/permissions-shared-ts": "workspace:*",
+        "@libs/space-device-shared-ts": "workspace:*",
         "@libs/spaces-shared-ts": "workspace:*",
         "@pkgs/assert-root-shared-ts": "workspace:*",
         "@pkgs/attribute-shared-ts": "workspace:*",
@@ -2292,10 +2294,23 @@
         "typescript": "catalog:",
       },
     },
+    "libs/game-simulation-protocol-shared-ts": {
+      "name": "@libs/game-simulation-protocol-shared-ts",
+      "version": "0.0.0",
+      "dependencies": {
+        "@pkgs/message-shared-ts": "workspace:*",
+      },
+      "devDependencies": {
+        "@types/bun": "catalog:",
+        "@typescript/native": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
     "libs/game-simulation-shared-ts": {
       "name": "@libs/game-simulation-shared-ts",
       "version": "0.0.0",
       "dependencies": {
+        "@libs/game-simulation-protocol-shared-ts": "workspace:*",
         "@pkgs/clock-shared-ts": "workspace:*",
         "@pkgs/message-shared-ts": "workspace:*",
         "@pkgs/observability-root-shared-ts": "workspace:*",
@@ -4131,6 +4146,20 @@
         "typescript": "catalog:",
       },
     },
+    "libs/space-device-shared-ts": {
+      "name": "@libs/space-device-shared-ts",
+      "version": "0.0.0",
+      "dependencies": {
+        "@pkgs/attribute-shared-ts": "workspace:*",
+        "@pkgs/message-shared-ts": "workspace:*",
+        "@pkgs/room-root-shared-ts": "workspace:*",
+      },
+      "devDependencies": {
+        "@types/bun": "catalog:",
+        "@typescript/native": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
     "libs/spaces-client-ts": {
       "name": "@libs/spaces-client-ts",
       "version": "0.0.0",
@@ -4144,6 +4173,7 @@
         "@libs/permissions-shared-ts": "workspace:*",
         "@libs/profile-client-ts": "workspace:*",
         "@libs/profile-shared-ts": "workspace:*",
+        "@libs/space-device-shared-ts": "workspace:*",
         "@libs/spaces-shared-ts": "workspace:*",
         "@libs/sub-client-ts": "workspace:*",
         "@libs/test-ids-shared-ts": "workspace:*",
@@ -4222,6 +4252,7 @@
         "@pkgs/sync-engine-shared-ts": "workspace:*",
       },
       "devDependencies": {
+        "@libs/space-device-shared-ts": "workspace:*",
         "@pkgs/bun-test-solid-client-ts": "workspace:*",
         "@pkgs/db-schema-root-shared-ts": "workspace:*",
         "@pkgs/db-schema-sqlite-shared-ts": "workspace:*",
@@ -4258,10 +4289,11 @@
       "name": "@libs/spaces-shared-ts",
       "version": "0.0.0",
       "dependencies": {
-        "@libs/game-simulation-shared-ts": "workspace:*",
+        "@libs/game-simulation-protocol-shared-ts": "workspace:*",
         "@libs/moderation-shared-ts": "workspace:*",
         "@libs/observability-shared-ts": "workspace:*",
         "@libs/permissions-shared-ts": "workspace:*",
+        "@libs/space-device-shared-ts": "workspace:*",
         "@libs/sub-shared-ts": "workspace:*",
         "@pkgs/assert-root-shared-ts": "workspace:*",
         "@pkgs/attribute-shared-ts": "workspace:*",
@@ -4281,6 +4313,7 @@
         "zod": "catalog:",
       },
       "devDependencies": {
+        "@libs/game-simulation-shared-ts": "workspace:*",
         "@pkgs/property-shared-ts": "workspace:*",
         "@pkgs/sql-client-postgres-server-ts": "workspace:*",
         "@pkgs/sql-client-sqlite-root-server-ts": "workspace:*",
@@ -9239,6 +9272,8 @@
 
     "@libs/game-session-sub-shared-ts": ["@libs/game-session-sub-shared-ts@workspace:libs/game-session-sub-shared-ts"],
 
+    "@libs/game-simulation-protocol-shared-ts": ["@libs/game-simulation-protocol-shared-ts@workspace:libs/game-simulation-protocol-shared-ts"],
+
     "@libs/game-simulation-shared-ts": ["@libs/game-simulation-shared-ts@workspace:libs/game-simulation-shared-ts"],
 
     "@libs/games-client-ts": ["@libs/games-client-ts@workspace:libs/games-client-ts"],
@@ -9370,6 +9405,8 @@
     "@libs/sokoban-harness-ts": ["@libs/sokoban-harness-ts@workspace:libs/sokoban-harness-ts"],
 
     "@libs/sokoban-shared-ts": ["@libs/sokoban-shared-ts@workspace:libs/sokoban-shared-ts"],
+
+    "@libs/space-device-shared-ts": ["@libs/space-device-shared-ts@workspace:libs/space-device-shared-ts"],
 
     "@libs/spaces-client-ts": ["@libs/spaces-client-ts@workspace:libs/spaces-client-ts"],
 

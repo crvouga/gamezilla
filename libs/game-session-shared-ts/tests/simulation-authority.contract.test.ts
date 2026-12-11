@@ -5,7 +5,7 @@ import { SubmitSimulationInput } from '@libs/game-simulation-shared-ts/simulatio
 import {
   SpaceDeviceControlChanged,
   SpaceDeviceRosterChanged,
-} from '@libs/spaces-shared-ts/space-device-state';
+} from '@libs/space-device-shared-ts/space-device-state';
 import { raceStep, simulationOptions } from './reference-simulation';
 import {
   parseRaceInput,

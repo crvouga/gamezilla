@@ -1,4 +1,4 @@
-import { multiplayerSpaceControl } from '@libs/game-matchmaking-shared-ts/multiplayer-device-control';
+import { multiplayerSpaceControl } from '@libs/game-matchmaking-shared-ts/multiplayer-space-access';
 import type { ProductHarness } from '@libs/harness-ts/harness';
 import { bringToFront, nodeText } from '@libs/harness-ts/observations';
 

@@ -1,8 +1,6 @@
 import { expect, test } from 'bun:test';
-import {
-  RequestSimulationSnapshot,
-  SubmitSimulationInput,
-} from '@libs/game-simulation-shared-ts/simulation-messages';
+import { RequestSimulationSnapshot } from '@libs/game-simulation-protocol-shared-ts/simulation-snapshot-request';
+import { SubmitSimulationInput } from '@libs/game-simulation-shared-ts/simulation-messages';
 import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
 import type { Message } from '@pkgs/message-shared-ts/message';
 import {
@@ -20,11 +18,11 @@ import { Increment } from '../src/counter';
 import { SelectGame } from '../src/games';
 import { NoteActivity } from '../src/space-activity';
 import {
+  deviceControlledRuntime,
   SpaceDeviceCommand,
   SpaceDeviceControlAttr,
   UseSpaceDevice,
 } from '../src/space-device-control';
-import { deviceControlledRuntime } from '../src/space-device-runtime';
 import { SpaceMembersRoomAttr } from '../src/space-members-messages';
 import { createSpaceModule } from '../src/space-module';
 import { createSpaceRoomAuthorizer } from '../src/space-room-authorize';

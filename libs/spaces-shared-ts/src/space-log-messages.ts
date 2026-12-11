@@ -1,3 +1,4 @@
+import { SpaceDeviceControlAttr } from '@libs/space-device-shared-ts/space-device-state';
 import {
   createMessageNamespace,
   isPlainRecord,
@@ -6,9 +7,7 @@ import type { MessageRouter } from '@pkgs/message-shared-ts/router';
 import { createMessageRouter } from '@pkgs/message-shared-ts/router';
 import type { HandleResult, RoomState } from '@pkgs/room-root-shared-ts/types';
 import { ROOM_ERROR_TYPE } from '@pkgs/room-root-shared-ts/types';
-
 import type { GameCommandContext } from './game';
-import { SpaceDeviceControlAttr } from './space-device-state';
 import { SpaceMembersRoomAttr } from './space-members-messages';
 
 function isNonEmptyString(v: unknown): v is string {

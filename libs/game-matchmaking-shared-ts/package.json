@@ -21,6 +21,7 @@
     "@libs/observability-shared-ts": "workspace:*",
     "@libs/permissions-shared-ts": "workspace:*",
     "@libs/profile-shared-ts": "workspace:*",
+    "@libs/space-device-shared-ts": "workspace:*",
     "@libs/spaces-shared-ts": "workspace:*",
     "@pkgs/assert-root-shared-ts": "workspace:*",
     "@pkgs/db-schema-root-shared-ts": "workspace:*",

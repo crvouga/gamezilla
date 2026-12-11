@@ -1,3 +1,4 @@
+import { isViewingSpaceClient } from '@libs/space-device-shared-ts/space-presence-client-id';
 import { createAttrNamespace } from '@pkgs/attribute-shared-ts/attribute';
 import {
   createMessageNamespace,
@@ -6,9 +7,7 @@ import {
 import type { MessageRouter } from '@pkgs/message-shared-ts/router';
 import { createMessageRouter } from '@pkgs/message-shared-ts/router';
 import type { HandleResult, RoomState } from '@pkgs/room-root-shared-ts/types';
-
 import type { GameCommandContext } from './game';
-import { isViewingSpaceClient } from './space-presence-client-id';
 
 const quietNs = createAttrNamespace('space', 'quiet');
 

@@ -12,13 +12,13 @@ import {
   RequestSimulationSnapshot,
   SubmitSimulationInput,
 } from '@libs/game-simulation-shared-ts/simulation-messages';
+import { SpaceDeviceControlAttr } from '@libs/space-device-shared-ts/space-device-state';
 import { useCreateRoomTransport } from '@libs/spaces-client-ts/room-transport-factory';
 import {
   useSpaceRoomClientId,
   useSpaceRoomSessionId,
 } from '@libs/spaces-client-ts/space-room-context';
 import { useSpaceRoomSelector } from '@libs/spaces-client-ts/use-space-room-selector';
-import { SpaceDeviceControlAttr } from '@libs/spaces-shared-ts/space-device-state';
 import { useClock, useTimers } from '@pkgs/clock-client-ts/solid';
 import { useKv } from '@pkgs/kv-root-client-ts/solid';
 import type { Message } from '@pkgs/message-shared-ts/message';

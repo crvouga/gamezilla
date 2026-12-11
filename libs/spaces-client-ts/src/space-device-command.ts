@@ -1,10 +1,10 @@
+import { initialSpaceDeviceToken } from '@libs/space-device-shared-ts/space-device-state';
 import {
   isSpaceDevicePassiveCommand,
   SpaceDeviceCommand,
   SpaceDeviceControlAttr,
   UseSpaceDevice,
 } from '@libs/spaces-shared-ts/space-device-control';
-import { initialSpaceDeviceToken } from '@libs/spaces-shared-ts/space-device-state';
 import { RoomMetaAttr } from '@pkgs/room-root-client-ts/room-meta';
 import type {
   RoomCommandPayload,

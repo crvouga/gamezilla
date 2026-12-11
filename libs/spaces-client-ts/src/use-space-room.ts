@@ -8,7 +8,7 @@ import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
 import {
   type SpaceClientPlace,
   spacePresenceClientId,
-} from '@libs/spaces-shared-ts/space-presence-client-id';
+} from '@libs/space-device-shared-ts/space-presence-client-id';
 import type { SpaceRoomConnectionBootstrap } from '@libs/spaces-shared-ts/space-room-connection-bootstrap';
 import { createLiveRead } from '@pkgs/async-root-client-ts/live-read';
 import { useKv } from '@pkgs/kv-root-client-ts/solid';

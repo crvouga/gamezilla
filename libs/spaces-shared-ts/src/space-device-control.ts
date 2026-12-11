@@ -1,32 +1,34 @@
-import { RequestSimulationSnapshot } from '@libs/game-simulation-shared-ts/simulation-messages';
+import { RequestSimulationSnapshot } from '@libs/game-simulation-protocol-shared-ts/simulation-snapshot-request';
+import {
+  SpaceDeviceControlAttr,
+  SpaceDeviceControlChanged,
+} from '@libs/space-device-shared-ts/space-device-state';
+import { isViewingSpaceClient } from '@libs/space-device-shared-ts/space-presence-client-id';
 import {
   createMessageNamespace,
   isMessageEnvelope,
   isPlainRecord,
   type Message,
 } from '@pkgs/message-shared-ts/message';
+import type { RoomRuntime } from '@pkgs/room-root-shared-ts/runtime';
 import { isReservedRoomIdentity } from '@pkgs/room-root-shared-ts/service-identity';
 import {
   type HandleResult,
   ROOM_ERROR_TYPE,
   type RoomCommand,
   type RoomError,
+  type RoomModule,
   type RoomState,
 } from '@pkgs/room-root-shared-ts/types';
 import { NoteActivity } from './space-activity';
-import {
-  SpaceDeviceControlAttr,
-  SpaceDeviceControlChanged,
-} from './space-device-state';
 import { AnnounceMemberJoined } from './space-log-messages';
-import { isViewingSpaceClient } from './space-presence-client-id';
 import { MarkQuiet } from './space-quiet';
 
 export type {
   SpaceDeviceControl,
   SpaceDeviceControls,
-} from './space-device-state';
-export { SpaceDeviceControlAttr } from './space-device-state';
+} from '@libs/space-device-shared-ts/space-device-state';
+export { SpaceDeviceControlAttr } from '@libs/space-device-shared-ts/space-device-state';
 
 const nonempty = (value: unknown): value is string =>
   typeof value === 'string' && value.length > 0;
@@ -164,4 +166,46 @@ export function unwrapSpaceDeviceCommand(
   )
     return { error: denied('send a command from the controlling device') };
   return { command, error: null };
+}
+
+type Factory = NonNullable<
+  RoomModule<RoomState, Message, Message, string>['createRuntime']
+>;
+
+export function deviceControlledRuntime(create: Factory): Factory {
+  return (ports) => {
+    const runtime = create(ports);
+    let state: RoomState = {};
+    const guarded: RoomRuntime<RoomState, Message, string> = {
+      ...(runtime.recover === undefined
+        ? {}
+        : {
+            recover: (current: RoomState, payload: Message) =>
+              runtime.recover?.(current, payload) ?? null,
+          }),
+      ...(runtime.project === undefined
+        ? {}
+        : {
+            project: (current: RoomState) =>
+              runtime.project?.(current) ?? current,
+          }),
+      update(current) {
+        state = current;
+        runtime.update?.(current);
+      },
+      presence: (actors) => runtime.presence?.(actors),
+      dispose: () => runtime.dispose?.(),
+      receive(command, identity, actor) {
+        const checked = unwrapSpaceDeviceCommand(state, command, identity);
+        if (checked.error !== null) return checked.error;
+        if (runtime.receive !== undefined)
+          return runtime.receive(checked.command, identity, actor);
+        return {
+          type: ROOM_ERROR_TYPE.invalidCommand,
+          reason: 'this room does not accept signals',
+        };
+      },
+    };
+    return guarded;
+  };
 }

@@ -14,12 +14,10 @@ import type { MultiplayerGame } from './game-state';
 import { runLiveMatchCommand } from './live-match-command';
 import { isMatchIntentKind, type MatchDecision } from './match-intent';
 import { settleMultiplayerClock } from './multiplayer-clock';
+import { readMultiplayerSetups } from './multiplayer-setup';
 import {
   multiplayerSpaceControl,
   requireMultiplayerDeviceControl,
-} from './multiplayer-device-control';
-import { readMultiplayerSetups } from './multiplayer-setup';
-import {
   requireMultiplayerParticipant,
   requireMultiplayerParticipantGame,
 } from './multiplayer-space-access';

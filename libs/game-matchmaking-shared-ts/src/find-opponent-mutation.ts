@@ -1,6 +1,6 @@
 import { defineMutation } from '@pkgs/sync-engine-shared-ts/define-mutation';
 import { z } from 'zod';
-import { multiplayerSpaceControl } from './multiplayer-device-control';
+import { multiplayerSpaceControl } from './multiplayer-space-access';
 import { beginOpponentSearch } from './opponent-search';
 
 export const findOpponentMutation = defineMutation({
