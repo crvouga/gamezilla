@@ -9,10 +9,14 @@ import {
   SocialProfileTabs,
 } from '@libs/profile-client-ts/social-profile-tabs-view';
 import { useUserProfileView } from '@libs/profile-client-ts/use-social-profile';
+import {
+  FriendLiveSpaceJoin,
+  FriendLiveSpaceStatus,
+} from '@libs/spaces-client-ts/friend-live-space';
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { queryRegion } from '@pkgs/sync-engine-client-ts/query-region';
 import { useLocalSearchParams } from '@pkgs/ui-root-client-ts/app-router';
-import { UsersIcon } from '@pkgs/ui-root-client-ts/icons';
+import { FriendsArt } from '@pkgs/ui-root-client-ts/illustration';
 import { useToast } from '@pkgs/ui-root-client-ts/toaster';
 import type { JSX } from '@solidjs/web';
 import { createMemo, createSignal, Show } from 'solid-js';
@@ -106,6 +110,8 @@ function FriendUserScreenBody(props: { userId: string }): JSX.Element {
       confirming={danger.confirming()}
       notice={<FriendsRefusedChangeNotice />}
       profileView={profileView()}
+      liveStatus={<FriendLiveSpaceStatus hostAccountId={userId()} />}
+      liveAction={<FriendLiveSpaceJoin hostAccountId={userId()} prominent />}
       onSelectTab={setActiveTab}
       onShareProfile={shareProfile}
       tabsContent={
@@ -146,7 +152,7 @@ export function FriendUserScreen(): JSX.Element {
   return (
     <DecisionGate
       decision={decision()}
-      icon={UsersIcon}
+      icon={FriendsArt}
       denied={(denial) => (
         <FriendUserScreenView
           presence="loading"

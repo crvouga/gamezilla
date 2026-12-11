@@ -8,6 +8,7 @@ import { createQuery } from '@pkgs/sync-engine-client-ts/create-query';
 import { queryRegion } from '@pkgs/sync-engine-client-ts/query-region';
 import { useSyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-context';
 import { AbsentWhilePending } from '@pkgs/ui-root-client-ts/absent-while-pending';
+import { useRouter } from '@pkgs/ui-root-client-ts/app-router';
 import type { JSX } from '@solidjs/web';
 import { createMemo, Match, Show, Switch } from 'solid-js';
 import {
@@ -39,6 +40,7 @@ function Opponent(props: { readonly person: string }): JSX.Element {
 
 export function SyncedMatchLeaderboard(props: {
   readonly userId: string;
+  readonly onFindMatch?: (() => void) | undefined;
 }): JSX.Element {
   const engine = useSyncEngine();
   const board = createQuery(matchLeaderboard, () => ({
@@ -62,6 +64,7 @@ export function SyncedMatchLeaderboard(props: {
       myId={props.userId}
       name={(person) => <Opponent person={person} />}
       onRetry={() => void engine.refreshQueries()}
+      onFindMatch={props.onFindMatch}
     />
   );
 }
@@ -70,6 +73,7 @@ export function SyncedMatchLeaderboard(props: {
 export function ProfileMatchLeaderboard(props: {
   readonly userId?: string | undefined;
 }): JSX.Element {
+  const router = useRouter();
   const permission = useDecisionRead(PERMISSION.matchmakingView);
   const myId = useMyId();
   const targetId = () => props.userId ?? myId();
@@ -79,7 +83,10 @@ export function ProfileMatchLeaderboard(props: {
         <MatchLeaderboardSectionPlaceholder />
       </Match>
       <Match when={permission.decision().allowed && targetId() !== ''}>
-        <SyncedMatchLeaderboard userId={targetId()} />
+        <SyncedMatchLeaderboard
+          userId={targetId()}
+          onFindMatch={() => router.push('/')}
+        />
       </Match>
     </Switch>
   );

@@ -36,6 +36,7 @@ export function ActiveSpacesDropdownView(props: {
   return (
     <Popover
       label={t`Your live spaces`}
+      size="lg"
       trigger={props.trigger}
       placement={props.placement}
       open={open()}

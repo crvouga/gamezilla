@@ -31,8 +31,8 @@ function SpaceJoinButton(props: SpaceJoinScreenViewProps): JSX.Element {
   return (
     <Button
       {...join.buttonProps}
-      intent="reward"
-      flex={1}
+      size={props.joinPending || props.needsConnection ? 'md' : 'lg'}
+      flex="content"
       dataSet={{ testid: Handles.spaceJoin }}
     />
   );
@@ -50,7 +50,7 @@ function JoinPromptFooter(props: SpaceJoinScreenViewProps): JSX.Element {
                 title={<Trans>Back to Spaces</Trans>}
                 intent="neutral"
                 variant="outline"
-                flex={1}
+                flex="content"
                 onClick={() => props.onBackToSpaces()}
               />
             </Show>
@@ -63,6 +63,7 @@ function JoinPromptFooter(props: SpaceJoinScreenViewProps): JSX.Element {
             title={<Trans>Leave space</Trans>}
             intent="neutral"
             variant="outline"
+            size="lg"
             flex={1}
             dataSet={{ testid: Handles.spaceLeave }}
             onClick={() => props.onLeave()}
@@ -70,6 +71,7 @@ function JoinPromptFooter(props: SpaceJoinScreenViewProps): JSX.Element {
         </Show>
         <Button
           title={<Trans>Back to Spaces</Trans>}
+          size="lg"
           flex={1}
           onClick={() => props.onBackToSpaces()}
         />
@@ -153,6 +155,7 @@ export function SpaceJoinFooter(props: SpaceJoinScreenViewProps): JSX.Element {
           title={<Trans>Back to Spaces</Trans>}
           intent="neutral"
           variant="outline"
+          size="lg"
           fullWidth
           onClick={() => props.onBackToSpaces()}
         />

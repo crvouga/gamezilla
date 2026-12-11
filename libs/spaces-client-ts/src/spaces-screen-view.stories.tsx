@@ -8,7 +8,6 @@ import type { SpaceCardData } from './space-card-view';
 import { SpacesScreenView } from './spaces-screen-view';
 import {
   FRIEND_SPACE,
-  GAMES,
   HOSTED_SPACE,
   JOINED_SPACE,
   LOBBY_SPACES,
@@ -23,10 +22,19 @@ const STORY_NOW_MS = 1_700_000_000_000;
 const minutesAgo = (minutes: number): string =>
   new Date(STORY_NOW_MS - minutes * 60_000).toISOString();
 
+/** What each lobby space is playing; the last one is playing nothing. */
+const PLAYING = [
+  { gameTitle: 'Chess', gameMotif: 'checkered' },
+  { gameTitle: 'Numberlink', gameMotif: 'paths' },
+  { gameTitle: 'Chess', gameMotif: 'checkered' },
+  { gameTitle: 'Connect Four', gameMotif: 'discs' },
+  { gameTitle: 'Word Tiles', gameMotif: 'letters' },
+] as const;
+
 const STORY_LOBBY_SPACES: readonly SpaceCardData[] = LOBBY_SPACES.map(
   (space, index) => ({
     ...space,
-    gameTitle: GAMES[index % GAMES.length]?.title ?? null,
+    ...PLAYING[index],
     startedAt: minutesAgo((index + 1) * 12),
     canStop: space.hostedByViewer,
     canRename: space.hostedByViewer,

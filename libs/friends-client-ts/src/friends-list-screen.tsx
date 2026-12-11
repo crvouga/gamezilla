@@ -7,7 +7,7 @@ import { FriendLiveSpaceJoin } from '@libs/spaces-client-ts/friend-live-space';
 import { useLiveSpacesByPerson } from '@libs/spaces-client-ts/use-live-spaces-by-person';
 import { useSyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-context';
 import { useRouter } from '@pkgs/ui-root-client-ts/app-router';
-import { UsersIcon } from '@pkgs/ui-root-client-ts/icons';
+import { FriendsArt } from '@pkgs/ui-root-client-ts/illustration';
 import type { JSX } from '@solidjs/web';
 import { createMemo, Show } from 'solid-js';
 import { FriendRequestsAside } from './friend-requests-aside';
@@ -103,7 +103,7 @@ export function FriendsListScreen(): JSX.Element {
   return (
     <DecisionGate
       decision={decision()}
-      icon={UsersIcon}
+      icon={FriendsArt}
       denied={(denial) => (
         <FriendsListScreenView
           status="ready"

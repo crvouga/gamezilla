@@ -1,12 +1,25 @@
+import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { expect, fn, userEvent, within } from 'storybook/test';
-import type { Meta, StoryObj } from 'storybook-solidjs-vite';
+import {
+  createJSXDecorator,
+  type Meta,
+  type StoryObj,
+} from 'storybook-solidjs-vite';
 import { POPULATED_LEADERBOARD } from './profile-match-leaderboard.example';
 import { ProfileMatchLeaderboardView } from './profile-match-leaderboard-view';
+
+/** On the profile's own inset, as the page draws it. */
+const onProfile = createJSXDecorator((Story) => (
+  <StackVertical padding="lg">
+    <Story />
+  </StackVertical>
+));
 
 const meta = {
   id: 'profile-match-leaderboard',
   title: 'Screens/Profile/Match leaderboard',
   tags: ['autodocs', 'viewport-responsive'],
+  decorators: [onProfile],
   component: ProfileMatchLeaderboardView,
   parameters: { appRouter: true },
   args: {
@@ -18,11 +31,13 @@ const meta = {
       values: { entries: [], games: [] },
     },
     onRetry: fn(),
+    onFindMatch: fn(),
   },
 } satisfies Meta<typeof ProfileMatchLeaderboardView>;
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+/** Nobody to rank yet: why, and where to play a first match. */
 export const Empty: Story = {};
 export const Downloading: Story = {
   args: { state: { kind: 'not_downloaded', sync: 'downloading' } },

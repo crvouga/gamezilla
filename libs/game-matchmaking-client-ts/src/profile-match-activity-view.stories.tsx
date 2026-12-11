@@ -1,5 +1,10 @@
+import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { fn } from 'storybook/test';
-import type { Meta, StoryObj } from 'storybook-solidjs-vite';
+import {
+  createJSXDecorator,
+  type Meta,
+  type StoryObj,
+} from 'storybook-solidjs-vite';
 import {
   EMPTY_ACTIVITY,
   OFFLINE_ACTIVITY,
@@ -7,12 +12,20 @@ import {
 } from './profile-match-activity.example';
 import { ProfileMatchActivityView } from './profile-match-activity-view';
 
+/** On the profile's own inset, as the page draws it. */
+const onProfile = createJSXDecorator((Story) => (
+  <StackVertical padding="lg">
+    <Story />
+  </StackVertical>
+));
+
 const meta = {
   id: 'profile-match-activity',
   title: 'Screens/Profile/Match activity',
   component: ProfileMatchActivityView,
   args: { state: POPULATED_ACTIVITY, onRetry: fn() },
   tags: ['autodocs', 'viewport-responsive'],
+  decorators: [onProfile],
 } satisfies Meta<typeof ProfileMatchActivityView>;
 export default meta;
 type Story = StoryObj<typeof meta>;
