@@ -12,6 +12,7 @@
         "@libs/db-shared-ts#src",
         "@libs/moderation-shared-ts#src",
         "@libs/observability-shared-ts#src",
+        "@libs/permissions-server-ts#src",
         "@libs/permissions-shared-ts#src",
         "@libs/product-identity-shared-ts#src",
         "@libs/pubsub-server-ts#src",
