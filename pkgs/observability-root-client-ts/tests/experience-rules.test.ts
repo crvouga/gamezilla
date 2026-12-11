@@ -65,6 +65,19 @@ describe('screen timing', () => {
     expect(screens.arrived('/friends')).toBeNull();
   });
 
+  test('a refused navigation does not lengthen the next one', () => {
+    let now = 0;
+    const screens = createScreenTiming(() => now);
+    screens.arrived('/');
+    screens.leaving();
+    now = 5_000;
+    screens.leaving();
+    now = 5_040;
+    expect(screens.arrived('/more')?.ms).toBe(40);
+  });
+});
+
+describe('screen timing while hidden', () => {
   test('a return the app was hidden during is not timed', () => {
     let now = 0;
     const screens = createScreenTiming(() => now);
@@ -85,17 +98,6 @@ describe('screen timing', () => {
       stage: 'screen-return',
       ms: 30,
     });
-  });
-
-  test('a refused navigation does not lengthen the next one', () => {
-    let now = 0;
-    const screens = createScreenTiming(() => now);
-    screens.arrived('/');
-    screens.leaving();
-    now = 5_000;
-    screens.leaving();
-    now = 5_040;
-    expect(screens.arrived('/more')?.ms).toBe(40);
   });
 });
 
