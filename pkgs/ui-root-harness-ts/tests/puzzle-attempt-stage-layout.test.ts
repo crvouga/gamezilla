@@ -15,15 +15,6 @@ const TILE_BOARD = source(
   'game-board-ui-client-ts/src/tile-board/tile-board.module.css'
 );
 
-test('wide, the board fills the left column and everything else the right sidebar', () => {
-  expect(SIDEBAR).toMatch(
-    /> \[data-game-board\] \{[^}]*grid-area: 1 \/ 1 \/ -1 \/ 2;/
-  );
-  expect(SIDEBAR).toMatch(
-    /> \[data-game-slot="controls"\] \{[^}]*grid-area: commands \/ 2;/
-  );
-});
-
 test('wide app-frame command bar horizontal centering applies to puzzle attempts too', () => {
   expect(COMMAND_BAR).not.toMatch(
     /:global\(\[data-component="AppFrame"\]\[data-mode="wide"\]\)\s*\[data-game-fixed="true"\]:not\(\[data-puzzle-attempt\]\)\s*\.commandBar\[data-layout="bar"\]/

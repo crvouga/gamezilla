@@ -2,7 +2,6 @@ import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
 import { For } from 'solid-js';
-import styles from './metric-strip.module.css';
 
 export type SummaryMetric = {
   readonly label: JSX.Element;
@@ -25,7 +24,10 @@ export function MetricStrip(props: MetricStripProps): JSX.Element {
   return (
     <dl
       aria-label={props['aria-label']}
-      class={`${styles['strip']} gap-2`}
+      class="grid m-0 gap-2"
+      style={{
+        'grid-template-columns': 'repeat(auto-fit, minmax(104px, 1fr))',
+      }}
       {...dataAttrs({ component: 'MetricStrip', ...props.dataSet })}
     >
       <For each={props.metrics}>
