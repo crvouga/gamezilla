@@ -199,6 +199,7 @@ export function SpaceShell(props: SpaceShellProps): JSX.Element {
   return (
     <div
       class={styles['shell']}
+      data-space-session={session ? '' : undefined}
       data-role={props.role}
       data-layout={mode()}
       {...dataAttrs({ component: 'SpaceShell', ...props.dataSet })}
@@ -222,7 +223,7 @@ export function SpaceShell(props: SpaceShellProps): JSX.Element {
         </fieldset>
       </main>
       <Show when={session?.readOnly}>
-        <div class={styles['viewActions']}>
+        <div class={styles['viewActions']} data-view-actions>
           <GameCommandBar>
             <BoardViewActions canFlip focus />
           </GameCommandBar>

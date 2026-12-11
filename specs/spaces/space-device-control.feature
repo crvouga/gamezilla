@@ -16,6 +16,8 @@ Feature: One controlling device per person in a space
   can focus the board and flip it where the game supports orientation.
   These choices affect only that device. They never change seats, send
   moves, or transfer control. Spectating and Take over remain visible.
+  The bottom bar uses the same icon and label layout for play and spectating,
+  including on desktop. Each player name has its own line above seat details.
   Show available actions directly while they fit. Reserve a menu for
   overflow and keep draw responses visible. Resignation needs confirmation.
   Keyboard, touch and real-time inputs cannot queue up for a later takeover.

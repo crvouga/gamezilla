@@ -337,7 +337,10 @@ export function MatchmakingStageView(props: PlayProps): JSX.Element {
   return (
     <MultiplayerStagePlace {...props} title={props.title}>
       <FixedGameSession
-        dataSet={{ 'can-flip': String(props.game.flip !== null) }}
+        dataSet={{
+          'bottom-actions': '',
+          'can-flip': String(props.game.flip !== null),
+        }}
         notices={props.notices}
         status={device?.readOnly ? undefined : props.status}
         allMoves={device?.readOnly ? undefined : allMovesLink(props)}
