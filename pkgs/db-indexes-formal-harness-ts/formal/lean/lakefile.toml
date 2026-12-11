@@ -1,0 +1,5 @@
+name = "indexproofs"
+defaultTargets = ["indexproofs"]
+
+[[lean_lib]]
+name = "indexproofs"

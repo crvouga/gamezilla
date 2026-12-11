@@ -444,3 +444,16 @@ test('describePrSelection emits a visible warning when structural tasks are defe
     lines.some((line) => line.includes('Verify Merge Queue / verify-full.yml'))
   ).toBe(true);
 });
+
+test('workspace-only lock edits reach owners and dependents without unrelated packages', () => {
+  const selection = select([
+    { path: 'bun.lock', deleted: false, workspaceOnly: true },
+    { path: 'libs/a/turbo.json', deleted: false },
+  ]);
+  expect(selection.everything).toBeNull();
+  expect(selection.tasks.map((task) => task.taskId)).toEqual(
+    verified('libs/a/turbo.json')
+  );
+  expect(selection.tasks.map((task) => task.taskId)).toContain('@x/b#tc');
+  expect(selection.tasks.map((task) => task.taskId)).not.toContain('@x/c#tc');
+});

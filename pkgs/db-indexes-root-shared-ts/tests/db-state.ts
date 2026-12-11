@@ -5,16 +5,18 @@ import type {
   IndexInfo,
   OwnedMeta,
   TableInfo,
+  UsageInfo,
 } from '@pkgs/db-indexes-root-shared-ts/types';
 import { asOwnedIndexName } from '@pkgs/db-indexes-root-shared-ts/types';
 import fc from 'fast-check';
+import { RECORDED_EPOCH } from './recording-port';
 import type { GenSchema } from './schema';
 
 export type GenDbState = {
   readonly tables: readonly TableInfo[];
   readonly indexes: readonly IndexInfo[];
   readonly metas: readonly OwnedMeta[];
-  readonly usage: readonly { readonly name: string; readonly scans: number }[];
+  readonly usage: readonly UsageInfo[];
 };
 
 type DbStateFlags = {
@@ -29,7 +31,7 @@ type MutableDbState = {
   tables: TableInfo[];
   indexes: IndexInfo[];
   metas: OwnedMeta[];
-  usage: { name: string; scans: number }[];
+  usage: UsageInfo[];
 };
 
 function ownedInfo(def: IndexDefinition, valid: boolean): IndexInfo {
@@ -100,12 +102,13 @@ function pushOwnedIndex(
 ): void {
   const owned = ownedInfo(def, valid);
   out.indexes.push(owned);
-  out.usage.push({ name: owned.name, scans: 0 });
+  out.usage.push({ name: owned.name, scans: 0, epoch: RECORDED_EPOCH });
   if (deprecatedAt !== null) {
     out.metas.push({
       name: asOwnedIndexName(owned.name),
       deprecatedAt,
       usageAtDeprecation: 0,
+      usageEpoch: RECORDED_EPOCH,
       payload: '{}',
     });
   }
@@ -133,7 +136,7 @@ function pushBudgetIndexes(
     });
     if (ix === undefined) continue;
     out.indexes.push(ix);
-    out.usage.push({ name: ix.name, scans: 0 });
+    out.usage.push({ name: ix.name, scans: 0, epoch: RECORDED_EPOCH });
   }
 }
 

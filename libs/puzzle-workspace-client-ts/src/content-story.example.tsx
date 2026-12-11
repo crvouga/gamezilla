@@ -6,6 +6,7 @@ import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { P } from '@pkgs/ui-root-client-ts/text';
 import { TextInput } from '@pkgs/ui-root-client-ts/text-input';
 import type { JSX } from '@solidjs/web';
+import { Show } from 'solid-js';
 
 export const COUNTING_BODY: ContentBody = {
   title: 'Count to seven',
@@ -94,18 +95,30 @@ export function StoryPlaytest(props: {
   disabled?: boolean;
   next?: boolean;
   again?: boolean;
+  started?: boolean;
 }): JSX.Element {
   return (
-    <Button
-      title={
-        props.again === true && props.next !== true
-          ? 'Playtest again'
-          : 'Start playtest'
-      }
-      intent={props.next === true ? 'primary' : 'neutral'}
-      variant={props.next === true ? 'solid' : 'outline'}
-      size={props.next === true ? 'md' : 'sm'}
-      disabled={props.disabled}
-    />
+    <StackVertical gap="sm">
+      <Button
+        title={
+          props.again === true && props.next !== true
+            ? 'Playtest again'
+            : 'Start playtest'
+        }
+        intent={props.next === true ? 'primary' : 'neutral'}
+        variant={props.next === true ? 'solid' : 'outline'}
+        size={props.next === true ? 'md' : 'sm'}
+        disabled={props.disabled}
+        dataSet={{ testid: 'content-start-playtest' }}
+      />
+      <Show when={props.started}>
+        <Button
+          title="Open playtest"
+          intent="neutral"
+          variant="outline"
+          dataSet={{ testid: 'content-open-playtest' }}
+        />
+      </Show>
+    </StackVertical>
   );
 }

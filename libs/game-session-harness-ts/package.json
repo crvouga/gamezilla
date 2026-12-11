@@ -114,6 +114,7 @@
     "game-cues-heard",
     "puzzle-result-recovery",
     "simulation-room-fixture",
+    "simulation-device-room",
     "simulation-room-presentation",
     "catalogue-load",
     "puzzle-file-fixtures",

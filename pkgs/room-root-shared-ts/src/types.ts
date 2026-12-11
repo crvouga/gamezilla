@@ -15,6 +15,7 @@ export type RoomCommand<C extends RoomCommandPayload = RoomCommandPayload> = {
   id: string;
   ts: number;
   payload: C;
+  readonly clientId?: string;
 };
 
 export type RoomActor = {
@@ -121,7 +122,13 @@ export type RoomModule<
   audience?(event: E): readonly string[] | null;
   recoverEffects(state: S): readonly RoomEffect[];
   hash(state: S): string;
-  presenceCommand?(state: S, present: readonly string[]): C | null;
+  presenceCommand?(
+    state: S,
+    present: readonly string[],
+    roster?: readonly RoomActor[],
+    authorities?: readonly string[]
+  ): C | null;
+  presentActor?(actor: RoomActor): boolean;
   availabilityChange?(
     state: S,
     available: boolean,

@@ -1,3 +1,4 @@
+import { simulationDeviceRoom } from '@libs/game-session-harness-ts/simulation-device-room';
 import { SubmitSimulationInput } from '@libs/game-simulation-shared-ts/simulation-messages';
 import { LIGHT_CYCLES_CONFIG } from '@libs/light-cycles-shared-ts/light-cycles-config';
 import {
@@ -66,13 +67,14 @@ async function sendRefused(
     'arena.peers.get(MODEL_WATCHER)'
   ).latest;
   arena.forged += 1;
-  const id = present(
+  const room = present(
     present(
       arena.kit.clients.get(person),
       'arena.kit.clients .get(person)'
     ).room(),
     'arena.kit.clients .get(person)! .room()'
-  ).sendSignal(
+  );
+  const id = simulationDeviceRoom(room, person).sendSignal(
     SubmitSimulationInput({
       version: 1,
       epoch: latest?.epoch ?? 'no-game',

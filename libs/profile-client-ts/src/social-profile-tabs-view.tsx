@@ -1,6 +1,7 @@
 import { parseAvatarConfig } from '@libs/profile-shared-ts/avatar-config';
 import type {
   UserFriendEntry,
+  UserFriendsListResult,
   UserProfileViewResult,
 } from '@libs/profile-shared-ts/social-result-queries';
 import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
@@ -63,26 +64,30 @@ export function FriendsRowsSection(props: {
   );
 }
 
-function FriendsTabContent(props: {
-  readonly userId: string;
+export type FriendsTabViewProps = {
+  /** The person's friends list is still being read. */
+  readonly reading: boolean;
+  /** The friends list once read, or null while unknown. */
+  readonly data: UserFriendsListResult | null;
   readonly isOwnProfile: boolean;
   readonly friendsPlaying?: JSX.Element | undefined;
   readonly recommendedFriends?: JSX.Element | undefined;
-}): JSX.Element {
-  const friendsQuery = useUserFriendsList(() => props.userId);
-  const region = createMemo(() => queryRegion(friendsQuery(), (val) => val));
-  const data = () => {
-    const r = region();
-    return r.kind === 'ready' ? r.values : null;
-  };
+};
+
+/**
+ * The profile's Friends tab, presentational: the rooms friends are playing
+ * in, then the friends list (or its loading, private and empty states), and
+ * on the person's own profile the friend suggestions under it.
+ */
+export function FriendsTabView(props: FriendsTabViewProps): JSX.Element {
   return (
     <StackVertical gap="lg">
       {props.friendsPlaying}
       <Switch>
-        <Match when={region().kind === 'reading'}>
+        <Match when={props.reading}>
           <LoadingState variant="compact" />
         </Match>
-        <Match when={data()?.restricted === true}>
+        <Match when={props.data?.restricted === true}>
           <EmptyState
             variant="compact"
             icon={LockIcon}
@@ -90,7 +95,7 @@ function FriendsTabContent(props: {
             body={<Trans>This person keeps their friends list private.</Trans>}
           />
         </Match>
-        <Match when={(data()?.friends.length ?? 0) === 0}>
+        <Match when={(props.data?.friends.length ?? 0) === 0}>
           <EmptyState
             variant="compact"
             icon={UsersIcon}
@@ -104,12 +109,35 @@ function FriendsTabContent(props: {
             }
           />
         </Match>
-        <Match when={(data()?.friends.length ?? 0) > 0}>
-          <FriendsRowsSection friends={data()?.friends ?? []} />
+        <Match when={(props.data?.friends.length ?? 0) > 0}>
+          <FriendsRowsSection friends={props.data?.friends ?? []} />
         </Match>
       </Switch>
       <Show when={props.isOwnProfile}>{props.recommendedFriends}</Show>
     </StackVertical>
+  );
+}
+
+function FriendsTabContent(props: {
+  readonly userId: string;
+  readonly isOwnProfile: boolean;
+  readonly friendsPlaying?: JSX.Element | undefined;
+  readonly recommendedFriends?: JSX.Element | undefined;
+}): JSX.Element {
+  const friendsQuery = useUserFriendsList(() => props.userId);
+  const region = createMemo(() => queryRegion(friendsQuery(), (val) => val));
+  const data = () => {
+    const r = region();
+    return r.kind === 'ready' ? r.values : null;
+  };
+  return (
+    <FriendsTabView
+      reading={region().kind === 'reading'}
+      data={data()}
+      isOwnProfile={props.isOwnProfile}
+      friendsPlaying={props.friendsPlaying}
+      recommendedFriends={props.recommendedFriends}
+    />
   );
 }
 
@@ -248,11 +276,9 @@ function ActivityTabContent(props: {
 
 function ProfileTabPanel(props: {
   readonly tab: ProfileTabKey;
-  readonly userId: string;
-  readonly isOwnProfile: boolean;
   readonly profileView: UserProfileViewResult | null;
-  readonly friendsPlaying?: JSX.Element | undefined;
-  readonly recommendedFriends?: JSX.Element | undefined;
+  readonly activity: JSX.Element;
+  readonly friends: JSX.Element;
   readonly matchActivity?: JSX.Element | undefined;
   readonly leaderboard?: JSX.Element | undefined;
 }): JSX.Element {
@@ -260,20 +286,8 @@ function ProfileTabPanel(props: {
     <StackHorizontal>
       <StackVertical grow gap="md">
         <Switch>
-          <Match when={props.tab === 'activity'}>
-            <ActivityTabContent
-              userId={props.userId}
-              isOwnProfile={props.isOwnProfile}
-            />
-          </Match>
-          <Match when={props.tab === 'friends'}>
-            <FriendsTabContent
-              userId={props.userId}
-              isOwnProfile={props.isOwnProfile}
-              friendsPlaying={props.friendsPlaying}
-              recommendedFriends={props.recommendedFriends}
-            />
-          </Match>
+          <Match when={props.tab === 'activity'}>{props.activity}</Match>
+          <Match when={props.tab === 'friends'}>{props.friends}</Match>
           <Match when={props.tab === 'matches'}>
             <MatchesTabContent
               canView={props.profileView?.canViewMatches !== false}
@@ -293,17 +307,27 @@ function ProfileTabPanel(props: {
   );
 }
 
-export function SocialProfileTabsView(props: {
-  readonly userId: string;
-  readonly isOwnProfile: boolean;
+export type SocialProfileTabsViewProps = {
   readonly activeTab: ProfileTabKey;
   readonly onTabChange: (tab: ProfileTabKey) => void;
   readonly profileView: UserProfileViewResult | null;
-  readonly friendsPlaying?: JSX.Element | undefined;
-  readonly recommendedFriends?: JSX.Element | undefined;
+  /** The Activity tab's panel, drawn only while that tab is open. */
+  readonly activity: JSX.Element;
+  /** The Friends tab's panel, drawn only while that tab is open. */
+  readonly friends: JSX.Element;
   readonly matchActivity?: JSX.Element | undefined;
   readonly leaderboard?: JSX.Element | undefined;
-}): JSX.Element {
+};
+
+/**
+ * A profile's Activity / Friends / Matches / Stats tabs, presentational:
+ * the Activity and Friends panels arrive as elements, Matches and Stats are
+ * drawn here from the profile view (or locked when it is private).
+ * `SocialProfileTabs` wires the panels to the person's feed and friends.
+ */
+export function SocialProfileTabsView(
+  props: SocialProfileTabsViewProps
+): JSX.Element {
   const { t } = useLingui();
   const items = (): readonly TabItem<ProfileTabKey>[] => [
     { value: 'activity', label: t`Activity` },
@@ -324,16 +348,51 @@ export function SocialProfileTabsView(props: {
         {(tab) => (
           <ProfileTabPanel
             tab={tab}
-            userId={props.userId}
-            isOwnProfile={props.isOwnProfile}
             profileView={props.profileView}
-            friendsPlaying={props.friendsPlaying}
-            recommendedFriends={props.recommendedFriends}
+            activity={props.activity}
+            friends={props.friends}
             matchActivity={props.matchActivity}
             leaderboard={props.leaderboard}
           />
         )}
       </Tabs>
     </StackVertical>
+  );
+}
+
+/** {@link SocialProfileTabsView} with its Activity and Friends panels read from sync. */
+export function SocialProfileTabs(props: {
+  readonly userId: string;
+  readonly isOwnProfile: boolean;
+  readonly activeTab: ProfileTabKey;
+  readonly onTabChange: (tab: ProfileTabKey) => void;
+  readonly profileView: UserProfileViewResult | null;
+  readonly friendsPlaying?: JSX.Element | undefined;
+  readonly recommendedFriends?: JSX.Element | undefined;
+  readonly matchActivity?: JSX.Element | undefined;
+  readonly leaderboard?: JSX.Element | undefined;
+}): JSX.Element {
+  return (
+    <SocialProfileTabsView
+      activeTab={props.activeTab}
+      onTabChange={props.onTabChange}
+      profileView={props.profileView}
+      activity={
+        <ActivityTabContent
+          userId={props.userId}
+          isOwnProfile={props.isOwnProfile}
+        />
+      }
+      friends={
+        <FriendsTabContent
+          userId={props.userId}
+          isOwnProfile={props.isOwnProfile}
+          friendsPlaying={props.friendsPlaying}
+          recommendedFriends={props.recommendedFriends}
+        />
+      }
+      matchActivity={props.matchActivity}
+      leaderboard={props.leaderboard}
+    />
   );
 }

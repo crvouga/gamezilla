@@ -6,7 +6,7 @@ import worker, {
   RoomStorageArchive,
 } from '@apps/product-ts/worker';
 import { createServer as createGitHubServer } from '@crvouga/mockingbird-service-github/server';
-
+import { createGlobalHttpClient } from '@pkgs/http-client-shared-ts/global';
 import {
   S3_ACCESS_KEY_ID,
   S3_BUCKET,
@@ -14,6 +14,7 @@ import {
   S3_SECRET_ACCESS_KEY,
   startS3Server,
 } from '@pkgs/s3-server-ts/s3-server';
+import { retainedAssetStore } from '../src/retained-asset-store';
 
 const context = {
   waitUntil: (_promise: Promise<unknown>) => undefined,
@@ -63,6 +64,44 @@ function requestWithMissingAsset(
     ),
   };
 }
+
+test('a previous release asset is served from the same S3 archive used during deployment', async () => {
+  const s3 = await startS3Server();
+  try {
+    const env: AppWorkerEnv = {
+      ...missingAssetBinding().env,
+      S3_ACCESS_KEY_ID,
+      S3_SECRET_ACCESS_KEY,
+      S3_BUCKET,
+      S3_REGION,
+      S3_ENDPOINT: s3.endpoint,
+    };
+    const archive = await retainedAssetStore(env, createGlobalHttpClient());
+    if (archive === null) throw new Error('Archive was not configured');
+    await archive.put(
+      'board-12345678.js',
+      new TextEncoder().encode('export const board = "old";'),
+      'text/javascript'
+    );
+    const response = await worker.fetch(
+      new Request(`${APP_ORIGIN}/assets/board-12345678.js`),
+      env,
+      context
+    );
+    expect(response.status).toBe(200);
+    expect(response.headers.get('content-type')).toBe('text/javascript');
+    expect(await response.text()).toBe('export const board = "old";');
+    const missing = await worker.fetch(
+      new Request(`${APP_ORIGIN}/assets/board-87654321.js`),
+      env,
+      context
+    );
+    expect(missing.status).toBe(404);
+    expect(missing.headers.get('cache-control')).toBe('no-store');
+  } finally {
+    await s3.stop();
+  }
+});
 
 describe('application Worker dispatch', () => {
   test('retained room storage rejects requests and finishes alarms without accessing storage', () => {
@@ -334,7 +373,7 @@ async function expectBugReportIssue(
 ): Promise<void> {
   const issues = await listBugReportIssues(gitHubUrl);
   expect(issues.map((issue) => issue.title)).toEqual([
-    'Bug report: The board froze',
+    'Feedback: The board froze',
   ]);
   expect(issues[0]?.labels.map((label) => label.name).sort()).toEqual([
     'bug',

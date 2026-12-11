@@ -22,8 +22,9 @@ const SpaceOpenRoomSlot = deferredComponent(
 
 /**
  * A person is present in the space they are viewing. A host stays available
- * while their app is online, including in the lobby. Guests stepping out
- * suspend their connection while keeping membership and saved commands.
+ * while their app is online, including in the lobby. Guests stay connected
+ * from the lobby so their spaces open already up to date, but that connection
+ * does not count them as present.
  */
 export function SpaceOpenRoomsProvider(props: {
   readonly children: JSX.Element;
@@ -105,9 +106,8 @@ function SpaceRoomCandidate(props: {
   const ensureGamesLoaded = useEnsureGamesLoaded();
   const needsRoom = createMemo(
     () =>
-      (props.isOpen && host.value() === myId()) ||
-      (rooms.viewingIds().has(props.spaceId) &&
-        (props.isOpen || preview().status === 'live'))
+      props.isOpen ||
+      (rooms.viewingIds().has(props.spaceId) && preview().status === 'live')
   );
   createEffect(
     () => needsRoom() && !moduleReady(),

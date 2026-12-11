@@ -1,12 +1,8 @@
-import {
-  DEVICE_ID_KEY,
-  SESSION_TOKEN_KEY,
-} from '@libs/auth-shared-ts/auth-storage-keys';
 import type { GameSessionChoice } from '@libs/game-session-shared-ts/game-session-choice';
-import { ChangeGameSession } from '@libs/game-session-shared-ts/game-session-commands';
-import { scenarioAction } from '@libs/harness-ts/actor-ui';
-import { answerOfRoomCommand } from '@libs/spaces-harness-ts/room-command-probe';
-import { readGameSessionIdentity } from './game-session-identity';
+import { actorUi, scenarioAction } from '@libs/harness-ts/actor-ui';
+import { bringToFront } from '@libs/harness-ts/observations';
+import { readSpaceLink } from '@libs/spaces-harness-ts/spaces-ui-reads';
+import { waitGameSessionChoice } from './game-session-ui';
 
 export const raceGameSessionChoices = scenarioAction({
   name: 'raceGameSessionChoices',
@@ -17,37 +13,28 @@ export const raceGameSessionChoices = scenarioAction({
       choices: readonly { actor: string; choice: GameSessionChoice }[];
     }
   ) => {
-    const prepared = await Promise.all(
-      args.choices.map(async (attempt) => ({
-        attempt,
-        env: await s.harness.client(attempt.actor),
-        identity: await readGameSessionIdentity(s, attempt.actor),
-      }))
-    );
-    await Promise.all(
-      prepared.map(async ({ attempt, env, identity }) => {
-        const actor = s.actors.get(attempt.actor);
-        const installId =
-          (actor !== undefined ? await actor.deviceId() : null) ??
-          env.secureStorage.getValue(DEVICE_ID_KEY);
-        const sessionToken =
-          (actor !== undefined ? await actor.sessionToken() : null) ??
-          env.secureStorage.getValue(SESSION_TOKEN_KEY);
-        if (installId === null)
-          throw new Error('racing device has no identity');
-        await answerOfRoomCommand(s.harness.roomNode, {
-          spaceId: args.spaceId,
-          identity,
-          installId,
-          sessionToken,
-          payload: ChangeGameSession(attempt.choice),
-          commandId: env.createId(),
-          nowMs: s.harness.clock.now(),
-          clock: env.clock,
-          timers: env.timers,
-        });
-      })
-    );
+    const requests = new Map<string, string>();
+    const prepared = [];
+    for (const { actor, choice } of args.choices) {
+      const raw = JSON.stringify(choice);
+      const prior = requests.get(actor);
+      if (prior !== undefined && prior !== raw)
+        throw new Error('one device cannot prepare two different choices');
+      const ui = await actorUi(s, actor);
+      await bringToFront(s, actor);
+      if (!(await readSpaceLink(s, actor))?.endsWith(`/space/${args.spaceId}`))
+        throw new Error(`${actor} is not viewing the racing game space`);
+      await ui.get('game-session-command-input').clear();
+      await ui.get('game-session-command-input').input(raw);
+      requests.set(actor, raw);
+      prepared.push({ actor, raw, ui });
+    }
+    for (const { actor, ui } of prepared) {
+      await bringToFront(s, actor);
+      await ui.get('game-session-command-send').key('enter');
+    }
+    for (const { actor, raw } of prepared)
+      await waitGameSessionChoice(s, actor, raw);
     await s.session.advanceTime(0);
   },
 });

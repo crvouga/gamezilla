@@ -11,7 +11,7 @@ import { useProfileScreenSlots } from './profile-screen-slots';
 import { ProfileScreenView } from './profile-screen-view';
 import {
   type ProfileTabKey,
-  SocialProfileTabsView,
+  SocialProfileTabs,
 } from './social-profile-tabs-view';
 import { useOwnProfile } from './use-own-profile';
 import { useUserProfileView } from './use-social-profile';
@@ -72,7 +72,7 @@ export function ProfileScreen(): JSX.Element {
       onShareProfile={share}
       tabsContent={
         socialEnabled && myId().length > 0 ? (
-          <SocialProfileTabsView
+          <SocialProfileTabs
             userId={myId()}
             isOwnProfile
             activeTab={activeTab()}

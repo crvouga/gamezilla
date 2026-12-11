@@ -1,3 +1,4 @@
+import { isViewingSpaceClient } from '@libs/spaces-device-shared-ts/space-presence-client-id';
 import { createAttrNamespace } from '@pkgs/attribute-shared-ts/attribute';
 import {
   createMessageNamespace,
@@ -11,7 +12,6 @@ import type {
 } from '@pkgs/room-root-shared-ts/types';
 import { ROOM_ERROR_TYPE } from '@pkgs/room-root-shared-ts/types';
 import type { GameCommandContext } from './game';
-import { isViewingSpaceClient } from './space-presence-client-id';
 
 export const IDLE_AFTER_MS = 120_000;
 

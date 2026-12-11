@@ -179,3 +179,102 @@ test('a lock that outlives the turn never fires', () => {
   view.clock.advance(LOCK_ON_MS);
   expect(actions).toEqual([]);
 });
+
+test('locking on shows a bar draining the time left to cancel', () => {
+  const { actions, clock } = mount();
+  fireEvent.click(byTestId('precision-target-c4'));
+  flush();
+  const bar = () =>
+    byTestId('precision-lock-on-countdown').querySelector(
+      '[role="progressbar"]'
+    );
+  expect(Number(bar()?.getAttribute('aria-valuenow'))).toBe(1);
+  clock.advance(LOCK_ON_MS / 2);
+  flush();
+  const half = Number(bar()?.getAttribute('aria-valuenow'));
+  expect(half).toBeGreaterThan(0.4);
+  expect(half).toBeLessThan(0.6);
+  clock.advance(LOCK_ON_MS / 2);
+  flush();
+  expect(actions).toEqual(['c4']);
+  expect(
+    document.querySelector('[data-testid="precision-lock-on-countdown"]')
+  ).toBe(null);
+});
+
+function mountOnRivalTurn() {
+  const [position, setPosition] = createSignal(
+    encodeBattleshipPosition(['a1:miss'])
+  );
+  const [interactive, setInteractive] = createSignal(false);
+  const actions: string[] = [];
+  const view = renderBoard(() => (
+    <BattleshipBoard
+      position={position()}
+      orientation="white"
+      interactive={interactive()}
+      sound={false}
+      syncKey={0}
+      setup={fleet}
+      hand={null}
+      committed={[]}
+      commitment={null}
+      testId="queue"
+      onAction={(cell) => actions.push(cell)}
+    />
+  ));
+  fireEvent.click(byTestId('queue-view-target'));
+  flush();
+  const rivalMoves = (): void => {
+    setPosition(encodeBattleshipPosition(['a1:miss', 'b2:miss']));
+    setInteractive(true);
+    flush();
+  };
+  return { actions, clock: view.clock, rivalMoves };
+}
+
+test('a shot queued on the rival turn locks on when your turn starts', () => {
+  const { actions, clock, rivalMoves } = mountOnRivalTurn();
+  expect(byTestId('queue-queue-hint').textContent).toContain(
+    'Tap a cell to queue your next shot'
+  );
+  expect(byTestId('queue-target-d5').getAttribute('aria-label')).toBe(
+    'Queue a shot at D5'
+  );
+  fireEvent.click(byTestId('queue-target-d5'));
+  flush();
+  expect(byTestId('queue-queued').textContent).toContain(
+    'D5 is queued for your turn'
+  );
+  expect(byTestId('queue-target-d5').getAttribute('data-emphasis')).toBe(
+    'preview'
+  );
+  clock.advance(LOCK_ON_MS);
+  expect(actions).toEqual([]);
+  rivalMoves();
+  expect(byTestId('queue-lock-on').textContent).toContain('Locking on D5');
+  clock.advance(LOCK_ON_MS);
+  expect(actions).toEqual(['d5']);
+});
+
+test('tapping a queued shot again takes it off the queue', () => {
+  const { actions, clock, rivalMoves } = mountOnRivalTurn();
+  fireEvent.click(byTestId('queue-target-d5'));
+  fireEvent.click(byTestId('queue-target-d5'));
+  flush();
+  expect(byTestId('queue-queue-hint').textContent).toContain(
+    'Tap a cell to queue your next shot'
+  );
+  rivalMoves();
+  expect(byTestId('queue-hint').textContent).toContain('Tap a cell to fire');
+  clock.advance(LOCK_ON_MS);
+  expect(actions).toEqual([]);
+});
+
+test('a cell already fired at cannot be queued', () => {
+  const { actions, clock, rivalMoves } = mountOnRivalTurn();
+  fireEvent.click(byTestId('queue-target-a1'));
+  rivalMoves();
+  clock.advance(LOCK_ON_MS);
+  expect(actions).toEqual([]);
+});

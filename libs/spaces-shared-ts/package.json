@@ -15,9 +15,11 @@
     "test": "bun test tests"
   },
   "dependencies": {
+    "@libs/game-simulation-protocol-shared-ts": "workspace:*",
     "@libs/moderation-shared-ts": "workspace:*",
     "@libs/observability-shared-ts": "workspace:*",
     "@libs/permissions-shared-ts": "workspace:*",
+    "@libs/spaces-device-shared-ts": "workspace:*",
     "@libs/sub-shared-ts": "workspace:*",
     "@pkgs/assert-root-shared-ts": "workspace:*",
     "@pkgs/attribute-shared-ts": "workspace:*",
@@ -37,6 +39,7 @@
     "zod": "catalog:"
   },
   "devDependencies": {
+    "@libs/game-simulation-shared-ts": "workspace:*",
     "@pkgs/property-shared-ts": "workspace:*",
     "@pkgs/sql-client-postgres-server-ts": "workspace:*",
     "@pkgs/sql-client-sqlite-root-server-ts": "workspace:*",

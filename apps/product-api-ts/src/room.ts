@@ -1,6 +1,8 @@
 import { monotonicClock } from '@pkgs/clock-shared-ts/wall';
+
 // @io-wall-ok random
 
+import type { RoomNamespace } from '@libs/app-root-shared-ts/env';
 import { createRoomServerDurableObject } from '@libs/room-app-server-ts/create-room-server-durable-object';
 import type { RoomServerEnv } from '@libs/room-app-shared-ts/room-server-env';
 import { present } from '@pkgs/assert-root-shared-ts/present';
@@ -18,6 +20,7 @@ import {
 } from './worker-telemetry';
 
 type RoomWorkerEnv = {
+  readonly ROOM?: RoomNamespace;
   readonly BUILD_SHA?: string;
   readonly OBSERVABILITY_COLLECTOR_TOKEN?: string;
   readonly OBSERVABILITY_COLLECTOR_URL?: string;

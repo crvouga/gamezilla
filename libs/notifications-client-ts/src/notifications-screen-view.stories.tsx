@@ -332,3 +332,59 @@ export const ChangeFilter: Story = {
     await expect(args.onFilterChange).toHaveBeenCalledWith('action_required');
   },
 };
+
+/** Under Action needed: only what waits on a reply, in its one counted group. */
+export const ActionNeeded: Story = {
+  args: {
+    filter: 'action_required',
+    sections: buildNotificationSections(
+      NEEDS_YOU,
+      () => STORY_NOW,
+      utcCalendarDay
+    ),
+  },
+};
+
+/** Under Archived: what was set aside, by day, all read. */
+export const Archived: Story = {
+  args: {
+    filter: 'archived',
+    sections: storySections([
+      ['Yesterday', YESTERDAY.map((item) => ({ ...item, isArchived: true }))],
+      ['Earlier', EARLIER.map((item) => ({ ...item, isArchived: true }))],
+    ]),
+  },
+};
+
+/** A card's "…" menu is open on its one choice, Archive. */
+export const CardMenuOpen: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const [first] = await canvas.findAllByRole('button', { name: 'More' });
+    if (first === undefined) throw new Error('No card menu');
+    await userEvent.click(first);
+    await expect(
+      await within(canvasElement.ownerDocument.body).findByText('Archive')
+    ).toBeVisible();
+  },
+};
+
+/** A card's answer did not go through: a toast says so and offers Try again. */
+export const AnswerFailed: Story = {
+  args: {
+    sections: storySections([['Today', TODAY]]),
+    renderCard: storyDefaultCard({
+      ...storyCardActions(),
+      performAction: fn(() => Promise.reject(new Error('offline'))),
+    }),
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(
+      await canvas.findByRole('button', { name: 'Dismiss' })
+    );
+    await expect(
+      await within(canvasElement.ownerDocument.body).findByTestId('toast')
+    ).toBeVisible();
+  },
+};

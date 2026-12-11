@@ -1,4 +1,9 @@
 import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
+import {
+  spaceDeviceEventReducer,
+  spaceDeviceEvtNs,
+} from '@libs/spaces-device-shared-ts/space-device-state';
+import { isPresentSpaceClient } from '@libs/spaces-device-shared-ts/space-presence-client-id';
 import type { Message } from '@pkgs/message-shared-ts/message';
 import { isMessageEnvelope } from '@pkgs/message-shared-ts/message';
 import { createComposedMessageRouter } from '@pkgs/message-shared-ts/router';
@@ -39,6 +44,13 @@ import {
   spaceActivityEventReducer,
   spaceActivityEvtNs,
 } from './space-activity';
+import {
+  SpaceDeviceControlAttr,
+  UseSpaceDevice,
+  unwrapSpaceDeviceCommand,
+  useSpaceDevice,
+} from './space-device-control';
+import { deviceControlledRuntime } from './space-device-runtime';
 import type { SpaceFeedProjector } from './space-feed';
 import {
   spaceLogCmdNs,
@@ -155,6 +167,7 @@ function buildEventReducer(
 ) {
   return createComposedMessageRouter<RoomState, void, RoomState>([
     classroomEvents,
+    { namespace: spaceDeviceEvtNs, router: spaceDeviceEventReducer },
     { namespace: spaceLogEvtNs, router: spaceLogEventReducer },
     { namespace: spaceActivityEvtNs, router: spaceActivityEventReducer },
     { namespace: spaceQuietEvtNs, router: spaceQuietEventReducer },
@@ -218,7 +231,9 @@ function composedRuntime(
   );
   if (live.length > 1)
     throw new Error('one shared execution owns the space room');
-  return live[0] === undefined ? {} : { createRuntime: live[0] };
+  return live[0] === undefined
+    ? {}
+    : { createRuntime: deviceControlledRuntime(live[0]) };
 }
 
 function spaceConnectionView(grants: readonly string[]): RoomConnectionView {
@@ -256,7 +271,17 @@ function handleSpaceCommand(
   command: RoomCommand,
   identity: string
 ): HandleResult {
-  const msg = isMessageEnvelope(command.payload) ? command.payload : null;
+  if (UseSpaceDevice.is(command.payload))
+    return useSpaceDevice(state, command, identity);
+  const checked = unwrapSpaceDeviceCommand(state, command, identity, {
+    allowUninitialized:
+      !route.authority &&
+      SpaceDeviceControlAttr.roster.from(state).length === 0,
+  });
+  if (checked.error !== null) return reject(checked.error);
+  const msg = isMessageEnvelope(checked.command.payload)
+    ? checked.command.payload
+    : null;
   if (msg === null) {
     return reject({
       type: ROOM_ERROR_TYPE.invalidCommand,
@@ -323,6 +348,7 @@ export function createSpaceModule(
         return reduce(state, ev);
       },
       presenceCommand: spacePresenceCommand,
+      presentActor: (actor) => isPresentSpaceClient(actor.clientId),
     }),
     feedProjectors: [
       ...new Set(games.flatMap((game) => (game.feed ? [game.feed] : []))),

@@ -1,7 +1,7 @@
 import { useMyId } from '@libs/auth-client-ts/use-current-user';
 import { useSyncedProfiles } from '@libs/profile-client-ts/use-synced-profiles';
+import { isViewingSpaceClient } from '@libs/spaces-device-shared-ts/space-presence-client-id';
 import { SpaceMembersRoomAttr } from '@libs/spaces-shared-ts/space-members-messages';
-import { isViewingSpaceClient } from '@libs/spaces-shared-ts/space-presence-client-id';
 import { useNamedRoomRoster } from '@pkgs/room-root-client-ts/room-clients-context';
 import { RoomMetaAttr } from '@pkgs/room-root-client-ts/room-meta';
 import type { RoomActor } from '@pkgs/room-root-shared-ts/types';

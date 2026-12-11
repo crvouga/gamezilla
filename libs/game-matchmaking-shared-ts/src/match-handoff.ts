@@ -1,4 +1,9 @@
 import { opponentRestrictions } from '@libs/friends-shared-ts/opponent-restrictions';
+import {
+  OPPONENT_SEARCH_RADIUS,
+  OPPONENT_TIME_CONTROL_KEY,
+  opponentPoolSignature,
+} from '@libs/game-matchmaking-search-shared-ts/search-config';
 import { present } from '@pkgs/assert-root-shared-ts/present';
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';
 import { asKeyword } from '@pkgs/keyword-shared-ts/keyword';
@@ -21,11 +26,6 @@ import {
 } from './game-repository';
 import { offeredMatchChoices } from './match-choice';
 import { multiplayerSeatOwners } from './multiplayer-roster';
-import {
-  OPPONENT_SEARCH_RADIUS,
-  OPPONENT_TIME_CONTROL_KEY,
-  opponentPoolSignature,
-} from './search-config';
 import { projectFormedOpponentSearches } from './search-projection';
 
 export type ColourTieBreak = () => boolean;

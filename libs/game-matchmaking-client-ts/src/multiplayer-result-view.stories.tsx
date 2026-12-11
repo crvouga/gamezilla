@@ -189,3 +189,15 @@ export const NewOpponent: Story = {
     await expect(args.commands.newOpponent).toHaveBeenCalled();
   },
 };
+
+/** The person lost on time: the result, the rating it cost, and a rematch to offer. */
+export const LostOnTime: Story = {
+  render: (args) =>
+    renderStory({
+      result: {
+        tone: 'lost',
+        title: 'You lost',
+        ...caption('Red ran out of time.', 'destructive', '-9'),
+      },
+    })(args),
+};

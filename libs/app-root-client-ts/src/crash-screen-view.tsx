@@ -5,8 +5,8 @@ import { Collapsible } from '@pkgs/ui-root-client-ts/collapsible';
 import { Divider } from '@pkgs/ui-root-client-ts/divider';
 import { ErrorState } from '@pkgs/ui-root-client-ts/error-state';
 import {
-  BugIcon,
   CircleAlertIcon,
+  FeedbackIcon,
   RefreshCwIcon,
 } from '@pkgs/ui-root-client-ts/icons';
 import { Main } from '@pkgs/ui-root-client-ts/landmarks';
@@ -100,10 +100,10 @@ function CrashScreenDetails(props: CrashScreenDetailsProps): JSX.Element {
         </Show>
         <CrashCopyButton copying={props.copying} onCopy={props.onCopy} />
         <Button
-          title={t`Report a bug`}
+          title={t`Send feedback`}
           intent="neutral"
           variant="ghost"
-          startIcon={<BugIcon size={BUTTON_ICON_SIZE} />}
+          startIcon={<FeedbackIcon size={BUTTON_ICON_SIZE} />}
           onClick={() => props.onReportBug()}
         />
       </StackHorizontal>

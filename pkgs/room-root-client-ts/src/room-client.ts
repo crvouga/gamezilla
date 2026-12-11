@@ -7,7 +7,6 @@ import type {
   ClientRoomStorage,
   QueuedCommand,
 } from '@pkgs/room-root-shared-ts/core-storage';
-import type { RoomEffectHandler } from '@pkgs/room-root-shared-ts/handler';
 import { newCommandId } from '@pkgs/room-root-shared-ts/ids';
 import type { RoomSignalListener } from '@pkgs/room-root-shared-ts/signals';
 import type { ClientTransport } from '@pkgs/room-root-shared-ts/transport';
@@ -18,7 +17,6 @@ import type {
   RoomCommandPayload,
   RoomError,
   RoomEvent,
-  RoomModule,
   RoomState,
 } from '@pkgs/room-root-shared-ts/types';
 import { ROOM_ERROR_TYPE } from '@pkgs/room-root-shared-ts/types';
@@ -32,6 +30,7 @@ import {
   WIRE_VERSION,
 } from '@pkgs/room-root-shared-ts/wire';
 import type { CreateId } from '@pkgs/uuid-shared-ts/create-id';
+import type { RoomClientConfig } from './room-client-config';
 import type { ClientCore } from './room-client-core';
 import {
   appendCommitted,
@@ -55,24 +54,7 @@ import { OptimisticEffectSession } from './room-optimistic-effects';
 import { createReadmission } from './room-readmission';
 import { RoomSignalSubscriptions } from './room-signal-subscriptions';
 
-export type RoomClientConfig<
-  S extends RoomState,
-  C extends RoomCommandPayload,
-  E extends RoomEvent,
-  Identity,
-> = {
-  topic: string;
-  module: RoomModule<S, C, E, Identity>;
-  storage: ClientRoomStorage;
-  transport: ClientTransport;
-  identity: Identity;
-  onDestroy?: () => void;
-  onError?: (err: RoomError | Error) => void;
-  clock: Clock;
-  timers: Timers;
-  createId: CreateId;
-  effectHandlers?: readonly RoomEffectHandler[];
-};
+export type { RoomClientConfig } from './room-client-config';
 
 const EMPTY_ROSTER: readonly RoomActor[] = Object.freeze([]);
 
@@ -170,6 +152,18 @@ export class RoomClient<
   private readonly clock: Clock;
   private readonly timers: Timers;
   private readonly createId: CreateId;
+  private readonly prepareCommand: RoomClientConfig<
+    S,
+    C,
+    E,
+    Identity
+  >['prepareCommand'];
+  private readonly prepareSignal: RoomClientConfig<
+    S,
+    C,
+    E,
+    Identity
+  >['prepareSignal'];
   private readonly snapshot: SnapshotCache<S>;
   private readonly subscribers = new Set<() => void>();
   private readonly signals = new RoomSignalSubscriptions();
@@ -197,6 +191,8 @@ export class RoomClient<
     this.clock = config.clock;
     this.timers = config.timers;
     this.createId = config.createId;
+    this.prepareCommand = config.prepareCommand;
+    this.prepareSignal = config.prepareSignal;
     const handlers = config.effectHandlers ?? [];
     const effects =
       handlers.length === 0
@@ -435,7 +431,11 @@ export class RoomClient<
   }
 
   dispatch(payload: C): string | null {
-    return this.submitCommand(payload);
+    const prepared =
+      this.prepareCommand === undefined
+        ? payload
+        : this.prepareCommand(this.getSnapshot(), payload);
+    return prepared === null ? null : this.submitCommand(prepared);
   }
 
   private submitCommand(payload: RoomCommandPayload): string | null {
@@ -476,13 +476,18 @@ export class RoomClient<
       return null;
     if (!isMessageEnvelope(payload))
       throw new Error('room signal must be a Message envelope');
+    const prepared =
+      this.prepareSignal === undefined
+        ? payload
+        : this.prepareSignal(this.getSnapshot(), payload);
+    if (prepared === null) return null;
     const id = `signal:${newCommandId(this.createId)}`;
     this.transport.sendJson({
       v: WIRE_VERSION,
       kind: ROOM_WIRE_KIND.signal,
       id,
       ts: this.clock.now(),
-      payload,
+      payload: prepared,
     });
     return id;
   }

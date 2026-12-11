@@ -5,8 +5,12 @@ import {
   useGetFreshAuthToken,
 } from '@libs/auth-client-ts/use-fresh-auth-token';
 import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
-import { spacePresenceClientId } from '@libs/spaces-shared-ts/space-presence-client-id';
-import type { SpaceRoomConnectionBootstrap } from '@libs/spaces-shared-ts/space-room-connection-bootstrap';
+import {
+  type SpaceClientPlace,
+  spacePresenceClientId,
+} from '@libs/spaces-device-shared-ts/space-presence-client-id';
+import type { SpaceRoomConnectionBootstrap } from '@libs/spaces-device-shared-ts/space-room-connection-bootstrap';
+import { createLiveRead } from '@pkgs/async-root-client-ts/live-read';
 import { useKv } from '@pkgs/kv-root-client-ts/solid';
 import type { RoomClient } from '@pkgs/room-root-client-ts/room-client';
 import { RoomMetaAttr } from '@pkgs/room-root-client-ts/room-meta';
@@ -48,13 +52,17 @@ function useSpaceRoomIdentity(
   const memberId = useMyId();
   const createId = useCreateId();
   const rooms = useSpaceOpenRooms();
-  const sessionId = createMemo(() => {
-    const id = resolveId(spaceId);
-    const device = deviceId();
-    return id.length > 0 && device.length > 0
-      ? rooms.clientId(id, device, createId)
-      : '';
-  });
+  const identity = createLiveRead(
+    () => {
+      const id = resolveId(spaceId);
+      const device = deviceId();
+      return id.length > 0 && device.length > 0 ? { id, device } : undefined;
+    },
+    ({ id, device }) => rooms.clientId(id, device, createId)
+  );
+  const sessionId = createMemo(() =>
+    identity.loading() ? '' : (identity.shown() ?? '')
+  );
 
   const bootstrap = createMemo((): SpaceRoomConnectionBootstrap | null => {
     const id = resolveId(spaceId);
@@ -77,13 +85,12 @@ function useSpaceRoomIdentity(
       clientId: client,
     };
   });
+  const place = (): SpaceClientPlace => {
+    if (rooms.viewingIds().has(resolveId(spaceId))) return 'viewing';
+    return hostsSpace() ? 'hosting-from-lobby' : 'lobby';
+  };
   const clientId = createMemo(() =>
-    sessionId()
-      ? spacePresenceClientId(
-          sessionId(),
-          rooms.viewingIds().has(resolveId(spaceId))
-        )
-      : ''
+    sessionId() ? spacePresenceClientId(sessionId(), place()) : ''
   );
   return { clientId, bootstrap };
 }

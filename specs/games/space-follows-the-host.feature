@@ -14,6 +14,7 @@ Feature: Every device in a space follows the host
     Scenario: The host's other device chooses the game and every device is taken there
       Given Alice is hosting a space that Bob joined from the link
       And Alice's other device is in the space
+      And Alice chooses Use this device on her other device
       When Alice picks the game for the space on her other device
       Then Bob is shown the game's choices within 15 seconds
       And Alice's phone and her other device are shown the game's choices within 15 seconds
@@ -49,6 +50,7 @@ Feature: Every device in a space follows the host
     Scenario: Going back to the game choice replaces the game on every device
       Given Alice is hosting a space that Bob joined from the link
       And Alice has picked the game for the space from her other device
+      And Alice chooses Use this device on her phone
       When Alice goes back from the game's choices to the game choice
       Then Bob sees the space's game choice
       And Alice's phone and her other device see the space's game choice

@@ -20,6 +20,21 @@ export const TASK_TOOLCHAINS: readonly TaskToolchain[] = [
     tools: ['http:lean', 'http:apalache', 'java'],
   },
   {
+    taskId: '@pkgs/db-schema-root-harness-ts#formal-nightly',
+    directory: 'pkgs/db-schema-root-harness-ts',
+    tools: ['http:apalache', 'java'],
+  },
+  {
+    taskId: '@pkgs/db-indexes-formal-harness-ts#test',
+    directory: 'pkgs/db-indexes-formal-harness-ts',
+    tools: ['http:lean', 'http:apalache', 'java'],
+  },
+  {
+    taskId: '@pkgs/db-indexes-formal-harness-ts#formal-nightly',
+    directory: 'pkgs/db-indexes-formal-harness-ts',
+    tools: ['http:apalache', 'java'],
+  },
+  {
     taskId: '@libs/game-session-formal-harness-ts#test',
     directory: 'libs/game-session-formal-harness-ts',
     tools: ['http:lean', 'http:apalache', 'java'],

@@ -13,18 +13,30 @@ import type { SpaceRoomModule } from './space-module-context';
 export function startSpaceHostSchedules(
   room: RoomClient<RoomState, RoomCommandPayload, RoomEvent, string>,
   module: SpaceRoomModule,
-  ports: { clock: Clock; timers: Timers; createId: CreateId; topic: string }
+  ports: {
+    clock: Clock;
+    timers: Timers;
+    createId: CreateId;
+    topic: string;
+    canControl?: () => boolean;
+  }
 ): () => void {
   const stack = createTimerScheduleStack(ports);
   stack.bindInject(({ payload }) => {
+    if (ports.canControl?.() === false) return;
     room.dispatch(
       module.prepareLocalCommand(room.getSnapshot(), payload, ports.clock.now())
     );
   });
   const recover = (): void => {
-    const entries = module
-      .recoverLocalEffects(room.getSnapshot())
-      .flatMap((effect) => (ScheduleEffect.is(effect) ? [effect.payload] : []));
+    const entries =
+      ports.canControl?.() === false
+        ? []
+        : module
+            .recoverLocalEffects(room.getSnapshot())
+            .flatMap((effect) =>
+              ScheduleEffect.is(effect) ? [effect.payload] : []
+            );
     void stack.runtime.replaceAll(entries);
   };
   const unsubscribe = room.subscribe(recover);

@@ -1,0 +1,113 @@
+{
+  "toolchain": "4.36.0",
+  "model": "Columns, tables and partial predicates are naturals; column 0 is the primary key. An access path is (table, equality columns, range columns, order columns, optional partial predicate). A candidate shape is the deduplicated equality set followed by the remaining range and order columns. An index serves a shape when tables match, its predicate is absent or equal, its first |eqs| columns are a permutation subset of the equality set and the next columns equal the ordered rest. The plan is fresh candidates (not served by a declared index) passed through a greedy keep-unless-served pass in an arbitrary order, then a redundancy prune in an arbitrary visit order, mirroring consolidateCandidates in @pkgs/db-indexes-root-shared-ts.",
+  "theorems": [
+    {
+      "id": "IDX-LEAN-01",
+      "name": "indexproofs.plan_sound",
+      "file": "indexproofs/plan.lean",
+      "class": "coverage",
+      "claim": "Every access path the workload produces is served after planning: either a declared schema index serves its candidate shape or some planned index does, for every greedy order and every prune visit order."
+    },
+    {
+      "id": "IDX-LEAN-02",
+      "name": "indexproofs.plan_necessary",
+      "file": "indexproofs/plan.lean",
+      "class": "no-junk",
+      "claim": "Every planned index is necessary: some access path's candidate is not served by any declared index, is served by this index, and is served by no other planned index. Removing any planned index leaves a real query unserved."
+    },
+    {
+      "id": "IDX-LEAN-03",
+      "name": "indexproofs.plan_no_prefix_redundancy",
+      "file": "indexproofs/plan.lean",
+      "class": "no-junk",
+      "claim": "No planned index is a left prefix of (covered by) another planned index with a compatible partial predicate, so the planner never emits the redundant (a) beside (a, b) pattern."
+    },
+    {
+      "id": "IDX-LEAN-04",
+      "name": "indexproofs.plan_not_redundant_with_declared",
+      "file": "indexproofs/plan.lean",
+      "class": "no-junk",
+      "claim": "No planned index is covered by a declared schema index (ix_/ux_/primary key): the planner never duplicates an index the schema already has."
+    },
+    {
+      "id": "IDX-LEAN-05",
+      "name": "indexproofs.plan_indexes_distinct",
+      "file": "indexproofs/plan.lean",
+      "class": "no-junk",
+      "claim": "No two planned indexes have the same table, key columns and predicate."
+    },
+    {
+      "id": "IDX-LEAN-06",
+      "name": "indexproofs.plan_nodup",
+      "file": "indexproofs/plan.lean",
+      "class": "no-junk",
+      "claim": "The planned list contains each shape at most once."
+    },
+    {
+      "id": "IDX-LEAN-07",
+      "name": "indexproofs.plan_not_pk_led",
+      "file": "indexproofs/plan.lean",
+      "class": "no-junk",
+      "claim": "No planned index leads with the primary key column: lookups and ranges led by id are already served by the primary key."
+    },
+    {
+      "id": "IDX-LEAN-08",
+      "name": "indexproofs.trimmed_necessary",
+      "file": "indexproofs/plan.lean",
+      "class": "no-junk",
+      "claim": "Trimming the plan to any duplicate-free subset (the per-table budget) keeps every remaining index necessary for some access path."
+    },
+    {
+      "id": "IDX-LEAN-09",
+      "name": "indexproofs.trimmed_no_prefix_redundancy",
+      "file": "indexproofs/plan.lean",
+      "class": "no-junk",
+      "claim": "Trimming the plan to any duplicate-free subset never makes one remaining index a prefix-redundant copy of another."
+    },
+    {
+      "id": "IDX-LEAN-10",
+      "name": "indexproofs.serves_of_prefix",
+      "file": "indexproofs/coverage.lean",
+      "class": "lemma",
+      "claim": "Coverage is monotone: if index D covers index X as a left prefix with a compatible predicate, D serves every access shape X serves (equality columns in any order, then ordered range/sort columns)."
+    },
+    {
+      "id": "IDX-LEAN-11",
+      "name": "indexproofs.greedy_covers",
+      "file": "indexproofs/greedy.lean",
+      "class": "lemma",
+      "claim": "The greedy pass keeps an index serving every candidate it is given."
+    },
+    {
+      "id": "IDX-LEAN-12",
+      "name": "indexproofs.prune_covers",
+      "file": "indexproofs/prune.lean",
+      "class": "lemma",
+      "claim": "The redundancy prune never removes the last index serving any candidate."
+    },
+    {
+      "id": "IDX-LEAN-13",
+      "name": "indexproofs.prune_necessary",
+      "file": "indexproofs/prune.lean",
+      "class": "lemma",
+      "claim": "After the prune visits every kept index, each survivor is the sole server of some candidate."
+    },
+    {
+      "id": "IDX-LEAN-14",
+      "name": "indexproofs.candidate_not_pk_led",
+      "file": "indexproofs/candidates.lean",
+      "class": "lemma",
+      "claim": "Candidate generation never produces a shape whose first key column is the primary key."
+    }
+  ],
+  "conformance": "indexproofs/vectors.lean enumerates every access path over three columns with up to two equality, range and order columns, and every index of up to three columns over four, and the TypeScript test checks generateCandidates, keyServes and predicateServes agree with the Lean definitions on all of them.",
+  "notProved": [
+    "That the serves relation matches what the Postgres planner actually uses: the model is the planner's own rule, not Postgres semantics (cost-based choice, statistics, skip scans).",
+    "SQL parsing: that parse-node-sql extracts the right access paths from a statement is tested, not proved.",
+    "Column sort direction and NULLS ordering: the model has ascending columns only.",
+    "INCLUDE columns: covering payloads are abstracted away; the theorems are about key columns and predicates.",
+    "The improvement and row-count gates (requireEvalImprovement, minTableRows) and hypothetical-index evaluation: they only remove candidates, which the trimmed_* theorems cover for necessity but not for coverage.",
+    "Reconcile execution (deprecation window, usage hold, crash repair, drop safety) is checked by the TLA+ model in formal/tla, not here."
+  ]
+}

@@ -3,6 +3,10 @@ import {
   type SimulationSnapshotPayload,
   SimulationStateChanged,
 } from '@libs/game-simulation-shared-ts/simulation-messages';
+import {
+  type SpaceDeviceControl,
+  SpaceDeviceControlAttr,
+} from '@libs/spaces-shared-ts/space-device-control';
 import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { Message } from '@pkgs/message-shared-ts/message';
 import type { RoomRuntimePorts } from '@pkgs/room-root-shared-ts/runtime';
@@ -68,6 +72,7 @@ export class LocalSimulationRelay {
   private latest: SimulationSnapshotPayload | null = null;
   private source: string | null = null;
   private sourceRevision = 0;
+  private control: SpaceDeviceControl | undefined;
   private revision = 0;
   private actors: readonly RoomActor[] = [];
 
@@ -85,10 +90,21 @@ export class LocalSimulationRelay {
     const simulation = simulationFor(current, this.rules);
     const next = runnableLocalGame(current, simulation, this.rules);
     if (executionChanged(this.game, next)) this.dispose();
+    const control =
+      next === null
+        ? undefined
+        : SpaceDeviceControlAttr.controls.from(state)[next.creator];
+    const transferred = control?.token !== this.control?.token;
+    if (transferred) {
+      this.source = null;
+      this.sourceRevision = 0;
+    }
+    this.control = control;
     this.game = next;
     this.simulation = simulation;
     if ((this.latest?.tick ?? 0) < (next?.execution?.tick ?? 0))
       this.latest = null;
+    if (transferred && this.latest !== null) this.publish(this.latest);
   }
 
   receive(
@@ -125,6 +141,7 @@ export class LocalSimulationRelay {
   ): RoomError | null {
     if (
       identity !== game.creator ||
+      !this.controls(actor) ||
       !SimulationStateChanged.is(command.payload)
     )
       return {
@@ -167,10 +184,17 @@ export class LocalSimulationRelay {
     this.revision = 0;
   }
 
+  private controls(actor: RoomActor): boolean {
+    return (
+      this.control === undefined || this.control.clientId === actor.clientId
+    );
+  }
+
   private present(): boolean {
     return this.actors.some(
       (actor) =>
         actor.id === this.game?.creator &&
+        this.controls(actor) &&
         (this.source === null || actor.clientId === this.source)
     );
   }

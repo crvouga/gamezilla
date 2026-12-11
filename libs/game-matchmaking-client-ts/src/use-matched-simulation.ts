@@ -21,6 +21,7 @@ import {
   useOptionalVisibilityPort,
 } from '@pkgs/clock-client-ts/solid';
 import { RoomMetaAttr } from '@pkgs/room-root-client-ts/room-meta';
+import { useSpaceSessionStatus } from '@pkgs/space-ui-client-ts/space-shell';
 import { useTurnGames } from '@pkgs/turn-game-client-ts/turn-games-context';
 import type { GameSimulationControls } from '@pkgs/turn-game-shared-ts/game-presentation';
 import type { SimulationExecution } from '@pkgs/turn-game-shared-ts/simulation-execution';
@@ -179,9 +180,7 @@ export function useMatchedSimulation(
       });
     }
   );
-  const sides = createMemo(() =>
-    ownedMatchedSides(current(), myId(), online() && key() !== '')
-  );
+  const sides = useMatchedSides(current, myId, () => online() && key() !== '');
   const stale = createSettledConnectionLoss(() => shown().stale || !online());
   const controls = createMemo<GameSimulationControls>(() =>
     matchedControls(sides(), shown(), stale(), () => link.replica)
@@ -208,4 +207,15 @@ function matchedControls(
     },
     onRelease: () => replica()?.release(),
   };
+}
+
+function useMatchedSides(
+  current: Accessor<MultiplayerGame>,
+  myId: Accessor<string>,
+  active: Accessor<boolean>
+) {
+  const session = useSpaceSessionStatus();
+  return createMemo(() =>
+    ownedMatchedSides(current(), myId(), active() && !session?.readOnly)
+  );
 }

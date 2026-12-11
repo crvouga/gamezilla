@@ -3,7 +3,7 @@ import { ModerationProvider } from '@libs/moderation-client-ts/moderation-contex
 import { shippedModerationRules } from '@libs/moderation-shared-ts/moderation-rules';
 import { ProfileScreenView } from '@libs/profile-client-ts/profile-screen-view';
 import { STORY_IDENTITY } from '@libs/profile-client-ts/profile-story.example';
-import { SocialProfileTabsView } from '@libs/profile-client-ts/social-profile-tabs-view';
+import { SocialProfileTabs } from '@libs/profile-client-ts/social-profile-tabs-view';
 import type { UserProfileViewResult } from '@libs/profile-shared-ts/social-result-queries';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { renderWithI18n } from '@pkgs/bun-test-solid-client-ts/render';
@@ -94,7 +94,7 @@ function mountProfile(
                   profileView={social === undefined ? null : SOCIAL_VIEW}
                   tabsContent={
                     social !== undefined ? (
-                      <SocialProfileTabsView
+                      <SocialProfileTabs
                         userId={STORY_IDENTITY.profileId}
                         isOwnProfile
                         activeTab="stats"

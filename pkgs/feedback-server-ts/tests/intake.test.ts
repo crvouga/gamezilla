@@ -390,7 +390,7 @@ test('the GitHub issue is written with the token kept out of its text', async ()
   const body = String(request?.init.body);
   expect(body).not.toContain('secret-token');
   expect(JSON.parse(body)).toMatchObject({
-    title: 'Bug report: The board froze',
+    title: 'Feedback: The board froze',
     labels: ['bug', 'bug-report', 'env:dev'],
   });
   expect(body).toContain(`${BUG_REPORT_PATH}/reports/${reportId(1)}`);

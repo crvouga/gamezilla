@@ -26,7 +26,19 @@ import {
   reconcileLockSql,
   sliceCatalogForSchema,
 } from './catalog';
-import { emitServerOperation, isConcurrentlyUnsupportedError } from './emit';
+import {
+  emitAddColumnWithConstant,
+  emitServerOperation,
+  isConcurrentlyUnsupportedError,
+} from './emit';
+import {
+  assertLockBudget,
+  isLockTimeoutError,
+  lockTimeoutSql,
+  TABLE_PHASE_LOCK_ATTEMPTS,
+  TABLE_PHASE_LOCK_TIMEOUT_MS,
+  tableSteps,
+} from './locked-table-phase';
 
 export const BACKFILL_BATCH_ROWS = 1000;
 
@@ -126,7 +138,16 @@ export async function executeTablePlan(
   plan: SealedPlan
 ): Promise<void> {
   assertSealedPlan(plan, 'postgres');
-  await mapSqlPerTable(plan.operations, async (op) => {
+  await assertLockBudget(tx, plan.operations);
+  await mapSqlPerTable(tableSteps(plan.operations), async (step) => {
+    if (step.kind === 'add_with_constant') {
+      await mapSqlPerTable(
+        emitAddColumnWithConstant(step.op, step.value),
+        (statement) => tx.run(statement)
+      );
+      return;
+    }
+    const op = step.op;
     if (isIndexOperation(op)) {
       throw new Error(`db-schema refused plan: ${op.kind} outside index phase`);
     }
@@ -152,6 +173,28 @@ export async function executeIndexPlan(
   }
 }
 
+async function runTablePhaseWithLockRetry(
+  client: PostgresSqlClient,
+  tablePhase: (tx: SqlClient) => Promise<void>
+): Promise<void> {
+  let lastError: unknown = null;
+  const done = await retrySqlBounded(TABLE_PHASE_LOCK_ATTEMPTS, async () => {
+    try {
+      await client.transaction(tablePhase);
+      return { done: true, value: true };
+    } catch (err) {
+      if (!isLockTimeoutError(err)) throw err;
+      lastError = err;
+      return { done: false };
+    }
+  });
+  if (done === undefined) {
+    throw new Error(
+      `db-schema postgres reconcile gave up after ${String(TABLE_PHASE_LOCK_ATTEMPTS)} lock timeouts of ${String(TABLE_PHASE_LOCK_TIMEOUT_MS)}ms; a long transaction holds a table lock: ${String(lastError)}`
+    );
+  }
+}
+
 export function postgres(
   schema: Schema,
   client: PostgresSqlClient,
@@ -165,6 +208,7 @@ export function postgres(
 
   const tablePhase = async (tx: SqlClient): Promise<void> => {
     if (!skipAdvisoryLock) await tx.run(reconcileLockSql());
+    await tx.run(lockTimeoutSql());
     await tx.run(createSchemaSql(client.dbScope.schema));
     const catalog =
       options?.preloadedCatalog !== undefined
@@ -192,7 +236,7 @@ export function postgres(
     async reconcile(): Promise<void> {
       if (indexPhase !== 'only') {
         if (alreadyInTransaction) await tablePhase(client);
-        else await client.transaction(tablePhase);
+        else await runTablePhaseWithLockRetry(client, tablePhase);
       }
       if (indexPhase !== 'skip') await indexesPhase();
     },

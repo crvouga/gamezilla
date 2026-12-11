@@ -19,7 +19,7 @@ import {
 import type { ContextMenuControl } from './context-menu';
 import { BugReportContextMenu } from './context-menu-view';
 import type { BugReportController } from './controller';
-import { doneNotice, noticeText } from './copy';
+import { doneNotice, FORM, noticeText } from './copy';
 import { useBugReportState } from './use-bug-reports';
 
 export type BugReportSurfaceViewProps = BugReportFormViewProps & {
@@ -37,7 +37,7 @@ export function BugReportSurfaceView(props: BugReportSurfaceViewProps) {
     <ResponsiveSurface
       visible={props.visible}
       onClose={form.onClose}
-      title="Report a bug"
+      title={FORM.title}
       size="medium"
       stackId="bug-report"
       dataSet={{ testid: 'bug-report' }}

@@ -1,0 +1,126 @@
+import { SpaceDeviceControlAttr } from '@libs/spaces-device-shared-ts/space-device-state';
+import { isViewingSpaceClient } from '@libs/spaces-device-shared-ts/space-presence-client-id';
+import { SpaceMembersRoomAttr } from '@libs/spaces-shared-ts/space-members-messages';
+import type { Message } from '@pkgs/message-shared-ts/message';
+import type { RoomRuntimePorts } from '@pkgs/room-root-shared-ts/runtime';
+import type { RoomState } from '@pkgs/room-root-shared-ts/types';
+import type { MatchSimulationControl as ControlProof } from './simulation-match-input';
+
+export const MATCH_CONTROL_REFRESH_MS = 250;
+
+function owns(
+  state: RoomState,
+  identity: string,
+  proof: ControlProof
+): boolean {
+  const control = SpaceDeviceControlAttr.controls.from(state)[identity];
+  return (
+    !SpaceMembersRoomAttr.stopped.from(state) &&
+    SpaceMembersRoomAttr.hostMemberId.from(state) === identity &&
+    isViewingSpaceClient(proof.clientId) &&
+    Object.hasOwn(SpaceMembersRoomAttr.seats.from(state), identity) &&
+    control?.clientId === proof.clientId &&
+    control.token === proof.token &&
+    SpaceDeviceControlAttr.roster
+      .from(state)
+      .some(
+        (actor) => actor.id === identity && actor.clientId === proof.clientId
+      )
+  );
+}
+
+function sameControl(
+  previous: ControlProof | undefined,
+  next: ControlProof
+): boolean {
+  return (
+    previous?.token === next.token &&
+    previous.clientId === next.clientId &&
+    previous.spaceId === next.spaceId
+  );
+}
+
+export class MatchSimulationControl {
+  private readonly tracked = new Map<string, ControlProof>();
+  private timer: unknown;
+  private disposed = false;
+  private refreshing = false;
+
+  constructor(
+    private readonly ports: RoomRuntimePorts<Message>,
+    private readonly reset: () => void
+  ) {}
+
+  private async valid(identity: string, proof: ControlProof): Promise<boolean> {
+    if (this.ports.readRoom === undefined) return false;
+    try {
+      return owns(
+        await this.ports.readRoom(`space:${proof.spaceId}`),
+        identity,
+        proof
+      );
+    } catch {
+      return false;
+    }
+  }
+
+  async accept(identity: string, proof: ControlProof): Promise<boolean> {
+    const valid = await this.valid(identity, proof);
+    if (this.disposed) return false;
+    const previous = this.tracked.get(identity);
+    if (!valid) {
+      if (sameControl(previous, proof)) {
+        this.tracked.delete(identity);
+        this.reset();
+      }
+      return false;
+    }
+    if (previous !== undefined && !sameControl(previous, proof)) this.reset();
+    this.tracked.set(identity, proof);
+    this.schedule();
+    return true;
+  }
+
+  private schedule(): void {
+    if (this.disposed || this.timer !== undefined || this.tracked.size === 0)
+      return;
+    this.timer = this.ports.timers.setInterval(() => {
+      void this.refresh();
+    }, MATCH_CONTROL_REFRESH_MS);
+  }
+
+  private async refresh(): Promise<void> {
+    if (this.refreshing || this.disposed) return;
+    this.refreshing = true;
+    const checked = await Promise.all(
+      [...this.tracked].map(async ([identity, proof]) => ({
+        identity,
+        proof,
+        valid: await this.valid(identity, proof),
+      }))
+    );
+    this.ports.enqueue(() => {
+      this.refreshing = false;
+      if (this.disposed) return;
+      let changed = false;
+      for (const { identity, proof, valid } of checked) {
+        if (valid || !sameControl(this.tracked.get(identity), proof)) continue;
+        this.tracked.delete(identity);
+        changed = true;
+      }
+      if (changed) this.reset();
+      if (this.tracked.size === 0) this.clear();
+    });
+  }
+
+  clear(): void {
+    if (this.timer !== undefined) this.ports.timers.clearInterval(this.timer);
+    this.timer = undefined;
+    this.tracked.clear();
+  }
+
+  dispose(): void {
+    this.disposed = true;
+    this.clear();
+  }
+}

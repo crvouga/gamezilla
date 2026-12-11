@@ -103,6 +103,8 @@ function safetyPort(s: IndexSafety): DbPort {
       return interruptedWrite(s, () => s.db.writeOwnedMeta(meta));
     },
     execute: (action, deadline) => executeSafetyAction(s, action, deadline),
+    holdReconcileLease: (owner, ttlMs) => s.db.holdReconcileLease(owner, ttlMs),
+    releaseReconcileLease: (owner) => s.db.releaseReconcileLease(owner),
   };
 }
 
@@ -147,6 +149,7 @@ export const runSafetyReconcile = defineAction({
   act: async (s: IndexSafety) => {
     s.writes = [];
     s.report = await reconcileIndexes({
+      leaseOwner: 'harness-reconciler',
       manifest: s.fixture.manifest,
       db: safetyPort(s),
       clock: s.clock,
@@ -177,6 +180,7 @@ export const resumeSafetyReconcile = defineAction({
     s.writes = [];
     s.error = null;
     s.report = await reconcileIndexes({
+      leaseOwner: 'harness-reconciler',
       manifest: s.fixture.manifest,
       db: safetyPort(s),
       clock: s.clock,

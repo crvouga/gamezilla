@@ -2,6 +2,7 @@ import {
   DEVICE_ID_KEY,
   SESSION_TOKEN_KEY,
 } from '@libs/auth-shared-ts/auth-storage-keys';
+import { multiplayerDeviceControl } from '@libs/game-matchmaking-harness-ts/multiplayer-device-control';
 import { ChangeGameSession } from '@libs/game-session-shared-ts/game-session-commands';
 import type { GameSession } from '@libs/game-session-shared-ts/game-session-state';
 import { GameSessionsAttr } from '@libs/game-session-shared-ts/game-session-state';
@@ -12,6 +13,7 @@ import {
   type RoomAnswer,
   type RoomCommandProbe,
 } from '@libs/spaces-harness-ts/room-command-probe';
+import { SpaceDeviceCommand } from '@libs/spaces-shared-ts/space-device-control';
 import { present } from '@pkgs/assert-root-shared-ts/present';
 import { hostLimit } from '@pkgs/gherkin-shared-ts/registry';
 import { splitCommittedProposal } from './played-rules';
@@ -126,18 +128,30 @@ function seatProbes(
     const { installId, sessionToken } = await seatCredentials(s, seat);
     if (installId === null)
       throw new Error('history has no device for the seat');
+    const control = present(
+      await multiplayerDeviceControl(s, seat.actorName, spaceId),
+      'history device control'
+    );
     const probe = await openRoomCommandProbe(s.harness.roomNode, {
       spaceId,
       identity: person,
       installId,
       sessionToken,
-      clientId: seat.env.createId(),
+      clientId: control.clientId,
       clock: seat.env.clock,
       timers: seat.env.timers,
     });
     if (probe === null) throw new Error('history seat is not in the space');
-    probes.set(side, probe);
-    return probe;
+    const controlled: RoomCommandProbe = {
+      send: (command) =>
+        probe.send({
+          ...command,
+          payload: SpaceDeviceCommand({ ...control, command: command.payload }),
+        }),
+      close: probe.close,
+    };
+    probes.set(side, controlled);
+    return controlled;
   };
   const close = () => {
     for (const probe of probes.values()) probe.close();

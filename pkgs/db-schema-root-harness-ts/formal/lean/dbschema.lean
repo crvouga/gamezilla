@@ -7,3 +7,5 @@ import dbschema.plan
 import dbschema.converge
 import dbschema.evolution
 import dbschema.failclosed
+import dbschema.locks
+import dbschema.reaches

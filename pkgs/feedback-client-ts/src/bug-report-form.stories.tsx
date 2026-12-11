@@ -139,12 +139,12 @@ export const DescribeAndSend: Story = {
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement);
     await userEvent.type(
-      await canvas.findByRole('textbox', { name: 'What happened?' }),
+      await canvas.findByRole('textbox', { name: 'Your feedback' }),
       'It froze'
     );
     await expect(args.onDescribe).toHaveBeenLastCalledWith('It froze');
     await userEvent.click(
-      canvas.getByRole('button', { name: 'Send bug report' })
+      canvas.getByRole('button', { name: 'Send feedback' })
     );
     await expect(args.onSend).toHaveBeenCalledOnce();
   },

@@ -31,7 +31,7 @@ test('the feedback example retains each keystroke through submission', async () 
     </ThemeProvider>
   ));
   const field = view.getByRole('textbox', {
-    name: 'What happened?',
+    name: 'Your feedback',
   });
   if (!(field instanceof HTMLTextAreaElement))
     throw new Error('the description is not a text area');
@@ -45,7 +45,7 @@ test('the feedback example retains each keystroke through submission', async () 
   }
   expect(field.value).toBe('It froze');
   expect(describe).toHaveBeenLastCalledWith('It froze');
-  view.getByRole('button', { name: 'Send bug report' }).click();
+  view.getByRole('button', { name: 'Send feedback' }).click();
   expect(send).toHaveBeenCalledTimes(1);
 });
 
@@ -86,14 +86,12 @@ test('files dropped anywhere on the draft reach the bug report together, whateve
   };
   const dragEnter = new Event('dragenter', { bubbles: true, cancelable: true });
   Object.defineProperty(dragEnter, 'dataTransfer', { value: carrying });
-  view
-    .getByRole('textbox', { name: 'What happened?' })
-    .dispatchEvent(dragEnter);
+  view.getByRole('textbox', { name: 'Your feedback' }).dispatchEvent(dragEnter);
   expect(zone).toHaveAttribute('data-dragging');
-  expect(view.getByText('Drop to add to your bug report')).toBeVisible();
+  expect(view.getByText('Drop to add to your feedback')).toBeVisible();
   const drop = new Event('drop', { bubbles: true, cancelable: true });
   Object.defineProperty(drop, 'dataTransfer', { value: carrying });
-  view.getByRole('textbox', { name: 'What happened?' }).dispatchEvent(drop);
+  view.getByRole('textbox', { name: 'Your feedback' }).dispatchEvent(drop);
   await Promise.resolve();
   expect(added).toHaveBeenCalledTimes(1);
   const [files = []] = added.mock.calls[0] ?? [];

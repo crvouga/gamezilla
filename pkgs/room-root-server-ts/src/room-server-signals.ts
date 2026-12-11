@@ -32,11 +32,12 @@ export async function receiveRoomSignal<Identity>(args: {
   readonly live?: boolean;
 }): Promise<void> {
   const connection = args.connection;
+  const command = { ...args.command, clientId: connection.actor.clientId };
   const refuse =
     args.live === true ? refuseLiveSignal : refuseConnectionCommand;
   if (args.connections.get(connection.id) !== connection) return;
   if (refuse(connection, args.connections, args.command.id)) return;
-  const denied = await args.authorize(args.command, connection.grants);
+  const denied = await args.authorize(command, connection.grants);
   if (args.connections.get(connection.id) !== connection) return;
   if (refuse(connection, args.connections, args.command.id)) return;
   const refusal = sessionDenial(denied, connection.grants, args.now());
@@ -47,7 +48,7 @@ export async function receiveRoomSignal<Identity>(args: {
           type: ROOM_ERROR_TYPE.invalidCommand,
           reason: 'this room does not accept signals',
         }
-      : await args.handler(args.command, args.identity, connection.actor));
+      : await args.handler(command, args.identity, connection.actor));
   if (error !== null) connection.send(rejectedFrame(args.command.id, error));
 }
 

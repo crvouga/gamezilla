@@ -1,3 +1,4 @@
+import { withChessPreferences } from '@libs/chess-puzzle-client-ts/chess-puzzle-story.example';
 import {
   BOARD_CONTROLS_EXCLUDE,
   boardArgs,
@@ -84,6 +85,51 @@ export const YourTurn: Story = {
   parameters: { table: { turn: 'white', moves: GIUOCO_MOVES } },
 };
 
+async function pickUpKnight(canvasElement: HTMLElement): Promise<void> {
+  const canvas = within(canvasElement);
+  const knight = canvas.getByRole('button', { name: 'f3, White knight' });
+  knight.focus();
+  await userEvent.keyboard('{Enter}');
+  await expect(knight).toHaveAttribute('aria-pressed', 'true');
+}
+
+/**
+ * Mid-game with the f3 knight picked up: its square is pressed and every
+ * square it can reach, the e5 capture included, is marked.
+ */
+export const PieceSelected: Story = {
+  args: { position: GIUOCO, lastAction: 'a7a6' },
+  parameters: { table: { turn: 'white', moves: GIUOCO_MOVES } },
+  play: async ({ canvasElement }) => {
+    await pickUpKnight(canvasElement);
+    await expect(
+      within(canvasElement).getByRole('button', {
+        name: /^g5, empty, Legal destination/,
+      })
+    ).toBeVisible();
+  },
+};
+
+/**
+ * Coordinates, the last-move highlight and legal-move marks all switched
+ * off in chess preferences: the knight is picked up, but nothing marks where
+ * it can go.
+ */
+export const PlainBoard: Story = {
+  args: { position: GIUOCO, lastAction: 'a7a6' },
+  decorators: [
+    withChessPreferences({
+      coordinates: false,
+      lastMove: false,
+      legalMoves: false,
+    }),
+  ],
+  parameters: { table: { turn: 'white', moves: GIUOCO_MOVES } },
+  play: async ({ canvasElement }) => {
+    await pickUpKnight(canvasElement);
+  },
+};
+
 /** Three moves in, on White's turn: a short record. */
 export const EarlyGame: Story = {
   args: { position: ITALIAN, lastAction: 'f8c5' },
@@ -146,6 +192,22 @@ export const Watching: Story = {
 /** Black checkmated White: White's side, beaten. */
 export const Checkmated: Story = {
   args: { position: FOOLS_MATE, lastAction: 'd8h4', interactive: false },
+  parameters: {
+    table: {
+      moves: FOOLS_MATE_MOVES,
+      ending: { winner: 'black', reason: 'checkmate' },
+    } satisfies GameTableStory,
+  },
+};
+
+/** The same mate from Black's side: the board turned, and Black is told they won. */
+export const CheckmateWon: Story = {
+  args: {
+    position: FOOLS_MATE,
+    lastAction: 'd8h4',
+    interactive: false,
+    orientation: 'black',
+  },
   parameters: {
     table: {
       moves: FOOLS_MATE_MOVES,
@@ -250,6 +312,24 @@ export const PromotionChoice: Story = {
   },
 };
 
+/**
+ * A pawn has reached the last rank: the promotion picker is open, offering
+ * a queen, rook, bishop or knight, and nothing is sent until one is chosen.
+ */
+export const PromotionPicker: Story = {
+  args: { position: '7k/P7/8/8/8/8/8/7K w - - 0 1' },
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement);
+    canvas.getByRole('button', { name: 'a7, White pawn' }).focus();
+    await userEvent.keyboard('{Enter}{ArrowUp}{Enter}');
+    await expect(
+      canvas.getByRole('heading', { name: 'Promote pawn' })
+    ).toBeVisible();
+    await expect(args.onAction).not.toHaveBeenCalled();
+  },
+};
+
+/** Offline on a phone in a local game: moves are still made on this device. */
 export const OfflineMobile: Story = {
   args: {
     position: 'rnbqkbnr/ppp1pppp/3p4/8/3P4/8/PPP1PPPP/RNBQKBNR w KQkq - 0 2',

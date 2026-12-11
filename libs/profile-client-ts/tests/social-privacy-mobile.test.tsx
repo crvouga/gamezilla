@@ -36,7 +36,8 @@ const STILL = {
 
 function mountSocialPrivacy(
   viewport = PHONE,
-  onPatch: (partial: Partial<SocialPrivacySettings>) => void = () => undefined
+  onPatch: (partial: Partial<SocialPrivacySettings>) => Promise<void> = () =>
+    Promise.resolve()
 ): HTMLElement {
   const { container } = renderWithI18n(() => (
     <ClockProvider clock={STILL.clock} timers={STILL.timers}>
@@ -60,7 +61,7 @@ function mountSocialPrivacy(
 }
 
 test('toggle rows allow their text column to shrink so switches stay inside the phone viewport', () => {
-  const onPatch = mock(() => undefined);
+  const onPatch = mock(() => Promise.resolve());
   mountSocialPrivacy(PHONE, onPatch);
   const toggles = [
     'Private account',
