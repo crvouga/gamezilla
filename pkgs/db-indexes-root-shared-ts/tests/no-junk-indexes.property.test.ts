@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test';
 import { fingerprintSql } from '@pkgs/db-indexes-root-shared-ts/fingerprint';
 import { planIndexes } from '@pkgs/db-indexes-root-shared-ts/plan';
+import { orderColumnExtendsIndex } from '@pkgs/db-indexes-root-shared-ts/schema-coverage';
 import type {
   AccessPath,
   IndexInfo,
@@ -73,7 +74,13 @@ function lookupKey(path: AccessPath): {
 } {
   const equality = [...new Set(path.equality)];
   const rest: string[] = [];
-  for (const column of [...path.range, ...path.orderBy]) {
+  for (const column of path.range) {
+    if (!equality.includes(column) && !rest.includes(column)) {
+      rest.push(column);
+    }
+  }
+  for (const column of path.orderBy) {
+    if (!orderColumnExtendsIndex(column)) continue;
     if (!equality.includes(column) && !rest.includes(column)) {
       rest.push(column);
     }

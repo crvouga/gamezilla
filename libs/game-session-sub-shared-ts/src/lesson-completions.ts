@@ -50,7 +50,7 @@ export const myLessonCompletions = defineQuery({
   async run({ db, env }) {
     return {
       game_lesson_completions: await db.query(sql`
-        SELECT * FROM game_lesson_completions WHERE owner_id = ${env.actorId}
+        SELECT * FROM game_lesson_completions WHERE owner_id = ${env.actorId} ORDER BY id
       `),
     };
   },
