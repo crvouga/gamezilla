@@ -9,7 +9,6 @@ import { Divider } from '@pkgs/ui-root-client-ts/divider';
 import { H2 } from '@pkgs/ui-root-client-ts/heading';
 import { WifiOffIcon } from '@pkgs/ui-root-client-ts/icons';
 import { GamesArt } from '@pkgs/ui-root-client-ts/illustration';
-import { LoadingState } from '@pkgs/ui-root-client-ts/loading-state';
 import { NameText } from '@pkgs/ui-root-client-ts/name-text';
 import { Notice } from '@pkgs/ui-root-client-ts/notice';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
@@ -232,10 +231,10 @@ function SpaceJoinLiveBody(props: {
     <Show
       when={!props.checkingHost}
       fallback={
-        <LoadingState
-          variant="compact"
-          caption={<Trans>Checking the host’s connection…</Trans>}
-          dataSet={{ testid: Handles.spaceJoinCheckingHost }}
+        <SpaceRecoveryState
+          role="status"
+          title={<Trans>Checking the host’s connection…</Trans>}
+          testId={Handles.spaceJoinCheckingHost}
         />
       }
     >

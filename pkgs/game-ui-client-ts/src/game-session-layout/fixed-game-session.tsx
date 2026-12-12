@@ -84,7 +84,10 @@ type StageInformationProps = {
 function StageInformation(props: StageInformationProps): JSX.Element {
   const { t } = useLingui();
   return (
-    <div class={styles['information']} data-game-information>
+    <div
+      class={`${styles['information']} ${railStyles['band']}`}
+      data-game-information
+    >
       <Show when={props.source.statusSpokenOnly}>
         <div class="sr-only">{props.source.status}</div>
       </Show>
@@ -105,7 +108,7 @@ function StageInformation(props: StageInformationProps): JSX.Element {
             flushEdge={false}
             edgeInset={false}
           >
-            <div class={styles['statusLine']}>
+            <div class={`${styles['statusLine']} ${railStyles['line']}`}>
               {props.source.status}
               <Show when={props.outcome.present() && !props.dialog.open()}>
                 <ShowResultButton state={props.dialog} />

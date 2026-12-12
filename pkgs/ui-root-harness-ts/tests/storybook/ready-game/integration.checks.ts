@@ -33,7 +33,7 @@ async function firstMove(
   await page.screenshot({ path: info.outputPath('3-first-move.png') });
 }
 
-test('storybook integration: ready game against a bot takes the first move', async ({
+test('storybook integration: ready game with a friend takes the first move', async ({
   page,
 }, info) => {
   await firstMove(page, info, {

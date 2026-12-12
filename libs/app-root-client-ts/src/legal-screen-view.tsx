@@ -29,6 +29,7 @@ export function LegalScreenView(props: LegalScreenViewProps): JSX.Element {
     <ContentScreen
       screenId={props.document}
       breadcrumbs={[
+        { name: t`Profile`, href: '/profile' },
         { name: t`Settings`, href: '/more' },
         { name: t`About`, href: '/more/about' },
         { name: title() },

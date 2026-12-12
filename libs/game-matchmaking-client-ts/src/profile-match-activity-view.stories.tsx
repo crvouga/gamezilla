@@ -25,6 +25,7 @@ const meta = {
   args: { state: POPULATED_ACTIVITY, onRetry: fn() },
   tags: ['autodocs', 'viewport-responsive'],
   decorators: [onProfile],
+  parameters: { appRouter: true },
 } satisfies Meta<typeof ProfileMatchActivityView>;
 export default meta;
 type Story = StoryObj<typeof meta>;

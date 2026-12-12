@@ -64,6 +64,7 @@ export function PerformanceSettingsScreenView(
       ]}
     >
       <MenuSection
+        title={<Trans>Monitor</Trans>}
         footer={
           <Trans>
             Shows a live FPS / INP top banner. Useful for diagnosing jank on

@@ -129,7 +129,7 @@ export const ManyThemes: Story = {
         'fork',
         'pin',
         'middlegame',
-        'kingside attack',
+        'kingsideAttack',
         'veryLong',
       ],
     },

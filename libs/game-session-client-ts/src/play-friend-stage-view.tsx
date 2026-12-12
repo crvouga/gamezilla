@@ -244,6 +244,19 @@ function LiveActions(props: Props): JSX.Element {
   );
 }
 
+function WatchingBoardLine(props: {
+  readonly status: Props['status'];
+}): JSX.Element {
+  return (
+    <Show
+      when={props.status?.description}
+      fallback={<Trans>You're watching. Moves appear as they're played.</Trans>}
+    >
+      {(description) => description()}
+    </Show>
+  );
+}
+
 function StageStatusLine(props: Props): JSX.Element {
   return (
     <>
@@ -276,9 +289,7 @@ function StageStatusLine(props: Props): JSX.Element {
         >
           <Show
             when={props.status?.plainTurn ? props.status : null}
-            fallback={
-              <Trans>You're watching. Moves appear as they're played.</Trans>
-            }
+            fallback={<WatchingBoardLine status={props.status} />}
           >
             {(line) => (
               <Show

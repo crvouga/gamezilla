@@ -49,3 +49,16 @@ test('a game without guidance can stay quiet', () => {
   mountFrame(() => frameProps({ record: null }));
   expect(screen.queryByTestId('coach-line')).toBeNull();
 });
+
+test("a phone leaves a board workspace's room to its board, which guides play itself", () => {
+  mountFrame(() =>
+    frameProps({ ...game, boardWorkspace: true, record: record(['A']) })
+  );
+  expect(screen.queryByTestId('coach-line')).toBeNull();
+  cleanup();
+  mountFrame(
+    () => frameProps({ ...game, boardWorkspace: true, record: record(['A']) }),
+    1440
+  );
+  expect(line()).toContain(game.ruleReminder);
+});

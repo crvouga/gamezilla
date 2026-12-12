@@ -1,5 +1,6 @@
 import type { DenialView } from '@libs/permissions-client-ts/denial-surface-view';
 import type { SyntheticPopulationOverview } from '@libs/synthetic-population-shared-ts/population-views';
+import { numberFormat } from '@pkgs/intl-format-client-ts/intl-format';
 import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { Badge } from '@pkgs/ui-root-client-ts/badge';
 import { ContentScreen } from '@pkgs/ui-root-client-ts/content-screen';
@@ -142,8 +143,9 @@ function useLoadWorkerColumns(): readonly TableColumn<WorkerRow>[] {
 }
 
 function useResourceWorkerColumns(): readonly TableColumn<WorkerRow>[] {
-  const { t } = useLingui();
+  const { t, i18n } = useLingui();
   const unavailable = () => t`Unavailable`;
+  const count = (value: number) => numberFormat(i18n().locale).format(value);
   return [
     {
       key: 'memory',
@@ -153,7 +155,7 @@ function useResourceWorkerColumns(): readonly TableColumn<WorkerRow>[] {
       render: (row) =>
         row.memoryBytes === null
           ? unavailable()
-          : `${Math.ceil(row.memoryBytes / 1048576)} MiB`,
+          : `${count(Math.ceil(row.memoryBytes / 1048576))} MiB`,
     },
     {
       key: 'cpu',
@@ -163,7 +165,7 @@ function useResourceWorkerColumns(): readonly TableColumn<WorkerRow>[] {
       render: (row) =>
         row.cpuMilliseconds === null
           ? unavailable()
-          : `${Math.round(row.cpuMilliseconds)} ms`,
+          : `${count(Math.round(row.cpuMilliseconds))} ms`,
     },
     {
       key: 'lease-failures',

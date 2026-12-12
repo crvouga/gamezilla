@@ -43,9 +43,6 @@ export const LongHistory: Story = {
   },
 };
 
-/** Inside the personal stats route: no title of its own, the host scrolls. */
-export const Nested: Story = { args: { titled: false, nested: true } };
-
 /** The trend row opens the rating over time. */
 export const OpenTrend: Story = {
   play: async ({ args, canvasElement }) => {

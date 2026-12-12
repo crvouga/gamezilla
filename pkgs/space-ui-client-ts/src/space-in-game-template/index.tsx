@@ -6,7 +6,11 @@ import type { JSX } from '@solidjs/web';
 import { createSignal, Show } from 'solid-js';
 import { spaceDataSet } from '../space-data-set';
 import { SpacePeople } from '../space-person-menu/space-people';
-import { type SpaceScreenChrome, SpaceShell } from '../space-shell/index';
+import {
+  type SpaceScreenChrome,
+  SpaceShell,
+  useSpaceSessionStatus,
+} from '../space-shell/index';
 import type {
   SpaceGame,
   SpaceGamePlay,
@@ -97,9 +101,13 @@ function StatusLine(props: {
 
 function InGameStage(props: SpaceInGameTemplateProps): JSX.Element {
   const { t } = useLingui();
+  const session = useSpaceSessionStatus();
   const play = () => props.game.play;
   return (
-    <div class={styles['stage']}>
+    <div
+      class={styles['stage']}
+      data-read-only={session?.readOnly === true ? 'true' : undefined}
+    >
       <div class={styles['players']}>
         <SpacePeople
           people={props.people}
@@ -143,6 +151,7 @@ function InGameStage(props: SpaceInGameTemplateProps): JSX.Element {
 export function SpaceInGameTemplate(
   props: SpaceInGameTemplateProps
 ): JSX.Element {
+  const session = useSpaceSessionStatus();
   return (
     <SpaceShell
       spaceName={props.spaceName}
@@ -159,7 +168,7 @@ export function SpaceInGameTemplate(
       onStop={props.onStop}
       notice={props.notice}
       testIds={props.testIds}
-      stage="fixed"
+      stage={session?.readOnly === true ? 'scroll' : 'fixed'}
       dataSet={{
         component: 'SpaceInGameTemplate',
         game: props.game.key,

@@ -23,3 +23,6 @@ type Story = StoryObj<typeof meta>;
 
 /** The board as built, the worker and crates where they start. */
 export const Default: Story = {};
+
+/** A board this app cannot read says so instead of showing an empty space. */
+export const Unreadable: Story = { args: { definition: 'not a board' } };

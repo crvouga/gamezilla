@@ -12,6 +12,7 @@ export type ExportDownloadState =
   | { readonly kind: 'none' }
   | { readonly kind: 'ownerDenied' }
   | { readonly kind: 'expired' }
+  | { readonly kind: 'arriving' }
   | { readonly kind: 'denied'; readonly denial: DenialView }
   | {
       readonly kind: 'ready';

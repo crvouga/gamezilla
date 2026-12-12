@@ -23,34 +23,40 @@ function shotOutcome(shot: Shot): string {
 function ownTurn(): string {
   return t`Your turn.`;
 }
-function otherTurn(turn: GameSide): string {
+function otherTurn(
+  turn: GameSide,
+  nameOf: (side: GameSide) => string | null
+): string {
+  const name = nameOf(turn);
+  if (name !== null) return t`${name} to fire.`;
   return turn === 'white' ? t`Blue to fire.` : t`Red to fire.`;
 }
 
 export function statusText(
   battle: BattleshipPosition,
-  viewer: GameSide | null
+  viewer: GameSide | null,
+  nameOf: (side: GameSide) => string | null = () => null
 ): string {
   const { turn, winner } = battle;
+  const named = (side: GameSide): string => nameOf(side) ?? sideName(side);
   const action = battle.actions.at(-1);
   const shot = action === undefined ? null : strongestShot(action);
-  if (shot === null) return turnSentence({ turn, winner, viewer });
+  if (shot === null)
+    return turnSentence({ turn, winner, viewer, nameOf: named });
   if (winner === null) {
-    return ongoingStatus(battle, viewer, shot);
+    return ongoingStatus(battle, viewer, shot, nameOf);
   }
   const shooter: GameSide =
     battle.lastMover ?? (battle.actions.length % 2 === 1 ? 'white' : 'black');
-  const fired = shotSentence(
-    shot,
-    shooter === viewer ? null : sideName(shooter)
-  );
-  return `${fired} ${turnSentence({ turn, winner, viewer })}`;
+  const fired = shotSentence(shot, shooter === viewer ? null : named(shooter));
+  return `${fired} ${turnSentence({ turn, winner, viewer, nameOf: named })}`;
 }
 
 function ongoingStatus(
   battle: BattleshipPosition,
   viewer: GameSide | null,
-  shot: Shot
+  shot: Shot,
+  nameOf: (side: GameSide) => string | null
 ): string {
   const { turn } = battle;
   const action = battle.actions.at(-1);
@@ -59,7 +65,7 @@ function ongoingStatus(
       ? battle.lastMover === turn
         ? t`Go again.`
         : ownTurn()
-      : otherTurn(turn);
+      : otherTurn(turn, nameOf);
   const round = action ? parseRound(action) : null;
   if (round && round.round !== 'single') {
     const hits = round.shots.filter((s) => s.outcome !== 'miss').length;

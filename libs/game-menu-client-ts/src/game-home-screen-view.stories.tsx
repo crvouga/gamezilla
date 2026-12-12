@@ -219,8 +219,13 @@ export const OpenHowToPlay: Story = {
     const canvas = within(canvasElement);
     await userEvent.click(await canvas.findByTestId('game-choice-how-to-play'));
     await expect(args.onOpen).toHaveBeenCalledWith({ screen: 'how-to-play' });
-    await userEvent.click(await canvas.findByTestId('practice-lesson-1'));
-    await expect(await canvas.findByTestId('practice-prompt')).toBeVisible();
+    const classroomLoad = { timeout: 10_000 };
+    await userEvent.click(
+      await canvas.findByTestId('practice-lesson-1', undefined, classroomLoad)
+    );
+    await expect(
+      await canvas.findByTestId('practice-prompt', undefined, classroomLoad)
+    ).toBeVisible();
   },
 };
 

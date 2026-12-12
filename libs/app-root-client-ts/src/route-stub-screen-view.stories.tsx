@@ -51,7 +51,11 @@ export const NotYetAvailable: Story = {
   args: {
     screenId: 'account-providers',
     title: 'Sign-in providers',
-    ancestors: [{ name: 'Account', href: '/more/account' }],
+    ancestors: [
+      { name: 'Profile', href: '/profile' },
+      { name: 'Settings', href: '/more' },
+      { name: 'Account', href: '/more/account' },
+    ],
     notFound: false,
   },
 };

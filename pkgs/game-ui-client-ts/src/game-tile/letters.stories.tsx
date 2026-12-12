@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from 'storybook-solidjs-vite';
 import { GameTile } from './index';
 
 const meta = {
+  parameters: { layout: 'padded' },
   id: 'games-word-tiles-artwork',
   title: 'Organisms/Games/Word Tiles/Artwork',
   component: GameTile,

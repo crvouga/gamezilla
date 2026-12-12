@@ -77,13 +77,11 @@ async function settleFrames(page: Page): Promise<void> {
 }
 
 function pushOnNextFrame(): void {
-  requestAnimationFrame(pushBlock);
-}
-
-function pushBlock(): void {
-  const pushed = document.createElement('div');
-  pushed.style.height = '300px';
-  document.querySelector('main')?.prepend(pushed);
+  requestAnimationFrame(() => {
+    const pushed = document.createElement('div');
+    pushed.style.height = '300px';
+    document.querySelector('main')?.prepend(pushed);
+  });
 }
 
 function observeReferenceCls(): void {

@@ -183,6 +183,8 @@ export function StorySpaceFrame(props: StoryFrameProps): JSX.Element {
           guest={guest()}
           presenceOnly={!!session?.readOnly}
           members={storyMembers(props, !!session?.following)}
+          onRemove={fn()}
+          onShare={fn()}
           onClose={() => setPeopleOpen(false)}
         />
       </Show>

@@ -185,15 +185,13 @@ function markMoreAfter(root: HTMLElement): void {
 
 function wholeTopRow(rows: HTMLElement): void {
   const top = rows.getBoundingClientRect().top;
-  const cut = [...rows.querySelectorAll<HTMLElement>(':scope > li')].find(
-    (row) => {
-      const box = row.getBoundingClientRect();
-      return box.top < top - 0.5 && box.bottom > top;
-    }
+  const boxes = [...rows.querySelectorAll<HTMLElement>(':scope > li')].map(
+    (row) => row.getBoundingClientRect()
   );
-  const next = cut?.nextElementSibling;
-  if (next === null || next === undefined) return;
-  const past = Math.ceil(next.getBoundingClientRect().top - top);
+  if (!boxes.some((box) => box.top < top - 0.5 && box.bottom > top)) return;
+  const next = boxes.find((box) => box.top >= top - 0.5);
+  if (next === undefined) return;
+  const past = Math.ceil(next.top - top);
   const room = rows.scrollHeight - rows.clientHeight - rows.scrollTop;
   if (room < past) rows.style.setProperty('--rows-end', `${past - room}px`);
   rows.scrollTop += past;

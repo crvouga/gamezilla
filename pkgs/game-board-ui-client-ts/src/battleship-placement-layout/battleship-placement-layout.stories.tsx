@@ -20,6 +20,7 @@ const meta = {
   id: 'games-battleship-placement-layout',
   title: 'Organisms/Games/Battleship/Placement layout',
   component: BattleshipPlacementLayout,
+  parameters: { layout: 'padded' },
 } satisfies Meta<typeof BattleshipPlacementLayout>;
 export default meta;
 type Story = StoryObj<typeof meta>;

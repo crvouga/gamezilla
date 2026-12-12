@@ -63,8 +63,12 @@ function SeatTags(props: { readonly seat: FrameSetupSeat }): JSX.Element {
 function SeatFacts(props: { readonly seat: FrameSetupSeat }): JSX.Element {
   return (
     <StackHorizontal gap="sm" align="center" wrap>
-      <GameSeatSwatch look={props.seat.swatch} />
-      <Text variant="caption">{props.seat.sideLabel}</Text>
+      <StackHorizontal gap="sm" align="center">
+        <GameSeatSwatch look={props.seat.swatch} />
+        <Text variant="caption" lines={1}>
+          {props.seat.sideLabel}
+        </Text>
+      </StackHorizontal>
       <Show when={props.seat.clock}>
         {(clock) => (
           <Text
@@ -141,7 +145,11 @@ function SeatRow(
               <Trans>vs</Trans>
             </Text>
           </Show>
-          <Text variant="inherit" testId={`game-session-${side()}-person`}>
+          <Text
+            variant="inherit"
+            lines={1}
+            testId={`game-session-${side()}-person`}
+          >
             <FrameHolderName
               holder={props.seat.holder}
               plainName={props.seat.plainName}
@@ -155,7 +163,6 @@ function SeatRow(
       }
       caption={<SeatFacts seat={props.seat} />}
       value={<SeatState seat={props.seat} />}
-      valueArrives
       dataSet={{
         testid: seatOpens(props.seat)
           ? `game-session-${side()}-choices`

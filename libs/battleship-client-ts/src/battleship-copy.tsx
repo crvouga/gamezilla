@@ -65,16 +65,18 @@ export function turnSentence(args: {
   readonly turn: GameSide;
   readonly winner: GameSide | null;
   readonly viewer: GameSide | null;
+  readonly nameOf?: ((side: GameSide) => string) | undefined;
 }): string {
+  const nameOf = args.nameOf ?? sideName;
   const winner = args.winner;
   if (winner !== null) {
-    const name = sideName(winner);
+    const name = nameOf(winner);
     if (args.viewer === null) return t`${name} sank the whole fleet.`;
     return winner === args.viewer
       ? t`You sank the whole fleet. You win.`
       : t`${name} sank your whole fleet.`;
   }
-  const turn = sideName(args.turn);
+  const turn = nameOf(args.turn);
   if (args.viewer === null) return t`${turn} to fire.`;
   return args.turn === args.viewer
     ? t`Your turn to fire.`
