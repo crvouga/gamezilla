@@ -133,3 +133,15 @@ describe('Verify Nightly suite jobs', () => {
       expectSuiteJob(suite, config);
   });
 });
+
+test('long coverage and visual shards start before short follow-up work', () => {
+  const shards = (id: string) =>
+    nightly.jobs['verify-nightly-' + id]?.strategy?.matrix?.shard;
+  expect(shards('coverage')).toEqual([2]);
+  expect(shards('coverage-after-browser')).toEqual([1]);
+  expect(shards('visual-after-browser-single')).toEqual([2]);
+  expect(shards('visual-after-random')).toEqual([6]);
+  const end = nightly.jobs['verify-nightly-end'];
+  for (const id of [...NIGHTLY_COVERAGE_JOBS, ...NIGHTLY_VISUAL_JOBS])
+    expect(end?.needs).toContain(id);
+});

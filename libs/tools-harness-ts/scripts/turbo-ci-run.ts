@@ -14,7 +14,7 @@ import {
   isHost,
   workspaceManifests,
 } from './package-hosts';
-import { type Change, prChanges } from './pr-selection';
+import { type Change, localPrChanges, prChanges } from './pr-selection';
 import { SECRETS_RANGE_ENV, secretsScanRange } from './secrets-scan-range';
 import { solverSlots } from './solver-slots';
 import { installTaskToolchains } from './task-toolchains';
@@ -470,7 +470,8 @@ function pullRequestChanges(
     !rawTaskArgs.includes(CI_AGGREGATOR)
   )
     return undefined;
-  return prChanges(env[SECRETS_RANGE_ENV] ?? '', REPO_ROOT);
+  const select = inGithubActions() ? prChanges : localPrChanges;
+  return select(env[SECRETS_RANGE_ENV] ?? '', REPO_ROOT);
 }
 
 export function rootExcludeFiltersFor(taskArgs: readonly string[]): string[] {
