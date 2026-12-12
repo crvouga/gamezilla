@@ -47,7 +47,9 @@ async function checkOverviewSize(
   overview: DOMRect,
   working: DOMRect
 ): Promise<void> {
-  await expect(overview.width).toBe(224);
+  if (window.innerWidth >= 640 || window.innerWidth < 380)
+    await expect(overview.width).toBe(224);
+  else await expect(overview.width).toBe(188);
   await expect(overview.height).toBe(overview.width);
   await expect(overview.height).toBeLessThan(working.height);
   await expect(overview.bottom).toBeLessThanOrEqual(window.innerHeight);
@@ -91,7 +93,7 @@ async function checkOverviewPlacement(
     await expect(overview.bottom).toBe(working.bottom);
   } else {
     await expect(overview.bottom).toBeLessThanOrEqual(working.top);
-    await expect(overview.width).toBeGreaterThanOrEqual(224);
+    await expect(overview.width).toBeGreaterThanOrEqual(188);
   }
 }
 

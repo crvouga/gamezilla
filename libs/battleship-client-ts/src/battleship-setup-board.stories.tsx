@@ -1,5 +1,4 @@
 import { GameSetupPlace } from '@libs/game-session-client-ts/game-frame-table.example';
-import { ScrollView } from '@pkgs/ui-root-client-ts/scroll-view';
 import type { JSX } from '@solidjs/web';
 import { type ComponentProps, createSignal, Show } from 'solid-js';
 import { expect, fn, userEvent, within } from 'storybook/test';
@@ -35,15 +34,6 @@ function SetupBoard(props: {
         }}
       />
     </Show>
-  );
-}
-
-function renderBareSetup(args: SetupStoryArgs): JSX.Element {
-  const [fleet, setFleet] = createSignal(args.setup);
-  return (
-    <ScrollView grow paddingX="lg" paddingY="sm">
-      <SetupBoard args={args} fleet={fleet()} onFleet={setFleet} />
-    </ScrollView>
   );
 }
 
@@ -305,7 +295,6 @@ async function placeRemainingEnlargedShips(
 
 /** Enlarged cells place the real fleet and preserve it after a refused overlap. */
 export const EnlargedPlacement: Story = {
-  render: renderBareSetup,
   play: async ({ canvasElement }) => {
     await openEnlargedPicker(canvasElement);
     await placeFirstEnlargedShips(canvasElement);
@@ -320,7 +309,6 @@ export const EnlargedPlacement: Story = {
 
 /** One direct region press replaces opening a dropdown and choosing its option. */
 export const SpatialRegionSelection: Story = {
-  render: renderBareSetup,
   args: { initialPlacement: 'enlarged', setup: 'fleet:carrier@a1h' },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
