@@ -58,11 +58,8 @@ async function checkReadout(page: Page, width: number) {
   await expect(page.locator('[data-testid$="-tools"] button')).toHaveCount(1);
   for (const id of ['mode-move', 'mode-h', 'mode-v'])
     await expect(page.getByTestId(`game-session-board-${id}`)).toHaveCount(0);
-  const squares = page
-    .getByRole('group', { name: 'Quoridor board, nine columns and nine rows' })
-    .getByRole('button');
-  await expect(squares).toHaveCount(81);
-  for (const square of await squares.all()) await expect(square).toBeDisabled();
+  await checkNoLegalSquares(page);
+  await expect(pass).toBeEnabled();
   const status = page.getByTestId('game-session-status');
   await expect(status).toBeVisible();
   await expect(status).toContainText(
@@ -83,3 +80,12 @@ test.afterEach(async ({ page }, testInfo) => {
     fullPage: true,
   });
 });
+
+async function checkNoLegalSquares(page: Page) {
+  const squares = page
+    .getByRole('group', { name: 'Quoridor board, nine columns and nine rows' })
+    .getByRole('button');
+  await expect(squares).toHaveCount(81);
+  const available = squares.and(page.locator('[aria-disabled="false"]'));
+  await expect(available).toHaveCount(0);
+}

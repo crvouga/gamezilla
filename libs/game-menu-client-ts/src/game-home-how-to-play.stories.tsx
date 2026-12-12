@@ -58,7 +58,7 @@ type Story = StoryObj<{ gameId?: string }>;
 
 /** Quoridor's first lesson, open on its board: the coach says what to do. */
 export const FirstMove: Story = {};
-/** After the first lesson, the second asks for a wall: tapping a gap previews it, a second tap places it. */
+/** After the first lesson, the second asks for a wall: pressing a gap previews it and releasing places it. */
 export const PlaceAWall: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
@@ -81,8 +81,6 @@ export const PlaceAWall: Story = {
         keys: '[MouseLeft]',
       });
     };
-    await tapGap();
-    await expect(d6).toHaveAttribute('data-preview-edge-top', 'true');
     await tapGap();
     await expect(d6).toHaveAttribute('data-edge-top', 'true');
     await expect(

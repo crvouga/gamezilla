@@ -243,7 +243,7 @@ test('paired panels keep both panels mounted and switch which one shows', () => 
   view.unmount();
 });
 
-test('a cell with piece art draws the piece in place of its glyph, and the palette swatch draws the same', () => {
+test('a cell with art draws it in place of its glyph, and the palette swatch draws the same', () => {
   const Piece = () => <svg data-testid="art" aria-hidden="true" />;
   const view = render(() => (
     <>
@@ -257,7 +257,7 @@ test('a cell with piece art draws the piece in place of its glyph, and the palet
           {
             id: 'a1',
             glyph: '☻',
-            piece: Piece,
+            art: Piece,
             label: 'A1: worker',
             tone: 'open',
             enabled: true,
@@ -276,7 +276,7 @@ test('a cell with piece art draws the piece in place of its glyph, and the palet
         boardTheme="sokoban"
         selected="worker"
         onSelect={() => undefined}
-        items={[{ key: 'worker', label: 'Worker', tone: 'open', piece: Piece }]}
+        items={[{ key: 'worker', label: 'Worker', tone: 'open', art: Piece }]}
       />
     </>
   ));

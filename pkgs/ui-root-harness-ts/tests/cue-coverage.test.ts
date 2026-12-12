@@ -114,8 +114,6 @@ const SILENT: Readonly<Record<string, string>> = {
     'the submit button is a Button, which cues the press that submits',
   'ui-root-client-ts/test-command-probe/index.tsx':
     'a test-only probe that is never mounted in the product',
-  'ui-root-client-ts/speaking-avatar/index.tsx':
-    'the head only opens Coach settings, a modal that plays modal-open as it appears; its mute Switch cues itself',
   'game-coach-client-ts/evaluation-graph/index.tsx':
     'a drag through the game would sound every move it passes, so scrubbing is silent',
   'game-board-ui-client-ts/direction-pad/index.tsx':
@@ -130,8 +128,8 @@ const SILENT: Readonly<Record<string, string>> = {
     'a dragged drop commits the move the game cues; pinch and pan only move the view',
   'game-board-ui-client-ts/paddle-court-input.ts':
     'steering is continuous input to the game, which cues each hit and point',
-  'game-board-ui-client-ts/paddle-court/inspection.tsx':
-    'pan and pinch only move the view, and its zoom buttons are design-system buttons that cue themselves',
+  'game-board-ui-client-ts/paddle-court/index.tsx':
+    'the click filter discards duplicate pointer clicks. The game cues a serve once when the ball launches',
   'game-board-ui-client-ts/path-grid-board/index.tsx':
     'a stroke is the game move that its own cue answers when it lands, so the trace itself stays silent',
   'game-board-ui-client-ts/path-grid-board/viewport.ts':
@@ -142,10 +140,6 @@ const SILENT: Readonly<Record<string, string>> = {
     'pan and pinch only move the view; the tile drag it hosts is cued by TileRack where it drops',
   'game-board-ui-client-ts/word-tile-board/word-tile-overview.tsx':
     'the button opens a surface that plays modal-open as it appears',
-  'game-board-ui-client-ts/trail-arena/index.tsx':
-    'a hidden steer button turns a rider, which the Light Cycles game answers with its own steer cue',
-  'game-board-ui-client-ts/trail-arena/parts.tsx':
-    'a rider press calls the follow toggle of trailArenaInput, which plays choose where the camera switches',
   'sokoban-board-client-ts/gestures.ts':
     'the game cues committed moves and the board owner cues view or seat changes. Cancelled contacts stay silent',
   'sokoban-board-client-ts/view-tools.tsx':
@@ -153,9 +147,7 @@ const SILENT: Readonly<Record<string, string>> = {
   'battleship-board-client-ts/navigable-grid/bind.ts':
     'pan, pinch, wheel and zoom keys only move the view; a ship drag is handed to the setup, which voices where it lands',
   'quoridor-board-client-ts/surface.tsx':
-    'a pawn step or drop is a committed move the game cues; a wall, a refusal and the magnifier are voiced by the Quoridor board that owns them, and pan, pinch and keys only move the view',
-  'quoridor-board-client-ts/wall-tray.tsx':
-    'a carried wall is dropped onto the Quoridor board, which voices the wall it proposes or places; picking a wall up is silent',
+    'the game cues committed pawn and wall moves. The Quoridor board voices refusals',
   'hearts-board-client-ts/input.ts':
     'a dragged card is dropped by clicking it, which the card table voices; pan, pinch, wheel and zoom keys only move the view',
 };

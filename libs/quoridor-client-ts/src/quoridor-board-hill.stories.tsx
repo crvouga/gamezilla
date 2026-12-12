@@ -237,7 +237,8 @@ export const FourPlayerRound: Story = {
   render: renderHillJourney,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await userEvent.click(canvas.getByTestId('game-session-board-coordinates'));
+    canvas.getByTestId('game-session-board-coordinates').focus();
+    await userEvent.keyboard('{Enter}');
     await expectQuoridorSpatialArea(canvasElement);
     await expectHillDestinationVisible(canvasElement);
     await moveEachPawnOnce(canvasElement);
@@ -320,7 +321,8 @@ export const RecoverWallPlacement: Story = {
   render: renderHillJourney,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await userEvent.click(canvas.getByTestId('game-session-board-coordinates'));
+    canvas.getByTestId('game-session-board-coordinates').focus();
+    await userEvent.keyboard('{Enter}');
     await expectQuoridorSpatialArea(canvasElement);
     await expectHillDestinationVisible(canvasElement);
     await userEvent.click(

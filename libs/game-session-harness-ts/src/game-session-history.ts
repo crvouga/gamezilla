@@ -16,6 +16,8 @@ import {
 import { SpaceDeviceCommand } from '@libs/spaces-shared-ts/space-device-control';
 import { present } from '@pkgs/assert-root-shared-ts/present';
 import { hostLimit } from '@pkgs/gherkin-shared-ts/registry';
+import { openGameHistory } from './game-history-actions';
+import { openGameHistoryRecord } from './game-history-review';
 import { splitCommittedProposal } from './played-rules';
 
 function historyChoices(
@@ -213,5 +215,13 @@ export const playGameSessionHistory = scenarioAction({
       probes.close();
     }
     await s.session.advanceTime(0);
+  },
+});
+
+export const reviewLatestGameSession = scenarioAction({
+  name: 'reviewLatestGameSession',
+  act: async (s, actor: string) => {
+    await Promise.resolve(openGameHistory.act(s, actor));
+    await Promise.resolve(openGameHistoryRecord.act(s, actor));
   },
 });

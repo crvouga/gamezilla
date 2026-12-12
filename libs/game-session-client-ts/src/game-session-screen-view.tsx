@@ -22,6 +22,8 @@ import type {
 } from './game-frame-view-types';
 
 export type GameSessionScreenViewProps = FrameReviewHandlers & {
+  /** The moves view opened or closed, so the board can take step gestures. */
+  readonly onReviewing?: ((reviewing: boolean) => void) | undefined;
   readonly title: JSX.Element;
   /** How the game is won, in one sentence; absent before there is a game. */
   readonly goal?: string | undefined;

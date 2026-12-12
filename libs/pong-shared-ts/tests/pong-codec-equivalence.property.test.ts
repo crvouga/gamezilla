@@ -146,8 +146,9 @@ function outcome(run: () => string): string {
   }
 }
 
+const states = playedStates();
+
 test('hand-written Pong state checks accept and encode exactly what the schema did', () => {
-  const states = playedStates();
   expect(new Set(states.map((state) => state.phase)).size).toBe(3);
   assertProperty(
     'Pong codec matches its schema reference',
@@ -161,12 +162,14 @@ test('hand-written Pong state checks accept and encode exactly what the schema d
   );
 });
 
-test('every boundary edit of every played state is judged as the schema judged it', () => {
-  for (const state of playedStates())
-    for (const path of PATHS)
+for (const path of PATHS) {
+  const field = path.join('.') || 'root';
+  test(`every boundary edit of every played state matches the schema at ${field}`, () => {
+    for (const state of states)
       for (const value of CONSTANTS)
         expectSameCodec(mutate(state, path, value));
-});
+  });
+}
 
 test('hand-written Pong input checks accept exactly what the schema did', () => {
   assertProperty(
