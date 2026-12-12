@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { BILLING_TABLES } from '@libs/billing-shared-ts/tables';
 import { GAME_PLATFORM_NAMESPACE } from '@libs/game-matchmaking-shared-ts/durable-names';
+import { PUZZLE_POOL_BAND_ROW_LIMIT } from '@libs/game-puzzle-shared-ts/feed-config';
 import { buildPuzzleCandidatesSql } from '@libs/game-puzzle-shared-ts/next-puzzle-selection';
 import {
   chessPuzzleNearest,
@@ -30,8 +31,12 @@ import { reconcilePostgresSchema } from '@pkgs/db-schema-postgres-shared-ts/reco
 import { registerTables } from '@pkgs/db-schema-root-shared-ts/register-tables';
 import { reconcileSqliteSchema } from '@pkgs/db-schema-sqlite-shared-ts/reconcile-sqlite-schema';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
+import { SqlClientImplBunSqlite } from '@pkgs/sql-client-sqlite-root-server-ts/impl-bun-sqlite';
 import { SqlClientImplMockingbirdSqlite } from '@pkgs/sql-client-sqlite-root-shared-ts/impl-mockingbird-sqlite';
-import sql from '@pkgs/sql-root-shared-ts/sql';
+import sql, { bulk } from '@pkgs/sql-root-shared-ts/sql';
+import { runQuery } from '@pkgs/sync-engine-server-ts/run-query';
+import { applyHardLimit } from '@pkgs/sync-engine-shared-ts/apply-hard-limit';
+import { hashQueryTables } from '@pkgs/sync-engine-shared-ts/canonical';
 import type { MutationEnv } from '@pkgs/sync-engine-shared-ts/mutations-types';
 import type { QueryRow } from '@pkgs/sync-engine-shared-ts/v2';
 import { createTurnGames } from '@pkgs/turn-game-shared-ts/game-rules';
@@ -251,6 +256,61 @@ describe.each([
     ]);
     expect(await refuses(chessPuzzlePool, { namespace: 'p%/' })).toBe(true);
   });
+});
+
+async function seedPoolCutoff(db: SqlClient): Promise<void> {
+  const ranked = Array.from({ length: PUZZLE_POOL_BAND_ROW_LIMIT }, (_, i) => [
+    `ranked-${String(i).padStart(4, '0')}`,
+    1500,
+    90,
+    10,
+  ]);
+  const unranked = [
+    ['missing-popularity', 1500, null, 10],
+    ['missing-plays', 1500, 90, null],
+  ];
+  await db.run(sql`
+    INSERT INTO chess_puzzles (id, rating, popularity, nb_plays)
+    VALUES ${bulk([...ranked, ...unranked])}
+  `);
+}
+
+test('the capped puzzle pool has the same hash on Postgres and SQLite with missing ranking values', async () => {
+  const sqlite = SqlClientImplBunSqlite.openMemory();
+  const postgres = await openPostgres();
+  try {
+    await sqlite.connect();
+    await reconcileSqliteSchema(sqlite, TABLES);
+    await seedPoolCutoff(sqlite);
+    await seedPoolCutoff(postgres);
+
+    const params = { ratingMin: 1200, ratingMax: 1599, namespace: '' };
+    const localRows = await chessPuzzlePool.run(
+      { db: { query: rowsOf(sqlite) }, env: env() },
+      params
+    );
+    const localPrefix = applyHardLimit(localRows, PUZZLE_POOL_BAND_ROW_LIMIT);
+    expect(localPrefix['chess_puzzles']).toHaveLength(
+      PUZZLE_POOL_BAND_ROW_LIMIT
+    );
+    const result = await runQuery(
+      {
+        db: postgres,
+        registry: { [chessPuzzlePool.name]: chessPuzzlePool },
+        auth: env(),
+        nextCheckpoint: () => '1',
+      },
+      {
+        name: chessPuzzlePool.name,
+        params,
+        lastHash: hashQueryTables(localPrefix),
+      }
+    );
+    expect(result.status).toBe('not_modified');
+  } finally {
+    await sqlite.disconnect();
+    await postgres.disconnect();
+  }
 });
 
 describe("the device's next-puzzle pick", () => {

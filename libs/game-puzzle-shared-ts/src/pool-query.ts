@@ -65,7 +65,7 @@ export const chessPuzzlePool = defineQuery({
       WHERE rating >= ${ratingMin}
         AND rating <= ${ratingMax}
         AND ${puzzleNamespaceCondition(namespace)}
-      ORDER BY popularity DESC, nb_plays DESC, id ASC
+      ORDER BY popularity DESC NULLS LAST, nb_plays DESC NULLS LAST, id ASC
 `);
     return { chess_puzzles: rows };
   },
