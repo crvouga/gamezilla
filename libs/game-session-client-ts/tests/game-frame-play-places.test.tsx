@@ -81,6 +81,20 @@ function thePlacePart1(): void {
     expect(shown('game-session-resign-now')).toBe(false);
     expect(shown('game-session-offer-draw')).toBe(false);
   });
+
+  // regression: space-game-commands-bottom-bar-on-desktop
+  test('in a space the commands stand in the wide sidebar too, and keep the bottom bar on a phone', () => {
+    mountFrame(() => frameProps(), 1440, 'vs-human', true);
+    const wide = screen.getByTestId('game-session-content');
+    expect(wide.hasAttribute('data-bottom-actions')).toBe(false);
+    expect(shown('game-session-commands')).toBe(false);
+    expect(shown('game-session-commands-inline')).toBe(true);
+    cleanup();
+    mountFrame(() => frameProps(), 390, 'vs-human', true);
+    const phone = screen.getByTestId('game-session-content');
+    expect(phone.hasAttribute('data-bottom-actions')).toBe(true);
+    expect(shown('game-session-commands-inline')).toBe(false);
+  });
 }
 
 function thePlacePart2(): void {
