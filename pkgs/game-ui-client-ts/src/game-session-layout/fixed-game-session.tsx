@@ -20,6 +20,7 @@ import {
 } from './game-result-dialog';
 import layoutStyles from './game-session-layout.module.css';
 import railStyles from './side-rail.module.css';
+import bandStyles from './status-band.module.css';
 
 export type GameSessionAllMoves = {
   readonly label: JSX.Element;
@@ -84,7 +85,10 @@ type StageInformationProps = {
 function StageInformation(props: StageInformationProps): JSX.Element {
   const { t } = useLingui();
   return (
-    <div class={styles['information']} data-game-information>
+    <div
+      class={`${styles['information']} ${bandStyles['band']}`}
+      data-game-information
+    >
       <Show when={props.source.statusSpokenOnly}>
         <div class="sr-only">{props.source.status}</div>
       </Show>
@@ -105,7 +109,7 @@ function StageInformation(props: StageInformationProps): JSX.Element {
             flushEdge={false}
             edgeInset={false}
           >
-            <div class={styles['statusLine']}>
+            <div class={`${styles['statusLine']} ${bandStyles['line']}`}>
               {props.source.status}
               <Show when={props.outcome.present() && !props.dialog.open()}>
                 <ShowResultButton state={props.dialog} />
