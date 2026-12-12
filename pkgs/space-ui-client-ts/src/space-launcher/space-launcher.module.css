@@ -35,6 +35,9 @@
   display: flex;
   block-size: var(--ui-space-4);
 }
+.hint > :last-child {
+  align-self: stretch;
+}
 .games {
   display: flex;
   flex-direction: column;
