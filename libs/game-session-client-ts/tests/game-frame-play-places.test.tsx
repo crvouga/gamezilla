@@ -541,3 +541,12 @@ describe('the moves', () => {
     );
   });
 });
+
+test('the board is told when the moves view opens and closes', () => {
+  const reviewing: boolean[] = [];
+  mountFrame(() => frameProps({ onReviewing: (open) => reviewing.push(open) }));
+  openMoves();
+  expect(reviewing).toEqual([true]);
+  fireEvent.click(screen.getByTestId('game-session-back-to-live'));
+  expect(reviewing).toEqual([true, false]);
+});

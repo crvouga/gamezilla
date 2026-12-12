@@ -1,3 +1,4 @@
+import '@pkgs/game-ui-client-ts/game-tile/game-tile.module.css';
 import {
   emitCue,
   type UiCueChoice,
