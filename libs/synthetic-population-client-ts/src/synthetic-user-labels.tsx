@@ -1,6 +1,6 @@
+import { dateTimeFormat } from '@pkgs/intl-format-client-ts/intl-format';
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { Badge } from '@pkgs/ui-root-client-ts/badge';
-import { dateTimeFormat } from '@pkgs/intl-format-client-ts/intl-format';
 import type { JSX } from '@solidjs/web';
 
 export function useActivityLabel(): (activity: string) => string {

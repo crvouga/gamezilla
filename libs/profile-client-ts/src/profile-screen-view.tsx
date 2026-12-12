@@ -1,13 +1,13 @@
 import type { AvatarConfig } from '@libs/profile-shared-ts/avatar-config';
 import type { UserProfileViewResult } from '@libs/profile-shared-ts/social-result-queries';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
+import { dateTimeFormat } from '@pkgs/intl-format-client-ts/intl-format';
 import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { ContentScreen } from '@pkgs/ui-root-client-ts/content-screen';
 import { ErrorState } from '@pkgs/ui-root-client-ts/error-state';
 import { SquarePenIcon } from '@pkgs/ui-root-client-ts/icons';
 import { SettingsArt } from '@pkgs/ui-root-client-ts/illustration';
-import { dateTimeFormat } from '@pkgs/intl-format-client-ts/intl-format';
 import { Layer } from '@pkgs/ui-root-client-ts/layer';
 import { LoadingState } from '@pkgs/ui-root-client-ts/loading-state';
 import { MenuRow } from '@pkgs/ui-root-client-ts/menu-row';

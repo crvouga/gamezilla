@@ -1,3 +1,4 @@
+import { formatCompactNumber } from '@pkgs/intl-format-client-ts/compact-number';
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { colorVar } from '@pkgs/ui-root-shared-ts/colors-types';
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
@@ -11,7 +12,6 @@ import {
   type AvatarSizeName,
   avatarSizePx,
 } from '../avatar/index';
-import { formatCompactNumber } from '../compact-number';
 import { useThemeTokens, useUiCue } from '../theme-context/index';
 
 export type AvatarGroupProps = {

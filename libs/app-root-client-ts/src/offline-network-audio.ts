@@ -69,6 +69,9 @@ export function createOfflineAudioPlayback(
     getStatus: (player) => audio.getStatus(unwrap(player)),
     subscribeStatus: (player, listener) =>
       audio.subscribeStatus(unwrap(player), listener),
+    ...(audio.canPlayCues === undefined
+      ? {}
+      : { canPlayCues: audio.canPlayCues }),
     ...(audio.setAudioModeAsync === undefined
       ? {}
       : {

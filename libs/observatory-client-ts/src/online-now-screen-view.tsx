@@ -8,6 +8,7 @@ import type { DenialView } from '@libs/permissions-client-ts/denial-surface-view
 import { AccountAutomationBadge } from '@libs/profile-client-ts/account-automation-badge';
 import { DeviceAvatar } from '@libs/profile-client-ts/device-avatar';
 import { parseAvatarConfig } from '@libs/profile-shared-ts/avatar-config';
+import { dateTimeFormat } from '@pkgs/intl-format-client-ts/intl-format';
 import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { Badge } from '@pkgs/ui-root-client-ts/badge';
 import { ContentScreen } from '@pkgs/ui-root-client-ts/content-screen';
@@ -16,7 +17,6 @@ import {
   type DataTableFilter,
   type DataTableSearch,
 } from '@pkgs/ui-root-client-ts/data-table';
-import { dateTimeFormat } from '@pkgs/intl-format-client-ts/intl-format';
 import { StackHorizontal } from '@pkgs/ui-root-client-ts/stack';
 import type { TableColumn } from '@pkgs/ui-root-client-ts/table';
 import { P, Text } from '@pkgs/ui-root-client-ts/text';

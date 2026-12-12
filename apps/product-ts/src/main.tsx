@@ -1,5 +1,6 @@
 // @io-wall-ok clock network
 
+import { afterNextPaint } from '@libs/app-root-client-ts/after-next-paint';
 import { bootBrowserObservability } from '@libs/app-root-client-ts/boot-browser-observability';
 import {
   BrowserOpening,
@@ -9,7 +10,10 @@ import {
   createClient,
   deferredModule,
 } from '@libs/app-root-client-ts/create-client';
-import { wallClientEnv } from '@libs/app-root-client-ts/wall-client-env';
+import {
+  wallClientEnv,
+  wallWebAnimationFramePort,
+} from '@libs/app-root-client-ts/wall-client-env';
 import { wallOfflineNetworkController } from '@libs/app-root-client-ts/wall-offline-network';
 import { technicalKey } from '@libs/product-identity-shared-ts/technical-names';
 import {
@@ -77,6 +81,7 @@ function AppBoot(): JSX.Element {
   return <client.App />;
 }
 
+await afterNextPaint(wallTimers, wallWebAnimationFramePort());
 root.replaceChildren();
 const dispose = renderApplication(
   () => (

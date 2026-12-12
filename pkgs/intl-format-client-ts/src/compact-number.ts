@@ -1,4 +1,4 @@
-import { numberFormat } from '@pkgs/intl-format-client-ts/intl-format';
+import { numberFormat } from './intl-format';
 
 const FALLBACK_LOCALE = 'en';
 

@@ -12,6 +12,7 @@ import {
 } from '@pkgs/billing-root-shared-ts/checkout-return';
 import type { StoreBillingPort } from '@pkgs/billing-root-shared-ts/store-billing-port';
 import { createTimedValue, useClock } from '@pkgs/clock-client-ts/solid';
+import { dateTimeFormat } from '@pkgs/intl-format-client-ts/intl-format';
 import { useLingui as useLinguiRuntime } from '@pkgs/lingui-solid-client-ts/runtime';
 import type { Decision } from '@pkgs/permissions-shared-ts/decision';
 import { useSyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-context';
@@ -21,7 +22,6 @@ import {
   useRouter,
 } from '@pkgs/ui-root-client-ts/app-router';
 import { useOpenExternalUrl } from '@pkgs/ui-root-client-ts/external-url';
-import { dateTimeFormat } from '@pkgs/intl-format-client-ts/intl-format';
 import type { JSX } from '@solidjs/web';
 import {
   type Accessor,

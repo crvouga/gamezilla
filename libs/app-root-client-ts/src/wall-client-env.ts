@@ -72,6 +72,12 @@ export {
 
 const OBJECT_STORE_BASE_DIR = 'object-store';
 
+function pageHasBeenActivated(): boolean {
+  const activation: unknown = Reflect.get(navigator, 'userActivation');
+  if (typeof activation !== 'object' || activation === null) return true;
+  return Reflect.get(activation, 'hasBeenActive') !== false;
+}
+
 function mintWallSeed(): bigint {
   const bytes = new Uint8Array(8);
   crypto.getRandomValues(bytes);
@@ -97,7 +103,7 @@ function readBrowserOrigin(): string | undefined {
   return trimmed.length > 0 ? trimmed : undefined;
 }
 
-function wallWebAnimationFramePort(): AnimationFramePort {
+export function wallWebAnimationFramePort(): AnimationFramePort {
   const fallback = createTimerAnimationFramePort(wallClock, wallTimers);
   return {
     request: (callback) => {
@@ -283,7 +289,10 @@ export function wallClientEnv(args: WallClientEnvArgs): ClientEnv {
   return assembleClientEnv({
     ...platform,
     ...webDevicePorts(
-      createWebAudioPlaybackPort({ fetch: innerFetch, now: wallClock.now }),
+      {
+        ...createWebAudioPlaybackPort({ fetch: innerFetch, now: wallClock.now }),
+        canPlayCues: pageHasBeenActivated,
+      },
       kv,
       wallWebClipboard(),
       platform.haptics
