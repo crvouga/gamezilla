@@ -98,10 +98,6 @@ export async function seedPlaceInSpace(c: ServerCase): Promise<void> {
   }
 }
 
-export async function seedHostedSpace(c: ServerCase): Promise<void> {
-  await insertSpace(c, { id: SPACE_ID, hostId: memberIdOf(c) });
-}
-
 export async function seedPlaceInSpaceOnDevice(c: ServerCase): Promise<void> {
   await seedPlaceInSpace(c);
   await c.db.run(sql`
