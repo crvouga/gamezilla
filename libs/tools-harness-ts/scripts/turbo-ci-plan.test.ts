@@ -269,11 +269,14 @@ describe('turbo-ci-plan sharded planOrNull', () => {
   });
 });
 
-test('large harness type checks occupy separate runners before sharing one', () => {
+test('large app and harness type checks occupy separate runners before sharing one', () => {
   const names = ['games', 'battleship', 'connect-four', 'numberlink'];
+  const total = names.length + 2;
   const tasks: DryRunTask[] = [
     '@libs/tools-harness-ts#test',
     '@apps/product-ts#verify:worker-bundle',
+    '@apps/product-ts#tc',
+    '@apps/synthetic-population-worker-ts#tc',
     ...names.map((name) => '@libs/' + name + '-harness-ts#tc'),
   ].map((taskId) => ({
     taskId,
@@ -282,8 +285,8 @@ test('large harness type checks occupy separate runners before sharing one', () 
     directory: 'libs/x',
     dependencies: [],
   }));
-  const shards = names.map((_, i) =>
-    partitionPrTasks(tasks, { index: i + 1, total: names.length }, {})
+  const shards = Array.from({ length: total }, (_, i) =>
+    partitionPrTasks(tasks, { index: i + 1, total }, {})
   );
   for (const shard of shards)
     expect(shard.filter((task) => task.taskId.endsWith('#tc'))).toHaveLength(1);
@@ -295,11 +298,7 @@ test('large harness type checks occupy separate runners before sharing one', () 
   ).toEqual(tasks.map((t) => t.taskId).sort());
   for (const [index, bucket] of shards.entries()) {
     expect(
-      partitionPrTasks(
-        [...tasks].reverse(),
-        { index: index + 1, total: names.length },
-        {}
-      )
+      partitionPrTasks([...tasks].reverse(), { index: index + 1, total }, {})
     ).toEqual(bucket);
   }
 });

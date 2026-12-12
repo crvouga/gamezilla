@@ -78,12 +78,15 @@ const TASK_COST_FLOORS: Readonly<Record<string, number>> = {
   '@apps/product-ts#verify:worker-retirement': 25,
 };
 
-function harnessTypeCheck(taskId: string): boolean {
-  return taskId.endsWith('harness-ts#tc');
+function largeTypeCheck(taskId: string): boolean {
+  return (
+    taskId.endsWith('harness-ts#tc') ||
+    (taskId.startsWith('@apps/') && taskId.endsWith('#tc'))
+  );
 }
 
 function typeCostFloor(taskId: string): number {
-  if (harnessTypeCheck(taskId)) return 30;
+  if (largeTypeCheck(taskId)) return 30;
   if (taskId.endsWith('#tc')) return 20;
   if (taskId.includes('#test')) return 18;
   if (taskId.endsWith('#lint')) return 6;
@@ -117,7 +120,7 @@ export function partitionPrTasks(
   for (const task of ordered) {
     const cost = estimatedTaskCost(task.taskId, costs);
     let assigned: Set<number> | undefined;
-    if (harnessTypeCheck(task.taskId)) assigned = typeChecks;
+    if (largeTypeCheck(task.taskId)) assigned = typeChecks;
     if (task.taskId.endsWith('#test') && cost >= 30) assigned = longTests;
     const target = lightestBucketIndex(loads, assigned);
     buckets[target]?.push(task);
