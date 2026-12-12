@@ -206,15 +206,16 @@ function dependencies(task: DryRunTask): readonly string[] {
     : [];
 }
 
-export function prChanges(range: string, cwd: string): readonly Change[] {
-  const [base = '', head = ''] = range.split('..');
+function diffChanges(refs: readonly string[], cwd: string): Change[] {
   const diff = capture(
     'git',
-    ['diff', '--name-status', '--no-renames', '-z', base, head],
+    ['diff', '--name-status', '--no-renames', '-z', ...refs, '--'],
     { cwd }
   );
   if (diff.status !== 0)
-    throw new Error(`pr-selection: git diff ${range}: ${diff.stderr.trim()}`);
+    throw new Error(
+      `pr-selection: git diff ${refs.join('..')}: ${diff.stderr.trim()}`
+    );
   const fields = diff.stdout.split('\0');
   const changes: Change[] = [];
   for (let index = 0; index < fields.length - 1; index += 2)
@@ -222,6 +223,37 @@ export function prChanges(range: string, cwd: string): readonly Change[] {
       path: fields[index + 1] ?? '',
       deleted: fields[index] === 'D',
     });
+  return changes;
+}
+
+export function localPrChanges(range: string, cwd: string): readonly Change[] {
+  const untracked = capture(
+    'git',
+    ['ls-files', '--others', '--exclude-standard', '-z'],
+    { cwd }
+  );
+  if (untracked.status !== 0)
+    throw new Error(`pr-selection: git ls-files: ${untracked.stderr.trim()}`);
+  const pending = [
+    ...diffChanges(['HEAD'], cwd),
+    ...untracked.stdout
+      .split('\0')
+      .filter(Boolean)
+      .map((path) => ({ path, deleted: false })),
+  ];
+  if (pending.length === 0) return prChanges(range, cwd);
+  const ancestor = capture(
+    'git',
+    ['merge-base', '--is-ancestor', 'HEAD', 'origin/main'],
+    { cwd }
+  );
+  if (ancestor.status === 0) return pending;
+  return [...prChanges(range, cwd), ...pending];
+}
+
+export function prChanges(range: string, cwd: string): readonly Change[] {
+  const [base = '', head = ''] = range.split('..');
+  const changes = diffChanges([base, head], cwd);
   if (!changes.some((change) => change.path === 'bun.lock' && !change.deleted))
     return changes;
   const scoped = lockScope(base, head, cwd);
