@@ -96,6 +96,7 @@ test('phone automation chooses Pulse inward from J10 and fires only once', async
   expect(played).toEqual(['pulse/j10']);
 });
 
+// regression: battleship-wide-automation-awaits-missing-region
 test('a wide multiplayer board fires F2 from the full targeting grid', async () => {
   const played: string[] = [];
   session.driver = boardDriver(played, 1280);

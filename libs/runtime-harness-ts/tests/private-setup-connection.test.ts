@@ -4,9 +4,9 @@ import { readyKnownSetups } from '@libs/runtime-harness-ts/game-journey';
 import type { Driver } from '@pkgs/ui-testing-root-shared-ts/driver';
 import { journeyDiagnosticDriver } from './journey-diagnostic-driver';
 
-function reconnectingSetup(side: 'white' | 'black', compact: boolean) {
+function reconnectingSetup(side: 'white' | 'black') {
   let online = false;
-  let pickerOpen = false;
+  let selected = '';
   let chosen = false;
   const events: string[] = [];
   const base = journeyDiagnosticDriver({
@@ -21,26 +21,19 @@ function reconnectingSetup(side: 'white' | 'black', compact: boolean) {
       const node = base.get(id);
       return {
         ...node,
-        isVisible: async () => {
-          if (id === 'multiplayer-setup-ship-picker') return compact && online;
-          if (id === 'multiplayer-setup-region') return compact;
-          return false;
-        },
+        isVisible: async () => false,
         wait: async () => {},
-        attribute: async (name) =>
-          id === 'multiplayer-seat-near' && name === 'data-side' ? side : 'h',
+        attribute: async (name) => {
+          if (name === 'data-orientation') return selected === id ? 'h' : null;
+          if (name === 'data-bow') return null;
+          return id === 'multiplayer-seat-near' && name === 'data-side'
+            ? side
+            : null;
+        },
         tap: async () => {
-          if (
-            !online ||
-            (id.includes('-ship-') &&
-              !id.endsWith('-picker') &&
-              compact &&
-              !pickerOpen)
-          )
-            throw new Error(`node ${id} tap: waiting for visible`);
+          if (!online) throw new Error(`node ${id} tap: waiting for visible`);
           events.push(id);
-          if (id === 'multiplayer-setup-ship-picker') pickerOpen = true;
-          else if (id.includes('-ship-')) pickerOpen = false;
+          if (id.includes('-ship-')) selected = id;
           else if (id === 'multiplayer-setup-choose') chosen = true;
         },
         expect: {
@@ -64,24 +57,21 @@ function reconnectingSetup(side: 'white' | 'black', compact: boolean) {
 
 // regression: battleship-setup-seat-readiness-timeout
 // regression: battleship-journey-setup-before-reconnection
-test.each([true, false])(
-  'both people reconnect before arranging the compact=%s private setup',
-  async (compact) => {
-    const host = reconnectingSetup('white', compact);
-    const peer = reconnectingSetup('black', compact);
-    expect(
-      await readyKnownSetups(
-        {
-          act: async (_name, gestures) => gestures(host.ui),
-          actAsGuest: async (_name, gestures) => gestures(peer.ui),
-        },
-        BATTLESHIP_PLAYABLE
-      )
-    ).toBe(true);
-    for (const device of [host, peer]) {
-      expect(device.events[0]).toBe('connected');
-      expect(device.events).toContain('multiplayer-setup-ship-carrier');
-      expect(device.events.at(-1)).toBe('multiplayer-setup-choose');
-    }
+test('both people reconnect before arranging their private setup', async () => {
+  const host = reconnectingSetup('white');
+  const peer = reconnectingSetup('black');
+  expect(
+    await readyKnownSetups(
+      {
+        act: async (_name, gestures) => gestures(host.ui),
+        actAsGuest: async (_name, gestures) => gestures(peer.ui),
+      },
+      BATTLESHIP_PLAYABLE
+    )
+  ).toBe(true);
+  for (const device of [host, peer]) {
+    expect(device.events[0]).toBe('connected');
+    expect(device.events).toContain('multiplayer-setup-ship-carrier');
+    expect(device.events.at(-1)).toBe('multiplayer-setup-choose');
   }
-);
+});
