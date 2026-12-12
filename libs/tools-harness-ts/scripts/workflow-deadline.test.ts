@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { removeTree } from '@pkgs/fs-server-ts/remove-tree';
@@ -339,10 +339,10 @@ test('a single runner executes the same PR gate and a missing matrix never passe
   const shards = fieldOf(source['jobs'], 'verify-shards');
   const end = fieldOf(source['jobs'], 'verify-end');
   expect(fieldOf(shards, 'if')).toBe(
-    'github.event.pull_request.changed_files > 10'
+    'github.event.pull_request.changed_files > 3'
   );
   expect(fieldOf(fieldOf(end, 'env'), 'VERIFY_PR_SHARD')).toBe(
-    "${{ github.event.pull_request.changed_files <= 10 && '1/1' || '' }}"
+    "${{ github.event.pull_request.changed_files <= 3 && '1/1' || '' }}"
   );
   const matrix = listItems(fieldOf(shards, 'steps'), 'steps');
   const final = listItems(fieldOf(end, 'steps'), 'steps');
@@ -365,5 +365,41 @@ test('a single runner executes the same PR gate and a missing matrix never passe
         runBudget(check, { ...process.env, SHARDS_RESULT, VERIFY_PR_SHARD })
       ).toBe(SHARDS_RESULT === expected ? 0 : 1);
     }
+  }
+});
+
+test('a shallow PR checkout fetches missing history before classifying any paths', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'pr-history-'));
+  try {
+    mkdirSync(join(dir, '.git'));
+    writeFileSync(join(dir, '.git/shallow'), 'old-tip\n');
+    writeFileSync(
+      join(dir, 'git'),
+      `#!/bin/bash
+case "$1" in
+  rev-list) echo old-tip ;;
+  merge-base) echo base ;;
+  fetch) [[ "$2" == --unshallow ]] || exit 2; exit "$STATUS" ;;
+  diff) printf 'README.md\\0' ;;
+  *) exit 2 ;;
+esac
+`,
+      { mode: 0o755 }
+    );
+    for (const STATUS of ['0', '1']) {
+      const env = {
+        ...stageEnv(dir),
+        PR_BASE: 'base',
+        PR_HEAD: 'head',
+        STATUS,
+      };
+      const result = spawnSync('bash', ['-c', prScopeCommand()], {
+        cwd: dir,
+        env,
+      });
+      expect(result.status).toBe(Number(STATUS));
+    }
+  } finally {
+    removeTree(dir);
   }
 });
