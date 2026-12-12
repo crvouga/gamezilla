@@ -22,12 +22,12 @@ const ORDER: Readonly<Record<ProblemSeverity, number>> = {
   handled: 3,
 };
 
-export type FoundProblem = {
+type FoundProblem = {
   readonly severity: ProblemSeverity;
   readonly span: NarrateSpan;
 };
 
-export function severityOf(span: NarrateSpan): ProblemSeverity | undefined {
+function severityOf(span: NarrateSpan): ProblemSeverity | undefined {
   if (span.name === SPAN.CLIENT_ERROR || span.name === SPAN.RUNTIME_ERROR)
     return 'crash';
   if (isRejection(span) && span.status === 'error') return 'rejection';
