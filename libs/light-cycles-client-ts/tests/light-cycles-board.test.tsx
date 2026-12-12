@@ -330,7 +330,9 @@ test('both local riders and their swipe halves are named', () => {
     'You ride Ember.'
   );
   expect(
-    view.getByText(/Swipe your half or use your pad\. Avoid edges and trails\./)
+    view.getByText(
+      /Swipe your half or use your pad\. Avoid solid walls and trails\./
+    )
   ).toBeDefined();
 });
 
@@ -429,4 +431,38 @@ test('two people sharing one board start with both riders in view', () => {
     'value',
     'arena'
   );
+});
+
+test('Circuit and Gates render the authoritative board and explain the openings', () => {
+  const state = {
+    ...lightCyclesStart(3, 3),
+    circuit: true,
+    gates: true,
+    overtime: true,
+  } as const;
+  const view = board(['white'], state);
+  expect(view.container.querySelectorAll('[data-gate]')).toHaveLength(4);
+  expect(view.container.querySelectorAll('[data-barrier]')).toHaveLength(8);
+  expect(view.getByTestId('arena-description').textContent).toContain(
+    'rows 11 to 18 and columns 17 to 24'
+  );
+  expect(view.getByTestId('arena-description').textContent).toContain(
+    'lead every rival by two'
+  );
+  expect(view.getByTestId('arena-arena-overlay').textContent).toContain(
+    'Islands'
+  );
+  const frame = lightCyclesFrame(3);
+  const position = trio.encode(state);
+  expect(frame.options.map((option) => option.read(position))).toEqual([
+    3,
+    'overtime',
+    'circuit',
+    'gates',
+  ]);
+  expect(frame.target?.(position)).toContain('lead by two');
+  view.set(lightCyclesStart(3, 3));
+  expect(
+    view.container.querySelectorAll('[data-gate],[data-barrier]')
+  ).toHaveLength(0);
 });

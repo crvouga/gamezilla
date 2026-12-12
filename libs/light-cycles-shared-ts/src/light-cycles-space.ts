@@ -1,4 +1,5 @@
 import { present } from '@pkgs/assert-root-shared-ts/present';
+import { courseLayout, gateExit } from './light-cycles-course';
 import {
   LIGHT_CYCLES_HEADINGS,
   type LightCyclesCell,
@@ -11,12 +12,16 @@ import {
   type LightCyclesState,
 } from './light-cycles-state';
 
-type Arena = Pick<LightCyclesState, 'trails' | 'width' | 'height'>;
+type Arena = Pick<
+  LightCyclesState,
+  'trails' | 'width' | 'height' | 'circuit' | 'gates'
+>;
 
 export function openCellIndex(arena: Arena, cell: LightCyclesCell) {
   if (cell.x < 0 || cell.y < 0) return null;
   if (cell.x >= arena.width || cell.y >= arena.height) return null;
   const index = cell.y * arena.width + cell.x;
+  if (courseLayout(arena)?.solid.has(index)) return null;
   return arena.trails[index] === EMPTY_CELL ? index : null;
 }
 
@@ -32,7 +37,7 @@ export function reachableSpace(
   for (let next = 0; next < frontier.length && seen.size < limit; next++) {
     const cell = present(frontier[next], 'frontier[next]');
     for (const heading of LIGHT_CYCLES_HEADINGS) {
-      const neighbour = stepCell(cell, heading);
+      const neighbour = gateExit(arena, stepCell(cell, heading));
       const index = openCellIndex(arena, neighbour);
       if (index === null || seen.has(index) || seen.size >= limit) continue;
       seen.add(index);
@@ -50,7 +55,10 @@ export function contestableCells(
   for (const other of state.riders) {
     if (!other.alive || other.seat === rider.seat) continue;
     for (const heading of legalHeadings(other.heading)) {
-      const index = openCellIndex(state, stepCell(other, heading));
+      const index = openCellIndex(
+        state,
+        gateExit(state, stepCell(other, heading))
+      );
       if (index !== null) cells.add(index);
     }
   }
@@ -76,7 +84,7 @@ export function stepDistances(
       'distances[cell]'
     );
     for (const heading of LIGHT_CYCLES_HEADINGS) {
-      const neighbour = stepCell(cell, heading);
+      const neighbour = gateExit(arena, stepCell(cell, heading));
       const index = openCellIndex(arena, neighbour);
       if (index === null || distances[index] !== -1) continue;
       distances[index] = distance + 1;
@@ -93,7 +101,9 @@ export function rivalNextCells(
   return state.riders
     .filter((other) => other.alive && other.seat !== rider.seat)
     .flatMap((other) =>
-      legalHeadings(other.heading).map((heading) => stepCell(other, heading))
+      legalHeadings(other.heading).map((heading) =>
+        gateExit(state, stepCell(other, heading))
+      )
     );
 }
 

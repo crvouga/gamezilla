@@ -258,3 +258,15 @@
     transition: transform var(--ui-duration-fast) linear;
   }
 }
+
+.barrier {
+  stroke: var(--ui-color-game-light-cycles-muted);
+  stroke-width: 0.13;
+}
+.gate {
+  fill: none;
+  stroke: var(--ui-color-game-light-cycles-accent);
+  stroke-width: 0.19;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}

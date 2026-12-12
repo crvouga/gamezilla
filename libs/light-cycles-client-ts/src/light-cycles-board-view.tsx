@@ -1,3 +1,7 @@
+import {
+  courseLayout,
+  GATES,
+} from '@libs/light-cycles-shared-ts/light-cycles-course';
 import type { LightCyclesState } from '@libs/light-cycles-shared-ts/light-cycles-state';
 import { t } from '@lingui/core/macro';
 import { present } from '@pkgs/assert-root-shared-ts/present';
@@ -138,7 +142,11 @@ function Scores(props: { state: LightCyclesState; testId: string }) {
           phase: props.state.phase,
           target: String(props.state.targetScore),
         }}
-      >{t`Round ${props.state.round} · first to ${props.state.targetScore}`}</Text>
+      >
+        {props.state.overtime
+          ? t`Round ${props.state.round} · lead by two`
+          : t`Round ${props.state.round} · first to ${props.state.targetScore}`}
+      </Text>
     </VisuallyHidden>
   );
 }
@@ -157,15 +165,15 @@ function SteeringHint(props: {
             when={props.sides.length > 1}
             fallback={
               <Trans>
-                Swipe the arena or use the pad to steer. Avoid the edge and
+                Swipe the arena or use the pad to steer. Avoid solid walls and
                 every trail. Keyboard: click or Tab to the arena, then use arrow
                 keys or W, A, S and D.
               </Trans>
             }
           >
             <Trans>
-              Swipe your half or use your pad. Avoid edges and trails. Keyboard:
-              click or Tab to the arena.{' '}
+              Swipe your half or use your pad. Avoid solid walls and trails.
+              Keyboard: click or Tab to the arena.{' '}
               {riderName(present(props.sides[0], 'first steering side'))} uses
               arrow keys;{' '}
               {riderName(present(props.sides[1], 'second steering side'))} uses
@@ -179,7 +187,7 @@ function SteeringHint(props: {
           fallback={
             <Trans>
               Click the arena or Tab to it, then steer with arrow keys or W, A,
-              S and D. You can also drag to steer. Avoid edges and trails.
+              S and D. You can also drag to steer. Avoid solid walls and trails.
             </Trans>
           }
         >
@@ -188,8 +196,8 @@ function SteeringHint(props: {
             {riderName(present(props.sides[0], 'first steering side'))} uses
             arrow keys;{' '}
             {riderName(present(props.sides[1], 'second steering side'))} uses W,
-            A, S and D. Avoid the edge and every trail. You can also drag your
-            half to steer.
+            A, S and D. Avoid solid walls and every trail. You can also drag
+            your half to steer.
           </Trans>
         </Show>
       </Show>
@@ -367,6 +375,8 @@ function Arena(props: ArenaProps): JSX.Element {
         width={props.state.width}
         height={props.state.height}
         cells={props.state.trails}
+        barriers={courseLayout(props.state)?.blocks}
+        gates={props.state.gates ? GATES : undefined}
         riders={trailRiders(props.state, controlled(), view.turnPreview())}
         crashes={trailCrashes(props.state)}
         overlay={trailOverlay(props.state, away())}

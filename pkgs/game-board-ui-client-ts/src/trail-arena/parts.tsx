@@ -9,6 +9,7 @@ import { createMemo, For, Show } from 'solid-js';
 import { headingRotation, type TrailShape } from './geometry';
 import styles from './trail-arena.module.css';
 import type {
+  TrailArenaProps,
   TrailCrash,
   TrailOverlay,
   TrailRider,
@@ -219,5 +220,93 @@ export function TrailMaterial(props: { id: string }): JSX.Element {
         stops={[{ at: 0, role: 'tone' }]}
       />
     </>
+  );
+}
+
+function Gate(props: { transform: string; length: number }) {
+  return (
+    <g transform={props.transform} class={styles['gate']} data-gate="">
+      <path d={`M0 .35V0H${props.length}v.35`} />
+      <path
+        transform={`translate(${props.length / 2} 0)`}
+        d="M-1.45 -.32l.45 -.45 .45 .45M.55 -.32l.45 -.45 .45 .45"
+      />
+    </g>
+  );
+}
+
+export function CourseMarkers(props: {
+  arenaId: string;
+  board: TrailArenaProps;
+}) {
+  const id = () => `${props.arenaId}-barrier`;
+  return (
+    <>
+      <Show when={props.board.barriers}>
+        {(blocks) => (
+          <>
+            <BarrierPattern id={id()} />
+            <For each={blocks()}>
+              {(block) => (
+                <rect
+                  data-barrier=""
+                  x={block.x}
+                  y={block.y}
+                  width={block.width}
+                  height={block.height}
+                  rx=".23"
+                  fill={`url(#${id()})`}
+                  class={styles['barrier']}
+                />
+              )}
+            </For>
+          </>
+        )}
+      </Show>
+      <Show when={props.board.gates}>
+        {(g) => (
+          <>
+            <Gate
+              transform={`translate(${g().column} 0)`}
+              length={g().length}
+            />
+            <Gate
+              transform={`translate(${g().column} ${props.board.height}) scale(1 -1)`}
+              length={g().length}
+            />
+            <Gate
+              transform={`translate(0 ${g().row}) rotate(90) scale(1 -1)`}
+              length={g().length}
+            />
+            <Gate
+              transform={`translate(${props.board.width} ${g().row}) rotate(90)`}
+              length={g().length}
+            />
+          </>
+        )}
+      </Show>
+    </>
+  );
+}
+
+function BarrierPattern(props: { id: string }) {
+  return (
+    <defs>
+      <pattern
+        id={props.id}
+        width="1.2"
+        height="1.2"
+        patternUnits="userSpaceOnUse"
+        patternTransform="rotate(45)"
+      >
+        <rect width="1.2" height="1.2" fill={TRAIL_PALETTE.rim} />
+        <rect
+          width=".38"
+          height="1.2"
+          fill="var(--ui-color-game-light-cycles-muted)"
+          opacity=".47"
+        />
+      </pattern>
+    </defs>
   );
 }

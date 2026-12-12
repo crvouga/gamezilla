@@ -19,6 +19,7 @@ import {
 import {
   ArenaOverlay,
   ArenaPatterns,
+  CourseMarkers,
   CrashMarker,
   RiderHead,
   TrailPath,
@@ -275,20 +276,25 @@ function FollowingField(props: {
   arenaId: string;
 }) {
   const margin = () => wallRoom(props.board);
-  const origin = createMemo<{ x: number; y: number }>((previous) => {
-    const rider = props.rider();
-    const axis = (cell: number, size: number, prior?: number) =>
-      followAxis(cell + 0.5 + margin(), size + 2 * margin(), prior);
-    return {
-      x: axis(rider?.x ?? 0, props.board.width, previous?.x),
-      y: axis(rider?.y ?? 0, props.board.height, previous?.y),
-    };
-  });
+  const origin = createMemo<{ x: number; y: number; jump: boolean }>(
+    (previous) => {
+      const rider = props.rider();
+      const axis = (cell: number, size: number, prior?: number) =>
+        followAxis(cell + 0.5 + margin(), size + 2 * margin(), prior);
+      const x = axis(rider?.x ?? 0, props.board.width, previous?.x);
+      const y = axis(rider?.y ?? 0, props.board.height, previous?.y);
+      const jump =
+        previous !== undefined &&
+        props.board.gates !== undefined &&
+        (Math.abs(x - previous.x) > 2 || Math.abs(y - previous.y) > 2);
+      return { x, y, jump };
+    }
+  );
   const offset = (v: number) => (FOLLOW_ZOOM - 1) * margin() - v * FOLLOW_ZOOM;
   return (
     <g
       data-follow-field=""
-      class={styles['followingField']}
+      class={origin().jump ? undefined : styles['followingField']}
       style={{
         transform: `matrix(${FOLLOW_ZOOM},0,0,${FOLLOW_ZOOM},${offset(origin().x)},${offset(origin().y)})`,
       }}
@@ -323,12 +329,8 @@ function ArenaField(props: { board: TrailArenaProps; arenaId: string }) {
         rx="0.5"
         fill={`url(#${props.arenaId}-grid)`}
       />
-      <Show when={props.board.touchRegions}>
-        <path
-          class={styles['touchDivider']}
-          d={`M ${props.board.width / 2} ${-ground()} V ${props.board.height + ground()}`}
-        />
-      </Show>
+      <CourseMarkers arenaId={props.arenaId} board={props.board} />
+      <TouchDivider board={props.board} ground={ground()} />
       <For each={TRAIL_RIDER_INDICES}>
         {(index) => (
           <TrailPath
@@ -411,6 +413,17 @@ function TouchRegions(props: {
           </For>
         </div>
       )}
+    </Show>
+  );
+}
+
+function TouchDivider(props: { board: TrailArenaProps; ground: number }) {
+  return (
+    <Show when={props.board.touchRegions}>
+      <path
+        class={styles['touchDivider']}
+        d={`M ${props.board.width / 2} ${-props.ground} V ${props.board.height + props.ground}`}
+      />
     </Show>
   );
 }

@@ -49,6 +49,17 @@ export type TrailArenaProps = TrailControls & {
    * trail cell owned by that rider index.
    */
   readonly cells: string;
+  readonly barriers?:
+    | readonly {
+        readonly x: number;
+        readonly y: number;
+        readonly width: number;
+        readonly height: number;
+      }[]
+    | undefined;
+  readonly gates?:
+    | { readonly column: number; readonly row: number; readonly length: number }
+    | undefined;
   readonly crashes: readonly TrailCrash[];
   readonly overlay?: TrailOverlay | undefined;
   /** The game is away (reconnecting): the drawing dims, so it never looks live. */

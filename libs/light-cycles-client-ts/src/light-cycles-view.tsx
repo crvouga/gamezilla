@@ -3,9 +3,12 @@ import {
   lightCyclesConfig,
 } from '@libs/light-cycles-shared-ts/light-cycles-config';
 import {
-  EMPTY_CELL,
-  type LightCyclesState,
-} from '@libs/light-cycles-shared-ts/light-cycles-state';
+  courseLayout,
+  GATES,
+  gateExit,
+} from '@libs/light-cycles-shared-ts/light-cycles-course';
+import { openCellIndex } from '@libs/light-cycles-shared-ts/light-cycles-space';
+import type { LightCyclesState } from '@libs/light-cycles-shared-ts/light-cycles-state';
 import { t } from '@lingui/core/macro';
 import type {
   TrailCrash,
@@ -94,14 +97,28 @@ const RIGHT_OF: Readonly<Record<TrailHeading, TrailHeading>> = {
   left: 'up',
 };
 
-function isClearCell(state: LightCyclesState, x: number, y: number): boolean {
-  return (
-    x >= 0 &&
-    y >= 0 &&
-    x < state.width &&
-    y < state.height &&
-    state.trails.charAt(y * state.width + x) === EMPTY_CELL
-  );
+export function roundLabel(state: LightCyclesState) {
+  const parts = [t`Round ${state.round}`];
+  switch (courseLayout(state)?.name) {
+    case undefined:
+      break;
+    case 'islands':
+      parts.push(t`Islands`);
+      break;
+    case 'switchbacks':
+      parts.push(t`Switchbacks`);
+      break;
+    case 'vault':
+      parts.push(t`Vault`);
+      break;
+  }
+  if (
+    state.overtime &&
+    state.scores.some((score) => score >= state.targetScore)
+  )
+    parts.push(t`Overtime`);
+  if (state.gates) parts.push(t`Gates`);
+  return parts.join(' · ');
 }
 
 export function clearCells(
@@ -112,14 +129,12 @@ export function clearCells(
 ): number {
   const [dx, dy] = STEP[heading];
   const longest = Math.max(state.width, state.height);
-  let count = 0;
-  for (
-    let reach = 1;
-    reach <= longest && isClearCell(state, x + dx * reach, y + dy * reach);
-    reach++
-  )
-    count++;
-  return count;
+  let cell = { x, y };
+  for (let count = 0; count < longest; count++) {
+    cell = gateExit(state, { x: cell.x + dx, y: cell.y + dy });
+    if (openCellIndex(state, cell) === null) return count;
+  }
+  return longest;
 }
 
 function roomText(
@@ -156,7 +171,20 @@ export function arenaDescription(
       parts.push(roomText(state, rider.x, rider.y, rider.heading));
     return parts.join(' ');
   });
-  return [size, ...riders].join(' ');
+  const details = [size];
+  if (state.overtime)
+    details.push(
+      t`Reach ${state.targetScore} wins and lead every rival by two. After ${state.maxRounds} rounds the highest score wins.`
+    );
+  if (state.circuit)
+    details.push(
+      t`Avoid the striped barriers. Their layout changes each round.`
+    );
+  if (state.gates)
+    details.push(
+      t`Gates connect opposite edges in rows ${GATES.row + 1} to ${GATES.row + GATES.length} and columns ${GATES.column + 1} to ${GATES.column + GATES.length}.`
+    );
+  return [...details, ...riders].join(' ');
 }
 
 function winnerText(winner: GameSide | 'draw'): string {
@@ -188,7 +216,7 @@ export function arenaOverlay(
           Math.ceil((config.countdownTicks - state.phaseTick) / config.tickRate)
         )
       ),
-      detail: t`Round ${state.round}`,
+      detail: roundLabel(state),
     };
   if (state.phase === 'round-over' && state.roundWinner !== null)
     return {
@@ -309,5 +337,5 @@ export function steeringLine(
       ? null
       : [result.title, result.detail].filter(Boolean).join(' ');
   }
-  return `${t`Round ${state.round}`} · ${steeringPhrase(state, controls)}`;
+  return `${roundLabel(state)} · ${steeringPhrase(state, controls)}`;
 }
