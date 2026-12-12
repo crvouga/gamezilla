@@ -16,8 +16,10 @@
   },
   "dependencies": {
     "@libs/billing-shared-ts": "workspace:*",
+    "@libs/friends-shared-ts": "workspace:*",
     "@libs/harness-ts": "workspace:*",
     "@libs/permissions-shared-ts": "workspace:*",
+    "@libs/profile-shared-ts": "workspace:*",
     "@libs/spaces-client-ts": "workspace:*",
     "@libs/spaces-server-ts": "workspace:*",
     "@libs/spaces-shared-ts": "workspace:*",

@@ -2,7 +2,10 @@ import { requireRequestStore } from '@libs/app-root-shared-ts/request-scope';
 import type { ApiHonoEnv } from '@libs/auth-shared-ts/api-hono-env';
 import { appAuth } from '@libs/auth-shared-ts/auth-context';
 import { ANON_ID_HEADER } from '@libs/auth-shared-ts/session-middleware';
-import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
+import {
+  matchRoomAdmits,
+  spaceRoomAdmits,
+} from '@libs/permissions-shared-ts/space-roles';
 import type { ComposedSubServers } from '@libs/sub-shared-ts/compose-server';
 import { injectRequestHeaders } from '@pkgs/observability-root-server-ts/worker-worker';
 import { isUuid } from '@pkgs/uuid-shared-ts/uuid';
@@ -77,16 +80,9 @@ function isWebSocketUpgrade(request: Request): boolean {
 }
 
 function roomRefusal(topic: string, grants: readonly string[]): string | null {
-  if (
-    topic.startsWith('space:') &&
-    !grants.includes(PERMISSION.spacesLeave) &&
-    !grants.includes(PERMISSION.spacesJoin)
-  )
+  if (topic.startsWith('space:') && !spaceRoomAdmits(grants))
     return 'not in the space';
-  if (
-    topic.startsWith('chess-match:') &&
-    !grants.includes(PERMISSION.gameMultiplayerWatch)
-  )
+  if (topic.startsWith('chess-match:') && !matchRoomAdmits(grants))
     return 'not in a match space';
   return null;
 }

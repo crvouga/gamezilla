@@ -99,6 +99,7 @@ product:
     - { id: join a space, context: spaces, decided by: access }
     - { id: host another open space, context: spaces, decided by: hosting-limit }
     - { id: leave the space, context: spaces, decided by: space-roles }
+    - { id: take part in the space, context: spaces, decided by: space-roles }
     - { id: rename a space, context: spaces, decided by: space-roles }
     - { id: stop a space, context: spaces, decided by: space-roles }
     - { id: manage who is in the space, context: spaces, decided by: space-roles }
