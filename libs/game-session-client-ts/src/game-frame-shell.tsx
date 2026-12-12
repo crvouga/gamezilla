@@ -19,7 +19,10 @@ export type FrameConfirmOperation = 'cancel' | 'resign';
 
 export type FrameConfirm = {
   readonly asked: Accessor<AskedConfirm | null>;
-  readonly ask: (operation: FrameConfirmOperation, leave?: () => void) => void;
+  readonly ask: (
+    operation: FrameConfirmOperation,
+    submitBack?: () => Promise<void>
+  ) => void;
   readonly close: () => void;
 };
 
@@ -28,9 +31,9 @@ export function createFrameConfirm(): FrameConfirm {
   let presses = 0;
   return {
     asked,
-    ask: (operation, leave) => {
+    ask: (operation, submitBack) => {
       presses += 1;
-      setAsked({ operation, session: presses, leave });
+      setAsked({ operation, session: presses, submitBack });
     },
     close: () => setAsked(null),
   };
@@ -39,7 +42,7 @@ export function createFrameConfirm(): FrameConfirm {
 type AskedConfirm = {
   readonly operation: FrameConfirmOperation;
   readonly session: number;
-  readonly leave?: (() => void) | undefined;
+  readonly submitBack?: (() => Promise<void>) | undefined;
 };
 
 function ConfirmTitle(props: {
@@ -111,23 +114,21 @@ function ConfirmModal(props: {
           <Trans>Keep the game</Trans>
         </Show>
       }
-      operation={async () => {
-        await props.onChoose({ operation: props.asked.operation });
-        if (props.asked.leave === undefined) return;
-        props.confirm.close();
-        props.asked.leave();
-      }}
+      operation={
+        props.asked.submitBack ??
+        (() => props.onChoose({ operation: props.asked.operation }))
+      }
       submitLabel={<ConfirmTitle operation={props.asked.operation} />}
       variant="destructive"
       successTitle={<Trans>Game finished</Trans>}
       submitDataSet={{
         testid:
-          props.asked.leave === undefined
+          props.asked.submitBack === undefined
             ? `game-session-${props.asked.operation}-confirm`
             : 'game-back-confirm',
       }}
       cancelDataSet={
-        props.asked.leave === undefined
+        props.asked.submitBack === undefined
           ? undefined
           : { testid: 'game-back-stay' }
       }

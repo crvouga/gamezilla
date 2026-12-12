@@ -98,8 +98,8 @@ function useStageStatus(
   );
 }
 
-function useLeavePlay(
-  model: GameSessionScreenModel,
+export function useLeavePlay(
+  model: Pick<GameSessionScreenModel, 'current' | 'resignCurrent'>,
   canResign: () => boolean,
   backFromBoard: FrameProps['onBackFromBoard']
 ) {
@@ -108,9 +108,15 @@ function useLeavePlay(
   const leave = (): void => {
     const game = model.current();
     if (game === null) return;
-    const away = (): void => visit.dismiss(game.id);
+    const gameId = game.id;
+    const away = (): void => visit.dismiss(gameId);
     if (game.status !== 'active') return away();
-    if (canResign()) return confirm.ask('resign', away);
+    if (canResign())
+      return confirm.ask('resign', async () => {
+        const resigned = await model.resignCurrent(gameId);
+        confirm.close();
+        if (resigned) away();
+      });
     backFromBoard(true);
   };
   return { confirm, leave };

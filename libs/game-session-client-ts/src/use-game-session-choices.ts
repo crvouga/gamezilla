@@ -129,12 +129,19 @@ export function useGameSessionChoices(options: ChoiceOptions) {
     if (input.operation === 'create') await create(input.mode);
     else await send(input);
   };
+  const resignCurrent = async (gameId: string): Promise<boolean> => {
+    const game = options.latest();
+    if (game?.id !== gameId || game.status !== 'active') return false;
+    await sendFor({ operation: 'resign' }, game);
+    return true;
+  };
   const ready = async (): Promise<void> => {
     const input = readiness(options.privateSetup);
     if (input !== null) await choose(input);
   };
   return {
     choose,
+    resignCurrent,
     ready,
     startBots: useBotStart(options, sendFor, create),
     challenge: useFriendChallenge(options, sendFor, create),
