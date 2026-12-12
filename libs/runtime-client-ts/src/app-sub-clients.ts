@@ -22,7 +22,13 @@ import {
   prefetchLiveSessionReporter,
 } from './deferred-live-reporter';
 
-const GAME_PLUGINS = deferredModule(() => import('./game-plugins-bundle'));
+const GAME_PLUGINS = deferredModule(async () => {
+  const rules = await import('./game-plugins-bundle');
+  const { GAME_CLIENT_DEFINITIONS } = await import(
+    '@libs/games-client-ts/game-plugins.client'
+  );
+  return { ...rules, GAME_CLIENT_DEFINITIONS };
+});
 
 const loadedListeners: (() => void)[] = [];
 
