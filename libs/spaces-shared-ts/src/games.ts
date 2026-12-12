@@ -130,28 +130,11 @@ function selectRegisteredGame(
 function leadGameScreen(
   modules: readonly GameDefinition[],
   state: RoomState,
-  ctx: GameCommandContext,
   screen: string
 ): HandleResult {
   const held = heldGameScreen(modules, state);
   if (held !== null && screen !== held) return refuseHeld();
-  const host = ClassroomHost.from(state);
-  if (host !== null && host !== ctx.identity)
-    return {
-      ok: false,
-      error: {
-        type: ROOM_ERROR_TYPE.conflict,
-        reason: 'the host leads the classroom',
-      },
-    };
-  const shown = GameScreenShown({ screen });
-  const opening = screen === CLASSROOM_SCREEN;
-  return {
-    ok: true,
-    events: opening
-      ? [shown, ClassroomOpened({ host: ctx.identity })]
-      : [shown],
-  };
+  return { ok: true, events: [GameScreenShown({ screen })] };
 }
 
 export function createGamesCommandRouter(
@@ -167,8 +150,8 @@ export function createGamesCommandRouter(
     .on(SelectGame, (state, _identity, cmd) =>
       selectRegisteredGame(families, modules, state, cmd.payload.game)
     )
-    .on(ShowGameScreen, (state, ctx, cmd) =>
-      leadGameScreen(modules, state, ctx, cmd.payload.screen)
+    .on(ShowGameScreen, (state, _ctx, cmd) =>
+      leadGameScreen(modules, state, cmd.payload.screen)
     );
 }
 
@@ -182,7 +165,6 @@ export function createGamesEventReducer() {
         result = {
           ...result,
           ...GamesRoomAttr.screen(GAME_HOME_SCREEN),
-          ...ClassroomHost(null),
           ...ClassroomBoard(null),
         };
       return result;
@@ -190,7 +172,6 @@ export function createGamesEventReducer() {
     .on(GameScreenShown, (state, _identity, event) => ({
       ...state,
       ...GamesRoomAttr.screen(event.payload.screen),
-      ...ClassroomHost(null),
       ...ClassroomBoard(null),
     }));
 }
@@ -312,9 +293,6 @@ function isAttempt(v: unknown): v is LessonAttempt {
 }
 
 const ns = createAttrNamespace('classroom');
-export const ClassroomHost = ns.textOrNull('host', (v) =>
-  typeof v === 'string' ? v : null
-);
 export const ClassroomBoard = ns.jsonOrNull('board', (v) =>
   isAttempt(v) ? { ...v, wrongAction: v.wrongAction ?? null } : null
 );
@@ -348,11 +326,6 @@ export const ChangeLesson = commands(
     isChange(v['change'])
 );
 
-export const ClassroomOpened = events(
-  'opened',
-  (v): v is { host: string } => isPlainRecord(v) && boundedText(v['host'], 256)
-);
-
 const Presented = events(
   'presented',
   (v): v is { board: LessonAttempt | null } =>
@@ -378,7 +351,6 @@ export function classroomCommands(
       const active = ClassroomBoard.from(state);
       if (
         selected(state) !== payload.game ||
-        ctx.identity !== ClassroomHost.from(state) ||
         (active?.run ?? null) !== payload.run
       )
         return stale;
@@ -388,11 +360,10 @@ export function classroomCommands(
           : startLesson(payload.lesson, ctx.commandId);
       return { ok: true, events: [Presented({ board })] };
     })
-    .on(ChangeLesson, (state, ctx, { payload }) => {
+    .on(ChangeLesson, (state, _ctx, { payload }) => {
       const active = ClassroomBoard.from(state);
       if (
         !active ||
-        ctx.identity !== ClassroomHost.from(state) ||
         selected(state) !== payload.game ||
         active.run !== payload.run ||
         active.moves.length !== payload.after
@@ -412,14 +383,11 @@ export function classroomCommands(
 
 export const classroomEvents = {
   namespace: events,
-  router: createMessageRouter<RoomState, void, RoomState>(events)
-    .on(ClassroomOpened, (state, _ctx, { payload }) => ({
-      ...state,
-      ...ClassroomHost(payload.host),
-      ...ClassroomBoard(null),
-    }))
-    .on(Presented, (state, _ctx, { payload }) => ({
+  router: createMessageRouter<RoomState, void, RoomState>(events).on(
+    Presented,
+    (state, _ctx, { payload }) => ({
       ...state,
       ...ClassroomBoard(payload.board),
-    })),
+    })
+  ),
 };

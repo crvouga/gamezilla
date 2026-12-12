@@ -24,6 +24,7 @@ import {
   GUEST,
   HOST,
   idleSession,
+  NEXT_HOST,
   send,
   started,
 } from './puzzle-room';
@@ -41,7 +42,7 @@ function startsFromSetup({ c, long, layout }: PuzzleContext): void {
       expect(PuzzlePlayAttr.status.from(state)).toBe(
         PUZZLE_PLAY_STATUS.solving
       );
-      expect(PuzzlePlayAttr.hostIdentity.from(state)).toBe(HOST);
+      expect(PuzzlePlayAttr.driverIdentity.from(state)).toBe(HOST);
       expect(PuzzlePlayAttr.puzzleId.from(state)).toBe(fixture.record.id);
       expect(PuzzlePlayAttr.solveIdx.from(state)).toBe(layout.start);
       expect(PuzzlePlayAttr.layoutKey.from(state)).toBe(0);
@@ -83,7 +84,7 @@ function refusesInvalidStarts({ long, trail }: PuzzleContext): void {
     expect(PuzzlePlayAttr.status.from(unknown)).toBe(
       PUZZLE_PLAY_STATUS.invalid
     );
-    expect(PuzzlePlayAttr.hostIdentity.from(unknown)).toBe(HOST);
+    expect(PuzzlePlayAttr.driverIdentity.from(unknown)).toBe(HOST);
     expect(PuzzlePlayAttr.displayPosition.from(unknown)).toBeNull();
     const { at, action } = long.refusedMove;
     const refused = apply(
@@ -237,7 +238,7 @@ function refusedHostMoves({
       ROOM_ERROR_TYPE.unauthorized
     );
     expect(errorOf(send(idleSession(), move(first)))).toBe(
-      ROOM_ERROR_TYPE.unauthorized
+      ROOM_ERROR_TYPE.conflict
     );
     let solved = started(long);
     for (const action of long.solution) solved = apply(solved, move(action));
@@ -327,12 +328,12 @@ function retries({ c, long, layout, first, trail, move }: PuzzleContext) {
     expect(PuzzlePlayAttr.layoutKey.from(state)).toBeGreaterThan(
       PuzzlePlayAttr.layoutKey.from(start)
     );
-    expect(PuzzlePlayAttr.hostIdentity.from(state)).toBe(HOST);
+    expect(PuzzlePlayAttr.driverIdentity.from(state)).toBe(HOST);
     expect(errorOf(send(start, ResetPuzzlePlay({}), GUEST))).toBe(
       ROOM_ERROR_TYPE.unauthorized
     );
     expect(errorOf(send(idleSession(), ResetPuzzlePlay({})))).toBe(
-      ROOM_ERROR_TYPE.unauthorized
+      ROOM_ERROR_TYPE.conflict
     );
   });
 }
@@ -342,10 +343,12 @@ function clearsAndReclaims({ long, first, move }: PuzzleContext) {
     const state = apply(started(long), ClearPuzzlePlay({}));
     expect(PuzzlePlayAttr.status.from(state)).toBe(PUZZLE_PLAY_STATUS.idle);
     expect(PuzzlePlayAttr.puzzleId.from(state)).toBeNull();
-    expect(PuzzlePlayAttr.hostIdentity.from(state)).toBeNull();
+    expect(PuzzlePlayAttr.driverIdentity.from(state)).toBeNull();
     expect(PuzzlePlayAttr.displayPosition.from(state)).toBeNull();
     expect(PuzzlePlayAttr.solveIdx.from(state)).toBe(0);
-    expect(send(idleSession(), ClearPuzzlePlay({}), GUEST).ok).toBe(true);
+    expect(errorOf(send(idleSession(), ClearPuzzlePlay({}), GUEST))).toBe(
+      ROOM_ERROR_TYPE.unauthorized
+    );
     expect(errorOf(send(started(long), ClearPuzzlePlay({}), GUEST))).toBe(
       ROOM_ERROR_TYPE.unauthorized
     );
@@ -356,17 +359,20 @@ function clearsAndReclaims({ long, first, move }: PuzzleContext) {
         fen: long.record.position,
         moves: long.record.line.join(' '),
       }),
-      GUEST
+      NEXT_HOST
     );
-    expect(PuzzlePlayAttr.hostIdentity.from(again)).toBe(GUEST);
+    expect(PuzzlePlayAttr.driverIdentity.from(again)).toBe(NEXT_HOST);
   });
 
-  test('a watcher reclaiming the session moves as its host', () => {
-    const state = apply(started(long), ReclaimPuzzlePlay({}), GUEST);
-    expect(PuzzlePlayAttr.hostIdentity.from(state)).toBe(GUEST);
-    expect(send(state, move(first), GUEST).ok).toBe(true);
+  test('a new host takes over the attempt and drives it; a watcher cannot', () => {
+    const state = apply(started(long), ReclaimPuzzlePlay({}), NEXT_HOST);
+    expect(PuzzlePlayAttr.driverIdentity.from(state)).toBe(NEXT_HOST);
+    expect(send(state, move(first), NEXT_HOST).ok).toBe(true);
     expect(errorOf(send(started(long), ReclaimPuzzlePlay({})))).toBe(
       ROOM_ERROR_TYPE.conflict
+    );
+    expect(errorOf(send(started(long), ReclaimPuzzlePlay({}), GUEST))).toBe(
+      ROOM_ERROR_TYPE.unauthorized
     );
   });
 }
