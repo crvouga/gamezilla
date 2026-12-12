@@ -139,7 +139,7 @@ for (const entry of Object.values(index.entries)) {
           width,
           height,
           suffix: '',
-          globals: selection ? { spaceRole: 'host' } : {},
+          globals: selection ? { spaceViewpoint: 'host' } : {},
         });
         const art = page.locator(
           '[data-component="StateBlockIcon"] > img[data-icon-family="artwork"]'

@@ -3,11 +3,11 @@ import type {
   SpacePersonStatus,
   SpacePhase,
 } from '../../src/space-types';
-import type { SpaceStoryViewpoint } from './space-story-viewpoint';
+import type { SpaceStorySeat } from './space-story-viewpoint';
 
 export const SPACE_EXAMPLE_HOST_NAME = 'bob';
 
-export function spaceExampleViewerId(role: SpaceStoryViewpoint): string {
+export function spaceExampleViewerId(role: SpaceStorySeat): string {
   return role === 'host' ? 'bob' : 'you';
 }
 
@@ -25,7 +25,7 @@ function statusOf(
 }
 
 export type SpaceExamplePeopleOptions = {
-  role: SpaceStoryViewpoint;
+  role: SpaceStorySeat;
   phase: SpacePhase;
   bots?: number | undefined;
   ready?: boolean | undefined;
