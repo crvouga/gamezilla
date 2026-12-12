@@ -10,7 +10,6 @@ const desired: DesiredClientConfig = {
   apple: true,
   billing: true,
   tts: false,
-  llm: false,
   googleWebClientId: null,
   pubsubUrl: null,
   permissionPolicy: {},

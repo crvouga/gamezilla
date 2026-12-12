@@ -1,5 +1,6 @@
 import { expect } from 'bun:test';
 import { Given, Then, When } from '@libs/harness-ts/define';
+import type { HarnessWorld } from '@libs/harness-ts/spec-world';
 import type {
   LightCyclesDirection,
   LightCyclesRiderName,
@@ -10,6 +11,7 @@ import {
 } from '@libs/light-cycles-harness-ts/light-cycles-devices';
 import { steerLightCyclesRider } from '@libs/light-cycles-harness-ts/light-cycles-person-steering';
 import { steeringShown } from '@libs/light-cycles-harness-ts/light-cycles-reads';
+import { deviceControlStatus } from '@libs/spaces-harness-ts/space-device-control-ui';
 
 const CAUGHT_UP_MS = 5000;
 
@@ -56,25 +58,29 @@ Then(
     expect(shown.status).toMatch(/^(riding|countdown)$/);
   }
 );
+
+async function expectMirror(
+  w: HarnessWorld,
+  device: string,
+  rider: LightCyclesRiderName
+) {
+  await w.s.until((s) => deviceControlStatus(s, device), {
+    maxMs: CAUGHT_UP_MS,
+    pred: (status) => status === 'following',
+  });
+  expect(await w.s.read(steeringShown, device, rider)).toEqual({
+    offered: false,
+    status: 'watching',
+  });
+}
+
 Then(
   '{actor} cannot steer {lightCyclesRider} from her first device because she rides from her other device',
-  async (w, person: string, rider: LightCyclesRiderName) => {
-    const device = deviceOf(person, 'first');
-    const shown = await w.s.until((s) => steeringShown(s, device, rider), {
-      maxMs: CAUGHT_UP_MS,
-      pred: (steering) => steering.status === 'elsewhere',
-    });
-    expect(shown).toEqual({ offered: false, status: 'elsewhere' });
-  }
+  (w, person: string, rider: LightCyclesRiderName) =>
+    expectMirror(w, deviceOf(person, 'first'), rider)
 );
 Then(
   '{actor} cannot steer {lightCyclesRider} from her other device because her practice stays on her first device',
-  async (w, person: string, rider: LightCyclesRiderName) => {
-    const device = deviceOf(person, 'other');
-    const shown = await w.s.until((s) => steeringShown(s, device, rider), {
-      maxMs: CAUGHT_UP_MS,
-      pred: (steering) => steering.status === 'elsewhere',
-    });
-    expect(shown).toEqual({ offered: false, status: 'elsewhere' });
-  }
+  (w, person: string, rider: LightCyclesRiderName) =>
+    expectMirror(w, deviceOf(person, 'other'), rider)
 );

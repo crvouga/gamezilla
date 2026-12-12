@@ -3,13 +3,13 @@ import { join } from 'node:path';
 import { SERVER_SERVICE_NAME } from '@libs/observability-shared-ts/service-names';
 import { spawnOwned } from '@pkgs/dev-owner-server-ts/dev-owner-spawn';
 
-// regression: worker-cron-cold-outbox-registry
-test('deployed cron exports bounded metrics and releases each database session', async () => {
+async function runWorker(...args: string[]) {
   const child = spawnOwned(
     process.execPath,
     [
       '--no-env-file',
       join(import.meta.dir, 'worker-cron-bootstrap.fixture.ts'),
+      ...args,
     ],
     { stdio: ['ignore', 'pipe', 'pipe'] }
   );
@@ -31,14 +31,31 @@ test('deployed cron exports bounded metrics and releases each database session',
     .split('\n')
     .filter(Boolean)
     .map((line) => JSON.parse(line));
+  const lastLine = stdout.trim().split('\n').at(-1) ?? '';
+  const result = JSON.parse(lastLine);
+  return { messages, result };
+}
+
+test('incomplete purchase credentials disable checkout without blocking the worker', async () => {
+  const { messages, result } = await runWorker('--partial-billing');
+  expect(messages).toContainEqual(
+    expect.objectContaining({
+      level: 'error',
+      msg: 'Invalid billing configuration. Purchases are disabled.',
+    })
+  );
+  expect(result).toMatchObject({ composed: 1, queried: true });
+}, 60_000);
+
+// regression: worker-cron-cold-outbox-registry
+test('deployed cron exports bounded metrics and releases each database session', async () => {
+  const { messages, result } = await runWorker();
   expect(messages).toContainEqual(
     expect.objectContaining({
       level: 'warn',
       msg: 'no billing provider configured; billing routes will return 503',
     })
   );
-  const lastLine = stdout.trim().split('\n').at(-1) ?? '';
-  const result = JSON.parse(lastLine);
   expect(result).toMatchObject({
     composed: 1,
     queried: true,

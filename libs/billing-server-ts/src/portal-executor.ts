@@ -9,12 +9,7 @@ import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import { requireAction } from '@pkgs/sync-engine-results-shared-ts/mutation-executor';
 import { implementMutation } from '@pkgs/sync-engine-server-ts/implement-mutation';
 import type { BillingServices } from './billing-execution';
-import {
-  billingRun,
-  providerStep,
-  refuse,
-  requireBillingAccount,
-} from './billing-execution';
+import { billingRun, providerStep, refuse } from './billing-execution';
 import { portalSchema } from './membership-change-schema';
 
 const REFUSALS = BILLING_OPERATION_REJECTIONS;
@@ -47,9 +42,6 @@ async function findCustomer(
 
 export function portalExecutor(services: BillingServices) {
   return implementMutation(openBillingPortal, {
-    authorize: async ({ env }) => {
-      requireBillingAccount(services, env);
-    },
     execute: async (ctx, { returnUrl }) => {
       const run = billingRun(services, ctx);
       const found = await findCustomer(

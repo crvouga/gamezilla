@@ -22,24 +22,36 @@ export const heartsPresentation: GameClientPresentation = {
   canFlip: false,
   cues: heartsCues,
   name: () => t`Hearts`,
+  ruleReminder: () => t`Follow the suit that was led if you can.`,
   goal: () =>
     t`Avoid the hearts and the queen of spades. The lowest score wins.`,
   Board: HeartsBoard,
   sideLabel: heartsSeatName,
   frame: heartsFrame,
-  endingDescription: (reason) =>
-    reason === HEARTS_REASON
+  endingDescription: (reason) => {
+    if (reason === 'single deal')
+      return t`All 13 tricks are complete. The lowest score wins.`;
+    if (reason === 'spot score')
+      return t`A score reached 500, and the lowest score wins.`;
+    return reason === HEARTS_REASON
       ? t`A score reached 100, and the lowest score wins.`
-      : undefined,
+      : undefined;
+  },
   rulesDrawDescription: (position) =>
     everyScoreLevel(position)
-      ? t`A score reached 100 with every player on the same score.`
+      ? decodeHearts(position)?.format === 'spot'
+        ? t`A score reached 500 with every player on the same score.`
+        : t`A score reached 100 with every player on the same score.`
       : undefined,
   timeoutDrawDescription: (side) => {
     const flagged = heartsSeatName(side);
     return t`${flagged} ran out of time. The game is a draw.`;
   },
   endingLabel: (reason) =>
-    reason === HEARTS_REASON ? t`the lowest score` : reason,
+    reason === HEARTS_REASON ||
+    reason === 'single deal' ||
+    reason === 'spot score'
+      ? t`the lowest score`
+      : reason,
   refusalDescription: heartsRefusal,
 };

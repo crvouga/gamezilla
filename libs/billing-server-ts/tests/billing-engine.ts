@@ -1,6 +1,7 @@
 import type { BillingServices } from '@libs/billing-server-ts/billing-execution';
 import { billingExecutors } from '@libs/billing-server-ts/billing-executors';
 import { BILLING_OPERATIONS } from '@libs/billing-shared-ts/billing-operations';
+import { authorizeAppMutation } from '@libs/permissions-shared-ts/authorize-app-mutation';
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';
 import type { MembershipBilling } from '@pkgs/billing-root-shared-ts/membership';
 import { createMembershipProviders } from '@pkgs/billing-root-shared-ts/providers';
@@ -22,7 +23,7 @@ import { runQuery } from '@pkgs/sync-engine-server-ts/run-query';
 import { mutationRegistry } from '@pkgs/sync-engine-shared-ts/mutations-registry';
 import type { ServerMutation } from '@pkgs/sync-engine-shared-ts/mutations-types';
 import { createHarnessAdapters } from '@pkgs/uuid-shared-ts/harness-adapters';
-import { openBillingDb } from './billing-db';
+import { offerBilling, openBillingDb } from './billing-db';
 
 export const NOW_MS = 1_800_000_000_000;
 
@@ -142,6 +143,7 @@ function submitterFor(
         ],
         now: time.clock.now,
         createId: ports.createId,
+        authorize: authorizeAppMutation,
       })
     );
     const verdict = result.verdicts[0];
@@ -180,6 +182,7 @@ export async function openBillingEngine(
   options: BillingEngineOptions
 ): Promise<BillingEngine> {
   const db = options.db ?? (await openBillingDb());
+  await offerBilling(db, options.adapters !== null);
   const time = createHarnessClock({ startMs: NOW_MS });
   const ports = createHarnessAdapters({ seed: 11 });
   const accountId =

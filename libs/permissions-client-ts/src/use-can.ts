@@ -82,3 +82,13 @@ export function useCan(
   const decision = useDecision(key, scope);
   return createMemo(() => decision().allowed);
 }
+
+export function useOffered(
+  key: AppGrantKey,
+  scope?: AccessScopeAccessor
+): Accessor<boolean> {
+  const decision = useDecision(key, scope);
+  return createMemo(
+    () => decision().allowed || decision().unlockRef !== undefined
+  );
+}

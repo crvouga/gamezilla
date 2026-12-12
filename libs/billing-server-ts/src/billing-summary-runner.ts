@@ -5,6 +5,8 @@ import {
   billingSummary,
 } from '@libs/billing-shared-ts/billing-summary-query';
 import { governingRow } from '@libs/billing-shared-ts/governing-row';
+import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
+import { queryRequires } from '@libs/permissions-shared-ts/query-permission';
 import type { MembershipChange } from '@pkgs/billing-root-shared-ts/membership';
 import type { MembershipProviders } from '@pkgs/billing-root-shared-ts/providers';
 import sql from '@pkgs/sql-root-shared-ts/sql';
@@ -152,6 +154,7 @@ export function billingSummaryRunner(
   providers: () => MembershipProviders | null
 ) {
   return implementQuery(billingSummary, {
+    authorize: queryRequires(PERMISSION.billingManage),
     async compose(ctx): Promise<BillingSummaryValue> {
       const found = await ctx.db.query(sql<QueryRow>`
         SELECT status, price_key, current_period_end, cancel_at_period_end, credit_cents, confirmed_at

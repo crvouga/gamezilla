@@ -1,0 +1,4 @@
+{
+  "summary": "startCheckout was declared billing:manage instead of billing:subscribe, so the alreadySubscribed restriction never ran on the server and a Plus member's checkout was accepted until a hand-written membership check refused it later. The mutation now declares billing:subscribe and is refused at acceptance.",
+  "regressionTest": "libs/billing-server-ts/tests/billing-checkout-operation.test.ts"
+}

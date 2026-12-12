@@ -98,7 +98,6 @@ function parsePorts(value: unknown): StackPlan['ports'] {
     billing: number('billing'),
     web: optionalNumber('web'),
     postgres: number('postgres'),
-    openAi: number('openAi'),
     s3: number('s3'),
     observability: parseObservabilityPorts(ports['observability']),
     apiNodes: numbersOf(ports['apiNodes'], 'ports.apiNodes'),
