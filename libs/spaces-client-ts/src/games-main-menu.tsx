@@ -42,6 +42,7 @@ import {
   useSpaceRoomDispatch,
   useSpaceRoomSelector,
 } from './use-space-room-selector';
+import { useSpaceViewerCan } from './use-space-viewer-can';
 
 function useOpenLinkedGame(
   games: readonly GameClientDefinition[],
@@ -254,6 +255,7 @@ export function GamesMainMenu(props: {
   );
   const sessionUi = useSpaceSessionUi();
   const { canSelectGame, roleKnown } = useGameChooser(() => sessionUi.spaceId);
+  const viewerCan = useSpaceViewerCan(() => sessionUi.spaceId);
   const offline = (): boolean =>
     !engine.status().online || origin().phase !== 'available';
   const { hostChooses, onBackToGames } = useBackToGames(
@@ -272,7 +274,7 @@ export function GamesMainMenu(props: {
       fallback={
         <SpaceHomeScreenView
           games={games}
-          canSelectGame={canSelectGame()}
+          can={viewerCan}
           roleKnown={roleKnown()}
           onSelectGame={chooseGame}
           recentActionKeys={recentActionKeys()}

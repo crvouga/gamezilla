@@ -29,7 +29,7 @@ function chrome(status: SpaceDetailStatus): SpaceScreenChromeValue {
     spaceId: 'space-1',
     spaceName: 'Friday game night',
     title: 'Chess',
-    role: 'guest',
+    runsRoom: false,
     hostName: 'avery',
     people: [{ id: 'me', kind: 'person', name: 'sam', you: true }],
     hostOffline: false,

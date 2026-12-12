@@ -14,7 +14,6 @@ import {
 } from '@pkgs/space-ui-client-ts/space-shell';
 import type {
   SpaceActivityPill,
-  SpaceRole,
   SpacePerson as SpaceShellPerson,
 } from '@pkgs/space-ui-client-ts/space-types';
 import type { JSX } from '@solidjs/web';
@@ -63,7 +62,7 @@ export type SpaceScreenChromeValue = {
   readonly spaceId: string;
   readonly spaceName: string;
   readonly title: string;
-  readonly role: SpaceRole;
+  readonly runsRoom: boolean;
   readonly hostName: string;
   readonly people: readonly SpaceShellPerson[];
   readonly hostOffline: boolean;
@@ -204,6 +203,7 @@ function useSpaceChromeSources() {
   const place = useSpacesNavPlace();
   const overlays = useSpaceOverlays();
   const canLeave = useSpaceCan(spaceId, PERMISSION.spacesLeave);
+  const runsRoom = useSpaceCan(spaceId, PERMISSION.spacesRunRoom);
   const items = useSpaceFeed();
   const describe = useSpaceFeedWords(items);
   const activity = useSpaceActivityPill({ items, describe });
@@ -222,6 +222,7 @@ function useSpaceChromeSources() {
     place,
     overlays,
     canLeave,
+    runsRoom,
   };
 }
 
@@ -258,8 +259,8 @@ function spaceChromeValue(
     get title() {
       return screenTitle() ?? place() ?? title();
     },
-    get role() {
-      return canStop() ? 'host' : 'guest';
+    get runsRoom() {
+      return sources.runsRoom();
     },
     get hostName() {
       return hostPerson()?.name ?? '';
@@ -314,7 +315,7 @@ export function SpaceScreenChromeProvider(
     <SpaceScreenChromeContext value={value}>
       <SpaceLiveNoticeContext value={true}>
         <SpaceDeviceControlProvider
-          role={value.role}
+          runsRoom={value.runsRoom}
           hostName={value.hostName}
           hostOffline={value.hostOffline}
           checking={props.status === 'loading' || props.checkingHost === true}
@@ -367,7 +368,7 @@ export function SpaceScreenNotice(): JSX.Element {
   const live = useContext(SpaceLiveNoticeContext);
   return (
     <>
-      <Show when={!live && chrome.hostOffline && chrome.role === 'guest'}>
+      <Show when={!live && chrome.hostOffline && !chrome.runsRoom}>
         <SpaceHostOfflineNotice />
       </Show>
       <Show when={live}>

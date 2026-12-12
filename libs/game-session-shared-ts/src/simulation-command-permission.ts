@@ -24,17 +24,15 @@ export function simulationCommandPermission(
       key: ROOM_SERVICE_GRANT,
       reason: 'only the game authority records live state',
     };
-  if (CheckpointLocalSimulation.is(message))
-    return {
-      key: PERMISSION.gameSessionCreate,
-      reason: 'only the creator records a game on this device',
-    };
+  if (CheckpointLocalSimulation.is(message)) return null;
   const matched = topic.startsWith(`${MATCH_ROOM_MODULE}:`);
   if (SimulationStateChanged.is(message))
-    return {
-      key: matched ? ROOM_SERVICE_GRANT : PERMISSION.gameSessionCreate,
-      reason: 'only the creator shares a game running on this device',
-    };
+    return matched
+      ? {
+          key: ROOM_SERVICE_GRANT,
+          reason: 'only the game authority shares a matched game',
+        }
+      : null;
   if (isSimulationInput(message))
     return {
       key: matched

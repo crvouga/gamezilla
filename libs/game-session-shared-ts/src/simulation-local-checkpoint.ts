@@ -1,8 +1,10 @@
+import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
 import type { GameCommandContext } from '@libs/spaces-shared-ts/game';
 import { spaceSeatMemberIds } from '@libs/spaces-shared-ts/space-members-messages';
 import { ROOM_SERVICE_IDENTITY } from '@pkgs/room-root-shared-ts/service-identity';
 import type { HandleResult, RoomState } from '@pkgs/room-root-shared-ts/types';
 import type { TurnGames } from '@pkgs/turn-game-shared-ts/game-rules';
+import { gameSessionCreatorCan } from './game-session-creator-permission';
 import { soloGameSession } from './game-session-local';
 import { refuseGameSession } from './game-session-result';
 import { GameSessionsAttr } from './game-session-state';
@@ -18,7 +20,11 @@ export function checkpointLocalSimulation(
   const game = GameSessionsAttr.from(state).current;
   if (
     game === null ||
-    game.creator !== ctx.identity ||
+    !gameSessionCreatorCan(
+      game,
+      ctx.identity,
+      PERMISSION.gameSessionRunLocal
+    ) ||
     !spaceSeatMemberIds(state).includes(ctx.identity) ||
     !soloGameSession(game, rules)
   )

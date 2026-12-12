@@ -1,3 +1,4 @@
+import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
 import type { GameCommandContext } from '@libs/spaces-shared-ts/game';
 import { GamesRoomAttr } from '@libs/spaces-shared-ts/games';
 import {
@@ -22,6 +23,7 @@ import {
   commitmentChoice,
 } from './game-session-commit-play';
 import { rematchGameSession } from './game-session-configuration';
+import { gameSessionCreatorCan } from './game-session-creator-permission';
 import {
   dealtHandsChoice,
   decideGameSessionMove,
@@ -320,7 +322,7 @@ function wakeUnauthorized(
 ): boolean {
   if (ctx.identity === ROOM_SCHEDULER_IDENTITY) return false;
   return !(
-    game?.creator === ctx.identity &&
+    gameSessionCreatorCan(game, ctx.identity, PERMISSION.gameSessionRunLocal) &&
     'at' in action.wake &&
     (action.bot || soloGameSession(game, rules))
   );

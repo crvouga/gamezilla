@@ -3,8 +3,11 @@ import {
   type SpaceExampleSpies,
   spaceExampleChrome,
 } from '@pkgs/space-ui-client-ts/fixtures/space-example-frame';
+import {
+  type SpaceStoryViewpoint,
+  spaceStoryCan,
+} from '@pkgs/space-ui-client-ts/fixtures/space-story-viewpoint';
 import { SpaceInGameTemplate } from '@pkgs/space-ui-client-ts/space-in-game-template';
-import type { SpaceRole } from '@pkgs/space-ui-client-ts/space-types';
 import type { JSX } from '@solidjs/web';
 import { createMemo } from 'solid-js';
 import {
@@ -13,7 +16,7 @@ import {
 } from './space-chess-fixture.example';
 
 export type SpaceInGameChessExampleProps = SpaceExampleSpies & {
-  role: SpaceRole;
+  role: SpaceStoryViewpoint;
   onGameAction: (id: string) => void;
 };
 
@@ -28,7 +31,7 @@ export default function SpaceInGameChessExample(
       <SpaceInGameTemplate
         {...spaceExampleChrome(props)}
         game={game()}
-        role={props.role}
+        can={spaceStoryCan(props.role)}
         people={spaceChessPeople(props.role)}
       />
     </SpaceExampleFrame>

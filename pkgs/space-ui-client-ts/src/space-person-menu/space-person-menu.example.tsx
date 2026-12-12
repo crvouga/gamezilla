@@ -4,6 +4,7 @@ import type { SpacePerson } from '@pkgs/space-ui-client-ts/space-types';
 import { ExampleRoot } from '@pkgs/ui-root-client-ts/fixtures/example-root';
 import { ExampleSection } from '@pkgs/ui-root-client-ts/fixtures/example-section';
 import type { JSX } from '@solidjs/web';
+import { spaceStoryCan } from '../../storybook/fixtures/space-story-viewpoint';
 
 const PERSON = { kind: 'person' } as const;
 
@@ -31,7 +32,7 @@ export default function SpacePersonMenuExample(props: {
         <div class="box h-28 border-y border-border">
           <SpacePeople
             people={PEOPLE}
-            viewer="host"
+            can={spaceStoryCan('host')}
             phase="settingUp"
             capabilities={SPACE_PERSON_CAPABILITIES}
             onPersonAction={(id, action) => props.onPersonAction(id, action)}
