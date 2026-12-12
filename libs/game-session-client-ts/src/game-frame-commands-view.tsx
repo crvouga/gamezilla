@@ -18,6 +18,7 @@ import type { JSX } from '@solidjs/web';
 import { createMemo, Show } from 'solid-js';
 import { createFrameChoices, FrameChoiceRow } from './game-frame-choice';
 import { recordPlayed } from './game-frame-moves-view';
+import { FrameErrorView } from './game-frame-status-view';
 import type { FramePlaceProps } from './game-session-screen-view';
 import type { RailCommands } from './use-rail-commands';
 
@@ -116,6 +117,9 @@ function MenuCommands(props: Props): JSX.Element {
     recordPlayed(props.record) || props.record?.history === true;
   return (
     <>
+      <Show when={props.place.screen === 'commands'}>
+        <FrameErrorView text={props.error} />
+      </Show>
       {props.otherGame}
       <Show when={props.play.canOfferDraw || props.play.offerAgainLater}>
         <DrawCommand
