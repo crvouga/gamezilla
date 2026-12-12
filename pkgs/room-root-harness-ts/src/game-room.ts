@@ -337,98 +337,95 @@ export const gameRoomModule = defineRoom<RoomState, Message, Message, string>({
       };
     },
   },
-  commands: {
-    initialState(): RoomState {
+  initial(): RoomState {
+    return {
+      ...tallyAttr(0),
+      ...ownerAttr(null),
+      ...turnedAwayAttr([]),
+      ...matchStatusAttr(MATCH_STATUS.notStarted),
+      ...playerToMoveAttr('white'),
+      ...whiteMsAttr(0),
+      ...blackMsAttr(0),
+      ...turnStartedAtAttr(0),
+      ...clocksPausedAttr(0),
+      ...winnerAttr(null),
+      ...initialNotes(),
+    };
+  },
+  decide(
+    state: RoomState,
+    command: RoomCommand,
+    identity: string
+  ): HandleResult {
+    const msg = isMessageEnvelope(command.payload) ? command.payload : null;
+    if (msg === null) {
+      return invalid('not a message');
+    }
+    if (turnedAwayAttr.from(state).includes(identity)) {
+      return unauthorized(REFUSAL.turnedAway);
+    }
+    if (AddOne.is(msg)) return { ok: true, events: [TallyChanged({ by: 1 })] };
+    if (TakeOne.is(msg)) {
+      return { ok: true, events: [TallyChanged({ by: -1 })] };
+    }
+    return (
+      handleNote(msg) ??
+      handleOwnership(state, msg, identity) ??
+      handleMatch(state, command, msg, identity) ??
+      invalid(String(msg.type))
+    );
+  },
+  audience: noteAudience,
+  reduce(state: RoomState, event: Message): RoomState {
+    const noted = reduceNote(state, event);
+    if (noted !== null) return noted;
+    if (ClockAvailabilityChanged.is(event))
+      return reduceClockAvailability(state, event);
+    if (TallyChanged.is(event)) {
       return {
-        ...tallyAttr(0),
-        ...ownerAttr(null),
-        ...turnedAwayAttr([]),
-        ...matchStatusAttr(MATCH_STATUS.notStarted),
-        ...playerToMoveAttr('white'),
-        ...whiteMsAttr(0),
-        ...blackMsAttr(0),
-        ...turnStartedAtAttr(0),
-        ...clocksPausedAttr(0),
-        ...winnerAttr(null),
-        ...initialNotes(),
+        ...state,
+        ...tallyAttr(tallyAttr.from(state) + event.payload.by),
       };
-    },
-    handleCommand(
-      state: RoomState,
-      command: RoomCommand,
-      identity: string
-    ): HandleResult {
-      const msg = isMessageEnvelope(command.payload) ? command.payload : null;
-      if (msg === null) {
-        return invalid('not a message');
-      }
-      if (turnedAwayAttr.from(state).includes(identity)) {
-        return unauthorized(REFUSAL.turnedAway);
-      }
-      if (AddOne.is(msg))
-        return { ok: true, events: [TallyChanged({ by: 1 })] };
-      if (TakeOne.is(msg)) {
-        return { ok: true, events: [TallyChanged({ by: -1 })] };
-      }
-      return (
-        handleNote(msg) ??
-        handleOwnership(state, msg, identity) ??
-        handleMatch(state, command, msg, identity) ??
-        invalid(String(msg.type))
-      );
-    },
-    audience: noteAudience,
-    applyEvent(state: RoomState, event: Message): RoomState {
-      const noted = reduceNote(state, event);
-      if (noted !== null) return noted;
-      if (ClockAvailabilityChanged.is(event))
-        return reduceClockAvailability(state, event);
-      if (TallyChanged.is(event)) {
-        return {
-          ...state,
-          ...tallyAttr(tallyAttr.from(state) + event.payload.by),
-        };
-      }
-      if (RoomClaimed.is(event)) {
-        return { ...state, ...ownerAttr(event.payload.owner) };
-      }
-      if (TurnedAway.is(event)) {
-        const away = turnedAwayAttr.from(state);
-        if (away.includes(event.payload.person)) return state;
-        return {
-          ...state,
-          ...turnedAwayAttr([...away, event.payload.person].sort()),
-        };
-      }
-      if (MatchStarted.is(event)) {
-        return {
-          ...state,
-          ...matchStatusAttr(MATCH_STATUS.playing),
-          ...playerToMoveAttr('white'),
-          ...whiteMsAttr(event.payload.whiteMs),
-          ...blackMsAttr(event.payload.blackMs),
-          ...turnStartedAtAttr(event.payload.turnStartedAt),
-          ...winnerAttr(null),
-        };
-      }
-      if (Moved.is(event)) {
-        return {
-          ...state,
-          ...playerToMoveAttr(event.payload.playerToMove),
-          ...whiteMsAttr(event.payload.whiteMs),
-          ...blackMsAttr(event.payload.blackMs),
-          ...turnStartedAtAttr(event.payload.turnStartedAt),
-        };
-      }
-      if (RanOutOfTime.is(event)) {
-        return {
-          ...state,
-          ...matchStatusAttr(MATCH_STATUS.over),
-          ...winnerAttr(event.payload.winner),
-        };
-      }
-      return state;
-    },
+    }
+    if (RoomClaimed.is(event)) {
+      return { ...state, ...ownerAttr(event.payload.owner) };
+    }
+    if (TurnedAway.is(event)) {
+      const away = turnedAwayAttr.from(state);
+      if (away.includes(event.payload.person)) return state;
+      return {
+        ...state,
+        ...turnedAwayAttr([...away, event.payload.person].sort()),
+      };
+    }
+    if (MatchStarted.is(event)) {
+      return {
+        ...state,
+        ...matchStatusAttr(MATCH_STATUS.playing),
+        ...playerToMoveAttr('white'),
+        ...whiteMsAttr(event.payload.whiteMs),
+        ...blackMsAttr(event.payload.blackMs),
+        ...turnStartedAtAttr(event.payload.turnStartedAt),
+        ...winnerAttr(null),
+      };
+    }
+    if (Moved.is(event)) {
+      return {
+        ...state,
+        ...playerToMoveAttr(event.payload.playerToMove),
+        ...whiteMsAttr(event.payload.whiteMs),
+        ...blackMsAttr(event.payload.blackMs),
+        ...turnStartedAtAttr(event.payload.turnStartedAt),
+      };
+    }
+    if (RanOutOfTime.is(event)) {
+      return {
+        ...state,
+        ...matchStatusAttr(MATCH_STATUS.over),
+        ...winnerAttr(event.payload.winner),
+      };
+    }
+    return state;
   },
 });
 

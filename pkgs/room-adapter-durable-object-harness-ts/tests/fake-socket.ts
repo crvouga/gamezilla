@@ -4,6 +4,7 @@ export type SocketClose = {
 };
 
 type HibernatableSocket = WebSocket & {
+  accept(): void;
   serializeAttachment(value: unknown): void;
   deserializeAttachment(): unknown;
 };
@@ -14,6 +15,7 @@ export function fakeHibernatableSocket(
   closed: SocketClose[] = []
 ): WebSocket {
   const socket: HibernatableSocket = {
+    accept: () => {},
     binaryType: 'blob',
     bufferedAmount: 0,
     extensions: '',

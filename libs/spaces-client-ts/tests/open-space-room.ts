@@ -49,3 +49,21 @@ export async function openSpaceRoom(
   });
   return Object.assign(room, overrides);
 }
+
+export function watchTestRoom(room: SpaceRoom) {
+  const listeners = new Set<() => void>();
+  const { watch } = room.state;
+  return {
+    notify: () => {
+      for (const listener of listeners) listener();
+    },
+    watch(listener: () => void) {
+      const stop = watch(listener);
+      listeners.add(listener);
+      return () => {
+        stop();
+        listeners.delete(listener);
+      };
+    },
+  };
+}

@@ -1934,7 +1934,6 @@
         "@pkgs/logger-client-ts": "workspace:*",
         "@pkgs/observability-root-shared-ts": "workspace:*",
         "@pkgs/permissions-shared-ts": "workspace:*",
-        "@pkgs/room-root-client-ts": "workspace:*",
         "@pkgs/secure-storage-root-client-ts": "workspace:*",
         "@pkgs/solid-context-client-ts": "workspace:*",
         "@pkgs/space-ui-client-ts": "workspace:*",

@@ -10,6 +10,7 @@ import type {
   RoomState,
 } from '@pkgs/room-root-shared-ts/types';
 import type { CreateId } from '@pkgs/uuid-shared-ts/create-id';
+import type { RoomStatus } from './room-readable';
 
 export type RoomClientConfig<
   S extends RoomState,
@@ -22,15 +23,16 @@ export type RoomClientConfig<
   storage: ClientRoomStorage;
   transport: ClientTransport;
   identity: Identity;
-  onDestroy?: () => void;
+  onClose?: () => void;
   onError?: (err: RoomError | Error) => void;
   clock: Clock;
   timers: Timers;
   createId: CreateId;
   effectHandlers?: readonly RoomEffectHandler[];
-  prepareCommand?: (state: S, payload: C) => C | null;
+  prepareCommand?: (state: S, payload: C, status: RoomStatus) => C | null;
   prepareSignal?: (
     state: S,
-    payload: RoomCommandPayload
+    payload: RoomCommandPayload,
+    status: RoomStatus
   ) => RoomCommandPayload | null;
 };

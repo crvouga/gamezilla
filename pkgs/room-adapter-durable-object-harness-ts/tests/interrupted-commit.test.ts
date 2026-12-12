@@ -17,10 +17,14 @@ async function open(kv: MemoryKv) {
     storage: new DurableObjectRoomStorage(kv),
     clock: { now: () => 1700000000000 },
   });
-  await server.hydrateFromStorage();
-  server.registerConnection('alice', () => undefined, {
+  await server.ready;
+  server.attach({
     id: 'alice',
-    clientId: 'phone',
+    send: () => undefined,
+    actor: {
+      id: 'alice',
+      clientId: 'phone',
+    },
   });
   return server;
 }
@@ -38,12 +42,12 @@ test('a stop after saving an event cannot count its retry twice', async () => {
   const kv = new MemoryKv();
   const first = await open(kv);
   kv.interruptAfterEventWrite = true;
-  await expect(
-    first.handleClientMessage('alice', 'alice', CHANGE)
-  ).rejects.toThrow('stopped after event write');
+  await expect(first.peer('alice', 'alice').receive(CHANGE)).rejects.toThrow(
+    'stopped after event write'
+  );
   const restarted = await open(kv);
-  await restarted.handleClientMessage('alice', 'alice', CHANGE);
-  await restarted.handleClientMessage('alice', 'alice', CHANGE);
+  await restarted.peer('alice', 'alice').receive(CHANGE);
+  await restarted.peer('alice', 'alice').receive(CHANGE);
   expect(readTally(restarted.getCommittedState())).toBe(1);
   expect(
     await new DurableObjectRoomStorage(kv).loadEventsAfter('room:one', 0)
@@ -55,11 +59,11 @@ test('a lost storage reply reloads the live room before its next command', async
   const kv = new MemoryKv();
   const server = await open(kv);
   kv.interruptAfterTransaction = true;
-  await expect(
-    server.handleClientMessage('alice', 'alice', CHANGE)
-  ).rejects.toThrow('stopped after transaction committed');
-  await server.handleClientMessage('alice', 'alice', CHANGE);
-  await server.handleClientMessage('alice', 'alice', {
+  await expect(server.peer('alice', 'alice').receive(CHANGE)).rejects.toThrow(
+    'stopped after transaction committed'
+  );
+  await server.peer('alice', 'alice').receive(CHANGE);
+  await server.peer('alice', 'alice').receive({
     ...CHANGE,
     id: 'alice-change-2',
   });

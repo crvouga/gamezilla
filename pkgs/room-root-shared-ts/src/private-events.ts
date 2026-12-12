@@ -15,7 +15,7 @@ export type RoomEventWithheldMessage = ReturnType<typeof RoomEventWithheld>;
 const WITHHELD: RoomEventWithheldMessage = RoomEventWithheld({});
 
 export type RoomAudience<E extends RoomEvent> = {
-  readonly audience?: RoomModule<never, never, E>['commands']['audience'];
+  readonly audience?: RoomModule<never, never, E>['audience'];
 };
 
 type VisibleEntry<E extends RoomEvent> = LogEntry<E | RoomEventWithheldMessage>;

@@ -3,7 +3,6 @@ import { createSpaceRoomSession } from '@libs/spaces-client-ts/space-room-sessio
 import { spaceStageLoading } from '@libs/spaces-client-ts/space-stage-loading';
 import type { SpaceRoomConnectionBootstrap } from '@libs/spaces-device-shared-ts/space-room-connection-bootstrap';
 import { GameSelected, GamesRoomAttr } from '@libs/spaces-shared-ts/games';
-import { RoomMetaAttr } from '@pkgs/room-root-client-ts/room-meta';
 import { RoomCacheInvalidated } from '@pkgs/room-root-shared-ts/cache-invalidation';
 import type { ClientTransport } from '@pkgs/room-root-shared-ts/transport';
 import { ROOM_WIRE_KIND, WIRE_VERSION } from '@pkgs/room-root-shared-ts/wire';
@@ -79,7 +78,7 @@ function welcome(
 }
 
 function stage(room: Awaited<ReturnType<typeof openSpaceRoom>>) {
-  const state = room.getSnapshot();
+  const state = room.state.read();
   return spaceStageLoading({
     live: true,
     online: true,
@@ -87,7 +86,7 @@ function stage(room: Awaited<ReturnType<typeof openSpaceRoom>>) {
     roomCurrent: true,
     startedHere: false,
     browseReady: true,
-    hasSyncedState: RoomMetaAttr.hasSyncedState.from(state),
+    hasSyncedState: room.status.read().hasSyncedState,
   })
     ? 'loading'
     : (GamesRoomAttr.selected.from(state) ?? 'picker');
@@ -186,7 +185,7 @@ test('a room that finishes opening after switching spaces cannot replace the cur
   const [identity, setIdentity] = createSignal(session);
   const delayed = Promise.withResolvers<void>();
   const late = await openSpaceRoom('friday');
-  const destroyed = spyOn(late, 'destroy');
+  const destroyed = spyOn(late, 'close');
   const next = await openSpaceRoom('saturday');
   const { connection, dispose } = createRoot((dispose) => ({
     dispose,

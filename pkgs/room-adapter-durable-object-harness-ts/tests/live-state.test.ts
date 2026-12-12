@@ -133,6 +133,24 @@ async function snapshotReadsCannotMutate(kind: StoreKind): Promise<void> {
 
 for (const kind of ['memory', 'durable'] as const)
   describe(kind, () => {
+    test('older and repeated revisions cannot overwrite a newer recovery frame at the same tip', async () => {
+      const { storage, reopen } = stores(kind);
+      const newer = TallyChanged({ by: 2 });
+      const older = TallyChanged({ by: 1 });
+      expect(await storage.replaceLiveState(topic, 0, newer, 2)).toBe(true);
+      expect(await reopen().replaceLiveState(topic, 0, older, 1)).toBe(false);
+      expect(await storage.replaceLiveState(topic, 0, older, 2)).toBe(false);
+      expect(await reopen().loadLiveState(topic)).toEqual({
+        atSeq: 0,
+        revision: 2,
+        payload: newer,
+      });
+      await storage.commitCommand(topic, 'next', [
+        { seq: 1, event: newer, ts: 1, actor: { id: 'alice', clientId: 'a' } },
+      ]);
+      expect(await storage.replaceLiveState(topic, 1, older, 1)).toBe(true);
+    });
+
     test('live frames replace one value without growing the event or retry journal', () =>
       replacesBounded(kind));
 

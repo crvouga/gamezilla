@@ -16,11 +16,11 @@ test('a local relay switches source on explicit transfer while both owner device
   const first = await rig.connect('alice');
   const phone = await rig.connect('alice', undefined, 'alice-phone');
   const errors: unknown[] = [];
-  const token = SpaceDeviceControlAttr.controls.from(first.getSnapshot())[
+  const token = SpaceDeviceControlAttr.controls.from(first.state.read())[
     'alice'
   ]?.token;
   const local = ownedSession(rig, first, token, errors);
-  const forward = local.subscribe((message) => first.sendSignal(message));
+  const forward = local.subscribe((message) => first.live.send(message));
   try {
     await local.flush();
     rig.clock.advance(50);
@@ -28,7 +28,7 @@ test('a local relay switches source on explicit transfer while both owner device
     await rig.settle();
     const before = await requestLocalState(local);
     await rig.settle();
-    phone.dispatch(
+    phone.command(
       UseSpaceDevice({ clientId: 'alice-phone', expectedToken: token ?? null })
     );
     await rig.settle();
@@ -38,14 +38,14 @@ test('a local relay switches source on explicit transfer while both owner device
       tick: before.tick,
     });
     const replacement = { ...before, revision: 1, tick: before.tick + 1 };
-    phone.sendSignal(SimulationStateChanged(replacement));
+    phone.live.send(SimulationStateChanged(replacement));
     await rig.settle();
     expect(await requestState(first)).toMatchObject({
       epoch: before.epoch,
       tick: replacement.tick,
       paused: false,
     });
-    first.sendSignal(
+    first.live.send(
       SimulationStateChanged({
         ...before,
         revision: 100,
@@ -83,7 +83,7 @@ function ownedSession(
       errors.push(error);
     },
     ownsControl: () =>
-      SpaceDeviceControlAttr.controls.from(first.getSnapshot())['alice']
+      SpaceDeviceControlAttr.controls.from(first.state.read())['alice']
         ?.token === token,
   });
 }

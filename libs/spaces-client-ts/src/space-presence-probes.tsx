@@ -7,7 +7,6 @@ import {
   SpaceQuietRoomAttr,
 } from '@libs/spaces-shared-ts/space-quiet';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
-import { RoomMetaAttr } from '@pkgs/room-root-client-ts/room-meta';
 import type { RoomActor, RoomState } from '@pkgs/room-root-shared-ts/types';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import { createQuery } from '@pkgs/sync-engine-client-ts/create-query';
@@ -48,13 +47,14 @@ function peopleIn(
 
 function collectSpacePeople(args: {
   readonly state: RoomState;
+  readonly connected: boolean;
   readonly roster: readonly RoomActor[];
   readonly hostId: string | null;
   readonly viewerId: string | null;
   readonly people: Set<string>;
   readonly idle: Set<string>;
 }): void {
-  if (!RoomMetaAttr.isConnected.from(args.state)) {
+  if (!args.connected) {
     if (args.hostId !== null && args.hostId === args.viewerId)
       args.people.add(args.hostId);
     return;
@@ -73,6 +73,29 @@ function collectSpacePeople(args: {
   }
 }
 
+function useRoomRevision(entries: ReturnType<typeof useSpaceOpenRoomEntries>) {
+  const [revision, setRevision] = createSignal(0);
+
+  const bump = (): void => {
+    setRevision((n) => n + 1);
+  };
+  createEffect(
+    () => [...entries().values()],
+    (open) => {
+      const stops = open.flatMap(({ room }) => [
+        room.state.watch(bump),
+        room.roster.watch(bump),
+        room.status.watch(bump),
+      ]);
+      return () => {
+        for (const stop of stops) stop();
+      };
+    }
+  );
+
+  return revision;
+}
+
 function useSpacePresenceReadings() {
   const myId = useMyId();
   const entries = useSpaceOpenRoomEntries();
@@ -83,20 +106,7 @@ function useSpacePresenceReadings() {
       WHERE (stopped_at IS NULL AND ended_at IS NULL) AND deleted_at IS NULL
     `
   );
-  const [revision, setRevision] = createSignal(0);
-
-  const bump = (): void => {
-    setRevision((n) => n + 1);
-  };
-  createEffect(
-    () => [...entries().values()],
-    (open) => {
-      const stops = open.map((entry) => entry.room.subscribe(bump));
-      return () => {
-        for (const stop of stops) stop();
-      };
-    }
-  );
+  const revision = useRoomRevision(entries);
 
   const reading = createMemo(() => {
     revision();
@@ -109,7 +119,7 @@ function useSpacePresenceReadings() {
     const controls: { spaceId: string; clientId: string; token: string }[] = [];
     for (const [spaceId, entry] of entries()) {
       const control = SpaceDeviceControlAttr.controls.from(
-        entry.room.getSnapshot()
+        entry.room.state.read()
       )[myId()];
       if (control !== undefined)
         controls.push({
@@ -118,8 +128,9 @@ function useSpacePresenceReadings() {
           token: control.token,
         });
       collectSpacePeople({
-        state: entry.room.getSnapshot(),
-        roster: entry.room.getRoster(),
+        state: entry.room.state.read(),
+        connected: entry.room.status.read().isConnected,
+        roster: entry.room.roster.read(),
         hostId: hostOf.get(spaceId) ?? null,
         viewerId: myId(),
         people,

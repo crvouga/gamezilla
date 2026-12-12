@@ -30,10 +30,10 @@ async function observerChurn(count: number) {
   connectPerson(rig, 'alice', ['participate']);
   await rig.server.readCommittedState();
   for (let i = 0; i < count; i++) {
-    rig.server.unregisterConnection(`preview-${i}`);
+    rig.server.detach(`preview-${i}`);
     await rig.server.readCommittedState();
   }
-  rig.server.unregisterConnection('alice');
+  rig.server.detach('alice');
   await rig.server.readCommittedState();
   return { before, seen, entries: rig.storage.entries.length };
 }
