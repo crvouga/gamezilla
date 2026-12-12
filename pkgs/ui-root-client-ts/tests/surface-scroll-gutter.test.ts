@@ -5,6 +5,6 @@ test('a surface keeps its scrollbar gutter on both edges so its content stays ce
   const css = await Bun.file(
     join(import.meta.dir, '..', 'src/hosts.css')
   ).text();
-  const rule = css.match(/\.surfaceScrollShell \.scroll \{([^}]*)\}/);
+  const rule = /\.surfaceScrollShell \.scroll \{([^}]*)\}/.exec(css);
   expect(rule?.[1]).toMatch(/scrollbar-gutter:\s*stable both-edges;/);
 });
