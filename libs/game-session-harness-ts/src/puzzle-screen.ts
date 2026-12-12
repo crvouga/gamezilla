@@ -7,7 +7,11 @@ import {
   waitActiveSpace,
 } from '@libs/spaces-harness-ts/space-ui';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
-import { showPuzzleSetup, startPuzzles } from './puzzle-places';
+import {
+  requestPuzzleStart,
+  showPuzzleSetup,
+  startPuzzles,
+} from './puzzle-places';
 
 export { startPuzzles };
 
@@ -181,8 +185,10 @@ async function puzzleModeShown(
 
 export const openGamePuzzlesNoWait = scenarioAction({
   name: 'openGamePuzzlesNoWait',
-  act: (s, actorId: string, gameId: string) =>
-    openPuzzleChoice(s, actorId, gameId),
+  act: async (s, actorId: string, gameId: string) => {
+    await openPuzzleChoice(s, actorId, gameId);
+    await requestPuzzleStart(s, actorId);
+  },
 });
 
 export const leavePuzzleForGameChoices = scenarioAction({
