@@ -2,7 +2,10 @@ import { requireChargedInMutation } from '@libs/permissions-shared-ts/mutation-p
 import { ACTION } from '@libs/permissions-shared-ts/permission-catalog';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import { defineMutation } from '@pkgs/sync-engine-shared-ts/define-mutation';
-import type { MutationDb } from '@pkgs/sync-engine-shared-ts/mutations-types';
+import type {
+  MutationDb,
+  MutationEnv,
+} from '@pkgs/sync-engine-shared-ts/mutations-types';
 import { MutationError } from '@pkgs/sync-engine-shared-ts/mutations-types';
 import { z } from 'zod';
 import { PUZZLE_POOL_RATING_CEILING } from './feed-config';
@@ -91,7 +94,8 @@ function wholeNumber(value: unknown): number | null {
 
 async function readCatalogue(
   tx: MutationDb,
-  puzzleId: string
+  puzzleId: string,
+  env: MutationEnv
 ): Promise<CatalogueLine> {
   const rows = await tx.query(sql<CatalogueSqlRow>`
     SELECT rating, rating_deviation, moves
@@ -115,10 +119,17 @@ async function readCatalogue(
       'That puzzle is not in the catalogue.'
     );
   }
+  const namespace = puzzleNamespaceOf(puzzleId);
+  const game = env.turnGames?.games.find(
+    (entry) => entry.capabilities.puzzles?.namespace === namespace
+  );
   return {
     rating,
     ratingDeviation,
-    playerMoves: chessPuzzlePlayerMoves(moves),
+    playerMoves:
+      game?.capabilities.puzzles?.lineMode === 'solver-only'
+        ? lineActions(moves)
+        : chessPuzzlePlayerMoves(moves),
   };
 }
 
@@ -360,7 +371,7 @@ export const ratePuzzleAttemptMutation = defineMutation({
         'A puzzle attempt scores 0, 500 or 1000 permille.'
       );
     }
-    const catalogue = await readCatalogue(tx, args.puzzleId);
+    const catalogue = await readCatalogue(tx, args.puzzleId, env);
     const eventId = puzzleRatingEventId(args.ownerId, args.puzzleId);
     const rated = await alreadyRated(tx, eventId);
     if (!rated) {
