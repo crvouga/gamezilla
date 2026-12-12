@@ -3,7 +3,7 @@ import {
   CourtBall,
   CourtLines,
   CourtPaddle,
-} from '@pkgs/game-ui-client-ts/court-art';
+} from '@pkgs/game-ui-client-ts/game-tile/puzzle-art';
 import type { AvatarSeatColor } from '@pkgs/ui-root-client-ts/avatar';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
