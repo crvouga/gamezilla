@@ -7,6 +7,7 @@ import {
   STORY_PARAMETERS,
   storyArgs,
   storyCommands,
+  storyMoves,
 } from './matchmaking-screen-view.example';
 
 const meta = {
@@ -29,10 +30,13 @@ type Story = StoryObj<typeof meta>;
 /** The game's commands, one row each, the one that ends the game apart. */
 export const Commands: Story = {};
 
+const ONE_MOVE_IN = {
+  render: (args) => renderStory({ shown: 1 })(args),
+  args: { game: { ...STORY_GAME, leave: 'abort', moves: storyMoves(1, [3]) } },
+} satisfies Story;
+
 /** Before both have moved, leaving the game is aborting it. */
-export const BeforeTheFirstMoves: Story = {
-  args: { game: { ...STORY_GAME, leave: 'abort' } },
-};
+export const BeforeTheFirstMoves: Story = ONE_MOVE_IN;
 
 /** A watcher can turn their own board and step through the moves, nothing more. */
 export const Watching: Story = {
@@ -81,7 +85,7 @@ export const ConfirmResignManyPlayers: Story = {
 
 /** Aborting before the first moves ends the game with no result. */
 export const ConfirmAbort: Story = {
-  args: { game: { ...STORY_GAME, leave: 'abort' } },
+  ...ONE_MOVE_IN,
   play: pressThenConfirmationShows('multiplayer-abort'),
 };
 
