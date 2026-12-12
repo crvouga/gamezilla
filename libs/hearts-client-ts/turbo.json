@@ -16,8 +16,7 @@
         "@pkgs/kv-root-client-ts#src",
         "@pkgs/kv-root-shared-ts#src",
         "@pkgs/lingui-solid-client-ts#src",
-        "@pkgs/turn-game-shared-ts#src",
-        "@pkgs/ui-root-client-ts#src"
+        "@pkgs/turn-game-shared-ts#src"
       ]
     }
   }
