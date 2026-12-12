@@ -1,11 +1,37 @@
 import { expect, test } from 'bun:test';
+import { memoryBudget } from '@pkgs/os-server-ts/memory-budget';
 import {
+  memoryWorkerCeiling,
   specParallelism,
   specWorkerCeiling,
   testConcurrency,
 } from '@pkgs/os-server-ts/test-concurrency';
+import { AGENT_FILES, GIB, probe } from './memory-probe-fixture';
 
-const GIB = 1024 * 1024 * 1024;
+test('an 18 GB agent scope on a 64 GB, 24-CPU host gets a safe worker count', () => {
+  const budget = memoryBudget(probe(AGENT_FILES, 64 * GIB));
+  const workers = specWorkerCeiling(24, budget);
+  expect(workers).toBe(4);
+  expect(workers * 2 * GIB + 8 * GIB).toBeLessThanOrEqual(budget);
+  expect(specWorkerCeiling(24, 64 * GIB)).toBe(16);
+  expect(specParallelism({}, probe(AGENT_FILES, 64 * GIB))).toBeLessThanOrEqual(
+    4
+  );
+  expect(
+    specParallelism(
+      { VERIFY_TEST_CONCURRENCY: '2' },
+      probe(AGENT_FILES, 64 * GIB)
+    )
+  ).toBe(2);
+});
+
+test('memory workers keep an 8 GiB reserve and never drop below one', () => {
+  expect(memoryWorkerCeiling(64 * GIB)).toBe(28);
+  expect(memoryWorkerCeiling(16 * GIB)).toBe(4);
+  expect(memoryWorkerCeiling(4 * GIB)).toBe(1);
+  for (const bytes of [0, -1, Number.NaN])
+    expect(() => memoryWorkerCeiling(bytes)).toThrow('positive integer');
+});
 
 test('spec workers scale with CPUs and RAM and never pass the cap', () => {
   expect(specWorkerCeiling(12, 32 * GIB)).toBe(10);
