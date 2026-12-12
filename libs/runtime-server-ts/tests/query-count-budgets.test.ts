@@ -9,7 +9,7 @@ const QUERY_STATEMENT_BUDGETS: Readonly<Record<string, number>> = {
   mySpaces: 1,
   recommendedSpaces: 1,
   recommendedFriends: 3,
-  userActivityFeed: 7,
+  userActivityFeed: 5,
   userFriendsList: 6,
   userProfileView: 9,
   puzzleContentEditions: 1,
