@@ -23,6 +23,7 @@ import {
   violationMarkdown,
   type WatchdogAction,
 } from './ci-watchdog';
+import { isQueuedBehind, isRunnerStall } from './ci-watchdog-stall';
 
 function printLine(text: string): void {
   process.stdout.write(`${text}\n`);
@@ -180,6 +181,50 @@ function isPullRequestOnlyWorkflow(
   );
 }
 
+type Observed = {
+  readonly breach: Breach;
+  readonly jobs: readonly JobSnapshot[];
+  readonly stalled: boolean;
+};
+
+const STALLED_NOTE =
+  'GitHub assigned a runner that never ran a step, so no repository code spent this time; it does not fail the watchdog.';
+const BLOCKED_NOTE =
+  'Queued behind a run whose runner never ran a step; it is left to start once GitHub clears that one.';
+
+function sweepBreach(
+  options: {
+    readonly budgets: CiBudgets;
+    readonly gh: Gh;
+    readonly repo: string;
+    readonly nowSeconds: number;
+  },
+  observed: Observed,
+  stalledRuns: readonly RunSnapshot[]
+): { readonly section: string; readonly failed: boolean } {
+  const { budgets, gh, repo, nowSeconds } = options;
+  const { breach, jobs, stalled } = observed;
+  const blocked =
+    jobs.length === 0 &&
+    stalledRuns.some((holder) => isQueuedBehind(breach.run, holder));
+  const action = blocked ? 'blocked' : decideAction(budgets, breach, jobs);
+  const enforcement = enforce(gh, repo, breach, action);
+  const excused =
+    stalled ||
+    enforcement.kind === 'refused' ||
+    enforcement.kind === 'unavailable';
+  return {
+    failed:
+      enforcement.kind === 'failed' || (!excused && failsWatchdog(action)),
+    section: violationMarkdown(breach, action, [
+      ...diagnostics(breach, jobs, nowSeconds),
+      ...(stalled ? [STALLED_NOTE] : []),
+      ...(blocked ? [BLOCKED_NOTE] : []),
+      ...('message' in enforcement ? [enforcement.message] : []),
+    ]),
+  };
+}
+
 export function runWatchdog(options: {
   readonly budgets: CiBudgets;
   readonly gh: Gh;
@@ -187,31 +232,25 @@ export function runWatchdog(options: {
   readonly nowSeconds: number;
   readonly checkedOutWorkflows: ReadonlySet<string>;
 }): WatchdogResult {
-  const { budgets, gh, repo, nowSeconds, checkedOutWorkflows } = options;
+  const { gh, repo, nowSeconds, budgets, checkedOutWorkflows } = options;
   const { breaches, unbudgeted } = findBreaches(
     budgets,
     activeRuns(gh, repo),
     nowSeconds
   );
-  const sections: string[] = [];
-  let failed = false;
-  for (const breach of breaches) {
+  const observed = breaches.map((breach): Observed => {
     const jobs = runJobs(gh, repo, breach.run);
-    const action = decideAction(budgets, breach, jobs);
-    const enforcement = enforce(gh, repo, breach, action);
-    failed =
-      failed ||
-      enforcement.kind === 'failed' ||
-      (enforcement.kind !== 'refused' &&
-        enforcement.kind !== 'unavailable' &&
-        failsWatchdog(action));
-    sections.push(
-      violationMarkdown(breach, action, [
-        ...diagnostics(breach, jobs, nowSeconds),
-        ...('message' in enforcement ? [enforcement.message] : []),
-      ])
-    );
-  }
+    const stalled = isRunnerStall(breach, jobs, nowSeconds);
+    return { breach, jobs, stalled };
+  });
+  const stalledRuns = observed
+    .filter((entry) => entry.stalled)
+    .map((entry) => entry.breach.run);
+  const swept = observed.map((entry) =>
+    sweepBreach(options, entry, stalledRuns)
+  );
+  const sections = swept.map((entry) => entry.section);
+  let failed = swept.some((entry) => entry.failed);
   for (const run of unbudgeted) {
     if (isPullRequestOnlyWorkflow(run, checkedOutWorkflows)) continue;
     failed = true;
