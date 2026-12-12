@@ -1,0 +1,4 @@
+{
+  "summary": "The desktop top bar packed the logo, tabs and account to the left instead of spreading across the full column: its grid rules targeted a class the bar no longer renders, so it fell back to a plain flex row. Brand now sits at the left edge, tabs in the middle and the account at the right edge.",
+  "regressionTest": "pkgs/ui-root-harness-ts/tests/app-bar-grid-css.test.ts"
+}
