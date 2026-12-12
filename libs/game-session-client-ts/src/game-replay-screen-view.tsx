@@ -355,16 +355,7 @@ export function GameReplayScreenView(
         {(information) => (
           <GameBoardStage
             information={information}
-            tools={
-              <Show when={props.onStudy && props.moves.length > 0}>
-                <Button
-                  size="sm"
-                  title={<Trans>Practice</Trans>}
-                  dataSet={{ testid: 'game-history-practice' }}
-                  onClick={props.onStudy}
-                />
-              </Show>
-            }
+            tools={<ReplayPracticeButton {...props} />}
             players={<ReplayPlayers {...props} />}
           >
             {props.board}
@@ -372,5 +363,18 @@ export function GameReplayScreenView(
         )}
       </FixedGameSession>
     </GameScreen>
+  );
+}
+
+function ReplayPracticeButton(props: GameReplayScreenViewProps): JSX.Element {
+  return (
+    <Show when={props.onStudy && props.moves.length > 0}>
+      <Button
+        size="sm"
+        title={<Trans>Practice</Trans>}
+        onClick={() => props.onStudy?.()}
+        dataSet={{ testid: 'game-history-practice' }}
+      />
+    </Show>
   );
 }
