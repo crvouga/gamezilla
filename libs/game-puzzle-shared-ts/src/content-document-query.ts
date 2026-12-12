@@ -49,7 +49,6 @@ export const puzzleContentDocumentsById = defineQuery({
   async run(ctx, { ids }) {
     const actor = ctx.env.actorId;
     const requestedIds = contentIds(ids);
-    // Join already-filtered sets by their own primary keys so each row appears once.
     const rows = await ctx.db.query(sql`
       WITH documents AS (
         SELECT * FROM puzzle_content_documents WHERE owner_id = ${actor} AND id IN (${requestedIds})
