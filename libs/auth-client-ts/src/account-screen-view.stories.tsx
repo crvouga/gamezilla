@@ -43,6 +43,8 @@ const meta = {
   },
   args: {
     signedIn: true,
+    canExportData: true,
+    canDeleteAccount: true,
     methods: ONE_METHOD,
     removingMethod: null,
     signingOutEverywhere: false,
@@ -67,7 +69,9 @@ type Story = StoryObj<typeof meta>;
 export const SignedIn: Story = {};
 
 /** A guest: no methods or privacy entry, just devices and Sign in. */
-export const Anonymous: Story = { args: { signedIn: false } };
+export const Anonymous: Story = {
+  args: { signedIn: false, canExportData: false, canDeleteAccount: false },
+};
 
 /** The linked methods are still being read from this device's copy. */
 export const MethodsLoading: Story = {

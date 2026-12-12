@@ -1,3 +1,5 @@
+import { decideInMutation } from '@libs/permissions-shared-ts/mutation-permission';
+import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
 import { Outbox } from '@pkgs/outbox-shared-ts/outbox';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import { defineMutation } from '@pkgs/sync-engine-shared-ts/define-mutation';
@@ -14,6 +16,7 @@ import {
   FRIENDS_BLOCKED,
   FRIENDS_COOLDOWN,
   FRIENDS_REQUEST_EXISTS,
+  FRIENDS_REQUESTS_DISABLED,
   FRIENDS_SELF,
 } from './friends-mutation-codes';
 import { FriendRequestSent } from './friends-outbox-messages';
@@ -44,23 +47,6 @@ function resendCooldownActive(respondedAt: string, now: Date): boolean {
   const respondedMs = Date.parse(respondedAt);
   if (!Number.isFinite(respondedMs)) return false;
   return now.getTime() - respondedMs < FRIEND_REQUEST_RESEND_COOLDOWN_MS;
-}
-
-async function blockedEitherDirection(
-  tx: MutationDb,
-  userA: string,
-  userB: string
-): Promise<boolean> {
-  const rows = await tx.query(sql<{ readonly id: string }>`
-    SELECT id FROM friends_blocks
-    WHERE deleted_at IS NULL
-      AND (
-        (blocker_id = ${userA} AND blocked_id = ${userB})
-        OR (blocker_id = ${userB} AND blocked_id = ${userA})
-      )
-    LIMIT 1
-  `);
-  return rows.length > 0;
 }
 
 async function hasPendingRequest(
@@ -95,69 +81,44 @@ async function latestDeclinedRequest(
   return rows[0];
 }
 
-async function checkFriendRequestPrivacy(
-  tx: MutationDb,
-  fromUserId: string,
+async function requireReachable(
+  ctx: { readonly tx: MutationDb; readonly env: MutationEnv },
   toUserId: string
 ): Promise<void> {
-  let policy = 'everyone';
-  try {
-    const rows = await tx.query(sql<{
-      readonly friend_requests_policy: string | null;
-    }>`
-      SELECT friend_requests_policy FROM profile_privacy_settings
-      WHERE owner_id = ${toUserId} AND deleted_at IS NULL LIMIT 1
-    `);
-    policy = rows[0]?.friend_requests_policy ?? 'everyone';
-  } catch (err) {
-    if (String(err).includes('no such table')) return;
-    throw err;
+  const { readPersonScope } = await import(
+    '@libs/permissions-shared-ts/access-scope'
+  );
+  const person = await readPersonScope(ctx.tx, {
+    viewerId: ctx.env.actorId,
+    targetId: toUserId,
+  });
+  const decision = await decideInMutation(ctx, PERMISSION.friendsSendRequest, {
+    person,
+  });
+  if (decision.allowed) return;
+  if (decision.reason === 'restricted') {
+    throw new MutationError(FRIENDS_BLOCKED, 'You cannot send this request.');
   }
-  if (policy === 'nobody') {
-    throw new MutationError(
-      'FRIENDS_REQUESTS_DISABLED',
-      'This person is not accepting friend requests.'
-    );
-  }
-  if (policy === 'friends_of_friends') {
-    const mutual = await tx.query(sql<{ readonly cnt: number | string }>`
-      SELECT COUNT(*) AS cnt
-      FROM (
-        SELECT CASE WHEN user_low = ${fromUserId} THEN user_high ELSE user_low END AS fid
-        FROM friends_friendships
-        WHERE (user_low = ${fromUserId} OR user_high = ${fromUserId}) AND deleted_at IS NULL
-      ) AS f1
-      INNER JOIN (
-        SELECT CASE WHEN user_low = ${toUserId} THEN user_high ELSE user_low END AS fid
-        FROM friends_friendships
-        WHERE (user_low = ${toUserId} OR user_high = ${toUserId}) AND deleted_at IS NULL
-      ) AS f2 ON f1.fid = f2.fid
-    `);
-    if (Number(mutual[0]?.cnt ?? 0) === 0) {
-      throw new MutationError(
-        'FRIENDS_MUTUAL_REQUIRED',
-        'Only friends of friends can send a request to this person.'
-      );
-    }
-  }
+  throw new MutationError(
+    FRIENDS_REQUESTS_DISABLED,
+    'This person is not accepting friend requests from you.'
+  );
 }
 
 async function validateSendFriendRequest(
-  tx: MutationDb,
+  ctx: { readonly tx: MutationDb; readonly env: MutationEnv },
   fromUserId: string,
   toUserId: string,
   now: Date
 ): Promise<boolean> {
-  if (await blockedEitherDirection(tx, fromUserId, toUserId)) {
-    throw new MutationError(FRIENDS_BLOCKED, 'You cannot send this request.');
-  }
-  await checkFriendRequestPrivacy(tx, fromUserId, toUserId);
+  const { tx } = ctx;
   if (await new FriendshipRepository(tx).exists(fromUserId, toUserId)) {
     throw new MutationError(
       FRIENDS_ALREADY_FRIENDS,
       'You are already friends.'
     );
   }
+  await requireReachable(ctx, toUserId);
   if (await hasPendingRequest(tx, fromUserId, toUserId)) return false;
   if (await hasPendingRequest(tx, toUserId, fromUserId)) {
     throw new MutationError(
@@ -195,7 +156,14 @@ export const sendFriendRequestMutation = defineMutation({
       'send a friend request to'
     );
     const nowDate = env.now();
-    if (!(await validateSendFriendRequest(tx, fromUserId, toUserId, nowDate))) {
+    if (
+      !(await validateSendFriendRequest(
+        { tx, env },
+        fromUserId,
+        toUserId,
+        nowDate
+      ))
+    ) {
       return;
     }
     const now = nowDate.toISOString();
