@@ -37,7 +37,7 @@ function hostStyles(): string {
 }
 
 function mirroredDocument(styles: string, html: string): string {
-  return `<!doctype html><html><head><meta charset="utf-8">${styles}<style>html{visibility:hidden}html,body{margin:0;pointer-events:none;overflow:hidden}</style></head>${html}</html>`;
+  return `<!doctype html><html><head><meta charset="utf-8">${styles}<style>html{visibility:hidden}html,body{height:100%;margin:0;pointer-events:none;overflow:hidden}body{display:flex;flex-direction:column}</style></head>${html}</html>`;
 }
 
 function showWhenSet(frame: HTMLIFrameElement): void {
