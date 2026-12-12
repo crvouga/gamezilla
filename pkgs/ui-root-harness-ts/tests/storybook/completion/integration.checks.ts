@@ -135,8 +135,8 @@ for (const sample of [
   { story: 'stage--offline-local', says: 'Your local game can continue' },
   { story: 'stage--move-waiting', says: 'when the connection returns' },
   { story: 'stage--stopped', says: 'Game stopped.' },
-  { story: 'stage-moves--earlier-move', says: 'Move 3 of 8, Red circle' },
-  { story: 'stage-moves--earlier-game', says: 'An earlier game, after move 3' },
+  { story: 'stage--earlier-move', says: 'Move 3 of 8, Red circle' },
+  { story: 'stage--earlier-game', says: 'An earlier game, after move 3' },
   { story: 'result--you-win', says: 'You won' },
 ])
   for (const width of [390, 1440])
@@ -150,7 +150,7 @@ for (const sample of [
         await expect(
           page.getByText(sample.says, { exact: false }).first()
         ).toBeVisible();
-      if (sample.story.startsWith('stage-moves--')) {
+      if (sample.story.startsWith('stage--earlier-')) {
         await expect(
           page.getByTestId('game-session-back-to-live')
         ).toBeVisible();
@@ -166,8 +166,8 @@ for (const story of [
   'stage--connection-needed',
   'stage--move-waiting',
   'stage--stopped',
-  'stage-moves--earlier-move',
-  'stage-moves--earlier-game',
+  'stage--earlier-move',
+  'stage--earlier-game',
   'stage--opponents-turn',
 ]) {
   test(`storybook integration: ${story} fixture offers no drop instruction`, async ({
