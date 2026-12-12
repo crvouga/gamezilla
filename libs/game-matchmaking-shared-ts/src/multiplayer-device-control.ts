@@ -1,3 +1,9 @@
+import {
+  decideInMutationSnapshot,
+  type MutationPermissionSnapshot,
+  readMutationPermissionSnapshot,
+} from '@libs/permissions-shared-ts/mutation-permission-snapshot';
+import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
 import { SpaceDeviceControlAttr } from '@libs/spaces-device-shared-ts/space-device-state';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import {
@@ -5,6 +11,7 @@ import {
   MutationError,
 } from '@pkgs/sync-engine-shared-ts/mutations-types';
 import { z } from 'zod';
+import { multiplayerSpaceScope } from './multiplayer-space-access';
 
 export const multiplayerSpaceControl = z.object({
   clientId: z.string().min(1),
@@ -39,25 +46,50 @@ export async function requireMultiplayerDeviceControl(
     refuseControl();
 }
 
+async function seeksForSpace(
+  ctx: MutationCtx,
+  permissions: MutationPermissionSnapshot,
+  spaceId: string
+): Promise<boolean> {
+  return decideInMutationSnapshot(
+    permissions,
+    PERMISSION.matchmakingSeekForSpace,
+    await multiplayerSpaceScope(ctx, spaceId)
+  ).allowed;
+}
+
+async function spacesSeekingFor(ctx: MutationCtx): Promise<readonly string[]> {
+  const permissions = await readMutationPermissionSnapshot(ctx);
+  const spaces = await ctx.tx.query(sql<{ id: string }>`
+    SELECT s.id FROM spaces s
+    JOIN spaces_users su ON su.space_id = s.id
+    WHERE su.user_id = ${ctx.env.actorId} AND su.joined = ${true}
+      AND su.deleted_at IS NULL
+      AND s.stopped_at IS NULL AND s.ended_at IS NULL AND s.deleted_at IS NULL`);
+  const seeking = await Promise.all(
+    spaces.map(async (space) =>
+      (await seeksForSpace(ctx, permissions, space.id)) ? [space.id] : []
+    )
+  );
+  return seeking.flat();
+}
+
 export async function requireOwnedMultiplayerDeviceControl(
   ctx: MutationCtx,
   args: MultiplayerControlArgs
 ): Promise<void> {
   if (ctx.env.serverNow === undefined || ctx.env.rooms === undefined) return;
-  const spaces = await ctx.tx.query(sql<{ id: string }>`
-    SELECT id FROM spaces WHERE host_member_id = ${ctx.env.actorId}
-      AND stopped_at IS NULL AND ended_at IS NULL AND deleted_at IS NULL`);
   if (args.spaceId !== undefined) {
-    if (!spaces.some((space) => space.id === args.spaceId)) refuseControl();
+    const permissions = await readMutationPermissionSnapshot(ctx);
+    if (!(await seeksForSpace(ctx, permissions, args.spaceId))) refuseControl();
     return requireMultiplayerDeviceControl(ctx, {
       ...args,
       spaceId: args.spaceId,
     });
   }
   if (args.spaceControl !== undefined) refuseControl();
+  const spaces = await spacesSeekingFor(ctx);
   await Promise.all(
-    spaces.map((space) =>
-      requireMultiplayerDeviceControl(ctx, { spaceId: space.id })
-    )
+    spaces.map((spaceId) => requireMultiplayerDeviceControl(ctx, { spaceId }))
   );
 }

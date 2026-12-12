@@ -65,6 +65,8 @@ const EXPECTED: ReadonlyArray<readonly [string, string, string, string]> = [
   [PERMISSION.gameMultiplayerWatch, 'deny', 'deny', 'deny'],
   [PERMISSION.gameMultiplayerPlay, 'allow', 'allow', 'allow'],
   [PERMISSION.gameMultiplayerResign, 'allow', 'allow', 'allow'],
+  [PERMISSION.gameMultiplayerControl, 'deny', 'deny', 'deny'],
+  [PERMISSION.matchmakingSeekForSpace, 'deny', 'deny', 'deny'],
   [PERMISSION.puzzlesPlay, 'allow', 'allow', 'allow'],
   [PERMISSION.puzzlesCustomizeFeed, 'deny', 'allow', 'allow'],
   [PERMISSION.puzzlesManage, 'deny', 'deny', 'deny'],
@@ -102,6 +104,7 @@ const EXPECTED: ReadonlyArray<readonly [string, string, string, string]> = [
   [PERMISSION.gameSessionJoin, 'deny', 'deny', 'deny'],
   [PERMISSION.gameSessionPlay, 'deny', 'deny', 'deny'],
   [PERMISSION.gameSessionWatch, 'deny', 'deny', 'deny'],
+  [PERMISSION.gameSessionRunLocal, 'deny', 'deny', 'deny'],
   [ACTION.puzzleRatedSolve, '20/day', 'unlimited/day', 'unlimited/day'],
   [ACTION.matchedGameStart, '10/day', 'unlimited/day', 'unlimited/day'],
 ];
