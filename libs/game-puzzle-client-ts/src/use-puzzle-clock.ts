@@ -2,6 +2,7 @@ import type { PuzzlePlayStatus } from '@libs/game-puzzle-shared-ts/play-attr';
 import {
   isPuzzleClockRunning,
   puzzleElapsedMs,
+  wholeSecondsMs,
 } from '@libs/game-puzzle-shared-ts/puzzle-clock';
 import { useClock, useTimers } from '@pkgs/clock-client-ts/solid';
 import {
@@ -39,13 +40,14 @@ export function usePuzzleClock(args: {
     return () => timers.clearInterval(handle);
   });
   return {
-    elapsedMs: createMemo(() =>
-      puzzleElapsedMs({
+    elapsedMs: createMemo(() => {
+      const elapsed = puzzleElapsedMs({
         startedAtMs: args.startedAtMs(),
         endedAtMs: args.endedAtMs(),
         nowMs: nowMs(),
-      })
-    ),
+      });
+      return elapsed === null ? null : wholeSecondsMs(elapsed);
+    }),
     running,
   };
 }

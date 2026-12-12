@@ -20,6 +20,10 @@ export function puzzleElapsedMs(args: {
   return Math.max(0, Math.trunc(end - startedAtMs));
 }
 
+export function wholeSecondsMs(elapsedMs: number): number {
+  return Math.floor(Math.max(0, elapsedMs) / 1000) * 1000;
+}
+
 function pad2(n: number): string {
   return n < 10 ? `0${n}` : String(n);
 }
