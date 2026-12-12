@@ -232,10 +232,8 @@ test('untrusted text is refused without throwing', () => {
 });
 
 const UNSUPPORTED_MECHANICS = [
-  ['bridge=B2', 'bridges'],
   ['item=key@B2', 'items to collect'],
   ['players=2', 'more than one player'],
-  ['teleport=B1,B3', 'teleporters'],
   ['zip.line=A2-C2', 'a rule (zip.line)'],
 ] as const;
 

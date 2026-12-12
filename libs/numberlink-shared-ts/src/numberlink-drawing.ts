@@ -1,5 +1,12 @@
 import { present } from '@pkgs/assert-root-shared-ts/present';
 import {
+  allowsStep,
+  forcedExit,
+  hasCell,
+  portalExit,
+  touching,
+} from './numberlink-terrain';
+import {
   type Cell,
   inBounds,
   type NumberlinkAction,
@@ -20,8 +27,30 @@ export type DrawingMove = {
   readonly outcome: DrawingOutcome;
 };
 
-function adjacent(a: Cell, b: Cell): boolean {
-  return Math.abs(a.x - b.x) + Math.abs(a.y - b.y) === 1;
+function prefix(
+  board: NumberlinkDefinition,
+  cells: readonly Cell[],
+  index: number
+): readonly Cell[] {
+  const cell = cells[index];
+  const exit = cell && forcedExit(board, cells[index - 1], cell);
+  return cells.slice(0, index + (exit ? 2 : 1));
+}
+
+export function pathAt(
+  definition: NumberlinkDefinition,
+  state: NumberlinkState,
+  at: Cell
+) {
+  if (!hasCell(definition.bridges, at))
+    return state.paths.find((path) => hasCell(path.cells, at));
+  const paths = state.paths.filter((path) => hasCell(path.cells, at));
+  if (paths.length < 2) return paths[0];
+  const heads = paths.filter((path) => {
+    const last = path.cells.at(-1);
+    return last && sameCell(last, at);
+  });
+  return heads.length === 1 ? heads[0] : undefined;
 }
 
 export function startNumberlinkDrawing(
@@ -34,12 +63,13 @@ export function startNumberlinkDrawing(
   );
   if (endpointPair !== undefined)
     return { pairId: endpointPair.id, cells: [at] };
-  const owner = state.paths.find((path) =>
-    path.cells.some((cell) => sameCell(cell, at))
-  );
+  const owner = pathAt(definition, state, at);
   if (owner === undefined) return null;
   const index = owner.cells.findIndex((cell) => sameCell(cell, at));
-  return { pairId: owner.pairId, cells: owner.cells.slice(0, index + 1) };
+  return {
+    pairId: owner.pairId,
+    cells: prefix(definition, owner.cells, index),
+  };
 }
 
 export function drawingReachedMatch(
@@ -80,10 +110,15 @@ function extendOneCell(
   const visited = drawing.cells.findIndex((cell) => sameCell(cell, to));
   if (visited >= 0)
     return {
-      drawing: { ...drawing, cells: drawing.cells.slice(0, visited + 1) },
+      drawing: {
+        ...drawing,
+        cells: prefix(definition, drawing.cells, visited),
+      },
       outcome: 'backtracked',
     };
-  if (!adjacent(last, to)) return unchanged;
+  if (!touching(definition, last, to)) return unchanged;
+  if (!allowsStep(definition, drawing.cells.at(-2), last, to))
+    return { drawing, outcome: 'blocked' };
   if (
     definition.pairs.some(
       (pair) =>
@@ -93,8 +128,12 @@ function extendOneCell(
   )
     return { drawing, outcome: 'blocked' };
   if (drawingReachedMatch(definition, drawing)) return unchanged;
+  const exit = portalExit(definition, to);
   return {
-    drawing: { ...drawing, cells: [...drawing.cells, to] },
+    drawing: {
+      ...drawing,
+      cells: exit ? [...drawing.cells, to, exit] : [...drawing.cells, to],
+    },
     outcome: 'extended',
   };
 }
@@ -107,6 +146,8 @@ export function extendNumberlinkDrawing(
   const last = drawing.cells.at(-1);
   if (
     !last ||
+    definition.hex ||
+    definition.portals?.length ||
     !inBounds(definition, to) ||
     (last.x !== to.x && last.y !== to.y)
   )

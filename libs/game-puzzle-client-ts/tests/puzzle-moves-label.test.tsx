@@ -4,9 +4,28 @@ import { renderWithI18n } from '@pkgs/bun-test-solid-client-ts/render';
 import { ClockProvider } from '@pkgs/clock-client-ts/solid';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
-import { cleanup, screen } from '@solidjs/testing-library';
+import { cleanup, fireEvent, screen } from '@solidjs/testing-library';
+import { mountPlay, VIEW } from './puzzle-play-view-fixture';
 
 afterEach(cleanup);
+
+test('revealing a solution keeps a single selectable move list on a phone', () => {
+  const sought: number[] = [];
+  mountPlay(
+    {
+      status: 'revealed',
+      line: {
+        ...VIEW.line,
+        awaiting: false,
+        onSeek: (index) => sought.push(index),
+      },
+    },
+    320
+  );
+  fireEvent.click(screen.getByTestId('chess-puzzle-move-ply-0'));
+  expect(sought).toEqual([1]);
+  expect(screen.getAllByTestId('chess-puzzle-move-history')).toHaveLength(1);
+});
 
 const PLIES = [
   { plyIndex: 1, solveIdxAfter: 2, label: 'Nxe5', before: 'w' },
