@@ -17,7 +17,7 @@ import {
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { FriendsArt } from '@pkgs/ui-root-client-ts/illustration';
 import type { ComponentProps, JSX } from '@solidjs/web';
-import { createSignal } from 'solid-js';
+import { createSignal, Show } from 'solid-js';
 import { expect, fn, userEvent, within } from 'storybook/test';
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
 import { FriendUserScreenView } from './friend-user-screen-view';
@@ -79,17 +79,21 @@ function SocialFriendUser(props: {
   readonly feed?: StoryFeed;
   readonly friends?: StoryFriendsTab;
   readonly notice?: JSX.Element;
+  readonly answersConfirm?: boolean;
 }) {
   const [tab, setTab] = createSignal<ProfileTabKey>(
     () => props.tab ?? 'activity'
   );
-  return (
-    <FriendUserScreenView
-      {...props.args}
-      notice={props.notice}
-      profileView={props.view}
-      onSelectTab={setTab}
-      tabsContent={
+  const social = {
+    get notice() {
+      return props.notice;
+    },
+    get profileView() {
+      return props.view;
+    },
+    onSelectTab: setTab,
+    get tabsContent() {
+      return (
         <StorySocialTabs
           activeTab={tab()}
           onTabChange={setTab}
@@ -98,8 +102,16 @@ function SocialFriendUser(props: {
           feed={props.feed}
           friends={props.friends}
         />
-      }
-    />
+      );
+    },
+  };
+  return (
+    <Show
+      when={props.answersConfirm === true}
+      fallback={<FriendUserScreenView {...props.args} {...social} />}
+    >
+      <FriendUserSuccessExample {...props.args} {...social} />
+    </Show>
   );
 }
 
@@ -309,7 +321,9 @@ export const RemoveFailed: Story = {
 
 /** Removal is acknowledged in place until the person chooses Done. */
 export const RemoveSucceeded: Story = {
-  render: (args) => <FriendUserSuccessExample {...args} />,
+  render: (args) => (
+    <SocialFriendUser args={args} view={MORGAN_VIEW} answersConfirm />
+  ),
   args: { status: 'friends', confirming: 'remove', onRemove: resolved() },
   play: async ({ args, canvasElement }) => {
     const body = within(canvasElement.ownerDocument.body);
@@ -324,7 +338,9 @@ export const RemoveSucceeded: Story = {
 
 /** Blocking is acknowledged in place, preserving the route to unblock later. */
 export const BlockSucceeded: Story = {
-  render: (args) => <FriendUserSuccessExample {...args} />,
+  render: (args) => (
+    <SocialFriendUser args={args} view={MORGAN_VIEW} answersConfirm />
+  ),
   args: { confirming: 'block', onBlock: resolved() },
   play: async ({ args, canvasElement }) => {
     const body = within(canvasElement.ownerDocument.body);
