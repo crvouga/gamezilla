@@ -1,5 +1,5 @@
 import { t } from '@lingui/core/macro';
-import paint from '@pkgs/game-ui-client-ts/word-tile-surface.module.css';
+import paint from '@pkgs/game-ui-client-ts/game-tile/game-tile.module.css';
 import { useUiCue } from '@pkgs/ui-root-client-ts/theme-context';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
@@ -37,7 +37,7 @@ function OverviewMap(props: {
   const rows = () => props.board.rowLabels.length;
   return (
     <svg
-      class={`${styles['overview']} ${paint['surface']}`}
+      class={`${styles['overview']} ${paint['wordSurface']}`}
       style={{ '--word-map-columns': columns() }}
       viewBox={`0 0 ${columns()} ${rows()}`}
       role="img"
@@ -51,7 +51,7 @@ function OverviewMap(props: {
             y={Math.floor(index / columns())}
             width="1"
             height="1"
-            class={`${styles['square']} ${paint['square']}`}
+            class={`${styles['square']} ${paint['wordSquare']}`}
             data-state={cell().state}
             data-square={cell().square ?? 'none'}
           />

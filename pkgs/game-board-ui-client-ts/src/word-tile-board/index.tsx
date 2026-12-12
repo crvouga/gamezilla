@@ -1,5 +1,5 @@
 import { t } from '@lingui/core/macro';
-import paint from '@pkgs/game-ui-client-ts/word-tile-surface.module.css';
+import paint from '@pkgs/game-ui-client-ts/game-tile/game-tile.module.css';
 import { createMediaQuery } from '@pkgs/ui-root-client-ts/media-query';
 import { observeElementResize } from '@pkgs/ui-root-client-ts/observe-element-resize';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
@@ -385,7 +385,7 @@ function BoardViewport(props: {
       <div
         data-drop-board={props.placement ? props.board.dropBoardId : undefined}
         ref={props.state.setRoot}
-        class={`${styles['board']} ${paint['surface']}`}
+        class={`${styles['board']} ${paint['wordSurface']}`}
         data-game-surface="word-tiles"
         data-measure={props.measure}
         data-enlarged={String(view().enlarged())}

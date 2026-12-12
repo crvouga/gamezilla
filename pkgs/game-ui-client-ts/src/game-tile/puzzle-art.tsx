@@ -1,7 +1,7 @@
 import type { JSX } from '@solidjs/web';
 import { createUniqueId, For, Show } from 'solid-js';
-import paint from '../word-tile-surface.module.css';
 import { gameColor, IconFrame, IconRim, IconWell, SCRIM } from './board-art';
+import paint from './game-tile.module.css';
 
 const TRACK = [0, 1, 2] as const;
 const TIMBER = gameColor('quoridor', 'timber');
@@ -228,7 +228,7 @@ function LetterSquare(props: {
       <rect
         width="100"
         height="100"
-        class={paint['square']}
+        class={paint['wordSquare']}
         data-square={props.square}
         data-state={props.letter ? 'committed' : 'empty'}
       />
@@ -252,7 +252,7 @@ function LetterSquare(props: {
 
 export function Letters(): JSX.Element {
   return (
-    <g class={paint['surface']}>
+    <g class={paint['wordSurface']}>
       <IconFrame fill="var(--word-tray)" />
       <LetterSquare x={4} y={4} square="TW" />
       <LetterSquare x={15} y={4} />

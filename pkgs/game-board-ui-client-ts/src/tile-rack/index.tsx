@@ -1,4 +1,4 @@
-import paint from '@pkgs/game-ui-client-ts/word-tile-surface.module.css';
+import paint from '@pkgs/game-ui-client-ts/game-tile/game-tile.module.css';
 import {
   type UiCuePort,
   useUiCue,
@@ -51,7 +51,7 @@ export function TileRack(props: TileRackProps): JSX.Element {
       <div
         ref={rack}
         data-drag-enabled={String(props.placement !== undefined)}
-        class={`${styles['rack']} ${paint['surface']}`}
+        class={`${styles['rack']} ${paint['wordSurface']}`}
         role="group"
         aria-label={props.label}
         data-testid={props.testId}

@@ -56,3 +56,45 @@
 .lockupName {
   min-width: 0;
 }
+
+.wordSurface {
+  --word-tray: var(--ui-color-game-word-tiles-canvas);
+  --word-slot: var(--ui-color-highlight);
+  --word-face: var(--ui-color-game-word-tiles-tile);
+  --word-ink: var(--ui-color-board-card-ink);
+  --word-gold: var(--ui-color-game-word-tiles-accent);
+  --word-radius: 14%;
+}
+.wordSquare {
+  --word-paint: var(--word-slot);
+  fill: var(--word-paint);
+  border-radius: var(--word-radius);
+}
+.wordSquare[data-square="DL"] {
+  --word-paint: var(--ui-color-game-word-tiles-surface);
+}
+.wordSquare[data-square="TL"] {
+  --word-paint: var(--ui-color-game-word-tiles-two);
+}
+.wordSquare[data-square="DW"],
+.wordSquare[data-square="start"] {
+  --word-paint: var(--ui-color-game-word-tiles-bonus-dw);
+}
+.wordSquare[data-square="TW"] {
+  --word-paint: var(--ui-color-game-word-tiles-one);
+}
+.wordSquare[data-state="committed"] {
+  --word-paint: var(--word-face);
+}
+.wordSquare[data-state="recent"] {
+  --word-paint: var(--word-gold);
+}
+.wordSquare[data-state="tentative"] {
+  --word-paint: var(--word-ink);
+}
+button.wordSquare {
+  background: var(--word-paint);
+}
+rect.wordSquare {
+  rx: calc(var(--word-radius) / var(--word-map-columns, 1));
+}

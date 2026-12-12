@@ -1,7 +1,7 @@
 import { afterEach, expect, test } from 'bun:test';
 import WordTileBoardExample from '@pkgs/game-board-ui-client-ts/word-tile-board/word-tile-board.example';
 import { GameTile } from '@pkgs/game-ui-client-ts/game-tile';
-import paint from '@pkgs/game-ui-client-ts/word-tile-surface.module.css';
+import paint from '@pkgs/game-ui-client-ts/game-tile/game-tile.module.css';
 import { cleanup } from '@solidjs/testing-library';
 import { renderUi } from './render';
 
@@ -44,7 +44,7 @@ test('Word Tiles artwork, board and rack share their palette and square geometry
     '[data-motif="letters"] svg > g',
   ]) {
     expect(container.querySelector(selector)).toHaveClass(
-      paint['surface'] ?? ''
+      paint['wordSurface'] ?? ''
     );
   }
   const art = container.querySelector('[data-motif="letters"]');
@@ -53,9 +53,9 @@ test('Word Tiles artwork, board and rack share their palette and square geometry
     '[data-state="committed"]',
     ...['DL', 'DW', 'TL', 'TW'].map((bonus) => `[data-square="${bonus}"]`),
   ]) {
-    expect(art?.querySelector(kind)).toHaveClass(paint['square'] ?? '');
+    expect(art?.querySelector(kind)).toHaveClass(paint['wordSquare'] ?? '');
     expect(container.querySelector(`[data-cell]${kind}`)).toHaveClass(
-      paint['square'] ?? ''
+      paint['wordSquare'] ?? ''
     );
   }
 });
