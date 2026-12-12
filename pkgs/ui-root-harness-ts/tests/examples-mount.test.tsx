@@ -18,28 +18,13 @@ const fixtures = sourceRoots
   .sort((a, b) => a.name.localeCompare(b.name));
 
 import { SurfaceStackProvider } from '@pkgs/ui-root-client-ts/surface-stack';
-import type { Component } from 'solid-js';
+import { loadExample } from './load-example';
 import { renderUi } from './render';
-
-function isComponent(value: unknown): value is Component {
-  return typeof value === 'function';
-}
-
-function defaultComponent(loaded: unknown): Component {
-  if (
-    typeof loaded !== 'object' ||
-    loaded === null ||
-    !('default' in loaded) ||
-    !isComponent(loaded.default)
-  )
-    throw new Error('Storybook fixture has no default component export');
-  return loaded.default;
-}
 
 describe('Storybook fixtures', () => {
   for (const { root, name: file } of fixtures) {
     test(`${file} mounts without throwing`, async () => {
-      const Example = defaultComponent(await import(new URL(file, root).href));
+      const Example = await loadExample(file, root);
       const { unmount } = renderUi(() => (
         <SurfaceStackProvider>
           <Example />
