@@ -5,7 +5,7 @@ import {
   type PreviewThumbnailSize,
 } from '@pkgs/ui-root-client-ts/preview-thumbnail';
 import type { JSX } from '@solidjs/web';
-import { Show } from 'solid-js';
+import { createMemo, Show } from 'solid-js';
 
 /**
  * What a row opens, pictured: the puzzle's board (a pack's first puzzle,
@@ -19,8 +19,9 @@ export function ContentThumbnail(props: {
   renderPreview: ((definition: string) => JSX.Element) | undefined;
   size?: PreviewThumbnailSize | undefined;
 }): JSX.Element {
+  const preview = createMemo(() => props.preview ?? '');
   const board = () =>
-    props.renderPreview === undefined || !props.preview
+    props.renderPreview === undefined || preview() === ''
       ? undefined
       : props.renderPreview;
   return (
@@ -40,7 +41,7 @@ export function ContentThumbnail(props: {
           </Show>
         }
       >
-        {(render) => <>{render()(props.preview ?? '')}</>}
+        {(render) => <>{render()(preview())}</>}
       </Show>
     </PreviewThumbnail>
   );
