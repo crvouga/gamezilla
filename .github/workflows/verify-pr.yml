@@ -35,6 +35,9 @@ defaults:
 jobs:
   verify-size:
     name: verify:size
+    env:
+      NUMBER: ${{ github.event.pull_request.number }}
+      COUNT: ${{ github.event.pull_request.changed_files }}
     runs-on: ubuntu-24.04
     timeout-minutes: 1
     permissions:
@@ -57,6 +60,18 @@ jobs:
           if [[ "${SHARED_STARTED:-}" == "$GITHUB_RUN_ATTEMPT/"* ]]; then
             created=${SHARED_STARTED#*/}
           else
+            if [[ "${GITHUB_JOB:-}" == verify-size && "$COUNT" -le 100 ]]; then
+              # Hide the file list and dependency graph latency behind admission.
+              prefetch() {
+                local target="$RUNNER_TEMP/$1"
+                timeout 3 gh api "repos/$GITHUB_REPOSITORY/$2" -H 'Accept: application/vnd.github.raw+json' > "$target.tmp" &&
+                  mv "$target.tmp" "$target"
+              }
+              prefetch pr-files "pulls/$NUMBER/files?per_page=100" &
+              files_pid=$!
+              prefetch pr-lock "contents/bun.lock?ref=$PR_HEAD" &
+              lock_pid=$!
+            fi
             read_created() {
               if [[ "$GITHUB_RUN_ATTEMPT" == 1 ]]; then
                 timeout 10 gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" --jq .created_at
@@ -69,6 +84,10 @@ jobs:
               (( status == 124 )) || exit "$status"
               created=$(read_created)
             }
+            if [[ -n "${files_pid:-}" ]]; then
+              wait "$files_pid" || echo "::warning::PR file prefetch failed, retrying during sizing"
+              wait "$lock_pid" || echo "::warning::Lockfile prefetch failed, retrying if needed"
+            fi
           fi
           [[ "$created" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$ ]]
           echo "started=$GITHUB_RUN_ATTEMPT/$created" >> "$GITHUB_OUTPUT"
@@ -101,13 +120,11 @@ jobs:
         id: size
         env:
           PREVIOUS: ${{ github.event.action == 'synchronize' && github.event.pull_request.head.repo.full_name == github.repository && github.event.before || '' }}
-          NUMBER: ${{ github.event.pull_request.number }}
-          COUNT: ${{ github.event.pull_request.changed_files }}
         run: |
           set -euo pipefail
           node --input-type=module <<'JS'
           import { execFile } from 'node:child_process';
-          import { appendFileSync } from 'node:fs';
+          import { appendFileSync, readFileSync } from 'node:fs';
           import { promisify } from 'node:util';
 
           const { COUNT, NUMBER, PR_HEAD, GITHUB_REPOSITORY, GITHUB_OUTPUT } = process.env;
@@ -116,6 +133,14 @@ jobs:
             const args = ['api', 'repos/' + GITHUB_REPOSITORY + '/' + path, '-H', 'Accept: application/vnd.github.raw+json'];
             const { stdout } = await promisify(execFile)('gh', args, { timeout, maxBuffer: 4 * 1024 ** 2 });
             return stdout;
+          }
+
+          async function prefetched(name, path) {
+            try {
+              return readFileSync(process.env.RUNNER_TEMP + '/' + name, 'utf8');
+            } catch {
+              return read(path, 2000);
+            }
           }
 
           function expand(sources, workspaces) {
@@ -135,7 +160,7 @@ jobs:
 
           async function size() {
             if (count > 100) return 12;
-            const files = JSON.parse(await read('pulls/' + NUMBER + '/files?per_page=100'));
+            const files = JSON.parse(await prefetched('pr-files', 'pulls/' + NUMBER + '/files?per_page=100'));
             if (files.length !== count) return 12;
             const direct = new Set(), sources = new Set();
             for (const { filename, previous_filename, status: fileStatus } of files) {
@@ -152,7 +177,7 @@ jobs:
               }
             }
             if (!sources.size) return direct.size <= 3 ? 1 : Math.min(12, direct.size);
-            const lock = await read('contents/bun.lock?ref=' + PR_HEAD);
+            const lock = await prefetched('pr-lock', 'contents/bun.lock?ref=' + PR_HEAD);
             expand(sources, JSON.parse(lock.replace(/,(?=\s*[}\]])/g, '')).workspaces);
             const reached = new Set([...direct, ...sources]);
             const reach = reached.size;
@@ -210,7 +235,8 @@ jobs:
             console.log('::warning::Workspace estimate unavailable, sizing by file count');
             return count > 40 ? 12 : count > 20 ? 8 : count > 10 ? 4 : count > 6 ? 2 : 1;
           });
-          const runners = Math.min(await availableWidth(width).catch(() => width), await limit);
+          const capped = Math.min(width, await limit);
+          const runners = await availableWidth(capped).catch(() => capped);
           console.log('PR verification runners:', runners);
           const shards = Array.from({ length: runners }, (_, i) => i + 1);
           appendFileSync(GITHUB_OUTPUT, 'shards=' + JSON.stringify(shards) + '\n');
@@ -239,8 +265,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          fetch-depth: 32
-          filter: blob:none
+          fetch-depth: 16
       - &scope
         name: Classify the checked-out pull request
         if: env.VERIFY_PR_SHARD != ''
