@@ -8,16 +8,19 @@ import { isOccupied } from '@libs/word-tiles-shared-ts/word-tiles-placement';
 import { decodePosition } from '@libs/word-tiles-shared-ts/word-tiles-position';
 import { isBlankTile } from '@libs/word-tiles-shared-ts/word-tiles-tiles';
 
-export type Candidate = {
+type DraftSnapshot = {
+  readonly placed: readonly ProposedTile[];
+  readonly blankAt: number | null;
+};
+
+export type Candidate = DraftSnapshot & {
   readonly base: string;
   readonly order: readonly number[];
-  readonly placed: readonly ProposedTile[];
   readonly selected: number | null;
   readonly exchange: readonly number[] | null;
   readonly exchangeBase: string | null;
-  readonly blankAt: number | null;
-  readonly undo: readonly (readonly ProposedTile[])[];
-  readonly redo: readonly (readonly ProposedTile[])[];
+  readonly undo: readonly DraftSnapshot[];
+  readonly redo: readonly DraftSnapshot[];
 };
 
 export function newCandidate(position: string, hand: string | null): Candidate {
@@ -34,6 +37,10 @@ export function newCandidate(position: string, hand: string | null): Candidate {
   };
 }
 
+function snapshot({ placed, blankAt }: Candidate): DraftSnapshot {
+  return { placed, blankAt };
+}
+
 function edited(
   candidate: Candidate,
   placed: readonly ProposedTile[]
@@ -41,7 +48,7 @@ function edited(
   return {
     ...candidate,
     placed,
-    undo: [...candidate.undo, candidate.placed],
+    undo: [...candidate.undo, snapshot(candidate)],
     redo: [],
   };
 }
@@ -232,10 +239,9 @@ export function undoEdit(candidate: Candidate): Candidate {
   if (previous === undefined) return candidate;
   return {
     ...candidate,
-    placed: previous,
+    ...previous,
     undo: candidate.undo.slice(0, -1),
-    redo: [...candidate.redo, candidate.placed],
-    blankAt: null,
+    redo: [...candidate.redo, snapshot(candidate)],
   };
 }
 
@@ -244,10 +250,9 @@ export function redoEdit(candidate: Candidate): Candidate {
   if (next === undefined) return candidate;
   return {
     ...candidate,
-    placed: next,
+    ...next,
     redo: candidate.redo.slice(0, -1),
-    undo: [...candidate.undo, candidate.placed],
-    blankAt: null,
+    undo: [...candidate.undo, snapshot(candidate)],
   };
 }
 
@@ -274,11 +279,12 @@ export function toggleExchange(candidate: Candidate): Candidate {
 }
 
 export function candidateProposal(candidate: Candidate): string | null {
+  if (candidate.blankAt !== null) return null;
   if (candidate.exchange !== null)
     return candidate.exchange.length === 0
       ? null
       : formatProposal({ kind: 'exchange', tiles: candidate.exchange });
-  if (candidate.placed.length === 0 || candidate.blankAt !== null) return null;
+  if (candidate.placed.length === 0) return null;
   return formatProposal({ kind: 'place', tiles: candidate.placed });
 }
 
