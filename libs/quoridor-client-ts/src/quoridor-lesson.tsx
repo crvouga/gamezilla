@@ -9,6 +9,7 @@ import {
 } from '@libs/quoridor-shared-ts/quoridor-rules';
 import { t } from '@lingui/core/macro';
 import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
+import { routeTrial } from './quoridor-trials';
 
 const QuoridorBoard = deferredComponent(
   () => import('./quoridor-board'),
@@ -229,6 +230,7 @@ function detourStep(rules: LessonRules, board: LessonBoard, hill: boolean) {
 export function quoridorLesson(hill: boolean): GameLesson {
   const rules = hill ? quoridorHillRules : quoridorRules;
   const board = practiceBoard(QuoridorBoard);
+  const mode = hill ? 'hill' : 'classic';
   return [
     advanceStep(rules, board),
     blockStep(rules, board, hill),
@@ -236,5 +238,8 @@ export function quoridorLesson(hill: boolean): GameLesson {
     jumpStep(rules, board, hill),
     diagonalStep(rules, board, hill),
     detourStep(rules, board, hill),
+    routeTrial(mode, 'detour'),
+    routeTrial(mode, 'defense'),
+    routeTrial(mode, 'race'),
   ];
 }

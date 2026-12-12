@@ -76,3 +76,25 @@ for (const [mode, goal] of [
     });
   });
 }
+
+test('Classic route analysis keeps the lesson explanation clear of the desktop controls', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto(
+    '/iframe.html?id=screens-game-home-how-to-play--first-move&args=gameId:quoridor&viewMode=story'
+  );
+  await page.getByTestId('practice-syllabus').click();
+  await page.getByTestId('practice-lesson-7').click();
+  await page.getByTestId('compare-routes').click();
+  await page.getByTestId('route-1').click();
+  await page.getByTestId('practice-board-wall-piece-h').click();
+  await page.getByTestId('practice-board-action-e5h').click();
+  await expect(page.getByTestId('route-1')).toContainText('6→8');
+  const detail = await page.getByTestId('practice-explanation').boundingBox();
+  const controls = await page
+    .locator('[data-game-slot="controls"]')
+    .boundingBox();
+  if (!detail || !controls) throw new Error('Expected both lesson panels');
+  expect(detail.y + detail.height).toBeLessThanOrEqual(controls.y);
+});

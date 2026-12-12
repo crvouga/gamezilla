@@ -378,3 +378,37 @@ test('game lessons play board sounds and game cues on moves and completion', asy
     await chessUi.close();
   }
 });
+
+test('Quoridor Hill compares all four routes and lets South rewind a complete round', async () => {
+  const game = present(
+    GAME_CLIENT_DEFINITIONS.find((client) => client.id === 'quoridor-hill'),
+    'Quoridor Hill'
+  );
+  const ui = mountMenu(game);
+  try {
+    await ui.launch();
+    await ui.get('game-choice-how-to-play').tap();
+    await ui.get('practice-lesson-7').tap();
+    await ui.get('compare-routes').tap();
+    await ui.get('route-2').tap();
+    await ui.get('practice-board-wall-piece-h').tap();
+    await ui.get('practice-board-action-e5h').tap();
+    expect(await ui.get('route-2').text()).toContain('2→6');
+    expect(await ui.get('route-3').text()).not.toContain('→');
+    await ui.get('practice-board-action-f5h').tap();
+    await ui.get('practice-board-wall-undo').tap();
+    expect(await ui.get('route-2').text()).toContain('2→6');
+    await ui.get('practice-board-wall-commit').tap();
+    await ui.get('practice-next').tap();
+    await ui.get('practice-board-wall-piece-v').tap();
+    await ui.get('practice-board-action-d5v').tap();
+    await ui.get('practice-board-wall-commit').tap();
+    await ui.get('undo-round').tap();
+    expect(await ui.get('undo-round').isVisible()).toBe(false);
+    expect(
+      await ui.get('practice-board-action-d5').attribute('data-edge-right')
+    ).toBe('false');
+  } finally {
+    await ui.close();
+  }
+});

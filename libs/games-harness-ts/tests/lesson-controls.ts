@@ -37,6 +37,22 @@ async function placeVerticalWall(ui: Driver) {
   await ui.get('practice-board-wall-commit').key('enter');
 }
 
+function routePlan(line: string): Action {
+  return sequence(
+    ...line
+      .split(' ')
+      .map((move) =>
+        move.length === 2
+          ? board('action-' + move)
+          : sequence(
+              board('wall-piece-' + move[2]),
+              board('action-' + move),
+              board('wall-commit')
+            )
+      )
+  );
+}
+
 function shot(cell: string): Action {
   return async (ui) => {
     await ui.get(`practice-board-target-${cell}`).tap();
@@ -194,6 +210,9 @@ export const practiceControls: Readonly<Record<string, readonly Action[]>> = {
     board('action-e7'),
     board('action-f6'),
     placeVerticalWall,
+    routePlan('e5h'),
+    routePlan('e1h d8 d9'),
+    routePlan('e2 e3 e4 d1h e6 e7 e8 e9'),
   ],
   'quoridor-hill': [
     board('action-e2'),
@@ -202,6 +221,9 @@ export const practiceControls: Readonly<Record<string, readonly Action[]>> = {
     board('action-d4'),
     board('action-e3'),
     placeVerticalWall,
+    routePlan('e5h'),
+    routePlan('d5v e4 e5'),
+    routePlan('e2 e3 d3 d4 e5'),
   ],
   sokoban: [
     sokobanMoves(['r']),

@@ -325,3 +325,15 @@
     }
   }
 }
+
+.board[data-board-theme="quoridor"] [data-cell][data-tone="quiet"] {
+  box-shadow: inset 0 0 0 var(--ui-ring-edge) var(--quoridor-guide);
+  color: var(--quoridor-guide);
+  background-color: var(--quoridor-bed);
+}
+.board[data-board-theme="quoridor"]
+  [data-tone="quiet"]:not([data-emphasis="preview"])
+  > span {
+  font-size: 48cqw;
+  font-weight: bold;
+}
