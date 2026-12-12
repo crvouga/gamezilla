@@ -50,7 +50,7 @@ type Device = {
   readonly id: 'alice' | 'bob';
   readonly side: 'white' | 'black';
   shown: PongState | null;
-  readonly received: { tick: number; at: number; state: PongState }[];
+  readonly received: { tick: number; at: number }[];
 };
 
 type ShownView = {
@@ -107,9 +107,7 @@ function connectFrameDevice(args: FrameDeviceArgs) {
     changed: presentShown(device, errors),
     accepted: (message) => {
       if (!SimulationStateChanged.is(message)) return;
-      const { state: encoded, tick } = message.payload;
-      const state = pongPositionCodec.decode(encoded);
-      if (state !== null) device.received.push({ tick, at: args.now(), state });
+      device.received.push({ tick: message.payload.tick, at: args.now() });
     },
     failed: (error) => errors.push(error),
   });
@@ -268,7 +266,13 @@ function watchDevice(
   present(s.samples.get(device.id), 's.samples.get(device.id)').push({
     at,
     state: shown,
-    tick: displayedTick(device, shown),
+    tick:
+      shown?.phase === 'playing'
+        ? present(
+            s.connections.get(device.id),
+            'frame connection'
+          ).replica.sampledTick()
+        : null,
     own,
     held: people.held.get(device.id) ?? 0,
   });
@@ -306,27 +310,6 @@ export async function measurePongFrames(
     received: device.received,
     errors: s.errors.length,
   });
-}
-
-function displayedTick(device: Device, shown: PongState | null) {
-  if (shown === null || shown.phase !== 'playing') return null;
-  const received = device.received;
-  for (let index = received.length - 1; index > 0; index--) {
-    const after = present(received[index], 'received[index]');
-    const before = present(received[index - 1], 'received[index - 1]');
-    if (
-      before.state.feedback.points !== shown.feedback.points ||
-      after.state.feedback.points !== shown.feedback.points
-    )
-      continue;
-    const dx = after.state.ball.x - before.state.ball.x;
-    if (dx === 0) continue;
-    const fraction = (shown.ball.x - before.state.ball.x) / dx;
-    if (fraction >= -1e-6 && fraction <= 1 + 1e-6)
-      return before.tick + fraction * (after.tick - before.tick);
-    if (index < received.length - 8) break;
-  }
-  return null;
 }
 
 export const pongFrameSystem = defineSystem({

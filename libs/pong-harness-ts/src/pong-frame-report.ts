@@ -160,7 +160,7 @@ export function frameEvidence(input: {
       : [
           {
             atMs: sample.at,
-            value: sample.at - (offset + sample.tick * interval),
+            value: Math.abs(sample.at - (offset + sample.tick * interval)),
           },
         ]
   );

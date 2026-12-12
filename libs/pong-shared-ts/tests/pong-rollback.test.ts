@@ -99,7 +99,7 @@ function court(initial: unknown = simulation.initialize(SEED)) {
       authority.advanceTicks(1);
     }
   };
-  return { alice, bob, authority, publish, deliver, run, shown, errors };
+  return { alice, bob, authority, publish, deliver, run, shown, errors, time };
 }
 
 test('my paddle moves on the very next frame, and the authority later confirms exactly what I saw', () => {
@@ -115,6 +115,34 @@ test('my paddle moves on the very next frame, and the authority later confirms e
   expect(c.errors.every((error) => error === 0)).toBe(true);
   expect(c.errors.length).toBeGreaterThan(0);
 });
+
+test.each([0.001, 0.25, 0.75, 0.999])(
+  'a press at fractional tick %f moves both paddles on the next refresh without jumping',
+  (fraction) => {
+    const c = court();
+    c.publish();
+    c.time.clock.advance(TICK_MS * fraction);
+    const before = shown(c.alice);
+    const tick = present(c.alice.sampledTick(), 'presented tick');
+    expect(tick % 1).toBeCloseTo(fraction, 3);
+    c.alice.control('white', { kind: 'direction', direction: 1 });
+    c.alice.control('black', { kind: 'direction', direction: -1 });
+    c.run(1);
+    const after = shown(c.alice);
+    for (const distance of [
+      after.paddles.left.y - before.paddles.left.y,
+      before.paddles.right.y - after.paddles.right.y,
+    ]) {
+      expect(distance).toBeGreaterThanOrEqual(5);
+      expect(distance).toBeLessThanOrEqual(15);
+    }
+    c.deliver('alice', [c.alice, c.bob]);
+    c.run(5);
+    c.publish();
+    expect(c.errors.length).toBeGreaterThan(0);
+    expect(c.errors.every((error) => error === 0)).toBe(true);
+  }
+);
 
 test("the other player's relayed control shows up before any snapshot confirms it", () => {
   const c = court();
