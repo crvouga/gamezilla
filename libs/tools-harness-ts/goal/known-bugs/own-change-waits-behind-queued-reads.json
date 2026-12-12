@@ -1,0 +1,4 @@
+{
+  "summary": "A change a person made waited for every screen read already queued on the local database, so it appeared late while the app was loading or catching up. A write transaction now runs ahead of queued reads, never ahead of an earlier write, and a queued read is passed only a few times.",
+  "regressionTest": "pkgs/sql-client-sqlite-web-client-ts/tests/write-ahead-of-queued-reads.test.ts"
+}
