@@ -114,6 +114,40 @@
     display: none;
   }
   @media not ((max-height: 560px) and (min-width: 600px)) {
+    .playerRail:has(.chipTrailing) .chipFrame {
+      grid-template:
+        minmax(var(--ui-space-6), auto) auto / auto auto auto minmax(0, 1fr)
+        auto;
+      & .chipNameLine {
+        display: contents;
+      }
+      & [data-component="GameSeatSwatch"] {
+        grid-area: 1 / 2 / 2 / 3;
+        margin-inline-end: var(--ui-space-1);
+      }
+      & .chipName {
+        grid-area: 1 / 3 / 2 / 6;
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        overflow-wrap: break-word;
+      }
+      & :is(.chipName, .chipName *) {
+        white-space: normal;
+      }
+      & .chipNameLine > :not(.chipName, [data-component="GameSeatSwatch"]) {
+        grid-area: 2 / 5 / 3 / 6;
+        align-self: center;
+        justify-self: end;
+        margin-inline-start: var(--ui-space-1);
+      }
+      & > .chipTrailing {
+        grid-area: 2 / 2 / 3 / 4;
+      }
+      & .chipFacts {
+        grid-area: 2 / 4 / 3 / 5;
+      }
+    }
     .playerRail:has(> :nth-child(3)) > * {
       flex-basis: calc(50% - var(--ui-space-1));
     }
