@@ -468,6 +468,16 @@ function createBoardIndexes(props: PathGridBoardProps) {
   return { cells, endpoints };
 }
 
+function pathGridStyle(columns: number, rows: number) {
+  return {
+    '--path-canvas': PATH_ART.canvas,
+    '--path-grid': PATH_ART.grid,
+    '--path-diameter': `${PATH_ART.diameter}%`,
+    '--path-columns': columns,
+    '--path-rows': rows,
+  };
+}
+
 /**
  * A fitted rectangular path surface. Rules and every interaction decision
  * belong to its consumer. Its game surface adapts across light and dark themes.
@@ -506,13 +516,7 @@ export function PathGridBoard(props: PathGridBoardProps): JSX.Element {
       data-input={input()}
       data-pannable={viewport.zoomed() ? '' : undefined}
       {...dataAttrs({ component: 'PathGridBoard' })}
-      style={{
-        '--path-canvas': PATH_ART.canvas,
-        '--path-grid': PATH_ART.grid,
-        '--path-diameter': PATH_ART.diameter + '%',
-        '--path-columns': props.columns,
-        '--path-rows': props.rows,
-      }}
+      style={pathGridStyle(props.columns, props.rows)}
       onPointerDown={(event) => pointerDownOnBoard(event, navigation, setInput)}
       onKeyDown={(event) => keyDownOnBoard(event, view)}
       onPointerMove={navigation.move}

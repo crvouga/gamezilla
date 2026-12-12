@@ -154,12 +154,13 @@ export function NumberlinkBoard(props: NumberlinkBoardProps): JSX.Element {
     () => new Set(connectedPairs(props.definition, props.state)),
     { equals: sameMembers }
   );
+  const tracing = createMemo(() => props.drawingPair);
   const endpoints = createMemo(() =>
     props.definition.pairs.flatMap((pair) =>
       pair.endpoints.map((cell) => ({
         cell: cell.y * props.definition.width + cell.x,
         label: pair.label,
-        tracing: props.drawingPair === pair.id,
+        tracing: tracing() === pair.id,
         tone: pair.color,
         connected: connected().has(pair.id),
       }))

@@ -51,7 +51,7 @@ function pairAt(
   );
 }
 
-function createRejection() {
+function createRejection(cue: ReturnType<typeof useUiCue>) {
   const [rejected, setRejected] = createSignal<{
     readonly cell: number;
     readonly count: number;
@@ -59,6 +59,7 @@ function createRejection() {
   return {
     rejected,
     reject: (cell: number): void => {
+      cue('drop-rejected');
       setRejected((previous) => ({ cell, count: (previous?.count ?? 0) + 1 }));
     },
   };
@@ -209,7 +210,7 @@ function createDrawingInput(
 export function createNumberlinkDrawing(ports: DrawingPorts) {
   const cue = useUiCue();
   const drawing = createGesture(ports);
-  const rejection = createRejection();
+  const rejection = createRejection(cue);
   const commands = createDrawingCommands(ports, drawing, rejection);
   const input = createDrawingInput(ports, drawing, commands, cue);
   return {

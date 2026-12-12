@@ -268,8 +268,6 @@ function traceSample(
   if (raw === null || previous === null) return;
   const next = pathGridSettle(previous, raw, props);
   session.previous = next;
-  // Most pen samples stay inside the same cell. Avoid allocating two axis
-  // walkers and an empty result for each one.
   if (
     Math.floor(previous.x) === Math.floor(next.x) &&
     Math.floor(previous.y) === Math.floor(next.y)
@@ -288,10 +286,11 @@ function moveTrace(ctx: PointerContext, event: PointerEvent): void {
   const clip = element()?.getBoundingClientRect();
   if (!clip) return;
   const box = bounds(clip);
-  for (const sample of [...coalescedSamples(event), event]) {
+  for (const sample of coalescedSamples(event)) {
     if (activePointer(ctx) === null) return;
     traceSample(ctx, sample, box);
   }
+  if (activePointer(ctx) !== null) traceSample(ctx, event, box);
 }
 
 function beginTrace(ctx: PointerContext, event: PointerEvent): void {

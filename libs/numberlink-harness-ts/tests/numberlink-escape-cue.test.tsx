@@ -74,3 +74,17 @@ test('without a sound theme Escape still puts the trace back', () => {
     view.unmount();
   }
 });
+
+test('attempting to enter a different endpoint cues rejection without committing', () => {
+  const { cell, heard, actions, view } = player(true);
+  try {
+    cell(0).focus();
+    fireEvent.click(cell(0), { detail: 0 });
+    fireEvent.keyDown(cell(0), { key: 'ArrowDown' });
+    flush();
+    expect(heard).toEqual(['drop-rejected']);
+    expect(actions).toEqual([]);
+  } finally {
+    view.unmount();
+  }
+});

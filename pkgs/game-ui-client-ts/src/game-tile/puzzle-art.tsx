@@ -147,10 +147,9 @@ export function Crates(): JSX.Element {
   );
 }
 
-// A solved three-by-three puzzle. Both links use the board's cell coordinates.
 const LINKS = [
-  { tone: 'orange', cells: [0, 3, 6, 7] },
-  { tone: 'purple', cells: [2, 1, 4, 5, 8] },
+  { label: '1', tone: 'orange', cells: [0, 3, 6, 7] },
+  { label: '2', tone: 'purple', cells: [2, 1, 4, 5, 8] },
 ] as const;
 
 export function Paths(): JSX.Element {
@@ -163,31 +162,37 @@ export function Paths(): JSX.Element {
           stroke={PATH_ART.grid}
           stroke-width="3"
         />
-        {LINKS.map(({ tone, cells }, index) => (
-          <g fill={pathColor(tone)}>
-            <polyline
-              points={pathPoints(cells, 3)}
-              fill="none"
-              stroke={pathColor(tone)}
-              stroke-width={PATH_ART.width}
-              stroke-linejoin="round"
-            />
-            {[cells[0], ...cells.slice(-1)].map((cell) => (
-              <g transform={`translate(${pathX(cell, 3)} ${pathY(cell, 3)})`}>
-                <circle r={PATH_ART.diameter / 2} />
-                <text
-                  text-anchor="middle"
-                  y="16"
-                  font-size="46"
-                  font-weight="bold"
-                  fill={PATH_ART.canvas}
-                >
-                  {index + 1}
-                </text>
-              </g>
-            ))}
-          </g>
-        ))}
+        <For each={LINKS}>
+          {({ tone, cells, label }) => (
+            <g fill={pathColor(tone)}>
+              <polyline
+                points={pathPoints(cells, 3)}
+                fill="none"
+                stroke={pathColor(tone)}
+                stroke-width={PATH_ART.width}
+                stroke-linejoin="round"
+              />
+              <For each={[cells[0], ...cells.slice(-1)]}>
+                {(cell) => (
+                  <g
+                    transform={`translate(${pathX(cell, 3)} ${pathY(cell, 3)})`}
+                  >
+                    <circle r={PATH_ART.diameter / 2} />
+                    <text
+                      text-anchor="middle"
+                      y="16"
+                      font-size="46"
+                      font-weight="bold"
+                      fill={PATH_ART.canvas}
+                    >
+                      {label}
+                    </text>
+                  </g>
+                )}
+              </For>
+            </g>
+          )}
+        </For>
       </g>
     </>
   );

@@ -1,4 +1,3 @@
-/** Geometry in hundredths of a cell, shared by the board and its miniature. */
 export const PATH_ART = {
   canvas: 'var(--ui-color-game-numberlink-canvas)',
   grid: 'var(--ui-color-game-numberlink-surface)',
