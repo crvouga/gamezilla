@@ -7,6 +7,7 @@ import type {
 } from '@libs/numberlink-shared-ts/numberlink-types';
 import { createRoot, createSignal, flush } from 'solid-js';
 import { numberedCells, numberlinkFixture } from '../src/numberlink-fixtures';
+import { playerFixture } from './numberlink-client-fixture';
 
 test('a refused Long crossing stroke cuts only after backing out and releasing', () => {
   const definition = numberlinkFixture('Long crossing');
@@ -56,5 +57,22 @@ test('a refused Long crossing stroke cuts only after backing out and releasing',
     expect(state()).toEqual({ paths: [prefix] });
   } finally {
     dispose();
+  }
+});
+
+test('releasing on a diagonal after a refused cell leaves the saved pipe intact', () => {
+  const f = playerFixture();
+  const saved = {
+    paths: [{ pairId: 'pair-2', cells: numberedCells('A2 B2 C2') }],
+  };
+  try {
+    f.setState(JSON.stringify(saved));
+    f.pointer('pointerdown', 0); // A1
+    for (const cell of [1, 4, 3]) f.pointer('pointermove', cell); // B1 B2 A2
+    f.pointer('pointerup', 6); // A3
+    expect(f.actions).toEqual([]);
+    expect(JSON.parse(f.state())).toEqual(saved);
+  } finally {
+    f.view.unmount();
   }
 });

@@ -9,6 +9,7 @@ import {
   applyNumberlinkAction,
   previewNumberlinkAction,
 } from '@libs/numberlink-shared-ts/numberlink-state';
+import { hasCell } from '@libs/numberlink-shared-ts/numberlink-terrain';
 import type {
   Cell,
   NumberlinkAction,
@@ -150,8 +151,12 @@ function createDrawingCommands(
     }
     overshot = false;
     const move = extendNumberlinkDrawing(definition, current, at);
-    releaseBlocked = move.outcome === 'blocked';
-    if (releaseBlocked) rejection.reject(index);
+    if (move.outcome === 'blocked') {
+      releaseBlocked = true;
+      rejection.reject(index);
+    } else if (releaseBlocked && hasCell(move.drawing.cells, at)) {
+      releaseBlocked = false;
+    }
     if (move.drawing === current) return;
     drawing.set(move.drawing);
     const destination = reachedEndPlace(definition, move.drawing, at);
