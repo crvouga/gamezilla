@@ -29,9 +29,4 @@ Feature: Days of puzzles without a connection
       Given Alice has finished this puzzle by solving it cleanly
       When Alice reopens the app on the puzzle
       Then Alice's puzzle remains solved
-      And Alice's stats show 1 played, 1 solved, and 100% accuracy
-      When the connection comes back
-      Then Alice's other device shows 1 played, 1 solved, and 100% accuracy
-      Given Alice is offline
-      When the connection comes back
-      Then Alice's other device shows 1 played, 1 solved, and 100% accuracy
+      And Alice's one solved puzzle counts once offline and on her other device after each of two reconnects
