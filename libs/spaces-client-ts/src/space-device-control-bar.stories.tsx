@@ -1,4 +1,10 @@
 import { useTimers } from '@pkgs/clock-client-ts/solid';
+import { SPACE_STORY_VIEWPOINT_MATRIX } from '@pkgs/space-ui-client-ts/fixtures/space-story-globals';
+import {
+  type SpaceStoryViewpoint,
+  spaceStoryViewpointOf,
+  spaceStoryViewpointWith,
+} from '@pkgs/space-ui-client-ts/fixtures/space-story-viewpoint';
 import type { SpaceActivityPill } from '@pkgs/space-ui-client-ts/space-types';
 import { advanceStoryTime } from '@pkgs/ui-root-client-ts/story-time';
 import { createEffect, createSignal } from 'solid-js';
@@ -10,12 +16,24 @@ import {
 } from './space-device-control-bar';
 import { SpaceHomeScreenView } from './space-home-screen-view';
 import {
-  STORY_SPACE_CHROME,
   StorySpaceFrame,
+  StorySpaceViewpoint,
+  storyViewerPeople,
 } from './space-screen-chrome-story.example';
-import { AVERY, GAMES, JORDAN, MORGAN } from './spaces-story.example';
+import { AVERY, GAMES, MORGAN } from './spaces-story.example';
 
 type SessionArgs = Parameters<typeof SpaceDeviceControlBar>[0];
+
+function sessionViewpoint(
+  args: SessionArgs & { readonly singleDevice?: boolean }
+): SpaceStoryViewpoint {
+  return spaceStoryViewpointWith(args.runsRoom === true ? 'host' : 'guest', {
+    following: args.following,
+    online: args.online,
+    hostOffline: !!args.hostOffline,
+    multipleDevices: !args.singleDevice && !args.controllerAbsent,
+  });
+}
 
 function SessionStory(
   args: SessionArgs & {
@@ -23,30 +41,24 @@ function SessionStory(
     readonly singleDevice?: boolean;
   }
 ) {
-  const guest = args.role === 'guest';
+  const viewpoint = () => sessionViewpoint(args);
   const people = () =>
-    STORY_SPACE_CHROME.people
-      .filter((person) => {
-        if (!args.online || args.hostOffline) return !guest && person.host;
-        return !args.offlineGuests?.includes(person.name);
-      })
-      .map((person) => ({
-        ...person,
-        you: person.id === (guest ? JORDAN.id : AVERY.id),
-      }));
+    storyViewerPeople(viewpoint()).filter((person) => {
+      if (!args.online || args.hostOffline)
+        return viewpoint().seat === 'host' && person.host;
+      return !args.offlineGuests?.includes(person.name);
+    });
   return (
     <SpaceControlSession {...args} hostName={AVERY.name}>
       <StorySpaceFrame
-        guest={guest}
+        viewpoint={viewpoint()}
         people={people()}
         activity={args.activity}
-        multipleDevices={!args.singleDevice && !args.controllerAbsent}
         controllerAbsent={args.controllerAbsent}
-        disconnected={!args.online || !!args.hostOffline}
       >
         <SpaceHomeScreenView
           games={GAMES}
-          canSelectGame={!guest}
+          can={viewpoint().can}
           onSelectGame={() => undefined}
         />
       </StorySpaceFrame>
@@ -81,7 +93,7 @@ const meta = {
   component: SpaceDeviceControlBar,
   tags: ['autodocs'],
   parameters: { appRouter: true },
-  args: { following: true, online: true, onTakeControl: fn() },
+  args: { runsRoom: true, following: true, online: true, onTakeControl: fn() },
   render: (args) => <SessionStory {...args} />,
 } satisfies Meta<typeof SpaceDeviceControlBar>;
 export default meta;
@@ -103,37 +115,37 @@ export const ControllerDisconnected: Story = {
 export const HostOfflineSolo: Story = {
   args: { following: false, online: false },
 };
-export const GuestSpectating: Story = { args: { role: 'guest' } };
+export const GuestSpectating: Story = { args: { runsRoom: false } };
 export const GuestInControl: Story = {
-  args: { role: 'guest', following: false },
+  args: { runsRoom: false, following: false },
 };
 export const GuestOffline: Story = {
-  args: { role: 'guest', following: false, online: false },
+  args: { runsRoom: false, following: false, online: false },
 };
 export const GuestMirrorOffline: Story = {
-  args: { role: 'guest', online: false },
+  args: { runsRoom: false, online: false },
 };
 export const GuestCheckingHost: Story = {
-  args: { role: 'guest', following: false, checking: true },
+  args: { runsRoom: false, following: false, checking: true },
 };
 export const GuestHostOffline: Story = {
-  args: { role: 'guest', following: false, hostOffline: true },
+  args: { runsRoom: false, following: false, hostOffline: true },
 };
 export const GuestMirrorHostOffline: Story = {
-  args: { role: 'guest', hostOffline: true },
+  args: { runsRoom: false, hostOffline: true },
 };
 export const GuestHostMirrorOnly: Story = {
-  args: { role: 'guest', following: false, hostWaiting: true },
+  args: { runsRoom: false, following: false, hostWaiting: true },
 };
 export const GuestDisconnected: Story = {
   args: { following: false, offlineGuests: MORGAN.name },
 };
 export const OtherGuestDisconnected: Story = {
-  args: { role: 'guest', following: false, offlineGuests: MORGAN.name },
+  args: { runsRoom: false, following: false, offlineGuests: MORGAN.name },
 };
 
 export const HostReturns: Story = {
-  args: { role: 'guest' },
+  args: { runsRoom: false },
   render: (args) => <TransitionStory {...args} event="return" />,
   play: async ({ canvasElement }) => {
     await expect(
@@ -211,5 +223,36 @@ export const TakeControl: Story = {
     await expect(
       within(canvasElement).queryByText('Control moved here.')
     ).toBeNull();
+  },
+};
+
+/**
+ * The device bar from the toolbar's viewpoint: one story per person and
+ * device, so each reads the same space the way that device does.
+ */
+export const Viewpoint: Story = {
+  parameters: {
+    spaceMatrix: SPACE_STORY_VIEWPOINT_MATRIX,
+  },
+  render: (_args, { globals }) => {
+    const viewpoint = spaceStoryViewpointOf(globals);
+    return (
+      <StorySpaceViewpoint viewpoint={viewpoint}>
+        <SpaceHomeScreenView
+          games={GAMES}
+          can={viewpoint.can}
+          onSelectGame={() => undefined}
+        />
+      </StorySpaceViewpoint>
+    );
+  },
+  play: async ({ canvasElement, globals }) => {
+    const viewpoint = spaceStoryViewpointOf(globals);
+    const stop = within(canvasElement).queryByRole('button', {
+      name: 'Stop space',
+    });
+    if (viewpoint.runsRoom && !viewpoint.following)
+      await expect(stop).toBeVisible();
+    else await expect(stop).toBeNull();
   },
 };

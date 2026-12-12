@@ -2,7 +2,7 @@ import type {
   SpaceGameAction,
   SpacePerson,
   SpacePhase,
-  SpaceRole,
+  SpaceViewerCan,
 } from './space-types';
 
 export type SpacePersonActionId =
@@ -47,7 +47,7 @@ export type SpacePersonActionEntry =
 
 export type SpacePersonActionsInput = {
   pressed: SpacePerson;
-  viewer: SpaceRole;
+  can: SpaceViewerCan;
   phase: SpacePhase;
   game?: readonly SpaceGameAction[] | undefined;
   capabilities?: readonly SpacePersonCapability[] | undefined;
@@ -76,7 +76,7 @@ function available(
 
 function own(input: SpacePersonActionsInput): SpacePersonActionId[] {
   const ids: SpacePersonActionId[] = [];
-  if (input.phase === 'settingUp' && input.viewer === 'guest') {
+  if (input.phase === 'settingUp' && !input.can.setUpGame) {
     ids.push(input.pressed.status === 'ready' ? 'notReady' : 'readyUp');
   }
   ids.push('muteMic', 'seeMyDetails');
@@ -91,15 +91,17 @@ function anyone(input: SpacePersonActionsInput): SpacePersonActionId[] {
   return ['sendMessage', 'mute', 'seeDetails'];
 }
 
-function hostOnly(input: SpacePersonActionsInput): SpacePersonActionId[] {
-  if (input.viewer !== 'host' || input.pressed.you === true) return [];
+function permitted(input: SpacePersonActionsInput): SpacePersonActionId[] {
+  if (input.pressed.you === true) return [];
   const kind = input.pressed.kind;
   if (kind === 'remote') return [];
-  if (kind === 'openSeat') return ['addBot', 'removeSeat'];
-  if (kind === 'bot') {
-    return ['changeDifficulty', 'swapForPerson', 'removeBot', 'removeSeat'];
-  }
-  return ['makeHost', 'removeFromSpace'];
+  if (kind === 'openSeat')
+    return input.can.setUpGame ? ['addBot', 'removeSeat'] : [];
+  if (kind === 'bot')
+    return input.can.setUpGame
+      ? ['changeDifficulty', 'swapForPerson', 'removeBot', 'removeSeat']
+      : [];
+  return input.can.managePeople ? ['makeHost', 'removeFromSpace'] : [];
 }
 
 function spaceEntry(
@@ -127,7 +129,7 @@ export function spacePersonActions(
   const ids = (
     input.pressed.you === true
       ? own(input)
-      : [...anyone(input), ...hostOnly(input)]
+      : [...anyone(input), ...permitted(input)]
   ).filter((id) => available(id, capabilities));
   const all = [...game, ...ids.map((id) => spaceEntry(id, input.pressed))];
   return [

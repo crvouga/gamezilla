@@ -110,7 +110,7 @@ export const YourTurn: Story = {
 
 export const SpectatorView: Story = {
   ...YourTurn,
-  globals: { spaceDevice: 'mirror' },
+  globals: { spaceViewpoint: 'hostMirror' },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const flip = await canvas.findByTestId('space-flip-board');
