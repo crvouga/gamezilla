@@ -36,6 +36,7 @@ export const SPACE_ROOM_GRANT_KEYS = [
   PERMISSION.spacesRename,
   PERMISSION.spacesShowScreen,
   PERMISSION.spacesLeadPuzzle,
+  PERMISSION.spacesLeadClassroom,
 ] as const;
 type Verdict = { ok: true } | { ok: false; reason: string };
 type RequiredGrant = {
@@ -50,7 +51,7 @@ function spaceCommandGrant(msg: Message): RequiredGrant | null {
     (ShowGameScreen.is(msg) && msg.payload.screen === CLASSROOM_SCREEN)
   )
     return {
-      key: PERMISSION.spacesSelectGame,
+      key: PERMISSION.spacesLeadClassroom,
       reason: 'only the host leads the classroom',
     };
   if (msg.type === ShowGameScreen.type)
