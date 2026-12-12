@@ -228,3 +228,36 @@ test('Back is disabled for a spectator instead of silently doing nothing', () =>
   fireEvent.click(back());
   expect(pressed).toBe(1);
 });
+
+// regression: space-session-toast-stuck-forever
+test('the disconnected-guests notice can be closed, and a paused session keeps its reason on screen', () => {
+  const time = createHarnessClock();
+  const [hostOffline, setHostOffline] = createSignal(false);
+  renderWithI18n(() => (
+    <ClockProvider {...time}>
+      <ThemeProvider fixedLayout={{ width: 390, height: 844 }}>
+        <SpaceControlSession
+          role="host"
+          online
+          following={false}
+          hostOffline={hostOffline()}
+          offlineGuests="AgriculturalYak231"
+          onTakeControl={() => {}}
+        >
+          <SpaceShell role="host" spaceName="Game" onBack={() => {}}>
+            <button type="button">Move</button>
+          </SpaceShell>
+        </SpaceControlSession>
+      </ThemeProvider>
+    </ClockProvider>
+  ));
+  expect(screen.getByText(/Disconnected: AgriculturalYak231/)).toBeTruthy();
+  expect(screen.queryByTestId('toast-dismiss')).not.toBeNull();
+  setHostOffline(true);
+  flush();
+  expect(screen.queryByTestId('toast-dismiss')).toBeNull();
+  setHostOffline(false);
+  flush();
+  fireEvent.click(screen.getByTestId('toast-dismiss'));
+  expect(screen.queryByText(/Disconnected: AgriculturalYak231/)).toBeNull();
+});
