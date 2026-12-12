@@ -61,6 +61,10 @@ function bindRootPress({ root, gesture, opts, ports }: Grid) {
       clear();
       if (gesture.active(e.pointerId)) gesture.cancel();
       gesture.down(e.pointerId, point(e), cellOf(e.target));
+      if (e.pointerType === 'touch' && !e.isPrimary) {
+        gesture.cancel();
+        return;
+      }
       if (ports.hold)
         timer = ports.timers.setTimeout(() => gesture.hold(e.pointerId), 500);
     },

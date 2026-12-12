@@ -134,3 +134,23 @@ test('a drag preserves the grabbed segment and suppresses release rotation', () 
   fireEvent.click(cell('e5'), { detail: 1 });
   expect(setup()).toBe('fleet:carrier@d5h');
 });
+
+test('a second finger entering from outside cannot turn a ship or block the next tap', () => {
+  const { setup } = setupBoard({ listen: false });
+  fireEvent.click(cell('a1'));
+  const segment = cell('b1');
+  for (const isPrimary of [false, true]) {
+    const contact = {
+      pointerId: 1,
+      pointerType: 'touch',
+      isPrimary,
+      button: 0,
+      clientX: 0,
+      clientY: 0,
+    };
+    fireEvent.pointerDown(segment, contact);
+    windowPointer('pointerup', 0);
+    fireEvent.click(segment, { detail: 1 });
+    expect(setup()).toBe(isPrimary ? 'fleet:carrier@a1v' : 'fleet:carrier@a1h');
+  }
+});
