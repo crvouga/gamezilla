@@ -235,14 +235,14 @@ test('the disconnected-guests notice can be closed, and a paused session keeps i
     <ClockProvider {...time}>
       <ThemeProvider fixedLayout={{ width: 390, height: 844 }}>
         <SpaceControlSession
-          role="host"
+          runsRoom
           online
           following={false}
           hostOffline={hostOffline()}
           offlineGuests="AgriculturalYak231"
           onTakeControl={() => {}}
         >
-          <SpaceShell role="host" spaceName="Game" onBack={() => {}}>
+          <SpaceShell spaceName="Game" onBack={() => {}}>
             <button type="button">Move</button>
           </SpaceShell>
         </SpaceControlSession>
