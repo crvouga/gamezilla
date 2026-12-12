@@ -441,12 +441,12 @@ test('a workflow sets no hashed env except the pull request range and the profil
   }
 });
 
-test('hosted coverage runs two suites with a single test worker each', () => {
+test('hosted coverage runs three suites with a single test worker each', () => {
   const step = jobSteps(nightlyWorkflow(), 'verify-nightly-coverage').find(
     (item) => text(item, 'name') === 'verify-nightly:coverage'
   );
   expect(jsonRecordField(step, 'env')).toMatchObject({
-    VERIFY_COVERAGE_JOBS: '2',
+    VERIFY_COVERAGE_JOBS: '3',
     VERIFY_TEST_CONCURRENCY: '1',
     TURBO_LOG_ORDER: 'stream',
   });

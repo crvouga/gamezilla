@@ -15,7 +15,7 @@ import { createSignal } from 'solid-js';
  * new size applies only when chosen.
  */
 export function SokobanSizeControls(props: {
-  board: SokobanBoard;
+  board: Pick<SokobanBoard, 'width' | 'height'>;
   disabled: boolean;
   onResize: (columns: number, rows: number) => void;
 }): JSX.Element {

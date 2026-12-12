@@ -1,0 +1,22 @@
+{
+  "$schema": "https://v2-11-3.turborepo.dev/schema.json",
+  "extends": ["//"],
+  "tasks": {
+    "src": {
+      "dependsOn": [
+        "@libs/game-menu-client-ts#src",
+        "@libs/game-puzzle-client-ts#src",
+        "@libs/how-to-play-client-ts#src",
+        "@libs/sokoban-shared-ts#src",
+        "@libs/spaces-client-ts#src",
+        "@pkgs/async-root-client-ts#src",
+        "@pkgs/game-board-ui-client-ts#src",
+        "@pkgs/lingui-solid-client-ts#src",
+        "@pkgs/sokoban-board-client-ts#src",
+        "@pkgs/space-ui-client-ts#src",
+        "@pkgs/turn-game-client-ts#src",
+        "@pkgs/ui-root-client-ts#src"
+      ]
+    }
+  }
+}
