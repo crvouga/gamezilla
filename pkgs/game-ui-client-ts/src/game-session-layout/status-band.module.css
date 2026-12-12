@@ -16,7 +16,9 @@
       > [data-component="GameTurnPillWords"]
       > * {
       flex: none;
-      padding: 2px 2px 0;
+      --turn-words-ink-room: calc(2 * var(--ui-space-hairline));
+      padding: var(--turn-words-ink-room) var(--turn-words-ink-room)
+        var(--ui-space-0);
     }
   }
 }
