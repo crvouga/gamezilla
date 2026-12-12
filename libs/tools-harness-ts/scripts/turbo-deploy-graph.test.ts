@@ -3,15 +3,10 @@ import { existsSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { packageSpecs } from '@libs/harness-ts/spec-sources';
 import { slashPath } from '@pkgs/os-shared-ts/slash-path';
-import {
-  isSafeInteger,
-  objectOf,
-  optional,
-  parseChecked,
-} from './checked-shape';
+import { parseChecked } from './checked-shape';
 import { SECRETS_RANGE_ENV } from './secrets-scan-range';
 import { MAX_CONTRACT_PARTS, REPO_ROOT } from './spec-constants';
-import { specPackages } from './spec-packages';
+import { packageDirs, readManifest } from './spec-manifests';
 import { specPartProblems } from './spec-part-problems';
 import {
   loadRootScripts,
@@ -54,14 +49,10 @@ test('every spec package retains its inherited runner and exact source inputs', 
   expect(loadTasks()['@libs/tools-harness-ts#ci:specs']?.inputs).toContain(
     '$TURBO_ROOT$/turbo.json'
   );
-  for (const pkg of specPackages()) {
-    const manifest = parseChecked(
-      objectOf({ specParts: optional(isSafeInteger) }),
-      readText(`${pkg.dir}/package.json`),
-      `${pkg.dir}/package.json`
-    );
-    if (manifest.specParts === undefined) continue;
-    expectSpecParts(pkg.dir, manifest.specParts, pkg.specDomains);
+  for (const dir of packageDirs()) {
+    const { specParts, specDomains } = readManifest(dir);
+    if (specParts === undefined) continue;
+    expectSpecParts(dir, specParts, specDomains ?? []);
   }
 });
 
