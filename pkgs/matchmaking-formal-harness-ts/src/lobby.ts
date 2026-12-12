@@ -61,6 +61,7 @@ export type Lobby = {
 export type LobbyOptions = {
   readonly replicas: number;
   readonly wrap?: ClientWrap;
+  readonly restrictionsFor?: MatchmakingImplSqlOptions['restrictionsFor'];
   readonly onFormed?: MatchmakingImplSqlOptions['onFormed'];
 };
 
@@ -89,6 +90,9 @@ export async function openLobby(
           now: () => 1_700_000_000_000,
           createId: () => `match-${String(++nextId)}`,
         },
+        ...(options.restrictionsFor === undefined
+          ? {}
+          : { restrictionsFor: options.restrictionsFor }),
         ...(options.onFormed === undefined
           ? {}
           : { onFormed: options.onFormed }),

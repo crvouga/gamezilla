@@ -5,6 +5,7 @@ import { present } from '@pkgs/assert-root-shared-ts/present';
 import { captureAudit } from './audit-snapshot';
 import {
   GAME_SPEC_NIGHTS,
+  gameSpecPlanArgs,
   nightlyGameSpecTurn,
 } from './nightly-game-spec-turn';
 import { SECRETS_RANGE_ENV, secretsScanRange } from './secrets-scan-range';
@@ -129,7 +130,11 @@ function dryRunTasks(env: NodeJS.ProcessEnv): DryRun {
   return captureTurboDryRun(
     [
       'run',
-      ...flattenVerifyAggregators(['verify:ci']),
+      ...gameSpecPlanArgs(
+        flattenVerifyAggregators(['verify:ci']),
+        ROOT,
+        env['VERIFY_GAME_SPEC_TURN_CREATED_AT']
+      ),
       '--framework-inference=false',
       '--cache=local:rw',
     ],
@@ -147,7 +152,7 @@ function turnSelectedTasks(
   if (!turn) return raw.tasks;
   const selected = raw.tasks.filter((task) => turn.includes(task.taskId));
   printLine(
-    `Game specs: UTC turn ${turn.turn + 1}/${GAME_SPEC_NIGHTS}; deferred ${raw.tasks.length - selected.length} numbered partitions. Dispatch group=gate for every partition.`
+    `Game specs: UTC turn ${turn.turn + 1}/${GAME_SPEC_NIGHTS}; selected ${selected.filter((task) => task.taskId.startsWith('@libs/games-harness-ts#test:spec:')).length} numbered game partitions. Dispatch group=gate for every partition.`
   );
   return selected;
 }
