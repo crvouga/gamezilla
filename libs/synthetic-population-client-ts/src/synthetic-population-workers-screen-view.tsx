@@ -142,8 +142,10 @@ function useLoadWorkerColumns(): readonly TableColumn<WorkerRow>[] {
 }
 
 function useResourceWorkerColumns(): readonly TableColumn<WorkerRow>[] {
-  const { t } = useLingui();
+  const { t, i18n } = useLingui();
   const unavailable = () => t`Unavailable`;
+  const count = (value: number) =>
+    new Intl.NumberFormat(i18n().locale).format(value);
   return [
     {
       key: 'memory',
@@ -153,7 +155,7 @@ function useResourceWorkerColumns(): readonly TableColumn<WorkerRow>[] {
       render: (row) =>
         row.memoryBytes === null
           ? unavailable()
-          : `${Math.ceil(row.memoryBytes / 1048576)} MiB`,
+          : `${count(Math.ceil(row.memoryBytes / 1048576))} MiB`,
     },
     {
       key: 'cpu',
@@ -163,7 +165,7 @@ function useResourceWorkerColumns(): readonly TableColumn<WorkerRow>[] {
       render: (row) =>
         row.cpuMilliseconds === null
           ? unavailable()
-          : `${Math.round(row.cpuMilliseconds)} ms`,
+          : `${count(Math.round(row.cpuMilliseconds))} ms`,
     },
     {
       key: 'lease-failures',
