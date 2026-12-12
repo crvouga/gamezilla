@@ -216,11 +216,6 @@ export const DATA_TRANSPORT_OWNERS: readonly DataTransportOwner[] = [
     reason: TOOLING,
   },
   {
-    path: 'libs/spaces-client-ts/src/room-transport-factory.tsx',
-    category: 'ROOM_BOUNDARY',
-    reason: ROOM,
-  },
-  {
     path: 'libs/spaces-client-ts/src/space-room-admission.ts',
     category: 'ROOM_BOUNDARY',
     reason: ROOM,
