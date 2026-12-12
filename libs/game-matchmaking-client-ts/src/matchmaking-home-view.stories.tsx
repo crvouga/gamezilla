@@ -58,6 +58,7 @@ export const FindTimed: Story = {
 
 /** A bigger game: find the other players, at the same clock choice. */
 export const FindPlayers: Story = {
+  render: (args) => renderStory({ motif: 'cards' })(args),
   args: {
     title: 'Hearts',
     goal: 'Take as few hearts as you can. The lowest score wins.',
@@ -235,7 +236,7 @@ export const KingOfTheHill: Story = {
         onSelect: fn(),
       }}
     >
-      {renderStory()(args)}
+      {renderStory({ motif: 'walls' })(args)}
     </GameSetupModeContext>
   ),
   play: async ({ canvasElement }) => {

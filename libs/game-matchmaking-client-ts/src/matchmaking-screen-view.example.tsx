@@ -10,6 +10,7 @@ import {
   GamePlayerRail,
 } from '@pkgs/game-ui-client-ts/game-player-rail';
 import { GameActions, GameSection } from '@pkgs/game-ui-client-ts/game-section';
+import type { GameTileMotif } from '@pkgs/game-ui-client-ts/game-tile';
 import {
   GameTurnPill,
   type GameTurnPillEmphasis,
@@ -398,6 +399,7 @@ export function StoryPlaces(props: MatchmakingScreenViewProps): JSX.Element {
 }
 
 export type StorySlots = {
+  readonly motif?: GameTileMotif;
   readonly shown?: number;
   readonly ownName?: string;
   readonly watching?: boolean;
@@ -416,7 +418,7 @@ export type StorySlots = {
 
 export function renderStory(slots: StorySlots = {}) {
   return (args: MatchmakingScreenViewProps): JSX.Element => (
-    <GameMotifContext value={() => 'discs'}>
+    <GameMotifContext value={() => slots.motif ?? 'discs'}>
       <StoryPlaces
         {...args}
         you={{
