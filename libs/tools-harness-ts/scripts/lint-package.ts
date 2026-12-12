@@ -47,6 +47,7 @@ import {
   clean,
   designVocabularyOk,
   determinismOk,
+  intlFormattersOk,
   layoutStabilityOk,
   namingOk,
   notificationIndependenceOk,
@@ -280,6 +281,7 @@ function sourceRules(input: PackageInput): boolean[] {
     unsettledQueriesOk(pkg, sources),
     layoutStabilityOk(pkg, [...sources, ...stylesheets]),
     notificationIndependenceOk(pkg, sources),
+    intlFormattersOk(pkg, sources),
     sqlPerfOk(pkg, sources),
     unusedDependenciesOk(
       pkg,

@@ -55,6 +55,18 @@ export const EXPERIENCE_TARGETS = [
   },
   { id: 'idle-quiet', stage: 'idle-busy', limit: 0.01, unit: 'score' },
   {
+    id: 'minute-without-freeze',
+    stage: 'on-screen-minute',
+    limit: 99,
+    unit: 'ms',
+  },
+  {
+    id: 'minute-without-lag',
+    stage: 'on-screen-minute',
+    limit: 49,
+    unit: 'ms',
+  },
+  {
     id: 'pending-change-delivered',
     stage: 'pending-change',
     limit: 5_000,

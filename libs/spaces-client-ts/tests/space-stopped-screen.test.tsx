@@ -125,7 +125,9 @@ test('the stopped screen shows the game it was on and its activity, newest first
     'It stopped while on A Game'
   );
   const rows = [
-    ...screen.getByTestId(Handles.spaceActivityList).querySelectorAll('li'),
+    ...screen
+      .getByTestId(Handles.spaceActivityList)
+      .querySelectorAll('[data-component="TimelineEntry"]'),
   ].map((row) => row.textContent ?? '');
   expect(rows).toHaveLength(3);
   expect(rows[0]).toContain('ended #3');

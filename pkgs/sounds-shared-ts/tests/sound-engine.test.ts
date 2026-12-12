@@ -12,6 +12,21 @@ test('a cold sound engine allocates only the cue requested by the first interact
   engine.dispose();
 });
 
+test('cues before the first user gesture allocate no player', () => {
+  let activated = false;
+  const audio = {
+    ...createInMemoryAudioPlaybackPort(),
+    canPlayCues: () => activated,
+  };
+  const engine = createSoundEngine({ audio });
+  engine.play('navigation.click');
+  expect(audio.players()).toHaveLength(0);
+  activated = true;
+  engine.play('navigation.click');
+  expect(audio.players()).toHaveLength(1);
+  engine.dispose();
+});
+
 test('looping game music respects musicMuted, muted, volume, and stops on release', () => {
   const audio = createInMemoryAudioPlaybackPort();
   let muted = false;

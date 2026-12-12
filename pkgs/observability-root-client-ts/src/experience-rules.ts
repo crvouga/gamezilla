@@ -231,3 +231,36 @@ export function createIdleWatch(options?: {
     },
   };
 }
+
+export function createOnScreenMinutes(minuteMs = 60_000) {
+  let start: number | null = null;
+  let worst = 0;
+  const take = (atMs: number): number => {
+    const longest = Math.floor(worst);
+    worst = 0;
+    start = atMs;
+    return longest;
+  };
+  return {
+    shown(atMs: number): void {
+      if (start !== null) return;
+      start = atMs;
+      worst = 0;
+    },
+    frame(durationMs: number): void {
+      if (start === null || !Number.isFinite(durationMs)) return;
+      worst = Math.max(worst, durationMs);
+    },
+    due(atMs: number): number | null {
+      if (start === null || atMs - start < minuteMs) return null;
+      return take(atMs);
+    },
+    hidden(atMs: number): number | null {
+      if (start === null) return null;
+      const spent = atMs > start || worst > 0;
+      const longest = take(atMs);
+      start = null;
+      return spent ? longest : null;
+    },
+  };
+}

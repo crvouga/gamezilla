@@ -1,4 +1,3 @@
-// @io-wall-ok locale
 import type { OnlineNowFilter } from '@libs/observatory-shared-ts/live-session';
 import {
   ADMINISTRATION_PATH,
@@ -9,6 +8,7 @@ import type { DenialView } from '@libs/permissions-client-ts/denial-surface-view
 import { AccountAutomationBadge } from '@libs/profile-client-ts/account-automation-badge';
 import { DeviceAvatar } from '@libs/profile-client-ts/device-avatar';
 import { parseAvatarConfig } from '@libs/profile-shared-ts/avatar-config';
+import { dateTimeFormat } from '@pkgs/intl-format-client-ts/intl-format';
 import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { Badge } from '@pkgs/ui-root-client-ts/badge';
 import { ContentScreen } from '@pkgs/ui-root-client-ts/content-screen';
@@ -97,7 +97,7 @@ function useColumns(): Accessor<readonly TableColumn<OnlineNowEntry>[]> {
   const { t, i18n } = useLingui();
   const labels = useLiveLabels();
   const time = (atMs: number) =>
-    new Intl.DateTimeFormat(i18n().locale, { timeStyle: 'short' }).format(
+    dateTimeFormat(i18n().locale, { timeStyle: 'short' }).format(
       new Date(atMs)
     );
   return createMemo(() => [
