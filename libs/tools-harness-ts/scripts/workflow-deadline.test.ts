@@ -42,6 +42,7 @@ function stageEnv(dir: string) {
     CREATED: '2000-01-01T00:00:00Z',
     STAGE_SECONDS: '180',
     GITHUB_RUN_ID: '1',
+    GITHUB_RUN_ATTEMPT: '1',
     GITHUB_REPOSITORY: 'owner/repo',
     RUNNER_TEMP: dir,
     GITHUB_ENV: join(dir, 'env'),
@@ -60,7 +61,7 @@ function runBudget(command: string, env: NodeJS.ProcessEnv): number | null {
 function expectIncompleteAtAdmission(command: string, env: StageEnv): void {
   expect(runBudget(command, env)).toBe(1);
   expect(readFileSync(env.GITHUB_STEP_SUMMARY, 'utf8')).toMatch(
-    /Verification incomplete at job admission: \d+s elapsed since workflow creation \(budget: 180s\)/
+    /Verification incomplete at job admission: \d+s elapsed since this attempt started \(budget: 180s\)/
   );
 }
 
@@ -134,6 +135,56 @@ test('every stage spends one deadline across queues and sequential jobs', () => 
   }
 });
 
+test('a rerun gets a fresh budget from its own attempt start', () => {
+  // regression: ci-budget-rerun-charged-for-earlier-attempts
+  const dir = mkdtempSync(join(tmpdir(), 'ci-budget-rerun-'));
+  try {
+    writeFileSync(
+      join(dir, 'gh'),
+      [
+        '#!/bin/sh',
+        'echo "$@" >> "$RUNNER_TEMP/gh-calls"',
+        'case "$*" in',
+        '  */attempts/2*) echo "$ATTEMPT_STARTED" ;;',
+        '  *) echo "2000-01-01T00:00:00Z" ;;',
+        'esac',
+        '',
+      ].join('\n'),
+      { mode: 0o755 }
+    );
+    const env = {
+      ...stageEnv(dir),
+      GITHUB_RUN_ATTEMPT: '2',
+      ATTEMPT_STARTED: '2099-01-01T00:00:00Z',
+    };
+    for (const file of ['verify-pr.yml', 'verify-full.yml', 'health.yml']) {
+      const command = budgetCommand(file);
+      expect(command).toContain('/attempts/$GITHUB_RUN_ATTEMPT');
+      writeFileSync(join(dir, 'env'), '');
+      expect(runBudget(command, env)).toBe(0);
+      expect(readFileSync(env.GITHUB_ENV, 'utf8')).toContain(
+        'CI_STAGE_DEADLINE=4070908980\n'
+      );
+    }
+    expect(readFileSync(join(dir, 'gh-calls'), 'utf8')).toContain(
+      'repos/owner/repo/actions/runs/1/attempts/2'
+    );
+    env.ATTEMPT_STARTED = '2000-01-01T00:00:00Z';
+    expect(runBudget(budgetCommand('verify-pr.yml'), env)).toBe(1);
+  } finally {
+    removeTree(dir);
+  }
+});
+
+test('nightly admission reads the attempt start, not the run creation', () => {
+  const source = readFileSync(
+    join(import.meta.dirname, '../../../.github/workflows/verify-nightly.yml'),
+    'utf8'
+  );
+  expect(source).toContain('/attempts/$GITHUB_RUN_ATTEMPT');
+  expect(source).not.toMatch(/runs\/\$GITHUB_RUN_ID" --jq/);
+});
+
 test('nightly admission reserves cancellation time after a stalled gate shard', () => {
   // regression: nightly-cancellation-overruns-ceiling
   const dir = mkdtempSync(join(tmpdir(), 'nightly-cutoff-'));
@@ -165,7 +216,7 @@ test('nightly admission reserves cancellation time after a stalled gate shard', 
       });
       expect(result.status).toBe(1);
       expect(result.stdout.toString()).toContain(
-        '2340s elapsed since workflow creation'
+        '2340s elapsed since this attempt started'
       );
     }
   } finally {

@@ -64,7 +64,7 @@ jobs:
           STAGE_SECONDS: '2340'
         run: |
           set -euo pipefail
-          read_created() { timeout 10 gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" --jq .created_at; }
+          read_created() { timeout 10 gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT" --jq ".run_started_at // .created_at"; }
           created=$(read_created) || {
             status=$?
             (( status == 124 )) || exit "$status"
@@ -74,7 +74,7 @@ jobs:
           deadline=$(( created_epoch + STAGE_SECONDS ))
           remaining=$(( deadline - $(date +%s) ))
           if (( remaining <= 0 )); then
-            message="Verification incomplete at job admission: $(( STAGE_SECONDS - remaining ))s elapsed since workflow creation (budget: ${STAGE_SECONDS}s)."
+            message="Verification incomplete at job admission: $(( STAGE_SECONDS - remaining ))s elapsed since this attempt started (budget: ${STAGE_SECONDS}s)."
             echo "::error::$message"
             echo "$message" >> "$GITHUB_STEP_SUMMARY"
             exit 1

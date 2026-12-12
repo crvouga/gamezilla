@@ -484,3 +484,20 @@ describe('GitHub CLI retry limits', () => {
     expect(delays).toEqual(expectedAttempts === 1 ? [] : [1, 2]);
   });
 });
+
+test('the watchdog times a run from its current attempt, not its creation', () => {
+  const calls: string[][] = [];
+  runWatchdog({
+    budgets: BUDGETS,
+    gh: fakeGh([], calls),
+    repo: 'o/r',
+    checkedOutWorkflows: new Set(),
+    nowSeconds: START,
+  });
+  const filters = calls
+    .flat()
+    .filter((arg) => arg.startsWith('.workflow_runs[]'));
+  expect(filters.length).toBeGreaterThan(0);
+  for (const filter of filters)
+    expect(filter).toContain('(.run_started_at // .created_at)');
+});

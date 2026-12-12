@@ -208,7 +208,7 @@ export function violationMarkdown(
     `### ${breach.stage} exceeded its ${String(breach.ceilingSeconds)}s ceiling`,
     '',
     `Run: ${breach.run.url}`,
-    `Elapsed since workflow creation: ${String(breach.elapsedSeconds)}s (${breach.run.status})`,
+    `Elapsed since this attempt started: ${String(breach.elapsedSeconds)}s (${breach.run.status})`,
     `Action: ${action}`,
     '',
     ...lines,
