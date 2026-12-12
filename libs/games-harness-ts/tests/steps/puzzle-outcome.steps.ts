@@ -22,9 +22,10 @@ import {
   readStatsFigures,
   readStatsPuzzleRating,
 } from '@libs/game-session-harness-ts/puzzle-stats-records';
+import { restoreNetwork } from '@libs/harness-ts/actions';
 import { Given, Then } from '@libs/harness-ts/define';
 import type { Actor } from '@libs/harness-ts/parameter-types';
-import { otherDevice } from '@libs/harness-ts/platform';
+import { cutConnection, otherDevice } from '@libs/harness-ts/platform';
 import { focusActor } from '@libs/harness-ts/shell-actions';
 import type { HarnessWorld } from '@libs/harness-ts/spec-world';
 import { joinHostsSpace, turnGameOf } from './game-world';
@@ -343,5 +344,18 @@ Given(
     await enterKnownPuzzle(w, actor);
     await w.s.apply(focusActor, actor);
     await w.s.advanceTime(minutes * 60 * SECOND_MS);
+  }
+);
+
+Then(
+  "{actor}'s one solved puzzle counts once offline and on her other device after each of two reconnects",
+  async (w, actor: Actor) => {
+    const oneSolve = { played: 1, solved: 1, accuracy: 100 };
+    await untilFigures(w, actor, oneSolve);
+    await w.s.apply(restoreNetwork);
+    await untilFigures(w, otherDevice(actor), oneSolve, CONVERGE_MS);
+    await cutConnection(w, actor);
+    await w.s.apply(restoreNetwork);
+    await untilFigures(w, otherDevice(actor), oneSolve, CONVERGE_MS);
   }
 );
