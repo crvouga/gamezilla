@@ -21,6 +21,7 @@ export function trailPatternId(arenaId: string, index: TrailRiderIndex) {
   return `${arenaId}-rider-${index}`;
 }
 
+/** Defines the grid and rider trail fills under IDs scoped to this arena. */
 export function ArenaPatterns(props: {
   arenaId: string;
   indices: readonly TrailRiderIndex[];
@@ -264,6 +265,7 @@ function Gate(props: { transform: string; length: number }) {
   );
 }
 
+/** Draws the configured barriers and paired edge gates in board coordinates. */
 export function CourseMarkers(props: {
   arenaId: string;
   board: TrailArenaProps;
