@@ -1,4 +1,5 @@
 // @io-wall-ok random process
+import { simulationDeviceCommand } from '@libs/game-session-harness-ts/simulation-device-room';
 import { simulationRoomFixture } from '@libs/game-session-harness-ts/simulation-room-fixture';
 import {
   RequestSimulationSnapshot,
@@ -216,7 +217,12 @@ async function openRoom(writeMs: number) {
       kind: ROOM_WIRE_KIND.signal,
       id: signalId,
       ts: clock.now(),
-      payload,
+      payload: simulationDeviceCommand(
+        server.getCommittedState(),
+        id,
+        `client-${id}`,
+        payload
+      ),
     });
   };
   return { server, storage, peers, queueDelays, send };
@@ -272,9 +278,13 @@ function report(
   const alice = present(room.peers.get('alice'), 'alice');
   const latencies = [...room.peers.values()].flatMap((peer) => peer.latencies);
   const relayed = [...room.peers.values()].flatMap((peer) => peer.relayed);
+  if (latencies.length === 0 || relayed.length === 0)
+    throw new Error('Room benchmark received no acknowledgments or no relays');
   const round = (n: number) => Number(n.toFixed(2));
   return {
     'storage write ms': window.writeMs,
+    acknowledgments: latencies.length,
+    relays: relayed.length,
     'snapshots/s': round(alice.snapshots / window.seconds),
     'writes/s': round((room.storage.writes - window.writes) / window.seconds),
     'input→ack p50 ms': round(percentile(latencies, 0.5)),
