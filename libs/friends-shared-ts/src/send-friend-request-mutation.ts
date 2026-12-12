@@ -1,6 +1,6 @@
 import { decideInMutation } from '@libs/permissions-shared-ts/mutation-permission';
 import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
-import { readPersonScope } from '@libs/permissions-shared-ts/person-scope';
+import { readPersonScope } from '@libs/permissions-shared-ts/read-access';
 import { Outbox } from '@pkgs/outbox-shared-ts/outbox';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import { defineMutation } from '@pkgs/sync-engine-shared-ts/define-mutation';

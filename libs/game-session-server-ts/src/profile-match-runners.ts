@@ -12,8 +12,8 @@ import {
   matchResultFor,
 } from '@libs/game-matchmaking-shared-ts/profile-match-standings';
 import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
-import { readPersonScope } from '@libs/permissions-shared-ts/person-scope';
 import { decideInQuery } from '@libs/permissions-shared-ts/query-permission';
+import { readPersonScope } from '@libs/permissions-shared-ts/read-access';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import {
   wireCount,

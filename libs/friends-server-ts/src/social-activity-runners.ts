@@ -4,7 +4,7 @@ import {
   type AppGrantKey,
   PERMISSION,
 } from '@libs/permissions-shared-ts/permission-catalog';
-import { readPersonScope } from '@libs/permissions-shared-ts/person-scope';
+import { readPersonScope } from '@libs/permissions-shared-ts/read-access';
 import {
   type ActivityFeedItem,
   USER_ACTIVITY_FEED_LIMIT,
