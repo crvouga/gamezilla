@@ -1,6 +1,6 @@
 import { expect, fn, userEvent, within } from 'storybook/test';
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
-import { onBoard } from './game-frame-board.example';
+import { onBoard, onReview } from './game-frame-board.example';
 import { FRAME_NO_PLAY } from './game-frame-empty';
 import {
   AVERY,
@@ -322,7 +322,7 @@ export const LongContent: Story = {
   },
 };
 
-export const ReviewMoves: Story = {
+export const ReviewMoves = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await userEvent.click(
@@ -332,6 +332,25 @@ export const ReviewMoves: Story = {
       await canvas.findByTestId('game-session-back-to-live')
     ).toBeVisible();
   },
+} satisfies Story;
+
+export const EarlierMove: Story = {
+  args: { record: { ...record(MID_GAME_RECORD), displayedPly: 3 } },
+  render: (args) => onReview(MID_GAME_MOVES)(args),
+  play: ReviewMoves.play,
+};
+
+export const EarlierGame: Story = {
+  args: {
+    record: {
+      ...record(MID_GAME_RECORD),
+      earlier: ['game-2', 'game-1'],
+      selection: 'game-1',
+      displayedPly: 3,
+    },
+  },
+  render: (args) => onReview(MID_GAME_MOVES)(args),
+  play: ReviewMoves.play,
 };
 
 /** Pressing a move in the list opens the moves at that move; the live board is never rewound. */
