@@ -354,8 +354,7 @@ jobs:
             exec bun libs/tools-harness-ts/scripts/verify-secrets.ts
           fi
           exec bun run libs/secrets-server-ts/scripts/secrets-run.ts --fixture -- bun run libs/tools-harness-ts/scripts/turbo-ci-run.ts verify:ci
-      - &complete
-        name: Confirm completion within the workflow deadline
+      - name: Confirm completion within the workflow deadline
         run: 'true'
 
   verify-end:
@@ -373,6 +372,7 @@ jobs:
     steps:
       - *pr-budget
       - name: Require pull request gate verdict
+        shell: bash
         env:
           SIZE_RESULT: ${{ needs.verify-size.result }}
           SHARDS_RESULT: ${{ needs.verify-shards.result }}
@@ -394,4 +394,6 @@ jobs:
         if: env.VERIFY_PR_SHARD == '1/1'
         env: *gate-env
         run: *gate
-      - *complete
+      - name: Confirm completion within the workflow deadline
+        if: env.VERIFY_PR_SHARD == '1/1'
+        run: 'true'
