@@ -6,6 +6,7 @@ import {
   useTurnGames,
 } from '@pkgs/turn-game-client-ts/turn-games-context';
 import { useGameSideLabel } from '@pkgs/turn-game-client-ts/use-game-side-label';
+import { frameOffersDraws } from '@pkgs/turn-game-shared-ts/game-frame';
 import { type Accessor, createMemo } from 'solid-js';
 import { FRAME_NO_PLAY } from './game-frame-empty';
 import { frameSwatch } from './game-frame-look';
@@ -87,7 +88,11 @@ export function useFramePlay(
     const by = offerer();
     const twoSided = game.sides.length === 2;
     return {
-      ...drawFacts(model, game, presentation(game.fen).frame.drawOffers),
+      ...drawFacts(
+        model,
+        game,
+        frameOffersDraws(presentation(game.fen).frame, game.fen)
+      ),
       drawOfferer:
         by === null ? null : { person: by, plainName: offererName() },
       away:

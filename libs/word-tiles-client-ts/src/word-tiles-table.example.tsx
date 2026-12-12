@@ -41,7 +41,8 @@ export function renderWordTilesTable(
       table: {
         ...context.parameters.table,
         get turn() {
-          return seatSides(seats)[decodePosition(args.position)?.turn ?? 0];
+          const table = decodePosition(args.position);
+          return table === null ? null : seatSides(seats)[table.turn];
         },
         get moves() {
           return args.moves ?? context.parameters.table?.moves;

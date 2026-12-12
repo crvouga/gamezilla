@@ -5,7 +5,10 @@ import {
   ROBIN,
 } from '@libs/spaces-client-ts/spaces-story.example';
 import { useSpaceSessionStatus } from '@pkgs/space-ui-client-ts/space-shell';
-import type { GameFrameBoardProps } from '@pkgs/turn-game-shared-ts/game-frame';
+import {
+  frameOffersDraws,
+  type GameFrameBoardProps,
+} from '@pkgs/turn-game-shared-ts/game-frame';
 import type {
   GameBoardProps,
   GamePresentation,
@@ -284,7 +287,7 @@ function tablePlay(
     ...tableDrawOffer(props, seated),
     canOfferDraw:
       seated &&
-      props.presentation.frame.drawOffers &&
+      frameOffersDraws(props.presentation.frame, props.board.position) &&
       props.drawOfferedBy === undefined,
     canResign: seated,
     ...frameActionItems(actions, props.board.testId),
