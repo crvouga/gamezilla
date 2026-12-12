@@ -44,27 +44,13 @@ function completionSaved(props: PuzzlePackStageScreenViewProps): boolean {
   );
 }
 
-function SaveStatusMessage(
-  props: Pick<PuzzlePackStageScreenViewProps, 'saving' | 'changeError'>
-): JSX.Element {
-  const { t } = useLingui();
-  return (
-    <>
-      {props.saving
-        ? t`Saving your position…`
-        : props.changeError
-          ? t`Your previous position is still saved on this device.`
-          : t`Progress saved on this device.`}
-    </>
-  );
-}
-
 /** Where the last change stands: saved, or still being saved. */
 export function ContentAttemptSaveStatus(
   props: PuzzlePackStageScreenViewProps & {
     readonly announceOnly?: boolean | undefined;
   }
 ): JSX.Element {
+  const { t } = useLingui();
   const settled = () => props.announceOnly === true;
   const line = (
     <P
@@ -73,10 +59,11 @@ export function ContentAttemptSaveStatus(
       tone="secondary"
       dataSet={{ testid: 'content-position-save-status' }}
     >
-      <SaveStatusMessage
-        saving={props.saving}
-        changeError={props.changeError}
-      />
+      {props.saving
+        ? t`Saving your position…`
+        : props.changeError
+          ? t`Your previous position is still saved on this device.`
+          : t`Progress saved on this device.`}
     </P>
   );
   return (
@@ -120,27 +107,13 @@ function AttemptCompletion(props: PuzzlePackStageScreenViewProps): JSX.Element {
               ? t`Completion saved`
               : t`Puzzle solved`}
         </P>
-        <P variant="caption">
-          <Show
-            when={!props.playtest}
-            fallback={t`Return to the builder to validate and publish this puzzle.`}
-          >
-            <Text
-              variant="inherit"
-              role="status"
-              testId="content-position-save-status"
-            >
-              <SaveStatusMessage
-                saving={props.saving}
-                changeError={props.changeError}
-              />
-            </Text>
-            <Show when={completionSaved(props)}>
-              {' '}
-              {t`You can keep playing or choose another puzzle.`}
-            </Show>
-          </Show>
-        </P>
+        <Show when={props.playtest || completionSaved(props)}>
+          <P variant="caption">
+            {props.playtest
+              ? t`Return to the builder to validate and publish this puzzle.`
+              : t`You can keep playing or choose another puzzle.`}
+          </P>
+        </Show>
       </Notice>
     </Show>
   );
@@ -192,9 +165,7 @@ function AttemptPanel(props: PuzzlePackStageScreenViewProps): JSX.Element {
         </StackVertical>
       </Show>
       <AttemptFigures {...props} />
-      <Show when={!props.complete || props.playtest}>
-        <ContentAttemptSaveStatus {...props} />
-      </Show>
+      <ContentAttemptSaveStatus {...props} />
       <Show when={props.playtest}>
         <Notice>
           <Trans>
