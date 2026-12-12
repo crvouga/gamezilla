@@ -62,8 +62,8 @@ export function BattleshipShipsLayer(props: {
     >
       <For each={visible()}>
         {(item) => {
-          const colStart = () => item.col - origin().col + 1;
-          const rowStart = () => item.row - origin().row + 1;
+          const colStart = () => item.col - origin().col;
+          const rowStart = () => item.row - origin().row;
           const colSpan = () => (item.orientation === 'h' ? item.length : 1);
           const rowSpan = () => (item.orientation === 'v' ? item.length : 1);
           return (

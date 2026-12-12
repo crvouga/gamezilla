@@ -1,17 +1,19 @@
 .shipsLayer {
   position: absolute;
   inset: 0;
-  display: grid;
-  grid-template-columns: repeat(var(--bs-grid-cols), minmax(0, 1fr));
-  grid-template-rows: repeat(var(--bs-grid-rows), minmax(0, 1fr));
   pointer-events: none;
   overflow: hidden;
   z-index: 1;
 }
 .shipSlot {
-  grid-column: var(--ship-col) / span var(--ship-col-span);
-  grid-row: var(--ship-row) / span var(--ship-row-span);
-  position: relative;
+  /* Negative grid lines count from the far edge. Keep cropped hulls
+     anchored to their true starting square outside the visible region. */
+  position: absolute;
+  left: calc(100% * var(--ship-col) / var(--bs-grid-cols));
+  top: calc(100% * var(--ship-row) / var(--bs-grid-rows));
+  width: calc(100% * var(--ship-col-span) / var(--bs-grid-cols));
+  height: calc(100% * var(--ship-row-span) / var(--bs-grid-rows));
+  box-sizing: border-box;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -56,10 +58,6 @@
   .shipSlot[data-ship-state="sunk"] .shipSvg {
     animation: hullReveal var(--ui-duration-normal) var(--ui-easing-standard);
   }
-  .shipSlot[data-ship-state="preview"] .shipSvg {
-    animation: blueprintPulse calc(var(--ui-duration-slow) * 4)
-      var(--ui-easing-standard) infinite alternate;
-  }
 }
 @keyframes hullReveal {
   from {
@@ -69,13 +67,5 @@
   to {
     opacity: 1;
     transform: scale(1);
-  }
-}
-@keyframes blueprintPulse {
-  from {
-    opacity: 0.72;
-  }
-  to {
-    opacity: 1;
   }
 }
