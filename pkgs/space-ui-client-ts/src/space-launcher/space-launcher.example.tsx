@@ -14,9 +14,9 @@ import {
   SPACE_EXAMPLE_HOST_NAME,
   spaceExamplePeople,
 } from '../../storybook/fixtures/space-example-people';
-import {
-  type SpaceStoryViewpoint,
-  spaceStoryCan,
+import type {
+  SpaceStorySeat,
+  SpaceStoryViewpoint,
 } from '../../storybook/fixtures/space-story-viewpoint';
 
 export const SPACE_EXAMPLE_LAUNCHER_GAMES: readonly SpaceLauncherGame[] = [
@@ -82,9 +82,7 @@ export const SPACE_EXAMPLE_LAUNCHER_GAMES: readonly SpaceLauncherGame[] = [
   },
 ];
 
-function withSuggestion(
-  role: SpaceStoryViewpoint
-): readonly SpaceLauncherGame[] {
+function withSuggestion(role: SpaceStorySeat): readonly SpaceLauncherGame[] {
   if (role === 'guest') return SPACE_EXAMPLE_LAUNCHER_GAMES;
   return SPACE_EXAMPLE_LAUNCHER_GAMES.map((game) =>
     game.key === 'pong'
@@ -132,7 +130,7 @@ export const SPACE_EXAMPLE_RECENT_ACTIONS: readonly SpaceLauncherAction[] = [
 ];
 
 export type SpaceLauncherExampleProps = SpaceExampleSpies & {
-  role: SpaceStoryViewpoint;
+  viewpoint: SpaceStoryViewpoint;
   onChoose: (key: string) => void;
   onAction?: ((action: SpaceLauncherAction) => void) | undefined;
   onSuggest?: ((key: string) => void) | undefined;
@@ -142,15 +140,15 @@ export default function SpaceLauncherExample(
   props: SpaceLauncherExampleProps
 ): JSX.Element {
   const people = () =>
-    spaceExamplePeople({ role: props.role, phase: 'choosing' });
+    spaceExamplePeople({ role: props.viewpoint.seat, phase: 'choosing' });
   return (
-    <SpaceExampleFrame>
+    <SpaceExampleFrame viewpoint={props.viewpoint}>
       <SpaceStageTemplate {...spaceExampleChrome(props)}>
         <SpaceLauncher
-          can={spaceStoryCan(props.role)}
+          can={props.viewpoint.can}
           hostName={SPACE_EXAMPLE_HOST_NAME}
           present={people().length}
-          games={withSuggestion(props.role)}
+          games={withSuggestion(props.viewpoint.seat)}
           quickActions={SPACE_EXAMPLE_QUICK_ACTIONS}
           recentActions={SPACE_EXAMPLE_RECENT_ACTIONS}
           lookingAt={undefined}
