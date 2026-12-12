@@ -67,7 +67,14 @@ function collected(dir: string, shard: number, weights: string) {
       '--fully-parallel',
       `--shard=${shard}/8`,
     ],
-    { cwd: dir, env: { ...process.env, PWTEST_SHARD_WEIGHTS: weights } }
+    {
+      cwd: dir,
+      env: {
+        ...process.env,
+        JEST_WORKER_ID: '',
+        PWTEST_SHARD_WEIGHTS: weights,
+      },
+    }
   );
   expect(result.exitCode, result.stderr.toString()).toBe(0);
   return Array.from(result.stdout.toString().matchAll(/case (\d+)$/gm), (m) =>

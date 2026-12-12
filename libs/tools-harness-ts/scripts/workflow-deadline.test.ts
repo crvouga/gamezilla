@@ -270,22 +270,27 @@ test('Nightly workers leave two minutes for verdict publication', () => {
   }
 });
 
+function prScopeCommand(): string {
+  const source = parseWorkflowYaml(
+    readFileSync(
+      join(import.meta.dirname, '../../../.github/workflows/verify-pr.yml'),
+      'utf8'
+    ),
+    'verify-pr.yml'
+  );
+  const plan = fieldOf(source['jobs'], 'verify-plan');
+  const scope = listItems(fieldOf(plan, 'steps'), 'steps').find(
+    (step) => fieldOf(step, 'id') === 'scope'
+  );
+  const command = fieldOf(scope, 'run');
+  if (typeof command !== 'string') throw new Error('Missing PR scope');
+  return command;
+}
+
 test('PR scope rejects partial pages and preserves unusual paths and renames', () => {
   const dir = mkdtempSync(join(tmpdir(), 'pr-scope-'));
   try {
-    const source = parseWorkflowYaml(
-      readFileSync(
-        join(import.meta.dirname, '../../../.github/workflows/verify-pr.yml'),
-        'utf8'
-      ),
-      'verify-pr.yml'
-    );
-    const plan = fieldOf(source['jobs'], 'verify-plan');
-    const scope = listItems(fieldOf(plan, 'steps'), 'steps').find(
-      (step) => fieldOf(step, 'id') === 'scope'
-    );
-    const command = fieldOf(scope, 'run');
-    if (typeof command !== 'string') throw new Error('Missing PR scope');
+    const command = prScopeCommand();
     writeFileSync(
       join(dir, 'gh'),
       '#!/bin/sh\nprintf "%s" "$PAGES"\nexit "$STATUS"\n',
@@ -302,6 +307,21 @@ test('PR scope rejects partial pages and preserves unusual paths and renames', (
     expect(readFileSync(env.GITHUB_OUTPUT, 'utf8')).toContain('docs=true');
     expect(runBudget(command, { ...env, STATUS: '1' })).not.toBe(0);
     expect(runBudget(command, { ...env, FILE_COUNT: '2' })).not.toBe(0);
+    for (const [filename, shards] of [
+      ['libs/tools-harness-ts/scripts/ci-duration.ts', 4],
+      ['libs/tools-harness-ts/package.json', 4],
+      ['libs/runtime-server-ts/src/main.ts', 8],
+      ['bun.lock', 16],
+    ] as const) {
+      writeFileSync(env.GITHUB_OUTPUT, '');
+      expect(
+        runBudget(command, { ...env, PAGES: JSON.stringify([[{ filename }]]) })
+      ).toBe(0);
+      const ids = Array.from({ length: shards }, (_, i) => i + 1);
+      expect(readFileSync(env.GITHUB_OUTPUT, 'utf8')).toContain(
+        `shards=${JSON.stringify(ids)}`
+      );
+    }
     for (const entry of [
       {
         filename: 'README.md',
