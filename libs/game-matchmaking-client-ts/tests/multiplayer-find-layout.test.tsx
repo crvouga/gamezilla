@@ -36,6 +36,7 @@ test('a game with clock choices shows every clock inline, the chosen one pressed
 // regression: match-conditions-unlike-game-chips
 // regression: match-chips-look-pressable
 // regression: matchmaking-board-preview-dominates
+// regression: matchmaking-card-too-wide
 test('what is played opens the screen as one compact card, and the one command is docked', () => {
   for (const width of WIDTHS) {
     const view = mountScreen({
@@ -76,6 +77,7 @@ test('what is played opens the screen as one compact card, and the one command i
 // regression: matchmaking-phone-drops-guide
 // regression: matchmaking-guide-dominates
 // regression: matchmaking-guide-nested-card
+// regression: matchmaking-card-lonely
 test('the guide is inline on every size: three points, no disclosure', () => {
   for (const width of WIDTHS) {
     const view = mountScreen({ stage: 'idle', width });
@@ -195,4 +197,45 @@ test('Chess identifies the existing Connect Four search and offers Stop', () => 
   expect(screen.getByRole('timer').textContent).toContain('37 days');
   expect(screen.queryByText('Checkmate the other king to win.')).toBeNull();
   expect(screen.getByTestId('multiplayer-stop').textContent).toContain('Stop');
+});
+
+// regression: matchmaking-columns-lopsided
+// regression: matchmaking-columns-equal-weight
+// regression: matchmaking-search-stretched-legal-columns
+// regression: matchmaking-column-off-the-page-edge
+test('the search is one lobby column in reading order, with no column beside it', () => {
+  for (const width of WIDTHS) {
+    const { container } = mountScreen({ stage: 'idle', width });
+    expect(
+      container.querySelectorAll('[data-component="GameLobbyScreen"]')
+    ).toHaveLength(1);
+    expect(
+      container.querySelector('[data-component="GameSetupPanel"]')
+    ).toBeNull();
+    expect(container.querySelector('[data-component="GameLayout"]')).toBeNull();
+    const card = screen.getByTestId('multiplayer-find-conditions');
+    const ratings = screen
+      .getByTestId('multiplayer-rating-game')
+      .closest('[data-component="MenuSection"]');
+    const guide = screen.getByTestId('multiplayer-guide');
+    expect(ratings?.parentElement).toBe(card.parentElement);
+    expect(guide.parentElement).toBe(card.parentElement);
+    cleanup();
+  }
+});
+
+// regression: matchmaking-rating-focal-point
+test('the rating is a row under the search, never what the screen leads with', () => {
+  const { container } = mountScreen({ stage: 'idle' });
+  const card = screen.getByTestId('multiplayer-find-conditions');
+  const rating = screen.getByTestId('multiplayer-rating-game-value');
+  expect(card.contains(rating)).toBe(false);
+  expect(rating.closest('[data-component="MenuRow"]')).not.toBeNull();
+  expect(
+    card.compareDocumentPosition(rating) & Node.DOCUMENT_POSITION_FOLLOWING
+  ).toBeTruthy();
+  const filled = [
+    ...container.querySelectorAll('button[data-variant="solid"]'),
+  ].map((button) => button.getAttribute('data-testid'));
+  expect(filled).toEqual(['multiplayer-find']);
 });
