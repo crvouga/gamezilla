@@ -1,6 +1,6 @@
 import type { JSX } from '@solidjs/web';
 import { createUniqueId, Show } from 'solid-js';
-import { gameColor, IconFrame, IconRim, IconWell, SCRIM } from './board-art';
+import { gameColor, IconFrame, IconRim, IconWell } from './board-art';
 import paint from './game-tile.module.css';
 
 const TRACK = [0, 1, 2] as const;
