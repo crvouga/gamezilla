@@ -99,18 +99,22 @@ async function consumeRoomTicket(
   nowMs: number
 ): Promise<boolean> {
   const { sqlClient } = requireRequestStore();
-  const now = new Date(nowMs).toISOString();
+  const retainedThrough = new Date(
+    nowMs - ROOM_TICKET_LIFETIME_MS
+  ).toISOString();
   const expiresAt = new Date(claims.expiresAtMs).toISOString();
   return sqlClient.transaction(async (tx) => {
     await tx.run(sql`
-      DELETE FROM auth_consumed_room_tickets WHERE expires_at <= ${now}
+      DELETE FROM auth_consumed_room_tickets
+      WHERE expires_at <= ${retainedThrough}
     `);
-    const result = await tx.run(sql`
+    const inserted = await tx.query(sql<{ id: string }>`
       INSERT INTO auth_consumed_room_tickets (id, expires_at)
       VALUES (${claims.jti}, ${expiresAt})
       ON CONFLICT (id) DO NOTHING
+      RETURNING id
     `);
-    return result.changes === 1;
+    return inserted.length === 1;
   });
 }
 

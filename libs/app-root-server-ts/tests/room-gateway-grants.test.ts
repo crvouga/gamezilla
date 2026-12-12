@@ -404,22 +404,21 @@ describe('room gateway authentication', () => {
   });
 });
 
-test('redeeming a ticket prunes expired uses and retains live uses', async () => {
+test('redeeming a ticket keeps its id for one lifetime after expiry', async () => {
   await withTicketFixture(async ({ store, time }) => {
-    const admit = (ticket: string) =>
-      askAdmission(grantsOnlyForAccount, ticketQuery(ticket), store);
-    const first = await admit(await issueTicket(store));
-    expect(first.response.status).toBe(204);
+    const admit = async (ticket: string) =>
+      (await askAdmission(grantsOnlyForAccount, ticketQuery(ticket), store))
+        .response.status;
+    expect(await admit(await issueTicket(store))).toBe(204);
     time.clock.advance(30_000);
     const liveTicket = await issueTicket(store);
-    expect((await admit(liveTicket)).response.status).toBe(204);
-    time.clock.advance(30_000);
-    const latest = await admit(await issueTicket(store));
-    expect(latest.response.status).toBe(204);
-    const uses = await store.sqlClient.query(sql<{ id: string }>`
+    expect(await admit(liveTicket)).toBe(204);
+    time.clock.advance(90_000);
+    expect(await admit(await issueTicket(store))).toBe(204);
+    const retained = await store.sqlClient.query(sql<{ id: string }>`
       SELECT id FROM auth_consumed_room_tickets
     `);
-    expect(uses).toHaveLength(2);
+    expect(retained).toHaveLength(2);
     await expectInvalidTicket(store, liveTicket);
   });
 });
