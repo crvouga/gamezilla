@@ -356,7 +356,7 @@ export const ConfirmCancel: Story = {
 };
 
 export const BotTable: Story = {
-  render: (args) => <PlayBotsScreenView {...args} />,
+  render: (args) => <FrameStory {...args} view={PlayBotsScreenView} />,
 };
 
 /**
@@ -375,7 +375,7 @@ export const BotTableStartsInOnePress: Story = {
       },
     }),
   },
-  render: (args) => <PlayBotsScreenView {...args} />,
+  render: (args) => <FrameStory {...args} view={PlayBotsScreenView} />,
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.queryByTestId('game-session-ready')).toBeNull();
@@ -435,7 +435,7 @@ export const BotTableManyBots: Story = {
       { options: HOST_CLOCK_ONLY }
     ),
   },
-  render: (args) => <PlayBotsScreenView {...args} />,
+  render: (args) => <FrameStory {...args} view={PlayBotsScreenView} />,
 };
 
 /**
@@ -475,5 +475,5 @@ export const WatchingBotSetup: Story = {
       }
     ),
   },
-  render: (args) => <PlayBotsScreenView {...args} />,
+  render: (args) => <FrameStory {...args} view={PlayBotsScreenView} />,
 };
