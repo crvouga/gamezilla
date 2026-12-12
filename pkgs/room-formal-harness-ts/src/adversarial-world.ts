@@ -33,10 +33,13 @@ export const HOSTILE_IDS = [
 
 const module = {
   ...gameRoomModule,
-  connectionView: (grants: readonly string[]) =>
-    grants.includes('lead')
-      ? ({ mode: 'authority' } as const)
-      : ({ mode: 'dependent', reason: 'the host is away' } as const),
+  connections: {
+    ...gameRoomModule.connections,
+    view: (grants: readonly string[]) =>
+      grants.includes('lead')
+        ? ({ mode: 'authority' } as const)
+        : ({ mode: 'dependent', reason: 'the host is away' } as const),
+  },
 };
 
 export type Submission = {

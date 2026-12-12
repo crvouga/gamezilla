@@ -67,7 +67,7 @@ export function clientDomainHash<
 ): string {
   const hashing: RoomModule<RoomState, RoomCommandPayload, RoomEvent, string> =
     module;
-  return hashing.hash(stripRoomMeta(room.getSnapshot()));
+  return hashing.commands.hash(stripRoomMeta(room.getSnapshot()));
 }
 
 export async function foldServerDomainState<
@@ -81,9 +81,9 @@ export async function foldServerDomainState<
 }): Promise<S> {
   const folding = eraseEventTypes(args.module);
   const entries = await args.storage.loadEventsAfter(args.topic, 0);
-  let state = folding.initialState();
+  let state = folding.commands.initialState();
   for (const e of entries) {
-    state = folding.reduce(state, e.event);
+    state = folding.commands.applyEvent(state, e.event);
   }
   return state;
 }
@@ -98,7 +98,7 @@ export async function serverDomainHash<
   readonly topic: string;
 }): Promise<string> {
   const state = await foldServerDomainState(args);
-  return args.module.hash(state);
+  return args.module.commands.hash(state);
 }
 
 export async function foldViewerDomainState<
@@ -113,9 +113,10 @@ export async function foldViewerDomainState<
 }): Promise<S> {
   const folding = eraseEventTypes(args.module);
   const entries = await args.storage.loadEventsAfter(args.topic, 0);
-  let state = folding.initialState();
-  for (const e of entriesFor(folding, entries, args.viewer)) {
-    if (!RoomEventWithheld.is(e.event)) state = folding.reduce(state, e.event);
+  let state = folding.commands.initialState();
+  for (const e of entriesFor(folding.commands, entries, args.viewer)) {
+    if (!RoomEventWithheld.is(e.event))
+      state = folding.commands.applyEvent(state, e.event);
   }
   return state;
 }
@@ -131,7 +132,7 @@ export async function viewerDomainHash<
   readonly viewer: string;
 }): Promise<string> {
   const state = await foldViewerDomainState(args);
-  return args.module.hash(state);
+  return args.module.commands.hash(state);
 }
 
 export type DrainCtx<
@@ -273,7 +274,9 @@ export async function checkRoomConverged<
     storage: ctx.storage,
     topic: ctx.topic,
   });
-  const liveHash = ctx.module.hash(ctx.getServer().getCommittedState());
+  const liveHash = ctx.module.commands.hash(
+    ctx.getServer().getCommittedState()
+  );
   if (liveHash !== serverHash) return false;
 
   const serverTip = await ctx.storage.getLastSeq(ctx.topic);
@@ -281,7 +284,7 @@ export async function checkRoomConverged<
     if (slot.room === null) return false;
     if (!RoomMetaAttr.isSynced.from(slot.room.getSnapshot())) return false;
     const expected =
-      ctx.module.audience === undefined
+      ctx.module.commands.audience === undefined
         ? serverHash
         : await viewerDomainHash({
             module: ctx.module,

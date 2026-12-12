@@ -48,8 +48,8 @@ const CLIENT_STORAGE_METHODS = [
   'resetCommitted',
   'loadQueued',
   'saveQueued',
-  'loadLiveCheckpoint',
-  'replaceLiveCheckpoint',
+  'loadLiveState',
+  'replaceLiveState',
 ] as const;
 
 function isClientRoomStorage(value: unknown): value is ClientRoomStorage {

@@ -27,14 +27,14 @@ class DelayedLiveStorage extends InMemoryClientStorage {
     return { blocked: entered.promise, release: () => gate.resolve() };
   }
 
-  override async replaceLiveCheckpoint(
-    ...args: Parameters<InMemoryClientStorage['replaceLiveCheckpoint']>
+  override async replaceLiveState(
+    ...args: Parameters<InMemoryClientStorage['replaceLiveState']>
   ) {
     this.calls++;
     const wait = this.wait;
     this.wait = null;
     if (wait !== null) await wait();
-    return super.replaceLiveCheckpoint(...args);
+    return super.replaceLiveState(...args);
   }
 }
 

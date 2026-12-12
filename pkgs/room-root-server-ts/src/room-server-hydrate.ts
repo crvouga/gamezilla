@@ -9,7 +9,10 @@ import type { RoomDispatch } from './room-server-dispatch';
 const crash: Assert = Assert.crash();
 
 export async function loadRoomSnapshot<S extends RoomState, Identity>(
-  module: Pick<RoomDispatch<S, Identity>, 'initialState' | 'reduce'>,
+  module: Pick<
+    RoomDispatch<S, Identity>['commands'],
+    'initialState' | 'applyEvent'
+  >,
   storage: RoomStorage,
   topic: string
 ) {
@@ -22,7 +25,7 @@ export async function loadRoomSnapshot<S extends RoomState, Identity>(
       { event: entry.event }
     );
     if (!RoomCacheInvalidated.is(entry.event))
-      state = module.reduce(state, entry.event);
+      state = module.applyEvent(state, entry.event);
   }
   const lastSeq =
     entries.length > 0

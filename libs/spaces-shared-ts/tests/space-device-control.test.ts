@@ -9,7 +9,7 @@ import {
   ROOM_PRESENCE_IDENTITY,
   ROOM_SCHEDULER_IDENTITY,
 } from '@pkgs/room-root-shared-ts/builtin';
-import type { RoomRuntimePorts } from '@pkgs/room-root-shared-ts/runtime';
+import type { LiveRoomPorts } from '@pkgs/room-root-shared-ts/runtime';
 import { ROOM_SERVICE_IDENTITY } from '@pkgs/room-root-shared-ts/service-identity';
 import {
   assertRoomModuleName,
@@ -43,7 +43,7 @@ function room() {
     random: () => 0.5,
     authority: true,
   });
-  let state = module.initialState();
+  let state = module.commands.initialState();
   let seq = 0;
   function post(payload: Message, identity = 'alice', clientId?: string) {
     const command: RoomCommand = {
@@ -52,13 +52,14 @@ function room() {
       payload,
       ...(clientId === undefined ? {} : { clientId }),
     };
-    const result = module.handle(state, command, identity);
+    const result = module.commands.handleCommand(state, command, identity);
     if (result.ok)
-      for (const event of result.events) state = module.reduce(state, event);
+      for (const event of result.events)
+        state = module.commands.applyEvent(state, event);
     return result;
   }
   function presence(roster: readonly RoomActor[]) {
-    const payload = module.presenceCommand?.(
+    const payload = module.connections.presenceCommand?.(
       state,
       [...new Set(roster.map((x) => x.id))],
       roster
@@ -284,12 +285,14 @@ test('real-time runtime input is fenced while follower snapshot requests still w
   r.presence([a, b]);
   const received: RoomCommand[] = [];
   const runtime = deviceControlledRuntime(() => ({
-    receive: (command) => {
+    dispose() {},
+    stateChanged() {},
+    receiveSignal: (command) => {
       received.push(command);
       return null;
     },
   }))(runtimePorts());
-  runtime.update?.(r.state);
+  runtime.stateChanged(r.state);
   const input = SubmitSimulationInput({
     version: 1,
     epoch: 'epoch',
@@ -308,12 +311,12 @@ test('real-time runtime input is fenced while follower snapshot requests still w
       command: input,
     }),
   };
-  expect(runtime.receive?.(command, 'alice', a)).toBeNull();
+  expect(runtime.receiveSignal(command, 'alice', a)).toBeNull();
   expect(received[0]?.payload).toEqual(input);
   r.presence([]);
-  runtime.update?.(r.state);
-  expect(runtime.receive?.(command, 'alice', b)).not.toBeNull();
-  expect(runtime.receive?.(command, 'alice', a)).toBeNull();
+  runtime.stateChanged(r.state);
+  expect(runtime.receiveSignal(command, 'alice', b)).not.toBeNull();
+  expect(runtime.receiveSignal(command, 'alice', a)).toBeNull();
   r.presence([a, b]);
   r.post(
     UseSpaceDevice({
@@ -323,13 +326,13 @@ test('real-time runtime input is fenced while follower snapshot requests still w
     'alice',
     'second'
   );
-  runtime.update?.(r.state);
-  expect(runtime.receive?.(command, 'alice', a)).not.toBeNull();
+  runtime.stateChanged(r.state);
+  expect(runtime.receiveSignal(command, 'alice', a)).not.toBeNull();
   expect(
-    runtime.receive?.({ ...command, payload: input }, 'alice', a)
+    runtime.receiveSignal({ ...command, payload: input }, 'alice', a)
   ).not.toBeNull();
   expect(
-    runtime.receive?.(
+    runtime.receiveSignal(
       { ...command, payload: RequestSimulationSnapshot({ version: 1 }) },
       'alice',
       a
@@ -342,21 +345,21 @@ test('puzzle path previews are sent only by the controlling device and only to i
   const r = room();
   r.presence([a, b, c]);
   const published: unknown[] = [];
-  const runtime = deviceControlledRuntime(() => ({}))({
+  const runtime = deviceControlledRuntime()({
     ...runtimePorts(),
-    publish: (payload, audience) => published.push({ payload, audience }),
-    commit: async () => {
+    broadcast: (payload, audience) => published.push({ payload, audience }),
+    commitCommand: async () => {
       throw new Error('A preview must never be committed');
     },
   });
-  runtime.update?.(r.state);
+  runtime.stateChanged(r.state);
   const preview = PreviewPuzzlePath({
     attemptId: 'attempt',
     positionId: 'position',
     action: '{"pairId":"pair-1","cells":[{"x":0,"y":0}]}',
   });
   const send = (actor: RoomActor) =>
-    runtime.receive?.(
+    runtime.receiveSignal(
       {
         id: 'signal:preview',
         ts: 100,
@@ -373,7 +376,7 @@ test('puzzle path previews are sent only by the controlling device and only to i
   expect(published).toEqual([{ payload: preview, audience: ['alice'] }]);
 });
 
-function runtimePorts(): RoomRuntimePorts {
+function runtimePorts(): LiveRoomPorts {
   return {
     clock: { now: () => 0 },
     timers: {
@@ -382,9 +385,9 @@ function runtimePorts(): RoomRuntimePorts {
       setInterval: () => 0,
       clearInterval: () => {},
     },
-    checkpoint: async () => false,
-    publish: () => {},
-    commit: async () => {},
+    saveLiveState: async () => false,
+    broadcast: () => {},
+    commitCommand: async () => {},
     enqueue: (work) => work(),
     onError: (error) => {
       throw error;
@@ -399,8 +402,8 @@ test('uninitialized offline local rooms accept stamped commands without weakenin
     authority: false,
   });
   expect(
-    module.handle(
-      module.initialState(),
+    module.commands.handleCommand(
+      module.commands.initialState(),
       { id: 'local', ts: 0, clientId: 'first', payload: Increment({}) },
       'alice'
     ).ok

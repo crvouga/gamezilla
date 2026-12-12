@@ -50,7 +50,7 @@ export function createClientCore<
   readonly identity: Identity;
   readonly effects: OptimisticEffectSession | null;
 }): ClientCore<S, C, E, Identity> {
-  const initial = args.module.initialState();
+  const initial = args.module.commands.initialState();
   const core: ClientCore<S, C, E, Identity> = {
     module: args.module,
     identity: args.identity,
@@ -117,7 +117,7 @@ function reduceAll<S extends RoomState, E extends RoomEvent>(
 ): S {
   let s = state;
   for (let i = 0; i < events.length; i++)
-    s = module.reduce(s, present(events[i], 'events[i]'));
+    s = module.commands.applyEvent(s, present(events[i], 'events[i]'));
   return s;
 }
 
@@ -154,7 +154,7 @@ export function appendCommitted<
       { lastSeq, got: e.seq }
     );
     if (!RoomCacheInvalidated.is(e.event) && !RoomEventWithheld.is(e.event))
-      state = core.module.reduce(state, e.event);
+      state = core.module.commands.applyEvent(state, e.event);
     core.entries.push(e);
     lastSeq = e.seq;
   }
@@ -170,7 +170,7 @@ export function resetCommitted<
   E extends RoomEvent,
   Identity,
 >(core: ClientCore<S, C, E, Identity>): void {
-  core.committed = core.module.initialState();
+  core.committed = core.module.commands.initialState();
   core.entries = [];
   core.lastSeq = 0;
   core.synced = false;
@@ -198,7 +198,7 @@ export function rebase<
   let display = core.committed;
   for (let i = 0; i < queue.length; i++) {
     const q = present(queue[i], 'queue[i]');
-    const res = module.handle(display, q, core.identity);
+    const res = module.commands.handleCommand(display, q, core.identity);
     if (!res.ok) continue;
     optimistic.set(q.id, res.events);
     effects?.remember(q.id, res.effects ?? []);
@@ -216,7 +216,7 @@ export function applyDispatch<
   Identity,
 >(core: ClientCore<S, C, E, Identity>, cmd: RoomCommand): HandleResult<E> {
   const module = queuedCommandModule(core);
-  const res = module.handle(core.display, cmd, core.identity);
+  const res = module.commands.handleCommand(core.display, cmd, core.identity);
   if (!res.ok) return res;
   const effects = res.effects ?? [];
   if (effects.length > 0 && core.effects === null) {

@@ -1,7 +1,7 @@
 import type { RoomServerConfig } from '@pkgs/room-root-shared-ts/room-server-types';
 import type {
-  RoomRuntime,
-  RoomRuntimePorts,
+  LiveRoomPorts,
+  LiveRoomRuntime,
 } from '@pkgs/room-root-shared-ts/runtime';
 import type { RoomStorage } from '@pkgs/room-root-shared-ts/server-core-storage';
 import type {
@@ -13,23 +13,26 @@ import type {
   RoomState,
 } from '@pkgs/room-root-shared-ts/types';
 import { ROOM_ERROR_TYPE } from '@pkgs/room-root-shared-ts/types';
-import { LiveCheckpointWriter } from './room-server-live-checkpoint';
+import { LiveStateWriter } from './room-server-live-state';
 
 export function roomRuntimePorts<C extends RoomCommandPayload>(args: {
   readonly storage: RoomStorage;
   readonly topic: string;
-  readonly publish: RoomRuntimePorts<C>['publish'];
+  readonly broadcast: LiveRoomPorts<C>['broadcast'];
   readonly enqueue: <T>(work: () => Promise<T>) => Promise<T>;
   readonly tip: () => number;
-  readonly acceptsCheckpoint: (payload: RoomCommandPayload) => boolean;
+  readonly acceptsLiveState: (payload: RoomCommandPayload) => boolean;
   readonly inject: (id: string, payload: C) => Promise<void>;
   readonly onError: (error: unknown) => void;
-}): Pick<RoomRuntimePorts<C>, 'publish' | 'commit' | 'enqueue' | 'checkpoint'> {
-  const writer = new LiveCheckpointWriter(args);
+}): Pick<
+  LiveRoomPorts<C>,
+  'broadcast' | 'commitCommand' | 'enqueue' | 'saveLiveState'
+> {
+  const writer = new LiveStateWriter(args);
   return {
-    checkpoint: (payload) => writer.write(payload),
-    publish: args.publish,
-    commit: (id, payload) =>
+    saveLiveState: (payload) => writer.write(payload),
+    broadcast: args.broadcast,
+    commitCommand: (id, payload) =>
       args.enqueue(async () => {
         await args.inject(id, payload);
         const outcome = await args.storage.getDedupOutcome(args.topic, id);
@@ -37,7 +40,7 @@ export function roomRuntimePorts<C extends RoomCommandPayload>(args: {
           throw new Error(
             'reason' in outcome.error
               ? outcome.error.reason
-              : 'live game checkpoint was refused'
+              : 'live game state was refused'
           );
       }),
     enqueue: (work) => {
@@ -56,7 +59,7 @@ export class RoomServerRuntime<
   E extends RoomEvent,
   Identity,
 > {
-  private session: RoomRuntime<S, C, Identity> | null = null;
+  private session: LiveRoomRuntime<S, C, Identity> | null = null;
   private ready = false;
   private disposed = false;
   private actors: readonly RoomActor[] = [];
@@ -64,17 +67,17 @@ export class RoomServerRuntime<
   constructor(
     private readonly config: RoomServerConfig<S, C, E, Identity>,
     private readonly ports: Pick<
-      RoomRuntimePorts<C>,
-      'publish' | 'commit' | 'enqueue' | 'checkpoint'
+      LiveRoomPorts<C>,
+      'broadcast' | 'commitCommand' | 'enqueue' | 'saveLiveState'
     >
   ) {}
 
   private createSession(): void {
     if (this.disposed) return;
-    const create = this.config.module.createRuntime;
-    if (this.session === null && create !== undefined) {
+    const live = this.config.module.live;
+    if (this.session === null && live !== undefined) {
       const config = this.config;
-      this.session = create({
+      this.session = live.start({
         ...this.ports,
         ...(config.readRoom === undefined ? {} : { readRoom: config.readRoom }),
         clock: config.clock,
@@ -85,17 +88,17 @@ export class RoomServerRuntime<
         },
         onError: (error) => this.report(error),
       });
-      this.session.presence?.(this.actors);
+      this.session.presenceChanged?.(this.actors);
     }
   }
 
   recover(state: S, payload: RoomCommandPayload): C | null {
     this.createSession();
-    return this.session?.recover?.(state, payload) ?? null;
+    return this.session?.recoverCommand?.(state, payload) ?? null;
   }
 
   reset(): void {
-    this.session?.dispose?.();
+    this.session?.dispose();
     this.session = null;
     this.ready = false;
   }
@@ -108,7 +111,7 @@ export class RoomServerRuntime<
   update(state: S): void {
     if (!this.ready || this.disposed) return;
     this.createSession();
-    this.session?.update?.(state);
+    this.session?.stateChanged(state);
   }
 
   receive(
@@ -116,8 +119,8 @@ export class RoomServerRuntime<
     identity: Identity,
     actor: RoomActor
   ): Promise<RoomError | null> | RoomError | null {
-    if (this.session?.receive !== undefined)
-      return this.session.receive(command, identity, actor);
+    if (this.session !== null)
+      return this.session.receiveSignal(command, identity, actor);
     return {
       type: ROOM_ERROR_TYPE.invalidCommand,
       reason: 'this room does not accept signals',
@@ -125,17 +128,17 @@ export class RoomServerRuntime<
   }
 
   commandState(state: S): S {
-    return this.session?.project?.(state) ?? state;
+    return this.session?.projectState?.(state) ?? state;
   }
 
   presence(actors: readonly RoomActor[]): void {
     this.actors = actors;
-    this.session?.presence?.(actors);
+    this.session?.presenceChanged?.(actors);
   }
 
   dispose(): void {
     this.disposed = true;
-    this.session?.dispose?.();
+    this.session?.dispose();
     this.session = null;
   }
 

@@ -147,9 +147,8 @@ export function summarize(
     rejections: rejectionsByReason(tap, start),
     reconnects: reconnects(tap, start),
     durableEventsAdded: end.events - start.events,
-    liveCheckpointBytes: new TextEncoder().encode(
-      JSON.stringify(end.checkpoint)
-    ).byteLength,
+    liveStateBytes: new TextEncoder().encode(JSON.stringify(end.checkpoint))
+      .byteLength,
     round: state?.round ?? 0,
     phase: state?.phase ?? null,
     scores: state?.scores ?? [],

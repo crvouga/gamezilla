@@ -8,8 +8,8 @@ import {
 } from '@libs/spaces-shared-ts/space-device-control';
 import type { Message } from '@pkgs/message-shared-ts/message';
 import type {
-  RoomRuntime,
-  RoomRuntimePorts,
+  LiveRoomPorts,
+  LiveRoomRuntime,
 } from '@pkgs/room-root-shared-ts/runtime';
 import {
   ROOM_ERROR_TYPE,
@@ -37,7 +37,7 @@ import {
 } from './simulation-telemetry';
 
 function sharedRoomSession(
-  ports: RoomRuntimePorts<Message>,
+  ports: LiveRoomPorts<Message>,
   rules: TurnGames
 ): SessionSimulation {
   return new SessionSimulation(
@@ -46,8 +46,8 @@ function sharedRoomSession(
       get timers() {
         return ports.timers;
       },
-      publish: ports.publish,
-      commit: ports.commit,
+      broadcast: ports.broadcast,
+      commitCommand: ports.commitCommand,
       enqueue: ports.enqueue,
       onError: (error) => {
         simulationFailed('room');
@@ -55,7 +55,7 @@ function sharedRoomSession(
       },
     },
     {
-      persist: ports.checkpoint,
+      persist: ports.saveLiveState,
       project: projectRoomSimulation,
       select: (state) => selectRoomSimulation(state, rules, null),
       checkpoint: (view, position, change) =>
@@ -67,13 +67,15 @@ function sharedRoomSession(
 }
 
 export function createRoomSimulationRuntime(
-  ports: RoomRuntimePorts<Message>,
+  ports: LiveRoomPorts<Message>,
   rules: TurnGames
-): RoomRuntime<RoomState, Message, string> {
+): LiveRoomRuntime<RoomState, Message, string> {
   return new RoomSimulationRuntime(ports, rules);
 }
 
-class RoomSimulationRuntime implements RoomRuntime<RoomState, Message, string> {
+class RoomSimulationRuntime
+  implements LiveRoomRuntime<RoomState, Message, string>
+{
   private readonly relay: LocalSimulationRelay;
   private readonly shared: SessionSimulation;
   private readonly steering = new SimulationSteering();
@@ -85,7 +87,7 @@ class RoomSimulationRuntime implements RoomRuntime<RoomState, Message, string> {
   private devices: SpaceDeviceControls = {};
 
   constructor(
-    private readonly ports: RoomRuntimePorts<Message>,
+    private readonly ports: LiveRoomPorts<Message>,
     private readonly rules: TurnGames
   ) {
     this.relay = new LocalSimulationRelay(ports, rules);
@@ -105,7 +107,7 @@ class RoomSimulationRuntime implements RoomRuntime<RoomState, Message, string> {
   }
 
   private publishSteering() {
-    this.ports.publish(
+    this.ports.broadcast(
       SimulationSteeringChanged({
         version: 1,
         steering: this.steering.bySide(this.controllers),
@@ -118,14 +120,14 @@ class RoomSimulationRuntime implements RoomRuntime<RoomState, Message, string> {
       this.publishSteering();
   }
 
-  recover(state: RoomState, payload: Message) {
-    return this.shared.recover(state, payload);
+  recoverCommand(state: RoomState, payload: Message) {
+    return this.shared.recoverCommand(state, payload);
   }
-  project(state: RoomState) {
-    return this.shared.project(state);
+  projectState(state: RoomState) {
+    return this.shared.projectState(state);
   }
 
-  receive(command: RoomCommand, identity: string, actor: RoomActor) {
+  receiveSignal(command: RoomCommand, identity: string, actor: RoomActor) {
     if (this.relay.active) return this.relay.receive(command, identity, actor);
     if (ClaimSimulationControl.is(command.payload)) {
       if (this.devices[identity] !== undefined) return null;
@@ -141,10 +143,10 @@ class RoomSimulationRuntime implements RoomRuntime<RoomState, Message, string> {
         reason: 'another of your devices steers this game',
       };
     if (RequestSimulationSnapshot.is(command.payload)) this.publishSteering();
-    return this.shared.receive(command, identity);
+    return this.shared.receiveSignal(command, identity);
   }
 
-  update(state: RoomState) {
+  stateChanged(state: RoomState) {
     const next = SpaceDeviceControlAttr.controls.from(state);
     const transferred = this.people().some(
       (id) =>
@@ -153,8 +155,8 @@ class RoomSimulationRuntime implements RoomRuntime<RoomState, Message, string> {
     );
     if (transferred) this.shared.resetInputs();
     this.devices = next;
-    this.shared.presence(this.activeActors());
-    this.shared.update(state);
+    this.shared.presenceChanged(this.activeActors());
+    this.shared.stateChanged(state);
     this.relay.update(state);
     const view = selectRoomSimulation(state, this.rules, null);
     this.controllers =
@@ -162,9 +164,9 @@ class RoomSimulationRuntime implements RoomRuntime<RoomState, Message, string> {
     this.steer();
   }
 
-  presence(next: readonly RoomActor[]) {
+  presenceChanged(next: readonly RoomActor[]) {
     this.actors = next;
-    this.shared.presence(this.activeActors());
+    this.shared.presenceChanged(this.activeActors());
     this.relay.presence(next);
     this.steer();
   }

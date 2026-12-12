@@ -62,7 +62,7 @@
       "StorageIdempotent": "storage ignores a commit whose id already has an outcome (production behavior)",
       "AckAfterDurable": "the acknowledgement follows the storage transaction",
       "EnforceViews": "a dependent connection cannot write without a connected authority",
-      "MembershipChecked": "a connection from a client that is not a member of the room is presence-only: no reads, no writes, no authority (production: authorize plus connectionView presence)",
+      "MembershipChecked": "a connection from a client that is not a member of the room is presence-only: no reads, no writes, no authority (production: authorize plus connections.view presence)",
       "VersionGate": "the server ignores frames of another protocol version",
       "DecidedFirst": "a command id that already has a durable outcome is answered from that outcome before the connection's view is consulted (production: processRoomCommand looks up the dedup table first)"
     }

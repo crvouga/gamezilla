@@ -158,12 +158,15 @@ async function openSlotRoom<
     topic: k.topic,
     module: {
       ...k.module,
-      handle: (state, command, identity) =>
-        k.module.handle(
-          state,
-          { ...command, clientId: slot.clientId },
-          identity
-        ),
+      commands: {
+        ...k.module.commands,
+        handleCommand: (state, command, identity) =>
+          k.module.commands.handleCommand(
+            state,
+            { ...command, clientId: slot.clientId },
+            identity
+          ),
+      },
     },
     storage: slot.clientStorage,
     transport,

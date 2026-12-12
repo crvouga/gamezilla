@@ -7,7 +7,7 @@ export const SEQ_KEY_PAD = 16;
 export const DO_KV_MULTI_KEY_LIMIT = 128;
 
 export type RoomDoKeyNs = {
-  liveCheckpoint: string;
+  liveState: string;
   meta: string;
   topic: string;
   eventPrefix: string;
@@ -24,7 +24,7 @@ export function roomDoKeyNs(moduleName?: RoomModuleName): RoomDoKeyNs {
       ? asKeyword(`room.do/state-v2-${String(moduleName)}`)
       : asKeyword('room.do/state-v2');
   return {
-    liveCheckpoint: `${base}.live-checkpoint`,
+    liveState: `${base}.live-checkpoint`,
     meta: `${base}.meta`,
     topic: `${base}.topic`,
     eventPrefix: `${base}.e.`,
