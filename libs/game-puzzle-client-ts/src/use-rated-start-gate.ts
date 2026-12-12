@@ -16,7 +16,7 @@ export type RatedStartGate = {
   readonly start: (puzzleId: string) => Promise<boolean>;
 };
 
-export function useRatedStartGate(onRetry: () => void): RatedStartGate {
+export function useRatedStartGate(): RatedStartGate {
   const permissions = usePermissions();
   const clock = useClock();
   const timers = useTimers();
@@ -30,7 +30,6 @@ export function useRatedStartGate(onRetry: () => void): RatedStartGate {
   const retry = (): void => {
     clearRetry();
     setDenial(null);
-    onRetry();
   };
   onCleanup(clearRetry);
 

@@ -255,14 +255,10 @@ export function frameArgs(): GameSessionScreenViewProps {
     onReturnLive: fn(),
     onSelectRecord: fn(),
     onOpenHistory: fn(),
-    place: { screen: 'home' },
-    onOpen: fn(),
-    onClose: fn(),
   };
 }
 
 export const FRAME_CONTROLS_EXCLUDE = [
-  'place',
   'board',
   'setupBoard',
   'boardState',
@@ -279,7 +275,6 @@ export const FRAME_CONTROLS_EXCLUDE = [
 
 export const FRAME_PLAYING: Partial<GameSessionScreenViewProps> = {
   phase: 'active',
-  place: { screen: 'stage' },
   viewerSide: 'white',
   status: status(),
   table: {
@@ -304,7 +299,6 @@ export const FRAME_HELD: Partial<GameSessionScreenViewProps> = {
 
 export const FRAME_OVER: Partial<GameSessionScreenViewProps> = {
   phase: 'completed',
-  place: { screen: 'result' },
   viewerSide: 'white',
   status: status({
     description: 'Red circle wins by four in a row.',

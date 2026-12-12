@@ -95,9 +95,6 @@ function props(): GameSessionScreenViewProps {
     onReturnLive: () => undefined,
     onSelectRecord: () => undefined,
     onOpenHistory: () => undefined,
-    place: { screen: 'stage' },
-    onOpen: () => undefined,
-    onClose: () => undefined,
   };
 }
 

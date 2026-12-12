@@ -17,6 +17,7 @@ import type {
 import type { JSX } from '@solidjs/web';
 import { merge, Show, untrack } from 'solid-js';
 import { fn } from 'storybook/test';
+import { FramePrivateSetupSheet } from './game-frame-agreed-view';
 import { FrameStory } from './game-frame-board.example';
 import { FRAME_NO_NEXT, FRAME_NO_PLAY } from './game-frame-empty';
 import { frameSwatch } from './game-frame-look';
@@ -33,7 +34,6 @@ import type {
   FrameStatus,
   FrameTable,
 } from './game-frame-view-types';
-import { GAME_SESSION_PLACES } from './game-session-places';
 
 export type GameTablePresentation = Omit<GamePresentation<JSX.Element>, 'id'>;
 
@@ -293,7 +293,6 @@ function GameFrameTable(props: TableProps): JSX.Element {
   return (
     <FrameStory
       {...frameArgs()}
-      place={GAME_SESSION_PLACES.home[phase()]}
       title={props.title ?? props.presentation.name()}
       error={props.error ?? ''}
       boardFit={props.presentation.frame.boardFit}
@@ -364,11 +363,15 @@ export function GameSetupPlace(props: {
   readonly setupBoard: JSX.Element;
 }): JSX.Element {
   return (
-    <FrameStory
+    <FramePrivateSetupSheet
       {...frameArgs()}
       {...FRAME_CONFIGURING}
+      mode="vs-human"
+      onConfirm={() => undefined}
+      own={{ complete: false, locked: false }}
+      open
+      onClose={() => undefined}
       title={props.title}
-      place={{ screen: 'private-setup' }}
       setup={setup(FRAME_CONFIGURING.setup?.seats ?? [], {
         privateSetup: { complete: false, locked: false },
         start: {

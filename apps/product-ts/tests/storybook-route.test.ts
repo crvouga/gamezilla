@@ -36,11 +36,7 @@ describe('screen story shell routes', () => {
     for (const family of [
       'screens-history-home',
       'screens-puzzles-stage-line',
-      'screens-puzzles-stage-status',
-      'screens-puzzles-home-advance',
-      'screens-puzzles-home-history',
-      'screens-puzzles-home-target',
-      'screens-puzzles-home-themes',
+      'screens-puzzles-setup',
       'screens-puzzles-stats-log',
       'screens-puzzles-stats-trend',
     ]) {

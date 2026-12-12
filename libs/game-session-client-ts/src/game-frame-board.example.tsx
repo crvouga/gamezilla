@@ -1,19 +1,10 @@
 import { GameMotifContext } from '@pkgs/game-ui-client-ts/game-motif';
-import {
-  type OpenedPlace,
-  placeBehind,
-  placeIn,
-} from '@pkgs/turn-game-client-ts/screen-places';
 import type { JSX } from '@solidjs/web';
 import { createSignal, omit, untrack } from 'solid-js';
 import { ConnectFourStoryBoard } from './connect-four-story-board.example';
 import { recordReviewing } from './game-frame-moves-view';
 import { record, WON_LINE, WON_MOVES } from './game-frame-story.example';
-import type { FramePhase, FrameTable } from './game-frame-view-types';
-import {
-  GAME_SESSION_PLACES,
-  type GameSessionPlace,
-} from './game-session-places';
+import type { FrameTable } from './game-frame-view-types';
 import type { GameSessionScreenViewProps } from './game-session-screen-view';
 import { PlayFriendScreenView } from './play-friend-screen-view';
 
@@ -28,29 +19,9 @@ export function FrameStory(
 ): JSX.Element {
   const rest = omit(props, 'view');
   const View = untrack(() => props.view ?? PlayFriendScreenView);
-  const [opened, setOpened] = createSignal<OpenedPlace<
-    FramePhase,
-    GameSessionPlace
-  > | null>(untrack(() => ({ stage: props.phase, place: props.place })));
-  const place = (): GameSessionPlace =>
-    placeIn(GAME_SESSION_PLACES, props.phase, opened());
   return (
     <GameMotifContext value={() => 'discs'}>
-      <View
-        {...rest}
-        place={place()}
-        onOpen={(next) => {
-          props.onOpen(next);
-          setOpened({ stage: props.phase, place: next });
-        }}
-        onClose={() => {
-          props.onClose();
-          const behind = placeBehind(GAME_SESSION_PLACES, props.phase, place());
-          setOpened(
-            behind === null ? null : { stage: props.phase, place: behind }
-          );
-        }}
-      />
+      <View {...rest} />
     </GameMotifContext>
   );
 }
@@ -155,8 +126,8 @@ export function onReview(all: readonly number[]) {
           args.onSeek(next);
           if (next >= 0 && next <= drops().length) setPly(next);
         }}
-        onClose={() => {
-          args.onClose();
+        onReturnLive={() => {
+          args.onReturnLive();
           setPly(drops().length);
         }}
         board={

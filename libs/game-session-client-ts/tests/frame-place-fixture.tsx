@@ -1,5 +1,4 @@
 import { FRAME_NO_PLAY } from '@libs/game-session-client-ts/game-frame-empty';
-import type { GameSessionPlace } from '@libs/game-session-client-ts/game-session-places';
 import { screen } from '@solidjs/testing-library';
 import { frameProps, status } from './frame-fixture';
 
@@ -17,10 +16,9 @@ export const stage = (): Element => {
   return found;
 };
 
-export const over = (place: GameSessionPlace = { screen: 'result' }) =>
+export const over = () =>
   frameProps({
     phase: 'completed',
-    place,
     play: FRAME_NO_PLAY,
     status: status({
       description: 'Second side wins by resignation.',
