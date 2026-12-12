@@ -1,8 +1,6 @@
-import {
-  useMyAccountId,
-  useMyDeviceId,
-  useMyId,
-} from '@libs/auth-client-ts/use-current-user';
+import { useMyId } from '@libs/auth-client-ts/use-current-user';
+import { useCan } from '@libs/permissions-client-ts/use-can';
+import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
 import type {
   SpaceJoinLocalRow,
   SpaceJoinSnapshot,
@@ -12,6 +10,7 @@ import sql from '@pkgs/sql-root-shared-ts/sql';
 import { createQuery } from '@pkgs/sync-engine-client-ts/create-query';
 import { useSyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-context';
 import { type Accessor, createMemo } from 'solid-js';
+import { useSpacePresence } from './public-use-space-presence';
 import { useIsFriendOfHostLocal } from './use-is-friend-of-host-local';
 import { useHasSpaceUserLocal } from './use-space-join-access-flags';
 
@@ -22,9 +21,8 @@ export function useSpaceJoinSnapshot(
   const engine = useSyncEngine();
   const resolveId = (): string =>
     typeof spaceId === 'string' ? spaceId : spaceId();
-  const viewerAccountId = useMyAccountId();
   const viewerMemberId = useMyId();
-  const viewerDeviceId = useMyDeviceId();
+  const presence = useSpacePresence(spaceId);
   const query = createQuery(
     () => sql<SpaceJoinLocalRow>`
       SELECT host_id, host_member_id, host_account_id,
@@ -43,6 +41,17 @@ export function useSpaceJoinSnapshot(
     hostMemberId,
     viewerMemberId
   );
+  const mayJoin = useCan(PERMISSION.spacesJoin, () => {
+    const current = presence();
+    return {
+      spacePresence: current.status === 'loading' ? null : current.role,
+      spaceAdmission: {
+        visibility: row()?.visibility ?? 'private',
+        listed: hasSpaceUser.has(),
+        friendOfHost: isFriendOfHost.isFriend(),
+      },
+    };
+  });
 
   return createMemo(() =>
     resolveSpaceJoinSnapshot({
@@ -54,11 +63,7 @@ export function useSpaceJoinSnapshot(
       row: row(),
       linkAnswered: linkAnswered(),
       online: engine.status().online,
-      hasSpaceUser: hasSpaceUser.has(),
-      isFriendOfHost: isFriendOfHost.isFriend(),
-      viewerAccountId: viewerAccountId(),
-      viewerMemberId: viewerMemberId(),
-      viewerDeviceId: viewerDeviceId(),
+      mayJoin: mayJoin(),
     })
   );
 }
