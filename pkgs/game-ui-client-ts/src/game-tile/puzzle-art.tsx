@@ -146,7 +146,7 @@ export function Crates(): JSX.Element {
   );
 }
 
-export { Paths } from './paths-art';
+export { Paths } from './board-art';
 
 const TRAY = gameColor('word-tiles', 'canvas');
 
