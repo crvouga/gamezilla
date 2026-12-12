@@ -42,38 +42,71 @@ async function fenceScopesAtPush(
 }
 
 function raiseFor(
-  bag: PushSubscriptions,
-  topic: Topic,
-  payload: PushMessage
+  payload: PushMessage,
+  scopes: ReadonlySet<string> | undefined
 ): { readonly raise: RowImageCheckpointRaise } | Record<string, never> {
-  const scopes = bag.topicToScopes.get(topic);
   if (payload.checkpoint === undefined || scopes === undefined) return {};
   return { raise: { checkpoint: payload.checkpoint, scopes: [...scopes] } };
 }
 
-async function tryApplyFanoutRows(
+function fanoutOf(bag: PushSubscriptions, payload: PushMessage) {
+  const { rowImageFanout, getMergeDeps } = bag.options;
+  const rows = payload.rows;
+  if (rowImageFanout !== true || getMergeDeps === undefined) return undefined;
+  if (rows === undefined || !fanoutRowsWithinCap(rows)) return undefined;
+  return { rows, getMergeDeps };
+}
+
+async function tryApplyRows(
   bag: PushSubscriptions,
   topic: Topic,
-  payload: PushMessage
+  payload: PushMessage,
+  fenced: ReadonlySet<string> | undefined
 ): Promise<boolean> {
-  if (bag.options.rowImageFanout !== true) return false;
-  const rows = payload.rows;
-  if (rows === undefined || !fanoutRowsWithinCap(rows)) return false;
-  const getMergeDeps = bag.options.getMergeDeps;
-  if (getMergeDeps === undefined) return false;
-
-  const clock: PushAppliedClock = { now: bag.options.now };
-  const last = await readLastPushSeq(bag.options.db, topic, clock);
-  if (!isContiguousNext(last, payload.pushSeq)) return false;
-
+  const fanout = fanoutOf(bag, payload);
+  if (fanout === undefined) return false;
   try {
-    await applyRowImages(getMergeDeps(), rows, raiseFor(bag, topic, payload));
-    await recordPushApplied(bag.options.db, topic, payload.pushSeq, clock);
+    const raise = raiseFor(payload, fenced);
+    await applyRowImages(fanout.getMergeDeps(), fanout.rows, raise);
     return true;
   } catch (error) {
     warnPush('[push] row fanout apply failed; falling back', topic, error);
     return false;
   }
+}
+
+async function tryApplyInOrder(
+  bag: PushSubscriptions,
+  topic: Topic,
+  payload: PushMessage
+): Promise<boolean> {
+  if (fanoutOf(bag, payload) === undefined) return false;
+  const clock: PushAppliedClock = { now: bag.options.now };
+  const last = await readLastPushSeq(bag.options.db, topic, clock);
+  if (!isContiguousNext(last, payload.pushSeq)) return false;
+  const fenced = bag.topicToScopes.get(topic);
+  if (!(await tryApplyRows(bag, topic, payload, fenced))) return false;
+  try {
+    await recordPushApplied(bag.options.db, topic, payload.pushSeq, clock);
+    return true;
+  } catch (error) {
+    warnPush('[push] recordPushApplied failed; falling back', topic, error);
+    return false;
+  }
+}
+
+async function tryApplyAheadOfRefetch(
+  bag: PushSubscriptions,
+  topic: Topic,
+  payload: PushMessage,
+  scopes: Set<string>
+): Promise<boolean> {
+  const fetching = bag.pendingTopicPushSeqs.get(topic);
+  if (fetching === undefined || payload.checkpoint === undefined) return false;
+  if (!isContiguousNext(fetching, payload.pushSeq)) return false;
+  if (!(await tryApplyRows(bag, topic, payload, scopes))) return false;
+  wakeRefetch(bag, topic, payload, scopes);
+  return true;
 }
 
 function isAlreadyApplied(
@@ -89,7 +122,12 @@ function wakeRefetch(
   payload: PushMessage,
   scopes: Set<string>
 ): void {
-  bag.pendingTopicPushSeqs.set(topic, payload.pushSeq);
+  const fetching = bag.pendingTopicPushSeqs.get(topic);
+  if (
+    fetching === undefined ||
+    compareCheckpoint(payload.pushSeq, fetching) > 0
+  )
+    bag.pendingTopicPushSeqs.set(topic, payload.pushSeq);
   if (scopes.size === 1) {
     bag.options.runtime.wakeScope(
       present([...scopes][0], 'the single scope of a push')
@@ -137,7 +175,11 @@ async function applyOrQueueRefetch(
   scopes: Set<string>
 ): Promise<void> {
   const shown = beginSyncMeasurement('peer');
-  if (await tryApplyFanoutRows(bag, topic, payload)) {
+  if (await tryApplyAheadOfRefetch(bag, topic, payload, scopes)) {
+    shown(true);
+    return;
+  }
+  if (await tryApplyInOrder(bag, topic, payload)) {
     shown(true);
     wakeResultProjections(bag, scopes);
     return;

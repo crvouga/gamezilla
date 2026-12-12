@@ -1,6 +1,4 @@
 import { renderWithI18n } from '@pkgs/bun-test-solid-client-ts/render';
-import { ClockProvider } from '@pkgs/clock-client-ts/solid';
-import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
 import type { JSX } from '@solidjs/web';
 import { flush } from 'solid-js';
 import {
@@ -17,10 +15,5 @@ export function renderOnDevice(
   saved: SavedPreferences,
   view: () => JSX.Element
 ) {
-  const { clock, timers } = createHarnessClock();
-  return renderWithI18n(() => (
-    <ClockProvider clock={clock} timers={timers}>
-      <OnDevice saved={saved}>{view()}</OnDevice>
-    </ClockProvider>
-  ));
+  return renderWithI18n(() => <OnDevice saved={saved}>{view()}</OnDevice>);
 }

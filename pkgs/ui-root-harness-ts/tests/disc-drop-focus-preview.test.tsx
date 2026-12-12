@@ -51,7 +51,7 @@ test('leaving a hovered column restores the keyboard landing preview', () => {
   const hovered = view.getByTestId('column-5');
   focused.focus();
   expect(view.getByTestId('board')).toHaveAttribute('data-preview-cell', '2');
-  fireEvent.pointerEnter(hovered);
+  fireEvent.pointerMove(hovered);
   expect(view.getByTestId('board')).toHaveAttribute('data-preview-cell', '5');
   fireEvent.pointerLeave(hovered);
   expect(document.activeElement).toBe(focused);
@@ -66,7 +66,7 @@ test('keyboard activation restores its focused destination before dropping', () 
   const view = setup();
   const focused = view.getByTestId('column-2');
   focused.focus();
-  fireEvent.pointerEnter(view.getByTestId('column-5'));
+  fireEvent.pointerMove(view.getByTestId('column-5'));
   fireEvent.keyDown(focused, { key: 'Enter' });
   expect(view.getByTestId('board').getAttribute('data-preview-cell')).toBe('2');
   view.unmount();
@@ -79,6 +79,15 @@ test('a full-column focus explains refusal and restores the instruction on exit'
   );
   const full = view.getByTestId('column-0');
   full.focus();
+  expect(full).toHaveAttribute('aria-disabled', 'true');
+  expect(full).toHaveAttribute(
+    'aria-keyshortcuts',
+    'ArrowLeft ArrowRight Home End'
+  );
+  expect(view.getByTestId('column-1')).toHaveAttribute(
+    'aria-keyshortcuts',
+    'ArrowLeft ArrowRight Home End Enter Space'
+  );
   expect(view.getByTestId('board-prompt').textContent).toBe(
     'Column 1 is full. Choose another column.'
   );
@@ -103,12 +112,12 @@ test('the landing preview restores any focused column after hover or cancellatio
         try {
           view.getByTestId(`column-${focused}`).focus();
           const pointer = view.getByTestId(`column-${hovered}`);
-          fireEvent.pointerEnter(pointer);
+          fireEvent.pointerMove(pointer);
           fireEvent.keyDown(view.getByTestId(`column-${focused}`), { key });
           expect(
             view.getByTestId('board').getAttribute('data-preview-cell')
           ).toBe(String(focused));
-          fireEvent.pointerEnter(pointer);
+          fireEvent.pointerMove(pointer);
           if (canceled) fireEvent.pointerCancel(pointer);
           else fireEvent.pointerLeave(pointer);
           expect(
