@@ -1,7 +1,13 @@
 import { ratedStartKey } from '@libs/game-puzzle-shared-ts/rated-start-key';
-import { usePermissions } from '@libs/permissions-client-ts/use-permissions';
+import {
+  type Permissions,
+  usePermissions,
+} from '@libs/permissions-client-ts/use-permissions';
 import { ACTION } from '@libs/permissions-shared-ts/permission-catalog';
-import { useClock, useTimers } from '@pkgs/clock-client-ts/solid';
+import {
+  type ClockContextValue,
+  useClockContext,
+} from '@pkgs/clock-client-ts/solid';
 import type { Decision } from '@pkgs/permissions-shared-ts/decision';
 import {
   type Accessor,
@@ -17,11 +23,22 @@ export type RatedStartGate = {
 };
 
 export function useRatedStartGate(): RatedStartGate {
-  const permissions = usePermissions();
-  const clock = useClock();
-  const timers = useTimers();
-  const [denial, setDenial] = createSignal<Decision | null>(null);
+  return createRatedStartGate(usePermissions(), useClockContext());
+}
+
+export function createRatedStartGate(
+  permissions: Pick<Permissions, 'isLoading' | 'can' | 'consume'>,
+  { clock, timers }: ClockContextValue
+): RatedStartGate {
+  const [denial, setDenial] = createSignal<{
+    decision: Decision;
+    clearWhenAllowed: boolean;
+  } | null>(null);
   let retryHandle: unknown = null;
+
+  const isKnownAllowed = (): boolean =>
+    !permissions.isLoading() &&
+    permissions.can(ACTION.puzzleRatedSolve).allowed;
 
   const clearRetry = (): void => {
     if (retryHandle !== null) timers.clearTimeout(retryHandle);
@@ -34,15 +51,9 @@ export function useRatedStartGate(): RatedStartGate {
   onCleanup(clearRetry);
 
   createEffect(
-    () => ({
-      known: !permissions.isLoading(),
-      allowed: permissions.can(ACTION.puzzleRatedSolve).allowed,
-      denied: denial() !== null,
-    }),
-    (now, before) => {
-      if (!now.known) return;
-      if (now.denied && now.allowed && before?.allowed === false)
-        untrack(retry);
+    () => denial()?.clearWhenAllowed === true && isKnownAllowed(),
+    (shouldClear) => {
+      if (shouldClear) untrack(retry);
     }
   );
 
@@ -54,7 +65,7 @@ export function useRatedStartGate(): RatedStartGate {
       return true;
     }
     clearRetry();
-    setDenial(decision);
+    setDenial({ decision, clearWhenAllowed: !isKnownAllowed() });
     if (decision.resetsAtMs !== undefined) {
       retryHandle = timers.setTimeout(
         retry,
@@ -64,5 +75,5 @@ export function useRatedStartGate(): RatedStartGate {
     return false;
   };
 
-  return { denial, start };
+  return { denial: () => denial()?.decision ?? null, start };
 }
