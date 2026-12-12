@@ -22,7 +22,7 @@ import {
 import { implementQuery } from '@pkgs/sync-engine-server-ts/implement-query';
 import type { QueryCtx } from '@pkgs/sync-engine-shared-ts/queries-types';
 import { rowsOrEmpty } from './missing-relation';
-import { haversineKm, loadPrivacySettings } from './social-privacy-db';
+import { haversineKm, privacyFromRow } from './social-privacy-db';
 
 type QueryDb = QueryCtx['db'];
 
@@ -44,6 +44,27 @@ function asPlayStyle(raw: unknown): PlayStyle | null {
     return raw;
   }
   return null;
+}
+
+function loadProfileViewRow(db: QueryDb, viewerId: string, userId: string) {
+  // A missing or deleted profile must not hide its independently stored details or privacy.
+  return db.query(sql`
+    SELECT p.username, p.created_at,
+      d.city, d.region, d.country, d.latitude_micros, d.longitude_micros, d.play_style,
+      vd.latitude_micros AS viewer_latitude_micros,
+      vd.longitude_micros AS viewer_longitude_micros,
+      ps.account_private, ps.profile_visibility, ps.location_visibility,
+      ps.activity_visibility, ps.friends_visibility, ps.matches_visibility,
+      ps.stats_visibility, ps.presence_visibility, ps.friend_requests_policy,
+      ps.space_invites_policy, ps.discoverable_in_search, ps.discoverable_in_recommendations
+    FROM (SELECT 1 AS anchor) AS anchor
+    LEFT JOIN profile AS p ON p.id = ${userId} AND p.deleted_at IS NULL
+    LEFT JOIN profile_details AS d ON d.owner_id = ${userId} AND d.deleted_at IS NULL
+    LEFT JOIN profile_details AS vd
+      ON vd.owner_id = ${viewerId} AND vd.owner_id <> ${userId} AND vd.deleted_at IS NULL
+    LEFT JOIN profile_privacy_settings AS ps ON ps.owner_id = ${userId} AND ps.deleted_at IS NULL
+    LIMIT 1
+  `);
 }
 
 async function countMutualFriends(
@@ -192,17 +213,16 @@ function computeDistanceAndLocation(args: {
   readonly canViewProfile: boolean;
   readonly relation: 'self' | 'friend' | 'other';
   readonly privacy: SocialPrivacySettings;
-  readonly det: Record<string, unknown> | undefined;
-  readonly vDet: Record<string, unknown> | undefined;
+  readonly row: Record<string, unknown> | undefined;
 }) {
   if (!args.canViewProfile) return { locationLabel: null, distanceKm: null };
   const locVis =
     args.relation === 'self' ? 'city' : args.privacy.locationVisibility;
   const locationLabel = formatVisibleLocation(
     {
-      city: strOrNull(args.det?.['city']),
-      region: strOrNull(args.det?.['region']),
-      country: strOrNull(args.det?.['country']),
+      city: strOrNull(args.row?.['city']),
+      region: strOrNull(args.row?.['region']),
+      country: strOrNull(args.row?.['country']),
     },
     locVis
   );
@@ -210,10 +230,10 @@ function computeDistanceAndLocation(args: {
     args.privacy.locationVisibility !== 'nobody' && args.relation !== 'self';
   const distanceKm = showDist
     ? haversineKm(
-        numOrNull(args.vDet?.['latitude_micros']),
-        numOrNull(args.vDet?.['longitude_micros']),
-        numOrNull(args.det?.['latitude_micros']),
-        numOrNull(args.det?.['longitude_micros'])
+        numOrNull(args.row?.['viewer_latitude_micros']),
+        numOrNull(args.row?.['viewer_longitude_micros']),
+        numOrNull(args.row?.['latitude_micros']),
+        numOrNull(args.row?.['longitude_micros'])
       )
     : null;
   return {
@@ -228,9 +248,7 @@ function buildProfileView(args: {
   readonly blocked: boolean;
   readonly flags: ProfileFlags;
   readonly privacy: SocialPrivacySettings;
-  readonly prof: Record<string, unknown> | undefined;
-  readonly det: Record<string, unknown> | undefined;
-  readonly vDet: Record<string, unknown> | undefined;
+  readonly row: Record<string, unknown> | undefined;
   readonly counts: {
     readonly friendsCount: number;
     readonly matchesCount: number;
@@ -239,18 +257,17 @@ function buildProfileView(args: {
   readonly mutual: number;
 }): UserProfileViewResult {
   const { flags } = args;
-  const pub = extractPublicDetails(flags.canViewProfile, args.det);
+  const pub = extractPublicDetails(flags.canViewProfile, args.row);
   const loc = computeDistanceAndLocation({
     canViewProfile: flags.canViewProfile,
     relation: args.relation,
     privacy: args.privacy,
-    det: args.det,
-    vDet: args.vDet,
+    row: args.row,
   });
-  const createdAt = args.prof?.['created_at'];
+  const createdAt = args.row?.['created_at'];
   return {
     userId: args.userId,
-    username: writtenText('username', args.prof?.['username']),
+    username: writtenText('username', args.row?.['username']),
     ...pub,
     ...loc,
     joinedAt:
@@ -272,30 +289,8 @@ function buildProfileView(args: {
 export const userProfileViewRunner = implementQuery(userProfileView, {
   async run({ db, env }, { userId }) {
     const viewerId = env.actorId;
-    const [
-      privacy,
-      profileRows,
-      detailRows,
-      viewerDetails,
-      counts,
-      mutual,
-      person,
-    ] = await Promise.all([
-      loadPrivacySettings(db, userId),
-      db.query(
-        sql`SELECT username, created_at FROM profile WHERE id = ${userId} AND deleted_at IS NULL LIMIT 1`
-      ),
-      db.query(sql`
-        SELECT city, region, country,
-          latitude_micros, longitude_micros, play_style
-        FROM profile_details WHERE owner_id = ${userId} AND deleted_at IS NULL LIMIT 1
-      `),
-      viewerId === userId
-        ? Promise.resolve([])
-        : db.query(sql`
-            SELECT latitude_micros, longitude_micros
-            FROM profile_details WHERE owner_id = ${viewerId} AND deleted_at IS NULL LIMIT 1
-          `),
+    const [[row], counts, mutual, person] = await Promise.all([
+      loadProfileViewRow(db, viewerId, userId),
       loadCounts(db, userId),
       countMutualFriends(db, viewerId, userId),
       readPersonScope(db, { viewerId, targetId: userId }),
@@ -305,10 +300,8 @@ export const userProfileViewRunner = implementQuery(userProfileView, {
       relation: person.relation === 'blocked' ? 'other' : person.relation,
       blocked: person.relation === 'blocked',
       flags: await decideProfileFlags({ db, env }, person),
-      privacy,
-      prof: profileRows[0],
-      det: detailRows[0],
-      vDet: viewerDetails[0],
+      privacy: privacyFromRow(row),
+      row,
       counts,
       mutual,
     });

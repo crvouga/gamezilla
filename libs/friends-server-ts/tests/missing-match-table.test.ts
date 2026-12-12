@@ -127,6 +127,74 @@ test('a profile view still fails when the friends table is missing', async () =>
   ).rejects.toThrow(/no such table/);
 });
 
+test('profile details and privacy are read independently of the profile row', async () => {
+  const db = await openConformanceDb(SOCIAL_TABLES);
+  await insertProfile(db, 'bob');
+  await db.run(sql`UPDATE profile SET deleted_at = ${STAMP} WHERE id = 'bob'`);
+  await db.run(sql`
+    INSERT INTO profile_details (
+      id, owner_id, city, country, latitude_micros, longitude_micros,
+      play_style, created_at, updated_at
+    ) VALUES
+      ('alice-details', 'alice', NULL, NULL, 0, 0, NULL, ${STAMP}, ${STAMP}),
+      ('bob-details', 'bob', 'Phoenix', 'US', 0, 1000000, 'social', ${STAMP}, ${STAMP})
+  `);
+  await db.run(sql`
+    INSERT INTO profile_privacy_settings (
+      id, owner_id, location_visibility, created_at, updated_at
+    ) VALUES ('bob-privacy', 'bob', 'country', ${STAMP}, ${STAMP})
+  `);
+
+  const viewAs = async (actorId: string) =>
+    plain(await userProfileViewRunner.run(ctx(db, actorId), { userId: 'bob' }));
+  const publicView = await viewAs('alice');
+  expect(publicView).toMatchObject({
+    username: null,
+    joinedAt: null,
+    playStyle: 'social',
+    distanceKm: 111,
+    canViewProfile: true,
+  });
+  expect(storedText(publicView.locationLabel)).toBe('US');
+
+  await db.run(sql`
+    UPDATE profile_privacy_settings SET account_private = TRUE WHERE owner_id = 'bob'
+  `);
+  expect(await viewAs('alice')).toMatchObject({
+    isPrivateAccount: true,
+    canViewProfile: false,
+    playStyle: null,
+    locationLabel: null,
+    distanceKm: null,
+    friendsCount: null,
+    matchesCount: null,
+    winsCount: null,
+  });
+  const selfView = await viewAs('bob');
+  expect(selfView).toMatchObject({
+    isPrivateAccount: true,
+    canViewProfile: true,
+    playStyle: 'social',
+    distanceKm: null,
+  });
+  expect(storedText(selfView.locationLabel)).toBe('Phoenix, US');
+
+  await db.run(sql`
+    UPDATE profile_privacy_settings SET deleted_at = ${STAMP} WHERE owner_id = 'bob'
+  `);
+  await db.run(sql`
+    UPDATE profile_details SET deleted_at = ${STAMP} WHERE owner_id = 'alice'
+  `);
+  const defaultView = await viewAs('alice');
+  expect(defaultView).toMatchObject({
+    isPrivateAccount: false,
+    canViewProfile: true,
+    playStyle: 'social',
+    distanceKm: null,
+  });
+  expect(storedText(defaultView.locationLabel)).toBe('Phoenix, US');
+});
+
 test('profile, activity, and recommendations stay readable without the match table', async () => {
   const db = await openConformanceDb(SOCIAL_TABLES);
   await insertProfile(db, 'alice');
