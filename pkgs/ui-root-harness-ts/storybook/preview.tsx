@@ -83,8 +83,16 @@ function storyTheme(globals: Record<string, unknown>): ColorScheme {
   return globals['theme'] === 'light' ? 'light' : 'dark';
 }
 
+function fillStoryViewport(canvas: HTMLElement, layout: unknown): void {
+  const fill = layout === undefined || layout === 'fullscreen';
+  canvas.style.display = fill ? 'flex' : '';
+  canvas.style.flexDirection = fill ? 'column' : '';
+  canvas.style.minHeight = fill ? '100dvh' : '';
+}
+
 const withProviders = createJSXDecorator((Story, context) => {
   if (context.viewMode === 'story') {
+    fillStoryViewport(context.canvasElement, context.parameters['layout']);
     onCleanup(
       trackStoryReadiness(
         context.canvasElement,
