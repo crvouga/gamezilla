@@ -5,7 +5,7 @@ import type { ObjectStore } from '@pkgs/object-store-root-shared-ts/interface';
 import { defineContext } from '@pkgs/solid-context-client-ts/define-context';
 import { useAudioPlaybackPort } from '@pkgs/sounds-client-ts/solid';
 import type { AudioPlaybackPort } from '@pkgs/sounds-shared-ts/ports';
-import { coachScript } from '@pkgs/tts-root-shared-ts/coach-script';
+import { coachRecordings } from '@pkgs/tts-root-shared-ts/coach-script';
 import type {
   TtsAudioFormat,
   TtsSynthesizeResponse,
@@ -96,22 +96,27 @@ function preloadRecordings(
   signal: AbortSignal,
   recordings: Map<string, TtsSynthesizeResponse>
 ) {
-  for (const text of new Set(Object.values(coachScript))) {
-    void load()
-      .then((rt) =>
-        rt.loadRecording({
-          text,
-          voice: DEFAULT_TTS_VOICE,
-          format: 'mp3',
-          signal,
+  const lines = coachRecordings().values();
+  async function worker() {
+    for (const text of lines) {
+      if (signal.aborted) return;
+      await load()
+        .then((rt) =>
+          rt.loadRecording({
+            text,
+            voice: DEFAULT_TTS_VOICE,
+            format: 'mp3',
+            signal,
+          })
+        )
+        .then((result) => {
+          if (signal.aborted) release(result);
+          else recordings.set(text, result);
         })
-      )
-      .then((result) => {
-        if (signal.aborted) release(result);
-        else recordings.set(text, result);
-      })
-      .catch(() => undefined);
+        .catch(() => undefined);
+    }
   }
+  for (let index = 0; index < 4; index++) void worker();
 }
 
 function createRuntimeLoader(options: LazyTtsOptions) {

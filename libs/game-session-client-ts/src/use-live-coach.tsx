@@ -105,20 +105,40 @@ function tookHint(found: Coached, hint: Hint | null): boolean {
   );
 }
 
+const opportunities = new Map<
+  string,
+  'mateThreat' | 'threat' | 'mateChance' | 'loose'
+>([
+  ['threat mate', 'mateThreat'],
+  ['threat', 'threat'],
+  ['gift mate', 'mateChance'],
+  ['gift piece', 'loose'],
+] as const);
+
+const achievements = new Map<
+  string,
+  'fork' | 'pin' | 'promotion' | 'doubleCheck' | 'recovery' | 'foundHint'
+>([
+  ['forks', 'fork'],
+  ['pins', 'pin'],
+  ['promotes', 'promotion'],
+  ['double check', 'doubleCheck'],
+  ['recovered', 'recovery'],
+  ['found hint', 'foundHint'],
+] as const);
+
 function moveCue(found: Guided, heard: CoachSaid) {
   const move = heard.verdict;
-  if (
-    move?.side === found.side &&
-    (move.grade === 'great' || move.grade === 'brilliant')
-  )
-    return 'strong';
-  else if (
-    !move &&
-    myTurn(found) &&
-    (heard.mood === 'alarmed' || heard.mood === 'concerned')
-  )
-    return 'danger';
-  return null;
+  if (myTurn(found)) {
+    const cue = opportunities.get(heard.topic);
+    if (cue && (!move || move.ply === found.game.moves.length)) return cue;
+  }
+  if (move && move.side !== found.side) return null;
+  const achievement = achievements.get(heard.topic);
+  if (achievement) return achievement;
+  return move?.grade === 'great' || move?.grade === 'brilliant'
+    ? 'strong'
+    : null;
 }
 
 function reviewMove(

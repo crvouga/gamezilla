@@ -1720,6 +1720,9 @@
       "cache": false,
       "passThroughEnv": ["*"]
     },
+    "//#task:coach:generate": {
+      "cache": false
+    },
     "//#task:gc": {
       "cache": false,
       "passThroughEnv": ["*"]

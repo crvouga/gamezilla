@@ -34,7 +34,7 @@ function giftRemark(fact: MoveFact): CoachRemark | null {
       return chance(
         'gift mate',
         [
-          t`Stop and look: there's a checkmate here for you.`,
+          t`There's a way to give mate here. Which check would you try first?`,
           t`Their king is in trouble. Try every check.`,
         ],
         { patience: 0 }
@@ -45,13 +45,13 @@ function giftRemark(fact: MoveFact): CoachRemark | null {
         [
           t`They've left something loose. Can you find it?`,
           t`One of their pieces isn't safe. Which one?`,
-          t`Careless from them. What can you take?`,
+          t`Check each capture. What would they take back?`,
         ],
         {
           patience: fact.piece === 'p' ? 4 : 2,
           again: [
-            t`Another loose piece over there. Same question: what can you take?`,
-            t`They've done it again. Have a look around.`,
+            t`Look once more for a piece you can win.`,
+            t`Which of their pieces has the least support?`,
           ],
         }
       );
@@ -59,8 +59,8 @@ function giftRemark(fact: MoveFact): CoachRemark | null {
       return chance(
         'gift escape',
         [
-          t`Phew. They had a checkmate and missed it. Cover your king.`,
-          t`You got away with one. Your king needs help right now.`,
+          t`They missed a mate. Can you give your king some room?`,
+          t`There's time to help your king. Which squares are safe?`,
         ],
         { patience: 0, mood: 'alarmed' }
       );
@@ -76,7 +76,7 @@ function giftRemarks(verdict: ChessVerdict): readonly CoachRemark[] {
   return verdict.grade === 'blunder'
     ? [
         chance('gift', [
-          t`That was a slip. There's a chance here if you look for it.`,
+          t`What changed with that move? Look for a new way in.`,
           t`They've given you an opening. Take your time with this one.`,
         ]),
       ]
@@ -105,8 +105,8 @@ function threatRemark(threat: Threat): CoachRemark {
       patience: 0,
       once: false,
       lines: [
-        t`Careful: they're threatening checkmate. Deal with that first.`,
-        t`Look at your king. They have a checkmate coming.`,
+        t`They're threatening mate. Can you block it or move your king?`,
+        t`Your king needs help. What stops checkmate?`,
       ],
     };
   const piece = pieceName(threat.piece);

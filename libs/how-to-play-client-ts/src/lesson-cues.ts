@@ -48,10 +48,17 @@ function transitionCues(
   return emitted;
 }
 
+function completionCue(before: LessonCueSnapshot, now: LessonCueSnapshot) {
+  if (now.courseComplete) return 'course';
+  if (before.hint) return 'guided';
+  return before.retries > 0 ? 'persistence' : 'lesson';
+}
+
 function spokenCue(before: LessonCueSnapshot, now: LessonCueSnapshot) {
-  if (now.watching || now.run !== before.run) return null;
-  if (now.moveCount > before.moveCount && !before.complete && now.complete)
-    return now.courseComplete ? 'course' : 'lesson';
+  if (before.watching || now.watching || now.run !== before.run) return null;
+  if (now.moveCount > before.moveCount && !before.complete && now.complete) {
+    return completionCue(before, now);
+  }
   return before.retries === 0 && now.retries === 1 ? 'retry' : null;
 }
 

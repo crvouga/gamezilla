@@ -6,10 +6,8 @@ import { asKeyword } from '@pkgs/keyword-shared-ts/keyword';
 import { createKvState } from '@pkgs/kv-root-client-ts/solid';
 import { booleanKvCodec } from '@pkgs/kv-root-shared-ts/kv-state-codec';
 import { defineContext } from '@pkgs/solid-context-client-ts/define-context';
-import {
-  type CoachCue,
-  coachScript,
-} from '@pkgs/tts-root-shared-ts/coach-script';
+import { createCoachDialogue } from '@pkgs/tts-root-shared-ts/coach-dialogue';
+import type { CoachCue } from '@pkgs/tts-root-shared-ts/coach-script';
 import {
   type Accessor,
   createEffect,
@@ -50,30 +48,11 @@ const CoachVoiceContext = defineContext<{
   cancel: (owner: object) => void;
 }>('CoachVoice');
 
-const QUIET_MS = 8000;
-const REPEAT_MS = 30000;
-
-function useCueCooldown() {
-  const clock = useClock();
-  let last = -Infinity;
-  const heard = new Map<CoachCue, number>();
-  return (cue: CoachCue) => {
-    const now = clock.now();
-    if (
-      now - last < QUIET_MS ||
-      now - (heard.get(cue) ?? -Infinity) < REPEAT_MS
-    )
-      return false;
-    last = now;
-    heard.set(cue, now);
-    return true;
-  };
-}
-
 export function CoachVoiceProvider(
   props: ParentProps<{ value: SpeakingAvatarSpeaker }>
 ) {
-  const allow = useCueCooldown();
+  const choose = createCoachDialogue();
+  const clock = useClock();
   const visibility = useOptionalVisibilityPort();
   let ready = false;
   const preference = createPreference(() => {
@@ -105,13 +84,14 @@ export function CoachVoiceProvider(
         !ready ||
         untrack(muted) ||
         visibility?.isVisible() === false ||
-        untrack(speech.isSpeaking) ||
-        !allow(cue)
+        untrack(speech.isSpeaking)
       )
         return;
+      const text = choose(cue, clock.now());
+      if (!text) return;
       owner = source;
       setLine({
-        text: coachScript[cue],
+        text,
         enabled: true,
         contextKey: String(++sequence),
       });

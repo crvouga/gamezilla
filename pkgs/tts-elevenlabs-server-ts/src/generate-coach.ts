@@ -22,16 +22,20 @@ export async function generateCoach(
   };
   const lines = coachRecordings();
   let generated = 0;
-  for (const text of lines) {
-    const result = await synthesizeWithCache(
-      { objectStore, provider },
-      {
-        text,
-        voice: DEFAULT_TTS_VOICE,
-        format: 'mp3',
-      }
-    );
-    if (!result.cached) generated++;
+  const remaining = lines.values();
+  async function generateNext() {
+    for (const text of remaining) {
+      const result = await synthesizeWithCache(
+        { objectStore, provider },
+        {
+          text,
+          voice: DEFAULT_TTS_VOICE,
+          format: 'mp3',
+        }
+      );
+      if (!result.cached) generated++;
+    }
   }
+  await Promise.all([generateNext(), generateNext()]);
   return { generated, total: lines.size };
 }

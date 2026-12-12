@@ -37,7 +37,7 @@ function brilliant(verdict: ChessVerdict): CoachRemark {
   return praise(
     'brilliant',
     given === null
-      ? [t`Brilliant. I nearly missed that one myself.`]
+      ? [t`That's a brilliant find.`]
       : [
           t`Brilliant. You gave up the ${given}, and it works.`,
           t`A ${given} for something better. That's brilliant.`,
@@ -91,7 +91,7 @@ function gainRemark(fact: MoveFact): CoachRemark | null {
       const targets = forkedNames(fact);
       return praise('forks', [
         t`Fork! You hit ${targets} at once.`,
-        t`Two targets, one move: ${targets}. They can't save both.`,
+        t`You've put pressure on ${targets} with one move.`,
       ]);
     }
     case 'wins piece':
@@ -123,7 +123,7 @@ function lineRemark(fact: MoveFact): CoachRemark | null {
       ]);
     }
     case 'double check':
-      return praise('double check', [t`Double check. Their king has to run.`]);
+      return praise('double check', [t`Double check. Only the king can move.`]);
     case 'discovers check':
       return praise('discovers check', [
         t`A discovered check. One piece moves, another one bites.`,

@@ -4,7 +4,10 @@ import {
   notableGrade,
   reviewRead,
 } from '@libs/game-session-client-ts/coach-review-view';
-import { useCoachReview } from '@libs/game-session-client-ts/use-coach-review';
+import {
+  reviewCue,
+  useCoachReview,
+} from '@libs/game-session-client-ts/use-coach-review';
 import type {
   MoveGrade,
   MoveVerdict,
@@ -98,4 +101,29 @@ describe('the coach on a finished game', () => {
     expect(coach.pointed(3)).toBeNull();
     dispose();
   });
+});
+
+test('review questions respect perspective and need evidence for a missed capture', () => {
+  const { sides } = review();
+  const move = verdict(1, 'mistake');
+  expect(reviewCue(move, [])).toBe('review');
+  expect(reviewCue(move, sides)).toBe('reviewAlternative');
+  expect(reviewCue(verdict(2, 'blunder'), sides)).toBe('reviewOpponent');
+  expect(reviewCue(verdict(1, 'great'), sides)).toBe('reviewStrong');
+  const remark = {
+    topic: 'slip free piece',
+    tone: 'critique',
+    patience: 1,
+    mood: 'kind',
+    lines: ['Look again.'],
+  } as const;
+  expect(reviewCue({ ...move, remarks: [remark] }, sides)).toBe(
+    'reviewCapture'
+  );
+  expect(
+    reviewCue(
+      { ...move, remarks: [{ ...remark, topic: 'slip missed mate' }] },
+      sides
+    )
+  ).toBe('reviewMate');
 });

@@ -367,7 +367,6 @@ jobs:
             echo "::error::Release incomplete. ${remaining}s remain and ${RELEASE_MINIMUM_BEFORE_PRODUCTION}s are needed after setup."
             exit 1
           fi
-      # The release-data job serializes blob checks across builds before promotion.
       - if: steps.order.outputs.superseded != 'true'
         name: Pre-generate missing coach audio
         env:

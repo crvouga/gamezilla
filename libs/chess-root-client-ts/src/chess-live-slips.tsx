@@ -46,7 +46,7 @@ function allowedMate(moves: number): CoachRemark {
     lines:
       moves === 1
         ? [
-            t`That leaves checkmate on for them. Let's hope they miss it.`,
+            t`They can give mate in one. Where could your king have been safer?`,
             t`Their next move can be checkmate. Your king needed help first.`,
           ]
         : [
@@ -63,7 +63,7 @@ function looseLines(fact: PieceFact): Pick<CoachRemark, 'lines' | 'again'> {
     lines: fact.unguarded
       ? [
           t`That leaves your ${piece} on ${square} with nothing guarding it.`,
-          t`Who's guarding your ${piece} on ${square}? Nobody, now.`,
+          t`Your ${piece} on ${square} lost its defender.`,
           t`Your ${piece} on ${square} is there for the taking.`,
         ]
       : [
@@ -72,7 +72,7 @@ function looseLines(fact: PieceFact): Pick<CoachRemark, 'lines' | 'again'> {
         ],
     again: [
       t`Now the ${piece} on ${square} is loose. Before you let go, ask what you stop guarding.`,
-      t`The ${piece} on ${square} this time. One last look before each move would catch these.`,
+      t`Your ${piece} on ${square} needs support. Which piece could cover it?`,
     ],
   };
 }
@@ -101,8 +101,8 @@ function missedCapture(fact: PieceFact): CoachRemark {
     patience: fact.piece === 'p' ? 4 : 1,
     lines: fact.unguarded
       ? [
-          t`Their ${piece} on ${square} was free. Did you see it?`,
-          t`You walked past a free ${piece} on ${square}.`,
+          t`Their ${piece} on ${square} was free to take.`,
+          t`There was a capture on ${square}. Who could take that ${piece}?`,
           t`Nothing was guarding their ${piece} on ${square}.`,
         ]
       : [
@@ -111,7 +111,7 @@ function missedCapture(fact: PieceFact): CoachRemark {
         ],
     again: [
       t`Their ${piece} on ${square} was free too. Scan for loose pieces before you move.`,
-      t`The ${piece} on ${square} got away. What can I take? Ask it every move.`,
+      t`The ${piece} on ${square} was loose. Try checking captures first.`,
     ],
   };
 }
@@ -141,13 +141,13 @@ function lapseRemark(fact: MoveFact): CoachRemark | null {
   switch (fact.kind) {
     case 'early queen':
       return openingSlip([
-        t`The queen is out early. It'll get chased while the rest wait at home.`,
-        t`A lone queen gets pushed around. Bring some company first.`,
+        t`An early queen can be a target. Which knight or bishop could help?`,
+        t`They can gain time by attacking your queen. Try bringing out a knight first.`,
       ]);
     case 'moves again':
       return openingSlip([
         t`That piece has moved already. The others are still waiting their turn.`,
-        t`One piece can't do it all. Who hasn't moved yet?`,
+        t`Which piece is still on its starting square?`,
       ]);
     case 'slow pawn':
       return openingSlip([
@@ -195,14 +195,14 @@ function swing(verdict: ChessVerdict): CoachRemark | null {
       ...remark,
       lines: [
         t`You were well ahead. That lets them back in.`,
-        t`Your lead just shrank a lot. Steady now.`,
+        t`The game is closer now. What's their next threat?`,
       ],
     };
   if (shareBefore >= 0.45 && shareAfter < 0.35)
     return {
       ...remark,
       lines: [
-        t`That was level. Now it's uphill for you.`,
+        t`They have the edge now. What can you protect first?`,
         t`They get the better of it after that. Look at what they want next.`,
       ],
     };
@@ -218,9 +218,9 @@ function offered(fact: MoveFact): CoachRemark | null {
     mood: 'curious',
     patience: 1,
     lines: [
-      t`Giving up the ${piece}? Bold. I don't see quite enough for it.`,
+      t`After giving up the ${piece}, what can you get in return?`,
       t`A ${piece} is a lot to give. Make every move count now.`,
-      t`Brave. You'll need to keep checking to make up for that ${piece}.`,
+      t`Before offering a ${piece}, try playing out their best reply.`,
     ],
   };
 }

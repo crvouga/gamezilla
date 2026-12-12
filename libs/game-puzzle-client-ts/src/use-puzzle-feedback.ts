@@ -4,18 +4,32 @@ import { useCoachCue } from '@pkgs/ui-root-client-ts/coach-voice';
 import type { Accessor } from 'solid-js';
 import type { PuzzleFeedback } from './puzzle-client';
 
-export function usePuzzleFeedback(puzzleId?: Accessor<string>): PuzzleFeedback {
+export function usePuzzleFeedback(
+  puzzleId?: Accessor<string>,
+  canCoach?: Accessor<boolean>,
+  sequence?: Accessor<boolean>
+): PuzzleFeedback {
   const say = useCoachCue(puzzleId);
   const haptics = useHaptics();
   const cues = useGameCuePort();
+  let missed: string | undefined;
   return {
-    onCorrectMove: () => cues.play('puzzle-correct'),
+    onCorrectMove: () => {
+      cues.play('puzzle-correct');
+    },
     onWrongMove: () => {
+      missed = puzzleId?.();
       cues.play('puzzle-wrong');
       haptics.error();
     },
     onSolved: () => {
-      say('puzzle');
+      const id = puzzleId?.();
+      if (id && canCoach?.()) {
+        if (missed === id) say('persistence');
+        else if (sequence?.()) say('sequence');
+        else say('puzzle');
+      }
+      missed = undefined;
       cues.play('puzzle-solved');
       haptics.success();
     },

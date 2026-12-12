@@ -48,16 +48,17 @@ function cheer(topic: string, lines: readonly string[]): CoachRemark {
 
 function recovered(): CoachRemark {
   return cheer('recovered', [
-    t`That's better. Back on track.`,
+    t`Back on track. Let's build on that move.`,
     t`Good answer. One slip doesn't decide a game.`,
-    t`Nicely steadied.`,
+    t`Good response. What might they try next?`,
+    t`That was a steady reply.`,
   ]);
 }
 
 function foundHint(): CoachRemark {
   return cheer('found hint', [
     t`That's the one. You found it.`,
-    t`Yes, exactly that.`,
+    t`Yes. That's the idea behind the hint.`,
     t`There it is. Well worked out.`,
   ]);
 }
@@ -102,7 +103,8 @@ export class CoachTalk {
     moment: CoachMoment,
     own: MoveVerdict | undefined
   ): readonly CoachRemark[] {
-    if (own === undefined || isRegretted(own.grade)) return [];
+    if (own === undefined || own.grade === 'forced' || isRegretted(own.grade))
+      return [];
     if (moment.foundHint) return [foundHint()];
     return this.conversation.last?.tone === 'critique' ? [recovered()] : [];
   }

@@ -7,9 +7,15 @@ import { usePuzzleStatusFeedback } from './use-puzzle-status-feedback';
 export function usePuzzlePlayerEffects(args: {
   puzzleId: Accessor<string>;
   solveIdx: Accessor<number>;
+  canCoach: Accessor<boolean>;
+  sequence: Accessor<boolean>;
   status: Accessor<PuzzlePlayStatus | 'loading'>;
 }): void {
-  const feedback = usePuzzleFeedback(args.puzzleId);
+  const feedback = usePuzzleFeedback(
+    args.puzzleId,
+    args.canCoach,
+    args.sequence
+  );
   let seenSolveIdx: number | null = null;
 
   usePuzzleStatusFeedback({
@@ -26,7 +32,7 @@ export function usePuzzlePlayerEffects(args: {
     }),
     (now, before) => {
       if (before?.puzzleId !== now.puzzleId) seenSolveIdx = null;
-      if (before?.solveIdx === now.solveIdx && before.status === now.status)
+      else if (before.solveIdx === now.solveIdx && before.status === now.status)
         return;
       const advanced =
         now.status === PUZZLE_PLAY_STATUS.solving &&

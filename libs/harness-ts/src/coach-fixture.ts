@@ -4,15 +4,21 @@ import { ttsCacheKey } from '@pkgs/tts-root-shared-ts/tts-cache-key';
 import { DEFAULT_TTS_VOICE } from '@pkgs/tts-root-shared-ts/tts-voice';
 
 export async function seedCoachAudio(blob: ObjectStore) {
-  const hash = await ttsCacheKey({
-    text: coachScript.puzzle,
-    providerId: 'elevenlabs',
-    voice: DEFAULT_TTS_VOICE,
-    format: 'mp3',
-  });
-  await blob.put(
-    `shared/tts-audio/elevenlabs/${hash}.mp3`,
-    new Uint8Array([255, 251, 144, 0]),
-    'audio/mpeg'
-  );
+  for (const text of [
+    coachScript.puzzle[0],
+    coachScript.sequence[0],
+    coachScript.persistence[0],
+  ]) {
+    const hash = await ttsCacheKey({
+      text,
+      providerId: 'elevenlabs',
+      voice: DEFAULT_TTS_VOICE,
+      format: 'mp3',
+    });
+    await blob.put(
+      `shared/tts-audio/elevenlabs/${hash}.mp3`,
+      new Uint8Array([255, 251, 144, 0]),
+      'audio/mpeg'
+    );
+  }
 }

@@ -19,7 +19,7 @@ test('a cold build writes each clip, a warm build needs no key, and repair only 
         });
       }
     );
-  const count = Object.keys(coachScript).length;
+  const count = Object.values(coachScript).flat().length;
   expect((await run()).generated).toBe(count);
   expect(lines.size).toBe(count);
   const keys = await store.listKeys('tts-audio/elevenlabs/');
