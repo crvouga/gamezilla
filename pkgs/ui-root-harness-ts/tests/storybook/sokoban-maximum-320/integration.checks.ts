@@ -33,7 +33,7 @@ test('storybook integration: Sokoban close view keeps maximum-board pieces reada
   await capture(page, info, 'maximum-close-320');
   for (let move = 0; move < 5; move++) await board.press('ArrowRight');
   await counts(page, 5, 5);
-  await board.getByRole('img', { name: 'H2: floor, crate' }).click();
+  await board.getByRole('button', { name: 'Push H2: floor, crate' }).click();
   await counts(page, 6, 6);
   await expect(
     board.getByRole('img', { name: 'H2: floor, worker' })

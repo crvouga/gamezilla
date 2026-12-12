@@ -242,7 +242,8 @@ export function ButtonContent(props: ButtonContentProps): JSX.Element {
   const worked = createMemo(
     (before: boolean | undefined) => before === true || props.phase !== 'idle'
   );
-  const face = createMemo(() => ({ title: title(), phase: props.phase }));
+  const phase = createMemo(() => props.phase);
+  const face = createMemo(() => ({ title: title(), phase: phase() }));
   return (
     <>
       <Show when={worked()}>

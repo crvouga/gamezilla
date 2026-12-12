@@ -3,21 +3,15 @@ import { t } from '@lingui/core/macro';
 
 const sokoban = gamePreferences('sokoban');
 
-export const moveButtons = sokoban.toggle('move-buttons', {
-  title: () => t`Move buttons`,
-  caption: () => t`Show the on-screen arrows beside the board.`,
-  default: true,
-});
-
 export const holdToRepeat = sokoban.toggle('hold-to-repeat', {
   title: () => t`Hold to keep walking`,
-  caption: () => t`Holding a move button takes more steps.`,
+  caption: () => t`Hold an arrow key to keep moving.`,
   default: true,
 });
 
 export const tapToStep = sokoban.toggle('tap-to-step', {
-  title: () => t`Tap to step`,
-  caption: () => t`Tapping the square beside the worker takes a step.`,
+  title: () => t`Tap to move`,
+  caption: () => t`Tap a reachable square to walk or a nearby crate to push.`,
   default: true,
 });
 
