@@ -452,3 +452,65 @@ test('the placement footer shows draw and resignation directly', async ({
   await expect(page.getByTestId('game-session-offer')).toBeVisible();
   await expect(page.getByTestId('game-session-resign')).toBeVisible();
 });
+
+// regression: word-tiles-desktop-view-controls-jump
+test('desktop keeps one fitted board and its rack in place across keyboard navigation', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await openStory(page, 'two-player-match');
+  const board = page.getByTestId('game-session-board');
+  const rack = page.getByTestId('game-session-board-rack');
+  await expect(board).toHaveAttribute('data-enlarged', 'false');
+  const before = await Promise.all([board.boundingBox(), rack.boundingBox()]);
+  await page.getByTestId('game-session-board-cell-h8').press('Control+End');
+  await expect(page.getByTestId('game-session-board-cell-o15')).toBeFocused();
+  await expect(
+    page.getByRole('button', { name: /^(Fit board|Enlarge board)$/ })
+  ).toHaveCount(0);
+  expect(await Promise.all([board.boundingBox(), rack.boundingBox()])).toEqual(
+    before
+  );
+});
+
+// regression: word-tiles-native-scrollbar-clips-squares
+// regression: word-tiles-find-square-reads-as-text
+test('phone navigation exposes full sized corner buttons clear of both scrollbars', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openStory(page, 'two-player-match');
+  const clip = page.getByRole('region', { name: 'Scrollable word board' });
+  await expect(clip).toHaveAttribute('data-enlarged', 'true');
+  await page.getByTestId('game-session-board-cell-h8').focus();
+  for (const [key, id] of [
+    ['Control+Home', 'a1'],
+    ['End', 'o1'],
+    ['Control+End', 'o15'],
+    ['Home', 'a15'],
+  ] as const) {
+    await page.keyboard.press(key);
+    const target = page.getByTestId('game-session-board-cell-' + id);
+    await expect(target).toBeFocused();
+    await expect(target).toHaveRole('button');
+    await expect(target).toHaveAccessibleName(new RegExp(id));
+    await expect
+      .poll(() =>
+        target.evaluate((cell) => {
+          const viewport = cell.closest('[role="region"]');
+          if (!viewport) return false;
+          const rect = cell.getBoundingClientRect();
+          const bounds = viewport.getBoundingClientRect();
+          return (
+            rect.width >= 44 &&
+            rect.height >= 44 &&
+            rect.left >= bounds.left &&
+            rect.top >= bounds.top &&
+            rect.right <= bounds.left + viewport.clientWidth + 0.5 &&
+            rect.bottom <= bounds.top + viewport.clientHeight + 0.5
+          );
+        })
+      )
+      .toBe(true);
+  }
+});
