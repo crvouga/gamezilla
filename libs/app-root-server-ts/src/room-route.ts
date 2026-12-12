@@ -109,9 +109,12 @@ function singleRoomId(id: string): boolean {
 }
 
 function matchGameId(id: string): boolean {
+  const limit = Math.floor(id.length / REMATCH_GAME_PREFIX.length);
   let rest = id;
-  while (rest.startsWith(REMATCH_GAME_PREFIX))
+  for (let step = 0; step < limit; step += 1) {
+    if (!rest.startsWith(REMATCH_GAME_PREFIX)) break;
     rest = rest.slice(REMATCH_GAME_PREFIX.length);
+  }
   return singleRoomId(rest);
 }
 

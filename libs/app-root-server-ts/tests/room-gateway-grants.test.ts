@@ -387,11 +387,7 @@ describe('room gateway: topics that are not a space or a match', () => {
       `chess-match:rematch:rematch:${gameId}`,
       'chess-match:alice+bob',
     ]) {
-      const result = await askTopic(
-        topic,
-        ['chess:multiplayer-watch'],
-        true
-      );
+      const result = await askTopic(topic, ['chess:multiplayer-watch'], true);
       expect(result.response.status).toBe(200);
       expect(result.calls[0]).toBe(`idFromName:${topic}`);
     }
