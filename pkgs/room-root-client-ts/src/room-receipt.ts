@@ -35,7 +35,6 @@ export function refused(error: RoomError): CommandReceipt {
   };
 }
 
-// A deadline belongs to a single observer. Retrying wait never resubmits the command.
 function pendingReceipt(id: string, timers: Timers) {
   let outcome: CommandResult | undefined;
   const observers = new Set<(result: CommandResult) => void>();
@@ -94,7 +93,6 @@ export class Receipts {
     if (id === undefined) return;
     const entry = this.pending.get(id);
     if (!entry) return;
-    // A sequence gap leaves the command in the outbox for deduplicated replay.
     const throughSeq = entries.at(-1)?.seq ?? cursor;
     if (throughSeq > cursor) return;
     this.pending.delete(id);

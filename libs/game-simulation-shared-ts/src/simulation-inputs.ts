@@ -13,8 +13,11 @@ function compareInputs<I>(
   return a.sequence - b.sequence;
 }
 
+const EMPTY_INPUTS: readonly never[] = Object.freeze([]);
+
 export class SimulationInputs<I> {
   private pending: SimulationInput<I>[] = [];
+  private ackView: Readonly<Record<string, number>> | undefined;
   private readonly acknowledged = new Map<string, number>();
 
   constructor(private readonly options: SimulationOptions) {}
@@ -44,18 +47,26 @@ export class SimulationInputs<I> {
   }
 
   at(tick: number): readonly SimulationInput<I>[] {
-    if (this.pending.length === 0) return [];
-    const inputs = this.pending
-      .filter((input) => input.tick === tick)
-      .sort(compareInputs);
-    return inputs.filter(
-      (input) => input.sequence > (this.acknowledged.get(input.playerId) ?? 0)
-    );
+    let due: SimulationInput<I>[] | undefined;
+    for (const input of this.pending) {
+      if (
+        input.tick === tick &&
+        input.sequence > (this.acknowledged.get(input.playerId) ?? 0)
+      )
+        (due ??= []).push(input);
+    }
+    if (!due) return EMPTY_INPUTS;
+    return due.length === 1 ? due : due.sort(compareInputs);
   }
 
   commit(tick: number, inputs: readonly SimulationInput<I>[]): void {
-    if (this.pending.some((input) => input.tick <= tick))
-      this.pending = this.pending.filter((input) => input.tick > tick);
+    if (!this.pending.length) return;
+    let kept = 0;
+    for (const input of this.pending) {
+      if (input.tick > tick) this.pending[kept++] = input;
+    }
+    this.pending.length = kept;
+    if (inputs.length) this.ackView = undefined;
     for (const input of inputs)
       this.acknowledged.set(input.playerId, input.sequence);
   }
@@ -70,10 +81,13 @@ export class SimulationInputs<I> {
   }
 
   pendingFor(playerId: string): number {
-    return this.pending.filter((item) => item.playerId === playerId).length;
+    let count = 0;
+    for (const item of this.pending) if (item.playerId === playerId) count++;
+    return count;
   }
 
   discard(playerId: string): void {
+    this.ackView = undefined;
     for (const item of this.pending)
       if (
         item.playerId === playerId &&
@@ -84,9 +98,11 @@ export class SimulationInputs<I> {
   }
 
   acknowledgments(): Readonly<Record<string, number>> {
-    return Object.fromEntries(
-      [...this.acknowledged].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
-    );
+    return (this.ackView ??= Object.freeze(
+      Object.fromEntries(
+        [...this.acknowledged].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+      )
+    ));
   }
 
   reset(acknowledged: Readonly<Record<string, number>>): void {
@@ -95,6 +111,7 @@ export class SimulationInputs<I> {
       if (player.length === 0 || !simulationInteger(sequence, 0))
         throw new Error('invalid simulation acknowledgment');
     this.pending = [];
+    this.ackView = undefined;
     this.acknowledged.clear();
     for (const [player, sequence] of entries) {
       this.acknowledged.set(player, sequence);

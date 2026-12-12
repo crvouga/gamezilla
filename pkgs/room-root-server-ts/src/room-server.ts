@@ -140,7 +140,6 @@ export class RoomServer<
     this.committedState = config.module.initial();
     this.startup = this.restore();
     this.chain = this.startup;
-    // Include the commands queued synchronously by the live runtime at startup.
     this.ready = this.startup.then(() => this.chain);
   }
 
@@ -268,7 +267,6 @@ export class RoomServer<
     return peer;
   }
 
-  // Stateless gateways restore the authenticated route for each incoming frame.
   peer(id: string, identity: Identity): RoomPeer {
     const connection = this.connections.get(id);
     if (!connection) return detached;

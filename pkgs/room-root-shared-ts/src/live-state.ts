@@ -9,12 +9,20 @@ export type RoomLiveState = {
   readonly payload: Message;
 };
 
-export function roomLiveState(atSeq: number, payload: Message, revision?: number): RoomLiveState {
+export function roomLiveState(
+  atSeq: number,
+  payload: Message,
+  revision?: number
+): RoomLiveState {
   if (!Number.isSafeInteger(atSeq) || atSeq < 0 || !isMessageEnvelope(payload))
     throw new Error('invalid room live state');
-  if (revision !== undefined && (!Number.isSafeInteger(revision) || revision < 0))
+  if (
+    revision !== undefined &&
+    (!Number.isSafeInteger(revision) || revision < 0)
+  )
     throw new Error('invalid live state revision');
-  const state = revision === undefined ? {atSeq, payload} : {atSeq, payload, revision};
+  const state =
+    revision === undefined ? { atSeq, payload } : { atSeq, payload, revision };
   const text = JSON.stringify(state);
   if (
     text.length * MAX_UTF8_BYTES_PER_UTF16_UNIT > ROOM_LIVE_STATE_MAX_BYTES &&
@@ -48,6 +56,10 @@ export function supersededLiveState(
   atSeq: number,
   revision: number | undefined
 ): boolean {
-  return revision !== undefined && current?.atSeq === atSeq &&
-    current.revision !== undefined && current.revision >= revision;
+  return (
+    revision !== undefined &&
+    current?.atSeq === atSeq &&
+    current.revision !== undefined &&
+    current.revision >= revision
+  );
 }

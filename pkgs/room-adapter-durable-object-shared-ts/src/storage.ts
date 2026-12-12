@@ -74,14 +74,17 @@ export class DurableObjectRoomStorage implements RoomStorage {
     const liveState =
       payload === null ? null : roomLiveState(expectedSeq, payload, revision);
     return this.kv.transaction(async (tx) => {
-      const meta = await tx.get<RoomDoMeta>(this.ns.meta);
+      const [meta, previous] = await Promise.all([
+        tx.get<RoomDoMeta>(this.ns.meta),
+        revision === undefined
+          ? undefined
+          : tx.get<RoomLiveState>(this.ns.liveState),
+      ]);
       if ((meta?.lastSeq ?? 0) !== expectedSeq) {
         this.lastSeq = null;
         return false;
       }
-      if (revision !== undefined && supersededLiveState(
-        await tx.get<RoomLiveState>(this.ns.liveState), expectedSeq, revision
-      )) return false;
+      if (supersededLiveState(previous, expectedSeq, revision)) return false;
       if (liveState === null) await tx.delete(this.ns.liveState);
       else await tx.put(this.ns.liveState, liveState);
       return true;

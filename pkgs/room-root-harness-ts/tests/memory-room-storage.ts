@@ -28,7 +28,8 @@ export class MemoryRoomStorage implements RoomStorage {
     revision?: number
   ): Promise<boolean> {
     if ((this.entries.at(-1)?.seq ?? 0) !== expectedSeq) return false;
-    if (supersededLiveState(this.liveState, expectedSeq, revision)) return false;
+    if (supersededLiveState(this.liveState, expectedSeq, revision))
+      return false;
     this.liveState =
       payload === null ? null : roomLiveState(expectedSeq, payload, revision);
     return true;

@@ -32,17 +32,20 @@ export class RoomSignalSubscriptions {
       if (this.errors.has(listener)) listener({ id, error });
   }
 
+  private snapshot: readonly RoomSignalListener[] | undefined;
   private readonly listeners = new Set<RoomSignalListener>();
 
   private subscribe(listener: RoomSignalListener): () => void {
     if (!this.closed) this.listeners.add(listener);
+    this.snapshot = undefined;
     return () => {
       this.listeners.delete(listener);
+      this.snapshot = undefined;
     };
   }
 
   publish(payload: RoomCommandPayload): void {
-    for (const listener of [...this.listeners])
+    for (const listener of (this.snapshot ??= [...this.listeners]))
       if (this.listeners.has(listener)) listener(payload);
   }
 
@@ -50,5 +53,6 @@ export class RoomSignalSubscriptions {
     this.closed = true;
     this.errors.clear();
     this.listeners.clear();
+    this.snapshot = undefined;
   }
 }

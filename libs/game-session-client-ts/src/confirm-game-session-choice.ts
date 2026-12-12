@@ -107,7 +107,6 @@ async function confirmRemote(
   const controller = new AbortController();
   const cancel = () => controller.abort();
   args.pending.add(cancel);
-  // Eligible offline moves only start their confirmation deadline once admitted.
   let timer: unknown;
   const startDeadline = () => {
     timer = args.timers.setTimeout(cancel, 15000);

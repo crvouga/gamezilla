@@ -32,7 +32,6 @@ export interface Readable<T> {
   ): Stop;
 }
 
-// Subscribe lazily. In particular, never materialize a log just to detect changes.
 export function readable<T>(
   read: () => T,
   subscribe: (listener: () => void) => Stop
