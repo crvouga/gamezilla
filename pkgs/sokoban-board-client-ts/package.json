@@ -3,7 +3,6 @@
   "version": "0.0.0",
   "private": true,
   "exports": {
-    "./fit": "./src/fit.tsx",
     "./gestures": "./src/gestures.ts",
     "./piece": "./src/piece.tsx",
     "./relay": "./src/relay.tsx",

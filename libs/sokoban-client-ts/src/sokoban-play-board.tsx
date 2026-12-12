@@ -2,22 +2,18 @@ import type {
   SokobanBoard,
   SokobanPosition,
 } from '@libs/sokoban-shared-ts/sokoban-types';
-import { PadPlayfield } from '@pkgs/game-board-ui-client-ts/direction-pad';
 import {
   TileBoard,
   type TileBoardDirection,
   type TileBoardPiece,
 } from '@pkgs/game-board-ui-client-ts/tile-board';
 import { Plural, Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
-import { WarehouseFit } from '@pkgs/sokoban-board-client-ts/fit';
 import { useWarehouseGestures } from '@pkgs/sokoban-board-client-ts/gestures';
 import { warehouseArt } from '@pkgs/sokoban-board-client-ts/piece';
 import {
+  type Target,
   WarehouseChip,
-  WarehouseControls,
-  WarehousePad,
-  WarehouseViewRow,
-  WarehouseViewSwitch,
+  WarehouseTargets,
 } from '@pkgs/sokoban-board-client-ts/view-tools';
 import { VisuallyHidden } from '@pkgs/ui-root-client-ts/visually-hidden';
 import type { JSX } from '@solidjs/web';
@@ -38,8 +34,7 @@ type Props = {
   readonly focusOnEntry?: boolean | undefined;
   readonly startCloser?: boolean | undefined;
   readonly feedback?: JSX.Element;
-  /** The move pad under the board, when the player has one. */
-  readonly pad?: (() => JSX.Element) | undefined;
+  readonly tapEnabled?: boolean;
   readonly onDirection: (
     direction: TileBoardDirection,
     repeated?: boolean
@@ -175,87 +170,116 @@ function OutsideChip(props: { readonly outside: OutsideCount }): JSX.Element {
   );
 }
 
-function BoardControls(props: {
-  readonly closer: boolean | undefined;
-  readonly outside: OutsideCount;
-  readonly pad: Props['pad'];
-  readonly onSwitch: () => void;
-}): JSX.Element {
+function useTargets(
+  view: ReturnType<typeof createView>,
+  props: Props,
+  closer: () => boolean
+) {
   const { t } = useLingui();
-  return (
-    <WarehouseControls>
-      <Show when={props.closer !== undefined}>
-        <WarehouseViewRow>
-          <Show when={props.closer}>
-            <OutsideChip outside={props.outside} />
-          </Show>
-          <WarehouseViewSwitch
-            label={props.closer ? t`Show whole board` : t`Look closer`}
-            closer={props.closer === true}
-            onSwitch={props.onSwitch}
-          />
-        </WarehouseViewRow>
-      </Show>
-      <Show when={props.pad} keyed>
-        {(pad) => <WarehousePad>{pad()}</WarehousePad>}
-      </Show>
-    </WarehouseControls>
-  );
+  const worker = () => indexInWindow(props.position.worker, view.frame());
+  const targets = createMemo(() => {
+    const at = worker();
+    const width = view.frame().columns;
+    const tiles = view.tiles();
+    const occupied = new Set(
+      view.pieces().map((piece) => piece.row * width + piece.column)
+    );
+    const neighbors = [at - width, at + width, at - 1, at + 1];
+    const moves = neighbors.flatMap<Target>((index) => {
+      const tile = tiles[index];
+      if (tile?.terrain !== 'open' || props.tapEnabled === false) return [];
+      if (
+        Math.abs((index % width) - (at % width)) +
+          Math.abs(Math.floor(index / width) - Math.floor(at / width)) !==
+        1
+      )
+        return [];
+      return occupied.has(index)
+        ? [{ index, label: t`Push ${tile.label}`, kind: 'push' as const }]
+        : [{ index, label: t`Walk to ${tile.label}`, kind: 'walk' as const }];
+    });
+    return [
+      {
+        index: at,
+        label: closer() ? t`Show whole board` : t`Look closer`,
+        kind: 'actor' as const,
+      },
+      ...moves,
+    ];
+  });
+  return { worker, targets };
 }
 
 /** A full-board overview with an optional readable view around the worker. */
 export function SokobanPlayBoard(props: Props): JSX.Element {
   const { t } = useLingui();
+  const { view, gestures, tap, targets, closeView } = useBoardCamera(props);
+  return (
+    <>
+      <TileBoard
+        boardTheme="warehouse"
+        bindPointerInput={gestures.bind}
+        focusOnEntry={props.focusOnEntry}
+        boardTool={
+          <WarehouseTargets
+            columns={view.frame().columns}
+            rows={view.frame().rows}
+            targets={targets()}
+            tap={tap}
+          />
+        }
+        feedback={props.feedback}
+        inputDescription={t`Tap a square to walk or a nearby crate to push. Swipe or use arrow keys to step. Tap the worker or press V to focus. Pinch, scroll or hold to zoom. Drag or use Shift and arrows to pan. Hold again or press 0 to fit.`}
+        label={
+          closeView()
+            ? t`Sokoban board, close view around the worker`
+            : t`Sokoban board`
+        }
+        testId="sokoban-board"
+        size="fill"
+        columns={view.frame().columns}
+        rows={view.frame().rows}
+        tiles={view.tiles()}
+        pieces={view.pieces()}
+        onDirection={props.onDirection}
+        onTile={tap}
+      />
+      <Show when={closeView()}>
+        <OutsideChip outside={view.outside()} />
+      </Show>
+    </>
+  );
+}
+
+function useBoardCamera(props: Props) {
   const [chosen, setChosen] = createSignal<boolean | undefined>(undefined);
   const closer = () => chosen() ?? props.startCloser === true;
   const canClose = () => props.board.width > 8 || props.board.height > 8;
   const closeView = () => canClose() && closer();
   const view = createView(props, closeView);
-  const tap = (index: number) => props.onTile(view.indexInBoard(index));
+
+  function focus() {
+    if (gestures.zoomed()) gestures.fit();
+    else if (canClose()) setChosen(!closeView());
+    else gestures.focus(worker());
+  }
+  const tap = (index: number) => {
+    if (index === worker()) focus();
+    else props.onTile(view.indexInBoard(index));
+  };
   const gestures = useWarehouseGestures({
     puzzle: () => props.board,
+    focus,
+    reset: () => setChosen(false),
     columns: () => view.frame().columns,
     rows: () => view.frame().rows,
     step: (direction) => props.onDirection(direction),
     tap,
   });
-  const board = () => (
-    <TileBoard
-      boardTheme="warehouse"
-      bindPointerInput={gestures.bind}
-      focusOnEntry={props.focusOnEntry}
-      boardTool={<WarehouseFit label={t`Fit board`} onFit={gestures.fit} />}
-      feedback={props.feedback}
-      inputDescription={t`Swipe to step. Pinch or hold to zoom. Drag to pan when zoomed. Hold again to fit. Use + or - to zoom, Shift and arrow keys to pan, and 0 to fit.`}
-      label={
-        closeView()
-          ? t`Sokoban board, close view around the worker`
-          : t`Sokoban board`
-      }
-      testId="sokoban-board"
-      size="fill"
-      columns={view.frame().columns}
-      rows={view.frame().rows}
-      tiles={view.tiles()}
-      pieces={view.pieces()}
-      onDirection={props.onDirection}
-      onTile={tap}
-    />
+  const { worker, targets } = useTargets(
+    view,
+    props,
+    () => closeView() || gestures.zoomed()
   );
-  return (
-    <Show when={props.pad !== undefined || canClose()} fallback={board()}>
-      <PadPlayfield
-        testId="sokoban-playfield"
-        board={board()}
-        controls={
-          <BoardControls
-            closer={canClose() ? closeView() : undefined}
-            outside={view.outside()}
-            pad={props.pad}
-            onSwitch={() => setChosen(!closer())}
-          />
-        }
-      />
-    </Show>
-  );
+  return { view, gestures, tap, targets, closeView };
 }

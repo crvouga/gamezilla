@@ -48,7 +48,6 @@ function RelayExample(props: { pair: boolean }) {
           disabled={false}
           repeat
           tap
-          pad
         />
       </StackVertical>
     );
@@ -73,12 +72,10 @@ export const TwoClients: StoryObj<typeof meta> = {
   args: { pair: true },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await userEvent.click(
-      canvas.getAllByText('Take robot 1')[0] ?? canvasElement
-    );
-    await userEvent.click(
-      canvas.getAllByText('Take robot 2')[1] ?? canvasElement
-    );
+    canvas.getAllByRole('button', { name: 'Take robot 1' })[0]?.focus();
+    await userEvent.keyboard('{Enter}');
+    canvas.getAllByRole('button', { name: 'Take robot 2' })[1]?.focus();
+    await userEvent.keyboard('{Enter}');
     await expect(canvas.getByText('Partner · Robot 1')).toBeVisible();
     await expect(canvas.getByText('Partner · Robot 2')).toBeVisible();
   },

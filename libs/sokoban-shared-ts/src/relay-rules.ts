@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { walkingRoute } from './sokoban-position';
 import type { SokobanDirection } from './sokoban-types';
 
 export type Seat = 0 | 1;
@@ -233,10 +234,6 @@ export const relaySymbols = [
 ] as const;
 export type RelaySymbol = (typeof relaySymbols)[number];
 
-export function shiftRows(index: number): string[] {
-  return [...(shifts[index] ?? shifts[0])];
-}
-
 function sizeIssue(rows: readonly string[]) {
   const width = rows[0]?.length ?? 0;
   if (
@@ -267,4 +264,32 @@ function mechanismIssue(count: (symbol: string) => number) {
   if ((count('!') === 0) !== (count('|') === 0)) return 'switch';
   if (count('D') !== count('k')) return 'key';
   return null;
+}
+
+export function relayWalk(
+  board: Depot,
+  frame: Frame,
+  seat: Seat,
+  target: number
+) {
+  const blocked = new Set([...frame.bots, ...frame.boxes]);
+  const path = walkingRoute(board.width, frame.bots[seat], target, (index) => {
+    const tile = board.floor[index];
+    if (!tile || tile === '#' || blocked.has(index)) return false;
+    if (
+      '09kD'.includes(tile) &&
+      index !== target &&
+      !frame.used.includes(index)
+    )
+      return false;
+    return accessible(board, frame, index, false);
+  });
+  if (!path.length) return null;
+  let current = frame;
+  for (const direction of path) {
+    const next = stepRelay(board, current, seat, direction);
+    if (!next || next.pushes !== frame.pushes) return null;
+    current = next;
+  }
+  return current;
 }

@@ -9,11 +9,13 @@ import {
 } from '@pkgs/game-board-ui-client-ts/cell-grid-board';
 import { CellGridPalette } from '@pkgs/game-board-ui-client-ts/cell-grid-palette';
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
+import { WarehouseCanvas } from '@pkgs/sokoban-board-client-ts/workshop';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { P } from '@pkgs/ui-root-client-ts/text';
 import { createMemo, createSignal } from 'solid-js';
 import { artOf, useLegend } from './sokoban-relay-board';
+import { SokobanSizeControls } from './sokoban-size-controls';
 
 type EditorProps = {
   initial: string[];
@@ -43,10 +45,9 @@ function createDraft(initial: string[]) {
       rows().map((_, i) => flat.slice(i * width(), (i + 1) * width()).join(''))
     );
   }
-  function resize(dx: number, dy: number) {
-    const w = width() + dx;
+  function resize(w: number, h: number) {
     apply(
-      Array.from({ length: height() + dy }, (_, i) =>
+      Array.from({ length: h }, (_, i) =>
         (rows()[i] ?? '').slice(0, w).padEnd(w)
       )
     );
@@ -98,18 +99,20 @@ function Canvas(props: { draft: Draft }) {
   );
   return (
     <>
-      <CellGridBoard
-        boardTheme="sokoban"
-        label={t`Co-op draft`}
-        testId="relay-draft"
-        cellTestId={(id) => 'relay-cell-' + id}
-        columnLabels={columns()}
-        rowLabels={d()
-          .rows()
-          .map((_, i) => String(i + 1))}
-        cells={cells()}
-        onActivate={d().paint}
-      />
+      <WarehouseCanvas columns={d().width()} rows={d().height()}>
+        <CellGridBoard
+          boardTheme="sokoban"
+          label={t`Co-op draft`}
+          testId="relay-draft"
+          cellTestId={(id) => 'relay-cell-' + id}
+          columnLabels={columns()}
+          rowLabels={d()
+            .rows()
+            .map((_, i) => String(i + 1))}
+          cells={cells()}
+          onActivate={d().paint}
+        />
+      </WarehouseCanvas>
       <CellGridPalette
         boardTheme="sokoban"
         label={t`Paint with`}
@@ -126,50 +129,18 @@ function Canvas(props: { draft: Draft }) {
   );
 }
 
-function Dimensions(props: { draft: Draft }) {
-  const { t } = useLingui();
-  const d = () => props.draft;
-  return (
-    <StackHorizontal gap="xs" wrap align="center" justify="center">
-      <Button
-        title={t`− Column`}
-        size="sm"
-        variant="outline"
-        disabled={d().width() <= 3}
-        onClick={() => d().resize(-1, 0)}
-      />
-      <Button
-        title={t`+ Column`}
-        size="sm"
-        variant="outline"
-        disabled={d().width() >= 20}
-        onClick={() => d().resize(1, 0)}
-      />
-      <P variant="label">
-        {d().width()} × {d().height()}
-      </P>
-      <Button
-        title={t`− Row`}
-        size="sm"
-        variant="outline"
-        disabled={d().height() <= 2}
-        onClick={() => d().resize(0, -1)}
-      />
-      <Button
-        title={t`+ Row`}
-        size="sm"
-        variant="outline"
-        disabled={d().height() >= 20}
-        onClick={() => d().resize(0, 1)}
-      />
-    </StackHorizontal>
-  );
-}
-
 export function RelayEditor(props: EditorProps) {
   const { t } = useLingui();
   const draft = createDraft(props.initial);
-  const issue = createMemo(() => relayIssue(draft.rows()));
+  const [invalid, setInvalid] = createSignal(false);
+  function resize(width: number, height: number) {
+    const valid = width >= 3 && width <= 20 && height >= 2 && height <= 20;
+    setInvalid(!valid);
+    if (valid) draft.resize(width, height);
+  }
+  const issue = createMemo(() =>
+    invalid() ? 'size' : relayIssue(draft.rows())
+  );
   const feedback = () =>
     ({
       size: t`Choose a rectangle from 3 × 2 to 20 × 20.`,
@@ -183,8 +154,12 @@ export function RelayEditor(props: EditorProps) {
     })[issue() ?? 'valid'];
   return (
     <StackVertical gap="sm">
-      <Dimensions draft={draft} />
       <Canvas draft={draft} />
+      <SokobanSizeControls
+        board={{ width: draft.width(), height: draft.height() }}
+        disabled={props.disabled}
+        onResize={resize}
+      />
       <P role="status">{feedback()}</P>
       <StackHorizontal wrap gap="sm" justify="center">
         <Button

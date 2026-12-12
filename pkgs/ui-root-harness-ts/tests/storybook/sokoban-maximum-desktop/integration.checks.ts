@@ -9,7 +9,7 @@ test.use({
 });
 
 // regression: sokoban-maximum-board-pushes-pad-off-screen
-test('storybook integration: Sokoban 20x20 board leaves the whole pad on a 1440x844 screen', async ({
+test('storybook integration: Sokoban 20x20 board keeps focus on the robot on a 1440x844 screen', async ({
   page,
 }, info) => {
   for (const story of [
@@ -20,13 +20,13 @@ test('storybook integration: Sokoban 20x20 board leaves the whole pad on a 1440x
     const board = page.getByTestId('sokoban-board');
     await expect(board.getByRole('img')).toHaveCount(400);
     await expect(board).toBeInViewport({ ratio: 1 });
-    for (const heading of ['up', 'left', 'down', 'right']) {
-      const button = page.getByTestId(`sokoban-move-${heading}`);
-      await expect(button).toBeInViewport({ ratio: 1 });
-      const box = await button.boundingBox();
-      expect(box?.width).toBeGreaterThanOrEqual(44);
-      expect(box?.height).toBeGreaterThanOrEqual(44);
-    }
+    await expect(page.getByTestId('sokoban-move')).toHaveCount(0);
+    const robot = board.getByRole('button', { name: 'Look closer' });
+    await robot.click();
+    const target = board.getByRole('button', { name: 'Show whole board' });
+    await expect(target).toBeInViewport({ ratio: 1 });
+    expect((await target.boundingBox())?.width).toBeGreaterThanOrEqual(44);
+    await target.click();
     await capture(page, info, `${story}-1440x844`);
   }
 });
@@ -37,17 +37,9 @@ test('storybook integration: Sokoban gives the warehouse the wide desktop playfi
 }) => {
   await page.setViewportSize({ width: 2560, height: 1318 });
   await openSokoban(page, 'puzzle--maximum-board');
-  const field = page.getByTestId('sokoban-playfield');
   const board = await page.getByTestId('sokoban-board').boundingBox();
-  const controls = await field
-    .locator('[data-playfield-slot="controls"]')
-    .boundingBox();
-  expect(board).not.toBeNull();
-  expect(controls).not.toBeNull();
-  if (board === null || controls === null)
-    throw new Error('Playfield is missing');
-  expect(board.x + board.width).toBeLessThanOrEqual(controls.x);
-  expect(board.width).toBeGreaterThan(controls.width * 3);
+  if (!board) throw new Error('Board is missing');
+  await expect(page.getByTestId('sokoban-move')).toHaveCount(0);
   const stage = await page.locator('[data-game-slot="stage"]').boundingBox();
   const commands = await page
     .locator('[data-game-slot="controls"]')
@@ -56,7 +48,7 @@ test('storybook integration: Sokoban gives the warehouse the wide desktop playfi
   expect(commands).not.toBeNull();
   if (stage === null || commands === null)
     throw new Error('Stage or command bar is missing');
-  expect(commands.x).toBeGreaterThanOrEqual(controls.x + controls.width - 1);
+  expect(board.width).toBeGreaterThanOrEqual(stage.height * 0.8);
   expect(commands.y + commands.height).toBeLessThanOrEqual(1318);
   for (const name of ['Undo', 'Redo', 'Restart', 'Progress'])
     await expect(

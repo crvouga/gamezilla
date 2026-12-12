@@ -69,7 +69,7 @@ async function pinch(page: Page, board: Locator, info: TestInfo) {
     await send('touchCancel', []);
     await counts(page, 0, 0);
     await photograph(board, info, 'panned');
-    await board.getByRole('button', { name: 'Fit board' }).click();
+    await board.press('0');
     await expect(board).toBeFocused();
     await send('touchStart', [finger(1, 0.25)]);
     await send('touchMove', [finger(1, 0.65)]);
@@ -107,7 +107,7 @@ async function trackpad(page: Page, board: Locator, info: TestInfo) {
   await board.press('Escape');
   await expect(board).toHaveAttribute('data-magnified', 'false');
   await board.press('+');
-  const crate = board.getByRole('img', { name: /C4:.*crate/i });
+  const crate = board.getByRole('button', { name: /Push C4:.*crate/i });
   await crate.click();
   await counts(page, 1, 1);
   await board.press('0');

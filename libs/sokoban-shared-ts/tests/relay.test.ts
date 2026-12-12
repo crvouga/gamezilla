@@ -165,3 +165,21 @@ test('two room replicas converge across rejoin, spectator refusal, stale writes,
   expect(send('b', { type: 'join', seat: 0 })).toBe(true);
   expect(read().players).toEqual(['b', null]);
 });
+
+test('a routed walk is one shared undo and cannot cross a crate or reuse a stale revision', () => {
+  const { send, read, rejoin } = clients();
+  expect(send('a', { type: 'join', seat: 0 })).toBe(true);
+  expect(send('b', { type: 'join', seat: 1 })).toBe(true);
+  expect(
+    send('a', { type: 'publish', rows: ['1 $ .', '     ', '2    '] })
+  ).toBe(true);
+  const initial = read();
+  expect(send('a', { type: 'walk', target: 2 })).toBe(false);
+  expect(send('a', { type: 'walk', target: 3 })).toBe(true);
+  expect(read().frame.moves).toBe(5);
+  expect(read().frame.boxes).toEqual(initial.frame.boxes);
+  rejoin();
+  expect(send('b', { type: 'walk', target: 13 }, initial.revision)).toBe(false);
+  expect(send('b', { type: 'undo' })).toBe(true);
+  expect(read().frame).toEqual(initial.frame);
+});

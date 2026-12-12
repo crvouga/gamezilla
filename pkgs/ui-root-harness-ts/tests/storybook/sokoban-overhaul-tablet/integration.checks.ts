@@ -23,7 +23,7 @@ test('storybook integration: Sokoban tablet board sits centred in its column', a
   await openSokoban(page, 'puzzle--fresh');
   const warehouse = page.getByTestId('sokoban-board');
   const layout = await page
-    .locator('[data-playfield-slot="board"]')
+    .locator('[data-game-slot="stage"]')
     .filter({ has: warehouse })
     .boundingBox();
   const board = await warehouse.boundingBox();

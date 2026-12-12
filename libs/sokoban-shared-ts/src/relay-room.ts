@@ -17,8 +17,8 @@ import {
   frameSchema,
   readDepot,
   relayIssue,
+  relayWalk,
   type Seat,
-  shiftRows,
   shifts,
   startFrame,
   stepRelay,
@@ -63,6 +63,12 @@ export const changeSchema = z
           direction: z.enum(SOKOBAN_DIRECTIONS),
         })
         .strict(),
+      z
+        .object({
+          type: z.literal('walk'),
+          target: z.number().int().min(0).max(399),
+        })
+        .strict(),
       z.object({ type: z.literal('undo') }).strict(),
       z.object({ type: z.literal('reset') }).strict(),
       z.object({ type: z.literal('select'), level }).strict(),
@@ -96,10 +102,13 @@ function restart(run: RelayRun) {
 function move(
   run: RelayRun,
   seat: Seat,
-  action: Extract<RelayAction, { type: 'move' }>
+  action: Extract<RelayAction, { type: 'move' | 'walk' }>
 ) {
   const board = readDepot(relayRows(run));
-  const frame = stepRelay(board, run.frame, seat, action.direction);
+  const frame =
+    action.type === 'walk'
+      ? relayWalk(board, run.frame, seat, action.target)
+      : stepRelay(board, run.frame, seat, action.direction);
   if (!frame) return null;
   const complete = delivered(board, frame) === frame.boxes.length;
   const solved =
@@ -133,6 +142,7 @@ function play(
       });
     case 'reset':
       return restart(run);
+    case 'walk':
     case 'move':
       return move(run, seat, action);
     case 'undo': {
@@ -233,3 +243,7 @@ export const relayRoom: GameOwnRoom = {
   commandRouters: [{ namespace: commands, router: commandRouter }],
   eventRouters: [{ namespace: events, router: eventRouter }],
 };
+
+function shiftRows(index: number): string[] {
+  return [...(shifts[index] ?? shifts[0])];
+}

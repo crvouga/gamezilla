@@ -3,7 +3,7 @@ import {
   relayRows,
   roomRelay,
 } from '@libs/sokoban-shared-ts/relay-room';
-import { type Seat, shifts } from '@libs/sokoban-shared-ts/relay-rules';
+import { shifts } from '@libs/sokoban-shared-ts/relay-rules';
 import { DefineBackButton } from '@libs/spaces-client-ts/spaces-nav-context';
 import {
   useSpaceRoomDispatch,
@@ -17,7 +17,7 @@ import { EmbeddedScreen } from '@pkgs/ui-root-client-ts/embedded-screen';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { P } from '@pkgs/ui-root-client-ts/text';
 import { createSignal, For, Show } from 'solid-js';
-import { holdToRepeat, moveButtons, tapToStep } from './sokoban-preferences';
+import { holdToRepeat, tapToStep } from './sokoban-preferences';
 import { RelayBoard, type RelayProps } from './sokoban-relay-board';
 import { RelayEditor } from './sokoban-relay-editor';
 
@@ -65,28 +65,20 @@ function useShifts() {
 }
 function Seats(props: RelayProps) {
   const { t } = useLingui();
-  function label(seat: Seat) {
-    const owner = props.run.players[seat];
-    if (owner === props.identity) return t`You · Robot ${seat + 1}`;
-    if (owner) return t`Partner · Robot ${seat + 1}`;
-    return t`Take robot ${seat + 1}`;
-  }
+  const seat = () => props.run.players.indexOf(props.identity);
   return (
-    <StackHorizontal justify="center" gap="xs" wrap>
-      <For each={[0, 1] as const}>
-        {(seat) => (
-          <Button
-            size="sm"
-            title={label(seat)}
-            disabled={props.disabled || !!props.run.players[seat]}
-            variant={
-              props.run.players[seat] === props.identity ? 'solid' : 'outline'
-            }
-            onClick={() => props.send({ type: 'join', seat })}
-          />
-        )}
-      </For>
-      <Show when={props.run.players.includes(props.identity)}>
+    <StackHorizontal justify="center" gap="sm" align="center">
+      <P variant="caption">
+        {seat() === -1
+          ? t`Tap a free robot to join`
+          : t`You · Robot ${seat() + 1}`}
+      </P>
+      <Show when={seat() >= 0}>
+        <P variant="caption">
+          {props.run.players[1 - seat()]
+            ? t`Partner · Robot ${2 - seat()}`
+            : t`Tap robot ${2 - seat()} to switch`}
+        </P>
         <Button
           size="sm"
           title={t`Leave seat`}
@@ -229,7 +221,6 @@ export function RelayView(props: RelayProps) {
 }
 export function RelayScreen(props: { identity: string; onBack: () => void }) {
   const hold = holdToRepeat.use();
-  const pad = moveButtons.use();
   const tap = tapToStep.use();
   const run = useSpaceRoomSelector(roomRelay);
   const dispatch = useSpaceRoomDispatch();
@@ -241,7 +232,6 @@ export function RelayScreen(props: { identity: string; onBack: () => void }) {
         {...props}
         run={run()}
         repeat={hold()}
-        pad={pad()}
         tap={tap()}
         disabled={!!device?.readOnly}
         send={(action) =>

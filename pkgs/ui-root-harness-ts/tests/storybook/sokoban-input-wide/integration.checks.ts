@@ -9,11 +9,11 @@ test.use({
   trace: 'retain-on-failure',
 });
 
-test('storybook integration: Sokoban wide touch pad keeps full targets and sends one move per tap', async ({
+test('storybook integration: Sokoban wide touch board keeps full crate targets and sends one move per tap', async ({
   page,
 }, info) => {
   await openSokoban(page, 'puzzle--fresh');
-  const right = page.getByRole('button', { name: 'Move right' });
+  const right = page.getByRole('button', { name: /^Push .*crate/ }).last();
   const box = await right.boundingBox();
   if (!box) throw new Error('Movement control is missing');
   expect(box.width).toBeGreaterThanOrEqual(44);

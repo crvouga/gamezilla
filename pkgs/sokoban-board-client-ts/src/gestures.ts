@@ -6,11 +6,15 @@ import {
   type UiCuePort,
   useUiCue,
 } from '@pkgs/ui-root-client-ts/theme-context';
-import { createEffect, onCleanup } from 'solid-js';
+import { createEffect, createSignal, onCleanup } from 'solid-js';
 import { boardCamera, type Point, tileUnder } from './viewport';
 
 type Play = {
   puzzle: () => object;
+  editor?: boolean;
+  revision?: () => number;
+  focus?: () => void;
+  reset?: () => void;
   columns: () => number;
   rows: () => number;
   step: (direction: TileBoardDirection) => void;
@@ -52,19 +56,16 @@ class WarehouseInput {
   constructor(
     readonly board: HTMLElement,
     readonly play: Play,
-    private readonly cue: UiCuePort
+    private readonly cue: UiCuePort,
+    setZoomed: (value: boolean) => void
   ) {
-    this.camera = boardCamera(board);
+    this.camera = boardCamera(board, setZoomed);
   }
   clearSwipe() {
     delete this.board.dataset['swipe'];
   }
   down = (event: PointerEvent) => {
-    if (
-      event.button !== 0 ||
-      (event.target instanceof Element && event.target.closest('button'))
-    )
-      return;
+    if (event.button !== 0) return;
     this.clearSwipe();
     this.camera.measure();
     const point = pixel(event);
@@ -151,9 +152,12 @@ class WarehouseInput {
       end.x - contact.origin.x,
       end.y - contact.origin.y
     );
-    if (direction && this.camera.read().scale === 1)
+    if (direction && !this.play.editor && this.camera.read().scale === 1)
       return this.play.step(direction);
     if (contact.dragged || travelled >= 8) return;
+    this.tapPoint(end);
+  }
+  tapPoint(end: Point) {
     const index = tileUnder(
       this.camera.read(),
       this.camera.point(end),
@@ -169,7 +173,8 @@ class WarehouseInput {
     }
   };
   wheel = (event: WheelEvent) => {
-    if (!event.ctrlKey && this.camera.read().scale === 1) return;
+    const zoom = event.ctrlKey || (!event.shiftKey && event.deltaX === 0);
+    if (!zoom && this.camera.read().scale === 1) return;
     event.preventDefault();
     this.clearSwipe();
     this.inspecting ||= this.contacts.size > 0;
@@ -177,7 +182,7 @@ class WarehouseInput {
     const unit =
       event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? box.height : 1;
     const anchor = this.camera.point(pixel(event));
-    if (event.ctrlKey)
+    if (zoom)
       this.camera.move(anchor, anchor, Math.exp((-event.deltaY * unit) / 240));
     else
       this.camera.move(
@@ -192,6 +197,11 @@ class WarehouseInput {
   key = (event: KeyboardEvent) => {
     if (event.ctrlKey || event.altKey || event.metaKey) return;
 
+    if (event.key.toLowerCase() === 'v') {
+      event.preventDefault();
+      this.play.focus?.();
+      return;
+    }
     const target = event.shiftKey && pan[event.key];
     if (target) {
       event.preventDefault();
@@ -207,6 +217,7 @@ class WarehouseInput {
     event.preventDefault();
     this.clearSwipe();
     this.inspecting ||= this.contacts.size > 0;
+    if (factor === 0) this.play.reset?.();
     this.camera.move(center, center, factor);
   };
   resetContacts = () => {
@@ -225,13 +236,27 @@ class WarehouseInput {
   unregister = (event: PointerEvent) => {
     this.activePointers.delete(event.pointerId);
   };
+  focus(index: number) {
+    const columns = this.play.columns();
+    const rows = this.play.rows();
+    const anchor = {
+      x: ((index % columns) + 0.5) / columns,
+      y: (Math.floor(index / columns) + 0.5) / rows,
+    };
+    if (this.camera.read().scale > 1) this.fit();
+    else
+      this.camera.move(
+        anchor,
+        center,
+        Math.max(1.5, Math.max(rows, columns) / 6)
+      );
+    this.cue('tick');
+  }
   fit() {
     this.resetContacts();
     if (this.camera.read().scale !== 1) this.camera.move(center, center, 0);
   }
-  bind() {
-    const abort = new AbortController();
-    const options = { signal: abort.signal };
+  preventDuplicateInput(options: AddEventListenerOptions) {
     this.board.addEventListener(
       'contextmenu',
       (event) => {
@@ -239,6 +264,20 @@ class WarehouseInput {
       },
       options
     );
+    if (this.play.editor) {
+      this.board.addEventListener(
+        'click',
+        (event) => {
+          if (event.detail > 0) event.stopImmediatePropagation();
+        },
+        { ...options, capture: true }
+      );
+    }
+  }
+  bind() {
+    const abort = new AbortController();
+    const options = { signal: abort.signal };
+    this.preventDuplicateInput(options);
     this.board.addEventListener('pointerdown', this.down, options);
     this.board.addEventListener('pointermove', this.move, options);
     this.board.addEventListener('pointerup', this.release, options);
@@ -289,8 +328,11 @@ class WarehouseInput {
 
 export function useWarehouseGestures(play: Play) {
   const cue = useUiCue();
+  const [zoomed, setZoomed] = createSignal(false);
   let dispose: (() => void) | undefined;
   let current: WarehouseInput | undefined;
+  if (play.revision)
+    createEffect(play.revision, () => current?.resetContacts());
   createEffect(play.puzzle, () => current?.fit());
   createEffect(
     () => `${play.columns()}x${play.rows()}`,
@@ -299,11 +341,13 @@ export function useWarehouseGestures(play: Play) {
   onCleanup(() => dispose?.());
   function bind(board: HTMLElement) {
     dispose?.();
-    current = new WarehouseInput(board, play, cue);
+    current = new WarehouseInput(board, play, cue, setZoomed);
     dispose = current.bind();
   }
   return {
     bind,
+    zoomed,
+    focus: (index: number) => current?.focus(index),
     fit: () => {
       current?.fit();
       current?.board.focus();

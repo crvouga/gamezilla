@@ -33,7 +33,10 @@ export function tileUnder(
   return row * columns + column;
 }
 
-export function boardCamera(board: HTMLElement) {
+export function boardCamera(
+  board: HTMLElement,
+  setZoomed: (value: boolean) => void
+) {
   let view = fit;
   let box: DOMRect;
   function measure() {
@@ -52,6 +55,7 @@ export function boardCamera(board: HTMLElement) {
       '--warehouse-camera',
       `translate(${view.x * 100}%, ${view.y * 100}%) scale(${view.scale})`
     );
+    setZoomed(view.scale > 1);
     board.dataset['magnified'] = String(view.scale > 1);
   }
   return { measure, point, move, read: () => view };

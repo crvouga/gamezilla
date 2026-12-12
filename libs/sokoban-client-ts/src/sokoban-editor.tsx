@@ -15,7 +15,10 @@ import {
 } from '@pkgs/game-board-ui-client-ts/cell-grid-palette';
 import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { warehouseArt } from '@pkgs/sokoban-board-client-ts/piece';
-import { WarehouseWorkshop } from '@pkgs/sokoban-board-client-ts/workshop';
+import {
+  WarehouseCanvas,
+  WarehouseWorkshop,
+} from '@pkgs/sokoban-board-client-ts/workshop';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { EditorWorkbench } from '@pkgs/ui-root-client-ts/editor-workbench';
 import { Notice } from '@pkgs/ui-root-client-ts/notice';
@@ -184,17 +187,19 @@ function Board(props: {
     }))
   );
   return (
-    <CellGridBoard
-      boardTheme="sokoban"
-      fill
-      label={t`Sokoban board being built`}
-      testId="sokoban-editor-board"
-      cellTestId={(id) => `sokoban-square-${id}`}
-      columnLabels={columns()}
-      rowLabels={rows()}
-      cells={cells()}
-      onActivate={props.editor.edit}
-    />
+    <WarehouseCanvas columns={props.board.width} rows={props.board.height}>
+      <CellGridBoard
+        boardTheme="sokoban"
+        fill
+        label={t`Sokoban board being built`}
+        testId="sokoban-editor-board"
+        cellTestId={(id) => `sokoban-square-${id}`}
+        columnLabels={columns()}
+        rowLabels={rows()}
+        cells={cells()}
+        onActivate={props.editor.edit}
+      />
+    </WarehouseCanvas>
   );
 }
 
