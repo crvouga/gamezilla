@@ -4,6 +4,7 @@ const EXPOSE_HEADERS = 'set-auth-token, traceparent';
 const ALLOW_METHODS = 'GET, HEAD, PUT, POST, PATCH, DELETE, OPTIONS';
 const DEFAULT_ALLOW_HEADERS =
   'Authorization, Cache-Control, Content-Type, Pragma, x-anon-id';
+const PREFLIGHT_MAX_AGE_SECONDS = 86_400;
 
 function normalizedOrigin(origin: string | null | undefined): string {
   return origin?.trim() ?? '';
@@ -55,6 +56,7 @@ export function buildPreflightResponse(
   const headers = new Headers();
   writeCorsHeaders(headers, origin);
   headers.set('Access-Control-Allow-Methods', ALLOW_METHODS);
+  headers.set('Access-Control-Max-Age', String(PREFLIGHT_MAX_AGE_SECONDS));
   const requested = requestHeaders?.trim() ?? '';
   if (requested.length > 0) {
     headers.set('Access-Control-Allow-Headers', requested);
