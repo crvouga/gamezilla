@@ -3,6 +3,7 @@ import {
   quoridorMustPass,
   wallRefusal,
 } from '@libs/quoridor-shared-ts/quoridor';
+import type { RouteTrial } from '@libs/quoridor-shared-ts/quoridor-training';
 import { t } from '@lingui/core/macro';
 import type { GameFrameAction } from '@pkgs/turn-game-shared-ts/game-frame';
 import type { GameBoardProps } from '@pkgs/turn-game-shared-ts/game-presentation';
@@ -35,7 +36,11 @@ type BoardState = {
   readonly setTool: (tool: QuoridorTool) => void;
 };
 
-export type BoardViewProps = GameBoardProps & { readonly state: BoardState };
+export type QuoridorProps = GameBoardProps & {
+  readonly training?: { readonly start: Quoridor; readonly trial: RouteTrial };
+};
+
+export type BoardViewProps = QuoridorProps & { readonly state: BoardState };
 
 function refusalReason(props: BoardViewProps, wall: string | null): string {
   const game = props.state.game();
@@ -52,7 +57,7 @@ function previewMessage(
   const game = props.state.game();
   const reason = wallRefusal(game, action);
   if (reason === null && props.state.tool() === 'move')
-    return t`Tap the wall again to place it.`;
+    return t`${quoridorBoundary(action)}. Release to place.`;
   const note =
     reason === null && !confirmWalls
       ? t`Tap to place this wall.`
@@ -83,16 +88,51 @@ function boardMessage(
     : '';
 }
 
+function createWallHistory(props: BoardViewProps) {
+  const [walls, setWalls] = createSignal<readonly string[]>([]);
+  const selected = () => (props.interactive ? (walls().at(-1) ?? null) : null);
+  const record = (wall: string) => {
+    if (wall !== selected())
+      setWalls((previous) => [...previous.slice(-31), wall]);
+  };
+  const orient = (tool: QuoridorTool) => {
+    const wall = selected();
+    if (wall && tool !== 'move') record(wall.slice(0, 2) + tool);
+    props.state.setTool(tool);
+    props.state.setRefusal('');
+  };
+  const rotate = () => {
+    const wall = selected();
+    if (!wall) return;
+    const direction = wall.endsWith('h') ? 'v' : 'h';
+    if (props.state.tool() === 'move') record(wall.slice(0, 2) + direction);
+    else orient(direction);
+  };
+  const undo = () => {
+    const previous = walls().at(-2);
+    if (!previous) return;
+    setWalls(walls().slice(0, -1));
+    if (props.state.tool() !== 'move')
+      props.state.setTool(previous.endsWith('h') ? 'h' : 'v');
+  };
+  return {
+    selected,
+    record,
+    orient,
+    rotate,
+    undo,
+    canUndo: () => walls().length > 1,
+    clear: () => setWalls([]),
+  };
+}
+
 function createWallProposal(props: BoardViewProps) {
   const tool = (): QuoridorTool => props.state.tool();
   const [preview, setPreview] = createSignal<string | null>(null);
   const [directPreview, setDirectPreview] = createSignal<string | null>(null);
-  const [chosen, setChosen] = createSignal<{
-    wall: string;
-    position: string;
-  } | null>(null);
+  const history = createWallHistory(props);
   const cancel = () => {
-    setChosen(null);
+    history.clear();
     setDirectPreview(null);
     setPreview(null);
   };
@@ -106,26 +146,20 @@ function createWallProposal(props: BoardViewProps) {
       if (moving) cancel();
     }
   );
-  const selected = () => {
-    const value = chosen();
-    if (!props.interactive || value?.position !== props.position) return null;
-    return tool() === 'move' ? value.wall : value.wall.slice(0, 2) + tool();
-  };
   const previewAction = () => {
     if (!props.interactive) return null;
     const cell = preview();
     return (
       directPreview() ??
-      selected() ??
+      history.selected() ??
       (tool() === 'move' || cell === null ? null : cell + tool())
     );
   };
   return {
     previewAction,
-    selected,
+    ...history,
     setPreview,
     setDirectPreview,
-    setChosen,
     cancel,
   };
 }
@@ -137,10 +171,11 @@ function createSelectionCommands(
   proposal: WallProposal
 ) {
   const cue = useUiCue();
-  const confirmWalls = quoridorConfirmWalls.use();
+  const preference = quoridorConfirmWalls.use();
+  const confirmWalls = () => props.training !== undefined || preference();
   const game = () => props.state.game();
   const tool = () => props.state.tool();
-  const { selected, setChosen, cancel } = proposal;
+  const { selected, record, cancel } = proposal;
   const place = (action: string): void => {
     cancel();
     props.state.setRefusal('');
@@ -153,7 +188,7 @@ function createSelectionCommands(
     const action = tool() === 'move' ? cell : `${cell}${tool()}`;
     if (tool() !== 'move') {
       if (placesAtOnce(action)) place(action);
-      else setChosen({ wall: action, position: props.position });
+      else record(action);
       return;
     }
     props.state.setRefusal('');
@@ -166,12 +201,11 @@ function createSelectionCommands(
     place(action);
   };
   const chooseWall = (wall: string) => {
-    if (placesAtOnce(wall)) place(wall);
-    else if (selected() === wall) commit();
+    const reason = wallRefusal(game(), wall);
+    if (reason === null) place(wall);
     else {
-      cue('choose');
-      props.state.setRefusal('');
-      setChosen({ wall, position: props.position });
+      cue('cancel');
+      props.state.setRefusal(quoridorWallMessage(reason, game().mode));
     }
   };
   return { activate, commit, chooseWall };
@@ -181,10 +215,10 @@ export function createBoardSelection(props: BoardViewProps) {
   const game = () => props.state.game();
   const tool = () => props.state.tool();
   const proposal = createWallProposal(props);
-  const { previewAction, selected, setPreview, setDirectPreview, cancel } =
-    proposal;
+  const { previewAction, selected } = proposal;
   const legalMoves = quoridorLegalMoves.use();
-  const confirmWalls = quoridorConfirmWalls.use();
+  const preference = quoridorConfirmWalls.use();
+  const confirmWalls = () => props.training !== undefined || preference();
   const targets = createMemo(() =>
     quoridorBoardCells(game(), tool(), props.interactive, {
       legalMoves: legalMoves(),
@@ -206,14 +240,15 @@ export function createBoardSelection(props: BoardViewProps) {
   );
   return {
     cells,
-    selected,
+    ...proposal,
+    setDirectPreview: (wall: string | null) => {
+      if (wall !== null) props.state.setRefusal('');
+      proposal.setDirectPreview(wall);
+    },
     message,
     refusal,
     activate,
-    setPreview,
-    setDirectPreview,
     chooseWall,
-    cancel,
     commit,
   };
 }

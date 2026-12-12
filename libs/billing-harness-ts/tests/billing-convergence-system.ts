@@ -1,8 +1,10 @@
+import { Database, type SQLQueryBindings } from 'bun:sqlite';
 import { AUTH_TABLES } from '@libs/auth-shared-ts/tables';
 import { BillingApp } from '@libs/billing-server-ts/billing-app';
 import { PLUS_MEMBERSHIP_OFFER } from '@libs/billing-shared-ts/plus-membership-offer';
 import { BILLING_TABLES } from '@libs/billing-shared-ts/tables';
 import type {
+  BillingProviderStorage,
   HarnessBillingProvider,
   HarnessBillingProviders,
 } from '@libs/harness-ts/billing';
@@ -176,6 +178,22 @@ function observerOf(provider: HarnessBillingProvider): MembershipBilling {
   });
 }
 
+function providerStorage(session: Session): BillingProviderStorage {
+  const db = new Database(':memory:');
+  session.onDispose(() => db.close());
+  return {
+    exec: (sql) => db.run(sql),
+    transaction: (fn) => db.transaction(fn)(),
+    prepare: (sql) => ({
+      run: (...args) => db.query(sql).run(...args),
+      all: <T>(...args: SQLQueryBindings[]) =>
+        db.query<T, SQLQueryBindings[]>(sql).all(...args),
+      get: <T>(...args: SQLQueryBindings[]) =>
+        db.query<T, SQLQueryBindings[]>(sql).get(...args) ?? undefined,
+    }),
+  };
+}
+
 async function openBillingWorld(session: Session): Promise<BillingWorld> {
   const db = await openDatabase();
   const notifications = createNotificationGate({
@@ -188,6 +206,7 @@ async function openBillingWorld(session: Session): Promise<BillingWorld> {
       ? Promise.resolve(app.fetch(new Request(input, init)))
       : Promise.resolve(new Response(null, { status: 503 }));
   const providers = await openHarnessBillingProviders({
+    openStorage: () => providerStorage(session),
     offer: PLUS_MEMBERSHIP_OFFER,
     clock: session.ports.clock,
     timers: session.ports.timers,

@@ -44,6 +44,7 @@ const ICON: Readonly<Record<string, IconComponent>> = {
   [SHARED_GAME_SCREEN.puzzlePacksHome]: PuzzleArt,
   [SHARED_GAME_SCREEN.puzzleBuildHome]: ThemeArt,
   [SHARED_GAME_SCREEN.puzzleHistoryHome]: HistoryArt,
+  [SHARED_GAME_SCREEN.cooperative]: FriendsArt,
   [SHARED_GAME_SCREEN.vsHuman]: FriendsArt,
   [SHARED_GAME_SCREEN.vsBot]: AutomationArt,
   [SHARED_GAME_SCREEN.matchmakingHome]: MatchmakingArt,

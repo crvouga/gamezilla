@@ -1,3 +1,4 @@
+import '@pkgs/game-ui-client-ts/game-tile/game-tile.module.css';
 import {
   emitCue,
   type UiCueChoice,
@@ -32,6 +33,7 @@ export type CellGridCell = {
   readonly id: string;
   readonly arrivingShot?: boolean | undefined;
   readonly goal?: boolean | undefined;
+  readonly art?: () => JSX.Element;
   readonly glyph: string;
   readonly label: string;
   readonly tone: CellGridTone;
@@ -264,7 +266,7 @@ function CellButton(props: {
   onKey: (event: KeyboardEvent, index: number) => void;
 }): JSX.Element {
   const cue = useUiCue();
-  const cell = () => props.board.cells[props.index];
+  const cell = createMemo(() => props.board.cells[props.index]);
   const id = () => cell()?.id ?? '';
   return (
     <SdkButton
@@ -301,7 +303,9 @@ function CellButton(props: {
         class={`${styles['glyph']} ${battleship['glyph']}`}
         aria-hidden="true"
       >
-        {cell()?.glyph ?? ''}
+        <Show when={cell()?.art} keyed fallback={cell()?.glyph ?? ''}>
+          {(draw) => draw()}
+        </Show>
       </span>
     </SdkButton>
   );

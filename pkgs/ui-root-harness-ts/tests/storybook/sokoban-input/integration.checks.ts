@@ -83,7 +83,7 @@ test('storybook integration: Sokoban mouse taps and captured outside release', a
 }, info) => {
   await openSokoban(page, 'puzzle--fresh');
   const board = page.getByTestId('sokoban-board');
-  await page.getByTestId('sokoban-board-tile-23').click();
+  await board.getByRole('button', { name: /Push C4/ }).click();
   await counts(page, 1, 1);
   const box = await board.boundingBox();
   if (!box) throw new Error('Sokoban board is missing');
@@ -132,4 +132,40 @@ test('storybook integration: Sokoban queued input limit is explicit', async ({
     'Not added: four moves waiting.'
   );
   await capture(page, info, 'queue-full');
+});
+
+test('storybook integration: small boards keep native pinch zoom and accept routes and pushes', async ({
+  page,
+}) => {
+  await openSokoban(page, 'puzzle--fresh');
+  const board = page.getByTestId('sokoban-board');
+  await expect(board).toHaveCSS('touch-action', 'pinch-zoom');
+  await expect(board.locator('[data-target="actor"]')).toHaveCount(0);
+  await board.getByRole('img', { name: /B4:.*worker/ }).tap();
+  await counts(page, 0, 0);
+  const crate = board.getByRole('button', { name: /Push [CD]4/ });
+  expect((await crate.boundingBox())?.width).toBeGreaterThanOrEqual(44);
+  await crate.tap();
+  await counts(page, 1, 1);
+  await crate.tap();
+  await counts(page, 2, 2);
+  await page.getByRole('button', { name: 'Restart', exact: true }).tap();
+  await board.getByRole('img', { name: 'E5: floor' }).tap();
+  await counts(page, 4, 0);
+});
+
+test('storybook integration: co-op robot seats and shared undo live on the same board', async ({
+  page,
+}) => {
+  await openSokoban(page, 'relay--together');
+  const board = page.getByTestId('relay-board');
+  await board.getByRole('button', { name: 'Take robot 1' }).tap();
+  await expect(board.locator('[data-target="actor"]')).toHaveCount(0);
+  await board.getByRole('button', { name: 'C2 Floor' }).tap();
+  await board.getByRole('button', { name: 'D2 Floor Crate' }).tap();
+  await board.getByRole('button', { name: 'Take robot 2' }).tap();
+  await expect(page.getByText('You · Robot 2')).toBeVisible();
+  await expect(page.getByText(/2 moves/)).toBeVisible();
+  await page.getByRole('button', { name: 'Undo', exact: true }).tap();
+  await expect(page.getByText(/1 moves/)).toBeVisible();
 });

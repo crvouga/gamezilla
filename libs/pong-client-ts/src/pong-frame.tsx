@@ -19,6 +19,7 @@ import { useLayoutMode } from '@pkgs/ui-root-client-ts/use-layout-mode';
 import type { JSX } from '@solidjs/web';
 import { createMemo } from 'solid-js';
 import { pongStatus } from './pong-status';
+import { matchGoal } from './pong-variant';
 
 const PongBoard = deferredComponent(() => import('./pong-board'), 'PongBoard');
 
@@ -96,8 +97,37 @@ export const pongFrame: GameFrame<JSX.Element> = {
       read: target,
       encode: String,
     },
+    {
+      kind: 'choice',
+      id: 'returns',
+      label: () => t`Returns`,
+      default: 'classic',
+      options: [
+        { value: 'classic', label: () => t`Classic` },
+        { value: 'spin', label: () => t`Spin` },
+      ],
+      read: (position) =>
+        readPosition(position)?.variant?.spin ? 'spin' : 'classic',
+      encode: (value) => `returns=${value}`,
+    },
+    {
+      kind: 'choice',
+      id: 'scoring',
+      label: () => t`Scoring`,
+      default: 'classic',
+      options: [
+        { value: 'classic', label: () => t`Straight` },
+        { value: 'deuce', label: () => t`Win by two` },
+        { value: 'rally', label: () => t`Rally bonus` },
+      ],
+      read: (position) => readPosition(position)?.variant?.scoring ?? 'classic',
+      encode: (value) => `scoring=${value}`,
+    },
   ],
-  target: (position) => t`First to ${target(position)}`,
+  target: (position) => {
+    const state = readPosition(position);
+    return state ? matchGoal(state) : t`First to ${target(position)}`;
+  },
   seats: {
     look: (side) => ({ color: side === 'white' ? 1 : 2 }),
     stat: (position, side) => ({

@@ -38,7 +38,11 @@ const REACH: Readonly<Record<string, number>> = {
   highest: 1.6,
 };
 
-export function reachedTarget(target: number, sensitivity: string): number {
+export function reachedTarget(
+  target: number,
+  sensitivity: string,
+  anchor = 0.5
+): number {
   const gain = REACH[sensitivity] ?? 1;
-  return Math.max(0, Math.min(1, 0.5 + (target - 0.5) * gain));
+  return Math.max(0, Math.min(1, anchor + (target - anchor) * gain));
 }

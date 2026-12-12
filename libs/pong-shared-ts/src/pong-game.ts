@@ -19,6 +19,8 @@ import {
 } from './pong-state';
 import { createPongStep } from './pong-step';
 
+import { configurePong, freshVariant } from './pong-variant';
+
 const config = pongConfig();
 const serialized = pongCodec(config);
 
@@ -56,18 +58,19 @@ const positions: GamePositionRules = {
   recognizes: (position) => pongPositionCodec.decode(position) !== null,
   configuration: {
     apply: (position, choice) => {
-      const targetScore = Number(choice);
-      if (!/^[1-9][0-9]?$/.test(choice)) return null;
-      const state = requirePosition(position);
-      return pongPositionCodec.encode({ ...state, targetScore });
+      const state = pongPositionCodec.decode(position);
+      const next = state && configurePong(state, choice);
+      return next ? pongPositionCodec.encode(next) : null;
     },
-    restart: (position) =>
-      pongPositionCodec.encode(
-        initialPongState(
-          pongConfig({ targetScore: requirePosition(position).targetScore }),
-          () => 0
-        )
-      ),
+    restart: (position) => {
+      const { targetScore, variant } = requirePosition(position);
+      return pongPositionCodec.encode({
+        ...initialPongState(pongConfig({ targetScore }), () => 0),
+        ...(variant && {
+          variant: freshVariant(variant),
+        }),
+      });
+    },
   },
 };
 
@@ -158,6 +161,7 @@ export const pongGameShared = defineGame({
           reason: metadata.reason,
           score: requirePosition(position).score,
           targetScore: requirePosition(position).targetScore,
+          variant: requirePosition(position).variant,
         }),
     },
   },

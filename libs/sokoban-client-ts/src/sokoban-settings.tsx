@@ -1,12 +1,7 @@
 import { preferencesGroup } from '@libs/game-menu-client-ts/game-preferences';
 import type { GameSettings } from '@libs/game-menu-client-ts/game-settings';
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
-import {
-  holdToRepeat,
-  largeBoardView,
-  moveButtons,
-  tapToStep,
-} from './sokoban-preferences';
+import { holdToRepeat, largeBoardView, tapToStep } from './sokoban-preferences';
 
 export const sokobanSettings: GameSettings = {
   caption: () => <Trans>Controls and board view</Trans>,
@@ -14,8 +9,8 @@ export const sokobanSettings: GameSettings = {
     {
       key: 'controls',
       title: () => <Trans>Controls</Trans>,
-      caption: () => <Trans>Buttons, taps and holding</Trans>,
-      opens: preferencesGroup([moveButtons, holdToRepeat, tapToStep]),
+      caption: () => <Trans>Taps and held keys</Trans>,
+      opens: preferencesGroup([holdToRepeat, tapToStep]),
     },
     {
       key: 'board',

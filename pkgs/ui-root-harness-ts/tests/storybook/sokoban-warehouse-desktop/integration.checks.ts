@@ -9,8 +9,8 @@ test.use({
   trace: 'retain-on-failure',
 });
 
-test('storybook integration: Sokoban trackpad board inspection, push and undo', async ({
+test('storybook integration: Sokoban desktop wheel passthrough, keyboard push and undo', async ({
   page,
 }, info) => {
-  await inspectWarehouse(page, info, 'trackpad');
+  await inspectWarehouse(page, info, 'desktop');
 });
