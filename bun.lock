@@ -5085,6 +5085,7 @@
         "@pkgs/clock-client-ts": "workspace:*",
         "@pkgs/game-board-ui-client-ts": "workspace:*",
         "@pkgs/ui-root-shared-ts": "workspace:*",
+        "@solidjs/web": "catalog:",
         "solid-js": "catalog:",
       },
       "devDependencies": {
