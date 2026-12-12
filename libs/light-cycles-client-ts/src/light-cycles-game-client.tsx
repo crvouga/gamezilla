@@ -31,8 +31,8 @@ function sharedLead(position: string): string | undefined {
 
 const presentation = (name: () => string, riders: LightCyclesRiderCount) => ({
   name,
-  goal: () =>
-    t`Outlast the other riders. Every trail and the arena's edge crash you.`,
+  ruleReminder: () => t`Even your own trail is a wall.`,
+  goal: () => t`Stay clear of trails and walls. Last rider moving wins.`,
   canFlip: false,
   cues: lightCyclesCues,
   Board: LightCyclesBoardView,

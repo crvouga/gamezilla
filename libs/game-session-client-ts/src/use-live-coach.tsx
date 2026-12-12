@@ -1,5 +1,4 @@
 import type { GameSession } from '@libs/game-session-shared-ts/game-session-state';
-import { t } from '@lingui/core/macro';
 import { useTimers } from '@pkgs/clock-client-ts/solid';
 import { standingWords } from '@pkgs/game-coach-shared-ts/coach-conversation';
 import {
@@ -222,21 +221,6 @@ function outlookLine({ game, side, guide }: Guided): Line {
   };
 }
 
-function companion({ game, side }: Coached): FrameCoach {
-  const mine = myTurn({ game, side });
-  return {
-    line: {
-      message: mine ? t`Your move.` : t`Thinking about its move…`,
-      mood: mine ? 'calm' : 'thinking',
-      contextKey: `${game.id}:${game.moves.length}`,
-      hushed: true,
-    },
-    canHint: false,
-    onHint: () => undefined,
-    hintable: false,
-  };
-}
-
 type CoachedModel = Pick<GameSessionFrameModel, 'current' | 'mySide'>;
 
 function coachedGame(model: CoachedModel): Coached | null {
@@ -246,14 +230,6 @@ function coachedGame(model: CoachedModel): Coached | null {
   return game.mode === 'vs-bot' && game.status === 'active'
     ? { game, side }
     : null;
-}
-
-function useCoachless(coached: Accessor<Coached | null>): Accessor<boolean> {
-  const presentation = useGamePresentation();
-  return createMemo(() => {
-    const found = coached();
-    return found !== null && presentation(found.game.fen).coach === undefined;
-  });
 }
 
 function useHinting(guided: Accessor<Guided | null>) {
@@ -280,7 +256,6 @@ function useHinting(guided: Accessor<Guided | null>) {
 
 export function useLiveCoach(model: CoachedModel) {
   const coached = createMemo(() => coachedGame(model));
-  const coachless = useCoachless(coached);
   const coach = useLoadedCoach(coached);
   const memory = useCoachMemory();
   const guided = createMemo(
@@ -310,8 +285,7 @@ export function useLiveCoach(model: CoachedModel) {
           canHint: myTurn(found) && !fullyShown(hint()),
           onHint: ask,
         };
-      const bare = coached();
-      return bare !== null && coachless() ? companion(bare) : null;
+      return null;
     }),
     pointed: (): string | null => {
       const given = hint();

@@ -42,7 +42,12 @@ function createPreference(onHydrated?: () => void) {
 export type CoachQuery =
   | { concept: 'gameStarted' }
   | { concept: 'gameEnded'; outcome: string | null }
-  | { concept: 'puzzleSolved'; retried?: boolean; multipleMoves?: boolean }
+  | {
+      concept: 'puzzleSolved';
+      packComplete?: boolean;
+      retried?: boolean;
+      multipleMoves?: boolean;
+    }
   | { concept: 'lessonAttempt'; firstMiss: boolean }
   | {
       concept: 'lessonCompleted';

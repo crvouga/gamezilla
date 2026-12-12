@@ -57,6 +57,7 @@ type CoachFaceProps = {
   readonly speaking: boolean;
   /** Each new value is a small nod: the coach has something new to say. */
   readonly saying: string;
+  readonly hushed: boolean;
 };
 
 const BLINK_EVERY_MS = 5200;
@@ -75,11 +76,15 @@ function createBlink(): () => number {
   return blinks;
 }
 
-function createNods(saying: () => string): () => number {
+function createNods(props: CoachFaceProps): () => number {
   const [nods, setNods] = createSignal(0);
-  createEffect(saying, (words, before) => {
-    if (before !== undefined && words !== '') setNods((count) => count + 1);
-  });
+  createEffect(
+    () => props.saying,
+    (words, before) => {
+      if (before && words && words !== before && !untrack(() => props.hushed))
+        setNods((count) => count + 1);
+    }
+  );
   return nods;
 }
 
@@ -90,7 +95,7 @@ function turn(count: number): 'first' | 'even' | 'odd' {
 
 function CoachFace(props: CoachFaceProps): JSX.Element {
   const blinks = createBlink();
-  const nods = createNods(() => props.saying);
+  const nods = createNods(props);
   return (
     <span
       class={styles['face']}
@@ -305,7 +310,8 @@ export function SpeakingAvatar(props: SpeakingAvatarProps): JSX.Element {
           props.bubbleResolving === true ? 'thinking' : (props.mood ?? 'calm')
         }
         speaking={speech.isSpeaking()}
-        saying={props.hushed === true ? '' : props.message}
+        saying={props.message}
+        hushed={props.hushed === true}
         indicator={resolveIndicatorState(muted(), speech.isSpeaking())}
         label={t`Coach settings`}
         onPress={() => setSettings(true)}

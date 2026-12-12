@@ -272,15 +272,11 @@ describe('the coach in a game against a bot', () => {
 });
 
 describe('a game against a bot whose game has no coach of its own', () => {
-  test('still has a coach at the table, who says whose move it is and offers no hint', async () => {
+  test('leaves public guidance to the board and never offers private hints', async () => {
     const live = await coached(botGame([]), {}, false);
-    expect(live.coach()).toMatchObject({
-      hintable: false,
-      canHint: false,
-      line: { message: 'Your move.', mood: 'calm' },
-    });
+    expect(live.shown()).toBeNull();
     live.to({ ...botGame(['a']), turn: 'black' });
-    expect(live.line()).toMatchObject({ mood: 'thinking' });
+    expect(live.shown()).toBeNull();
     expect(live.asked()).toHaveLength(0);
   });
 

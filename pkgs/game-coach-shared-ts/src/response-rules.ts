@@ -39,6 +39,7 @@ export const responseRules = [
   rule('lose', 'ending', { concept: 'gameEnded', outcome: 'resign' }),
   rule('draw', 'ending', { concept: 'gameEnded', outcome: 'draw' }),
   rule('timeout', 'ending', { concept: 'gameEnded', outcome: 'time-expired' }),
+  rule('pack', 'ending', { concept: 'puzzleSolved', packComplete: true }, 2),
   rule('puzzle', 'solve', { concept: 'puzzleSolved' }),
   rule('sequence', 'solve', { concept: 'puzzleSolved', multipleMoves: true }),
   rule(

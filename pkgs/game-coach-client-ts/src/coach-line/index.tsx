@@ -97,11 +97,11 @@ export function CoachLine(props: CoachLineProps): JSX.Element {
         fixedHeight={props.fixedHeight ?? true}
         dataSet={{ testid: 'coach-line', ...props.dataSet }}
         header={
-          <div class={styles['header']}>
-            <Show when={props.move}>
-              {(move) => <CoachLineHeader move={move()} />}
-            </Show>
-          </div>
+          props.move ? (
+            <div class={styles['header']}>
+              <CoachLineHeader move={props.move} />
+            </div>
+          ) : props.fixedHeight === false ? undefined : null
         }
       />
     </div>

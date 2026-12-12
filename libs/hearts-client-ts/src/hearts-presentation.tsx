@@ -22,6 +22,7 @@ export const heartsPresentation: GameClientPresentation = {
   canFlip: false,
   cues: heartsCues,
   name: () => t`Hearts`,
+  ruleReminder: () => t`Follow the suit that was led if you can.`,
   goal: () =>
     t`Avoid the hearts and the queen of spades. The lowest score wins.`,
   Board: HeartsBoard,

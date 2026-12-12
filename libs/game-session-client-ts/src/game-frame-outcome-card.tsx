@@ -34,9 +34,11 @@ function frameResultTone(
 }
 
 function resultTip(tone: GameResultCardProps['tone']) {
-  if (tone === 'won') return t`Well played.`;
-  if (tone === 'lost') return t`Take a moment to look back at the game.`;
-  return t`Good game.`;
+  if (tone === 'won') return t`Which choice made the difference for you?`;
+  if (tone === 'lost')
+    return t`Pick one moment you’d play differently next time.`;
+  if (tone === 'drawn') return t`Where was the best chance to break the tie?`;
+  return t`What stood out to you in that game?`;
 }
 
 function drawn(result: Props['result']): boolean {

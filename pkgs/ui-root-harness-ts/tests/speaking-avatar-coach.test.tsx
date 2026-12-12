@@ -70,3 +70,23 @@ test('only game events speak and the settings switch never replays a line', asyn
   expect(mute).toHaveAttribute('aria-checked', 'false');
   expect(said).toEqual(["Let's play."]);
 });
+
+test('Coach only nods for a new line, even if the same text is delivered again', () => {
+  const [line, setLine] = createSignal({ text: '', hushed: false });
+  renderUi(() => (
+    <SpeakingAvatar message={line().text} hushed={line().hushed} />
+  ));
+  const face = document.querySelector('[data-component="CoachFace"]');
+  const nod = (text: string, hushed = false) => {
+    setLine({ text, hushed });
+    flush();
+    return face?.getAttribute('data-nod');
+  };
+  expect(nod('Opening')).toBe('first');
+  expect(nod('Opening')).toBe('first');
+  expect(nod('Goal', true)).toBe('first');
+  expect(nod('Goal')).toBe('first');
+  expect(nod('Hint')).toBe('odd');
+  expect(nod('Hint')).toBe('odd');
+  expect(nod('Next hint')).toBe('even');
+});

@@ -153,3 +153,12 @@ test('a mate threat can follow praise but never talks over it', () => {
   expect(say(threat, 5000).text).toBe('How can you stop mate?');
   expect(say({ ...threat, topic: 'threat' }, 16000).text).toBeNull();
 });
+
+test('finishing a pack takes precedence over feedback for its final puzzle', () => {
+  const say = createCoachDialogue();
+  expect(
+    say({ ...solve, retried: true, multipleMoves: true, packComplete: true }, 0)
+      .response
+  ).toBe('pack');
+  expect(say(solve, 1000).text).toBeNull();
+});

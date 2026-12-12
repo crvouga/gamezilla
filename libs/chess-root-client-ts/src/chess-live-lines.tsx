@@ -141,13 +141,13 @@ function openingPlanLines(kind: GamePlan['kind']): Lines | null {
     case 'develop':
       return [
         t`Knights and bishops first. Point them at the center.`,
-        t`Get your pieces out, one new piece each move.`,
+        t`Can you develop a piece toward the center?`,
         t`Fight for the center and bring your pieces out.`,
       ];
     case 'finish developing':
       return [
-        t`Nearly there. Bring out the last of your pieces.`,
-        t`Who's still at home? Get everyone into the game.`,
+        t`Which piece still needs a way into the game?`,
+        t`Can you bring out a piece and make a threat?`,
       ];
     case 'castle':
       return [
@@ -173,8 +173,8 @@ function balancePlanLines(kind: GamePlan['kind']): Lines | null {
       ];
     case 'resist':
       return [
-        t`You're behind, so keep pieces on and set them problems.`,
-        t`Not over yet. Look for checks, threats and tricks.`,
+        t`Which pieces could work together to make a threat?`,
+        t`Look for a check that also attacks a piece.`,
       ];
     case 'mate lone king':
       return [
@@ -183,7 +183,7 @@ function balancePlanLines(kind: GamePlan['kind']): Lines | null {
       ];
     case 'king walk':
       return [
-        t`It's an endgame. Your king is a fighter now, so bring it forward.`,
+        t`It's an endgame. Can your king help a pawn advance?`,
         t`Few pieces left. Walk your king toward the middle.`,
       ];
     default:
@@ -210,20 +210,20 @@ function planLines(goal: GamePlan): Lines {
     case 'open file':
       return [
         t`The ${goal.file}-file is wide open. A rook would like it there.`,
-        t`Your rooks want an open road. Try the ${goal.file}-file.`,
+        t`Can a rook take the open ${goal.file}-file?`,
       ];
     case 'attack centre king':
       return [
         t`Their king never left the middle. Open lines toward it.`,
-        t`Their king is still in the center. Make it uncomfortable.`,
+        t`Can you open a file toward their king?`,
       ];
     default:
       return (
         openingPlanLines(goal.kind) ??
         balancePlanLines(goal.kind) ?? [
           t`Before each move: checks, captures, threats.`,
-          t`Find your laziest piece and give it a better square.`,
-          t`What does their last move want? Start there.`,
+          t`Which piece has the fewest good squares?`,
+          t`What did their last move leave unguarded?`,
         ]
       );
   }
@@ -243,27 +243,21 @@ export function planChess(position: string, viewer: GameSide): CoachRemark {
 function habitLines(habit: string): Lines | null {
   switch (habit) {
     case SLIP.sacrifice:
-      return [
-        t`Some bold sacrifices last time. Let's make sure they pay off today.`,
-      ];
+      return [t`Before a sacrifice, picture their best reply.`];
     case SLIP.loose:
       return [
         t`Some pieces were left unguarded last time. Let's keep them covered.`,
       ];
     case SLIP.unclaimed:
-      return [
-        t`A few free pieces got away last time. Check every capture today.`,
-      ];
+      return [t`After they move, look for a piece they stopped guarding.`];
     case SLIP.missedMate:
-      return [t`A checkmate slipped by last time. Try every check today.`];
+      return [t`When you see a check, count the king’s escape squares.`];
     case SLIP.mated:
-      return [
-        t`Your king got caught last time. Give it room to breathe today.`,
-      ];
+      return [t`Keep an escape square open for your king.`];
     case SLIP.fork:
-      return [t`Forks went by last time. Look for moves that do two things.`];
+      return [t`Look for a move that attacks two targets.`];
     case SLIP.opening:
-      return [t`Let's work on the start: every piece out before you attack.`];
+      return [t`Try developing a knight or bishop with a threat.`];
     case SLIP.king:
       return [t`Let's look after the king today. Keep those pawns in front.`];
     default:
@@ -282,12 +276,12 @@ export function greetChess(habits: CoachHabits): CoachRemark {
     mood: 'pleased',
     minimumTurns: 0,
     lines: reminder ?? [
-      t`Good to see you. I'll speak up when something matters.`,
-      t`Ready when you are. Ask for a hint any time.`,
-      t`New game. Pieces out, king safe, then we'll see.`,
-      t`Let's play. Keep asking what their last move was for.`,
-      t`Good luck. Look at every check and capture before you choose.`,
-      t`Back for more? Let's find something new today.`,
+      t`Which piece could help control the center?`,
+      t`Want a starting idea? Tap Hint.`,
+      t`Where could a knight attack the center?`,
+      t`After each reply, look for a new threat.`,
+      t`Which pawn move would open a path for a bishop?`,
+      t`Try bringing both knights into play early.`,
     ],
   };
 }
