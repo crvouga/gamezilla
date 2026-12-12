@@ -167,7 +167,6 @@ jobs:
               for (const path of [filename, previous_filename].filter(Boolean)) {
                 if (path === 'libs/srp-lint-harness-ts/srp-ratchet.json') return 12;
                 if (!path.includes('/') && !path.endsWith('.md')) return 12;
-                if (path === 'libs/srp-lint-harness-ts/srp-ratchet.json') return 12;
                 const match = /^((?:apps|libs|pkgs)\/[^/]+)\/(.*)$/.exec(path);
                 if (!match) {
                   if (path === previous_filename || fileStatus === 'removed') return 12;
