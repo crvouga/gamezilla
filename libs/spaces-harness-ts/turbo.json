@@ -5,6 +5,7 @@
     "src": {
       "dependsOn": [
         "@libs/billing-shared-ts#src",
+        "@libs/friends-shared-ts#src",
         "@libs/harness-ts#src",
         "@libs/permissions-shared-ts#src",
         "@libs/spaces-client-ts#src",

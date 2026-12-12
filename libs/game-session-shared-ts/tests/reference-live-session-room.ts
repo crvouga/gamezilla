@@ -205,9 +205,11 @@ async function startLiveServer(setup: LiveSetup) {
 
 function deviceGrants(identity: string, matched: boolean) {
   return [
-    PERMISSION.spacesLeave,
+    PERMISSION.spacesParticipate,
     ...GAME_SESSION_GRANT_KEYS,
-    ...(identity === 'alice' ? [PERMISSION.spacesSelectGame] : []),
+    ...(identity === 'alice'
+      ? [PERMISSION.spacesSelectGame, PERMISSION.spacesRunRoom]
+      : []),
     ...(matched
       ? [
           PERMISSION.gameMultiplayerWatch,
