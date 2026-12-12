@@ -1,5 +1,10 @@
 import { describe, expect, it, mock } from 'bun:test';
-import type { BoardInteractionSnapshot } from '@pkgs/chess-board-core-shared-ts/interaction';
+import { chessGameRules } from '@pkgs/chess-board-core-shared-ts/board-rules';
+import { ChessGame } from '@pkgs/chess-board-core-shared-ts/game';
+import {
+  BoardInteraction,
+  type BoardInteractionSnapshot,
+} from '@pkgs/chess-board-core-shared-ts/interaction';
 import type { Square } from '@pkgs/chess-board-core-shared-ts/types';
 import {
   createPointerSession,
@@ -69,6 +74,33 @@ describe('createPointerSession', () => {
     expect(session.move(100 + MOUSE_DRAG_THRESHOLD_PX + 9, 100)).toBe(false);
     session.up('e4');
     expect(interaction.drop).toHaveBeenCalledWith('e2', 'e4');
+  });
+
+  it('rejects a king drop on a rook that is not castling', () => {
+    const fen = '4k3/8/8/8/8/8/7R/4K2R w K - 0 1';
+    const game = new ChessGame(fen);
+    const onApplied = mock();
+    const interaction = new BoardInteraction(chessGameRules(game), {
+      onApplied,
+    });
+    const session = createPointerSession(interaction);
+
+    session.down('e1');
+    session.move(MOUSE_DRAG_THRESHOLD_PX + 1, 0);
+    session.up('h2');
+    expect(onApplied).not.toHaveBeenCalled();
+    expect(game.getSnapshot().fen).toBe(fen);
+
+    session.down('e1');
+    session.move(MOUSE_DRAG_THRESHOLD_PX + 1, 0);
+    session.up('h1');
+    expect(onApplied).toHaveBeenCalledTimes(1);
+    expect(game.getSnapshot().lastMove).toEqual({
+      from: 'e1',
+      to: 'g1',
+      san: 'O-O',
+      castle: { rookFrom: 'h1', rookTo: 'f1' },
+    });
   });
 
   it('uses a larger threshold for touch pointers', () => {
