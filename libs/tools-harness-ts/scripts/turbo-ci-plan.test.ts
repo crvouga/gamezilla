@@ -268,3 +268,38 @@ describe('turbo-ci-plan sharded planOrNull', () => {
     }
   });
 });
+
+test('large harness type checks occupy separate runners before sharing one', () => {
+  const names = ['games', 'battleship', 'connect-four', 'numberlink'];
+  const tasks: DryRunTask[] = [
+    '@libs/tools-harness-ts#test',
+    '@apps/product-ts#verify:worker-bundle',
+    ...names.map((name) => '@libs/' + name + '-harness-ts#tc'),
+  ].map((taskId) => ({
+    taskId,
+    hash: taskId,
+    command: 'bun run',
+    directory: 'libs/x',
+    dependencies: [],
+  }));
+  const shards = names.map((_, i) =>
+    partitionPrTasks(tasks, { index: i + 1, total: names.length }, {})
+  );
+  for (const shard of shards)
+    expect(shard.filter((task) => task.taskId.endsWith('#tc'))).toHaveLength(1);
+  expect(
+    shards
+      .flat()
+      .map((t) => t.taskId)
+      .sort()
+  ).toEqual(tasks.map((t) => t.taskId).sort());
+  for (const [index, bucket] of shards.entries()) {
+    expect(
+      partitionPrTasks(
+        [...tasks].reverse(),
+        { index: index + 1, total: names.length },
+        {}
+      )
+    ).toEqual(bucket);
+  }
+});

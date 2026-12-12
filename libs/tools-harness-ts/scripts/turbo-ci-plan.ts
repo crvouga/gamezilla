@@ -55,6 +55,13 @@ const TASK_COST_FLOORS: Readonly<Record<string, number>> = {
   '@libs/tools-harness-ts#lint': 45,
   '@pkgs/chess-board-root-harness-ts#test': 45,
   '@libs/light-cycles-harness-ts#tc': 45,
+  '@libs/games-harness-ts#tc': 47,
+  '@libs/pong-harness-ts#tc': 44,
+  '@libs/battleship-harness-ts#tc': 41,
+  '@libs/hearts-harness-ts#tc': 41,
+  '@libs/connect-four-harness-ts#tc': 39,
+  '@libs/quoridor-harness-ts#test': 51,
+  '@libs/chess-root-harness-ts#test': 47,
   '@libs/connect-four-harness-ts#test': 40,
   '@libs/pong-harness-ts#test': 30,
   '@libs/battleship-client-ts#test': 24,
@@ -63,7 +70,12 @@ const TASK_COST_FLOORS: Readonly<Record<string, number>> = {
   '@apps/product-ts#verify:worker-retirement': 25,
 };
 
+function harnessTypeCheck(taskId: string): boolean {
+  return taskId.endsWith('harness-ts#tc');
+}
+
 function typeCostFloor(taskId: string): number {
+  if (harnessTypeCheck(taskId)) return 30;
   if (taskId.endsWith('#tc')) return 20;
   if (taskId.includes('#test')) return 18;
   if (taskId.endsWith('#lint')) return 6;
@@ -90,8 +102,16 @@ export function partitionPrTasks(
   });
   const loads = Array.from({ length: shard.total }, () => 0);
   const buckets: DryRunTask[][] = Array.from({ length: shard.total }, () => []);
+  const assigned = new Set<number>();
   for (const task of ordered) {
-    const target = lightestBucketIndex(loads);
+    const heavy = harnessTypeCheck(task.taskId);
+    const target = lightestBucketIndex(
+      heavy
+        ? loads.map((load, i) => (assigned.has(i) ? Infinity : load))
+        : loads
+    );
+    if (heavy) assigned.add(target);
+    if (assigned.size === shard.total) assigned.clear();
     buckets[target]?.push(task);
     loads[target] =
       (loads[target] ?? 0) + estimatedTaskCost(task.taskId, costs);
