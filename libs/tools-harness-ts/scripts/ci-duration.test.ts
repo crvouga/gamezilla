@@ -179,3 +179,30 @@ test('a PR killed at its command deadline is a missed verdict', () => {
     'Verify PR first-attempt verdict rate below 99%'
   );
 });
+
+test.each([
+  ['Verify PR', 48, 'pull_request', 'Verify PR · pr #1'],
+  ['Release', 144, 'push', 'Release · push'],
+  ['Verify Nightly', 1440, 'schedule', 'Verify Nightly · schedule'],
+] as const)(
+  '%s warns as soon as less than one fifth of the budget remains',
+  (stage, goal, event, title) => {
+    const report = (seconds: number) =>
+      durationReport(
+        stage,
+        [
+          {
+            ...run('success', seconds),
+            event,
+            head_branch: 'main',
+            display_title: title,
+          },
+        ],
+        now
+      );
+    const warning = '::warning::' + stage + ' p95 headroom goal ≤' + goal + 's';
+    expect(report(goal).lines.join('\n')).not.toContain(warning);
+    expect(report(goal + 1).lines.join('\n')).toContain(warning);
+    expect(report(goal + 1).violations).toEqual([]);
+  }
+);

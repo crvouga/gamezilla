@@ -34,6 +34,10 @@
     "verify:rebrand": "bun run scripts/verify-rebrand.ts",
     "verify:root-lint": "bun run scripts/lint-package.ts --root",
     "verify:secrets": "bun run scripts/verify-secrets.ts",
+    "verify:unit-batch:0": "bun run scripts/unit-batch.ts 0",
+    "verify:unit-batch:1": "bun run scripts/unit-batch.ts 1",
+    "verify:unit-batch:2": "bun run scripts/unit-batch.ts 2",
+    "verify:unit-batch:3": "bun run scripts/unit-batch.ts 3",
     "verify:workflow-security": "bun run scripts/verify-workflow-security.ts"
   },
   "dependencies": {

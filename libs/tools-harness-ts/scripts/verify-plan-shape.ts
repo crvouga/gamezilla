@@ -1,6 +1,7 @@
 import type { VerifyPlan, VerifyShard, VerifyTask } from './verify-shards';
 
 export type PlanContext = {
+  readonly unitBatches?: readonly string[];
   readonly secretsRange: string;
   readonly platformKey: string;
 };
@@ -87,11 +88,16 @@ export function readPlanContext(text: string): PlanContext {
   const parsed: unknown = JSON.parse(text);
   if (
     !isRecord(parsed) ||
+    (parsed['unitBatches'] !== undefined &&
+      !isStrings(parsed['unitBatches'])) ||
     typeof parsed['secretsRange'] !== 'string' ||
     typeof parsed['platformKey'] !== 'string'
   )
     throw new Error('Invalid Verify plan context');
   return {
+    ...(isStrings(parsed['unitBatches'])
+      ? { unitBatches: parsed['unitBatches'] }
+      : {}),
     secretsRange: parsed['secretsRange'],
     platformKey: parsed['platformKey'],
   };
