@@ -111,17 +111,6 @@ export const LongNameRail: Story = {
   args: {
     ...FRAME_PLAYING,
     ...YourTurn.args,
-    record: {
-      earlier: [],
-      selection: 'live',
-      turns: false,
-      moves: [],
-      movers: [],
-      perTurn: 2,
-      displayedPly: 0,
-      error: '',
-      history: true,
-    },
     table: {
       shape: 'strip',
       near: playSeat(
