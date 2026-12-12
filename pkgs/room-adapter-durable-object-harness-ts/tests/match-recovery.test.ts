@@ -38,7 +38,7 @@ function recoveryWorld(kv: MemoryKv) {
       effectHandlers: [schedule.handler],
     });
     schedule.bindInject((args) => server.injectCommand(args));
-    await server.hydrateFromStorage();
+    await server.ready;
     return { server, dispose: schedule.dispose };
   };
   return { clock, open, settled: () => queue };

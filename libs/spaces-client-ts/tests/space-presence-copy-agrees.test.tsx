@@ -16,7 +16,10 @@ import { SpaceMembersRoomAttr } from '@libs/spaces-shared-ts/space-members-messa
 import { renderWithI18n } from '@pkgs/bun-test-solid-client-ts/render';
 import { ClockProvider } from '@pkgs/clock-client-ts/solid';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
-import { RoomMetaAttr } from '@pkgs/room-root-client-ts/room-meta';
+import {
+  OFFLINE_STATUS,
+  readable,
+} from '@pkgs/room-root-client-ts/room-client';
 import type { RoomActor } from '@pkgs/room-root-shared-ts/types';
 import { SecureStorageStoreProvider } from '@pkgs/secure-storage-root-client-ts/solid';
 import { SecureStorageStore } from '@pkgs/secure-storage-root-shared-ts/secure-storage-store';
@@ -61,9 +64,6 @@ function roomWith(args: {
   readonly joined: readonly string[];
 }): Promise<Room> {
   const state = {
-    ...RoomMetaAttr.isConnected(true),
-    ...RoomMetaAttr.isSynced(true),
-    ...RoomMetaAttr.hasRoster(true),
     ...SpaceMembersRoomAttr.seats(
       Object.fromEntries(
         args.joined.map((id) => [id, { joinedAt: '2026-11-29T12:00:00.000Z' }])
@@ -71,11 +71,23 @@ function roomWith(args: {
     ),
   };
   return openSpaceRoom(SPACE, {
-    getSnapshot: () => state,
-    getRoster: () => args.roster,
-    getLog: () => [],
-    subscribe: () => () => undefined,
-    dispatch: () => null,
+    state: readable(
+      () => state,
+      () => () => {}
+    ),
+    roster: readable(
+      () => args.roster,
+      () => () => {}
+    ),
+    status: readable(
+      () => ({
+        ...OFFLINE_STATUS,
+        isConnected: true,
+        isSynced: true,
+        hasRoster: true,
+      }),
+      () => () => {}
+    ),
   });
 }
 

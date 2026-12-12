@@ -108,32 +108,30 @@ function keepDeletedPeople(
 
 export const matchRoomModule = defineRoom<RoomState, Message, Message, string>({
   name: MATCH_ROOM_MODULE,
-  commands: {
-    initialState: () => ({}),
-    handleCommand(state, command, identity) {
-      if (
-        identity !== ROOM_SERVICE_IDENTITY ||
-        !MultiplayerGameChanged.is(command.payload)
-      )
-        return {
-          ok: false,
-          error: {
-            type: ROOM_ERROR_TYPE.invalidCommand,
-            reason: 'only accepted multiplayer mutations change the match',
-          },
-        };
-      const game = command.payload.payload;
-      const current = matchRoomGame(state);
-      if (current !== null && isStaleUpdate(current, game))
-        return { ok: true, events: [] };
-      const published =
-        current === null ? game : keepDeletedPeople(current, game);
-      return { ok: true, events: [MultiplayerGameChanged(published)] };
-    },
-    applyEvent(state, event) {
-      return MultiplayerGameChanged.is(event)
-        ? { ...state, [MATCH_GAME_KEY]: event.payload }
-        : state;
-    },
+  initial: () => ({}),
+  decide(state, command, identity) {
+    if (
+      identity !== ROOM_SERVICE_IDENTITY ||
+      !MultiplayerGameChanged.is(command.payload)
+    )
+      return {
+        ok: false,
+        error: {
+          type: ROOM_ERROR_TYPE.invalidCommand,
+          reason: 'only accepted multiplayer mutations change the match',
+        },
+      };
+    const game = command.payload.payload;
+    const current = matchRoomGame(state);
+    if (current !== null && isStaleUpdate(current, game))
+      return { ok: true, events: [] };
+    const published =
+      current === null ? game : keepDeletedPeople(current, game);
+    return { ok: true, events: [MultiplayerGameChanged(published)] };
+  },
+  reduce(state, event) {
+    return MultiplayerGameChanged.is(event)
+      ? { ...state, [MATCH_GAME_KEY]: event.payload }
+      : state;
   },
 });

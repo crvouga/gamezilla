@@ -67,7 +67,7 @@
         {
           "kind": "runtime",
           "file": "pkgs/room-root-server-ts/src/room-server.ts",
-          "symbol": "handleClientMessage",
+          "symbol": "peer",
           "classification": "runtime-enforced"
         },
         {
@@ -1097,7 +1097,7 @@
         {
           "kind": "runtime",
           "file": "pkgs/room-root-server-ts/src/room-server.ts",
-          "symbol": "unregisterConnection",
+          "symbol": "detach",
           "classification": "runtime-enforced"
         },
         {

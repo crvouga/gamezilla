@@ -12,9 +12,9 @@ import { useShownInMode } from '@libs/spaces-client-ts/use-mode-visit';
 import {
   useSpaceRoomDispatch,
   useSpaceRoomSelector,
+  useSpaceRoomStatusField,
 } from '@libs/spaces-client-ts/use-space-room-selector';
 import type { Decision } from '@pkgs/permissions-shared-ts/decision';
-import { RoomMetaAttr } from '@pkgs/room-root-client-ts/room-meta';
 import { useSyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-context';
 import {
   useLocalSearchParams,
@@ -373,7 +373,7 @@ export function useDriverPlacement(
   const dispatch = useSpaceRoomDispatch();
   const canPick = useIsPuzzleDriver();
   const roomStatus = useSpaceRoomSelector(PuzzlePlayAttr.status.from);
-  const roomSynced = useSpaceRoomSelector(RoomMetaAttr.isSynced.from);
+  const roomSynced = useSpaceRoomStatusField('isSynced');
   const { status: syncStatus } = useSyncEngine();
   const gate = useRatedStartGate();
   const clearRoomPuzzle = (): void => {

@@ -118,7 +118,7 @@ export function convergenceViolations(world: LightCyclesWorld): string[] {
       return [`${peer.id} is not connected`];
     const lag =
       final !== null
-        ? resultLagOf(peer, simulationRoomResult(room.getSnapshot()), final)
+        ? resultLagOf(peer, simulationRoomResult(room.state.read()), final)
         : (lagOf(world, peer) ?? presentationLagOf(world, peer));
     return lag === null ? [] : [`${peer.id} ${lag}`];
   });

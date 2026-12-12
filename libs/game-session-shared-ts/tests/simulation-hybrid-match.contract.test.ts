@@ -73,7 +73,7 @@ test('a matched turn is decided once against live mechanics and returns a retrya
     await rig.connect('bob');
     await rig.advance(3);
     const before = await requestState(alice);
-    alice.sendSignal(
+    alice.live.send(
       SubmitSimulationInput({
         version: 1,
         epoch: before.epoch,

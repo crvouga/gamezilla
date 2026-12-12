@@ -117,7 +117,7 @@ function createRegistryWriter(
     }
     if (entry?.isCurrent() === true) {
       pendingRef.current.flush(spaceId, (payload) => {
-        entry.room.dispatch(payload);
+        entry.room.command(payload);
       });
     }
   };
@@ -162,7 +162,7 @@ function createSpaceOpenRoomsApi(deps: ApiDeps): SpaceOpenRoomsApi {
     dispatch: (spaceId, payload) => {
       const entry = committed.current.get(spaceId);
       if (entry?.isCurrent() === true) {
-        entry.room.dispatch(payload);
+        entry.room.command(payload);
         return;
       }
       pendingRef.current.enqueue(spaceId, payload);

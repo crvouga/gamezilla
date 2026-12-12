@@ -1,5 +1,5 @@
 type Source = {
-  readonly subscribe: (listener: () => void) => () => void;
+  readonly watch: (listener: () => void) => () => void;
 };
 type Subscription = {
   readonly listeners: Set<() => void>;
@@ -15,7 +15,7 @@ export function subscribeRoom(
   let subscription = subscriptions.get(source);
   if (subscription === undefined) {
     const listeners = new Set([listener]);
-    const unsubscribe = source.subscribe(() => {
+    const unsubscribe = source.watch(() => {
       for (const notify of [...listeners]) {
         if (listeners.has(notify)) notify();
       }

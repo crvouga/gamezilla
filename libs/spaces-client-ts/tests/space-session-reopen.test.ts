@@ -99,14 +99,14 @@ test('an offline controlling phone reopens with cached ownership and unchanged q
   const phone = await sessions.getOrCreate('space', 'phone-install');
   const { storage, open } = await offlinePhone(createId, phone);
   const first = await open(phone);
-  expect(first.dispatch(Increment({}))).not.toBeNull();
-  await first.flushIo();
+  expect(first.command(Increment({})).id).not.toBeNull();
+  await first.persistence.flush();
   const queued = await storage.loadQueued();
   expect(queued).toHaveLength(1);
   const command = queued[0];
   if (command === undefined) throw new Error('missing queued command');
   expect(SpaceDeviceCommand.is(command.payload)).toBe(true);
-  first.destroy();
+  first.close();
   sessions.dispose();
 
   const reopenedSessions = new SpaceOpenSessionStore(createId, identities);
@@ -120,14 +120,14 @@ test('an offline controlling phone reopens with cached ownership and unchanged q
   ).not.toBe(phone);
   const reopened = await open(recovered);
   try {
-    expect(CounterRoomAttr.count.from(reopened.getSnapshot())).toBe(1);
+    expect(CounterRoomAttr.count.from(reopened.state.read())).toBe(1);
     expect(await storage.loadQueued()).toEqual(queued);
-    expect(reopened.dispatch(Increment({}))).not.toBeNull();
-    await reopened.flushIo();
-    expect(CounterRoomAttr.count.from(reopened.getSnapshot())).toBe(2);
+    expect(reopened.command(Increment({})).id).not.toBeNull();
+    await reopened.persistence.flush();
+    expect(CounterRoomAttr.count.from(reopened.state.read())).toBe(2);
     expect(await storage.loadQueued()).toHaveLength(2);
   } finally {
-    reopened.destroy();
+    reopened.close();
     reopenedSessions.dispose();
   }
 });
@@ -139,42 +139,42 @@ test('tabs sharing Kv cannot load, resend or overwrite another device queue, and
     'owner'
   );
   const owner = await open('owner');
-  owner.dispatch(Increment({}));
-  await owner.flushIo();
+  owner.command(Increment({}));
+  await owner.persistence.flush();
   const pending = await storage.loadQueued();
   expect(pending).toHaveLength(1);
-  owner.destroy();
+  owner.close();
   const wire = queueTransport();
   const follower = await open('follower', wire.transport);
   try {
-    expect(CounterRoomAttr.count.from(follower.getSnapshot())).toBe(0);
+    expect(CounterRoomAttr.count.from(follower.state.read())).toBe(0);
     wire.welcome();
     expect(wire.sent).toEqual([]);
-    const claim = follower.dispatch(
+    const claim = follower.command(
       UseSpaceDevice({ clientId: 'follower', expectedToken: 'first' })
-    );
+    ).id;
     if (claim === null) throw new Error('missing follower claim');
-    await follower.flushIo();
+    await follower.persistence.flush();
     expect(await storageFor('follower').loadQueued()).toHaveLength(1);
     expect(await storage.loadQueued()).toEqual(pending);
     wire.acknowledge(claim);
-    await follower.flushIo();
+    await follower.persistence.flush();
     expect(await storageFor('follower').loadQueued()).toEqual([]);
     expect(await storage.loadQueued()).toEqual(pending);
   } finally {
-    follower.destroy();
+    follower.close();
   }
   const replay = queueTransport();
   const reopened = await open('owner', replay.transport);
   try {
-    expect(CounterRoomAttr.count.from(reopened.getSnapshot())).toBe(1);
+    expect(CounterRoomAttr.count.from(reopened.state.read())).toBe(1);
     replay.welcome();
     expect(replay.sent).toEqual(
       pending.map((command) => ({ v: 1, kind: 'command', ...command }))
     );
     expect(await storage.loadQueued()).toEqual(pending);
   } finally {
-    reopened.destroy();
+    reopened.close();
   }
 });
 
@@ -209,42 +209,42 @@ test('legacy queues copy only matching wrapped envelopes once and retain ambiguo
   const follower = await open('follower');
   expect(await storageFor('follower').loadQueued()).toEqual([]);
   expect(await legacy.loadQueued()).toEqual(pending);
-  follower.destroy();
+  follower.close();
   const wire = queueTransport();
   const owner = await open('owner', wire.transport);
   try {
-    expect(CounterRoomAttr.count.from(owner.getSnapshot())).toBe(1);
+    expect(CounterRoomAttr.count.from(owner.state.read())).toBe(1);
     expect(await storage.loadQueued()).toEqual(pending.slice(0, 1));
     wire.welcome();
     expect(wire.sent).toEqual([{ v: 1, kind: 'command', ...pending[0] }]);
     wire.acknowledge('owner-command');
-    await owner.flushIo();
+    await owner.persistence.flush();
     expect(await storage.loadQueued()).toEqual([]);
   } finally {
-    owner.destroy();
+    owner.close();
   }
   const reopened = await open('owner');
   expect(await storage.loadQueued()).toEqual([]);
-  expect(CounterRoomAttr.count.from(reopened.getSnapshot())).toBe(0);
+  expect(CounterRoomAttr.count.from(reopened.state.read())).toBe(0);
   expect(await legacy.loadQueued()).toEqual(pending);
-  reopened.destroy();
+  reopened.close();
 });
 
 test('away presence reopens the same durable device queue', async () => {
   const { storage, open } = await offlinePhone(() => 'command-id', 'owner');
   const owner = await open('owner');
-  owner.dispatch(Increment({}));
-  await owner.flushIo();
+  owner.command(Increment({}));
+  await owner.persistence.flush();
   const pending = await storage.loadQueued();
   expect(pending).toHaveLength(1);
-  owner.destroy();
+  owner.close();
   const awayWire = queueTransport();
   const away = await open('away:owner', awayWire.transport);
   awayWire.welcome();
   expect(awayWire.sent).toEqual(
     pending.map((command) => ({ v: 1, kind: 'command', ...command }))
   );
-  await away.flushIo();
+  await away.persistence.flush();
   expect(await storage.loadQueued()).toEqual(pending);
-  away.destroy();
+  away.close();
 });

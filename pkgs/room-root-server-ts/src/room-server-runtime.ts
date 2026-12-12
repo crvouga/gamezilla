@@ -30,7 +30,7 @@ export function roomRuntimePorts<C extends RoomCommandPayload>(args: {
 > {
   const writer = new LiveStateWriter(args);
   return {
-    saveLiveState: (payload) => writer.write(payload),
+    saveLiveState: (payload, revision) => writer.write(payload, revision),
     broadcast: args.broadcast,
     commitCommand: (id, payload) =>
       args.enqueue(async () => {
