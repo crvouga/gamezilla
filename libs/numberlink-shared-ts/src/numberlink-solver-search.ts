@@ -25,6 +25,7 @@ export type Search = {
   readonly pairs: readonly EndpointPair[];
   readonly endpoints: ReadonlyMap<string, string>;
   readonly occupied: Set<string>;
+  readonly pruneDeadEnds: boolean;
   readonly solutions: NumberlinkState[];
   readonly maxNodes: number;
   readonly maxSolutions: number;
@@ -44,6 +45,10 @@ export function createSearch(
     pairs: [...definition.pairs].sort((a, b) => distance(a) - distance(b)),
     endpoints: endpointOwners(definition),
     occupied: new Set(),
+    pruneDeadEnds:
+      definition.coverage === 'all' &&
+      !definition.bridges?.length &&
+      !definition.portals?.length,
     solutions: [],
     nodes: 0,
     exhausted: false,
@@ -178,7 +183,8 @@ function expandStep(
     hasCell(task.cells, task.next)
   )
     return [];
-  const key = track(search.definition, task.next, task.cells.at(-1));
+  const current = present(task.cells.at(-1), 'current cell');
+  const key = track(search.definition, task.next, current);
   const owner = search.endpoints.get(key);
   if (
     search.occupied.has(key) ||
@@ -186,6 +192,17 @@ function expandStep(
   )
     return [];
   search.occupied.add(key);
+  if (search.pruneDeadEnds) {
+    const finished = sameCell(task.next, task.pair.endpoints[1]);
+    const tip = finished ? undefined : key;
+    if (
+      hasDeadEndNeighbor(search, current, tip) ||
+      (finished && hasDeadEndNeighbor(search, task.next, tip))
+    ) {
+      search.occupied.delete(key);
+      return [];
+    }
+  }
   return [
     {
       kind: 'walk',
@@ -195,6 +212,37 @@ function expandStep(
     },
     { kind: 'release', key },
   ];
+}
+
+function hasDeadEndNeighbor(
+  search: Search,
+  closed: Cell,
+  tip: string | undefined
+): boolean {
+  const { definition, endpoints, occupied } = search;
+  // Only neighbors of a newly closed cell can lose an available edge.
+  for (const cell of neighbors(definition, closed)) {
+    const key = cellKey(cell);
+    if (
+      occupied.has(key) ||
+      endpoints.has(key) ||
+      !openEdge(definition, closed, cell)
+    )
+      continue;
+    let available = 0;
+    for (const next of neighbors(definition, cell)) {
+      const nextKey = cellKey(next);
+      if (
+        (nextKey === tip || !occupied.has(nextKey)) &&
+        openEdge(definition, cell, next)
+      ) {
+        available++;
+        if (available === 2) break;
+      }
+    }
+    if (available < 2) return true;
+  }
+  return false;
 }
 
 function remainingReachable(search: Search, start: number): boolean {
