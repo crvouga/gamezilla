@@ -185,12 +185,7 @@ function ServeBall(props: PaddleCourtProps): JSX.Element {
           data-serve=""
           class={styles['serve']}
         >
-          <Pressable
-            tint={false}
-            cue="none"
-            aria-label={t`Serve now`}
-            onPress={() => serve()()}
-          >
+          <Pressable tint={false} cue="none" onPress={() => serve()()}>
             <span>{t`Tap to serve`}</span>
           </Pressable>
         </div>
