@@ -130,6 +130,10 @@ const SILENT: Readonly<Record<string, string>> = {
     'zooming and panning the board only move the view',
   'game-board-ui-client-ts/path-grid-pointer.ts':
     'the trace hands each cell to the game, which cues the stroke it commits; Escape only abandons it',
+  'game-board-ui-client-ts/trail-arena/index.tsx':
+    'accessible steering sends a direction to Light Cycles, which cues the turn when the rider changes heading',
+  'game-board-ui-client-ts/trail-arena/parts.tsx':
+    'rider activation calls the arena input toggle, which plays the choose cue for the camera change',
   'game-board-ui-client-ts/word-tile-board/word-tile-navigation.tsx':
     'the rack and the board cue their own accepted tile drops',
   'battleship-board-client-ts/navigable-grid/bind.ts':
