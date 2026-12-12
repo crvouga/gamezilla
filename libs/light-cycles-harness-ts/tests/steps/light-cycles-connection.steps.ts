@@ -16,6 +16,7 @@ import {
   gameStatusText,
   stageShown,
 } from '@libs/light-cycles-harness-ts/light-cycles-game-actions';
+import { establishLightCyclesGame } from '@libs/light-cycles-harness-ts/light-cycles-lineup';
 import {
   arenaShown,
   riderShown,
@@ -42,6 +43,16 @@ function isRoundWins(
     Object.values(value).every((score) => typeof score === 'number')
   );
 }
+
+Given(
+  "{actor} rides Comet, {actor} rides Ember and {actor} rides Nova in a Light Cycles Trio in {actor}'s space",
+  (w, ...[comet, ember, nova, host]: [string, string, string, string]) =>
+    w.s.apply(establishLightCyclesGame, {
+      count: 3,
+      host,
+      riders: { Comet: comet, Ember: ember, Nova: nova },
+    })
+);
 
 Given('{actor} is away', (w, person: string) => w.s.apply(goAway, person));
 Given(
@@ -150,7 +161,11 @@ Then(
     const board = await w.s.read(arenaShown);
     expect(board).toMatchObject({ round, phase: 'countdown' });
     const start = startingCellOf(board.riders.length, rider, round);
-    expect(await w.s.read(riderShown, rider)).toMatchObject({
+    const shown = await w.s.until((s) => riderShown(s, rider), {
+      maxMs: STEP_SEEN_MS,
+      pred: (seen) => !seen.riding,
+    });
+    expect(shown).toMatchObject({
       riding: false,
       column: start.column,
       row: start.row,
