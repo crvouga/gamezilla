@@ -9,7 +9,10 @@ import type {
 } from '@libs/how-to-play-client-ts/classroom';
 import type { GameLesson } from '@libs/how-to-play-client-ts/lesson';
 import { ClassroomView } from '@libs/how-to-play-client-ts/tour';
+import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
+import { useSpaceRoomSessionId } from '@libs/spaces-client-ts/space-room-context';
 import { DefineBackButton } from '@libs/spaces-client-ts/spaces-nav-context';
+import { useSpaceCan } from '@libs/spaces-client-ts/use-space-can';
 import {
   useSpaceRoomDispatch,
   useSpaceRoomSelector,
@@ -18,7 +21,6 @@ import {
   ChangeLesson,
   ChooseLesson,
   ClassroomBoard,
-  ClassroomHost,
   type LessonChange,
 } from '@libs/spaces-shared-ts/games';
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
@@ -93,15 +95,15 @@ function useSharedClassroom(props: {
   readonly gameId: string;
   readonly lesson: GameLesson;
 }): Classroom {
-  const myId = useMyId();
-  const host = useSpaceRoomSelector(ClassroomHost.from);
+  const spaceId = useSpaceRoomSessionId();
+  const leads = useSpaceCan(
+    () => spaceId() ?? '',
+    PERMISSION.spacesLeadClassroom
+  );
   const board = useSpaceRoomSelector(ClassroomBoard.from);
   const dispatch = useSpaceRoomDispatch();
   const progress = useMyLessonProgress(() => props.gameId);
-  const watching = () => {
-    const activeHost = host();
-    return activeHost === null || activeHost !== myId();
-  };
+  const watching = () => !leads();
   const choose = (lesson: string | null): void => {
     if (watching()) return;
     dispatch(

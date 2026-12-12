@@ -121,7 +121,7 @@ Then(
   '{actor} is the host of the puzzle and can make a move',
   async (w, actor: Actor) => {
     const probe = await watchProbe(w, actor);
-    expect(probe.role).toBe('host');
+    expect(probe.leadsPuzzle).toBe(true);
     expect(probe.spectating).toBe(false);
     const seen = await w.s.until(
       async (surf) => {
@@ -140,7 +140,7 @@ Then(
   '{actor} is watching the puzzle and cannot make a move',
   async (w, actor: Actor) => {
     const probe = await watchProbe(w, actor);
-    expect(probe.role).toBe('guest');
+    expect(probe.leadsPuzzle).toBe(false);
     expect(probe.spectating).toBe(true);
     expect((await w.s.read(readPuzzleProbe, actor))?.interactive).toBe(false);
   }
