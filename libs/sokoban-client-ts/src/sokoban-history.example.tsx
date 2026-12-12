@@ -15,6 +15,7 @@ import { VisuallyHidden } from '@pkgs/ui-root-client-ts/visually-hidden';
 import type { JSX } from '@solidjs/web';
 import { createMemo, createSignal, Show, untrack } from 'solid-js';
 import { SokobanPlayerView } from './sokoban-player';
+import { sokobanPuzzleFrame } from './sokoban-puzzle-frame';
 
 function StoryWayOn(props: {
   opened: string;
@@ -239,6 +240,15 @@ function createHistoryRun(props: HistoryProps) {
   return { stack, complete, completionSaved, opened, open, onAction };
 }
 
+function figures(definition: string, state: string) {
+  const values = sokobanPuzzleContent.statistics?.(definition, state) ?? {};
+  return Object.entries(sokobanPuzzleFrame.stats).map(([key, label]) => ({
+    key,
+    label: label(),
+    value: String(values[key] ?? 0),
+  }));
+}
+
 export function SokobanHistory(props: HistoryProps) {
   const run = createHistoryRun(props);
   return (
@@ -246,6 +256,7 @@ export function SokobanHistory(props: HistoryProps) {
       puzzle={props.puzzle ?? TWO_CRATES_PUZZLE}
       complete={run.complete()}
       solvedBefore={run.completionSaved()}
+      figures={figures(props.definition, run.stack.state())}
       wayOn={
         <HistoryWayOn
           opened={run.opened()}

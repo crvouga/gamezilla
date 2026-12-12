@@ -2,10 +2,10 @@ import { defineGameClient } from '@libs/game-menu-client-ts/game-client';
 import { initialSokobanDefinition } from '@libs/sokoban-shared-ts/sokoban-board-edits';
 import { sokobanCues } from '@libs/sokoban-shared-ts/sokoban-cues';
 import { sokobanGameShared } from '@libs/sokoban-shared-ts/sokoban-game';
-import { t } from '@lingui/core/macro';
 import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { sokobanLesson } from './sokoban-lesson';
+import { sokobanPuzzleFrame } from './sokoban-puzzle-frame';
 import { sokobanSettings } from './sokoban-settings';
 
 const SokobanEditor = deferredComponent(
@@ -40,10 +40,7 @@ export const sokobanGameClient = defineGameClient({
     cues: sokobanCues,
     Player: SokobanPlayer,
     Preview: SokobanPreview,
-    frame: {
-      stats: { moves: () => t`Moves`, pushes: () => t`Pushes` },
-      turnStatus: () => null,
-    },
+    frame: sokobanPuzzleFrame,
     authoring: {
       Editor: SokobanEditor,
       initialDefinition: initialSokobanDefinition,
