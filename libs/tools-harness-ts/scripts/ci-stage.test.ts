@@ -162,7 +162,7 @@ test('gate shards install every toolchain the gate catalog needs', () => {
     "verifyWorkflow('verify-pr.yml').jobs['verify-shards']"
   ).steps.find((step) => step.uses === './.github/actions/setup');
   expect(setup?.with?.['tools']).toBe(
-    "${{ needs.verify-plan.outputs.docs == 'true' && 'bun gitleaks' || (needs.verify-plan.outputs.infra == 'true' && 'bun node gitleaks actionlint zizmor opentofu conftest' || 'bun node gitleaks actionlint zizmor') }}"
+    "${{ steps.scope.outputs.docs == 'true' && 'bun gitleaks' || (steps.scope.outputs.infra == 'true' && 'bun node gitleaks actionlint zizmor opentofu conftest' || 'bun node gitleaks actionlint zizmor') }}"
   );
   expect(
     readFileSync(
