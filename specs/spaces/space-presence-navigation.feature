@@ -4,7 +4,7 @@ Feature: Look at the people in a space
   what they were doing, so they can see who is with them without leaving.
 
   People shows one avatar and one online or idle status per account.
-  Only distinct viewing sessions count as devices. A host who remains in
+  Only distinct viewing connections count as devices. A host who remains in
   the lobby is marked In lobby. Device counts update as connections change;
   neither raw identifiers nor device fingerprints are shown. A person can
   distinguish their own viewing device from the controller, even when the

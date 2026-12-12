@@ -473,6 +473,78 @@
       "outputs": [],
       "outputLogs": "errors-only"
     },
+    "verify:unit-batch:0": {
+      "inputs": [
+        "scripts/unit-batch.ts",
+        "scripts/bun-test-batches.ts",
+        "scripts/json-fields.ts",
+        "$TURBO_ROOT$/libs/harness-ts/src/junit-cases.ts",
+        "$TURBO_ROOT$/bunfig.toml"
+      ],
+      "env": [
+        "VERIFY_UNIT_BATCH_0",
+        "FC_SEED",
+        "HARNESS_FIDELITY",
+        "PBT_NUM_RUNS",
+        "PBT_RANDOM"
+      ],
+      "outputs": [],
+      "outputLogs": "errors-only"
+    },
+    "verify:unit-batch:1": {
+      "inputs": [
+        "scripts/unit-batch.ts",
+        "scripts/bun-test-batches.ts",
+        "scripts/json-fields.ts",
+        "$TURBO_ROOT$/libs/harness-ts/src/junit-cases.ts",
+        "$TURBO_ROOT$/bunfig.toml"
+      ],
+      "env": [
+        "VERIFY_UNIT_BATCH_1",
+        "FC_SEED",
+        "HARNESS_FIDELITY",
+        "PBT_NUM_RUNS",
+        "PBT_RANDOM"
+      ],
+      "outputs": [],
+      "outputLogs": "errors-only"
+    },
+    "verify:unit-batch:2": {
+      "inputs": [
+        "scripts/unit-batch.ts",
+        "scripts/bun-test-batches.ts",
+        "scripts/json-fields.ts",
+        "$TURBO_ROOT$/libs/harness-ts/src/junit-cases.ts",
+        "$TURBO_ROOT$/bunfig.toml"
+      ],
+      "env": [
+        "VERIFY_UNIT_BATCH_2",
+        "FC_SEED",
+        "HARNESS_FIDELITY",
+        "PBT_NUM_RUNS",
+        "PBT_RANDOM"
+      ],
+      "outputs": [],
+      "outputLogs": "errors-only"
+    },
+    "verify:unit-batch:3": {
+      "inputs": [
+        "scripts/unit-batch.ts",
+        "scripts/bun-test-batches.ts",
+        "scripts/json-fields.ts",
+        "$TURBO_ROOT$/libs/harness-ts/src/junit-cases.ts",
+        "$TURBO_ROOT$/bunfig.toml"
+      ],
+      "env": [
+        "VERIFY_UNIT_BATCH_3",
+        "FC_SEED",
+        "HARNESS_FIDELITY",
+        "PBT_NUM_RUNS",
+        "PBT_RANDOM"
+      ],
+      "outputs": [],
+      "outputLogs": "errors-only"
+    },
     "verify:workflow-security": {
       "inputs": [
         "$TURBO_DEFAULT$",

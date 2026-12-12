@@ -2,10 +2,15 @@
 // @io-wall-ok clock filesystem process environment platform
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
-import { join, sep } from 'node:path';
+import { join, relative, sep } from 'node:path';
 import { removeTree } from '@pkgs/fs-server-ts/remove-tree';
 import { testConcurrency } from '@pkgs/os-server-ts/test-concurrency';
 import { slashPath } from '@pkgs/os-shared-ts/slash-path';
+import {
+  batchArguments,
+  missingTestPackages,
+  testBatches,
+} from './bun-test-batches';
 import type { CoverageThreshold } from './coverage-thresholds';
 import {
   coverageFailures,
@@ -34,11 +39,15 @@ type Options = {
 
 type RunSpec = {
   readonly plan: PackagePlan;
+  readonly directory: string;
   readonly index: number;
   readonly command: string;
 };
 
-type RunResult = RunSpec & {
+type RunResult = {
+  readonly label: string;
+  readonly cwd: string;
+  readonly coverageDir: string;
   readonly exitCode: number;
   readonly durationMs: number;
   readonly output: string;
@@ -122,7 +131,12 @@ function buildSpecs(plans: readonly PackagePlan[]): RunSpec[] {
   const specs: RunSpec[] = [];
   for (const plan of plans) {
     plan.commands.forEach((command, index) => {
-      specs.push({ plan, index, command });
+      specs.push({
+        plan,
+        index,
+        command,
+        directory: slashPath(relative(REPO_ROOT, plan.dir)),
+      });
     });
   }
   return specs;
@@ -149,15 +163,45 @@ export function scriptShellArgv(
     : ['sh', '-c', command];
 }
 
+function checkBatchReports(
+  batch: readonly RunSpec[],
+  coverageDir: string,
+  report: string
+): string[] {
+  if (!existsSync(join(coverageDir, 'lcov.info')))
+    throw new Error('Missing shared coverage report in ' + coverageDir);
+  return missingTestPackages(
+    batch,
+    existsSync(report) ? readFileSync(report, 'utf8') : ''
+  );
+}
+
 async function runSpec(
-  spec: RunSpec,
+  batch: readonly RunSpec[],
   env: NodeJS.ProcessEnv
 ): Promise<RunResult> {
+  const spec = batch[0];
+  if (!spec) throw new Error('Empty coverage batch');
   const coverageDir = join(spec.plan.coverageRoot, String(spec.index));
-  const command = `${spec.command} --coverage --coverage-reporter=lcov --coverage-dir=${JSON.stringify(slashPath(coverageDir))}`;
+  const report = join(coverageDir, 'tests.xml');
+  const flags = [
+    '--coverage',
+    '--coverage-reporter=lcov',
+    '--coverage-dir=' + slashPath(coverageDir),
+  ];
+  const shared = batch.length > 1;
+  const cwd = shared ? REPO_ROOT : spec.plan.dir;
+  mkdirSync(coverageDir, { recursive: true });
+  const argv = shared
+    ? [process.execPath, ...batchArguments(batch, report), ...flags]
+    : scriptShellArgv(
+        spec.command +
+          ' --coverage --coverage-reporter=lcov --coverage-dir=' +
+          JSON.stringify(slashPath(coverageDir))
+      );
   const startedAt = Date.now();
-  const proc = Bun.spawn([...scriptShellArgv(command)], {
-    cwd: spec.plan.dir,
+  const proc = Bun.spawn([...argv], {
+    cwd,
     env,
     stdout: 'pipe',
     stderr: 'pipe',
@@ -167,16 +211,24 @@ async function runSpec(
     new Response(proc.stderr).text(),
   ]);
   const exitCode = await proc.exited;
+  const missing =
+    shared && exitCode === 0
+      ? checkBatchReports(batch, coverageDir, report)
+      : [];
   return {
-    ...spec,
-    exitCode,
+    label: batch.map((item) => item.plan.name).join(', '),
+    coverageDir,
+    cwd,
+    exitCode: missing.length ? 1 : exitCode,
     durationMs: Date.now() - startedAt,
-    output: `${stdout}${stderr}`,
+    output:
+      `${stdout}${stderr}` +
+      (missing.length ? 'Missing tests for ' + missing.join(', ') : ''),
   };
 }
 
 type DrainContext = {
-  readonly queue: RunSpec[];
+  readonly queue: RunSpec[][];
   readonly limit: number;
   readonly env: NodeJS.ProcessEnv;
   readonly results: RunResult[];
@@ -195,7 +247,7 @@ async function drainQueue(context: DrainContext): Promise<void> {
 }
 
 async function runSpecs(
-  specs: readonly RunSpec[],
+  specs: readonly RunSpec[][],
   jobs: number,
   onDone: (result: RunResult) => void
 ): Promise<RunResult[]> {
@@ -215,15 +267,11 @@ function collectIndex(
 ): Map<string, FileCoverage> {
   const index = new Map<string, FileCoverage>();
   for (const result of results) {
-    const lcovPath = join(
-      result.plan.coverageRoot,
-      String(result.index),
-      'lcov.info'
-    );
+    const lcovPath = join(result.coverageDir, 'lcov.info');
     if (!existsSync(lcovPath)) continue;
     for (const record of parseLcov(
       readFileSync(lcovPath, 'utf8'),
-      result.plan.dir
+      result.cwd
     )) {
       const { path } = record;
       if (
@@ -245,7 +293,7 @@ function reportProgress(
 ): string[] {
   const status =
     result.exitCode === 0 ? 'ok' : `exit ${String(result.exitCode)}`;
-  const header = `[coverage] ${String(done).padStart(3)}/${String(total)} ${status.padEnd(7)} ${result.plan.name} (${formatDuration(result.durationMs)})`;
+  const header = `[coverage] ${String(done).padStart(3)}/${String(total)} ${status.padEnd(7)} ${result.label} (${formatDuration(result.durationMs)})`;
   if (result.exitCode === 0) return [header];
   const tail = result.output.slice(-FAILURE_TAIL_CHARS).trim();
   return [header, tail === '' ? '  (no output)' : tail];
@@ -274,7 +322,7 @@ async function main(): Promise<void> {
     process.stderr.write('[coverage] no packages matched\n');
     process.exit(1);
   }
-  const specs = buildSpecs(selected);
+  const specs = testBatches(buildSpecs(selected), true);
   removeTree(ARTIFACT_DIR);
   mkdirSync(ARTIFACT_DIR, { recursive: true });
   process.stdout.write(
@@ -297,7 +345,7 @@ async function main(): Promise<void> {
     ranPackages: selected.length,
     skipped: skipped.map((plan) => plan.name),
     failed: failed.map(
-      (result) => `${result.plan.name} (exit ${String(result.exitCode)})`
+      (result) => `${result.label} (exit ${String(result.exitCode)})`
     ),
     durationMs,
     artifactDir: ARTIFACT_LABEL,

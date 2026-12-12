@@ -187,3 +187,32 @@ test('unversioned files cannot enter the immutable archive', async () => {
     retainReleaseAssets(directory, new ObjectStoreImplInMemory())
   ).rejects.toThrow('not a versioned file');
 });
+
+test('a slow archive lookup does not block the next available upload slot', async () => {
+  const files = Array.from({ length: 33 }, (_, i) => [
+    'board-' + String(i) + '-12345678.js',
+    'board',
+  ]);
+  const directory = await release(Object.fromEntries(files));
+  const first = Promise.withResolvers<void>();
+  const seen = new Set<string>();
+  let active = 0;
+  let peak = 0;
+  await retainReleaseAssets(directory, {
+    head: async (key) => {
+      active++;
+      peak = Math.max(peak, active);
+      seen.add(key);
+      if (seen.size === 1) await first.promise;
+      else await Promise.resolve();
+      if (seen.size === files.length) first.resolve();
+      active--;
+      return true;
+    },
+    put: async () => {
+      throw new Error('A retained asset was overwritten');
+    },
+  });
+  expect(peak).toBe(16);
+  expect(seen.size).toBe(files.length);
+});

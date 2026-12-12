@@ -9,7 +9,14 @@ function expectPrToolCacheContract(
   restore: ReturnType<typeof stepsIn>[number] | undefined,
   install: ReturnType<typeof stepsIn>[number]
 ): void {
-  const prTools = ['bun', 'node', 'gitleaks', 'actionlint', 'zizmor'];
+  const prTools = [
+    'bun',
+    'node',
+    'gitleaks',
+    'actionlint',
+    'zizmor',
+    'ast-grep',
+  ];
   const prToolString = prTools.join(' ');
   expect(restore?.if).toContain(`'${prToolString}'`);
   expect(install.if).toContain(`'${prToolString}'`);
