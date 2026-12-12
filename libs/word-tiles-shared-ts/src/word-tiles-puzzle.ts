@@ -7,23 +7,24 @@ import type {
   PuzzleSolution,
   PuzzleValidation,
 } from '@pkgs/turn-game-shared-ts/puzzle-content';
-import type { PlacedLetter } from './word-tiles-action';
+import {
+  INITIAL_RELAY,
+  playRelay,
+  replayRelay,
+  scorePlacement,
+} from './word-tiles-relay';
+
+export { placementOf, scorePlacement } from './word-tiles-relay';
+
 import {
   CELL_COUNT,
   CENTER_CELL,
   cellName,
   neighbours,
-  parseCell,
 } from './word-tiles-board';
 import { lexiconIdentity, loadedLexicon } from './word-tiles-lexicon';
 import { generateMoves } from './word-tiles-moves';
-import {
-  boardIsEmpty,
-  evaluatePlacement,
-  isOccupied,
-  unknownWords,
-  wordCells,
-} from './word-tiles-placement';
+import { boardIsEmpty, isOccupied, wordCells } from './word-tiles-placement';
 import { RULESET } from './word-tiles-ruleset';
 import { BLANK, TILE_KINDS, TILES } from './word-tiles-tiles';
 
@@ -33,6 +34,7 @@ export type WordTilesPuzzle = {
   readonly board: string;
   readonly rack: string;
   readonly target: number;
+  readonly nextRacks?: readonly [string, string] | undefined;
 };
 
 type Decoded<T> =
@@ -60,7 +62,8 @@ function parseJson(text: string): Record<string, unknown> | null {
 
 export function encodePuzzle(puzzle: WordTilesPuzzle): string {
   return JSON.stringify({
-    v: 1,
+    v: puzzle.nextRacks ? 2 : 1,
+    nextRacks: puzzle.nextRacks,
     ruleset: puzzle.ruleset,
     lexicon: puzzle.lexicon,
     board: puzzle.board,
@@ -93,6 +96,15 @@ function isRackText(value: unknown): value is string {
   return typeof value === 'string' && /^[A-Z?]{1,7}$/.test(value);
 }
 
+function relayRacks(value: unknown): readonly [string, string] | null {
+  return Array.isArray(value) &&
+    value.length === 2 &&
+    isRackText(value[0]) &&
+    isRackText(value[1])
+    ? [value[0], value[1]]
+    : null;
+}
+
 function isTarget(value: unknown): value is number {
   return (
     typeof value === 'number' &&
@@ -104,8 +116,24 @@ function isTarget(value: unknown): value is number {
 
 function shapeOf(text: string): Decoded<WordTilesPuzzle> {
   const raw = parseJson(text);
-  if (raw === null || raw['v'] !== 1)
+  if (raw === null || (raw['v'] !== 1 && raw['v'] !== 2))
     return issue('unreadable', 'This puzzle cannot be read. Start it again.');
+  const nextRacks = relayRacks(raw['nextRacks']);
+  if (
+    (raw['v'] === 2 && !nextRacks) ||
+    (raw['v'] === 1 && raw['nextRacks'] !== undefined)
+  )
+    return issue(
+      'relay-racks',
+      'A relay needs two more racks of one to seven tiles.'
+    );
+  return checkedFields(raw, nextRacks);
+}
+
+function checkedFields(
+  raw: Record<string, unknown>,
+  nextRacks: WordTilesPuzzle['nextRacks'] | null
+): Decoded<WordTilesPuzzle> {
   const { ruleset, lexicon, board, rack, target } = raw;
   if (!isRulesetId(ruleset))
     return issue(
@@ -127,16 +155,24 @@ function shapeOf(text: string): Decoded<WordTilesPuzzle> {
     return issue('target', `Set a target from 1 to ${MAX_TARGET} points.`);
   return {
     valid: true,
-    value: { ruleset, lexicon, board, rack, target },
+    value: {
+      ruleset,
+      lexicon,
+      board,
+      rack,
+      target,
+      ...(nextRacks ? { nextRacks } : {}),
+    },
   };
 }
 
-function withinInventory(puzzle: WordTilesPuzzle): boolean {
+export function withinInventory(puzzle: WordTilesPuzzle): boolean {
   const used = new Map<string, number>();
   const add = (symbol: string) => used.set(symbol, (used.get(symbol) ?? 0) + 1);
   for (const cell of puzzle.board)
     if (cell !== '.') add(cell === cell.toUpperCase() ? cell : BLANK);
-  for (const tile of puzzle.rack) add(tile);
+  for (const rack of [puzzle.rack, ...(puzzle.nextRacks ?? [])])
+    for (const tile of rack) add(tile);
   return TILE_KINDS.every((kind) => (used.get(kind.symbol) ?? 0) <= kind.count);
 }
 
@@ -183,7 +219,7 @@ export function decodePuzzle(text: string): Decoded<WordTilesPuzzle> {
   if (!withinInventory(puzzle))
     return issue(
       'inventory',
-      'The board and rack use more of a letter than the tile set has.'
+      'The board and racks use more of a letter than the tile set has.'
     );
   if (!boardIsEmpty(puzzle.board) && !connectedThroughCentre(puzzle.board))
     return issue(
@@ -239,79 +275,6 @@ export function rackTileIds(rack: string): readonly number[] {
   });
 }
 
-type RackPlacement = {
-  readonly index: number;
-  readonly placed: PlacedLetter;
-};
-
-function rackPlacement(
-  puzzle: WordTilesPuzzle,
-  entry: string
-): RackPlacement | null {
-  const match = /^([a-o](?:[1-9]|1[0-5]))=([0-6])([A-Z]?)$/.exec(entry);
-  if (match === null) return null;
-  const cell = parseCell(present(match[1], 'match[1]'));
-  const index = Number(match[2]);
-  const tile = puzzle.rack[index];
-  if (cell === null || tile === undefined) return null;
-  const isBlank = tile === BLANK;
-  if (isBlank !== (match[3] !== '')) return null;
-  return {
-    index,
-    placed: {
-      cell,
-      letter: isBlank ? present(match[3], 'match[3]') : tile,
-      blank: isBlank,
-    },
-  };
-}
-
-export function placementOf(
-  puzzle: WordTilesPuzzle,
-  action: string
-): readonly PlacedLetter[] | null {
-  if (!action.startsWith('play:')) return null;
-  const placements: RackPlacement[] = [];
-  for (const entry of action.slice(5).split('.')) {
-    const placement = rackPlacement(puzzle, entry);
-    if (
-      placement === null ||
-      placements.some((p) => p.index === placement.index)
-    )
-      return null;
-    placements.push(placement);
-  }
-  const placed = placements.map((p) => p.placed);
-  return new Set(placed.map((p) => p.cell)).size === placed.length
-    ? placed
-    : null;
-}
-
-export function scorePlacement(
-  puzzle: WordTilesPuzzle,
-  action: string
-): Decoded<number> {
-  const placed = placementOf(puzzle, action);
-  if (placed === null)
-    return issue('action', 'Place tiles from the rack on empty squares.');
-  const evaluation = evaluatePlacement(puzzle.board, placed);
-  if (!evaluation.ok)
-    return issue(
-      'placement',
-      `That placement is not allowed: ${evaluation.refusal}.`
-    );
-  const lexicon = loadedLexicon(puzzle.lexicon);
-  if (lexicon === null)
-    return issue(
-      'lexicon-unavailable',
-      'The word list is still loading. Try again in a moment.'
-    );
-  const unknown = unknownWords(evaluation.score, lexicon.has);
-  return unknown.length > 0
-    ? issue('words', `Not in the word list: ${unknown.join(', ')}.`)
-    : { valid: true, value: evaluation.score.total };
-}
-
 function apply(
   definition: string,
   state: string,
@@ -319,6 +282,7 @@ function apply(
 ): PuzzleChange {
   const puzzle = decodePuzzle(definition);
   if (!puzzle.valid) return { accepted: false, issues: puzzle.issues };
+  if (puzzle.value.nextRacks) return playRelay(puzzle.value, state, action);
   if (decodeState(state) === null)
     return {
       accepted: false,
@@ -340,6 +304,14 @@ function apply(
 
 function complete(definition: string, state: string): boolean {
   const puzzle = decodePuzzle(definition);
+  if (puzzle.valid && puzzle.value.nextRacks) {
+    const replay = replayRelay(puzzle.value, state);
+    return (
+      replay.valid &&
+      replay.value.finished &&
+      replay.value.total >= puzzle.value.target
+    );
+  }
   const progress = decodeState(state);
   if (!puzzle.valid || progress?.played == null) return false;
   const scored = scorePlacement(puzzle.value, progress.played);
@@ -350,6 +322,7 @@ function solve(definition: string): PuzzleSolution {
   const decoded = decodePuzzle(definition);
   if (!decoded.valid) return { status: 'invalid', issues: decoded.issues };
   const puzzle = decoded.value;
+  if (puzzle.nextRacks) return { status: 'inconclusive' };
   const lexicon = loadedLexicon(puzzle.lexicon);
   if (lexicon === null) return { status: 'inconclusive' };
   const ids = rackTileIds(puzzle.rack);
@@ -388,6 +361,19 @@ function validatePublication(
 ): PuzzleValidation {
   const puzzle = decodePuzzle(definition);
   if (!puzzle.valid) return puzzle;
+  if (puzzle.value.nextRacks)
+    return evidence && complete(definition, evidence.state)
+      ? { valid: true }
+      : {
+          valid: false,
+          issues: [
+            {
+              code: 'witness',
+              message:
+                'Play all three racks and reach the combined target before publishing.',
+            },
+          ],
+        };
   if (evidence !== undefined)
     return complete(definition, evidence.state)
       ? { valid: true }
@@ -432,12 +418,21 @@ export const wordTilesPuzzleContent: PuzzleContent = {
     initial: (definition) => {
       const puzzle = decodePuzzle(definition);
       return puzzle.valid
-        ? { accepted: true, state: INITIAL_WORD_TILES_PUZZLE_STATE }
+        ? {
+            accepted: true,
+            state: puzzle.value.nextRacks
+              ? INITIAL_RELAY
+              : INITIAL_WORD_TILES_PUZZLE_STATE,
+          }
         : { accepted: false, issues: puzzle.issues };
     },
     validateState: (definition, state) => {
       const puzzle = decodePuzzle(definition);
       if (!puzzle.valid) return puzzle;
+      if (puzzle.value.nextRacks) {
+        const relay = replayRelay(puzzle.value, state);
+        return relay.valid ? { valid: true } : relay;
+      }
       return decodeState(state) === null
         ? {
             valid: false,
@@ -458,6 +453,13 @@ export const wordTilesPuzzleContent: PuzzleContent = {
   validatePublication,
   statistics: (definition, state) => {
     const puzzle = decodePuzzle(definition);
+    if (puzzle.valid && puzzle.value.nextRacks) {
+      const relay = replayRelay(puzzle.value, state);
+      return {
+        target: puzzle.value.target,
+        score: relay.valid ? relay.value.total : 0,
+      };
+    }
     const progress = decodeState(state);
     return {
       target: puzzle.valid ? puzzle.value.target : 0,

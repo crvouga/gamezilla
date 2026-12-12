@@ -9,7 +9,10 @@ import {
   CENTER_CELL,
   cellName,
 } from '@libs/word-tiles-shared-ts/word-tiles-board';
-import type { WordTilesPosition } from '@libs/word-tiles-shared-ts/word-tiles-position';
+import {
+  EMPTY_BOARD,
+  type WordTilesPosition,
+} from '@libs/word-tiles-shared-ts/word-tiles-position';
 import {
   letterPoints,
   tileOf,
@@ -21,6 +24,7 @@ import type {
   WordTileBoardCell,
   WordTileSquare,
 } from '@pkgs/game-board-ui-client-ts/word-tile-board';
+import { createMemo } from 'solid-js';
 import type { Candidate } from './word-tiles-candidate';
 
 export const COLUMN_LABELS = 'abcdefghijklmno'.split('');
@@ -105,7 +109,7 @@ function cellDetail(
 
 export function boardCells(
   position: WordTilesPosition,
-  candidate: Candidate,
+  candidate: Pick<Candidate, 'placed'>,
   editable: boolean,
   lastAction?: string | null
 ): readonly WordTileBoardCell[] {
@@ -113,16 +117,56 @@ export function boardCells(
   const recent = new Set(
     action?.kind === 'place' ? action.placed.map((tile) => tile.cell) : []
   );
-  const view = { position, candidate, editable, recent };
-  return Array.from({ length: CELL_COUNT }, (_, cell) => boardCell(view, cell));
+  const view = { position, editable };
+  return Array.from({ length: CELL_COUNT }, (_, cell) =>
+    boardCell(
+      view,
+      cell,
+      recent.has(cell),
+      candidate.placed.find((p) => p.cell === cell)
+    )
+  );
 }
 
-type BoardView = {
-  readonly position: WordTilesPosition;
-  readonly candidate: Candidate;
-  readonly editable: boolean;
-  readonly recent: ReadonlySet<number>;
-};
+export function createDraftCells(
+  position: () => WordTilesPosition,
+  candidate: () => Candidate,
+  editable: () => boolean,
+  lastAction?: () => string | null | undefined
+) {
+  const placed = createMemo(() => candidate().placed);
+  const empty = createMemo(() => {
+    const view = { position: { board: EMPTY_BOARD }, editable: editable() };
+    return Array.from({ length: CELL_COUNT }, (_, index) =>
+      boardCell(view, index, false)
+    );
+  });
+  const base = createMemo(() => {
+    const view = { position: position(), editable: editable() };
+    const action = parseAction(lastAction?.() ?? '');
+    const recent = new Set(
+      action?.kind === 'place' ? action.placed.map((tile) => tile.cell) : []
+    );
+    return empty().map((cell, i) =>
+      view.position.board[i] === '.' ? cell : boardCell(view, i, recent.has(i))
+    );
+  });
+  return createMemo(() => {
+    const tiles = placed();
+    if (!tiles.length) return base();
+    const cells = base().slice();
+    for (const tile of tiles) {
+      if (cells[tile.cell]?.state === 'empty')
+        cells[tile.cell] = boardCell(
+          { position: position(), editable: editable() },
+          tile.cell,
+          false,
+          tile
+        );
+    }
+    return cells;
+  });
+}
 
 function shownOf(
   committed: string,
@@ -149,11 +193,15 @@ function stateOf(
   return tentative !== undefined ? 'tentative' : 'empty';
 }
 
-function boardCell(view: BoardView, cell: number): WordTileBoardCell {
+function boardCell(
+  view: { position: Pick<WordTilesPosition, 'board'>; editable: boolean },
+  cell: number,
+  recent: boolean,
+  tentative?: ProposedTile
+): WordTileBoardCell {
   const committed = view.position.board[cell] ?? '.';
-  const tentative = view.candidate.placed.find((p) => p.cell === cell);
   const shown = shownOf(committed, tentative);
-  const state = stateOf(committed, tentative, view.recent.has(cell));
+  const state = stateOf(committed, tentative, recent);
   return {
     id: cellName(cell),
     letter: shown?.letter ?? '',
@@ -179,7 +227,11 @@ export function rackTiles(
     const letter = tile.symbol === '?' ? '' : tile.symbol;
     const points = tile.points;
     const name = letter === '' ? t`Blank` : letter;
-    const state = placed ? t`on the board` : selected ? t`selected` : '';
+    const state = placed
+      ? t`return this tile from the board`
+      : selected
+        ? t`selected`
+        : '';
     return [
       {
         id: String(id),
@@ -188,7 +240,7 @@ export function rackTiles(
         selected,
         placed,
         label: `${name}, ${t`${points} points`}${state === '' ? '' : `, ${state}`}`,
-        enabled: editable && !placed,
+        enabled: editable,
       },
     ];
   });

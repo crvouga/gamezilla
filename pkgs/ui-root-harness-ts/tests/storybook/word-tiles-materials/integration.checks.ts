@@ -23,8 +23,14 @@ for (const width of [390, 1440]) {
           const icon = root.locator('[data-component="GameTile"]');
           await expect(icon).toBeVisible();
           await expect(icon).toHaveAttribute('aria-hidden', 'true');
-          await expect(icon.locator('svg')).toContainText('A');
-          await expect(icon.locator('svg')).toContainText('Z');
+          await expect(icon.locator('svg text')).toHaveText([
+            'C',
+            '3',
+            'A',
+            '1',
+            'T',
+            '1',
+          ]);
           const cover = await icon.locator(':scope > span').evaluate((node) => {
             const paint = getComputedStyle(node, '::after');
             return {

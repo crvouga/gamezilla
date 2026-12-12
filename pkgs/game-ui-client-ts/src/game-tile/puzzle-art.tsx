@@ -1,6 +1,7 @@
 import type { JSX } from '@solidjs/web';
 import { createUniqueId, Show } from 'solid-js';
-import { gameColor, IconFrame, IconRim, IconWell, SCRIM } from './board-art';
+import { gameColor, IconFrame, IconRim, IconWell } from './board-art';
+import paint from './game-tile.module.css';
 
 const TRACK = [0, 1, 2] as const;
 
@@ -168,101 +169,54 @@ export function Crates(): JSX.Element {
 
 export { Paths } from './board-art';
 
-const TRAY = gameColor('word-tiles', 'canvas');
-
-function LetterTile(props: {
-  transform: string;
-  letter: string;
-  points: string;
+function LetterSquare(props: {
+  x: number;
+  y: number;
+  square?: string;
+  letter?: string;
+  points?: number;
 }): JSX.Element {
   return (
-    <g transform={props.transform}>
+    <svg x={props.x} y={props.y} width="10" height="10" viewBox="0 0 100 100">
       <rect
-        y="2"
-        width="17"
-        height="18"
-        rx="3"
-        fill={SCRIM}
-        fill-opacity=".3"
+        width="100"
+        height="100"
+        class={paint['wordSquare']}
+        data-square={props.square}
+        data-state={props.letter ? 'committed' : 'empty'}
       />
-      <rect
-        y="1.2"
-        width="17"
-        height="18"
-        rx="3"
-        fill={gameColor('word-tiles', 'accent')}
-      />
-      <rect
-        width="17"
-        height="17.2"
-        rx="3"
-        fill={gameColor('word-tiles', 'tile')}
-      />
-      <text
-        x="8"
-        y="13.6"
-        font-size="13"
-        text-anchor="middle"
-        font-weight="700"
-        font-family="var(--ui-text-label-family)"
-        fill="var(--ui-color-board-card-ink)"
-      >
-        {props.letter}
-      </text>
-      <text
-        x="12.6"
-        y="15.4"
-        font-size="4"
-        font-weight="700"
-        font-family="var(--ui-text-label-family)"
-        fill="var(--ui-color-board-card-ink)"
-      >
-        {props.points}
-      </text>
-    </g>
+      <Show when={props.letter}>
+        <g
+          fill="var(--word-ink)"
+          font-family="var(--ui-text-label-family)"
+          font-weight="700"
+        >
+          <text x="47" y="70" font-size="62" text-anchor="middle">
+            {props.letter}
+          </text>
+          <text x="94" y="94" font-size="24" text-anchor="end">
+            {props.points}
+          </text>
+        </g>
+      </Show>
+    </svg>
   );
 }
 
-/** Two cream letter tiles on the garden-green tray, beside its coral and blue bonus squares. */
 export function Letters(): JSX.Element {
   return (
-    <>
-      <IconFrame fill={TRAY} />
-      <IconWell fill={SCRIM} opacity={0.22} />
-      <path
-        d="M3 14h34M3 25h34M14 3v34M25 3v34"
-        stroke={gameColor('word-tiles', 'muted')}
-        stroke-opacity=".28"
-        stroke-width=".5"
-      />
-      <rect
-        x="4"
-        y="4"
-        width="9"
-        height="9"
-        rx="1.2"
-        fill={gameColor('word-tiles', 'one')}
-      />
-      <rect
-        x="27"
-        y="27"
-        width="9"
-        height="9"
-        rx="1.2"
-        fill={gameColor('word-tiles', 'two')}
-      />
-      <LetterTile
-        transform="translate(5 13) rotate(-9 9 10)"
-        letter="A"
-        points="1"
-      />
-      <LetterTile
-        transform="translate(18 6) rotate(8 9 10)"
-        letter="Z"
-        points="10"
-      />
-      <IconRim />
-    </>
+    <g class={paint['wordSurface']}>
+      <IconFrame fill="var(--word-tray)" />
+      <LetterSquare x={4} y={4} square="TW" />
+      <LetterSquare x={15} y={4} />
+      <LetterSquare x={26} y={4} square="DL" />
+      <LetterSquare x={4} y={15} letter="C" points={3} />
+      <LetterSquare x={15} y={15} letter="A" points={1} />
+      <LetterSquare x={26} y={15} letter="T" points={1} />
+      <LetterSquare x={4} y={26} square="TL" />
+      <LetterSquare x={15} y={26} />
+      <LetterSquare x={26} y={26} square="DW" />
+    </g>
   );
 }
 

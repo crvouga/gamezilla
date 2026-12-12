@@ -69,6 +69,26 @@ test('arrow keys move focus across squares', () => {
   expect(document.activeElement?.getAttribute('data-cell')).toBe('d3');
 });
 
+test('browser zoom remains available while a rack tile is selected', () => {
+  const view = example();
+  const tile = view.getByRole('button', { name: 'S, 1 point' });
+  fireEvent.click(tile);
+  const square = view.getByRole('button', { name: 'e3, empty' });
+  square.focus();
+  const options = { bubbles: true, cancelable: true };
+  expect(
+    fireEvent.wheel(square, { ...options, ctrlKey: true, deltaY: -80 })
+  ).toBe(true);
+  for (const modifier of [{ ctrlKey: true }, { metaKey: true }]) {
+    expect(
+      fireEvent.keyDown(square, { ...options, ...modifier, key: '=' })
+    ).toBe(true);
+  }
+  expect(document.activeElement).toBe(square);
+  expect(tile.getAttribute('aria-pressed')).toBe('true');
+  expect(square.getAttribute('data-state')).toBe('empty');
+});
+
 test('the board and rack pass the accessibility audit', () => {
   const view = example();
   const failures = auditTree(view.container);
@@ -147,89 +167,6 @@ test('the board reads its squares once per change, however a caller computes the
   ]);
 });
 
-// regression: word-tiles-native-scrollbar-clips-squares
-test('a 390px board centers the selected tile in the space between classic scrollbars', () => {
-  const view = example();
-  const viewport = view.getByRole('region', { name: 'Scrollable word board' });
-  Object.defineProperties(viewport, {
-    offsetWidth: { value: 359 },
-    clientWidth: { value: 344 },
-    offsetHeight: { value: 314 },
-    clientHeight: { value: 299 },
-  });
-  fireEvent.click(view.getByRole('button', { name: 'Enlarge board' }));
-  expect(
-    viewport.parentElement?.style.getPropertyValue('--word-tile-gutter-x')
-  ).toBe('15px');
-  expect(viewport.style.getPropertyValue('--word-tile-gutter-y')).toBe('15px');
-});
-
-test('enlargement retains all squares in an overview and announces the chosen mode', () => {
-  const view = example();
-  const enlarge = view.getByRole('button', { name: 'Enlarge board' });
-  fireEvent.click(enlarge);
-  expect(
-    view
-      .getByRole('button', { name: 'Enlarge board' })
-      .getAttribute('aria-pressed')
-  ).toBe('true');
-  const overview = view.getByRole('img', {
-    name: 'Whole board overview; outline shows the enlarged area',
-  });
-  expect(overview.querySelectorAll('[data-state]')).toHaveLength(25);
-  const indicator = overview.querySelector('[data-viewport-indicator]');
-  expect(indicator).not.toBeNull();
-  const viewport = view.getByRole('region', { name: 'Scrollable word board' });
-  Object.defineProperties(viewport, {
-    scrollWidth: { value: 824 },
-    scrollHeight: { value: 824 },
-    clientWidth: { value: 344 },
-    clientHeight: { value: 284 },
-    scrollLeft: { value: 240 },
-    scrollTop: { value: 320 },
-  });
-  const row = viewport.querySelector<HTMLElement>('[data-axis="row"]');
-  const column = viewport.querySelector<HTMLElement>('[data-axis="column"]');
-  if (row === null || column === null)
-    throw new Error('The enlarged board is missing its coordinate headers');
-  row.getBoundingClientRect = () => new DOMRect(0, 0, 24, 44);
-  column.getBoundingClientRect = () => new DOMRect(0, 0, 44, 24);
-  fireEvent.scroll(viewport);
-  expect(indicator?.getAttribute('x')).toBe('1.5');
-  expect(indicator?.getAttribute('y')).toBe('2');
-  expect(indicator?.getAttribute('width')).toBe('2');
-  expect(indicator?.getAttribute('height')).toBe('1.625');
-  fireEvent.click(view.getByRole('button', { name: 'Fit board' }));
-  expect(view.queryByRole('img')).toBeNull();
-  expect(
-    view
-      .getByRole('button', { name: 'Enlarge board' })
-      .getAttribute('aria-pressed')
-  ).toBe('false');
-});
-
-// regression: word-tiles-map-stale-harness-name
-test('board map locates a committed intersection without placing the selected rack tile', () => {
-  const view = example();
-  fireEvent.click(view.getByRole('button', { name: 'S, 1 point' }));
-  fireEvent.click(view.getByRole('button', { name: 'Enlarge board' }));
-  const find = view.getByRole('button', { name: 'Find a square' });
-  expect(find.textContent).toBe('Find a square');
-  fireEvent.click(find);
-  const locator = view.getByRole('group', { name: 'Whole board locator' });
-  const cell = locator.querySelector<HTMLButtonElement>('[data-cell="c3"]');
-  expect(cell?.getAttribute('aria-disabled')).toBe('false');
-  expect(cell?.textContent).toContain('A');
-  if (!cell) throw new Error('Missing locator intersection');
-  fireEvent.click(cell);
-  expect(view.queryByRole('dialog')).toBeNull();
-  const original = view.getByRole('button', { name: 'A 1, c3' });
-  expect(document.activeElement).toBe(original);
-  expect(view.getByTestId('example-rack-0').getAttribute('data-placed')).toBe(
-    'false'
-  );
-});
-
 function inspectionCells(): readonly WordTileBoardCell[] {
   const letters = ['Q', '', '', '', 'A', '', '', '', ''];
   return letters.map((letter, index) => ({
@@ -300,8 +237,7 @@ test('square details show the center value, inspect committed tiles, and preserv
   expect(actions).toEqual(['cell-1']);
 });
 
-// regression: word-tile-overview-rebuilds-squares
-test('a placement updates the changed square in place instead of rebuilding the board and overview', () => {
+test('a placement updates the changed square in place instead of rebuilding the board', () => {
   const [letter, setLetter] = createSignal('');
   const cells = (shown: string): readonly WordTileBoardCell[] =>
     Array.from({ length: 9 }, (_, at) => ({
@@ -329,16 +265,9 @@ test('a placement updates the changed square in place instead of rebuilding the 
       </ThemeProvider>
     </ClockProvider>
   ));
-  fireEvent.click(view.getByRole('button', { name: 'Enlarge board' }));
-  const overview = () =>
-    Array.from(
-      view
-        .getByRole('img', {
-          name: 'Whole board overview; outline shows the enlarged area',
-        })
-        .querySelectorAll('[data-state]')
-    );
-  const squaresBefore = overview();
+  const squares = () =>
+    Array.from(view.container.querySelectorAll('[data-cell]'));
+  const squaresBefore = squares();
   const untouched = view.getByTestId('stable-cell-c0');
   let labelWrites = 0;
   const setAttribute = untouched.setAttribute.bind(untouched);
@@ -348,7 +277,7 @@ test('a placement updates the changed square in place instead of rebuilding the 
   };
   setLetter('S');
   flush();
-  const squaresAfter = overview();
+  const squaresAfter = squares();
   expect(squaresAfter).toHaveLength(9);
   expect(squaresAfter.every((square, at) => square === squaresBefore[at])).toBe(
     true
