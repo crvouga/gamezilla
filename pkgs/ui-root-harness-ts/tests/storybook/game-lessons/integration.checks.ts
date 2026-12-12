@@ -49,7 +49,10 @@ const moves: Record<string, Move> = {
   },
   hearts: tap('practice-board-card-2C'),
   pong: (page) => page.getByTestId('practice-board').press('ArrowUp'),
-  sokoban: tap('sokoban-board-tile-8'),
+  sokoban: (page) =>
+    page
+      .getByRole('button', { name: 'Walk to C2: floor', exact: true })
+      .click(),
   numberlink: firstPath,
   'light-cycles': ride,
   'light-cycles-3': ride,
