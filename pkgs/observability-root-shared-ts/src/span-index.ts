@@ -57,11 +57,11 @@ export function newestFirst(a: TraceRef, b: TraceRef): number {
   return b.startedAtMs - a.startedAtMs || compareCodeUnit(a.traceId, b.traceId);
 }
 
-export function spanStartsIn(span: NarrateSpan, range: TimeRange): boolean {
+function spanStartsIn(span: NarrateSpan, range: TimeRange): boolean {
   return span.startTimeMs >= range.startMs && span.startTimeMs <= range.endMs;
 }
 
-export function spanHasAttribute(
+function spanHasAttribute(
   span: NarrateSpan,
   key: string,
   value: string
