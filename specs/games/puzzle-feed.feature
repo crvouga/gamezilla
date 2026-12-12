@@ -20,8 +20,8 @@ Feature: Customize the puzzle feed
       Given Alice is playing puzzles in their space
       And Alice has chosen "Any" for the unsaved feed history
       When Alice saves the feed settings
-      Then Alice's feed history shows "Any"
-      And Alice has a puzzle on the board
+      Then Alice has a puzzle on the board
+      And Alice's feed history shows "Any"
 
     Scenario: Raising the rating offset previews the new target before saving
       Given Alice is playing puzzles in their space
@@ -52,9 +52,9 @@ Feature: Customize the puzzle feed
       Given Alice is playing puzzles in their space
       And Alice has chosen an unsaved custom feed target raised by 2 steps
       When Alice saves the feed settings
-      Then Alice's feed targets a custom 1600
-      And Alice is served a puzzle rated between 1400 and 1800
+      Then Alice is served a puzzle rated between 1400 and 1800
       And Alice is solving a different puzzle than the one before
+      And Alice's feed targets a custom 1600
 
   Rule: Saving applies the previewed choices; closing without saving keeps the saved choices
 

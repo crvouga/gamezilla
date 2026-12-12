@@ -360,11 +360,44 @@ function boundedSpecParts(
     load.pr += cost.pr;
     load.nightly += cost.nightly;
   }
+  rebalanceFeatures(parts);
   return Object.freeze(
     parts.map((part) =>
       Object.freeze(part.sort((a, b) => comparePaths(unitKey(a), unitKey(b))))
     )
   );
+}
+
+function rebalanceFeatures(parts: SpecUnit[][]): void {
+  for (const full of parts) {
+    const excess = partLoad(full).load - PART_LOAD;
+    if (excess <= 0) continue;
+    for (const other of parts) {
+      const spare = PART_LOAD - partLoad(other).load;
+      if (spare < excess) continue;
+      if (swapFeatures(full, other, excess, spare)) break;
+    }
+  }
+}
+
+function swapFeatures(
+  full: SpecUnit[],
+  other: SpecUnit[],
+  excess: number,
+  spare: number
+): boolean {
+  for (const [i, large] of full.entries()) {
+    if (large.variants === undefined || large.replays !== undefined) continue;
+    for (const [j, small] of other.entries()) {
+      if (small.variants === undefined || small.replays !== undefined) continue;
+      const delta = large.weight - small.weight;
+      if (delta < excess || delta > spare) continue;
+      full[i] = small;
+      other[j] = large;
+      return true;
+    }
+  }
+  return false;
 }
 
 function comparePaths(a: string, b: string): number {

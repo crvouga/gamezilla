@@ -8,8 +8,8 @@ import type { ProductHarness } from '@libs/harness-ts/harness';
 import { controlIsEnabled } from '@pkgs/ui-testing-root-shared-ts/control-is-enabled';
 import { showGameSessions } from './game-navigation';
 import {
+  closeGameSessionSheets,
   openGameSessionPlace,
-  showGameSessionHome,
 } from './game-session-places';
 import type { GameSessionProbe } from './game-session-probe';
 import { readGameSessionProbe } from './game-session-probe';
@@ -85,7 +85,7 @@ async function revealControl(
     (await ui.get('game-session-new').isVisible())
   ) {
     await ui.get('game-session-new').tap();
-  } else if (row === '') await showGameSessionHome(s, actor);
+  } else if (row === '') await closeGameSessionSheets(s, actor);
   else await openGameSessionPlace(s, actor, row, target);
   if (
     input.operation === 'clock' &&
@@ -218,7 +218,7 @@ async function tapAndSettle(
   }
   if (isCancelOrResign(input) && (await ui.get(`${target}-done`).isVisible()))
     await ui.get(`${target}-done`).tap();
-  await showGameSessionHome(s, actor);
+  await closeGameSessionSheets(s, actor);
 }
 
 export async function operateGameSessionControls(
@@ -235,7 +235,7 @@ export async function operateGameSessionControls(
   }
   await revealControl(s, actor, input, probe);
   if (!(await controlUsable(s, actor, target))) {
-    await showGameSessionHome(s, actor);
+    await closeGameSessionSheets(s, actor);
     await chooseGameSession(s, actor, input);
     return;
   }

@@ -37,7 +37,6 @@ When(
   'they open the line after the reply and choose an earlier move',
   async (w) => {
     await w.journey.act('reviewEarlierMove', async (ui) => {
-      await tap(ui, 'chess-puzzle-line-open');
       await expectVisible(ui, Handles.chessPuzzleMovePly(2));
       await tap(ui, Handles.chessPuzzleMovePly(0));
     });
@@ -46,7 +45,6 @@ When(
 
 When('they close the line and return to the latest move', async (w) => {
   await w.journey.act('returnToLatestMove', async (ui) => {
-    await tap(ui, 'chess-puzzle-line-close');
     await tap(ui, 'chess-puzzle-return-live');
     await ui
       .get('chess-puzzle-return-live')

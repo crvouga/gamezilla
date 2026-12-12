@@ -22,7 +22,6 @@ const meta = {
   args: {
     ...storyArgs(),
     stage: 'idle',
-    place: { screen: 'home' },
   },
 } satisfies Meta<typeof MatchmakingScreenView>;
 export default meta;
@@ -43,16 +42,14 @@ export const FirstVisit: Story = {
   args: { find: { players: 2, timed: false, timeControl: '5+0', fresh: true } },
 };
 
-/** A game with clock choices: the chosen clock is one row directly over Find, one press from changing. */
+/** A game with clock choices: every clock inline, the chosen one marked. */
 export const FindTimed: Story = {
   args: TIMED,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    const row = await canvas.findByTestId('multiplayer-open-time-control');
-    await expect(row).toHaveTextContent('5 min');
     await expect(
-      canvas.getByTestId('multiplayer-time-control-choice').nextElementSibling
-    ).toBe(canvas.getByTestId('multiplayer-find'));
+      await canvas.findByTestId('multiplayer-time-control-5-0')
+    ).toHaveAttribute('aria-pressed', 'true');
   },
 };
 
@@ -174,14 +171,11 @@ export const LongContent: Story = {
   },
 };
 
-/** Choosing a time control returns to the search with it, then finding an opponent at it. */
+/** Choosing a time control, then finding an opponent at it. */
 export const ChooseTimeControl: Story = {
   args: TIMED,
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement);
-    await userEvent.click(
-      await canvas.findByTestId('multiplayer-open-time-control')
-    );
     await userEvent.click(
       await canvas.findByTestId('multiplayer-time-control-3-2')
     );
@@ -191,21 +185,15 @@ export const ChooseTimeControl: Story = {
   },
 };
 
-/** The ratings and the guide are each one row away, and Back returns. */
-export const OpenRatings: Story = {
+/** The ratings and the guide are inline on the setup. */
+export const Ratings: Story = {
   args: TIMED,
-  play: async ({ args, canvasElement }) => {
+  play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await userEvent.click(
-      await canvas.findByTestId('multiplayer-open-ratings')
-    );
-    await expect(args.onOpen).toHaveBeenCalledWith({
-      screen: 'ratings',
-      from: 'home',
-    });
     await expect(
       await canvas.findByTestId('multiplayer-rating-blitz-value')
     ).toHaveTextContent('1623');
+    await expect(await canvas.findByTestId('multiplayer-guide')).toBeVisible();
   },
 };
 

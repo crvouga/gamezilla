@@ -55,9 +55,7 @@ test.each(modes)(
     expect(await ui.get('game-session-blue-choices').isVisible()).toBe(
       seats === 4
     );
-    await s.apply(tap, 'game-session-black-choices');
     await ui.get('game-session-black-open').expect.visible();
-    await ui.get('game-session-black-invite-choose').expect.visible();
     expect(await ui.get('game-session-black-bot').isVisible()).toBe(false);
     const current = await s.read(
       async (world) => (await gameSessionView(world, 'alice')).current

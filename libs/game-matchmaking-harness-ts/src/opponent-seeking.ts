@@ -28,11 +28,7 @@ import {
   forgetMultiplayerReply,
   sendMultiplayerCommand,
 } from './multiplayer-commands';
-import {
-  MULTIPLAYER_SCREEN,
-  openMultiplayerPlace,
-  returnToMultiplayerHome,
-} from './multiplayer-places';
+import { MULTIPLAYER_SCREEN, openMultiplayerPlace } from './multiplayer-places';
 import { multiplayerView } from './multiplayer-reads';
 import { clockChoiceOf, requestGameOpponent } from './multiplayer-search-ui';
 import { multiplayerSpaceId } from './multiplayer-spaces';
@@ -360,9 +356,8 @@ async function seekFromFindingAnOpponent(
     await s.session.waitForIdle();
     return;
   }
-  const clocks = await openMultiplayerPlace(s, actor, 'time-control');
+  await openMultiplayerPlace(s, actor, 'home');
   if (!(await choice.isVisible())) {
-    if (clocks === 'opened') await returnToMultiplayerHome(s, actor);
     await Promise.resolve(
       sendMultiplayerCommand.act(s, actor, {
         name: 'findChessOpponent',

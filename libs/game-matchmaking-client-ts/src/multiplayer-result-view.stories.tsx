@@ -71,7 +71,6 @@ const meta = {
   args: {
     ...storyArgs(),
     stage: 'finished',
-    place: { screen: 'result' },
     game: STORY_FINISHED_GAME,
   },
 } satisfies Meta<typeof MatchmakingScreenView>;
@@ -179,38 +178,19 @@ export const CommandRefused: Story = {
   args: { error: 'Multiplayer game could not accept that command.' },
 };
 
-/** Review a finished game, copy its record, then return to its moves. */
+/** Review a finished game in its moves sheet and copy its record. */
 export const OpenMoves: Story = {
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement);
     await userEvent.click(await canvas.findByTestId('multiplayer-open-moves'));
-    await expect(args.onOpen).toHaveBeenCalledWith({ screen: 'moves' });
-    await userEvent.click(
-      await canvas.findByRole('button', { name: 'Game record' })
-    );
-    const record = within(
-      await canvas.findByRole('dialog', { name: 'Game record' })
-    );
-    const copy = record.getByTestId('multiplayer-copy-game-record');
-    await expect(copy).toBeVisible();
+    const copy = await canvas.findByTestId('multiplayer-copy-game-record');
     await userEvent.click(copy);
     await expect(args.commands.copy).toHaveBeenCalledWith(
       STORY_FINISHED_GAME.record?.record
     );
-    await userEvent.click(record.getByRole('button', { name: 'Close' }));
     await expect(
       await canvas.findByRole('button', { name: 'Back one move' })
     ).toBeVisible();
-  },
-};
-
-/** A new game at another clock starts from the search's hub, one row away. */
-export const OpenFind: Story = {
-  play: async ({ args, canvasElement }) => {
-    const canvas = within(canvasElement);
-    await userEvent.click(await canvas.findByTestId('multiplayer-open-find'));
-    await expect(args.onOpen).toHaveBeenCalledWith({ screen: 'home' });
-    await expect(await canvas.findByTestId('multiplayer-find')).toBeVisible();
   },
 };
 

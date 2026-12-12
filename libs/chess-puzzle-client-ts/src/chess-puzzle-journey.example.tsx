@@ -1,4 +1,3 @@
-import { useStoryPuzzlePlaces } from '@libs/game-puzzle-client-ts/puzzle-places-story.example';
 import {
   PUZZLE_PLAY_STORY_ARGS,
   PuzzleStageScreenView,
@@ -13,8 +12,6 @@ const STEPS = [
   { position: STORY_LINE.afterBxd1, move: 'c4f7', reply: 'e8e7' },
   { position: STORY_LINE.afterKe7, move: 'c3d5', reply: 'c3d5' },
 ] as const;
-
-const noop = (): void => {};
 
 function pliesAfter(step: number): number {
   return Math.min(6, 1 + step * 2);
@@ -41,12 +38,6 @@ function createJourney() {
       setHint(false);
     } else if (step() === 0 && action === 'c3d5') setWrong(true);
   };
-  const places = useStoryPuzzlePlaces({
-    stage: () => (solved() ? 'finished' : 'playing'),
-    place: () => ({ screen: 'play' }),
-    onOpen: noop,
-    onBack: noop,
-  });
   return {
     step,
     wrong,
@@ -57,7 +48,6 @@ function createJourney() {
     lastAction,
     retry,
     play,
-    places,
     showHint: () => setHint(true),
   };
 }
@@ -79,11 +69,7 @@ function journeyBoard(journey: Journey, size: Accessor<number>) {
       mode="play"
       position={journey.position()}
       orientation="white"
-      interactive={
-        !journey.wrong() &&
-        !journey.solved() &&
-        journey.places.place().screen === 'play'
-      }
+      interactive={!journey.wrong() && !journey.solved()}
       sound={false}
       syncKey={journey.revision()}
       onAction={journey.play}
@@ -108,14 +94,10 @@ function journeyBoard(journey: Journey, size: Accessor<number>) {
 
 export function ChessPuzzleJourney() {
   const journey = createJourney();
-  const { wrong, solved, hint, step, places } = journey;
+  const { wrong, solved, hint, step } = journey;
   return (
     <PuzzleStageScreenView
       {...PUZZLE_PLAY_STORY_ARGS}
-      stage={solved() ? 'finished' : 'playing'}
-      place={places.place()}
-      onOpen={places.onOpen}
-      onBack={places.onBack}
       line={storyLine({ count: pliesAfter(step()), awaiting: !solved() })}
       boardSizing="width"
       status={wrong() ? 'wrong' : solved() ? 'solved' : 'solving'}
