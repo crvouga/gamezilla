@@ -58,8 +58,10 @@ html {
   border-radius: var(--ui-radius-full);
   box-shadow: var(--ui-elev-inset);
   display: grid;
+  height: 40px;
   margin-top: var(--ui-space-md);
   visibility: hidden;
+  width: 40px;
 }
 
 .startup-shell-slow .activity-socket {
