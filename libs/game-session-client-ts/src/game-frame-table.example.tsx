@@ -15,7 +15,7 @@ import type {
   GameWinner,
 } from '@pkgs/turn-game-shared-ts/game-rules';
 import type { JSX } from '@solidjs/web';
-import { merge, Show, untrack } from 'solid-js';
+import { createSignal, merge, Show, untrack } from 'solid-js';
 import { fn } from 'storybook/test';
 import { FramePrivateSetupSheet } from './game-frame-agreed-view';
 import { FrameStory } from './game-frame-board.example';
@@ -254,14 +254,29 @@ function tableRecord(props: TableProps): FrameRecord {
   };
 }
 
+function reviewableTable(props: TableProps, viewer: () => GameSide | null) {
+  const [reviewing, setReviewing] = createSignal(false);
+  return { session: sessionBoard(props, viewer, reviewing), setReviewing };
+}
+
 function tableShape(props: TableProps): FrameTable['shape'] {
   if (props.presentation.frame.boardSeats === true) return 'board';
   return props.sides.length > 2 ? 'rail' : 'strip';
 }
 
-function sessionBoard(props: TableProps, viewer: () => GameSide | null) {
+function sessionBoard(
+  props: TableProps,
+  viewer: () => GameSide | null,
+  reviewing: () => boolean
+) {
   return untrack(() => {
     const board: GameFrameBoardProps = merge(props.board, {
+      get hand() {
+        return reviewing() ? null : props.board.hand;
+      },
+      get interactive() {
+        return !reviewing() && props.board.interactive;
+      },
       get position() {
         return props.board.livePosition ?? props.board.position;
       },
@@ -296,7 +311,7 @@ function tableSeats(props: TableProps, near: GameSide): FrameTable {
 function GameFrameTable(props: TableProps): JSX.Element {
   const device = useSpaceSessionStatus();
   const viewer = (): GameSide | null => viewerOf(props);
-  const session = sessionBoard(props, viewer);
+  const { session, setReviewing } = reviewableTable(props, viewer);
   const near = (): GameSide => viewer() ?? props.board.orientation;
   const over = (): boolean => props.ending !== undefined;
   const seated = (): boolean => viewer() !== null && !over();
@@ -335,6 +350,7 @@ function GameFrameTable(props: TableProps): JSX.Element {
           : FRAME_NO_NEXT
       }
       record={tableRecord(props)}
+      onReviewing={setReviewing}
       board={
         <>
           <session.Board />

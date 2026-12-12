@@ -90,6 +90,41 @@ test('storybook integration: Quoridor gaps place both walls and a pawn travels f
 
 test.describe('mouse', () => {
   test.use({ viewport: { width: 1440, height: 1024 }, hasTouch: false });
+  for (const [variant, destination] of [
+    ['classic', 'e8'],
+    ['hill', 'b5'],
+  ] as const) {
+    test(`${variant} keeps pawn and gap input locked while reviewing the latest move`, async ({
+      page,
+    }) => {
+      await expectQuoridorStoryPasses(
+        page,
+        `screens-games-quoridor-${variant}--direct-manipulation`
+      );
+      const board = page.getByTestId('game-session-board');
+      const cell = (id: string) => board.locator(`[data-cell="${id}"]`);
+      await cell('e2').click();
+      await page.getByTestId('game-session-review-moves').click();
+      const back = page.getByTestId('game-session-back-to-live');
+      await expect(back).toBeVisible();
+      const target = await center(cell(destination));
+      await page.mouse.click(target.x, target.y);
+      await expect(cell(destination)).not.toHaveAttribute(
+        'data-tone',
+        'occupied'
+      );
+      const d4 = await center(cell('d4'));
+      const e5 = await center(cell('e5'));
+      await page.mouse.move(d4.x + (e5.x - d4.x) / 4, (d4.y + e5.y) / 2);
+      await page.mouse.down();
+      await expect(board.locator('[data-preview-wall]')).toHaveCount(0);
+      await page.mouse.up();
+      await expect(board.locator('[data-wall]')).toHaveCount(0);
+      await back.click();
+      await cell(destination).click();
+      await expect(cell(destination)).toHaveAttribute('data-tone', 'occupied');
+    });
+  }
   test('storybook integration: Quoridor gaps place both walls and a pawn travels from its previous square', async ({
     page,
   }) => {

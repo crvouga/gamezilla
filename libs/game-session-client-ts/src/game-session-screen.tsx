@@ -240,6 +240,7 @@ function FrameScreenView(props: {
       onBack={frame.leave.leave}
       onSeek={frame.reviewed.seek}
       onReturnLive={frame.review.returnLive}
+      onReviewing={frame.review.setReviewing}
       onSelectRecord={frame.review.select}
       onOpenHistory={() => model.openHistory?.()}
     />
