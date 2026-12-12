@@ -81,14 +81,19 @@ function AppBoot(): JSX.Element {
   return <client.App />;
 }
 
-await afterNextPaint(wallTimers, wallWebAnimationFramePort());
-root.replaceChildren();
-const dispose = renderApplication(
-  () => (
-    <BrowserOpening root={root} timers={wallTimers}>
-      <AppBoot />
-    </BrowserOpening>
-  ),
-  root
-);
-if (import.meta.hot) import.meta.hot.dispose(dispose);
+function renderAppBoot(root: HTMLElement): void {
+  root.replaceChildren();
+  const dispose = renderApplication(
+    () => (
+      <BrowserOpening root={root} timers={wallTimers}>
+        <AppBoot />
+      </BrowserOpening>
+    ),
+    root
+  );
+  if (import.meta.hot) import.meta.hot.dispose(dispose);
+}
+
+void afterNextPaint(wallTimers, wallWebAnimationFramePort()).then(() => {
+  renderAppBoot(root);
+});

@@ -28,7 +28,6 @@ import { AppThemeProvider } from './app-theme-provider';
 import { BootLoadingShell } from './boot-loading-shell';
 import { OpeningContent, useOpening } from './browser-opening';
 import { ConnectionNotice } from './connection-notice';
-import { installDomSizeAssertion } from './dom-size-assertion';
 import {
   type AppHostCapabilities,
   BROWSER_APP_HOST,
@@ -36,7 +35,6 @@ import {
 } from './embedded-app-context';
 import { EmbeddedHrefPersistence } from './embedded-href-persistence';
 import { originAvailabilityFor } from './origin-availability-for-env';
-import { installLongTaskPerfAssertion } from './perf-assertions';
 import { RootErrorBoundary } from './root-error-boundary';
 import { ScreenExperience } from './screen-experience';
 import { SyncStatusRoot } from './sync-status-context';
@@ -51,6 +49,13 @@ export type ProductAppProps = {
   /** Router outlet. */
   readonly children: JSX.Element;
 };
+
+const DEV_PERF_GUARDS = deferredModule(() =>
+  Promise.all([
+    import('./long-frame-assertion'),
+    import('./dom-size-assertion'),
+  ])
+);
 
 const ENGLISH_MESSAGES = deferredModule(
   () => import('@libs/app-root-shared-ts/en-messages')
@@ -73,21 +78,28 @@ function PrefetchAfterOpening(props: {
   const pool = useSyncEnginePool();
   const opening = useOpening();
   const env = useClientEnv();
-  let disposeLongTasks: (() => void) | null = null;
-  let disposeDomSize: (() => void) | null = null;
+  let disposed = false;
+  let disposeGuards: (() => void) | null = null;
   onCleanup(() => {
-    disposeLongTasks?.();
-    disposeLongTasks = null;
-    disposeDomSize?.();
-    disposeDomSize = null;
+    disposed = true;
+    disposeGuards?.();
+    disposeGuards = null;
   });
+  const installGuards = (): void => {
+    void DEV_PERF_GUARDS.load().then(([frames, dom]) => {
+      if (disposed || disposeGuards !== null) return;
+      const stopFrames = frames.installLongTaskPerfAssertion();
+      const stopDom = dom.installDomSizeAssertion(env.timers);
+      disposeGuards = () => {
+        stopFrames();
+        stopDom();
+      };
+    });
+  };
   onSettled(() => {
     const start = (): void => {
       props.onOpened();
-      if (props.installPerfAssertions) {
-        disposeLongTasks ??= installLongTaskPerfAssertion();
-        disposeDomSize ??= installDomSizeAssertion(env.timers);
-      }
+      if (props.installPerfAssertions) installGuards();
       reportAppUsable();
       void Promise.allSettled([
         ENGLISH_MESSAGES.load().then(({ messages }) =>

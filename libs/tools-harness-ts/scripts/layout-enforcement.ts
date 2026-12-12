@@ -101,7 +101,12 @@ export const LAYOUT_ENFORCEMENT: readonly EnforcementPoint[] = [
   },
   {
     file: 'libs/app-root-client-ts/src/perf-assertions.ts',
-    holds: ['frozenFrame: 100,', "'long-animation-frame'"],
+    holds: ['frozenFrame: 100,'],
+    why: 'development builds crash on a frame that blocks the main thread for a tenth of a second',
+  },
+  {
+    file: 'libs/app-root-client-ts/src/long-frame-assertion.ts',
+    holds: ["'long-animation-frame'"],
     why: 'development builds crash on a frame that blocks the main thread for a tenth of a second',
   },
   {
