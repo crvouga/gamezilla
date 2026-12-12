@@ -1,7 +1,13 @@
 import { ratedStartKey } from '@libs/game-puzzle-shared-ts/rated-start-key';
-import { usePermissions } from '@libs/permissions-client-ts/use-permissions';
+import {
+  type Permissions,
+  usePermissions,
+} from '@libs/permissions-client-ts/use-permissions';
 import { ACTION } from '@libs/permissions-shared-ts/permission-catalog';
-import { useClock, useTimers } from '@pkgs/clock-client-ts/solid';
+import {
+  type ClockContextValue,
+  useClockContext,
+} from '@pkgs/clock-client-ts/solid';
 import type { Decision } from '@pkgs/permissions-shared-ts/decision';
 import {
   type Accessor,
@@ -17,9 +23,13 @@ export type RatedStartGate = {
 };
 
 export function useRatedStartGate(): RatedStartGate {
-  const permissions = usePermissions();
-  const clock = useClock();
-  const timers = useTimers();
+  return createRatedStartGate(usePermissions(), useClockContext());
+}
+
+export function createRatedStartGate(
+  permissions: Pick<Permissions, 'isLoading' | 'can' | 'consume'>,
+  { clock, timers }: ClockContextValue
+): RatedStartGate {
   const [denial, setDenial] = createSignal<Decision | null>(null);
   let retryHandle: unknown = null;
 
@@ -40,9 +50,14 @@ export function useRatedStartGate(): RatedStartGate {
       denied: denial() !== null,
     }),
     (now, before) => {
-      if (!now.known) return;
-      if (now.denied && now.allowed && before?.allowed === false)
+      if (
+        now.known &&
+        now.allowed &&
+        now.denied &&
+        (before?.known === false || before?.allowed === false)
+      ) {
         untrack(retry);
+      }
     }
   );
 
