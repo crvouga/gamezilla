@@ -19,6 +19,7 @@ export const profilesByIds = defineQuery({
         username_changed_at, deleted_at
       FROM profile
       WHERE id IN (${join(ids)})
+      ORDER BY id
 `);
     return { profile: rows };
   },

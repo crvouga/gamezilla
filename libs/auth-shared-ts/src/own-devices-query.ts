@@ -24,6 +24,7 @@ export const ownDevices = defineQuery({
         deleted_at
       FROM auth_devices
       WHERE user_id = ${ctx.env.actorId}
+      ORDER BY id
 `);
     return { auth_devices: rows };
   },
