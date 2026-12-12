@@ -49,6 +49,7 @@ const EXPECTED_WORKFLOW_FILES = [
   'mobile.yml',
   'populate.yml',
   'production-diagnostics.yml',
+  'typecheck-cache.yml',
   'verify-full.yml',
   'verify-merge-queue.yml',
   'verify-nightly.yml',
