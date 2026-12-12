@@ -4,9 +4,11 @@ import { useLayoutMode } from '@pkgs/ui-root-client-ts/use-layout-mode';
 import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
 import type { FramePlaceProps } from './game-session-screen-view';
+import { createRailCommands, RAIL_COACH_LINES } from './use-rail-commands';
 
 export function SessionCoach(props: FramePlaceProps): JSX.Element {
   const mode = useLayoutMode();
+  const rail = createRailCommands();
   const boardGuides = () =>
     props.boardWorkspace === true && mode() === 'compact';
   const guidance = () => {
@@ -35,7 +37,12 @@ export function SessionCoach(props: FramePlaceProps): JSX.Element {
         </Show>
       }
     >
-      {(coach) => <CoachLine {...coach().line} />}
+      {(coach) => (
+        <CoachLine
+          {...coach().line}
+          numberOfLines={rail.inline() ? RAIL_COACH_LINES : undefined}
+        />
+      )}
     </Show>
   );
 }
