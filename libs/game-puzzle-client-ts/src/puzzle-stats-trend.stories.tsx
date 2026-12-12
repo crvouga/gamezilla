@@ -32,6 +32,3 @@ export const Empty: Story = { args: { stats: STORY_NO_STATS, gameLog: [] } };
 export const LongHistory: Story = {
   args: { stats: STORY_LONG_STATS, gameLog: STORY_LONG_LOG },
 };
-
-/** Inside the personal stats route: no title of its own, the host scrolls. */
-export const Nested: Story = { args: { titled: false, nested: true } };
