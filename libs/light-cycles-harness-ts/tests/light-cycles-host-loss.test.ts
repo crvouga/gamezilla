@@ -42,8 +42,11 @@ test('Trio host loss keeps Nova informed through resync and allows steering afte
     pred: (board) =>
       board.live && board.round === 3 && board.phase === 'running',
   });
-  console.log('READY', JSON.stringify(ready));
-  expect(ready.riders[2]).toMatchObject({ riding: true, steeredHere: true });
+  expect(ready.riders[2]).toMatchObject({
+    heading: 'left',
+    riding: true,
+    steeredHere: true,
+  });
   await s.apply(steerLightCyclesRider, {
     rider: 'Nova',
     heading: 'down',
@@ -57,4 +60,13 @@ test('Trio host loss keeps Nova informed through resync and allows steering afte
       board.phase === 'running' && board.riders[2]?.heading === 'down',
   });
   expect(moved.steering).toBe('riding');
+  const confirmed = await s.until(
+    (room) => lightCyclesBoardShown(room, 'alice'),
+    {
+      maxMs: 2000,
+      stepMs: 100,
+      pred: (board) => board.riders[2]?.heading === 'down',
+    }
+  );
+  expect(confirmed.round).toBe(3);
 }, 120000);

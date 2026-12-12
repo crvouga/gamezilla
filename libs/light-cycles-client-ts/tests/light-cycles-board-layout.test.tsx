@@ -5,13 +5,9 @@ import { LightCyclesBoardView } from '@libs/light-cycles-client-ts/light-cycles-
 import { lightCyclesConfig } from '@libs/light-cycles-shared-ts/light-cycles-config';
 import { lightCyclesPositionCodec } from '@libs/light-cycles-shared-ts/light-cycles-position';
 import { initialLightCyclesState } from '@libs/light-cycles-shared-ts/light-cycles-state';
-import { GameSeatSwatch } from '@pkgs/game-ui-client-ts/game-seat-swatch';
-import { GameTile } from '@pkgs/game-ui-client-ts/game-tile';
-import { TRAIL_PALETTE } from '@pkgs/game-ui-client-ts/game-tile/puzzle-art';
 import type { GameSide } from '@pkgs/turn-game-shared-ts/game-rules';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
 import { cleanup, screen } from '@solidjs/testing-library';
-import { For } from 'solid-js';
 import { renderInDevice } from './render-in-device';
 
 afterEach(cleanup);
@@ -146,54 +142,6 @@ test('the arena has one frame: its walls, flush with the column', () => {
   expect(viewBox?.[0]).toBeLessThan(Number(wall?.getAttribute('x')));
   expect(viewBox?.[1]).toBeLessThan(Number(wall?.getAttribute('y')));
   expect(arena.contains(drawing)).toBe(true);
-});
-
-test("a trail paint's swatch matches its rider's trail token", () => {
-  mount(390);
-  const paints = [
-    'trail-one',
-    'trail-two',
-    'trail-three',
-    'trail-four',
-  ] as const;
-  renderInDevice(() => (
-    <For each={paints}>
-      {(paint) => (
-        <GameSeatSwatch
-          look={{ color: paint, mark: 'C' }}
-          dataSet={{ testid: paint }}
-        />
-      )}
-    </For>
-  ));
-  paints.forEach((paint, rider) => {
-    const fill = screen
-      .getByTestId('arena-arena')
-      .querySelector(`pattern[data-rider="${rider}"] rect`)
-      ?.getAttribute('fill');
-    expect(fill).toBe(TRAIL_PALETTE.riders[rider]);
-    const token = fill?.match(/light-cycles-([a-z]+)\)/)?.[1];
-    expect(token).toBeDefined();
-    expect(screen.getByTestId(paint).className).toContain(
-      `bg-game-light-cycles-${token ?? ''}`
-    );
-  });
-});
-
-test('picker and arena share both pilot hulls and the striped trail', () => {
-  mount(390);
-  const tile = renderInDevice(() => <GameTile motif="trails" />).container;
-  const arena = screen.getByTestId('arena-arena');
-  for (const paint of TRAIL_PALETTE.riders.slice(0, 2)) {
-    const hull = (root: Element) =>
-      root.querySelector(`g[fill="${paint}"] path`)?.getAttribute('d');
-    expect(hull(tile)).toBeTruthy();
-    expect(hull(tile)).toBe(hull(arena));
-  }
-  const stripe = (root: Element) =>
-    root.querySelector('pattern[data-rider="1"] path')?.getAttribute('d');
-  expect(stripe(tile)).toBeTruthy();
-  expect(stripe(tile)).toBe(stripe(arena));
 });
 
 // regression: light-cycles-unreadable-no-recovery

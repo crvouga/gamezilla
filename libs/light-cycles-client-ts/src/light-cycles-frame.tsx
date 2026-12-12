@@ -23,7 +23,7 @@ import {
 } from '@pkgs/turn-game-shared-ts/game-frame';
 import type { GameSimulationControls } from '@pkgs/turn-game-shared-ts/game-presentation';
 import type { GameSide } from '@pkgs/turn-game-shared-ts/game-rules';
-import { type JSX } from '@solidjs/web';
+import type { JSX } from '@solidjs/web';
 import { createMemo, merge } from 'solid-js';
 import { decodeLightCycles } from './light-cycles-decode';
 import { roundLabel, steeringLine } from './light-cycles-view';

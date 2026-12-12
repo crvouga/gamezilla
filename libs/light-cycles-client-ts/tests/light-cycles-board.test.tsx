@@ -190,8 +190,12 @@ test('a crashed rider, a round result and a lost connection each refuse steering
   const overlay = view.getByTestId('arena-arena-overlay');
   expect(overlay.dataset['open']).toBe('true');
   expect(overlay.textContent).toContain('Reconnecting');
+  view.set(over);
+  expect(view.queryByTestId('arena-result')).toBeNull();
+  expect(view.getByTestId('arena-status').dataset['steering']).toBe('away');
   view.setStale(false);
   flush();
+  expect(view.getByTestId('arena-result')).toBeTruthy();
   expect(view.getByTestId('arena-arena').dataset['dimmed']).toBe('false');
   expect(view.getByTestId('arena-arena-overlay').dataset['open']).toBe('false');
 });

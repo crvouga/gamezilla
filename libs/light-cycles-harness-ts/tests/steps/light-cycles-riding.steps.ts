@@ -51,7 +51,7 @@ Given(
 );
 
 Given(
-  '{actor} rides {lightCyclesRider}, {actor} rides {lightCyclesRider} and {actor} rides {lightCyclesRider} in a Light Cycles {lightCyclesMode}( on their own devices)',
+  '{actor} rides {lightCyclesRider}, {actor} rides {lightCyclesRider} and {actor} rides {lightCyclesRider} in a Light Cycles {lightCyclesMode}',
   (
     w,
     ...[first, a, second, b, third, c, count]: [
