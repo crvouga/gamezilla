@@ -52,3 +52,14 @@ test('mise pins one Chrome for Testing build for every runner platform', () => {
       `https://storage.googleapis.com/chrome-for-testing-public/{{version}}/${build}/chrome-${build}.zip`
     );
 });
+
+test('both Storybook checks launch the pinned renderer on clean runners', () => {
+  for (const config of ['playwright', 'mcp']) {
+    const source = readFileSync(
+      join(ROOT, 'pkgs/ui-root-harness-ts/storybook', config + '.config.ts'),
+      'utf8'
+    );
+    expect(source).toContain("import { executablePath } from './renderer'");
+    expect(source).toContain('launchOptions: { executablePath }');
+  }
+});

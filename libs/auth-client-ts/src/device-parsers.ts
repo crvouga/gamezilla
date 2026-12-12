@@ -1,4 +1,4 @@
-// @io-wall-ok locale
+import { dateTimeFormat } from '@pkgs/intl-format-client-ts/intl-format';
 export const EM_DASH = '\u2014';
 
 export function parseTrimmedStringAttr(raw: unknown): string | null {
@@ -11,10 +11,10 @@ export function formatTimestamp(value: string | null): string {
   if (value === null) return EM_DASH;
   const ms = Date.parse(value);
   if (Number.isNaN(ms)) return value;
-  return new Date(ms).toLocaleString(undefined, {
+  return dateTimeFormat(undefined, {
     dateStyle: 'medium',
     timeStyle: 'short',
-  });
+  }).format(ms);
 }
 
 const PLATFORM_NAMES: Readonly<Record<string, string>> = {

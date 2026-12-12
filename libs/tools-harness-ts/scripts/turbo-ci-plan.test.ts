@@ -268,3 +268,87 @@ describe('turbo-ci-plan sharded planOrNull', () => {
     }
   });
 });
+
+test('large app and harness type checks occupy separate runners before sharing one', () => {
+  const names = ['games', 'battleship', 'connect-four', 'numberlink'];
+  const total = names.length + 2;
+  const tasks: DryRunTask[] = [
+    '@libs/tools-harness-ts#test',
+    '@apps/product-ts#verify:worker-bundle',
+    '@apps/product-ts#tc',
+    '@apps/synthetic-population-worker-ts#tc',
+    ...names.map((name) => '@libs/' + name + '-harness-ts#tc'),
+  ].map((taskId) => ({
+    taskId,
+    hash: taskId,
+    command: 'bun run',
+    directory: 'libs/x',
+    dependencies: [],
+  }));
+  const shards = Array.from({ length: total }, (_, i) =>
+    partitionPrTasks(tasks, { index: i + 1, total }, {})
+  );
+  for (const shard of shards)
+    expect(shard.filter((task) => task.taskId.endsWith('#tc'))).toHaveLength(1);
+  expect(
+    shards
+      .flat()
+      .map((t) => t.taskId)
+      .sort()
+  ).toEqual(tasks.map((t) => t.taskId).sort());
+  for (const [index, bucket] of shards.entries()) {
+    expect(
+      partitionPrTasks([...tasks].reverse(), { index: index + 1, total }, {})
+    ).toEqual(bucket);
+  }
+});
+
+test('slow suites spread across runners and the longest avoids preflight', () => {
+  const tasks = [
+    '@libs/quoridor-harness-ts#test',
+    '@libs/battleship-client-ts#test',
+    '@libs/games-harness-ts#tc',
+    '@libs/light-cycles-harness-ts#tc',
+    '@libs/chess-root-harness-ts#test',
+    '@libs/connect-four-harness-ts#test',
+  ].map((taskId) => ({
+    taskId,
+    hash: taskId,
+    command: 'bun run',
+    directory: 'libs/x',
+    dependencies: [],
+  }));
+  const shards = Array.from({ length: 4 }, (_, i) =>
+    partitionPrTasks(tasks, { index: i + 1, total: 4 }, {})
+  );
+  for (const shard of shards)
+    expect(shard.filter((task) => task.taskId.endsWith('#test'))).toHaveLength(
+      1
+    );
+  expect(shards[0]?.map((task) => task.taskId)).not.toContain(
+    '@libs/quoridor-harness-ts#test'
+  );
+  expect(shards.flat()).toHaveLength(tasks.length);
+});
+
+test('all PR checks consuming the same web build run on one shard', () => {
+  const tasks = ['bundle-budget', 'worker-bundle', 'worker-retirement'].map(
+    (name) => ({
+      taskId: '@apps/product-ts#verify:' + name,
+      hash: name,
+      command: 'bun run',
+      directory: 'apps/product-ts',
+      dependencies: ['@apps/product-ts#build'],
+    })
+  );
+  const shards = Array.from({ length: 4 }, (_, i) =>
+    partitionPrTasks(tasks, { index: i + 1, total: 4 }, {})
+  );
+  expect(shards.filter((shard) => shard.length > 0)).toHaveLength(1);
+  expect(
+    shards
+      .flat()
+      .map((t) => t.taskId)
+      .sort()
+  ).toEqual(tasks.map((t) => t.taskId).sort());
+});

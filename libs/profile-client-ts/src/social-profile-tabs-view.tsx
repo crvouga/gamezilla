@@ -14,6 +14,7 @@ import {
   FriendsArt,
   MatchmakingArt,
 } from '@pkgs/ui-root-client-ts/illustration';
+import { InlineVirtualList } from '@pkgs/ui-root-client-ts/inline-virtual-list';
 import { LoadingState } from '@pkgs/ui-root-client-ts/loading-state';
 import { MenuRow } from '@pkgs/ui-root-client-ts/menu-row';
 import { MenuSection } from '@pkgs/ui-root-client-ts/menu-section';
@@ -21,7 +22,7 @@ import { MetricStrip } from '@pkgs/ui-root-client-ts/metric-strip';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { type TabItem, Tabs } from '@pkgs/ui-root-client-ts/tabs';
 import type { JSX } from '@solidjs/web';
-import { createMemo, For, Match, Show, Switch } from 'solid-js';
+import { createMemo, Match, Show, Switch } from 'solid-js';
 import { DeviceAvatar } from './device-avatar';
 import { NO_MATCHES_YET, profileWinRate } from './profile-bio-meta-view';
 import { useProfileScreenSlots } from './profile-screen-slots';
@@ -31,40 +32,60 @@ import { UserProfileAvatar } from './user-profile-avatar';
 
 export type ProfileTabKey = 'activity' | 'friends' | 'matches' | 'stats';
 
-export function FriendsRowsSection(props: {
-  readonly friends: readonly UserFriendEntry[];
-}): JSX.Element {
+const FRIEND_ROW_ESTIMATE = 60;
+
+function FriendRow(props: { readonly friend: UserFriendEntry }): JSX.Element {
   const { t } = useLingui();
   const router = useRouter();
   return (
-    <MenuSection title={<Trans>Friends</Trans>}>
-      <For each={props.friends}>
-        {(friend) => (
-          <MenuRow
-            title={
-              friend.username === null ? friend.userId : `@${friend.username}`
-            }
-            caption={
-              friend.displayName ??
-              (friend.isMutual ? t`Mutual friend` : undefined)
-            }
-            leading={
-              <DeviceAvatar
-                avatarConfig={parseAvatarConfig(friend.avatarConfig)}
-                seedFallback={friend.userId}
-                name={friend.displayName ?? friend.username}
-                size="sm"
-              />
-            }
-            trailing={
-              <Show when={friend.isMutual}>
-                <Badge label={t`Mutual`} intent="info" size="sm" />
-              </Show>
-            }
-            onClick={() => router.push(`/profile/user/${friend.userId}`)}
-          />
-        )}
-      </For>
+    <MenuRow
+      title={
+        props.friend.username === null
+          ? props.friend.userId
+          : `@${props.friend.username}`
+      }
+      caption={
+        props.friend.displayName ??
+        (props.friend.isMutual ? t`Mutual friend` : undefined)
+      }
+      leading={
+        <DeviceAvatar
+          avatarConfig={parseAvatarConfig(props.friend.avatarConfig)}
+          seedFallback={props.friend.userId}
+          name={props.friend.displayName ?? props.friend.username}
+          size="sm"
+        />
+      }
+      trailing={
+        <Show when={props.friend.isMutual}>
+          <Badge label={t`Mutual`} intent="info" size="sm" />
+        </Show>
+      }
+      onClick={() => router.push(`/profile/user/${props.friend.userId}`)}
+    />
+  );
+}
+
+/**
+ * The profile's friends as one titled panel of rows. A friends list runs to
+ * a hundred people, so only the rows near the viewport are drawn.
+ */
+export function FriendsRowsSection(props: {
+  readonly friends: readonly UserFriendEntry[];
+}): JSX.Element {
+  return (
+    <MenuSection
+      title={<Trans>Friends</Trans>}
+      ownPanel
+      dataSet={{ component: 'FriendsRowsSection' }}
+    >
+      <InlineVirtualList
+        items={props.friends}
+        keyExtractor={(friend) => friend.userId}
+        estimateSize={FRIEND_ROW_ESTIMATE}
+        panel
+        renderItem={(friend) => <FriendRow friend={friend} />}
+      />
     </MenuSection>
   );
 }

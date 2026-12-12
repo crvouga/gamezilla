@@ -228,9 +228,9 @@ function useSpaceReturn(
 ): () => void {
   const router = useRouter();
   const spaceId = useSpaceRoomSessionId();
-  const isHost = useSpaceCan(
+  const showsScreen = useSpaceCan(
     () => spaceId() ?? '',
-    PERMISSION.spacesSelectGame
+    PERMISSION.spacesShowScreen
   );
   const sync = useSyncEngine();
   const openGameScreen = useOpenSpaceGameScreen();
@@ -241,7 +241,7 @@ function useSpaceReturn(
     if (
       target.kind === 'matched' &&
       spaceId() !== null &&
-      isHost() &&
+      showsScreen() &&
       sync.status().online
     ) {
       openGameScreen(target.gameId, SHARED_MATCHMAKING_SCREEN);

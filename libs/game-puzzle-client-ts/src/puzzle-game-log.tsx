@@ -2,9 +2,9 @@ import type { PuzzleGameLogEntry } from '@libs/game-puzzle-shared-ts/stats';
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { EmptyState } from '@pkgs/ui-root-client-ts/empty-state';
 import { HistoryArt } from '@pkgs/ui-root-client-ts/illustration';
-import { MenuSection } from '@pkgs/ui-root-client-ts/menu-section';
+import { InlineVirtualList } from '@pkgs/ui-root-client-ts/inline-virtual-list';
 import type { JSX } from '@solidjs/web';
-import { For, Show } from 'solid-js';
+import { Show } from 'solid-js';
 import { PuzzleGameLogRow } from './puzzle-game-log-row';
 
 export type PuzzleGameLogProps = {
@@ -12,7 +12,13 @@ export type PuzzleGameLogProps = {
   onSelectEntry: (entry: PuzzleGameLogEntry) => void;
 };
 
-/** Every puzzle the player has played, newest first, as one panel of rows. */
+const ROW_ESTIMATE = 60;
+
+/**
+ * Every puzzle the player has played, newest first, as one panel of rows.
+ * The log runs to thousands of plays, so only rows near the viewport are
+ * drawn.
+ */
 export function PuzzleGameLog(props: PuzzleGameLogProps): JSX.Element {
   return (
     <Show
@@ -27,16 +33,18 @@ export function PuzzleGameLog(props: PuzzleGameLogProps): JSX.Element {
         />
       }
     >
-      <MenuSection>
-        <For each={props.entries}>
-          {(entry) => (
-            <PuzzleGameLogRow
-              entry={entry}
-              onClick={() => props.onSelectEntry(entry)}
-            />
-          )}
-        </For>
-      </MenuSection>
+      <InlineVirtualList
+        items={props.entries}
+        keyExtractor={(entry) => `${entry.at}:${entry.puzzleId}`}
+        estimateSize={ROW_ESTIMATE}
+        panel
+        renderItem={(entry) => (
+          <PuzzleGameLogRow
+            entry={entry}
+            onClick={() => props.onSelectEntry(entry)}
+          />
+        )}
+      />
     </Show>
   );
 }

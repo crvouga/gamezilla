@@ -15,11 +15,11 @@ permissions:
 env:
   GH_TOKEN: ${{ github.token }}
   TURBO_UI: stream
-  TURBO_CACHE_DIR: .turbo/cache
+  TURBO_CACHE_DIR: .cache/setup-generation
   RAYON_NUM_THREADS: 1
   VERIFY_LINT_THREADS: 1
   VERIFY_TEST_CONCURRENCY: 1
-  GOMAXPROCS: 1
+  GOMAXPROCS: 2
   SECRETS_ENV: dev
   TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
   GH_EVENT: ${{ github.event_name }}
@@ -34,7 +34,7 @@ defaults:
 
 jobs:
   verify-shards:
-    if: github.event.pull_request.changed_files > 10
+    if: github.event.pull_request.changed_files > 6
     env:
       VERIFY_PR_SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
     name: verify:shards (${{ matrix.shard }}/${{ strategy.job-total }})
@@ -46,7 +46,7 @@ jobs:
     strategy:
       fail-fast: true
       matrix:
-        shard: ${{ fromJSON(github.event.pull_request.changed_files > 100 && '[1,2,3,4,5,6,7,8]' || github.event.pull_request.changed_files > 25 && '[1,2,3,4]' || '[1,2]') }}
+        shard: ${{ fromJSON(github.event.pull_request.changed_files > 40 && '[1,2,3,4,5,6,7,8,9,10,11,12]' || github.event.pull_request.changed_files > 20 && '[1,2,3,4,5,6,7,8]' || github.event.pull_request.changed_files > 10 && '[1,2,3,4]' || '[1,2]') }}
     outputs:
       started: ${{ steps.budget.outputs.started }}
     steps:
@@ -107,7 +107,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          fetch-depth: 0
+          fetch-depth: 32
           filter: blob:none
       - &scope
         name: Classify the checked-out pull request
@@ -115,6 +115,12 @@ jobs:
         id: scope
         run: |
           set -euo pipefail
+          if [[ -s .git/shallow ]]; then
+            git rev-list "$PR_BASE...$PR_HEAD" > "$RUNNER_TEMP/divergent"
+            if ! git merge-base "$PR_BASE" "$PR_HEAD" >/dev/null || grep -Fxqf .git/shallow "$RUNNER_TEMP/divergent"; then
+              git fetch --unshallow --no-tags --filter=blob:none origin "$PR_BASE" "$PR_HEAD"
+            fi
+          fi
           git diff --no-renames --name-only -z "$PR_BASE...$PR_HEAD" -- > "$RUNNER_TEMP/changed"
           docs=true
           infra=false
@@ -179,7 +185,7 @@ jobs:
       actions: read # read the workflow deadline
     env:
       SHARED_STARTED: ${{ needs.verify-shards.outputs.started }}
-      VERIFY_PR_SHARD: ${{ github.event.pull_request.changed_files <= 10 && '1/1' || '' }}
+      VERIFY_PR_SHARD: ${{ github.event.pull_request.changed_files <= 6 && '1/1' || '' }}
     steps:
       - *pr-budget
       - name: Require pull request gate verdict
