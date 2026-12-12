@@ -1,4 +1,5 @@
 import { wallTimers } from '@pkgs/clock-shared-ts/wall';
+import { watchChromeFrames } from '@pkgs/ui-testing-bun-webview-server-ts/chrome-frame-watch';
 import { watchChromeLayout } from '@pkgs/ui-testing-bun-webview-server-ts/chrome-layout-watch';
 import {
   chromeScreencast,
@@ -81,6 +82,29 @@ function watchViewLayout(
   );
 }
 
+function watchViewFrames(
+  view: LiveBrowserView,
+  runCdp: CdpSession['cdp'],
+  webOrigin: string,
+  consoleLines: string[]
+) {
+  return watchChromeFrames(
+    {
+      get url() {
+        return view.url;
+      },
+      addEventListener: view.addEventListener.bind(view),
+      evaluate: (script) => view.evaluate(script),
+      cdp: runCdp,
+    },
+    new URL(webOrigin).origin,
+    (message) => {
+      consoleLines.push(`[frames] ${message}`);
+      console.error(message);
+    }
+  );
+}
+
 function chromeScreencastOf(view: LiveBrowserView, runCdp: CdpSession['cdp']) {
   return chromeScreencast({
     addEventListener: view.addEventListener.bind(view),
@@ -117,6 +141,12 @@ export async function openBrowserTab(
   await view.navigate('about:blank');
   await prepareLiveBrowserCdp(runCdp, viewport, capture);
   const layout = await watchViewLayout(view, runCdp, target.webOrigin);
+  const frames = await watchViewFrames(
+    view,
+    runCdp,
+    target.webOrigin,
+    consoleLines
+  );
   const network = browserNetworkEvidence(view);
   const driver = new BunWebviewDriver({
     view,
@@ -135,6 +165,7 @@ export async function openBrowserTab(
     view,
     driver,
     layout,
+    frames,
     console: consoleLines,
     network,
     close: () => driver.close(),
