@@ -66,7 +66,7 @@ export type SessionApiAttachArgs = {
   readonly disposed: () => boolean;
 };
 
-export function clearLiveClientDurables(
+function clearLiveClientDurables(
   harness: Harness,
   clientIds: Iterable<string>
 ): void {
@@ -75,7 +75,7 @@ export function clearLiveClientDurables(
   }
 }
 
-export async function deleteStickySnapshot(
+async function deleteStickySnapshot(
   store: ObjectStore,
   recordFailure: BestEffortFailures
 ): Promise<void> {
