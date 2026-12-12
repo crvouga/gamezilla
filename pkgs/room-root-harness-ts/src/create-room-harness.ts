@@ -176,11 +176,9 @@ function routeClientMessagesToServer<
 }): void {
   args.network.registerServer(async (msg) => {
     await args.serverQueue.enqueue(() =>
-      (args.holder.k?.server ?? args.server).handleClientMessage(
-        msg.connectionId,
-        msg.identity,
-        msg.payload
-      )
+      (args.holder.k?.server ?? args.server)
+        .peer(msg.connectionId, msg.identity)
+        .receive(msg.payload)
     );
   });
 }
@@ -210,7 +208,7 @@ async function createRoomKernel<
   });
   const bindScheduleInject = bindScheduleInjectFor<S, C, E>(schedule);
   bindScheduleInject(server);
-  await server.hydrateFromStorage();
+  await server.ready;
   routeClientMessagesToServer({ network, serverQueue, holder, server });
   const k: RoomKernel<S, C, E> = {
     seed: deps.seed,
@@ -296,7 +294,7 @@ async function serverCrashImpl<
   for (const slot of k.slots.values()) {
     if (slot.connectionId.length > 0) {
       if (k.server.hasConnection(slot.connectionId)) {
-        k.server.unregisterConnection(slot.connectionId);
+        k.server.detach(slot.connectionId);
       }
       slot.connectionId = '';
     }
@@ -335,7 +333,7 @@ async function recreateKitServer<
   });
   k.bindScheduleInject = bindScheduleInjectFor(schedule);
   k.bindScheduleInject(server);
-  await server.hydrateFromStorage();
+  await server.ready;
   k.server = server;
   k.serverCrashed = false;
   for (const slot of k.slots.values()) {
@@ -345,14 +343,14 @@ async function recreateKitServer<
       continue;
     }
     const transport = slot.transport;
-    k.server.registerConnection(
-      slot.connectionId,
-      (msg) => {
+    k.server.attach({
+      id: slot.connectionId,
+      send: (msg) => {
         transport.enqueueFromServer(msg);
       },
-      { id: slot.identity, clientId: slot.clientId },
-      { silent: true }
-    );
+      actor: { id: slot.identity, clientId: slot.clientId },
+      ...{ silent: true },
+    });
   }
 }
 
@@ -411,7 +409,7 @@ function domainQueriesOf<
       }),
     checkInvariants: async () => {
       for (const slot of k.slots.values()) {
-        if (slot.room !== null) await slot.room.flushIo();
+        if (slot.room !== null) await slot.room.persistence.flush();
       }
       return checkRoomInvariants({
         module: k.module,

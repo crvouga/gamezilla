@@ -1,4 +1,3 @@
-import { hotAssert } from '@pkgs/assert-root-shared-ts/hot-asserts';
 import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { Clock, Timers } from '@pkgs/clock-shared-ts/types';
 import { isMessageEnvelope } from '@pkgs/message-shared-ts/message';
@@ -8,10 +7,8 @@ import type {
   QueuedCommand,
 } from '@pkgs/room-root-shared-ts/core-storage';
 import { newCommandId } from '@pkgs/room-root-shared-ts/ids';
-import type { RoomSignalListener } from '@pkgs/room-root-shared-ts/signals';
 import type { ClientTransport } from '@pkgs/room-root-shared-ts/transport';
 import type {
-  LogEntry,
   RoomActor,
   RoomCommand,
   RoomCommandPayload,
@@ -42,8 +39,31 @@ import {
 } from './room-client-core';
 import type { RoomClientPersist } from './room-client-persist';
 import { createRoomClientPersist } from './room-client-persist';
-import type { SnapshotCache } from './room-client-snapshot';
-import { createSnapshotCache, readSnapshot } from './room-client-snapshot';
+import {
+  OFFLINE_STATUS,
+  type RoomStatus,
+  readable,
+  waitForReady,
+} from './room-readable';
+import {
+  type CommandReceipt,
+  Receipts,
+  refused,
+  type WaitOptions,
+} from './room-receipt';
+
+export {
+  OFFLINE_STATUS,
+  type Readable,
+  type RoomStatus,
+  readable,
+} from './room-readable';
+export type {
+  CommandReceipt,
+  CommandResult,
+  WaitOptions,
+} from './room-receipt';
+
 import type { WireEnv } from './room-client-wire';
 import {
   applyCommitted,
@@ -74,14 +94,6 @@ function connectTransport(
     onError?.(err instanceof Error ? err : new Error(String(err)));
   });
 }
-
-export type RoomCommandResult =
-  | { readonly commandId: string; readonly ok: true }
-  | {
-      readonly commandId: string;
-      readonly ok: false;
-      readonly error: RoomError;
-    };
 
 function commandFrame(cmd: QueuedCommand): ClientToServerWire {
   return {
@@ -123,23 +135,8 @@ export class RoomClient<
     return r;
   }
 
-  untilSynced(timeoutMs = 2000): Promise<void> {
-    if (this.core.synced) return Promise.resolve();
-    return new Promise<void>((resolve, reject) => {
-      let timer: unknown = null;
-      const unsubscribe = this.subscribe(() => {
-        if (!this.core.synced) return;
-        if (timer !== null) this.timers.clearTimeout(timer);
-        unsubscribe();
-        resolve();
-      });
-      timer = this.timers.setTimeout(() => {
-        unsubscribe();
-        reject(
-          new Error('RoomClient.untilSynced: timeout waiting for welcome')
-        );
-      }, timeoutMs);
-    });
+  whenReady(options?: WaitOptions): Promise<void> {
+    return waitForReady(this.status, this.timers, options);
   }
 
   private readonly core: ClientCore<S, C, E, Identity>;
@@ -164,23 +161,46 @@ export class RoomClient<
     E,
     Identity
   >['prepareSignal'];
-  private readonly snapshot: SnapshotCache<S>;
+  private currentStatus: RoomStatus = OFFLINE_STATUS;
   private readonly subscribers = new Set<() => void>();
   private readonly signals = new RoomSignalSubscriptions();
-  private readonly commandSubscribers = new Set<
-    (result: RoomCommandResult) => void
-  >();
+  private readonly receipts = new Receipts();
+  private actors: readonly RoomActor[] = EMPTY_ROSTER;
+  private readonly listen = (fn: () => void) => {
+    if (!this.destroyed) this.subscribers.add(fn);
+    return () => {
+      this.subscribers.delete(fn);
+    };
+  };
+  readonly state = readable(() => this.core.display, this.listen);
+  readonly confirmed = readable(() => this.core.committed, this.listen);
+  readonly roster = readable(() => this.actors, this.listen);
+  readonly status = readable(() => this.currentStatus, this.listen);
+  readonly history = readable(() => {
+    const core = this.core;
+    if (core.logView === null) core.logView = core.entries.slice();
+    return core.logView;
+  }, this.listen);
+  readonly diagnostics = {
+    pendingIds: () => this.core.queue.map((command) => command.id),
+    sequence: () => this.core.lastSeq,
+  };
+  readonly persistence = {
+    flush: () => this.persist.flush(),
+    load: () => this.loadRecovery(),
+    save: (payload: RoomCommandPayload) => this.saveRecovery(payload),
+  };
+  readonly live = this.signals.channel((payload) => this.sendLive(payload));
 
-  private roster: readonly RoomActor[] = EMPTY_ROSTER;
   private hasRoster = false;
   private lastError: RoomError | Error | null = null;
-  private readonly onDestroy: (() => void) | undefined;
+  private readonly onClose: (() => void) | undefined;
   private destroyed = false;
   private unsubTransport: (() => void) | null = null;
   private unsubHandlers: (() => void) | null = null;
 
   private constructor(config: RoomClientConfig<S, C, E, Identity>) {
-    this.onDestroy = config.onDestroy;
+    this.onClose = config.onClose;
     this.storage = config.storage;
     this.transport = config.transport;
     this.readmission = createReadmission({
@@ -220,6 +240,7 @@ export class RoomClient<
     });
     this.env = {
       core: this.core,
+      receipts: this.receipts,
       persist: this.persist,
       sendSync: () => this.sendSync(),
       flushOutbound: () => this.flushOutbound(),
@@ -227,37 +248,17 @@ export class RoomClient<
       reportError: (err) => this.reportError(err),
       notify: () => this.notify(),
     };
-    this.snapshot = createSnapshotCache<S>(
-      hotAssert().isEnabled(),
-      this.core.display
-    );
-    this.captureSnapshotInputs();
+    this.captureStatus();
   }
 
-  getPendingQueueIds(): readonly string[] {
-    const queue = this.core.queue;
-    const ids = new Array<string>(queue.length);
-    for (let i = 0; i < queue.length; i++)
-      ids[i] = present(queue[i], 'queue[i]').id;
-    return ids;
-  }
-
-  getLastSeq(): number {
-    return this.core.lastSeq;
-  }
-
-  flushIo(): Promise<void> {
-    return this.persist.flush();
-  }
-
-  loadLiveState() {
+  private loadRecovery() {
     return this.persist.run(async () => {
       const saved = await this.storage.loadLiveState();
       return saved !== null && saved.atSeq <= this.core.lastSeq ? saved : null;
     }, 'read');
   }
 
-  saveLiveState(payload: RoomCommandPayload): Promise<boolean> {
+  private saveRecovery(payload: RoomCommandPayload): Promise<boolean> {
     const display = this.core.display;
     const atSeq = this.core.lastSeq;
     return this.persist.run(async () => {
@@ -271,18 +272,33 @@ export class RoomClient<
     }, 'write');
   }
 
-  private captureSnapshotInputs(): void {
-    const s = this.snapshot;
-    s.display = this.core.display;
-    s.synced = this.core.synced;
-    s.hasSyncedState = this.core.hasSyncedState;
-    s.connected = this.transport.isConnected;
-    s.hasRoster = this.hasRoster;
-    s.lastError = this.lastError;
+  private captureStatus(): void {
+    const prev = this.currentStatus;
+    const isConnected = !this.destroyed && this.transport.isConnected;
+    const isSynced = !this.destroyed && this.core.synced;
+    const hasRoster = !this.destroyed && this.hasRoster;
+    const hasSyncedState = this.core.hasSyncedState;
+    if (
+      prev.isConnected === isConnected &&
+      prev.isSynced === isSynced &&
+      prev.hasRoster === hasRoster &&
+      prev.hasSyncedState === hasSyncedState &&
+      prev.lastError === this.lastError &&
+      prev.closed === this.destroyed
+    )
+      return;
+    this.currentStatus = {
+      isConnected,
+      isSynced,
+      hasRoster,
+      hasSyncedState,
+      lastError: this.lastError,
+      closed: this.destroyed,
+    };
   }
 
   private notify(): void {
-    this.captureSnapshotInputs();
+    this.captureStatus();
     for (const fn of [...this.subscribers]) {
       if (this.subscribers.has(fn)) fn();
     }
@@ -297,7 +313,7 @@ export class RoomClient<
     resetCommitted(this.core);
     this.core.queue.length = 0;
     rebase(this.core);
-    this.captureSnapshotInputs();
+    this.captureStatus();
   }
 
   private async hydrateLocal(): Promise<void> {
@@ -312,7 +328,7 @@ export class RoomClient<
     }
     this.core.queue = queued;
     rebase(this.core);
-    this.captureSnapshotInputs();
+    this.captureStatus();
   }
 
   replaceTransport(transport: ClientTransport): void {
@@ -324,7 +340,7 @@ export class RoomClient<
     this.transport = transport;
     this.core.hasSyncedState = this.core.synced && this.core.hasSyncedState;
     this.core.synced = false;
-    this.roster = EMPTY_ROSTER;
+    this.actors = EMPTY_ROSTER;
     this.hasRoster = false;
     this.lastError = null;
     this.readmission = createReadmission({
@@ -401,7 +417,7 @@ export class RoomClient<
   }
 
   private onRosterWire(clients: readonly RoomActor[]): void {
-    this.roster = clients;
+    this.actors = clients;
     this.hasRoster = true;
     this.notify();
   }
@@ -415,35 +431,40 @@ export class RoomClient<
     msg: ServerWire<typeof ROOM_WIRE_KIND.committed>
   ): void {
     applyCommitted(this.env, msg);
-    if (msg.commandId !== undefined)
-      this.notifyCommand({ commandId: msg.commandId, ok: true });
   }
 
   private onRejectedWire(
     msg: ServerWire<typeof ROOM_WIRE_KIND.rejected>
   ): void {
     if (!applyRejected(this.env, msg)) return;
-    this.notifyCommand({
-      commandId: msg.commandId,
-      ok: false,
-      error: msg.error,
-    });
+    if (msg.commandId.startsWith('signal:')) {
+      this.signals.reject(msg.commandId, msg.error);
+    }
   }
 
-  dispatch(payload: C): string | null {
+  command(payload: C): CommandReceipt {
+    if (this.destroyed)
+      return refused({ type: ROOM_ERROR_TYPE.conflict, reason: 'room closed' });
     const prepared =
       this.prepareCommand === undefined
         ? payload
-        : this.prepareCommand(this.getSnapshot(), payload);
-    return prepared === null ? null : this.submitCommand(prepared);
+        : this.prepareCommand(this.state.read(), payload, this.currentStatus);
+    return prepared === null
+      ? refused({
+          type: ROOM_ERROR_TYPE.conflict,
+          reason: 'command unavailable',
+        })
+      : this.submitCommand(prepared);
   }
 
-  private submitCommand(payload: RoomCommandPayload): string | null {
-    if (this.destroyed) return null;
+  private submitCommand(payload: RoomCommandPayload): CommandReceipt {
+    if (this.destroyed)
+      return refused({ type: ROOM_ERROR_TYPE.conflict, reason: 'room closed' });
     if (this.core.queue.length >= MAX_PENDING_OUTBOUND_COMMANDS) {
-      this.reportError({ type: ROOM_ERROR_TYPE.rateLimited });
+      const error = { type: ROOM_ERROR_TYPE.rateLimited } as const;
+      this.reportError(error);
       this.notify();
-      return null;
+      return refused(error);
     }
     const cmd: RoomCommand = {
       id: newCommandId(this.createId),
@@ -454,24 +475,18 @@ export class RoomClient<
     if (!res.ok) {
       this.reportError(res.error);
       this.notify();
-      return null;
+      return refused(res.error);
     }
+    const receipt = this.receipts.begin(cmd.id, this.timers);
     this.persist.queueChanged();
     this.notify();
     if (this.transport.isConnected && this.core.synced) {
       this.transport.sendJson(commandFrame(cmd));
     }
-    return cmd.id;
+    return receipt;
   }
 
-  subscribe(listener: () => void): () => void {
-    this.subscribers.add(listener);
-    return () => {
-      this.subscribers.delete(listener);
-    };
-  }
-
-  sendSignal(payload: RoomCommandPayload): string | null {
+  private sendLive(payload: RoomCommandPayload): string | null {
     if (this.destroyed || !this.transport.isConnected || !this.core.synced)
       return null;
     if (!isMessageEnvelope(payload))
@@ -479,7 +494,7 @@ export class RoomClient<
     const prepared =
       this.prepareSignal === undefined
         ? payload
-        : this.prepareSignal(this.getSnapshot(), payload);
+        : this.prepareSignal(this.state.read(), payload, this.currentStatus);
     if (prepared === null) return null;
     const id = `signal:${newCommandId(this.createId)}`;
     this.transport.sendJson({
@@ -492,47 +507,17 @@ export class RoomClient<
     return id;
   }
 
-  subscribeSignal(listener: RoomSignalListener): () => void {
-    return this.signals.subscribe(listener);
-  }
-
-  subscribeCommandResult(
-    listener: (result: RoomCommandResult) => void
-  ): () => void {
-    this.commandSubscribers.add(listener);
-    return () => {
-      this.commandSubscribers.delete(listener);
-    };
-  }
-
-  private notifyCommand(result: RoomCommandResult): void {
-    for (const listener of this.commandSubscribers) listener(result);
-  }
-
-  getSnapshot(): S {
-    return readSnapshot(this.snapshot);
-  }
-
-  getLog(): readonly LogEntry<E>[] {
-    const core = this.core;
-    if (core.logView === null) core.logView = core.entries.slice();
-    return core.logView;
-  }
-
-  getRoster(): readonly RoomActor[] {
-    return this.roster;
-  }
-
-  destroy(): void {
+  close(): void {
     if (this.destroyed) return;
     this.destroyed = true;
-    this.onDestroy?.();
+    this.receipts.end('closed');
+    this.notify();
+    this.onClose?.();
     this.unsubTransport?.();
     this.unsubTransport = null;
     this.unsubHandlers?.();
     this.unsubHandlers = null;
     this.subscribers.clear();
-    this.commandSubscribers.clear();
     this.signals.clear();
     this.transport.destroy();
   }

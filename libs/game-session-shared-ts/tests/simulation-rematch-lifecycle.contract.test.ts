@@ -16,7 +16,7 @@ test('repeated resignations and rematches never accumulate simulation timers', a
       person: keyof typeof people,
       input: GameSessionInput
     ) => {
-      people[person].dispatch(
+      people[person].command(
         ChangeGameSession({
           gameId: rig.current().id,
           revision: rig.current().revision,

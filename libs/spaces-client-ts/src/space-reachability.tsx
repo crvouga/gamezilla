@@ -1,7 +1,6 @@
 import { useTimers } from '@pkgs/clock-client-ts/solid';
 import type { Timers } from '@pkgs/clock-shared-ts/types';
 import { useLogger } from '@pkgs/logger-client-ts/solid';
-import { RoomMetaAttr } from '@pkgs/room-root-client-ts/room-meta';
 import { useSyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-context';
 import { useBreadcrumbNav } from '@pkgs/ui-root-client-ts/use-breadcrumb-nav';
 import type { JSX } from '@solidjs/web';
@@ -18,7 +17,7 @@ import {
 } from './space-room-admission';
 import { SpaceUnreachableScreenView } from './space-unreachable-screen-view';
 import { useSpaceDisplayTitle } from './use-space-display-title';
-import { useSpaceRoomSelector } from './use-space-room-selector';
+import { useSpaceRoomStatusField } from './use-space-room-selector';
 
 export const SPACE_REACH_WAIT_MS = 10_000;
 
@@ -107,7 +106,7 @@ export function useSpaceReach(spaceId: Accessor<string>): SpaceReach {
   const engine = useSyncEngine();
   const logger = useLogger('space-room');
   const askAdmission = useSpaceRoomAdmission(spaceId);
-  const synced = useSpaceRoomSelector(RoomMetaAttr.isSynced.from);
+  const synced = useSpaceRoomStatusField('isSynced');
   const [unreachable, setUnreachable] = createSignal(false);
   const [attempt, setAttempt] = createSignal(0);
 

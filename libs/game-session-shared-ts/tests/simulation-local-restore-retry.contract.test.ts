@@ -40,7 +40,7 @@ test('reopening after a failed local restore retries storage and starts no orpha
     await expect(local.flush()).rejects.toThrow(
       'saved court temporarily unreadable'
     );
-    expect(GameSessionsAttr.from(room.getSnapshot()).current?.status).toBe(
+    expect(GameSessionsAttr.from(room.state.read()).current?.status).toBe(
       'active'
     );
     expect(await storage.loadQueued()).toEqual(queued);

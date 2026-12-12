@@ -23,8 +23,8 @@ test('a refused choice in a game against bots on this device names why it was re
   try {
     await local.flush();
     const game = present(
-      GameSessionsAttr.from(alice.getSnapshot()).current,
-      'GameSessionsAttr.from(alice.getSnapshot()).current'
+      GameSessionsAttr.from(alice.state.read()).current,
+      'GameSessionsAttr.from(alice.state.read()).current'
     );
     const refused = await local
       .choose({ operation: 'swap', gameId: game.id, revision: game.revision })

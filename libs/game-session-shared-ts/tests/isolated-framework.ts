@@ -27,7 +27,7 @@ export function isolatedFrameworkProof() {
   return {
     emptyGames: empty.games.length,
     emptyRooms: emptyRooms.length,
-    emptyState: emptyRooms[0]?.commands.initialState(),
+    emptyState: emptyRooms[0]?.initial(),
     offered: games.offers('counting-race', 'vs-bot'),
     matchmaking: games.offers('counting-race', 'matchmaking'),
     initial: games.byId('counting-race').initial(),

@@ -2,7 +2,7 @@ import type { SimulationSnapshotPayload } from '@libs/game-simulation-shared-ts/
 import type { Clock, Timers } from '@pkgs/clock-shared-ts/types';
 import type { Message } from '@pkgs/message-shared-ts/message';
 import type { RoomLiveState } from '@pkgs/room-root-shared-ts/live-state';
-import type { RoomState } from '@pkgs/room-root-shared-ts/types';
+import type { RoomError, RoomState } from '@pkgs/room-root-shared-ts/types';
 import type { TurnGames } from '@pkgs/turn-game-shared-ts/game-rules';
 import type { CreateId } from '@pkgs/uuid-shared-ts/create-id';
 import type { GameSessionChoice } from './game-session-choice';
@@ -11,7 +11,6 @@ import {
   checkpointLocalProgress,
   chooseLocalSimulation,
   dispatchLocalSimulation,
-  type LocalSimulationRefusal,
 } from './simulation-local-choice';
 import {
   LocalSimulationRecovery,
@@ -32,17 +31,23 @@ import {
 } from './simulation-telemetry';
 
 export type LocalSimulationRoom = {
-  readonly dispatch: (message: Message) => string | null;
-  readonly getSnapshot: () => RoomState;
-  readonly subscribe: (listener: () => void) => () => void;
-  readonly flushIo: () => Promise<void>;
-  readonly loadLiveState: () => Promise<RoomLiveState | null>;
-  readonly saveLiveState: (message: Message) => Promise<boolean>;
+  readonly command: (message: Message) => {
+    readonly id: string | null;
+    readonly error: RoomError | null;
+  };
+  readonly state: {
+    read(): RoomState;
+    watch(listener: () => void): () => void;
+  };
+  readonly persistence: {
+    flush(): Promise<void>;
+    load(): Promise<RoomLiveState | null>;
+    save(message: Message): Promise<boolean>;
+  };
 };
 
 export type LocalSimulationOptions = {
   readonly room: LocalSimulationRoom;
-  readonly refusal: LocalSimulationRefusal;
   readonly owner: string;
   readonly rules: TurnGames;
   readonly clock: Clock;
@@ -69,10 +74,9 @@ export class LocalSimulationSession {
   constructor(private readonly options: LocalSimulationOptions) {
     this.session = this.createSession(options);
     this.session.presenceChanged([{ id: options.owner, clientId: 'local' }]);
-    this.unsubscribe = options.room.subscribe(() => {
+    this.unsubscribe = options.room.state.watch(() => {
       if (!this.ownsControl()) this.dispose();
-      else if (this.ready)
-        this.session.stateChanged(options.room.getSnapshot());
+      else if (this.ready) this.session.stateChanged(options.room.state.read());
     });
     this.enqueue(() => this.restore()).catch(options.onError);
   }
@@ -89,12 +93,13 @@ export class LocalSimulationSession {
         },
         commitCommand: (_id, message) =>
           this.enqueue(async () => {
-            if (options.room.dispatch(message) === null)
+            const { id, error } = options.room.command(message);
+            if (id === null)
               throw new Error(
-                options.refusal(options.room.getSnapshot()) ||
+                (error && 'reason' in error && error.reason) ||
                   'local game state could not be saved; reopen the game to try again'
               );
-            await options.room.flushIo();
+            await options.room.persistence.flush();
           }),
         enqueue: (work) => {
           this.enqueue(async () => {
@@ -108,6 +113,7 @@ export class LocalSimulationSession {
         },
       },
       {
+        serialPersistence: true,
         persist: (message) => this.persist(message),
         project: projectRoomSimulation,
         select: (state) =>
@@ -127,9 +133,9 @@ export class LocalSimulationSession {
 
   private async restore(): Promise<void> {
     const room = this.options.room;
-    const saved = await room.loadLiveState();
+    const saved = await room.persistence.load();
     if (!this.ownsControl()) return;
-    const current = GameSessionsAttr.from(room.getSnapshot()).current;
+    const current = GameSessionsAttr.from(room.state.read()).current;
     if (
       this.options.ownsControl === undefined &&
       current?.execution !== undefined &&
@@ -144,18 +150,18 @@ export class LocalSimulationSession {
     }
     const command = this.recoverCheckpoint(saved);
     if (command !== null) {
-      dispatchLocalSimulation(room, command, this.options.refusal);
-      await room.flushIo();
+      dispatchLocalSimulation(room, command);
+      await room.persistence.flush();
     }
     if (!this.ownsControl()) return;
     this.ready = true;
-    this.session.stateChanged(room.getSnapshot());
+    this.session.stateChanged(room.state.read());
   }
 
   private recoverCheckpoint(saved: RoomLiveState | null): Message | null {
     const room = this.options.room;
     const streamed = streamedLocalSimulationRecovery(
-      room.getSnapshot(),
+      room.state.read(),
       this.options.rules,
       this.options.owner,
       this.options.latestSnapshot?.()
@@ -170,7 +176,7 @@ export class LocalSimulationSession {
           ));
     return recovery === null
       ? null
-      : this.session.recoverCommand(room.getSnapshot(), recovery);
+      : this.session.recoverCommand(room.state.read(), recovery);
   }
 
   private persist(message: Message): Promise<boolean> {
@@ -181,7 +187,7 @@ export class LocalSimulationSession {
         token !== undefined && RecoverSimulation.is(message)
           ? LocalSimulationRecovery({ token, recovery: message })
           : message;
-      saved = await this.options.room.saveLiveState(payload);
+      saved = await this.options.room.persistence.save(payload);
     }).then(() => saved);
   }
 
@@ -219,12 +225,11 @@ export class LocalSimulationSession {
     return this.enqueue(async () => {
       chooseLocalSimulation({
         room: this.options.room,
-        refusal: this.options.refusal,
         choice,
-        projected: this.session.projectState(this.options.room.getSnapshot()),
+        projected: this.session.projectState(this.options.room.state.read()),
         clock: this.options.clock,
       });
-      await this.options.room.flushIo();
+      await this.options.room.persistence.flush();
     });
   }
 
@@ -243,7 +248,7 @@ export class LocalSimulationSession {
     for (let attempt = 0; attempt < FLUSH_ATTEMPT_LIMIT; attempt++) {
       const chain = this.chain;
       await chain;
-      await this.options.room.flushIo();
+      await this.options.room.persistence.flush();
       if (chain === this.chain) return;
     }
     throw new Error(
@@ -264,8 +269,7 @@ export class LocalSimulationSession {
       if (checkpoint)
         checkpointLocalProgress({
           room: this.options.room,
-          refusal: this.options.refusal,
-          projected: this.session.projectState(this.options.room.getSnapshot()),
+          projected: this.session.projectState(this.options.room.state.read()),
           clock: this.options.clock,
         });
     } catch (error) {

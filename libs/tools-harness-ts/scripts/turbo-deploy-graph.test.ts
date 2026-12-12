@@ -52,11 +52,15 @@ test('every spec package retains its inherited runner and exact source inputs', 
   for (const dir of packageDirs()) {
     const { specParts, specDomains } = readManifest(dir);
     if (specParts === undefined) continue;
+    expect(Number.isSafeInteger(specParts)).toBe(true);
     expectSpecParts(dir, specParts, specDomains ?? []);
   }
 });
 
-function specPartFiles(dir: string, input: string): readonly string[] {
+function specPartFiles(
+  dir: string,
+  input: string
+): readonly string[] | undefined {
   if (existsSync(join(REPO_ROOT, dir, input))) {
     const fingerprint = parseChecked(
       SPEC_FINGERPRINT,
@@ -65,9 +69,7 @@ function specPartFiles(dir: string, input: string): readonly string[] {
     );
     return Object.keys(fingerprint.files);
   }
-  return packageSpecs(join(REPO_ROOT, dir), REPO_ROOT).map((path) =>
-    slashPath(relative(REPO_ROOT, path))
-  );
+  return undefined;
 }
 
 function expectSpecParts(
@@ -89,6 +91,7 @@ function expectSpecParts(
     `${dir}/turbo.json`
   ).tasks;
   const covered = new Set<string>();
+  let missingFingerprint = false;
   for (let part = 0; part < count; part++) {
     const task = `test:spec:${String(part)}`;
     expect(VERIFY_LEAVES).toContain(task);
@@ -98,7 +101,13 @@ function expectSpecParts(
     expect(packageTasks[task]?.inputs).toContain('$TURBO_EXTENDS$');
     const input = `.cache/spec-inputs/part-${String(part)}.json`;
     expect(tasks[task]?.inputs).toContain(input);
-    for (const path of specPartFiles(dir, input)) covered.add(path);
+    const files = specPartFiles(dir, input);
+    if (files === undefined) missingFingerprint = true;
+    else for (const path of files) covered.add(path);
+  }
+  if (missingFingerprint) {
+    for (const path of packageSpecs(join(REPO_ROOT, dir), REPO_ROOT))
+      covered.add(slashPath(relative(REPO_ROOT, path)));
   }
   for (const domain of domains)
     expect(

@@ -81,7 +81,7 @@ export async function currentGoldenLog(): Promise<GoldenLog> {
     effectHandlers: [schedule.handler],
   });
   schedule.bindInject((command) => server.injectCommand(command));
-  await server.hydrateFromStorage();
+  await server.ready;
   for (const [index, step] of SCRIPT.entries()) {
     clock.advance(1_000);
     await server.injectCommand({
@@ -91,7 +91,7 @@ export async function currentGoldenLog(): Promise<GoldenLog> {
     });
   }
   const entries = await storage.loadEventsAfter('room:golden', 0);
-  const stateHash = gameRoomModule.commands.hash(server.getCommittedState());
+  const stateHash = gameRoomModule.hash(server.getCommittedState());
   server.dispose();
   schedule.dispose();
   return { module: gameRoomModule.name, entries, stateHash };

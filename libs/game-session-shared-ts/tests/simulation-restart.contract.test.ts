@@ -17,7 +17,7 @@ async function publishBeforeRestart(matched: boolean) {
   const alice = await rig.connect('alice');
   await rig.connect('bob');
   const initial = await requestState(alice);
-  alice.sendSignal(
+  alice.live.send(
     SubmitSimulationInput({
       version: 1,
       epoch: initial.epoch,
@@ -30,7 +30,7 @@ async function publishBeforeRestart(matched: boolean) {
   await rig.advance(6);
   const published = await requestState(alice);
   expect(published.tick).toBe(6);
-  alice.sendSignal(
+  alice.live.send(
     SubmitSimulationInput({
       version: 1,
       epoch: initial.epoch,
@@ -130,7 +130,7 @@ test.each([false, true])(
       const published = await requestState(alice);
       expect(published.tick).toBe(6);
       const delivered: number[] = [];
-      const release = alice.subscribeSignal((message) => {
+      const release = alice.live.watch((message) => {
         if (SimulationStateChanged.is(message))
           delivered.push(message.payload.tick);
       });

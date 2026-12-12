@@ -1,6 +1,5 @@
 import { describe, expect, test } from 'bun:test';
 import { asKeyword } from '@pkgs/keyword-shared-ts/keyword';
-import { RoomMetaAttr } from '@pkgs/room-root-client-ts/room-meta';
 import { openLoopbackRoom } from '@pkgs/room-root-harness-ts/boot-loopback';
 import {
   AddOne,
@@ -27,30 +26,30 @@ async function openStandalone(seed: string) {
   });
   const settle = async (done: () => boolean): Promise<void> => {
     for (let step = 0; step < SETTLE_STEPS; step += 1) {
-      await room.flushIo();
+      await room.persistence.flush();
       await Promise.resolve();
       if (done()) return;
       adapters.clock.advance(1);
     }
     throw new Error(`not settled by t=${String(adapters.clock.now())}ms`);
   };
-  await settle(() => RoomMetaAttr.isSynced.from(room.getSnapshot()));
+  await settle(() => room.status.read().isSynced);
   return { room, errors, settle };
 }
 
 describe('standalone room over a loopback link', () => {
   test('syncs at a tally of 0, then adds one', async () => {
     const { room, settle } = await openStandalone('standalone-1');
-    expect(readTally(room.getSnapshot())).toBe(0);
-    room.dispatch(AddOne({}));
-    await settle(() => room.getPendingQueueIds().length === 0);
-    expect(readTally(room.getSnapshot())).toBe(1);
-    room.destroy();
+    expect(readTally(room.state.read())).toBe(0);
+    room.command(AddOne({}));
+    await settle(() => room.diagnostics.pendingIds().length === 0);
+    expect(readTally(room.state.read())).toBe(1);
+    room.close();
   });
 
   test('refuses an unknown command before queueing it', async () => {
     const { room, errors, settle } = await openStandalone('standalone-2');
-    room.dispatch({
+    room.command({
       type: asKeyword('game-room-cmd/bogus'),
       payload: {},
     });
@@ -58,8 +57,8 @@ describe('standalone room over a loopback link', () => {
     expect(errors).toEqual([
       expect.objectContaining({ type: ROOM_ERROR_TYPE.invalidCommand }),
     ]);
-    expect(room.getPendingQueueIds()).toEqual([]);
-    expect(readTally(room.getSnapshot())).toBe(0);
-    room.destroy();
+    expect(room.diagnostics.pendingIds()).toEqual([]);
+    expect(readTally(room.state.read())).toBe(0);
+    room.close();
   });
 });
