@@ -50,7 +50,6 @@ export type GameReplayMove = {
 };
 
 export type GameReplayScreenViewProps = {
-  readonly directBoard?: boolean | undefined;
   readonly onStudy?: (() => void) | undefined;
   /** Everyone who played, in seat order. */
   readonly players: readonly GameReplayPlayer[];
@@ -182,40 +181,25 @@ function ReplaySteps(props: GameReplayScreenViewProps): JSX.Element {
   const { last, seek } = useReplaySeek(props);
   return (
     <Show when={last() > 0}>
-      <Show
-        when={!props.directBoard}
-        fallback={
-          <P variant="caption">
-            <Trans>
-              Tap the left or right half to step. Swipe across the board to
-              jump.
-            </Trans>
-          </P>
-        }
-      >
-        <GameMoveSteps
-          aria-label={t`Moves`}
-          testId="game-history-review-steps"
-          shown={props.ply}
-          last={last()}
-          onSeek={seek}
-          labels={{
-            first: t`Go to the start`,
-            back: t`Previous move`,
-            forward: t`Next move`,
-            last: t`Go to the final position`,
-          }}
-          testIds={{
-            first: 'game-history-review-first',
-            back: 'game-history-review-back',
-            forward: 'game-history-review-forward',
-            last: 'game-history-review-last',
-          }}
-        />
-      </Show>
-      <Show when={props.directBoard}>
-        <ReplayPracticeButton {...props} />
-      </Show>
+      <GameMoveSteps
+        aria-label={t`Moves`}
+        testId="game-history-review-steps"
+        shown={props.ply}
+        last={last()}
+        onSeek={seek}
+        labels={{
+          first: t`Go to the start`,
+          back: t`Previous move`,
+          forward: t`Next move`,
+          last: t`Go to the final position`,
+        }}
+        testIds={{
+          first: 'game-history-review-first',
+          back: 'game-history-review-back',
+          forward: 'game-history-review-forward',
+          last: 'game-history-review-last',
+        }}
+      />
       <CoachReviewCommands
         review={props.review}
         ply={props.ply}
@@ -354,15 +338,18 @@ export function GameReplayScreenView(
       }
       subtitle={<ReplaySubtitle {...props} />}
       actions={
-        <Button
-          title={<Trans>All games</Trans>}
-          size="sm"
-          variant="outline"
-          intent="neutral"
-          icon={ArrowLeftIcon}
-          onClick={() => props.onBack()}
-          dataSet={{ testid: 'game-history-review-back-to-list' }}
-        />
+        <StackHorizontal align="center" gap="xs">
+          <ReplayPracticeButton {...props} />
+          <Button
+            title={<Trans>All games</Trans>}
+            size="sm"
+            variant="outline"
+            intent="neutral"
+            icon={ArrowLeftIcon}
+            onClick={() => props.onBack()}
+            dataSet={{ testid: 'game-history-review-back-to-list' }}
+          />
+        </StackHorizontal>
       }
     >
       <FixedGameSession
@@ -375,11 +362,6 @@ export function GameReplayScreenView(
         {(information) => (
           <GameBoardStage
             information={information}
-            tools={
-              <Show when={!props.directBoard}>
-                <ReplayPracticeButton {...props} />
-              </Show>
-            }
             players={<ReplayPlayers {...props} />}
           >
             {props.board}

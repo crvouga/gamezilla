@@ -211,7 +211,6 @@ function RecordReview(props: RecordReviewProps): JSX.Element {
           <DefineBackButton onPress={props.onBack} label={t`Game history`} />
           <DefineSpaceTitle title={t`Game replay`} />
           <GameReplayScreenView
-            directBoard={r.game().directBoard}
             onStudy={r.game().Study ? () => r.setStudying(true) : undefined}
             players={r.players()}
             outcome={recordOutcome(props.record, r.myId())}
