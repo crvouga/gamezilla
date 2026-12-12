@@ -214,6 +214,23 @@ function PlaceContent(
   );
 }
 
+function PlaceBackDock(props: {
+  readonly back: JSX.Element;
+  readonly onClose?: (() => void) | undefined;
+}): JSX.Element {
+  return (
+    <GameLobbyDock>
+      <Button
+        title={props.back}
+        variant="outline"
+        intent="neutral"
+        onClick={() => props.onClose?.()}
+        dataSet={{ testid: 'game-session-place-back' }}
+      />
+    </GameLobbyDock>
+  );
+}
+
 /**
  * A place of the game session with no board: a hub, a choice or a form, one
  * column at a menu's measure. It opens with the frame's notices and ends
@@ -256,17 +273,7 @@ export function FramePlacePage(
       {(back) => (
         <GameLobbyScreen
           screenId={props.screenId}
-          dock={
-            <GameLobbyDock>
-              <Button
-                title={back()}
-                variant="outline"
-                intent="neutral"
-                onClick={() => props.onClose?.()}
-                dataSet={{ testid: 'game-session-place-back' }}
-              />
-            </GameLobbyDock>
-          }
+          dock={<PlaceBackDock back={back()} onClose={props.onClose} />}
         >
           <PlaceContent
             connection={props.connection}
