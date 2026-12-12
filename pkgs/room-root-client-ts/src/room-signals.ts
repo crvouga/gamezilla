@@ -7,12 +7,12 @@ import type {
 } from '@pkgs/room-root-shared-ts/types';
 import { createSubscriptionSignal } from '@pkgs/solid-context-client-ts/subscription-signal';
 import { type Accessor, createMemo } from 'solid-js';
+import type { RoomClient } from './room-client';
 import {
   OFFLINE_STATUS,
   type Readable,
-  type RoomClient,
   type RoomStatus,
-} from './room-client';
+} from './room-readable';
 import { subscribeRoom } from './room-subscription';
 
 export type RoomReadable<
