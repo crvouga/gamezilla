@@ -462,3 +462,26 @@ test('nested Bun workers leave room for the other checks on a cold runner', () =
       .sort()
   ).toEqual(tasks.map((task) => task.taskId).sort());
 });
+
+test('parallel Bun suites still share the remaining runner capacity with small checks', () => {
+  const tasks = Array.from({ length: 41 }, (_, index) => {
+    const taskId =
+      index === 0
+        ? '@pkgs/chess-board-root-harness-ts#test'
+        : '@libs/feature-' + String(index) + '-client-ts#lint';
+    return {
+      taskId,
+      hash: taskId,
+      command: index === 0 ? 'bun test --parallel=3 tests' : 'bun run lint',
+      directory: 'libs/x',
+      dependencies: [],
+    };
+  });
+  const shards = [1, 2].map((index) =>
+    partitionPrTasks(tasks, { index, total: 2 }, {})
+  );
+  const counts = shards.map(
+    (bucket) => bucket.filter((task) => task.taskId.endsWith('#lint')).length
+  );
+  expect(Math.min(...counts)).toBeGreaterThanOrEqual(12);
+});

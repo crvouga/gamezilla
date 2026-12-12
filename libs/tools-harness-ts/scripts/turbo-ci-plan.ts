@@ -116,7 +116,7 @@ function runnerLoad(task: DryRunTask, cost: number): number {
   );
   if (workers === null) return cost;
   const extraWorkers = Math.min(2, Number(workers[1]) - 1);
-  return cost * (1 + extraWorkers);
+  return cost * (1 + extraWorkers / 4);
 }
 
 function runnerForTask(loads: readonly number[]) {
