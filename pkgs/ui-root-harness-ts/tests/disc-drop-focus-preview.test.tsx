@@ -79,6 +79,15 @@ test('a full-column focus explains refusal and restores the instruction on exit'
   );
   const full = view.getByTestId('column-0');
   full.focus();
+  expect(full).toHaveAttribute('aria-disabled', 'true');
+  expect(full).toHaveAttribute(
+    'aria-keyshortcuts',
+    'ArrowLeft ArrowRight Home End'
+  );
+  expect(view.getByTestId('column-1')).toHaveAttribute(
+    'aria-keyshortcuts',
+    'ArrowLeft ArrowRight Home End Enter Space'
+  );
   expect(view.getByTestId('board-prompt').textContent).toBe(
     'Column 1 is full. Choose another column.'
   );

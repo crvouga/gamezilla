@@ -496,7 +496,7 @@ function ColumnButton(props: ColumnButtonProps): JSX.Element {
       tabindex={props.tabStop ? 0 : -1}
       aria-keyshortcuts={columnShortcuts(
         props.inspecting,
-        props.board.interactive
+        props.board.interactive && !full()
       )}
       type="button"
       class={styles['column']}
