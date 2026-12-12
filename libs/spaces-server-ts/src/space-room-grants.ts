@@ -1,7 +1,7 @@
 import { decideGrantsOnServer } from '@libs/permissions-server-ts/decide-on-server';
 import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
 import { SPACE_ROOM_GRANT_KEYS } from '@libs/spaces-shared-ts/space-room-authorize';
-import { storedSpaceJoinScope } from '@libs/spaces-shared-ts/stored-space-presence';
+import { storedSpaceJoinScope } from '@libs/spaces-shared-ts/stored-space-join-scope';
 import type { RoomGrantsCtx } from '@libs/sub-shared-ts/server';
 
 const SPACE_ROOM_TOPIC_PREFIX = 'space:';

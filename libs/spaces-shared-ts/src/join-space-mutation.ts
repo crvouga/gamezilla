@@ -15,7 +15,6 @@ import {
 import { isSpaceStopped } from './space-participation-policy';
 import { spaceActorOf } from './space-permission';
 import { changeSpaceRoomMembership } from './space-withdrawal';
-import { storedSpaceJoinScope } from './stored-space-presence';
 import { playerJoinedEvent } from './telemetry';
 
 type SpaceHost = Awaited<ReturnType<typeof getSpaceHost>>;
@@ -27,6 +26,7 @@ function assertSpaceNotStopped(row: SpaceHost): void {
 }
 
 async function assertMayJoin(ctx: MutationCtx, spaceId: string): Promise<void> {
+  const { storedSpaceJoinScope } = await import('./stored-space-join-scope');
   const scope = await storedSpaceJoinScope(
     ctx.tx,
     spaceId,
