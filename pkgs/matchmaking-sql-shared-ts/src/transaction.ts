@@ -5,7 +5,10 @@ import type {
 
 const MAX_ATTEMPTS = 8;
 
+export class StaleMatchCandidates extends Error {}
+
 function isRetryableConflict(cause: unknown): boolean {
+  if (cause instanceof StaleMatchCandidates) return true;
   if (typeof cause !== 'object' || cause === null || !('code' in cause))
     return false;
   return cause.code === '40001' || cause.code === '40P01';
