@@ -15,6 +15,7 @@ export const chessPuzzleById = defineQuery({
              themes, game_url, opening_tags, deleted_at
       FROM chess_puzzles
       WHERE id = ${id}
+      ORDER BY id
 `);
     return { chess_puzzles: rows };
   },

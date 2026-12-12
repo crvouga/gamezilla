@@ -185,15 +185,21 @@ export function AccountScreenView(props: AccountScreenViewProps): JSX.Element {
       ]}
     >
       {props.identity}
-      <Show when={!props.signedIn}>
-        <AccountSignInAction onSignIn={props.onSignIn} />
+      <Show when={props.signedIn ? 'member' : 'guest'} keyed>
+        {(session) => (
+          <>
+            <Show when={session === 'guest'}>
+              <AccountSignInAction onSignIn={props.onSignIn} />
+            </Show>
+            <AccountSecuritySection
+              signedIn={session === 'member'}
+              onOpenDevices={props.onOpenDevices}
+              onSignOut={props.onSignOut}
+              onSignOutEverywhere={props.onSignOutEverywhere}
+            />
+          </>
+        )}
       </Show>
-      <AccountSecuritySection
-        signedIn={props.signedIn}
-        onOpenDevices={props.onOpenDevices}
-        onSignOut={props.onSignOut}
-        onSignOutEverywhere={props.onSignOutEverywhere}
-      />
       <Show when={props.signedIn}>
         <AccountSignedInSections
           canExportData={props.canExportData}

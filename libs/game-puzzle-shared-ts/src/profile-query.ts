@@ -15,6 +15,7 @@ export const chessPuzzleProfile = defineQuery({
         deleted_at
       FROM chess_puzzle_profiles
       WHERE owner_id = ${ctx.env.actorId}
+      ORDER BY id
 `);
     return { chess_puzzle_profiles: rows };
   },

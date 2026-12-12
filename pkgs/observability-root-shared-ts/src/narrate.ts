@@ -29,7 +29,7 @@ export type NarrateSpan = {
   readonly links?: readonly NarrateLink[];
 };
 
-export type NarrateOptions = {
+type NarrateOptions = {
   readonly gapThresholdMs?: number;
   readonly maxChars?: number;
   readonly maxLines?: number;

@@ -9,7 +9,7 @@ export const clientConfig = defineQuery({
   entryChannel: () => clientConfigChannels(),
   async run(ctx) {
     const rows = await ctx.db.query(
-      sql`SELECT id, value, deleted_at FROM client_config`
+      sql`SELECT id, value, deleted_at FROM client_config ORDER BY id`
     );
     return {
       client_config: rows.map((row) =>

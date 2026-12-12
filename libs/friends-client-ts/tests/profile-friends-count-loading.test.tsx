@@ -1,5 +1,6 @@
 import { afterEach, expect, test } from 'bun:test';
 import { LAST_LOCAL_ACCOUNT_ID_KEY } from '@libs/auth-shared-ts/auth-storage-keys';
+import { DeferredFriendsCount } from '@libs/friends-client-ts/deferred-friends-count';
 import { ProfileFriendsCount } from '@libs/friends-client-ts/profile-friends-stats-view';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { renderWithI18n } from '@pkgs/bun-test-solid-client-ts/render';
@@ -53,7 +54,7 @@ function slowFriendsRead() {
     setItem: async () => undefined,
     deleteItem: async () => undefined,
   });
-  renderWithI18n(() => (
+  const { container } = renderWithI18n(() => (
     <SecureStorageStoreProvider value={storage}>
       <SyncEngineProvider value={engine}>
         <StaticAppRouterProvider
@@ -70,6 +71,7 @@ function slowFriendsRead() {
     </SecureStorageStoreProvider>
   ));
   return {
+    container,
     asked: () => asked,
     answer: () => {
       hydrated = true;
@@ -90,4 +92,15 @@ test('the friend count waits for the friends read instead of saying 0', async ()
       '1'
     )
   );
+});
+
+test('the count keeps one height while its code and its friends are on the way', async () => {
+  // regression: profile-friend-count-placeholder-shifts-layout
+  const downloading = renderWithI18n(() => <DeferredFriendsCount />);
+  const whileDownloading = downloading.container.innerHTML;
+  cleanup();
+  const device = slowFriendsRead();
+  await waitFor(() => expect(device.asked()).toBe(true));
+  expect(whileDownloading).toContain('–');
+  expect(device.container.innerHTML).toBe(whileDownloading);
 });
