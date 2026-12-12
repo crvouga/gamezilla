@@ -28,6 +28,7 @@ import {
 import { useGameCuePort } from '@pkgs/turn-game-client-ts/game-cue-port';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { P } from '@pkgs/ui-root-client-ts/text';
+import { useUiCue } from '@pkgs/ui-root-client-ts/theme-context';
 import { createEffect, createMemo, createSignal } from 'solid-js';
 
 export type Controls = { repeat: boolean; tap: boolean };
@@ -152,18 +153,23 @@ function nearby(
 
 function useRelayCues(props: RelayProps, board: () => Depot) {
   const cue = useGameCuePort();
-  let previous = props.run;
+  const uiCue = useUiCue();
   createEffect(
-    () => props.run,
-    (run) => {
+    () => ({ run: props.run, identity: props.identity, depot: board() }),
+    ({ run, identity, depot }, prior) => {
+      if (identity !== prior?.identity) return;
+      const previous = prior.run;
+      const seat = run.players.indexOf(identity);
+      if (seat >= 0 && seat !== previous.players.indexOf(identity))
+        uiCue('tick');
       if (
         run.level === previous.level &&
         run.frame.moves > previous.frame.moves
       ) {
         const home =
-          delivered(board(), previous.frame) < delivered(board(), run.frame);
+          delivered(depot, previous.frame) < delivered(depot, run.frame);
         cue.play(
-          delivered(board(), run.frame) === run.frame.boxes.length
+          delivered(depot, run.frame) === run.frame.boxes.length
             ? 'puzzle-solved'
             : home
               ? 'crate-home'
@@ -172,7 +178,6 @@ function useRelayCues(props: RelayProps, board: () => Depot) {
                 : 'move'
         );
       }
-      previous = run;
     }
   );
 }

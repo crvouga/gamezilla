@@ -140,6 +140,10 @@ const SILENT: Readonly<Record<string, string>> = {
     'a pawn step or drop is a committed move the game cues; a wall, a refusal and the magnifier are voiced by the Quoridor board that owns them, and pan, pinch and keys only move the view',
   'quoridor-board-client-ts/wall-tray.tsx':
     'a carried wall is dropped onto the Quoridor board, which voices the wall it proposes or places; picking a wall up is silent',
+  'sokoban-board-client-ts/gestures.ts':
+    'the game cues committed moves and the board owner cues view or seat changes. Cancelled contacts stay silent',
+  'sokoban-board-client-ts/view-tools.tsx':
+    'keyboard and assistive clicks dispatch the same square action as a tap, so only the action owner plays its cue',
   'hearts-board-client-ts/input.ts':
     'a dragged card is dropped by clicking it, which the card table voices; pan, pinch, wheel and zoom keys only move the view',
 };
@@ -401,7 +405,10 @@ describe('the boards of single games are scanned like the shared ones', () => {
       "addEventListener('click')"
     );
     expect(handlersOf('sokoban-board-client-ts/gestures.ts')).toContain(
-      "addEventListener('keydown')"
+      "addEventListener('pointerup')"
+    );
+    expect(handlersOf('sokoban-board-client-ts/view-tools.tsx')).toContain(
+      'onClick on <button>'
     );
     expect(handlersOf('hearts-board-client-ts/input.ts')).toContain(
       "addEventListener('pointerup')"

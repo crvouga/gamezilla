@@ -178,6 +178,8 @@ function Play(props: RelayProps & { edit: () => void }) {
     </StackVertical>
   );
 }
+
+/** Coordinate two robots in a shared warehouse, move cargo onto docks and build custom shifts together. */
 export function RelayView(props: RelayProps) {
   const { t } = useLingui();
   const names = useShifts();

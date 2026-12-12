@@ -7,11 +7,12 @@ import { sokobanGameShared } from '@libs/sokoban-shared-ts/sokoban-game';
 import { gameRoomFixture } from '@libs/spaces-shared-ts/game-room.example';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { createMemo, createSignal, Show } from 'solid-js';
-import { expect, userEvent, within } from 'storybook/test';
+import { expect, fn, userEvent, within } from 'storybook/test';
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
+import type { RelayProps } from './sokoban-relay-board';
 import { RelayView } from './sokoban-relay-screen';
 
-function RelayExample(props: { pair: boolean }) {
+function RelayExample(props: { pair: boolean; controls: RelayProps }) {
   const room = () => gameRoomFixture(sokobanGameShared, ['alex', 'bea']);
   const host = gameRoomFixture(sokobanGameShared, ['alex', 'bea'], true);
   let serial = 0;
@@ -44,10 +45,13 @@ function RelayExample(props: { pair: boolean }) {
         <RelayView
           run={run()}
           identity={identity}
-          send={(action) => send(identity, action, run().revision)}
-          disabled={false}
-          repeat
-          tap
+          send={(action) => {
+            props.controls.send(action);
+            send(identity, action, run().revision);
+          }}
+          disabled={props.controls.disabled}
+          repeat={props.controls.repeat}
+          tap={props.controls.tap}
         />
       </StackVertical>
     );
@@ -59,17 +63,29 @@ function RelayExample(props: { pair: boolean }) {
     </StackHorizontal>
   );
 }
+
 const meta = {
   id: 'screens-games-sokoban-relay',
   title: 'Screens/Space/Boards/Sokoban/Relay',
-  component: RelayExample,
-  parameters: { appRouter: true },
-  args: { pair: false },
-} satisfies Meta<typeof RelayExample>;
+  component: RelayView,
+  parameters: {
+    appRouter: true,
+    controls: { exclude: ['identity', 'run', 'send'] },
+  },
+  args: {
+    run: roomRelay({}),
+    identity: 'alex',
+    send: fn(),
+    repeat: true,
+    tap: true,
+    disabled: false,
+  },
+  render: (args) => <RelayExample controls={args} pair={false} />,
+} satisfies Meta<typeof RelayView>;
 export default meta;
 export const Together: StoryObj<typeof meta> = {};
 export const TwoClients: StoryObj<typeof meta> = {
-  args: { pair: true },
+  render: (args) => <RelayExample controls={args} pair />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     canvas.getAllByRole('button', { name: 'Take robot 1' })[0]?.focus();

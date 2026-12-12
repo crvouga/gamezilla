@@ -15,6 +15,7 @@ import {
   WarehouseChip,
   WarehouseTargets,
 } from '@pkgs/sokoban-board-client-ts/view-tools';
+import { useUiCue } from '@pkgs/ui-root-client-ts/theme-context';
 import { VisuallyHidden } from '@pkgs/ui-root-client-ts/visually-hidden';
 import type { JSX } from '@solidjs/web';
 import { createEffect, createMemo, createSignal, Show } from 'solid-js';
@@ -259,6 +260,7 @@ export function SokobanPlayBoard(props: Props): JSX.Element {
 }
 
 function useBoardCamera(props: Props) {
+  const cue = useUiCue();
   const [chosen, setChosen] = createSignal<boolean | undefined>(undefined);
   const closer = () => chosen() ?? props.startCloser === true;
   const large = () => props.board.width > 8 || props.board.height > 8;
@@ -270,7 +272,10 @@ function useBoardCamera(props: Props) {
   const { worker, targets } = useTargets(view, props, closeView, canClose);
   const tap = (index: number) => {
     if (index !== worker()) props.onTile(view.indexInBoard(index));
-    else if (canClose()) setChosen(!closeView());
+    else if (canClose()) {
+      setChosen(!closeView());
+      cue('tick');
+    }
   };
   const gestures = useWarehouseGestures({
     puzzle: () => props.board,

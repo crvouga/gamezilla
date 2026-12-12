@@ -1,6 +1,9 @@
 import { expect, test } from 'bun:test';
 import { SokobanPlayBoard } from '@libs/sokoban-client-ts/sokoban-play-board';
-import { TWO_CRATES } from '@libs/sokoban-client-ts/sokoban-player.example';
+import {
+  MAXIMUM_BOARD,
+  TWO_CRATES,
+} from '@libs/sokoban-client-ts/sokoban-player.example';
 import { decodeSokobanBoard } from '@libs/sokoban-shared-ts/sokoban-definition';
 import { initialSokobanPosition } from '@libs/sokoban-shared-ts/sokoban-position';
 import { renderWithI18n } from '@pkgs/bun-test-solid-client-ts/render';
@@ -10,8 +13,8 @@ import {
 } from '@pkgs/ui-root-client-ts/theme-context';
 import { fireEvent } from '@solidjs/testing-library';
 
-function warehouse(listen: boolean) {
-  const level = decodeSokobanBoard(TWO_CRATES);
+function warehouse(listen: boolean, definition = TWO_CRATES) {
+  const level = decodeSokobanBoard(definition);
   if (!level.valid) throw new Error('Invalid two-crate level');
   const start = initialSokobanPosition(level.value);
   if (!start.valid) throw new Error('Invalid starting position');
@@ -44,7 +47,7 @@ function warehouse(listen: boolean) {
     });
     fireEvent(surface, event);
   }
-  return { surface, pointer, moves, heard };
+  return { surface, pointer, moves, heard, view };
 }
 
 test('a swipe that steps the worker is a committed move the game cues, so the board is silent', () => {
@@ -78,4 +81,15 @@ test('swipe preview clears on reversal, cancellation, pinch and release', () => 
   pointer('pointerup', 4, 90);
   expect(surface.dataset['swipe']).toBeUndefined();
   expect(moves).toEqual(['right']);
+});
+
+test('the close view cues the worker toggle once per change without cueing a push target', () => {
+  const { view, moves, heard } = warehouse(true, MAXIMUM_BOARD);
+  fireEvent.click(view.getByRole('button', { name: 'Look closer' }));
+  expect(heard).toEqual(['tick']);
+  fireEvent.click(view.getByRole('button', { name: 'Show whole board' }));
+  expect(moves).toEqual([]);
+  fireEvent.click(view.getByRole('button', { name: /Push C2/ }));
+  expect(moves).toEqual([22]);
+  expect(heard).toEqual(['tick', 'tick']);
 });
