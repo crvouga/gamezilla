@@ -18,6 +18,7 @@ import type { CreateSyncAppDeps } from '@pkgs/sync-engine-server-ts/create-sync-
 import { createSyncApp as createSyncEngineApp } from '@pkgs/sync-engine-server-ts/create-sync-app';
 import { createExternalReads } from '@pkgs/sync-engine-server-ts/external-reads';
 import { createObjectStoreBlobStore } from '@pkgs/sync-engine-server-ts/object-store-blob-store';
+import { createMonotonicCheckpoint } from '@pkgs/sync-engine-shared-ts/commit-checkpoint';
 import type { MutationAuthorize } from '@pkgs/sync-engine-shared-ts/mutations-types';
 import {
   drainCommittedMutationOutbox,
@@ -112,11 +113,7 @@ type SyncAppDeps = {
 };
 
 function createCheckpointSource(now: () => number): () => string {
-  let checkpointSeq = 0;
-  return () => {
-    checkpointSeq += 1;
-    return `${String(now())}${String(checkpointSeq).padStart(6, '0')}`;
-  };
+  return createMonotonicCheckpoint(now).next;
 }
 
 function composeAuthorize(deps: SyncAppDeps): MutationAuthorize {
