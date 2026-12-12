@@ -41,7 +41,7 @@ import {
   storeMutationChoice,
 } from './store-mutation-choice';
 
-const FAST_WRITE_CAPTURE = deferredModule(
+export const LOCAL_WRITE_CAPTURE = deferredModule(
   () => import('@pkgs/sync-engine-shared-ts/write-capture')
 );
 const AST_MUTATION_SQL = deferredModule(
@@ -217,7 +217,7 @@ async function writeQueuedMutation<A>(
   args: QueueMutationArgs<A>,
   attempt: number,
   wrapMutationDbWithFallback: Awaited<
-    ReturnType<typeof FAST_WRITE_CAPTURE.load>
+    ReturnType<typeof LOCAL_WRITE_CAPTURE.load>
   >['wrapMutationDbWithFallback']
 ): Promise<QueueOutcome> {
   const nowDate = args.env.now();
@@ -259,7 +259,7 @@ async function runQueueAttempt<A>(
   args: QueueMutationArgs<A>,
   attempt: number,
   wrapMutationDbWithFallback: Awaited<
-    ReturnType<typeof FAST_WRITE_CAPTURE.load>
+    ReturnType<typeof LOCAL_WRITE_CAPTURE.load>
   >['wrapMutationDbWithFallback']
 ): Promise<QueueOutcome> {
   return args.db.transaction(async (txc) => {
@@ -286,7 +286,7 @@ async function runQueueAttempt<A>(
 async function queueMutation<A>(
   args: QueueMutationArgs<A>
 ): Promise<QueueOutcome> {
-  const { wrapMutationDbWithFallback } = await FAST_WRITE_CAPTURE.load();
+  const { wrapMutationDbWithFallback } = await LOCAL_WRITE_CAPTURE.load();
   let outcome: QueueOutcome | undefined;
   for (let attempt = 0; attempt < 8 && outcome === undefined; attempt += 1) {
     try {
