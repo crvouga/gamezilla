@@ -1,4 +1,8 @@
 import { present } from '@pkgs/assert-root-shared-ts/present';
+import {
+  SpaceSessionStatusProvider,
+  SpaceShell,
+} from '@pkgs/space-ui-client-ts/space-shell';
 import { createSignal } from 'solid-js';
 import { expect, fn, userEvent, within } from 'storybook/test';
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
@@ -222,4 +226,28 @@ export const LongGame: Story = {
       board={<ConnectFourStoryBoard moves={LONG_COLUMNS.slice(0, args.ply)} />}
     />
   ),
+};
+
+/** A following device can focus the board without the replay title covering it. */
+export const FollowingDevice: Story = {
+  render: (args) => (
+    <SpaceSessionStatusProvider readOnly following content={null}>
+      <SpaceShell spaceName="Game replay" stage="fixed" onBack={args.onBack}>
+        {atPly(args)}
+      </SpaceShell>
+    </SpaceSessionStatusProvider>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const focus = canvas.getByRole('button', { name: 'Focus board' });
+    const heading = canvas.getByRole('button', { name: 'All games' });
+    await expect(heading).toBeVisible();
+    focus.focus();
+    await userEvent.keyboard('{Enter}');
+    await expect(focus).toHaveAttribute('aria-pressed', 'true');
+    await expect(heading).not.toBeVisible();
+    await userEvent.keyboard(' ');
+    await expect(focus).toHaveAttribute('aria-pressed', 'false');
+    await expect(heading).toBeVisible();
+  },
 };

@@ -96,6 +96,6 @@ Feature: Reviewing a puzzle's line
 
     Scenario: Choosing a reached move after showing the solution keeps it revealed
       Given Alice has shown the solution
-      When Alice chooses the first move from the puzzle's move list
+      When Alice goes to the first move of the revealed line
       Then Alice's board shows the first move of the line
       And Alice's puzzle remains revealed
