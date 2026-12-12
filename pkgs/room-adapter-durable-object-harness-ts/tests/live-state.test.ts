@@ -38,7 +38,7 @@ function isTallyPayload(value: unknown): value is { by: number } {
 
 async function replacesBounded(kind: StoreKind): Promise<void> {
   await assertProperty(
-    `room live checkpoint bounded replacement ${kind}`,
+    `room live state bounded replacement ${kind}`,
     fc.asyncProperty(
       fc.array(fc.integer({ min: 0, max: 1000 }), {
         minLength: 1,
@@ -136,10 +136,10 @@ for (const kind of ['memory', 'durable'] as const)
     test('live frames replace one value without growing the event or retry journal', () =>
       replacesBounded(kind));
 
-    test('a stale writer cannot replace a checkpoint after the durable log advances', () =>
+    test('a stale writer cannot replace live state after the durable log advances', () =>
       staleWriterCannotReplace(kind));
 
-    test('over-limit UTF-8 frames preserve the last valid checkpoint', () =>
+    test('over-limit UTF-8 frames preserve the last valid live state', () =>
       overLimitPreservesLast(kind));
 
     test('erasure rewrites recovery bytes together with the log and retry outcomes', () =>

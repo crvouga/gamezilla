@@ -14,7 +14,7 @@ import type { LogEntry } from '@pkgs/room-root-shared-ts/types';
 export class InMemoryClientStorage implements ClientRoomStorage {
   private entries: LogEntry[] = [];
   private queue: readonly QueuedCommand[] = [];
-  private liveCheckpoint: RoomLiveState | null = null;
+  private liveState: RoomLiveState | null = null;
 
   async loadCommitted(): Promise<{ lastSeq: number; entries: LogEntry[] }> {
     const n = this.entries.length;
@@ -32,7 +32,7 @@ export class InMemoryClientStorage implements ClientRoomStorage {
 
   async resetCommitted(): Promise<void> {
     this.entries = [];
-    this.liveCheckpoint = null;
+    this.liveState = null;
   }
 
   async loadQueued(): Promise<QueuedCommand[]> {
@@ -44,7 +44,7 @@ export class InMemoryClientStorage implements ClientRoomStorage {
   }
 
   async loadLiveState(): Promise<RoomLiveState | null> {
-    return parseRoomLiveState(this.liveCheckpoint);
+    return parseRoomLiveState(this.liveState);
   }
 
   async replaceLiveState(
@@ -52,7 +52,7 @@ export class InMemoryClientStorage implements ClientRoomStorage {
     payload: Message | null
   ): Promise<boolean> {
     if ((this.entries.at(-1)?.seq ?? 0) !== expectedSeq) return false;
-    this.liveCheckpoint =
+    this.liveState =
       payload === null ? null : roomLiveState(expectedSeq, payload);
     return true;
   }

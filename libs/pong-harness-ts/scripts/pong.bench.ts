@@ -202,7 +202,7 @@ async function profileRoom(spectators: number) {
       sample.traffic.inputs.frames / seconds / 2,
     traffic: sample.traffic,
     durableEventsAdded: sample.durableEventsAdded,
-    liveCheckpointBytes: sample.liveCheckpointBytes,
+    liveStateBytes: sample.liveStateBytes,
     score: sample.endingState.score,
     acknowledgments: sample.acknowledgments,
   };

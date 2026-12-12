@@ -46,7 +46,7 @@ test('restoring a room immediately preserves its full pre-choice member history'
   ];
   try {
     await node.replaceTopic('space:paired', {
-      liveCheckpoint: null,
+      liveState: null,
       entries,
       dedup: {},
     });
