@@ -23,7 +23,8 @@ function phoneCells() {
 
 function renderPhoneBoard(
   { clock, timers }: HarnessClock,
-  activated: string[]
+  activated: string[],
+  readOnly = false
 ) {
   return render(() => (
     <ClockProvider clock={clock} timers={timers}>
@@ -37,6 +38,7 @@ function renderPhoneBoard(
             cells={phoneCells()}
             squareText={() => ''}
             onActivate={(id) => activated.push(id)}
+            readOnly={readOnly}
           />
         </SurfaceStackProvider>
       </ThemeProvider>
@@ -85,4 +87,31 @@ test('390px phone starts precise and a1–e5 navigation focuses c3 without activ
   } finally {
     window.matchMedia = previous;
   }
+});
+
+function asPhone<T>(run: () => T): T {
+  const previous = window.matchMedia;
+  const phone = previous.call(window, '(max-width: 639px)');
+  Object.defineProperty(phone, 'matches', { value: true });
+  window.matchMedia = () => phone;
+  try {
+    return run();
+  } finally {
+    window.matchMedia = previous;
+  }
+}
+
+test('a 390px board nobody here can play on starts fitted, and enlarges on request', () => {
+  asPhone(() => {
+    const view = renderPhoneBoard(createHarnessClock(), [], true);
+    const board = view.getByTestId('phone');
+    expect(board.getAttribute('data-enlarged')).toBe('false');
+    fireEvent.click(
+      view.getByRole('button', { name: 'Board tools: zoom and find a square' })
+    );
+    const tools = within(view.getByRole('dialog', { name: 'Board tools' }));
+    fireEvent.click(tools.getByRole('button', { name: 'Enlarge board' }));
+    expect(board.getAttribute('data-enlarged')).toBe('true');
+    view.unmount();
+  });
 });

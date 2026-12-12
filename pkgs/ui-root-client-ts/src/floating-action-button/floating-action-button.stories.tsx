@@ -17,5 +17,6 @@ export const States: StoryObj = {
 
 /** The action is under way: a spinner takes the icon's place. */
 export const Loading: StoryObj = {
+  parameters: { layout: 'padded' },
   render: () => <FloatingActionButton aria-label="Saving" loading />,
 };

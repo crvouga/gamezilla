@@ -5,8 +5,8 @@ import { FrameStory } from './game-frame-board.example';
 import { FRAME_CONFIGURING } from './game-frame-setup-story.example';
 import {
   AVERY,
-  BOT,
   FRAME_PLAYING,
+  JORDAN,
   playSeat,
   record,
   status,
@@ -30,16 +30,16 @@ export function GameSessionStartExample(
       status={
         started()
           ? status({
-              lineup: 'Red circle: avery. Yellow diamond: Bot (medium).',
+              lineup: 'Red circle: avery. Yellow diamond: jordan_plays.',
               emphasis: ownTurn() ? 'yours' : 'neutral',
-              description: ownTurn() ? 'Your turn.' : 'Bot (medium) to move.',
+              description: ownTurn() ? 'Your turn.' : 'jordan_plays to move.',
             })
           : (FRAME_CONFIGURING.status ?? null)
       }
       table={{
         shape: 'strip',
         near: playSeat(AVERY, { deciding: ownTurn() }),
-        others: [playSeat(BOT, { deciding: !ownTurn() })],
+        others: [playSeat(JORDAN, { deciding: !ownTurn() })],
       }}
       record={record(moves().map((column) => String(column + 1)))}
       board={

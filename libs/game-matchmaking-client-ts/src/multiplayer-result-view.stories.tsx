@@ -25,6 +25,12 @@ function caption(reason: string, intent: BadgeIntent, change: string) {
   };
 }
 
+function ratingAfter(before: number, score: string): string {
+  if (score === '1') return String(before + 8);
+  if (score === '0') return String(before - 8);
+  return String(before);
+}
+
 function duel(own: string, theirs: string): MultiplayerResultShown['players'] {
   return [
     {
@@ -35,7 +41,7 @@ function duel(own: string, theirs: string): MultiplayerResultShown['players'] {
       winner: own === '1',
       detail: (
         <P variant="caption" tone="secondary">
-          {'1508'}
+          {ratingAfter(1500, own)}
         </P>
       ),
     },
@@ -47,7 +53,7 @@ function duel(own: string, theirs: string): MultiplayerResultShown['players'] {
       winner: theirs === '1',
       detail: (
         <P variant="caption" tone="secondary">
-          {'1479'}
+          {ratingAfter(1487, theirs)}
         </P>
       ),
     },

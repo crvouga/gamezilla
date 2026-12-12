@@ -1,9 +1,10 @@
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
+import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import { cssPx } from '@pkgs/ui-root-shared-ts/css-px';
 import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
-import { ErrorState } from '../error-state/index';
+import { CircleAlertIcon } from '../icons';
 import { LoadingState } from '../loading-state/index';
 import { ModalBody, ModalButton, ModalFooter } from '../modal-parts/index';
 import { MutationOutcomeUnknownError } from '../mutation-outcome-unknown-error';
@@ -110,6 +111,28 @@ function isOutcomeUnknown(error: Error | null): boolean {
   return error instanceof MutationOutcomeUnknownError;
 }
 
+function MutationErrorMessage(props: {
+  title: JSX.Element;
+  body: JSX.Element;
+  dataSet: ComponentDataSet | undefined;
+}): JSX.Element {
+  return (
+    <div
+      class="box w-full items-center gap-2 overflow-hidden p-3"
+      role="alert"
+      {...dataAttrs({ component: 'ErrorState', ...props.dataSet })}
+    >
+      <CircleAlertIcon size="md" tone="destructive" />
+      <p class="text textBodyBold text-center line-clamp-2 w-full">
+        {props.title}
+      </p>
+      <p class="text textCaption text-text-secondary text-center w-full">
+        {props.body}
+      </p>
+    </div>
+  );
+}
+
 function MutationErrorBody(props: {
   ids: MutationModalIds;
   labels: MutationModalLabels;
@@ -122,8 +145,7 @@ function MutationErrorBody(props: {
   return (
     <>
       <StateArea>
-        <ErrorState
-          variant="band"
+        <MutationErrorMessage
           dataSet={props.ids.errorDataSet}
           title={
             unknown()
@@ -135,21 +157,24 @@ function MutationErrorBody(props: {
               ? t`You can close this and keep using the app. Check again to learn the outcome of this choice.`
               : props.error?.message
           }
-          retry={{
-            cue: 'none',
-            dataSet: props.ids.submitDataSet,
-            agentConfirm:
-              typeof props.labels.submitLabel === 'string'
-                ? props.labels.submitLabel
-                : t`Confirm this action`,
-            label: unknown()
-              ? t`Check again`
-              : (props.labels.retryLabel ?? t`Try again`),
-            onClick: () => props.onRetry(),
-          }}
         />
       </StateArea>
       <FooterSlot>
+        <ModalButton
+          label={
+            unknown()
+              ? t`Check again`
+              : (props.labels.retryLabel ?? t`Try again`)
+          }
+          agentConfirm={
+            typeof props.labels.submitLabel === 'string'
+              ? props.labels.submitLabel
+              : t`Confirm this action`
+          }
+          cue="none"
+          onClick={() => props.onRetry()}
+          dataSet={props.ids.submitDataSet}
+        />
         <ModalButton
           label={unknown() ? t`Close` : (props.labels.cancelLabel ?? t`Cancel`)}
           variant="cancel"

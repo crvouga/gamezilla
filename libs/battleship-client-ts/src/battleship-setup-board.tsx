@@ -51,7 +51,7 @@ function SetupFeedback(props: {
             holds={3}
             testId={`${props.testId}-guidance`}
           >
-            {props.setup.instruction().text} {props.setup.instruction().hint}
+            {`${props.setup.instruction().text} ${props.setup.instruction().hint}`}
           </P>
         }
       >
@@ -64,7 +64,7 @@ function SetupFeedback(props: {
             holds={3}
             testId={`${props.testId}-refusal`}
           >
-            {reason()}{' '}
+            {`${reason()} `}
             <VisuallyHidden>
               {t`Choose another bow cell or rotate, then try again.`}
             </VisuallyHidden>

@@ -10,6 +10,7 @@ import {
   GamePlayerRail,
 } from '@pkgs/game-ui-client-ts/game-player-rail';
 import { GameActions, GameSection } from '@pkgs/game-ui-client-ts/game-section';
+import type { GameTileMotif } from '@pkgs/game-ui-client-ts/game-tile';
 import {
   GameTurnPill,
   type GameTurnPillEmphasis,
@@ -30,6 +31,7 @@ import {
   type MatchmakingScreenViewProps,
 } from './matchmaking-screen-view';
 import type {
+  MultiplayerConfirm,
   MultiplayerGameCommands,
   MultiplayerGameView,
   MultiplayerMovesShown,
@@ -161,7 +163,7 @@ function StoryOwnSeat(props: {
   const live = () => props.active && props.offline !== true;
   return (
     <GamePlayerChip
-      name={props.ownName ?? 'alice'}
+      name={`${props.ownName ?? 'alice'} (1500)`}
       avatar={<StoryAvatar who="alice" size={GAME_PLAYER_CHIP_AVATAR_SIZE} />}
       swatch={{ color: 'disc-one', mark: '●' }}
       swatchLabel="Red"
@@ -344,9 +346,22 @@ function StorySetup(props: {
 
 export function StoryPlaces(props: MatchmakingScreenViewProps): JSX.Element {
   const [chosen, setChosen] = createSignal<string | null>(null);
+  const [asked, setAsked] = createSignal<MultiplayerConfirm | null>(null);
   return (
     <MatchmakingScreenView
       {...props}
+      commands={{
+        ...props.commands,
+        ask: (kind) => {
+          props.commands.ask(kind);
+          setAsked(kind);
+        },
+      }}
+      confirming={asked() ?? props.confirming}
+      onCloseConfirm={() => {
+        props.onCloseConfirm();
+        setAsked(null);
+      }}
       find={{
         ...props.find,
         timeControl: chosen() ?? props.find.timeControl,
@@ -360,6 +375,7 @@ export function StoryPlaces(props: MatchmakingScreenViewProps): JSX.Element {
 }
 
 export type StorySlots = {
+  readonly motif?: GameTileMotif;
   readonly shown?: number;
   readonly ownName?: string;
   readonly watching?: boolean;
@@ -378,7 +394,7 @@ export type StorySlots = {
 
 export function renderStory(slots: StorySlots = {}) {
   return (args: MatchmakingScreenViewProps): JSX.Element => (
-    <GameMotifContext value={() => 'discs'}>
+    <GameMotifContext value={() => slots.motif ?? 'discs'}>
       <StoryPlaces
         {...args}
         you={{

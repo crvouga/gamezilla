@@ -49,6 +49,25 @@
   color: var(--ui-color-game-word-tiles-ink);
   border: 1px solid var(--ui-color-game-word-tiles-muted);
 }
+.neighbor:is(
+  [data-square="DL"],
+  [data-square="TL"],
+  [data-square="DW"],
+  [data-square="TW"],
+  [data-square="start"]
+) {
+  background: var(--ui-finish-slot) var(--ui-color-game-word-tiles-surface);
+  color: var(--ui-color-board-card-ink);
+}
+.neighbor[data-square="TL"] {
+  background: var(--ui-finish-slot) var(--ui-color-game-word-tiles-two);
+}
+.neighbor:is([data-square="DW"], [data-square="start"]) {
+  background: var(--ui-finish-slot) var(--ui-color-game-word-tiles-bonus-dw);
+}
+.neighbor[data-square="TW"] {
+  background: var(--ui-finish-slot) var(--ui-color-game-word-tiles-one);
+}
 .neighbor[data-blank="true"] {
   outline: 2px solid var(--ui-color-focus-ring);
   background: var(--ui-color-board-card-face);

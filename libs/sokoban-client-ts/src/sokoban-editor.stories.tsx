@@ -68,11 +68,11 @@ export const EditAndCorrect: Story = {
     await userEvent.click(canvas.getByTestId('sokoban-tool-erase'));
     await userEvent.click(canvas.getByTestId('sokoban-square-B4'));
     await expect(
-      canvas.getByTestId('sokoban-correction-needs_worker')
+      await canvas.findByTestId('sokoban-correction-needs_worker')
     ).toBeVisible();
     await userEvent.click(canvas.getByTestId('sokoban-tool-worker'));
     await userEvent.click(canvas.getByTestId('sokoban-square-B3'));
-    await expect(canvas.getByTestId('sokoban-ready')).toBeVisible();
+    await expect(await canvas.findByTestId('sokoban-ready')).toBeVisible();
     await expect(canvas.getByTestId('sokoban-square-B3')).toHaveAttribute(
       'data-identity',
       'three'
@@ -99,7 +99,7 @@ export const Unreadable: Story = {
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement);
     await userEvent.click(
-      canvas.getByRole('button', { name: 'Choose saved draft' })
+      canvas.getByRole('button', { name: 'Choose a saved copy' })
     );
     await expect(args.onChooseCopy).toHaveBeenCalledOnce();
   },
@@ -136,6 +136,8 @@ export const ShrunkBoard: Story = {
     await userEvent.type(columns, '2');
     await userEvent.click(canvas.getByTestId('sokoban-resize'));
     await expect(await canvas.findByTestId('sokoban-removed')).toBeVisible();
-    await expect(canvas.getByTestId('sokoban-corrections')).toBeVisible();
+    await expect(
+      await canvas.findByTestId('sokoban-corrections')
+    ).toBeVisible();
   },
 };

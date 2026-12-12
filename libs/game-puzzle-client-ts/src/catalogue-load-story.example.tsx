@@ -65,7 +65,11 @@ export const STORY_LOAD_JOB: CatalogueLoadJob = {
 };
 
 export const STORY_LOAD_ARGS = {
-  frame: { kind: 'embedded' },
+  frame: {
+    kind: 'routed',
+    parent: { name: 'Puzzle catalogues', href: '/admin/puzzles' },
+    onBack: fn(),
+  },
   copy: STORY_LOAD_COPY,
   stage: 'ready',
   place: { screen: 'load' },

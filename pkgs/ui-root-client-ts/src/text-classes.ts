@@ -68,7 +68,7 @@ const HOLDS: Readonly<Record<TextLines, string>> = {
 const WRAP: Readonly<Record<TextWrap, string>> = {
   normal: 'whitespace-pre-wrap',
   nowrap: 'whitespace-nowrap',
-  break: 'break-all',
+  break: 'wrap-anywhere',
 };
 
 export function toneClass(tone: ColorTone | undefined): string {

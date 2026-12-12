@@ -1,6 +1,7 @@
 import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import type { ClipboardCopy } from '@pkgs/ui-root-client-ts/copy-to-clipboard-field';
 import { CopyToClipboardField } from '@pkgs/ui-root-client-ts/copy-to-clipboard-field';
+import { MenuSectionContent } from '@pkgs/ui-root-client-ts/menu-section';
 import type { JSX } from '@solidjs/web';
 
 export type AccountDeviceIdFieldProps = {
@@ -15,11 +16,13 @@ export function AccountDeviceIdField(
 ): JSX.Element {
   const { t } = useLingui();
   return (
-    <CopyToClipboardField
-      label={<Trans>Device ID</Trans>}
-      helperText={t`Stable per-device identifier; tap to copy`}
-      value={props.deviceId}
-      copy={(text) => props.copy(text)}
-    />
+    <MenuSectionContent>
+      <CopyToClipboardField
+        label={<Trans>Device ID</Trans>}
+        helperText={t`Stable per-device identifier; tap to copy`}
+        value={props.deviceId}
+        copy={(text) => props.copy(text)}
+      />
+    </MenuSectionContent>
   );
 }

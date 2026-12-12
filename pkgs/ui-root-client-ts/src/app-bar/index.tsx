@@ -88,7 +88,9 @@ const ART_SIZE = 24;
 function trailKey(breadcrumbs: readonly ScreenBaseBreadcrumb[]): string {
   return breadcrumbs
     .slice(0, -1)
-    .map(({ name, href }) => (typeof name === 'string' ? name : (href ?? '')))
+    .map(({ name, href }, index) =>
+      typeof name === 'string' ? name : (href ?? `#${index}`)
+    )
     .join(' / ');
 }
 
@@ -202,7 +204,7 @@ export type LiveSpacePillProps = {
   onOpen: () => void;
   /**
    * `bar` (default): inside the app bar, before the account. `dock`: a chip
-   * floating above a phone's tab bar.
+   * on its own row above a phone's tab bar.
    */
   placement?: 'bar' | 'dock' | undefined;
   /** Rendered as `data-testid`. */
@@ -214,9 +216,9 @@ export type LiveSpacePillProps = {
  * `LiveSpacePill` -- a minimized space, still running: a return control with
  * a status light, what is running and where it stands ("Chess · your turn").
  * In the app bar (`bar`) it sits inside the bar's own height; docked on a
- * phone (`dock`) it floats above the tab bar with an expand glyph and takes
- * no space in the flow. Neither placement moves the page. Pressing it
- * reopens the space at once, without a transition.
+ * phone (`dock`) it takes its own row above the tab bar, with an expand
+ * glyph, so it never covers the screen's last controls. Pressing it reopens
+ * the space at once, without a transition.
  *
  * @example
  * ```tsx

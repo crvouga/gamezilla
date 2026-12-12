@@ -15,8 +15,10 @@ import {
 } from './content-pack-editor-view';
 import { ContentPackRemoval } from './content-pack-items';
 import {
+  PACK_PUZZLES,
   PACK_STORY_CANDIDATES,
   PACK_STORY_COUNT,
+  packStoryWaitingOn,
   renderCountingPreview,
   StoryPackCreate,
   StoryPackOrder,
@@ -24,7 +26,7 @@ import {
 } from './content-pack-story.example';
 
 type EditorSlots = {
-  readonly order?: JSX.Element;
+  readonly puzzles?: readonly StoryPackPuzzle[];
   readonly create?: JSX.Element;
   readonly loadMore?: JSX.Element;
 };
@@ -34,6 +36,7 @@ function renderInBuilder(
   slots: EditorSlots = {},
   options: Pick<AuthorStoryOptions, 'confirms'> = {}
 ): JSX.Element {
+  const puzzles = slots.puzzles ?? PACK_PUZZLES;
   return renderAuthorStory(
     {
       ...AUTHOR_STORY_ARGS,
@@ -42,12 +45,15 @@ function renderInBuilder(
     },
     {
       ...options,
+      publication: {
+        waitingOn: args.readable ? packStoryWaitingOn(puzzles) : [],
+      },
       slots: () => ({
         stage: (
           <ContentPackEditorView
             {...args}
             order={
-              slots.order ?? <StoryPackOrder disabled={args.addDisabled} />
+              <StoryPackOrder puzzles={puzzles} disabled={args.addDisabled} />
             }
             renderPreview={renderCountingPreview}
             create={
@@ -90,7 +96,7 @@ export const InBuilder: Story = {};
 /** A new pack with nothing in it yet: what to do, and the ways to add. */
 export const Empty: Story = {
   args: { count: 0 },
-  render: (args) => renderInBuilder(args, { order: <></> }),
+  render: (args) => renderInBuilder(args, { puzzles: [] }),
 };
 
 /** No published puzzle is left to add: said under the search. */
@@ -190,7 +196,7 @@ export const MixedPuzzles: Story = {
   args: { count: MIXED_PUZZLES.length },
   render: (args) =>
     renderInBuilder(args, {
-      order: <StoryPackOrder puzzles={MIXED_PUZZLES} />,
+      puzzles: MIXED_PUZZLES,
     }),
 };
 

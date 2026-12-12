@@ -10,6 +10,7 @@ import { useUiCue } from '../theme-context/index';
 import {
   ariaSort,
   cellClass,
+  cellTextClass,
   nextSort,
   PRESSABLE_ROW,
   rowTestId,
@@ -88,7 +89,9 @@ function WideRow<R>(props: { table: TableBodyProps<R>; row: R }): JSX.Element {
       <For each={props.table.columns}>
         {(column) => (
           <td class={cellClass(column)}>
-            <span class="text textBody">{column.render(props.row)}</span>
+            <span class={cellTextClass(column, 'textBody')}>
+              {column.render(props.row)}
+            </span>
           </td>
         )}
       </For>
@@ -103,7 +106,12 @@ function HeaderCell<R>(props: {
   const cue = useUiCue();
   const active = () => props.table.sort?.key === props.column.key;
   const label = (
-    <span class="text textFootnote text-text-secondary">
+    <span
+      class={spaced([
+        cellTextClass(props.column, 'textFootnote'),
+        'text-text-secondary',
+      ])}
+    >
       {props.column.header}
     </span>
   );

@@ -158,29 +158,35 @@ export function tableSeats(
   });
 }
 
-function passingProgress(committed: readonly GameSide[]): string {
+function passingProgress(
+  committed: readonly GameSide[],
+  nameOf: GamePlayerName
+): string {
   if (committed.length === 0) return t`Nobody has passed yet.`;
-  const names = committed.map(heartsSeatName);
+  const names = committed.map((side) => playerName(side, nameOf));
   const last = names.at(-1) ?? '';
   if (names.length === 1) return t`${last} has passed.`;
   const head = names.slice(0, -1).join(', ');
   return t`${head} and ${last} have passed.`;
 }
 
-function namedScores(scores: readonly number[]): string {
+function namedScores(
+  scores: readonly number[],
+  nameOf: GamePlayerName
+): string {
   return scores
     .map((score, index) => {
       const seat = present(seatAt(index), 'the seat of a score');
-      const name = heartsSeatName(sideOfSeat(seat));
+      const name = playerName(sideOfSeat(seat), nameOf);
       return t`${name} ${score}`;
     })
     .join(', ');
 }
 
-function finalResult(position: HeartsPosition): string {
-  const scores = namedScores(position.scores);
+function finalResult(position: HeartsPosition, nameOf: GamePlayerName): string {
+  const scores = namedScores(position.scores, nameOf);
   const winners = lowestSeats(position.scores).map((seat) =>
-    heartsSeatName(sideOfSeat(seat))
+    playerName(sideOfSeat(seat), nameOf)
   );
   const last = winners.at(-1) ?? '';
   if (winners.length === 1)
@@ -189,9 +195,9 @@ function finalResult(position: HeartsPosition): string {
   return t`The game is over. Final scores: ${scores}. ${head} and ${last} win.`;
 }
 
-function lastDeal(position: HeartsPosition): string {
+function lastDeal(position: HeartsPosition, nameOf: GamePlayerName): string {
   if (position.last === null || position.plays.length > 0) return '';
-  const added = namedScores(position.last);
+  const added = namedScores(position.last, nameOf);
   return t`Last deal added: ${added}.`;
 }
 
@@ -239,7 +245,7 @@ function passCenter(
   position: HeartsPosition,
   summary: string
 ): string {
-  const progress = passingProgress(view.board.committed);
+  const progress = passingProgress(view.board.committed, view.nameOf);
   const instruction = passInstructionTo(
     passDirection(position.deal),
     passRecipient(view.board.position, view.viewer, view.nameOf)
@@ -318,9 +324,9 @@ export function tableCenter(
 ): string {
   const position = decodeHearts(board.position);
   if (position === null) return '';
-  if (position.phase === 'done') return finalResult(position);
+  if (position.phase === 'done') return finalResult(position, nameOf);
   const view: CenterView = { board, viewer, nameOf, boardDetail };
-  const summary = lastDeal(position);
+  const summary = lastDeal(position, nameOf);
   if (position.phase === 'pass') return passCenter(view, position, summary);
   return playCenter(view, position, summary);
 }

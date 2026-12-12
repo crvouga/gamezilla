@@ -153,6 +153,7 @@ export function FrameOutcomeCard(props: Props): JSX.Element {
             message={review().summary.message}
             mood={review().summary.mood}
             contextKey={`${review().id}:result`}
+            about="game"
             hushed={!reviewRead(review())}
           />
         )}

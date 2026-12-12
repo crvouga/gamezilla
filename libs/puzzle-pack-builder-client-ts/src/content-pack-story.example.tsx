@@ -14,7 +14,7 @@ export type StoryPackPuzzle = {
   readonly open?: 'edit' | 'view' | null;
 };
 
-const PACK_PUZZLES: readonly StoryPackPuzzle[] = [
+export const PACK_PUZZLES: readonly StoryPackPuzzle[] = [
   {
     id: 'puzzle-count-to-five',
     title: 'Count to five',
@@ -36,6 +36,14 @@ const PACK_PUZZLES: readonly StoryPackPuzzle[] = [
 ];
 
 export const PACK_STORY_COUNT = PACK_PUZZLES.length;
+
+export function packStoryWaitingOn(
+  puzzles: readonly StoryPackPuzzle[]
+): readonly string[] {
+  return puzzles
+    .filter((puzzle) => puzzle.status === 'draft')
+    .map((puzzle) => puzzle.title);
+}
 
 export const PACK_STORY_CANDIDATES = [
   {

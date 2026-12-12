@@ -19,6 +19,7 @@ export const Pack: StoryObj = {
 
 /** Nothing solved yet: the first puzzle is the one to play. */
 export const Fresh: Story = {
+  parameters: { layout: 'padded' },
   args: {
     label: 'Puzzles in Warehouse basics',
     tiles: sequenceTiles(12, 0),
@@ -27,6 +28,7 @@ export const Fresh: Story = {
 
 /** Every puzzle solved: checks throughout and no current tile. */
 export const Finished: Story = {
+  parameters: { layout: 'padded' },
   args: {
     label: 'Puzzles in Warehouse basics',
     tiles: sequenceTiles(12, 12),

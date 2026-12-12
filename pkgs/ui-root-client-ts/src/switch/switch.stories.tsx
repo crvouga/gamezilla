@@ -37,6 +37,7 @@ export const States: StoryObj = {
 
 /** Turn a setting on or off immediately; use Checkbox for a choice submitted with a form. */
 export const Controlled: StoryObj<typeof meta> = {
+  parameters: { layout: 'padded' },
   render: (args) => {
     const [, updateArgs] = useArgs();
     return (

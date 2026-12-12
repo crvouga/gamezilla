@@ -43,10 +43,6 @@ function InspectorScreen(
       width="list"
     >
       <StackVertical gap="xl">
-        <SyntheticUserDom
-          snapshot={props.snapshot}
-          inspect={() => props.onInspect()}
-        />
         <Show when={props.failed}>
           <ErrorState
             variant="compact"
@@ -55,6 +51,10 @@ function InspectorScreen(
             retry={{ onClick: () => props.onRefresh() }}
           />
         </Show>
+        <SyntheticUserDom
+          snapshot={props.snapshot}
+          inspect={() => props.onInspect()}
+        />
       </StackVertical>
     </ContentScreen>
   );

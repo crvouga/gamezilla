@@ -41,6 +41,10 @@ export const Empty: Story = {};
 export const Downloading: Story = {
   args: { state: { kind: 'not_downloaded', sync: 'downloading' } },
 };
+/** Offline before the results first downloaded: worded as in the match activity. */
+export const NotOnThisDevice: Story = {
+  args: { state: { kind: 'not_downloaded', sync: 'offline' } },
+};
 export const Failed: Story = {
   args: { state: { kind: 'not_downloaded', sync: 'failed' } },
   play: async ({ canvasElement, args }) => {

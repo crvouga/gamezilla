@@ -43,9 +43,12 @@ const SPACE_PEOPLE: ReadonlyMap<string, SpacePerson> = new Map([
 ]);
 
 export const STORY_PEOPLE: FramePeople = {
-  avatar: (person, size) => (
-    <SpacePersonAvatar person={SPACE_PEOPLE.get(person) ?? null} size={size} />
-  ),
+  avatar: (person, size) => {
+    const known = SPACE_PEOPLE.get(person);
+    return known === undefined ? undefined : (
+      <SpacePersonAvatar person={known} size={size} />
+    );
+  },
 };
 
 const LOOKS = {

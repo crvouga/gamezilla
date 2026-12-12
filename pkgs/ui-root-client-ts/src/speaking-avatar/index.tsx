@@ -250,6 +250,7 @@ function SpeakingAvatarColumn(
 }
 
 function CoachSettings(props: {
+  visible: boolean;
   close: () => void;
   muted: boolean;
   setMuted: (value: boolean) => void;
@@ -257,7 +258,7 @@ function CoachSettings(props: {
   const { t } = useLingui();
   return (
     <ResponsiveSurface
-      visible
+      visible={props.visible}
       closeDataSet={{ testid: 'coach-settings-close' }}
       onClose={props.close}
       title={t`Coach settings`}
@@ -332,13 +333,12 @@ export function SpeakingAvatar(props: SpeakingAvatarProps): JSX.Element {
         onPress={() => setSettings(true)}
         testId={settingsTestId(props.dataSet)}
       />
-      <Show when={settings()}>
-        <CoachSettings
-          close={() => setSettings(false)}
-          muted={muted()}
-          setMuted={setMuted}
-        />
-      </Show>
+      <CoachSettings
+        visible={settings()}
+        close={() => setSettings(false)}
+        muted={muted()}
+        setMuted={setMuted}
+      />
       <SpeechBubble
         text={props.message}
         loading={speech.isLoading() || props.bubbleResolving === true}

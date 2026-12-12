@@ -8,7 +8,10 @@ import { DeviceArt } from '@pkgs/ui-root-client-ts/illustration';
 
 import { LoadingState } from '@pkgs/ui-root-client-ts/loading-state';
 import { MenuScreen } from '@pkgs/ui-root-client-ts/menu-screen';
-import { MenuSection } from '@pkgs/ui-root-client-ts/menu-section';
+import {
+  MenuSection,
+  MenuSectionContent,
+} from '@pkgs/ui-root-client-ts/menu-section';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { Text } from '@pkgs/ui-root-client-ts/text';
 import type { JSX } from '@solidjs/web';
@@ -77,12 +80,14 @@ function AccountDevicesList(props: AccountDevicesScreenViewProps): JSX.Element {
           )}
         </For>
       </MenuSection>
-      <CopyToClipboardField
-        label={<Trans>Account ID</Trans>}
-        helperText={t`Tap to copy`}
-        value={props.accountId}
-        copy={(text) => props.copy(text)}
-      />
+      <MenuSectionContent>
+        <CopyToClipboardField
+          label={<Trans>Account ID</Trans>}
+          helperText={t`Tap to copy`}
+          value={props.accountId}
+          copy={(text) => props.copy(text)}
+        />
+      </MenuSectionContent>
     </StackVertical>
   );
 }

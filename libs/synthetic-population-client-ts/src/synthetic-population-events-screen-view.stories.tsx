@@ -52,7 +52,9 @@ export const SearchMatchesNothing: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await userEvent.type(canvas.getByLabelText('Find events'), 'Resigned');
-    await expect(await canvas.findByText('No events yet')).toBeVisible();
+    await expect(
+      await canvas.findByText('No events match that search')
+    ).toBeVisible();
   },
 };
 

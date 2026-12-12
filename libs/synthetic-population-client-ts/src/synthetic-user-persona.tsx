@@ -92,6 +92,7 @@ export function SyntheticUserPersona(props: {
             <MenuRow
               title={<Trans>Thinking time</Trans>}
               value={t`${persona().thinkingTime.minMs / 1000}–${persona().thinkingTime.maxMs / 1000} seconds a move`}
+              valueLines={2}
             />
           </>
         )}

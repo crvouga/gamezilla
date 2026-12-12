@@ -56,11 +56,32 @@ describe('ScreenMirror', () => {
       </>
     ));
     const host = (title: string): HTMLElement => {
-      const element = screen.getByTitle(title).parentElement;
+      const element = screen
+        .getByTitle(title)
+        .closest<HTMLElement>('[data-component="ScreenMirror"]');
       if (element === null) throw new Error(`${title} has no host`);
       return element;
     };
     expect(host("Bob's phone").style.maxWidth).toBe('392px');
     expect(host("Bob's desktop").style.maxWidth).toBe('1282px');
+  });
+});
+
+describe('ScreenMirror before it measures', () => {
+  test('keeps the device proportions from its first frame', () => {
+    renderUi(() => (
+      <>
+        <ScreenMirror title="Ada's phone" html="<body/>" />
+        <ScreenMirror title="Ada's desktop" html="<body/>" device="desktop" />
+      </>
+    ));
+    const picture = (title: string): HTMLElement => {
+      const element = screen.getByTitle(title).parentElement;
+      if (element === null) throw new Error(`${title} has no picture box`);
+      return element;
+    };
+    expect(picture("Ada's phone").style.aspectRatio).toBe('390 / 844');
+    expect(picture("Ada's desktop").style.aspectRatio).toBe('1280 / 800');
+    expect(picture("Ada's phone").style.height).toBe('');
   });
 });
