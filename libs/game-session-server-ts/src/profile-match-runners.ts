@@ -12,6 +12,7 @@ import {
   matchResultFor,
 } from '@libs/game-matchmaking-shared-ts/profile-match-standings';
 import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
+import { readPersonScope } from '@libs/permissions-shared-ts/person-scope';
 import { decideInQuery } from '@libs/permissions-shared-ts/query-permission';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import {
@@ -24,81 +25,27 @@ import type { TurnGames } from '@pkgs/turn-game-shared-ts/game-rules';
 
 type OwnParams = { readonly userId: string };
 
-async function isFriendPair(
-  db: QueryCtx['db'],
-  userA: string,
-  userB: string
-): Promise<boolean> {
-  const [low, high] = userA < userB ? [userA, userB] : [userB, userA];
-  const rows = await db.query(sql<{ readonly id: string }>`
-    SELECT id FROM friends_friendships
-    WHERE user_low = ${low} AND user_high = ${high} AND deleted_at IS NULL LIMIT 1
-  `);
-  return rows.length > 0;
-}
-
-async function targetAllowsMatchView(
-  db: QueryCtx['db'],
-  viewerId: string,
-  targetId: string,
-  column: 'matches_visibility' | 'stats_visibility'
-): Promise<boolean> {
-  const blocked = await db.query(sql<{ readonly id: string }>`
-    SELECT id FROM friends_blocks
-    WHERE deleted_at IS NULL AND blocker_id = ${viewerId} AND blocked_id = ${targetId}
-    UNION ALL
-    SELECT id FROM friends_blocks
-    WHERE deleted_at IS NULL AND blocker_id = ${targetId} AND blocked_id = ${viewerId}
-    LIMIT 1
-  `);
-  if (blocked.length > 0) return false;
-  const rows = await db.query(sql`
-    SELECT account_private, matches_visibility, stats_visibility
-    FROM profile_privacy_settings
-    WHERE owner_id = ${targetId} AND deleted_at IS NULL LIMIT 1
-  `);
-  const row = rows[0];
-  const rawLevel = row?.[column];
-  const level = typeof rawLevel === 'string' ? rawLevel : 'everyone';
-  if (level === 'nobody') return false;
-  const isPrivate =
-    row?.['account_private'] === true || row?.['account_private'] === 1;
-  if (level === 'friends' || isPrivate) {
-    return isFriendPair(db, viewerId, targetId);
-  }
-  return true;
-}
-
 async function canViewUserMatchData(
   ctx: QueryCtx,
   params: OwnParams,
-  column: 'matches_visibility' | 'stats_visibility'
+  key: typeof PERMISSION.profileViewMatches | typeof PERMISSION.profileViewStats
 ): Promise<boolean> {
-  const viewerId = ctx.env.actorId;
-  if (viewerId.length === 0) return false;
-  if (params.userId === viewerId) {
-    return (await decideInQuery(ctx, PERMISSION.matchmakingView)).allowed;
-  }
-  try {
-    const allowed = await targetAllowsMatchView(
-      ctx.db,
-      viewerId,
-      params.userId,
-      column
-    );
-    if (!allowed) return false;
-    return (await decideInQuery(ctx, PERMISSION.matchmakingView)).allowed;
-  } catch (err) {
-    if (String(err).includes('no such table')) return false;
-    throw err;
-  }
+  const person = await readPersonScope(ctx.db, {
+    viewerId: ctx.env.actorId,
+    targetId: params.userId,
+  });
+  const [view, matchmaking] = await Promise.all([
+    decideInQuery(ctx, key, { person }),
+    decideInQuery(ctx, PERMISSION.matchmakingView),
+  ]);
+  return view.allowed && matchmaking.allowed;
 }
 
 const authorizeMatches = (ctx: QueryCtx, params: OwnParams) =>
-  canViewUserMatchData(ctx, params, 'matches_visibility');
+  canViewUserMatchData(ctx, params, PERMISSION.profileViewMatches);
 
 const authorizeStats = (ctx: QueryCtx, params: OwnParams) =>
-  canViewUserMatchData(ctx, params, 'stats_visibility');
+  canViewUserMatchData(ctx, params, PERMISSION.profileViewStats);
 
 const FINISHED = sql`outcome IN ('white', 'black', 'red', 'blue', 'draw') AND deleted_at IS NULL`;
 

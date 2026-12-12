@@ -1,4 +1,6 @@
+import type { AccessScope } from '@libs/permissions-shared-ts/access-scope';
 import { grantKeyOf } from '@libs/permissions-shared-ts/capabilities';
+import { decideGrant } from '@libs/permissions-shared-ts/decide-for-actor';
 import { unitsSince } from '@libs/permissions-shared-ts/ledger-time';
 import { decideMatchedGameAllowance } from '@libs/permissions-shared-ts/matched-game-allowance';
 import type { CaseInput } from '@libs/permissions-shared-ts/people';
@@ -8,6 +10,8 @@ import {
   countInput,
   DMN_INPUT,
   factsOf,
+  identityFor,
+  personOf,
   spacePresenceOf,
 } from '@libs/permissions-shared-ts/people';
 import type {
@@ -139,5 +143,23 @@ export function dailyMatchedGameLimitApplicationLayer(
         DAILY_MATCHED_GAME_LIMIT_REASONS
       );
     },
+  };
+}
+
+export function scopedApplicationLayer(
+  scopeOf: (input: CaseInput) => AccessScope
+): DecisionLayer {
+  return {
+    observes: ['answer'],
+    decide: (input) =>
+      answerOnly(
+        decideGrant({
+          actorId: identityFor(personOf(input)).actorId,
+          policy: policyAt(DEFAULT_PERMISSION_POLICY, CASE_NOW_MS),
+          facts: factsOf(input, CASE_NOW_MS),
+          key: grantKeyOf(capabilityOf(input)),
+          scope: scopeOf(input),
+        })
+      ),
   };
 }
