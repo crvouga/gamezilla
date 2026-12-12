@@ -46,7 +46,7 @@ jobs:
     strategy:
       fail-fast: true
       matrix:
-        shard: ${{ fromJSON(github.event.pull_request.changed_files > 6 && '[1,2,3,4,5,6,7,8]' || github.event.pull_request.changed_files > 4 && '[1,2,3,4]' || '[1,2]') }}
+        shard: ${{ fromJSON(github.event.pull_request.changed_files > 20 && '[1,2,3,4,5,6,7,8,9,10,11,12]' || github.event.pull_request.changed_files > 10 && '[1,2,3,4,5,6,7,8]' || github.event.pull_request.changed_files > 5 && '[1,2,3,4]' || '[1,2]') }}
     outputs:
       started: ${{ steps.budget.outputs.started }}
     steps:

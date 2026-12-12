@@ -202,7 +202,7 @@ test('a full Nightly leaves at least six account runners for Release and pull re
   expect(nightlyMaximum(jobs, early, released)).toBeLessThanOrEqual(14);
   expect(
     jsonRecordField(jsonField(jobs, 'verify-nightly-gate'), 'with')
-  ).toMatchObject({ concurrency: 3, shards: 5 });
+  ).toMatchObject({ concurrency: 4, shards: 5 });
 });
 
 test('Verification enforces read/write after secrets injection', () => {
@@ -426,4 +426,15 @@ test('a workflow sets no hashed env except the pull request range and the profil
           : []
     );
   }
+});
+
+test('hosted coverage runs two suites with a single test worker each', () => {
+  const step = jobSteps(nightlyWorkflow(), 'verify-nightly-coverage').find(
+    (item) => text(item, 'name') === 'verify-nightly:coverage'
+  );
+  expect(jsonRecordField(step, 'env')).toMatchObject({
+    VERIFY_COVERAGE_JOBS: '2',
+    VERIFY_TEST_CONCURRENCY: '1',
+    TURBO_LOG_ORDER: 'stream',
+  });
 });

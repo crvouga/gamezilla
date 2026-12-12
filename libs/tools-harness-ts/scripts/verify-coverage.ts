@@ -95,7 +95,7 @@ export function parseOptions(
 ): Options {
   const state: OptionState = {
     filters: [],
-    jobs: DEFAULT_JOBS,
+    jobs: env['VERIFY_COVERAGE_JOBS'] === '2' ? 2 : DEFAULT_JOBS,
     verbose: false,
     pending: undefined,
     thresholds: new Map(),

@@ -99,7 +99,7 @@ jobs:
       visual-matrix: ${{ github.event_name == 'schedule' || !inputs.group || inputs.group == 'all' }}
       created-at: ${{ needs.verify-nightly-admission.outputs.created_at }}
       shards: 5
-      concurrency: 3
+      concurrency: 4
 
   verify-nightly-random:
     needs: verify-nightly-admission
@@ -460,6 +460,11 @@ jobs:
           tools: bun node opentofu conftest java http:alloy http:apalache http:lean
       - name: verify-nightly:coverage
         timeout-minutes: 40
+        env:
+          VERIFY_COVERAGE_JOBS: '2'
+          VERIFY_TEST_CONCURRENCY: '1'
+          TURBO_LOG_ORDER: stream
+          TURBO_OUTPUT_LOGS: full
         run: bun run libs/secrets-server-ts/scripts/secrets-run.ts --fixture -- bun run libs/tools-harness-ts/scripts/turbo-ci-run.ts verify-nightly:coverage
       - name: Retain the coverage report
         if: always() && !cancelled()
