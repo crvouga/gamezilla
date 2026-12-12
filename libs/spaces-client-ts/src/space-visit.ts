@@ -1,4 +1,4 @@
-type Standing = 'live' | 'over';
+type Standing = 'live' | 'over' | 'left';
 
 export class SpaceVisit {
   game = '';
@@ -13,15 +13,16 @@ export class SpaceVisit {
     this.game = game;
     this.screen = screen;
     for (const [id, standing] of this.standings)
-      if (standing === 'over') this.standings.delete(id);
+      if (standing === 'over') this.standings.set(id, 'left');
   }
 
-  shows(id: string, over: boolean): boolean {
+  shows(id: string, over: boolean, resume = false): boolean {
     if (!over) {
       this.standings.set(id, 'live');
       return true;
     }
-    if (!this.standings.has(id)) return false;
+    if (this.standings.get(id) === 'left') return false;
+    if (!resume && !this.standings.has(id)) return false;
     this.standings.set(id, 'over');
     return true;
   }
