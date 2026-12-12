@@ -18,10 +18,7 @@ const TONES: readonly PathGridTone[] = [
 ];
 
 export default function PathGridBoardExample(
-  props: Pick<
-    PathGridBoardProps,
-    'disabled' | 'onActivate' | 'onTraceStart'
-  > = {}
+  props: Pick<PathGridBoardProps, 'disabled' | 'onActivate'> = {}
 ): JSX.Element {
   const [selected, setSelected] = createSignal(0);
   return (
@@ -53,7 +50,6 @@ export default function PathGridBoardExample(
               (_, column) => row * 6 + column
             ),
           }))}
-          onTraceStart={props.onTraceStart}
           onActivate={(index) => {
             props.onActivate?.(index);
             setSelected(Math.floor(index / 6) + 1);

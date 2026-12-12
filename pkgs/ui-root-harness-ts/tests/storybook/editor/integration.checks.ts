@@ -51,75 +51,46 @@ for (const viewport of [
   { width: 1440, height: 900 },
 ]) {
   for (const state of ['new-drawing', 'five-by-five'])
-    test(`storybook integration: Numberlink ${state} placement choices fit beside their canvas at ${viewport.width}/dark`, async ({
+    test(`storybook integration: Numberlink ${state} endpoint hit targets fit inside their canvas at ${viewport.width}/dark`, async ({
       page,
     }) => {
       await open(page, `screens-games-numberlink-editor--${state}`, viewport);
-      const choices = page.getByTestId('numberlink-move-first').locator('..');
-      const geometry = await choices.evaluate((group) => {
-        const rect = group.getBoundingClientRect();
-        const clipped = Array.from(
-          group.querySelectorAll('[data-testid^="numberlink-move-"]')
-        ).flatMap((radio) => {
-          const label = radio.querySelector('span');
-          if (label === null) return ['Missing endpoint label'];
-          const range = document.createRange();
-          range.selectNodeContents(label);
-          const text = range.getBoundingClientRect();
-          const target = radio.getBoundingClientRect();
-          return text.left >= target.left &&
-            text.right <= target.right &&
-            target.left >= rect.left &&
-            target.right <= rect.right
-            ? []
-            : [label.textContent];
-        });
-        return {
-          left: rect.left,
-          right: rect.right,
-          bottom: rect.bottom,
-          clipped,
-        };
-      });
-      expect(geometry.left).toBeGreaterThanOrEqual(0);
-      expect(geometry.right).toBeLessThanOrEqual(viewport.width);
-      expect(geometry.bottom).toBeLessThanOrEqual(viewport.height);
-      expect(geometry.clipped).toEqual([]);
       const board = await page.getByTestId('numberlink-board').boundingBox();
-      if (board === null) throw new Error('Numberlink board is missing');
-      expect(geometry.bottom).toBeLessThanOrEqual(board.y);
-      await expect(
-        page.getByTestId('numberlink-move-first')
-      ).toHaveAccessibleName('First endpoint');
-      await expect(
-        page.getByTestId('numberlink-move-second')
-      ).toHaveAccessibleName('Second endpoint');
+      if (!board) throw new Error('Numberlink board is missing');
+      const targets = await page
+        .locator('[data-cell][data-tone]')
+        .evaluateAll((cells) =>
+          cells.map((cell) => {
+            const { width, left, right } = cell.getBoundingClientRect();
+            return { width, left, right };
+          })
+        );
+      expect(targets.length).toBeGreaterThan(1);
+      for (const rect of targets) {
+        expect(rect.width).toBeGreaterThanOrEqual(24);
+        expect(rect.left).toBeGreaterThanOrEqual(board.x - 1);
+        expect(rect.right).toBeLessThanOrEqual(board.x + board.width + 1);
+      }
     });
 }
 
-// regression: numberlink-endpoint-controls-clipped
-test('storybook integration: the relocated pair and endpoint pickers retain their wiring and keyboard selection', async ({
+test('storybook integration: Numberlink keyboard selection follows the endpoint itself', async ({
   page,
 }) => {
   await open(page, 'screens-games-numberlink-editor--new-drawing', {
     width: 390,
     height: 844,
   });
-  await page
-    .getByTestId('numberlink-placement')
-    .getByRole('button', { name: 'Pair', exact: true })
-    .click();
-  await page.getByRole('option', { name: '2', exact: true }).click();
+  const first = page.getByTestId('numberlink-board-cell-0');
+  const second = page.getByTestId('numberlink-board-cell-3');
+  await first.focus();
+  await first.press('ArrowDown');
+  await expect(second).toBeFocused();
+  await second.press('Enter');
+  await expect(second).toHaveAttribute('aria-current', 'true');
   await expect(page.getByRole('textbox', { name: 'Pair label' })).toHaveValue(
     '2'
   );
-  const first = page.getByTestId('numberlink-move-first');
-  const second = page.getByTestId('numberlink-move-second');
-  await first.focus();
-  await first.press('ArrowRight');
-  await expect(second).toBeFocused();
-  await expect(second).toHaveAttribute('aria-checked', 'true');
-  await expect(first).toHaveAttribute('aria-checked', 'false');
 });
 
 test('storybook integration: disabled and empty Numberlink placement states stay honest', async ({
@@ -129,21 +100,17 @@ test('storybook integration: disabled and empty Numberlink placement states stay
     width: 390,
     height: 844,
   });
-  await expect(page.getByTestId('numberlink-move-first')).toBeDisabled();
-  await expect(page.getByTestId('numberlink-move-second')).toBeDisabled();
-  await expect(
-    page
-      .getByTestId('numberlink-placement')
-      .getByRole('button', { name: 'Pair', exact: true })
-  ).toBeDisabled();
+  await expect(page.getByTestId('numberlink-board-cell-0')).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Board tool' })).toBeDisabled();
   await open(page, 'screens-games-numberlink-editor--no-pairs', {
     width: 390,
     height: 844,
   });
-  await expect(page.getByTestId('numberlink-move')).toHaveCount(0);
-  await expect(
-    page.getByRole('button', { name: 'Add pair', exact: true })
-  ).toBeEnabled();
+  await expect(page.getByRole('textbox', { name: 'Pair label' })).toHaveCount(
+    0
+  );
+  await page.getByRole('button', { name: 'Board tool' }).click();
+  await expect(page.getByRole('option', { name: 'New pair' })).toBeEnabled();
 });
 
 // regression: sokoban-palette-lift-crate-truncated

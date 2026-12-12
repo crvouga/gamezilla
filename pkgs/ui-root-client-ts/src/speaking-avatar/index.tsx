@@ -278,6 +278,21 @@ function CoachSettings(props: {
   );
 }
 
+/**
+ * `SpeakingAvatar` -- the coach's portrait, paired with the speech bubble that
+ * holds what it is saying, in sync with TTS playback. Messages arrive as plain,
+ * already-translated strings.
+ *
+ * Audio is injected: pass `speaker` or mount a `CoachVoiceProvider` above.
+ * Without either, or with `speak={false}`, the portrait is decorative. With
+ * audio, pressing it opens coach settings, where the persisted mute switch lives.
+ *
+ * @example
+ * ```tsx
+ * <SpeakingAvatar message="Your move" speaker={createSpeak} />
+ * <SpeakingAvatar message="That wins the queen!" />
+ * ```
+ */
 export function SpeakingAvatar(props: SpeakingAvatarProps): JSX.Element {
   const rest = speakingAvatarRest(props);
   const { t } = useLingui();

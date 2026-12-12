@@ -1,12 +1,12 @@
+import type { PathTone } from '@pkgs/game-ui-client-ts/game-tile/board-art';
 import { definePrimitive } from '@ui-sdk/core';
 import { createParts } from '@ui-sdk/solid/primitive';
-export type PathGridTone =
-  | 'red'
-  | 'orange'
-  | 'yellow'
-  | 'green'
-  | 'blue'
-  | 'purple';
+import {
+  hexAt,
+  hexSegment,
+  type PathTerrain,
+} from './path-grid-board/geometry';
+export type PathGridTone = PathTone;
 
 export type PathGridEndpoint = {
   readonly cell: number;
@@ -34,6 +34,9 @@ export type PathGridRejection = {
 };
 
 export type PathGridBoardProps = {
+  readonly editing?: boolean | undefined;
+  readonly terrain?: PathTerrain | undefined;
+  readonly traceFocus?: ((index: number) => number) | undefined;
   readonly columns: number;
   readonly rows: number;
   readonly label: string;
@@ -46,7 +49,7 @@ export type PathGridBoardProps = {
   readonly rejected?: PathGridRejection | undefined;
   readonly disabled?: boolean | undefined;
   readonly describedBy?: string | undefined;
-  readonly navigationHint?: string;
+  readonly traceHint?: string;
   readonly onActivate?: ((index: number) => void) | undefined;
   readonly onNavigate?: ((index: number) => void) | undefined;
   readonly onCellKey?: ((key: string, index: number) => boolean) | undefined;
@@ -114,6 +117,7 @@ export function pathGridSegment(from: Point, to: Point, grid: Grid): number[] {
   return cells;
 }
 
+const PATH_TAP_SLOP = 8;
 const EDGE = 1e-6;
 const SETTLE_MARGIN = 0.2;
 
@@ -127,18 +131,22 @@ export function pathGridClamp(point: Point, grid: Grid): Point {
   };
 }
 
-function settleAxis(from: number, to: number): number {
+function settleAxis(from: number, to: number, margin: number): number {
   const cell = Math.floor(from);
-  const withinMargin =
-    to >= cell - SETTLE_MARGIN && to < cell + 1 + SETTLE_MARGIN;
+  const withinMargin = to >= cell - margin && to < cell + 1 + margin;
   return withinMargin ? clamp(to, cell, cell + 1 - EDGE) : to;
 }
 
-export function pathGridSettle(from: Point, to: Point, grid: Grid): Point {
+export function pathGridSettle(
+  from: Point,
+  to: Point,
+  grid: Grid,
+  margin = SETTLE_MARGIN
+): Point {
   const inside = pathGridClamp(to, grid);
   return {
-    x: settleAxis(from.x, inside.x),
-    y: settleAxis(from.y, inside.y),
+    x: settleAxis(from.x, inside.x, margin),
+    y: settleAxis(from.y, inside.y, margin),
   };
 }
 
@@ -175,19 +183,14 @@ function coalescedSamples(
   return event.getCoalescedEvents?.() ?? [];
 }
 
-function focusStart(
-  root: HTMLElement | undefined,
-  start: Point,
-  columns: number
-) {
-  const index = Math.floor(start.y) * columns + Math.floor(start.x);
+function focusStart(root: HTMLElement | undefined, index: number) {
   root
     ?.querySelector<HTMLButtonElement>(`[data-cell="${index}"]`)
     ?.focus({ preventScroll: true });
   return index;
 }
 
-export function capturePointer(
+function capturePointer(
   element: Element | undefined,
   pointer: number
 ): boolean {
@@ -217,30 +220,47 @@ function canStart(event: PointerEvent, props: PathGridBoardProps) {
   return props.disabled !== true && event.button === 0 && event.isPrimary;
 }
 
-function listenForEscape(
-  root: HTMLElement | undefined,
-  onEscape: () => void
-): () => void {
-  const document = root?.ownerDocument;
-  if (document === undefined) return () => undefined;
-  const listener = (event: KeyboardEvent): void => {
-    if (event.key === 'Escape') onEscape();
+function listenDuringTrace(ctx: PointerContext) {
+  const doc = ctx.element()?.ownerDocument;
+  if (!doc) return () => undefined;
+  const interrupt = () => cancelTrace(ctx, 'interrupted');
+  const escape = (event: KeyboardEvent) => {
+    if (event.key === 'Escape') interrupt();
   };
-  document.addEventListener('keydown', listener, true);
-  return () => document.removeEventListener('keydown', listener, true);
+  const second = (event: PointerEvent) => {
+    if (event.pointerType === 'touch' && event.pointerId !== ctx.session.active)
+      interrupt();
+  };
+  const release = (event: PointerEvent) => endTrace(ctx, event);
+  const lost = (event: PointerEvent) => {
+    if (event.pointerId === ctx.session.active) interrupt();
+  };
+  doc.addEventListener('keydown', escape, true);
+  doc.addEventListener('pointerdown', second, true);
+  doc.addEventListener('pointerup', release);
+  doc.addEventListener('pointercancel', lost);
+  doc.defaultView?.addEventListener('blur', interrupt);
+  return () => {
+    doc.removeEventListener('keydown', escape, true);
+    doc.removeEventListener('pointerdown', second, true);
+    doc.removeEventListener('pointerup', release);
+    doc.removeEventListener('pointercancel', lost);
+    doc.defaultView?.removeEventListener('blur', interrupt);
+  };
 }
 
 type PathGridSession = {
   active: number | null;
   previous: Point | null;
+  origin: Point | null;
   traced: boolean;
-  stopEscape: () => void;
+  lastCell: number;
+  stopListening: () => void;
 };
 
 type PointerContext = {
   readonly props: PathGridBoardProps;
   readonly element: () => HTMLDivElement | undefined;
-  readonly bounds: (clip: DOMRect) => DOMRect;
   readonly session: PathGridSession;
 };
 
@@ -250,16 +270,36 @@ function activePointer(ctx: PointerContext): number | null {
 
 function cancelTrace(
   ctx: PointerContext,
-  reason: PathGridTraceCancellation,
-  keepCapture: boolean
+  reason: PathGridTraceCancellation
 ): void {
   const { session, props, element } = ctx;
-  if (session.active === null && !keepCapture) return;
+  if (session.active === null) return;
   const pointer = session.active;
   session.active = null;
-  session.stopEscape();
-  if (!keepCapture && pointer !== null) releasePointer(element(), pointer);
+  session.stopListening();
+  releasePointer(element(), pointer);
   props.onTraceCancel?.(reason);
+}
+
+function cellAt(props: PathGridBoardProps, point: Point) {
+  return props.terrain?.hex
+    ? hexAt(props, point)
+    : Math.floor(point.y) * props.columns + Math.floor(point.x);
+}
+
+function updateTap(ctx: PointerContext, sample: PointerEvent, raw: Point) {
+  const { session, props } = ctx;
+  if (!session.origin || session.traced) return;
+  const distance = Math.hypot(
+    sample.clientX - session.origin.x,
+    sample.clientY - session.origin.y
+  );
+  if (distance > PATH_TAP_SLOP || cellAt(props, raw) !== session.lastCell)
+    session.origin = null;
+}
+
+function samePoint(a: Point, b: Point) {
+  return a.x === b.x && a.y === b.y;
 }
 
 function traceSample(
@@ -271,29 +311,62 @@ function traceSample(
   const raw = rawGridPoint(sample, box, props);
   const previous = session.previous;
   if (raw === null || previous === null) return;
-  const next = pathGridSettle(previous, raw, props);
+  if (samePoint(raw, previous)) return;
+  updateTap(ctx, sample, raw);
+  if (props.terrain?.hex) {
+    const next = pathGridClamp(raw, props);
+    session.previous = next;
+    for (const cell of hexSegment(props, previous, next, session.lastCell)) {
+      session.lastCell = cell;
+      session.traced = true;
+      props.onTraceMove?.(cell);
+    }
+    return;
+  }
+  const pitch = box.width / props.columns;
+  const next = pathGridSettle(
+    previous,
+    raw,
+    props,
+    pitch < 24 ? 0.1 : SETTLE_MARGIN
+  );
+  session.previous = next;
+  if (
+    Math.floor(previous.x) === Math.floor(next.x) &&
+    Math.floor(previous.y) === Math.floor(next.y)
+  )
+    return;
   for (const cell of pathGridSegment(previous, next, props)) {
     session.traced = true;
     props.onTraceMove?.(cell);
   }
-  session.previous = next;
 }
 
 function moveTrace(ctx: PointerContext, event: PointerEvent): void {
-  const { props, element, bounds, session } = ctx;
+  const { props, element, session } = ctx;
   if (session.active !== event.pointerId || props.disabled === true) return;
   event.preventDefault();
-  const clip = element()?.getBoundingClientRect();
-  if (!clip) return;
-  const box = bounds(clip);
-  for (const sample of [...coalescedSamples(event), event]) {
+  const box = element()?.getBoundingClientRect();
+  if (!box) return;
+  for (const sample of coalescedSamples(event)) {
     if (activePointer(ctx) === null) return;
     traceSample(ctx, sample, box);
   }
+  if (activePointer(ctx) !== null) traceSample(ctx, event, box);
+}
+
+function startingCell(ctx: PointerContext, event: PointerEvent, start: Point) {
+  const target = event.target;
+  if (!ctx.props.terrain?.hex && target instanceof Element) {
+    const tile = target.closest('[data-cell]');
+    if (tile && ctx.element()?.contains(tile))
+      return Number(tile.getAttribute('data-cell'));
+  }
+  return cellAt(ctx.props, start);
 }
 
 function beginTrace(ctx: PointerContext, event: PointerEvent): void {
-  const { props, element, bounds, session } = ctx;
+  const { props, element, session } = ctx;
   if (
     session.active !== null ||
     props.onTraceStart === undefined ||
@@ -301,17 +374,20 @@ function beginTrace(ctx: PointerContext, event: PointerEvent): void {
   )
     return;
   const clip = element()?.getBoundingClientRect();
-  const start = gridPoint(event, clip && bounds(clip), props);
+  const start = gridPoint(event, clip, props);
   if (start === null) return;
+  const cell = startingCell(ctx, event, start);
+  if (cell === null || (!props.editing && props.terrain?.holes.has(cell)))
+    return;
   event.preventDefault();
   session.active = event.pointerId;
+  session.origin = { x: event.clientX, y: event.clientY };
   session.previous = start;
+  session.lastCell = cell;
   session.traced = false;
-  session.stopEscape = listenForEscape(element(), () =>
-    cancelTrace(ctx, 'interrupted', false)
-  );
+  session.stopListening = listenDuringTrace(ctx);
   capturePointer(element(), event.pointerId);
-  const index = focusStart(element(), start, props.columns);
+  const index = focusStart(element(), cell);
   props.onTraceStart(index);
 }
 
@@ -322,43 +398,39 @@ function endTrace(ctx: PointerContext, event: PointerEvent): void {
   const pointer = activePointer(ctx);
   if (pointer === null) return;
   if (!session.traced) {
-    cancelTrace(ctx, 'stationary', false);
+    cancelTrace(ctx, session.origin ? 'stationary' : 'interrupted');
     return;
   }
   session.active = null;
-  session.stopEscape();
+  session.stopListening();
   releasePointer(element(), pointer);
   if (props.disabled !== true) props.onTraceEnd?.();
 }
 
 export function createPathGridPointer(
   props: PathGridBoardProps,
-  element: () => HTMLDivElement | undefined,
-  bounds: (clip: DOMRect) => DOMRect
+  element: () => HTMLDivElement | undefined
 ) {
   const ctx: PointerContext = {
     props,
     element,
-    bounds,
     session: {
       active: null,
+      origin: null,
       previous: null,
       traced: false,
-      stopEscape: () => undefined,
+      lastCell: -1,
+      stopListening: () => undefined,
     },
   };
   return {
-    cancel: (
-      reason: PathGridTraceCancellation = 'interrupted',
-      keepCapture = false
-    ): void => cancelTrace(ctx, reason, keepCapture),
-    owns: (pointer: number): boolean => ctx.session.active === pointer,
+    cancel: () => cancelTrace(ctx, 'interrupted'),
     down: (event: PointerEvent): void => beginTrace(ctx, event),
     move: (event: PointerEvent): void => moveTrace(ctx, event),
     up: (event: PointerEvent): void => endTrace(ctx, event),
     lost(event: PointerEvent): void {
       if (ctx.session.active === event.pointerId)
-        cancelTrace(ctx, 'interrupted', false);
+        cancelTrace(ctx, 'interrupted');
     },
   };
 }
