@@ -13,6 +13,9 @@ import {
 } from './numberlink-types';
 
 const MECHANICS: Readonly<Record<NumberlinkRecord['kind'], string>> = {
+  hex: 'hexagons',
+  holes: 'holes',
+  walls: 'walls',
   bridge: 'bridges',
   cover: 'endpoint-only coverage',
   item: 'items to collect',
@@ -21,10 +24,45 @@ const MECHANICS: Readonly<Record<NumberlinkRecord['kind'], string>> = {
   unknown: 'a rule',
 };
 
+function terrainOf(records: readonly NumberlinkRecord[]) {
+  const terrain: Partial<NumberlinkDefinition> = {};
+  for (const record of records) {
+    if (record.kind === 'hex') Object.assign(terrain, { hex: true });
+    if (record.kind === 'holes')
+      Object.assign(terrain, { holes: record.cells });
+    if (record.kind === 'bridge')
+      Object.assign(terrain, { bridges: record.cells });
+    if (record.kind === 'teleport')
+      Object.assign(terrain, { portals: record.links });
+    if (record.kind === 'walls')
+      Object.assign(terrain, { walls: record.links });
+  }
+  return terrain;
+}
+
+function terrainRecords(board: NumberlinkDefinition): NumberlinkRecord[] {
+  const records: NumberlinkRecord[] = [];
+  if (board.bridges?.length)
+    records.push({ kind: 'bridge', cells: board.bridges });
+  if (board.coverage === 'pairs')
+    records.push({ kind: 'cover', value: 'pairs' });
+  if (board.hex) records.push({ kind: 'hex' });
+  if (board.holes?.length) records.push({ kind: 'holes', cells: board.holes });
+  if (board.portals?.length)
+    records.push({ kind: 'teleport', links: board.portals });
+  if (board.walls?.length) records.push({ kind: 'walls', links: board.walls });
+  return records;
+}
+
 export function definitionOfNotation(
   notation: NumberlinkNotation
 ): Validation<NumberlinkDefinition> {
-  const unplayable = notation.records.find((record) => record.kind !== 'cover');
+  const unplayable = notation.records.find(
+    (record) =>
+      record.kind === 'item' ||
+      record.kind === 'players' ||
+      record.kind === 'unknown'
+  );
   if (unplayable !== undefined)
     return {
       valid: false,
@@ -39,6 +77,7 @@ export function definitionOfNotation(
     valid: true,
     value: {
       format: 1,
+      ...terrainOf(notation.records),
       width: notation.width,
       height: notation.height,
       coverage: notation.records.some((record) => record.kind === 'cover')
@@ -87,10 +126,7 @@ export function notationOfDefinition(
       width: definition.width,
       height: definition.height,
       pairs,
-      records:
-        definition.coverage === 'pairs'
-          ? [{ kind: 'cover', value: 'pairs' }]
-          : [],
+      records: terrainRecords(definition),
     },
   };
 }

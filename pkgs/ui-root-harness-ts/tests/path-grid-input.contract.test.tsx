@@ -5,6 +5,7 @@ import { auditTree, formatFailure } from '@pkgs/a11y-shared-ts/audit';
 import { PathGridBoard } from '@pkgs/game-board-ui-client-ts/path-grid-board';
 import PathGridBoardExample from '@pkgs/game-board-ui-client-ts/path-grid-board/path-grid-board.example';
 import {
+  createPathGridPointer,
   pathGridClamp,
   pathGridSegment,
   pathGridSettle,
@@ -378,3 +379,69 @@ test('a diagonal stroke ending on a corner stops in the touched cell', () => {
     pathGridSegment({ x: 1.5, y: 0.5 }, { x: 1, y: 1 }, { columns: 3, rows: 3 })
   ).toEqual([4]);
 });
+
+function denseTrace(hex: boolean) {
+  const root = document.createElement('div');
+  const pitch = 300 / (hex ? 20.5 : 20);
+  const height = hex ? (pitch * (20 + 1 / 3) * Math.sqrt(3)) / 2 : 300;
+  root.getBoundingClientRect = () => new DOMRect(0, 0, 300, height);
+  const log: (number | string)[] = [];
+  const pointer = createPathGridPointer(
+    {
+      columns: 20,
+      rows: 20,
+      label: 'Dense',
+      testId: 'dense',
+      endpoints: [],
+      lines: [],
+      cellLabel: String,
+      terrain: {
+        hex,
+        bridges: new Set(),
+        holes: new Set(),
+        walls: [],
+        portals: [],
+      },
+      onTraceStart: (i) => log.push(i),
+      onTraceMove: (i) => log.push(i),
+      onTraceEnd: () => log.push('end'),
+      onTraceCancel: (reason) => log.push(reason),
+    },
+    () => root
+  );
+  const at = (col: number, dx: number, dy: number) =>
+    new PointerEvent('pointermove', {
+      pointerId: 1,
+      button: 0,
+      isPrimary: true,
+      pointerType: 'touch',
+      clientX: (col + 0.5) * pitch + dx,
+      clientY: (hex ? ((2 + 2 / 3) * Math.sqrt(3)) / 2 : 2.5) * pitch + dy,
+    });
+  return { pointer, at, log };
+}
+
+for (const hex of [false, true]) {
+  const shape = hex ? 'hex' : 'square';
+  test(`dense ${shape} short drags never become endpoint clears`, () => {
+    const { pointer, at, log } = denseTrace(hex);
+    pointer.down(at(0, 4, 1));
+    pointer.up(at(1, -5, 1));
+    expect(log).toEqual([40, 41, 'end']);
+    pointer.down(at(0, 4, 1));
+    pointer.up(at(0, 6, 0));
+    expect(log.slice(-2)).toEqual([40, 'stationary']);
+    pointer.down(at(0, 4, 1));
+    pointer.up(at(1, -7, 0));
+    expect(log.at(-1)).toBe('interrupted');
+  });
+  test(`dense ${shape} jitter and fast reversal stay on one row`, () => {
+    const { pointer, at, log } = denseTrace(hex);
+    pointer.down(at(0, -2, 4));
+    for (let col = 1; col <= 19; col++)
+      pointer.move(at(col, col % 2 ? 2 : -2, 4 + (col % 3)));
+    pointer.up(at(0, 0, 5));
+    const row = Array.from({ length: 20 }, (_, i) => 40 + i);
+    expect(log).toEqual([...row, ...row.slice(0, -1).reverse(), 'end']);
+  });
+}
