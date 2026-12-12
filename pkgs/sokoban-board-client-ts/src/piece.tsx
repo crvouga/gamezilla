@@ -1,8 +1,4 @@
-import {
-  Dock,
-  Freight,
-  Porter,
-} from '@pkgs/game-ui-client-ts/game-tile/puzzle-art';
+import { sokobanSymbols } from '@pkgs/game-ui-client-ts/game-tile/puzzle-art';
 import type { JSX } from '@solidjs/web';
 import styles from './warehouse.module.css';
 
@@ -16,11 +12,11 @@ export function symbol(draw: () => JSX.Element) {
   };
 }
 
-const cargo = symbol(Freight);
+const cargo = symbol(sokobanSymbols.Freight);
 
 export const warehouseArt = {
-  actor: symbol(Porter),
+  actor: symbol(sokobanSymbols.Porter),
   object: cargo,
   settled: cargo,
-  goal: symbol(Dock),
+  goal: symbol(sokobanSymbols.Dock),
 };
