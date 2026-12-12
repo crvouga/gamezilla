@@ -11,14 +11,17 @@ import {
 import { renderWithI18n as render } from '@pkgs/bun-test-solid-client-ts/render';
 import { ClockProvider } from '@pkgs/clock-client-ts/solid';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
+import { SpaceSessionStatusProvider } from '@pkgs/space-ui-client-ts/space-shell';
 import { SurfaceStackProvider } from '@pkgs/ui-root-client-ts/surface-stack';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
 import { IdProvider } from '@pkgs/uuid-client-ts/solid';
 import { fireEvent } from '@solidjs/testing-library';
+import { createSignal, flush } from 'solid-js';
 
 const START = encodePosition(newPosition(2, 'enable1.90ef7a729517'));
 
 function board(hand: string | null, interactive = true, position = START) {
+  const [following, setFollowing] = createSignal(false);
   const actions: string[] = [];
   const { clock, timers } = createHarnessClock();
   const view = render(() => (
@@ -26,25 +29,31 @@ function board(hand: string | null, interactive = true, position = START) {
       <IdProvider createId={() => 'id'} random={() => 0.5}>
         <ThemeProvider>
           <SurfaceStackProvider>
-            <WordTilesBoard
-              position={position}
-              orientation="white"
-              interactive={interactive}
-              sound={false}
-              syncKey={0}
-              testId="wt"
-              setup={null}
-              hand={hand}
-              committed={[]}
-              commitment={null}
-              onAction={(action) => actions.push(action)}
-            />
+            <SpaceSessionStatusProvider
+              following={following()}
+              readOnly={following()}
+              content={null}
+            >
+              <WordTilesBoard
+                position={position}
+                orientation="white"
+                interactive={interactive}
+                sound={false}
+                syncKey={0}
+                testId="wt"
+                setup={null}
+                hand={hand}
+                committed={[]}
+                commitment={null}
+                onAction={(action) => actions.push(action)}
+              />
+            </SpaceSessionStatusProvider>
           </SurfaceStackProvider>
         </ThemeProvider>
       </IdProvider>
     </ClockProvider>
   ));
-  return { view, actions };
+  return { view, actions, setFollowing };
 }
 
 test('placing tiles from the rack and playing sends one proposal', () => {
@@ -74,6 +83,24 @@ test('a placement the rules refuse cannot be played and says why', () => {
   expect(view.getByTestId('wt-status').textContent).toContain('centre');
   expect(view.getByTestId('wt-submit').hasAttribute('disabled')).toBe(true);
   expect(actions).toEqual([]);
+});
+
+test('following locks the private rack and board until control returns', () => {
+  const { view, setFollowing } = board('11,0,82,98,25,77,69');
+  const grid = view.getByTestId('wt');
+  const place = () => {
+    fireEvent.click(view.getByTestId('wt-rack-11'));
+    fireEvent.click(view.getByTestId('wt-cell-h8'));
+    return view.getByTestId('wt-cell-h8').getAttribute('data-state');
+  };
+  setFollowing(true);
+  flush();
+  expect(grid.hasAttribute('data-drop-board')).toBe(false);
+  expect(place()).toBe('empty');
+  setFollowing(false);
+  flush();
+  expect(grid.hasAttribute('data-drop-board')).toBe(true);
+  expect(place()).toBe('tentative');
 });
 
 test('a watcher sees the board but no rack, actions or preview', () => {
@@ -128,16 +155,13 @@ test('the board, its actions and its controls share one draft', () => {
       </IdProvider>
     </ClockProvider>
   ));
-  expect(
-    view.getByTestId('game-session-board-recall').hasAttribute('disabled')
-  ).toBe(true);
-  fireEvent.click(view.getByTestId('game-session-board-rack-11'));
+  const slot = view.getByTestId('game-session-board-rack-11');
+  expect(view.queryByTestId('game-session-board-recall')).toBeNull();
+  fireEvent.click(slot);
   fireEvent.click(view.getByTestId('game-session-board-cell-h8'));
-  expect(
-    view.getByTestId('game-session-board-recall').hasAttribute('disabled')
-  ).toBe(false);
+  expect(slot.getAttribute('data-placed')).toBe('true');
   expect(view.getByTestId('game-session-board-preview')).not.toBeNull();
-  fireEvent.click(view.getByTestId('game-session-board-recall'));
+  fireEvent.click(slot);
   expect(
     view.getByTestId('game-session-board-cell-h8').getAttribute('data-state')
   ).not.toBe('tentative');
@@ -195,7 +219,7 @@ test('literal CAT rack keeps primary exposed and secondary tools discoverable wi
   expect(view.getByTestId('wt-submit')).not.toBeNull();
   fireEvent.click(view.getByTestId('wt-rack-11'));
   fireEvent.click(view.getByTestId('wt-cell-h8'));
-  fireEvent.click(view.getByTestId('wt-recall'));
+  fireEvent.click(view.getByTestId('wt-rack-11'));
   expect(view.getByTestId('wt-cell-h8').getAttribute('data-state')).toBe(
     'empty'
   );

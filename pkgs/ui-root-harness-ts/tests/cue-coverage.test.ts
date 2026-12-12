@@ -135,9 +135,7 @@ const SILENT: Readonly<Record<string, string>> = {
   'game-board-ui-client-ts/path-grid-pointer.ts':
     'the trace hands each cell to the game, which cues the stroke it commits; Escape only abandons it',
   'game-board-ui-client-ts/word-tile-board/word-tile-navigation.tsx':
-    'pan and pinch only move the view; the tile drag it hosts is cued by TileRack where it drops',
-  'game-board-ui-client-ts/word-tile-board/word-tile-overview.tsx':
-    'the button opens a surface that plays modal-open as it appears',
+    'the rack and the board cue their own accepted tile drops',
   'sokoban-board-client-ts/gestures.ts':
     'the game cues committed moves and the board owner cues view or seat changes. Cancelled contacts stay silent',
   'sokoban-board-client-ts/view-tools.tsx':
