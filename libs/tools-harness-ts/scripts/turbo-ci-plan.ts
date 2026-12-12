@@ -99,6 +99,19 @@ function estimatedTaskCost(taskId: string, costs: TaskCosts): number {
   return recorded === undefined ? floor : Math.max(1, floor, recorded);
 }
 
+function runnerForTask(loads: readonly number[]) {
+  let buildRunner: number | undefined;
+  return (task: DryRunTask, assigned?: Set<number>): number => {
+    if (
+      !Array.isArray(task.dependencies) ||
+      !task.dependencies.includes('@apps/product-ts#build')
+    )
+      return lightestBucketIndex(loads, assigned);
+    buildRunner ??= lightestBucketIndex(loads, assigned);
+    return buildRunner;
+  };
+}
+
 export function partitionPrTasks(
   tasks: readonly DryRunTask[],
   shard: PrShard,
@@ -117,12 +130,13 @@ export function partitionPrTasks(
   if (shard.total >= 4) loads[0] = preflightSeconds;
   const typeChecks = new Set<number>();
   const longTests = new Set<number>();
+  const chooseRunner = runnerForTask(loads);
   for (const task of ordered) {
     const cost = estimatedTaskCost(task.taskId, costs);
     let assigned: Set<number> | undefined;
     if (largeTypeCheck(task.taskId)) assigned = typeChecks;
     if (task.taskId.endsWith('#test') && cost >= 30) assigned = longTests;
-    const target = lightestBucketIndex(loads, assigned);
+    const target = chooseRunner(task, assigned);
     buckets[target]?.push(task);
     loads[target] = (loads[target] ?? 0) + cost;
   }

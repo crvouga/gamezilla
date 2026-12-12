@@ -330,3 +330,25 @@ test('slow suites spread across runners and the longest avoids preflight', () =>
   );
   expect(shards.flat()).toHaveLength(tasks.length);
 });
+
+test('all PR checks consuming the same web build run on one shard', () => {
+  const tasks = ['bundle-budget', 'worker-bundle', 'worker-retirement'].map(
+    (name) => ({
+      taskId: '@apps/product-ts#verify:' + name,
+      hash: name,
+      command: 'bun run',
+      directory: 'apps/product-ts',
+      dependencies: ['@apps/product-ts#build'],
+    })
+  );
+  const shards = Array.from({ length: 4 }, (_, i) =>
+    partitionPrTasks(tasks, { index: i + 1, total: 4 }, {})
+  );
+  expect(shards.filter((shard) => shard.length > 0)).toHaveLength(1);
+  expect(
+    shards
+      .flat()
+      .map((t) => t.taskId)
+      .sort()
+  ).toEqual(tasks.map((t) => t.taskId).sort());
+});
