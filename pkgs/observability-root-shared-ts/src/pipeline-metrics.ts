@@ -15,7 +15,7 @@ export function pipelineHeartbeatContract(environment: string): MetricContract {
   };
 }
 
-export const EXPORT_ATTEMPT_OUTCOMES = ['success', 'failure'] as const;
+const EXPORT_ATTEMPT_OUTCOMES = ['success', 'failure'] as const;
 
 export const EXPORT_ATTEMPTS_METRIC: MetricContract = {
   name: 'telemetry.business_event.export_attempts',

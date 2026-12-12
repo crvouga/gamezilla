@@ -87,7 +87,7 @@ export function createEventDelivery(input: {
   });
 }
 
-export async function exportAcknowledged(
+async function exportAcknowledged(
   input: Omit<Parameters<typeof createEventDelivery>[0], 'message'>,
   pending: PendingTelemetryEvent,
   observedAtMs: number
