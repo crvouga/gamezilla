@@ -9,8 +9,7 @@ export const RECORDED_INTERACTION_TYPES = [
   'keydown',
 ] as const;
 
-export type RecordedInteractionType =
-  (typeof RECORDED_INTERACTION_TYPES)[number];
+type RecordedInteractionType = (typeof RECORDED_INTERACTION_TYPES)[number];
 
 const FRAME_LIMIT = 8;
 
@@ -23,7 +22,7 @@ export type TimedInput = {
   readonly target: string | null;
 };
 
-export type TimedScript = {
+type TimedScript = {
   readonly functionName: string;
   readonly filePath: string;
   readonly durationMs: number;

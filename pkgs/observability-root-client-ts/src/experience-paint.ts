@@ -8,7 +8,7 @@ export type PaintSchedulers = {
 
 type InputListener = (event: { readonly timeStamp: number }) => void;
 
-export type InputSource = {
+type InputSource = {
   addEventListener(
     type: string,
     listener: InputListener,

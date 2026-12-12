@@ -2,9 +2,7 @@ import type { Sql } from '@pkgs/sql-root-shared-ts/sql';
 import sql, { raw } from '@pkgs/sql-root-shared-ts/sql';
 import { evaluateIndexHygiene, type IndexHygieneRow } from './db-index-hygiene';
 
-export type { IndexHygieneRow } from './db-index-hygiene';
-
-export type StatementHygieneRow = {
+type StatementHygieneRow = {
   readonly query_id: string;
   readonly query: string;
   readonly calls: number | string;
@@ -13,14 +11,14 @@ export type StatementHygieneRow = {
   readonly rows: number | string;
 };
 
-export type IndexUsageHygieneRow = {
+type IndexUsageHygieneRow = {
   readonly table_name: string;
   readonly index_name: string;
   readonly idx_scan: number | string;
   readonly index_bytes: number | string;
 };
 
-export type TableScanHygieneRow = {
+type TableScanHygieneRow = {
   readonly table_name: string;
   readonly seq_scan: number | string;
   readonly seq_tup_read: number | string;
@@ -37,7 +35,7 @@ export type DbHygieneSnapshot = {
   readonly tableScans: readonly TableScanHygieneRow[];
 };
 
-export type DbHygieneFindingKind =
+type DbHygieneFindingKind =
   | 'pg_stat_statements_unavailable'
   | 'catalog_query_share'
   | 'dominant_slow_query'
@@ -53,7 +51,7 @@ export type DbHygieneFinding = {
   readonly remediation: string;
 };
 
-export type DbHygieneReport = {
+type DbHygieneReport = {
   readonly ok: boolean;
   readonly findings: readonly DbHygieneFinding[];
   readonly summary: {
@@ -65,7 +63,7 @@ export type DbHygieneReport = {
   };
 };
 
-export type DbHygieneThresholds = {
+type DbHygieneThresholds = {
   readonly minTotalExecMsForShare: number;
   readonly minCatalogExecMs: number;
   readonly maxCatalogTimeShare: number;
@@ -83,7 +81,7 @@ export type DbHygieneThresholds = {
   readonly maxSeqToIdxScanRatio: number;
 };
 
-export const DEFAULT_DB_HYGIENE_THRESHOLDS: DbHygieneThresholds = {
+const DEFAULT_DB_HYGIENE_THRESHOLDS: DbHygieneThresholds = {
   minTotalExecMsForShare: 60_000,
   minCatalogExecMs: 5_000,
   maxCatalogTimeShare: 0.05,
@@ -320,17 +318,17 @@ export function formatDbHygieneReport(report: DbHygieneReport): string {
   return [...header, ...details].join('\n');
 }
 
-export type DbHygieneSql = {
+type DbHygieneSql = {
   query<Row extends Record<string, unknown>>(
     statement: Sql<Row>
   ): Promise<Row[]>;
 };
 
-export type ExtensionSchemaRow = {
+type ExtensionSchemaRow = {
   readonly schema_name: string;
 };
 
-export type ExtensionSchemaDb = {
+type ExtensionSchemaDb = {
   query(statement: Sql<ExtensionSchemaRow>): Promise<ExtensionSchemaRow[]>;
 };
 
