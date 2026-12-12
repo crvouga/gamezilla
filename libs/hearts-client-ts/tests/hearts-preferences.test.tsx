@@ -132,7 +132,7 @@ test('a card is played at once unless confirmation is on', async () => {
   expect(played).toEqual(['2C']);
 });
 
-test('with confirmation on, a card is picked first and played by the button', async () => {
+test('with confirmation on, a card is picked first and played at its table position', async () => {
   const played: string[] = [];
   await board({ confirmPlay: true }, { position: LEADING }, played);
   const play = () => buttonOf('hearts-play');
@@ -142,6 +142,9 @@ test('with confirmation on, a card is picked first and played by the button', as
   expect(played).toEqual([]);
   expect(byTestId('hearts-card-2C').getAttribute('aria-pressed')).toBe('true');
   expect(play().disabled).toBe(false);
+  expect(play().closest('[data-position]')?.getAttribute('data-position')).toBe(
+    'bottom'
+  );
   fireEvent.click(play());
   expect(played).toEqual(['2C']);
 });

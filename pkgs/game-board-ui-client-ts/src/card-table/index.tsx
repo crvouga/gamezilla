@@ -1,3 +1,8 @@
+import {
+  deck,
+  suits as deckSuits,
+  type PlayingSuit,
+} from '@pkgs/game-ui-client-ts/game-tile/board-art';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import {
   emitCue,
@@ -10,13 +15,27 @@ import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
 import { Button as SdkButton } from '@ui-sdk/solid/button';
-import { createMemo, createSignal, For, Show } from 'solid-js';
+import { createMemo, createSignal, For, Show, untrack } from 'solid-js';
 import styles from './card-table.module.css';
 import componentStyles from './card-table-details.module.css';
-import { createHandFocus } from './hand-focus';
-import { CardTableContext } from './table-context';
 
-export type CardSuit = 'clubs' | 'diamonds' | 'spades' | 'hearts';
+export { handPlace, handSpan, handSplit } from './hand-focus';
+
+import {
+  createHandFocus,
+  handCardStyle,
+  handSpan,
+  NARROW_ROW,
+  ONE_ROW_MAX,
+} from './hand-focus';
+import {
+  CardTableContext,
+  ConfirmSlot,
+  Pile,
+  TrickStep,
+} from './table-context';
+
+export type CardSuit = PlayingSuit;
 export type CardTablePosition = 'bottom' | 'left' | 'top' | 'right';
 
 export type CardTableCard = {
@@ -59,13 +78,21 @@ export type CardTableAction = {
 export type CardTableProps = {
   readonly label: string;
   readonly hearts?: {
-    zoom: string;
-    fit: string;
-    input: {
-      view: () => { x: number; y: number; scale: number };
-      bind: (element: HTMLElement) => void;
-      toggle: () => void;
-    };
+    remove: (name: string) => string;
+    confirm: CardTableAction | undefined;
+    pile:
+      | {
+          count: number;
+          open: boolean;
+          label: string;
+          toggle: () => void;
+          step: () => void;
+          stepLabel: string;
+          summary: string;
+          hint: string;
+        }
+      | undefined;
+    input: { bind: (element: HTMLElement) => void };
   };
   /** Disclosure label for the player table while passing on short phones. */
   readonly tableSummary?: string | undefined;
@@ -86,6 +113,7 @@ export type CardTableProps = {
   readonly trick?: boolean | undefined;
   readonly hand: readonly CardTableHandCard[];
   readonly handLabel: string;
+
   /** Visible guidance immediately above the hand. */
   readonly handInstruction?: string | undefined;
   /**
@@ -111,13 +139,6 @@ export type CardTablePass = {
   readonly cards: readonly CardTableCard[];
 };
 
-const SYMBOLS: Readonly<Record<CardSuit, string>> = {
-  clubs: '♣',
-  diamonds: '♦',
-  spades: '♠',
-  hearts: '♥',
-};
-
 function spokenName(card: CardTableCard): string {
   return `${card.rank} ${card.suitName}, ${card.label}`;
 }
@@ -127,7 +148,13 @@ function CardFace(props: { card: CardTableCard }): JSX.Element {
     <>
       <span class={styles['index']}>{props.card.rank}</span>{' '}
       <span aria-hidden="true" class={styles['suit']}>
-        {SYMBOLS[props.card.suit]}
+        <svg viewBox="0 0 24 24">
+          <title>{deckSuits[props.card.suit].symbol}</title>
+          <path
+            d={deckSuits[props.card.suit].path}
+            fill={deckSuits[props.card.suit].ink}
+          />
+        </svg>
       </span>{' '}
       <span class={styles['spoken']}>{props.card.suitName}</span>
     </>
@@ -182,6 +209,7 @@ function Seat(props: { seat: () => CardTableSeat; trick: boolean }) {
 }
 
 function Trick(props: {
+  hearts: HeartsControls | undefined;
   seats: readonly CardTableSeat[];
   trick: boolean;
 }): JSX.Element {
@@ -190,6 +218,10 @@ function Trick(props: {
       class={[styles['trick'], componentStyles['trick']]}
       data-trick={String(props.trick)}
     >
+      <TrickStep
+        hearts={props.hearts}
+        complete={props.seats.some((seat) => seat.won !== undefined)}
+      />
       <For keyed={false} each={props.seats}>
         {(seat) => (
           <span
@@ -200,6 +232,9 @@ function Trick(props: {
             data-filled={String(seat().played !== null)}
             data-won={String(seat().won !== undefined)}
           >
+            <Show when={seat().position === 'bottom' && props.hearts?.confirm}>
+              {(action) => <ConfirmSlot action={action()} />}
+            </Show>
             <Show when={seat().played}>
               {(card) => (
                 <span
@@ -228,51 +263,6 @@ function Trick(props: {
       </For>
     </div>
   );
-}
-
-const ONE_ROW_MAX = 7;
-const NARROW_ROW = 5;
-
-export function handSplit(suits: readonly string[]): number {
-  const count = suits.length;
-  if (count <= ONE_ROW_MAX) return count;
-  const middle = Math.ceil(count / 2);
-  const fits = (top: number): boolean =>
-    top <= ONE_ROW_MAX && count - top <= ONE_ROW_MAX;
-  const boundaries = suits
-    .map((_, at) => at)
-    .filter((at) => at > 0 && suits[at] !== suits[at - 1] && fits(at))
-    .sort((a, b) => Math.abs(a - middle) - Math.abs(b - middle) || b - a);
-  return boundaries[0] ?? middle;
-}
-
-export function handPlace(
-  index: number,
-  suits: readonly string[]
-): { readonly row: 0 | 1; readonly step: number } {
-  const top = handSplit(suits);
-  const bottom = suits.length - top;
-  const wide = Math.max(top, bottom);
-  if (index < top) return { row: 0, step: (wide - top) / 2 + index };
-  const along = top === bottom ? 0.5 : (wide - bottom) / 2;
-  return { row: 1, step: along + index - top };
-}
-
-export function handSpan(suits: readonly string[]): number {
-  return Math.max(0, ...suits.map((_, at) => handPlace(at, suits).step));
-}
-
-function handCardStyle(
-  index: number,
-  suits: readonly string[]
-): JSX.CSSProperties {
-  const place = handPlace(index, suits);
-  return {
-    '--hand-row': String(place.row),
-    '--hand-step': String(place.step),
-    '--hand-narrow-row': String(Math.floor(index / NARROW_ROW)),
-    '--hand-narrow-step': String(index % NARROW_ROW),
-  };
 }
 
 function HandCardFace(props: { card: CardTableHandCard }): JSX.Element {
@@ -356,10 +346,21 @@ function HandCard(props: HandCardProps): JSX.Element {
   );
 }
 
+function sameList(previous: readonly string[], next: readonly string[]) {
+  return (
+    previous.length === next.length &&
+    next.every((item, i) => item === previous[i])
+  );
+}
+
 function Hand(props: HandProps): JSX.Element {
   let row: HTMLDivElement | undefined;
-  const ids = createMemo(() => props.hand.map((card) => card.id));
-  const suits = createMemo(() => props.hand.map((card) => card.suit));
+  const ids = createMemo(() => props.hand.map((card) => card.id), {
+    equals: sameList,
+  });
+  const suits = createMemo(() => props.hand.map((card) => card.suit), {
+    equals: sameList,
+  });
   const byId = createMemo(
     () => new Map(props.hand.map((card) => [card.id, card] as const))
   );
@@ -400,7 +401,11 @@ function Hand(props: HandProps): JSX.Element {
   );
 }
 
-function PassArea(props: { pass: CardTablePass }): JSX.Element {
+function PassArea(props: {
+  pass: CardTablePass;
+  table: CardTableProps;
+}): JSX.Element {
+  const cue = useUiCue();
   const places = createMemo((): readonly (CardTableCard | null)[] => {
     const cards = props.pass.cards;
     return Array.from(
@@ -409,7 +414,10 @@ function PassArea(props: { pass: CardTablePass }): JSX.Element {
     );
   });
   return (
-    <div class={[styles['pass'], componentStyles['pass']]} aria-hidden="true">
+    <div
+      class={[styles['pass'], componentStyles['pass']]}
+      aria-hidden={props.table.action ? undefined : 'true'}
+    >
       <span class={[styles['passLabel'], componentStyles['passLabel']]}>
         {props.pass.label}
       </span>
@@ -421,6 +429,25 @@ function PassArea(props: { pass: CardTablePass }): JSX.Element {
                 {(shown) => (
                   <span class={styles['card']} data-suit={shown().suit}>
                     <CardFace card={shown()} />
+                    <Show
+                      when={
+                        props.table.action &&
+                        !props.table.action.pending &&
+                        props.table.hearts
+                      }
+                    >
+                      {(controls) => (
+                        <SdkButton
+                          type="button"
+                          data-return-card=""
+                          aria-label={controls().remove(shown().label)}
+                          onClick={() => {
+                            cue('cancel');
+                            props.table.onCard(shown().id);
+                          }}
+                        />
+                      )}
+                    </Show>
                   </span>
                 )}
               </Show>
@@ -504,11 +531,14 @@ function HandTray(props: CardTableProps): JSX.Element {
     void props.center;
     return '';
   });
-  const reasons = createMemo(() => [
-    ...new Set(
-      props.hand.flatMap((card) => (card.refusal ? [card.refusal] : []))
-    ),
-  ]);
+  const reasons = createMemo(
+    () => [
+      ...new Set(
+        props.hand.flatMap((card) => (card.refusal ? [card.refusal] : []))
+      ),
+    ],
+    { equals: sameList }
+  );
   const reasonId = (reason: string): string | undefined => {
     if (reason !== '' && reason === props.handWaiting)
       return `${props.testId}-waiting`;
@@ -517,6 +547,14 @@ function HandTray(props: CardTableProps): JSX.Element {
   };
   return (
     <div class={componentStyles['tray']}>
+      <Show when={props.hearts?.pile?.open && props.hearts.pile}>
+        {(pile) => (
+          <div data-review-caption="">
+            <p aria-live="polite">{pile().summary}</p>
+            {pile().hint}
+          </div>
+        )}
+      </Show>
       <Show when={props.hand.length > 0}>
         <Hand {...props} onRefused={setRefusal} reasonId={reasonId} />
       </Show>
@@ -533,6 +571,7 @@ function HandTray(props: CardTableProps): JSX.Element {
       <Show when={props.action}>
         {(action) => <ActionRow action={action()} />}
       </Show>
+
       <div class={componentStyles['guide']}>
         <HandGuidance {...props} reasons={reasons()} refusal={refusal()} />
       </div>
@@ -549,14 +588,6 @@ function requireSeat(
   const seat = seats.get(id);
   if (!seat) throw new Error('A rendered seat must exist');
   return seat;
-}
-
-function heartsPan(hearts: HeartsControls): JSX.CSSProperties {
-  return {
-    '--hearts-pan-x': `${hearts.input.view().x * 100}%`,
-    '--hearts-pan-y': `${hearts.input.view().y * 100}%`,
-    '--hearts-scale': String(hearts.input.view().scale),
-  };
 }
 
 function TableFelt(props: CardTableProps): JSX.Element {
@@ -581,10 +612,14 @@ function TableFelt(props: CardTableProps): JSX.Element {
         )}
       </For>
       <Show when={props.seats.length > 0}>
-        <Trick seats={props.seats} trick={props.trick === true} />
+        <Trick
+          hearts={props.hearts}
+          seats={props.seats}
+          trick={props.trick === true}
+        />
       </Show>
       <Show when={props.trick !== true && props.pass}>
-        {(pass) => <PassArea pass={pass()} />}
+        {(pass) => <PassArea table={props} pass={pass()} />}
       </Show>
       <p
         class={[styles['center'], componentStyles['center']]}
@@ -598,37 +633,23 @@ function TableFelt(props: CardTableProps): JSX.Element {
   );
 }
 
-function HeartsNavigation(props: {
-  labels: () => HeartsControls;
-}): JSX.Element {
-  return (
-    <div
-      data-hearts-navigation={
-        props.labels().input.view().scale > 1 ? 'zoomed' : ''
-      }
-    >
-      <Button
-        size="sm"
-        variant="ghost"
-        title={
-          props.labels().input.view().scale > 1
-            ? props.labels().fit
-            : props.labels().zoom
-        }
-        onClick={props.labels().input.toggle}
-      />
-    </div>
-  );
-}
-
 /** Arranges players and cards around the table during a card game. */
 export function CardTable(props: CardTableProps): JSX.Element {
   return (
     <div
       class={styles['root']}
+      style={{
+        '--deck-paper': deck.paper,
+        '--deck-felt': deck.felt,
+        '--deck-rail': deck.rail,
+        '--deck-trim': deck.trim,
+        '--deck-black': deck.black,
+        '--deck-red': deck.red,
+      }}
       data-hearts-table={props.hearts ? '' : undefined}
+      data-reviewing={props.hearts?.pile?.open ? 'true' : undefined}
       ref={(element) => {
-        props.hearts?.input.bind(element);
+        untrack(() => props.hearts?.input.bind(element));
       }}
       data-testid={props.testId}
       {...dataAttrs({ component: 'CardTable', ...props.dataSet })}
@@ -638,17 +659,14 @@ export function CardTable(props: CardTableProps): JSX.Element {
         summary={props.tableSummary}
         testId={props.testId}
       >
-        <div
-          data-hearts-viewport={props.hearts ? '' : undefined}
-          style={props.hearts && heartsPan(props.hearts)}
-        >
+        <div data-hearts-viewport={props.hearts ? '' : undefined}>
           <TableFelt {...props} />
+          <Show when={props.hearts}>
+            {(controls) => <Pile hearts={controls()} />}
+          </Show>
         </div>
       </CardTableContext>
       <HandTray {...props} />
-      <Show when={props.hearts}>
-        {(labels) => <HeartsNavigation labels={labels} />}
-      </Show>
     </div>
   );
 }
