@@ -7,7 +7,9 @@ import { ClockProvider } from '@pkgs/clock-client-ts/solid';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
 import { DiscDropBoard } from '@pkgs/game-board-ui-client-ts/disc-drop-board';
 import GameArenaExample from '@pkgs/game-board-ui-client-ts/disc-drop-board/game-arena.example';
+import { WinningLine } from '@pkgs/game-board-ui-client-ts/disc-drop-board/winning-line';
 import { GameBoardStage } from '@pkgs/game-ui-client-ts/game-board-stage';
+import { GameTile } from '@pkgs/game-ui-client-ts/game-tile';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
 import { COLOR_PALETTES } from '@pkgs/ui-root-shared-ts/color-palette';
 import { contrastRatio, parseColor } from '@pkgs/ui-root-shared-ts/contrast';
@@ -80,7 +82,7 @@ test('focus and pointer previews identify the landing cell; navigation wraps and
   expect(document.activeElement).toBe(
     view.getByRole('button', { name: 'Column 1, 3 discs, full' })
   );
-  fireEvent.pointerEnter(second);
+  fireEvent.pointerMove(second);
   expect(board.getAttribute('data-preview-cell')).toBe('1');
   view.setInteractive(false);
   flush();
@@ -114,7 +116,7 @@ test('the board says what to do and marks where the disc would land', () => {
   const marker = (column: HTMLElement) =>
     column.querySelector('[data-disc][aria-hidden="true"]');
   const second = view.getByRole('button', { name: 'Column 2, 0 discs' });
-  expect(board.querySelector('svg')).toBeNull();
+  expect(board.querySelector('[data-cell][data-disc="0"] svg')).toBeNull();
   expect(marker(second)).toHaveAttribute('data-disc', '0');
   fireEvent.focus(second);
   expect(marker(second)).toHaveAttribute('data-disc', '1');
@@ -139,7 +141,7 @@ test('the column pointed at is tinted, and only its landing cell holds the disc'
   const previews = () => board.querySelectorAll('[data-preview="true"]');
   expect(second).toHaveAttribute('data-previewed', 'false');
   expect(previews()).toHaveLength(0);
-  fireEvent.pointerEnter(second);
+  fireEvent.pointerMove(second);
   expect(second).toHaveAttribute('data-previewed', 'true');
   expect(previews()).toHaveLength(1);
   expect(second.contains(previews()[0] ?? null)).toBe(true);
@@ -256,7 +258,7 @@ test('while a column would take the disc, the prompt names it', () => {
   const prompt = view.getByTestId('bare-board-prompt');
   const second = view.getByRole('button', { name: 'Column 2' });
   expect(prompt.textContent).toBe('Choose a column');
-  fireEvent.pointerEnter(second);
+  fireEvent.pointerMove(second);
   expect(prompt.textContent).toBe('Drop in column 2');
   fireEvent.pointerLeave(second);
   expect(prompt.textContent).toBe('Choose a column');
@@ -304,11 +306,10 @@ test("the words over the board are readable in the board's ink", () => {
   }
 });
 
-test('column numbers, the instruction and Inspect are for assistive technology only', () => {
+test('column numbers and the instruction are for assistive technology only', () => {
   const start = boardCss().indexOf('.drop,\n.hidden,');
   const hidden = boardCss().slice(start, boardCss().indexOf('}', start));
   expect(hidden).toContain('.prompt:not([data-notice="true"])');
-  expect(hidden).toContain('.board[data-inspecting="false"] > .inspect');
   expect(hidden).toContain('clip-path: inset(50%)');
 });
 
@@ -320,9 +321,9 @@ test('only a full column puts its words over the board', () => {
   });
   const prompt = view.getByTestId('bare-board-prompt');
   expect(prompt).toHaveAttribute('data-notice', 'false');
-  fireEvent.pointerEnter(view.getByRole('button', { name: 'Column 2' }));
+  fireEvent.pointerMove(view.getByRole('button', { name: 'Column 2' }));
   expect(prompt).toHaveAttribute('data-notice', 'false');
-  fireEvent.pointerEnter(view.getByRole('button', { name: 'Column 1' }));
+  fireEvent.pointerMove(view.getByRole('button', { name: 'Column 1' }));
   expect(prompt).toHaveAttribute('data-notice', 'true');
   expect(prompt.textContent).toBe('Column 1 is full');
   view.unmount();
@@ -332,4 +333,36 @@ test('portrait phones keep the Connect Four board fitted to its stage room inste
   expect(boardCss()).not.toMatch(
     /\[data-game-board-content\]:has\(\.board\)\s*\{\s*max-width:\s*none;/
   );
+});
+
+test('the discs tile and rack share socket paint, seat colors and stamp geometry', () => {
+  const board = bareBoard({});
+  const rack = board.getByTestId('bare-board');
+  const icon = render(() => <GameTile motif="discs" size="hero" />);
+  const tile = icon.container.querySelector('[data-motif="discs"]');
+  expect(tile?.querySelectorAll('circle[r="20"]')).toHaveLength(9);
+  const paint = (role: string) => rack.style.getPropertyValue(`--disc-${role}`);
+  expect(tile?.querySelector('rect')?.getAttribute('fill')).toBe(paint('rack'));
+  expect(tile?.querySelector(`circle[fill="${paint('hole')}"]`)).toBeTruthy();
+  for (const [seat, role] of [
+    [1, 'red'],
+    [2, 'gold'],
+  ] as const) {
+    const face = tile?.querySelector(`circle[fill="${paint(role)}"]`);
+    const stamp = rack.querySelector(`[data-cell][data-disc="${seat}"] svg g`);
+    expect(stamp?.querySelector('path')).toBeTruthy();
+    expect(face?.nextElementSibling?.outerHTML).toBe(stamp?.outerHTML);
+  }
+  icon.unmount();
+  board.unmount();
+});
+
+test('winning paths follow both diagonals without bridging adjacent discs', () => {
+  const view = render(() => (
+    <WinningLine columns={4} rows={4} winning={[0, 3, 5, 6, 9, 10, 12, 15]} />
+  ));
+  expect(view.container.querySelector('path')?.getAttribute('d')).toBe(
+    'M0.5 3.5l3 -3 M0.5 0.5l3 3'
+  );
+  view.unmount();
 });
