@@ -11,6 +11,7 @@ export const deletionReceipts = defineQuery({
       FROM profile_deletion_receipts p
       JOIN auth_account_devices d ON d.user_id = p.owner_id
       WHERE d.device_id = ${ctx.env.deviceId}
+      ORDER BY p.id
     `),
     };
   },

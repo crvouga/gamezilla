@@ -23,7 +23,7 @@ import {
   breathingFetch,
 } from './product-harness-breathing-fetch';
 
-export const SEEDED_FRIENDS = ['alice', 'bob'] as const;
+const SEEDED_FRIENDS = ['alice', 'bob'] as const;
 
 const CALLBACK_URL = `${HARNESS_SERVER_URL}/sso-callback`;
 

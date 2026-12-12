@@ -1,0 +1,4 @@
+{
+  "summary": "A profile layout rule that hides what follows a loading section was merged by the CSS build into an :is() list, so Chrome could not skip it on other pages: every element walked its earlier siblings on each restyle. A dense Sokoban board took 300ms a move at 4x CPU. The rule is now one selector anchored on the profile.",
+  "regressionTest": "pkgs/ui-root-harness-ts/tests/storybook/sokoban-maximum/integration.checks.ts"
+}
