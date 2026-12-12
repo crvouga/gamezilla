@@ -26,6 +26,7 @@ export function ConnectFourGameBoard(props: GameBoardProps): JSX.Element {
   return (
     <ConnectFourBoard
       position={props.position}
+      suggested={props.suggested}
       interactive={props.interactive}
       drawToAnswer={props.drawToAnswer === true}
       testId={props.testId}
@@ -44,6 +45,10 @@ function filledUp(position: string): boolean {
 }
 
 export const connectFourPresentation: GameClientPresentation = {
+  ReplayPractice: deferredComponent(
+    () => import('./connect-four-rematch'),
+    'ConnectFourRematch'
+  ),
   canFlip: false,
   cues: connectFourCues,
   name: () => t`Connect Four`,

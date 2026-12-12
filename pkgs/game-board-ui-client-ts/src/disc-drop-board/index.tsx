@@ -1,5 +1,5 @@
 import { useGameBoardPreview } from '@pkgs/game-ui-client-ts/game-board-stage/board-presentation';
-import { rackPaint } from '@pkgs/game-ui-client-ts/game-tile/disc-art';
+import { rackPaint } from '@pkgs/game-ui-client-ts/game-tile/board-art';
 import { SwapText } from '@pkgs/ui-root-client-ts/text';
 import { useUiCue } from '@pkgs/ui-root-client-ts/theme-context';
 import { ariaBoolean } from '@pkgs/ui-root-shared-ts/aria-boolean';
@@ -118,12 +118,7 @@ export function DiscDropBoard(props: DiscDropBoardProps): JSX.Element {
       {...dataAttrs({ component: 'DiscDropBoard', testid: props.testId })}
       style={{
         '--disc-columns': props.columns,
-        '--disc-hole': rackPaint.hole,
-        '--disc-rack': rackPaint.surface,
-        '--disc-red': rackPaint.red,
-        '--disc-gold': rackPaint.gold,
-        '--disc-circle': rackPaint.circle,
-        '--disc-diamond': rackPaint.diamond,
+        ...rackStyle,
       }}
     >
       <Show when={promptLine()}>
@@ -146,6 +141,15 @@ export function DiscDropBoard(props: DiscDropBoardProps): JSX.Element {
     </div>
   );
 }
+
+const rackStyle = {
+  '--disc-hole': rackPaint.hole,
+  '--disc-rack': rackPaint.surface,
+  '--disc-red': rackPaint.red,
+  '--disc-gold': rackPaint.gold,
+  '--disc-circle': rackPaint.circle,
+  '--disc-diamond': rackPaint.diamond,
+};
 
 type BoardInput = ReturnType<typeof createBoardInput>;
 

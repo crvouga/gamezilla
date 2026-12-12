@@ -1,5 +1,5 @@
 import { createBoardArrival } from '@pkgs/game-ui-client-ts/game-board-stage/board-presentation';
-import { DiscStamp } from '@pkgs/game-ui-client-ts/game-tile/disc-art';
+import { DiscStamp } from '@pkgs/game-ui-client-ts/game-tile/board-art';
 import type { JSX } from '@solidjs/web';
 import { createMemo, Show } from 'solid-js';
 import styles from './disc-drop-board.module.css';

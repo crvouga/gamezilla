@@ -115,6 +115,7 @@ type BoardProps = {
   position: string;
   interactive: boolean;
   drawToAnswer?: boolean;
+  suggested?: string | null | undefined;
   testId: string;
   onDrop: (column: number) => void;
 };
@@ -153,7 +154,9 @@ export function ConnectFourBoard(props: BoardProps): JSX.Element {
       active={game().turn}
       winning={game().winning}
       lastCell={lastDisc() ? lastCell() : undefined}
-      chosen={choice.chosen()}
+      chosen={
+        choice.chosen() ?? (props.suggested ? Number(props.suggested) : null)
+      }
       animated={animated()}
       interactive={view.playable()}
       finished={game().result !== 0}

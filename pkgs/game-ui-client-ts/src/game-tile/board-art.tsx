@@ -1,7 +1,40 @@
 import { SvgFinish } from '@pkgs/ui-root-client-ts/create-icon';
 import type { JSX } from '@solidjs/web';
-import { createUniqueId, Show } from 'solid-js';
-import { DiscStamp, rackPaint } from './disc-art';
+import { createUniqueId, For, Show } from 'solid-js';
+
+export const rackPaint = {
+  surface: 'var(--ui-color-game-connect-four-surface)',
+  hole: 'var(--ui-color-game-connect-four-hole)',
+  red: 'var(--ui-color-game-connect-four-one)',
+  gold: 'var(--ui-color-game-connect-four-two)',
+  circle: 'var(--ui-color-game-connect-four-on-one)',
+  diamond: 'var(--ui-color-game-connect-four-on-two)',
+};
+
+/** A 40-unit stamp shared by the live rack and the miniature. */
+export function DiscStamp(props: { side: number }): JSX.Element {
+  return (
+    <g fill={props.side === 1 ? rackPaint.circle : rackPaint.diamond}>
+      <circle
+        cx="20"
+        cy="20"
+        r="15"
+        fill="none"
+        stroke={props.side === 1 ? rackPaint.circle : rackPaint.diamond}
+        stroke-opacity=".38"
+        stroke-width="1.5"
+      />
+      <path
+        d={
+          props.side === 1
+            ? 'M13 20a7 7 0 1 0 14 0a7 7 0 1 0-14 0'
+            : 'M20 10 30 20 20 30 10 20Z'
+        }
+      />
+    </g>
+  );
+}
+
 export const SCRIM = 'var(--ui-color-on-tint-scrim)';
 export const HIGHLIGHT = 'var(--ui-color-highlight)';
 
@@ -164,33 +197,38 @@ export function Checkered(): JSX.Element {
   );
 }
 
-const RACK = [0, 1, 0, 1, 2, 0, 2, 1, 2] as const;
+const RACK = [0, 1, 0, 1, 2, 0, 2, 1, 2].map((side, index) => ({
+  side,
+  index,
+}));
 
 export function DiscsIcon(): JSX.Element {
   return (
     <>
       <IconFrame fill={rackPaint.surface} />
-      {RACK.map((side, index) => (
-        <g
-          transform={`translate(${3 + (index % 3) * 12} ${3 + Math.floor(index / 3) * 12}) scale(.25)`}
-        >
-          <circle
-            cx="20"
-            cy="20"
-            r="20"
-            fill={
-              side === 0
-                ? rackPaint.hole
-                : side === 1
-                  ? rackPaint.red
-                  : rackPaint.gold
-            }
-          />
-          <Show when={side !== 0}>
-            <DiscStamp side={side} />
-          </Show>
-        </g>
-      ))}
+      <For each={RACK}>
+        {({ side, index }) => (
+          <g
+            transform={`translate(${3 + (index % 3) * 12} ${3 + Math.floor(index / 3) * 12}) scale(.25)`}
+          >
+            <circle
+              cx="20"
+              cy="20"
+              r="20"
+              fill={
+                side === 0
+                  ? rackPaint.hole
+                  : side === 1
+                    ? rackPaint.red
+                    : rackPaint.gold
+              }
+            />
+            <Show when={side !== 0}>
+              <DiscStamp side={side} />
+            </Show>
+          </g>
+        )}
+      </For>
     </>
   );
 }

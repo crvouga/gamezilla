@@ -170,6 +170,8 @@ function RecordReview(props: {
   const players = createMemo((): readonly GameReplayPlayer[] =>
     reviewPlayers(props.record, game(), myId())
   );
+  const [practicing, setPracticing] = createSignal(false);
+  const exit = () => setPracticing(false);
   const replay = createMemo(() => replayMoves(props.record));
   const coach = useRecordCoach(() => props.record, {
     game,
@@ -177,7 +179,11 @@ function RecordReview(props: {
     seek: setPly,
   });
   return (
-    <>
+    <ReplayMode
+      practice={practicing() ? game().ReplayPractice : undefined}
+      position={position()}
+      exit={exit}
+    >
       <DefineBackButton onPress={props.onBack} label={t`Game history`} />
       <DefineSpaceTitle title={t`Game replay`} />
       <GameReplayScreenView
@@ -189,6 +195,9 @@ function RecordReview(props: {
         moveHeading={game().moveHeading?.() ?? ''}
         position={position()}
         people={PEOPLE}
+        onPractice={
+          game().ReplayPractice ? () => setPracticing(true) : undefined
+        }
         onSeek={coach.seek}
         review={coach.review()}
         onBack={props.onBack}
@@ -201,7 +210,26 @@ function RecordReview(props: {
           />
         }
       />
-    </>
+    </ReplayMode>
+  );
+}
+
+function ReplayMode(props: {
+  practice: GamePresentationAt['ReplayPractice'];
+  position: string;
+  exit: () => void;
+  children: JSX.Element;
+}): JSX.Element {
+  return (
+    <Show when={props.practice} keyed fallback={props.children}>
+      {(Practice) => (
+        <>
+          <DefineBackButton onPress={props.exit} label={t`Game replay`} />
+          <DefineSpaceTitle title={t`Practice`} />
+          <Practice position={props.position} onExit={props.exit} />
+        </>
+      )}
+    </Show>
   );
 }
 

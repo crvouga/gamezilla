@@ -78,6 +78,10 @@ export type GamePresentation<View = unknown> = {
   readonly canFlip: boolean;
   readonly id: string;
   readonly Board: (props: GameBoardProps) => View;
+  readonly ReplayPractice?: (props: {
+    position: string;
+    onExit: () => void;
+  }) => View;
   readonly SetupBoard?: (props: GameSetupBoardProps) => View;
   readonly sideLabel: (side: GameSide) => string;
   readonly frame: GameFrame<View>;
