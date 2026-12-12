@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="https://www.omg.org/spec/DMN/20191111/MODEL/" id="friend-request-reach-decisions" name="Who may ask someone to be friends" namespace="urn:product:decisions">
+  <decision id="friend-request-reach" name="May this person send this person a friend request?">
+    <description>A guest needs an account to send a friend request. Nobody sends one to themselves, to a friend, or across a block. Otherwise the person asked decides: they take friend requests from everyone, only from friends of friends, or from nobody.</description>
+    <decisionTable id="friend-request-reach-table" hitPolicy="UNIQUE">
+      <input id="who" label="who is asking">
+        <inputExpression id="who-expression" typeRef="string"><text>who is asking</text></inputExpression>
+        <inputValues id="who-values"><text>"guest","free account","Plus member"</text></inputValues>
+      </input>
+      <input id="relation" label="who they are to the person">
+        <inputExpression id="relation-expression" typeRef="string"><text>who they are to the person</text></inputExpression>
+        <inputValues id="relation-values"><text>"themselves","a friend","someone else","blocked"</text></inputValues>
+      </input>
+      <input id="takes" label="the person takes friend requests from">
+        <inputExpression id="takes-expression" typeRef="string"><text>the person takes friend requests from</text></inputExpression>
+        <inputValues id="takes-values"><text>"everyone","friends of friends","nobody"</text></inputValues>
+      </input>
+      <input id="common" label="they have a friend in common">
+        <inputExpression id="common-expression" typeRef="string"><text>they have a friend in common</text></inputExpression>
+        <inputValues id="common-values"><text>"yes","no"</text></inputValues>
+      </input>
+      <input id="capability" label="what they want to do">
+        <inputExpression id="capability-expression" typeRef="string"><text>what they want to do</text></inputExpression>
+        <inputValues id="capability-values"><text>"send a friend request"</text></inputValues>
+      </input>
+      <output id="answer" name="answer" typeRef="string">
+        <outputValues id="answer-values"><text>"yes","no"</text></outputValues>
+      </output>
+      <output id="reason" name="reason" typeRef="string">
+        <outputValues id="reason-values"><text>"none","needs an account","not offered"</text></outputValues>
+      </output>
+      <rule id="guest-needs-an-account">
+        <description>A guest is asked to make an account first.</description>
+        <inputEntry id="guest-needs-an-account-in-1"><text>"guest"</text></inputEntry>
+        <inputEntry id="guest-needs-an-account-in-2"><text>-</text></inputEntry>
+        <inputEntry id="guest-needs-an-account-in-3"><text>-</text></inputEntry>
+        <inputEntry id="guest-needs-an-account-in-4"><text>-</text></inputEntry>
+        <inputEntry id="guest-needs-an-account-in-5"><text>-</text></inputEntry>
+        <outputEntry id="guest-needs-an-account-out-1"><text>"no"</text></outputEntry>
+        <outputEntry id="guest-needs-an-account-out-2"><text>"needs an account"</text></outputEntry>
+      </rule>
+      <rule id="not-to-themselves">
+        <description>Nobody sends a friend request to themselves.</description>
+        <inputEntry id="not-to-themselves-in-1"><text>"free account","Plus member"</text></inputEntry>
+        <inputEntry id="not-to-themselves-in-2"><text>"themselves"</text></inputEntry>
+        <inputEntry id="not-to-themselves-in-3"><text>-</text></inputEntry>
+        <inputEntry id="not-to-themselves-in-4"><text>-</text></inputEntry>
+        <inputEntry id="not-to-themselves-in-5"><text>-</text></inputEntry>
+        <outputEntry id="not-to-themselves-out-1"><text>"no"</text></outputEntry>
+        <outputEntry id="not-to-themselves-out-2"><text>"not offered"</text></outputEntry>
+      </rule>
+      <rule id="not-to-a-friend">
+        <description>Nobody sends a friend request to someone who is already their friend.</description>
+        <inputEntry id="not-to-a-friend-in-1"><text>"free account","Plus member"</text></inputEntry>
+        <inputEntry id="not-to-a-friend-in-2"><text>"a friend"</text></inputEntry>
+        <inputEntry id="not-to-a-friend-in-3"><text>-</text></inputEntry>
+        <inputEntry id="not-to-a-friend-in-4"><text>-</text></inputEntry>
+        <inputEntry id="not-to-a-friend-in-5"><text>-</text></inputEntry>
+        <outputEntry id="not-to-a-friend-out-1"><text>"no"</text></outputEntry>
+        <outputEntry id="not-to-a-friend-out-2"><text>"not offered"</text></outputEntry>
+      </rule>
+      <rule id="not-across-a-block">
+        <description>Nobody sends a friend request across a block.</description>
+        <inputEntry id="not-across-a-block-in-1"><text>"free account","Plus member"</text></inputEntry>
+        <inputEntry id="not-across-a-block-in-2"><text>"blocked"</text></inputEntry>
+        <inputEntry id="not-across-a-block-in-3"><text>-</text></inputEntry>
+        <inputEntry id="not-across-a-block-in-4"><text>-</text></inputEntry>
+        <inputEntry id="not-across-a-block-in-5"><text>-</text></inputEntry>
+        <outputEntry id="not-across-a-block-out-1"><text>"no"</text></outputEntry>
+        <outputEntry id="not-across-a-block-out-2"><text>"not offered"</text></outputEntry>
+      </rule>
+      <rule id="open-to-everyone">
+        <description>Someone who takes friend requests from everyone may be asked.</description>
+        <inputEntry id="open-to-everyone-in-1"><text>"free account","Plus member"</text></inputEntry>
+        <inputEntry id="open-to-everyone-in-2"><text>"someone else"</text></inputEntry>
+        <inputEntry id="open-to-everyone-in-3"><text>"everyone"</text></inputEntry>
+        <inputEntry id="open-to-everyone-in-4"><text>-</text></inputEntry>
+        <inputEntry id="open-to-everyone-in-5"><text>-</text></inputEntry>
+        <outputEntry id="open-to-everyone-out-1"><text>"yes"</text></outputEntry>
+        <outputEntry id="open-to-everyone-out-2"><text>"none"</text></outputEntry>
+      </rule>
+      <rule id="friends-of-friends-in-common">
+        <description>Someone who takes friend requests from friends of friends may be asked by someone with a friend in common.</description>
+        <inputEntry id="friends-of-friends-in-common-in-1"><text>"free account","Plus member"</text></inputEntry>
+        <inputEntry id="friends-of-friends-in-common-in-2"><text>"someone else"</text></inputEntry>
+        <inputEntry id="friends-of-friends-in-common-in-3"><text>"friends of friends"</text></inputEntry>
+        <inputEntry id="friends-of-friends-in-common-in-4"><text>"yes"</text></inputEntry>
+        <inputEntry id="friends-of-friends-in-common-in-5"><text>-</text></inputEntry>
+        <outputEntry id="friends-of-friends-in-common-out-1"><text>"yes"</text></outputEntry>
+        <outputEntry id="friends-of-friends-in-common-out-2"><text>"none"</text></outputEntry>
+      </rule>
+      <rule id="friends-of-friends-strangers">
+        <description>Someone who takes friend requests from friends of friends may not be asked by someone with no friend in common.</description>
+        <inputEntry id="friends-of-friends-strangers-in-1"><text>"free account","Plus member"</text></inputEntry>
+        <inputEntry id="friends-of-friends-strangers-in-2"><text>"someone else"</text></inputEntry>
+        <inputEntry id="friends-of-friends-strangers-in-3"><text>"friends of friends"</text></inputEntry>
+        <inputEntry id="friends-of-friends-strangers-in-4"><text>"no"</text></inputEntry>
+        <inputEntry id="friends-of-friends-strangers-in-5"><text>-</text></inputEntry>
+        <outputEntry id="friends-of-friends-strangers-out-1"><text>"no"</text></outputEntry>
+        <outputEntry id="friends-of-friends-strangers-out-2"><text>"not offered"</text></outputEntry>
+      </rule>
+      <rule id="closed">
+        <description>Someone who takes friend requests from nobody may not be asked.</description>
+        <inputEntry id="closed-in-1"><text>"free account","Plus member"</text></inputEntry>
+        <inputEntry id="closed-in-2"><text>"someone else"</text></inputEntry>
+        <inputEntry id="closed-in-3"><text>"nobody"</text></inputEntry>
+        <inputEntry id="closed-in-4"><text>-</text></inputEntry>
+        <inputEntry id="closed-in-5"><text>-</text></inputEntry>
+        <outputEntry id="closed-out-1"><text>"no"</text></outputEntry>
+        <outputEntry id="closed-out-2"><text>"not offered"</text></outputEntry>
+      </rule>
+    </decisionTable>
+  </decision>
+</definitions>

@@ -74,7 +74,7 @@ Feature: Ride and steer a rider
       When the Light Cycles countdown ends
       Then Comet's next step is still left
 
-  Rule: A person steers with the keyboard or with the direction pad
+  Rule: A person steers with the keyboard or with the accessible turn action
     No counter-example: each way of steering turns the same rider by the same rules.
 
     Background:
@@ -88,6 +88,6 @@ Feature: Ride and steer a rider
       When Alice steers Comet up with the keyboard's W
       Then Comet's next step is up
 
-    Scenario: The direction pad steers the rider on a phone
-      When Alice steers Comet up with the direction pad on her phone
+    Scenario: An accessible turn action steers the rider on a phone
+      When Alice steers Comet up with the accessible turn action on her phone
       Then Comet's next step is up

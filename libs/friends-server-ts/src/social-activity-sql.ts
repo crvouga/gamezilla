@@ -1,8 +1,7 @@
 import type { ActivityFeedItem } from '@libs/profile-shared-ts/social-result-queries';
-import {
-  type ActivityPostKind,
-  canViewByVisibility,
-  type VisibilityLevel,
+import type {
+  ActivityPostKind,
+  VisibilityLevel,
 } from '@libs/profile-shared-ts/social-types';
 import sql, { join, type Sql } from '@pkgs/sql-root-shared-ts/sql';
 import { wireInstant } from '@pkgs/sync-engine-results-shared-ts/result-values';
@@ -201,38 +200,33 @@ export function userPuzzlesSql(userId: string): Sql<unknown> {
   `;
 }
 
+export type PostAccess = {
+  readonly canSee: (visibility: VisibilityLevel) => boolean;
+  readonly canDelete: boolean;
+};
+
 function mapPostRow(
   row: Record<string, unknown>,
-  relation: 'self' | 'friend' | 'other',
-  accountPrivate: boolean
+  access: PostAccess
 ): ActivityFeedItem | null {
-  if (
-    !canViewByVisibility(
-      asVisibility(row['visibility']),
-      relation,
-      accountPrivate
-    )
-  ) {
-    return null;
-  }
+  if (!access.canSee(asVisibility(row['visibility']))) return null;
   const rawId = String(row['id'] ?? '');
   return {
     ...emptyItem(`post:${rawId}`, 'post', wireInstant(row['created_at'])),
     postKind: asPostKind(row['kind']),
     body: strOrNull(row['body']) ?? '',
     gameId: strOrNull(row['game_id']),
-    canDelete: relation === 'self',
+    canDelete: access.canDelete,
   };
 }
 
 function mapCoreRow(
   row: Record<string, unknown>,
-  relation: 'self' | 'friend' | 'other',
-  accountPrivate: boolean
+  access: PostAccess
 ): ActivityFeedItem | null {
   const src = String(row['src'] ?? '');
   if (src === 'post') {
-    return mapPostRow(row, relation, accountPrivate);
+    return mapPostRow(row, access);
   }
   const rawId = String(row['id'] ?? '');
   const createdAt = wireInstant(row['created_at']);
@@ -258,12 +252,11 @@ function mapCoreRow(
 
 export function mapCoreSocialToFeed(
   rows: readonly Record<string, unknown>[],
-  relation: 'self' | 'friend' | 'other',
-  accountPrivate: boolean
+  access: PostAccess
 ): ActivityFeedItem[] {
   const items: ActivityFeedItem[] = [];
   for (const row of rows) {
-    const mapped = mapCoreRow(row, relation, accountPrivate);
+    const mapped = mapCoreRow(row, access);
     if (mapped !== null) items.push(mapped);
   }
   return items;

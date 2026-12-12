@@ -22,8 +22,8 @@ export async function sharedTouchBounds(canvasElement: HTMLElement) {
   const left = canvas.getByTestId('game-session-board-arena-touch-0');
   const right = canvas.getByTestId('game-session-board-arena-touch-1');
   const wall = present(
-    arena.querySelector('svg > rect:last-of-type'),
-    "arena.querySelector('svg > rect:last-of-type')"
+    arena.querySelector('svg > g > rect:last-of-type'),
+    "arena.querySelector('svg > g > rect:last-of-type')"
   );
   const bounds = arena.getBoundingClientRect();
   const a = left.getBoundingClientRect();
@@ -40,17 +40,6 @@ export async function sharedTouchBounds(canvasElement: HTMLElement) {
   await expect(a.top).toBeGreaterThanOrEqual(
     wall.getBoundingClientRect().bottom - 1
   );
-  const pads = canvas.queryAllByTestId(/game-session-board-(white|black)-pad$/);
-  for (const pad of pads) {
-    const box = pad.getBoundingClientRect();
-    await expect(box.top).toBeGreaterThanOrEqual(a.bottom);
-    await expect(box.bottom).toBeLessThanOrEqual(
-      present(
-        canvasElement.ownerDocument.defaultView,
-        'canvasElement.ownerDocument.defaultView'
-      ).innerHeight
-    );
-  }
 }
 
 export async function sharedSwipe(canvasElement: HTMLElement) {

@@ -1,11 +1,12 @@
+import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
 import { Outbox } from '@pkgs/outbox-shared-ts/outbox';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import { defineMutation } from '@pkgs/sync-engine-shared-ts/define-mutation';
 import type { MutationDb } from '@pkgs/sync-engine-shared-ts/mutations-types';
 import { MutationError } from '@pkgs/sync-engine-shared-ts/mutations-types';
 import { z } from 'zod';
-import { friendsActor } from './friends-actor';
-import { FRIENDS_FORBIDDEN, FRIENDS_NOT_FOUND } from './friends-mutation-codes';
+import { friendsActor, requireRequestPart } from './friends-actor';
+import { FRIENDS_NOT_FOUND } from './friends-mutation-codes';
 import { FriendRequestClosed } from './friends-outbox-messages';
 
 type FriendRequestRow = {
@@ -35,11 +36,16 @@ export const cancelFriendRequestMutation = defineMutation({
   name: 'cancelFriendRequest',
   args: z.object({ requestId: z.string().min(1) }),
   async run({ tx, env }, { requestId }) {
-    const actor = await friendsActor(tx, env);
+    await friendsActor(tx, env);
     const request = await findRequest(tx, requestId);
-    if (request.from_user_id !== actor) {
-      throw new MutationError(FRIENDS_FORBIDDEN, 'Cannot cancel this request.');
-    }
+    await requireRequestPart(
+      { tx, env },
+      {
+        key: PERMISSION.friendsCancelRequest,
+        request,
+        refusal: 'Cannot cancel this request.',
+      }
+    );
     if (request.status === 'pending') {
       const now = env.now().toISOString();
       await tx.run(sql`

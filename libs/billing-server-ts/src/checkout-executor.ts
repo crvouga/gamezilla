@@ -5,16 +5,14 @@ import {
 } from '@libs/billing-shared-ts/billing-operations';
 import { recordPendingCheckout } from '@libs/billing-shared-ts/checkout-settlement';
 import { CustomerLinks } from '@libs/billing-shared-ts/customer-links';
-import { MembershipRepository } from '@libs/billing-shared-ts/membership-repository';
+import { decideForActor } from '@libs/permissions-shared-ts/decide-for-actor';
+import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
 import type {
   MembershipBilling,
   StartCheckoutInput,
   StartCheckoutResult,
 } from '@pkgs/billing-root-shared-ts/membership';
-import {
-  isMembershipLive,
-  readMembershipStatus,
-} from '@pkgs/billing-root-shared-ts/precedence';
+import type { ExecuteCtx } from '@pkgs/sync-engine-results-shared-ts/mutation-executor';
 import { requireAction } from '@pkgs/sync-engine-results-shared-ts/mutation-executor';
 import { implementMutation } from '@pkgs/sync-engine-server-ts/implement-mutation';
 import {
@@ -27,7 +25,6 @@ import {
   providerReading,
   providerStep,
   refuse,
-  requireBillingAccount,
 } from './billing-execution';
 import {
   nullableChangeSchema,
@@ -148,14 +145,18 @@ async function checkoutInput(
   };
 }
 
-async function refuseIfMember(run: BillingRun): Promise<void> {
-  const governing = await new MembershipRepository(
-    run.deps.getSqlClient()
-  ).governing(run.accountId);
-  if (
-    governing !== null &&
-    isMembershipLive(readMembershipStatus(governing.status))
-  )
+async function refuseUnlessSubscribable(
+  run: BillingRun,
+  ctx: ExecuteCtx
+): Promise<void> {
+  const nowMs = run.deps.clock.now();
+  const decision = await decideForActor(ctx.sql, {
+    identity: ctx.env,
+    key: PERMISSION.billingSubscribe,
+    nowMs,
+    clientAtMs: nowMs,
+  });
+  if (!decision.allowed)
     throw refuse(
       REFUSALS.hasMembership,
       'This account already has a membership.'
@@ -164,12 +165,9 @@ async function refuseIfMember(run: BillingRun): Promise<void> {
 
 export function checkoutExecutor(services: BillingServices) {
   return implementMutation(startCheckout, {
-    authorize: async ({ env }) => {
-      requireBillingAccount(services, env);
-    },
     execute: async (ctx, { returnUrl }) => {
       const run = billingRun(services, ctx);
-      await refuseIfMember(run);
+      await refuseUnlessSubscribable(run, ctx);
       const provider = run.providers.checkout;
       await settleOtherProviders(run, provider);
       const { existing, ...input } = await checkoutInput(

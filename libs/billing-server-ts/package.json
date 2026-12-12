@@ -41,6 +41,7 @@
     "zod": "catalog:"
   },
   "devDependencies": {
+    "@libs/app-config-shared-ts": "workspace:*",
     "@libs/db-shared-ts": "workspace:*",
     "@libs/infra-shared-ts": "workspace:*",
     "@libs/secrets-server-ts": "workspace:*",
