@@ -193,10 +193,13 @@ function spaceCandidatesCtes(viewerId: string) {
 function viewerAdmissionCtes(viewerId: string) {
   return sql`
     host_account_friends AS (
-      SELECT DISTINCT cs.id AS space_id
+      SELECT cs.id AS space_id
       FROM candidate_spaces AS cs
-      INNER JOIN viewer_friends AS af
-        ON af.friend_id = cs.host_account_id OR af.friend_id = cs.host_member_id
+      INNER JOIN viewer_friends AS af ON af.friend_id = cs.host_account_id
+      UNION
+      SELECT cs.id AS space_id
+      FROM candidate_spaces AS cs
+      INNER JOIN viewer_friends AS mf ON mf.friend_id = cs.host_member_id
     ),
     viewer_seats AS (
       SELECT DISTINCT seat.space_id
