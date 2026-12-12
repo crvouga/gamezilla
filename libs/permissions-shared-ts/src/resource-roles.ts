@@ -1,9 +1,17 @@
 import type { Facts } from '@pkgs/permissions-shared-ts/facts';
 import type { PolicyVersion } from '@pkgs/permissions-shared-ts/policy';
-import { resolveSubject } from '@pkgs/permissions-shared-ts/resolve';
+import {
+  resolveSubject,
+  restrictedOf,
+} from '@pkgs/permissions-shared-ts/resolve';
 import type { Subject } from '@pkgs/permissions-shared-ts/subject';
 import type { AccessScope, PersonScope } from './access-scope';
-import { type AppRole, ROLE } from './permission-catalog';
+import {
+  type AppLimit,
+  type AppPolicyKey,
+  type AppRole,
+  ROLE,
+} from './permission-catalog';
 import { resolveSpaceRoles } from './space-roles';
 
 export const PROFILE_SECTIONS = [
@@ -58,21 +66,44 @@ function personFacts(person: PersonScope): Facts {
   };
 }
 
-export function scopeFacts(scope?: AccessScope): Facts {
-  return scope?.person === undefined ? {} : personFacts(scope.person);
+function admissionFacts(scope?: AccessScope): Facts {
+  const admission = scope?.spaceAdmission;
+  if (admission === undefined) return {};
+  return {
+    spaceVisibility: admission.visibility,
+    spaceListed: admission.listed,
+    spaceFriendOfHost: admission.friendOfHost,
+    spacePresence: scope?.spacePresence ?? null,
+  };
 }
 
-export function resolveScopedSubject(
-  policy: PolicyVersion,
-  args: {
-    readonly facts: Facts;
-    readonly actorId: string;
-    readonly scope?: AccessScope | undefined;
-  }
-): Subject {
+export function resolveScopeFacts(scope?: AccessScope): Facts {
+  return {
+    ...admissionFacts(scope),
+    ...(scope?.person === undefined ? {} : personFacts(scope.person)),
+  };
+}
+
+export function resolveScopedSubject(args: {
+  readonly policy: PolicyVersion<AppPolicyKey, AppLimit>;
+  readonly facts: Facts;
+  readonly actorId: string;
+  readonly scope?: AccessScope | undefined;
+}): Subject {
   return resolveSubject(
-    policy,
-    { ...args.facts, ...scopeFacts(args.scope) },
+    args.policy,
+    { ...args.facts, ...resolveScopeFacts(args.scope) },
     resolveResourceRoles(args.actorId, args.scope)
   );
+}
+
+export function isRestrictedInScope(args: {
+  readonly policy: PolicyVersion<AppPolicyKey, AppLimit>;
+  readonly key: AppPolicyKey;
+  readonly scope: AccessScope;
+}): boolean {
+  return restrictedOf(args.policy, {
+    roles: [],
+    facts: resolveScopeFacts(args.scope),
+  }).has(args.key);
 }

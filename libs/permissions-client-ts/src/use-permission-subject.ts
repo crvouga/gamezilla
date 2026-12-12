@@ -16,7 +16,8 @@ export function usePermissionInputs(scope?: AccessScopeAccessor) {
   const myId = useMyId();
   const subject = createMemo(
     (): Subject =>
-      resolveScopedSubject(policy(), {
+      resolveScopedSubject({
+        policy: policy(),
         facts: facts.value(),
         actorId: myId(),
         scope: scope?.(),

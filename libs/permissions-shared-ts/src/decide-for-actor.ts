@@ -18,12 +18,7 @@ export function decideGrant(args: {
   readonly key: AppGrantKey;
   readonly scope?: AccessScope | undefined;
 }): Decision {
-  const subject = resolveScopedSubject(args.policy, {
-    facts: args.facts,
-    actorId: args.actorId,
-    scope: args.scope,
-  });
-  return decide(args.policy, subject, args.key);
+  return decide(args.policy, resolveScopedSubject(args), args.key);
 }
 
 export async function decideForActor(

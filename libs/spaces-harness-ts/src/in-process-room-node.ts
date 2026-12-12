@@ -2,7 +2,10 @@ import type {
   HarnessRoomGateway,
   HarnessRoomNode,
 } from '@libs/harness-ts/composition';
-import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
+import {
+  matchRoomAdmits,
+  spaceRoomAdmits,
+} from '@libs/permissions-shared-ts/space-roles';
 import type { CreateRoomTransport } from '@libs/spaces-client-ts/room-transport-factory';
 import type { GameDefinition } from '@libs/spaces-shared-ts/game';
 import { composeRoomModules } from '@libs/spaces-shared-ts/load-game-plugins';
@@ -258,14 +261,9 @@ function admissionDenied(
   args: TransportArgs,
   grants: readonly string[]
 ): boolean {
-  const admissionKey =
-    args.module === 'space'
-      ? PERMISSION.spacesLeave
-      : PERMISSION.gameMultiplayerWatch;
-  return (
-    !grants.includes(admissionKey) &&
-    !(args.module === 'space' && grants.includes(PERMISSION.spacesJoin))
-  );
+  return args.module === 'space'
+    ? !spaceRoomAdmits(grants)
+    : !matchRoomAdmits(grants);
 }
 
 function refusalReason(

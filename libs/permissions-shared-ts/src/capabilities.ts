@@ -58,6 +58,7 @@ export const CAPABILITY_KEYS = {
   'join a space': PERMISSION.spacesJoin,
   'host another open space': LIMIT.hostedSpaces,
   'leave the space': PERMISSION.spacesLeave,
+  'take part in the space': PERMISSION.spacesParticipate,
   'rename a space': PERMISSION.spacesRename,
   'stop a space': PERMISSION.spacesStop,
   'manage who is in the space': PERMISSION.spacesManageMembers,
