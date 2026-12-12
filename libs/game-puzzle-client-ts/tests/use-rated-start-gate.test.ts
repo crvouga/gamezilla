@@ -16,7 +16,10 @@ function mountGate(permission: Decision, loading = false) {
   const [isLoading, setLoading] = createSignal(loading);
   const consume = mock(async () => DENIED);
   const fixture = createRoot((dispose) => ({
-    gate: createRatedStartGate({ can, isLoading, consume }, createHarnessClock()),
+    gate: createRatedStartGate(
+      { can, isLoading, consume },
+      createHarnessClock()
+    ),
     setPermission,
     setLoading,
     consume,
