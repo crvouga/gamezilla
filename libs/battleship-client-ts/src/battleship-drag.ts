@@ -15,7 +15,6 @@ import {
 } from './battleship-draft';
 
 export type FleetDrag = {
-  hull: boolean;
   preview: (cell: string | null) => void;
   drop: (cell: string) => void;
 };
@@ -39,7 +38,6 @@ export function pickUpShip(
   const bowAt = (cell: string) => offsetCell(cell, delta, -offset);
   let previous: string | null | undefined;
   return {
-    hull: !!hull,
     preview(cell) {
       if (cell === previous) return;
       previous = cell;

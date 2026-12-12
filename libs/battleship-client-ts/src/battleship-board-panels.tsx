@@ -15,7 +15,6 @@ import {
   CellGridLegend,
   type CellGridLegendItem,
 } from '@pkgs/game-board-ui-client-ts/cell-grid-board';
-import { BoardPlayerContext } from '@pkgs/game-ui-client-ts/game-board-stage';
 import type { GameBoardProps } from '@pkgs/turn-game-shared-ts/game-presentation';
 import { PairedPanels } from '@pkgs/ui-root-client-ts/paired-panels';
 import { ProgressBar } from '@pkgs/ui-root-client-ts/progress-bar';
@@ -23,13 +22,7 @@ import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { P, SwapText } from '@pkgs/ui-root-client-ts/text';
 import { VisuallyHidden } from '@pkgs/ui-root-client-ts/visually-hidden';
 import type { JSX } from '@solidjs/web';
-import {
-  createEffect,
-  createSignal,
-  onSettled,
-  Show,
-  useContext,
-} from 'solid-js';
+import { createEffect, createSignal, Show } from 'solid-js';
 import { COLUMN_LABELS, GLYPHS, ROW_LABELS } from './battleship-copy';
 import { fleetSummaryLabel } from './battleship-fleet-art';
 import { useBoardAids } from './battleship-preferences';
@@ -59,7 +52,6 @@ function BoardPanel(props: {
           {props.legend}
         </VisuallyHidden>
         <BattleshipNavigableGrid
-          fitLabel={t`Fit board`}
           battleshipSurface={props.heading === null ? 'fleet' : 'target'}
           battleshipShips={props.ships}
           fill
@@ -229,7 +221,7 @@ function TargetBoardPanel(props: {
   inspect: boolean;
   finished: boolean;
   reserveConfirmation?: boolean | undefined;
-  confirmation: (region: () => string) => JSX.Element;
+  confirmation: () => JSX.Element;
 }): JSX.Element {
   return (
     <BattleshipTargetGrid
@@ -267,8 +259,6 @@ type PanelProps = {
   testId: string;
   labels: Record<BoardView, string>;
   view: BoardView;
-  externalSwitch: boolean;
-  focused: boolean;
   onView: (view: BoardView) => void;
   own: readonly CellGridCell[];
   ownShips: readonly BattleshipShipOverlayItem[];
@@ -283,7 +273,7 @@ type PanelProps = {
   seated: boolean;
   inspect: boolean;
   finished: boolean;
-  confirmation: (region: () => string) => JSX.Element;
+  confirmation: () => JSX.Element;
 };
 export function BattlePanels(props: PanelProps): JSX.Element {
   return (
@@ -293,8 +283,6 @@ export function BattlePanels(props: PanelProps): JSX.Element {
       keys={['own', 'target']}
       labels={props.labels}
       selected={props.view}
-      externalSwitch={props.externalSwitch}
-      focused={props.focused}
       onSelect={props.onView}
       titled
       sideBySide="wide"
@@ -350,34 +338,4 @@ export function createView(
     }
   );
   return { view, setView };
-}
-
-export function createPlayerFocus(
-  props: GameBoardProps,
-  targeting: ReturnType<typeof createView>
-) {
-  const host = useContext(BoardPlayerContext);
-  const [selected, setSelected] = createSignal<string | null>(() => {
-    void props.orientation;
-    void props.interactive;
-    return null;
-  });
-  const toggle = (side: string) => {
-    const next = side === selected() ? null : side;
-    setSelected(next);
-    targeting.setView(
-      next === null
-        ? props.interactive
-          ? 'target'
-          : 'own'
-        : next === props.orientation
-          ? 'own'
-          : 'target'
-    );
-  };
-  onSettled(() => {
-    host?.register({ selected, toggle });
-    return () => host?.register(null);
-  });
-  return { external: !!host, selected };
 }

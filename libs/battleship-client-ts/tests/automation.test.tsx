@@ -18,7 +18,11 @@ afterEach(async () => {
   session.driver = undefined;
 });
 
-function boardDriver(played: string[], width = 390): SolidDomDriver {
+function boardDriver(
+  played: string[],
+  width = 390,
+  position = encodeBattleshipPosition(['a1:miss', 'b2:miss'])
+): SolidDomDriver {
   const time = createHarnessClock();
   const Board = battleshipGameClient.presentation.Board;
   const i18n = setupI18n({ locale: 'en', messages: { en: {} } });
@@ -34,7 +38,7 @@ function boardDriver(played: string[], width = 390): SolidDomDriver {
           <ClockProvider clock={time.clock} timers={time.timers}>
             <ThemeProvider fixedLayout={{ width, height: 800 }}>
               <Board
-                position={encodeBattleshipPosition(['a1:miss', 'b2:miss'])}
+                position={position}
                 orientation="white"
                 interactive
                 sound={false}
@@ -64,7 +68,18 @@ test('the game automation fires a shot through the targeting grid', async () => 
   expect(played).toEqual(['e5']);
 });
 
-// regression: battleship-wide-automation-awaits-missing-region
+test('phone automation chooses Pulse inward from J10 and fires only once', async () => {
+  const played: string[] = [];
+  session.driver = boardDriver(
+    played,
+    390,
+    encodeBattleshipPosition([], 'combo')
+  );
+  await session.driver.launch();
+  await battleshipAutomation.perform(session.driver, 'board', 'pulse/j10');
+  expect(played).toEqual(['pulse/j10']);
+});
+
 test('a wide multiplayer board fires F2 from the full targeting grid', async () => {
   const played: string[] = [];
   session.driver = boardDriver(played, 1280);

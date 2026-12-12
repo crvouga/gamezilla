@@ -44,7 +44,6 @@ function WholeWaters(props: {
           {props.legend}
         </VisuallyHidden>
         <BattleshipNavigableGrid
-          fitLabel={t`Fit board`}
           battleshipSurface="target"
           battleshipShips={props.ships}
           activeCell={props.activeCell}
@@ -87,14 +86,14 @@ export type BattleshipTargetGridProps = {
   /** The game is over: the board leaves room for the result above it. */
   finished?: boolean | undefined;
   /** Fire and its instruction, under the cells. */
-  confirmation?: (region: () => string) => JSX.Element;
+  confirmation?: () => JSX.Element;
   /** Keep the confirmation row's height on whole boards for seated players. */
   reserveConfirmation?: boolean | undefined;
 };
 
 /**
  * The rival's waters. Every viewport aims directly at the whole 10×10 board
- * with tap-to-aim and Fire confirmation, plus pinch-zoom when desired.
+ * with tap-to-aim and a cancellable lock.
  */
 export function BattleshipTargetGrid(
   props: BattleshipTargetGridProps
@@ -117,10 +116,10 @@ export function BattleshipTargetGrid(
         confirmation={
           <Show
             when={props.reserveConfirmation === true}
-            fallback={props.confirmation?.(() => '')}
+            fallback={props.confirmation?.()}
           >
             <BattleshipConfirmationSlot>
-              {props.confirmation?.(() => '')}
+              {props.confirmation?.()}
             </BattleshipConfirmationSlot>
           </Show>
         }

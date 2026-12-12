@@ -17,22 +17,19 @@ test('ship picker names its purpose and whole visible selection through placemen
         locked={false}
         testId="setup"
         onChange={setFleet}
-        initialPlacement="enlarged"
       />
     </SurfaceStackProvider>
   ));
   const user = userEvent.setup();
   const carrier = () => byTestId('setup-ship-carrier');
   expect(carrier()).toHaveAccessibleName(/Carrier/);
-  await user.click(byTestId('setup-precision-cell-a1'));
+  await user.click(byTestId('setup-cell-a1'));
   expect(carrier()).toHaveAttribute('data-bow', 'a1');
-  await user.click(byTestId('setup-precision-cell-b1'));
+  await user.click(byTestId('setup-cell-b1'));
   expect(fleet()).toBe('fleet:carrier@a1v');
-  byTestId('setup-precision-cell-a1').focus();
+  byTestId('setup-cell-a1').focus();
   await user.keyboard(' ');
-  await user.click(byTestId('setup-precision-cell-b1'));
+  await user.click(byTestId('setup-cell-b1'));
   expect(fleet()).toBe('fleet:carrier@b1v');
-  expect(byTestId('setup-precision-cell-b1')).toHaveAccessibleName(
-    'B1: Carrier'
-  );
+  expect(byTestId('setup-cell-b1')).toHaveAccessibleName('B1: Carrier');
 });

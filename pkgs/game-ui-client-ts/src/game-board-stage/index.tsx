@@ -12,8 +12,6 @@ import { createStageRoomFit } from './room-fit';
 import { createViewportSquareFit } from './viewport-fit';
 
 export {
-  BoardPlayerContext,
-  type BoardPlayerFocus,
   GameBoardPreviewContext,
   useGameBoardPreview,
 } from './board-presentation';

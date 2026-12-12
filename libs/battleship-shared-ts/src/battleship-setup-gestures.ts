@@ -14,7 +14,7 @@ export async function chooseSetupShip(
   const at = await choice.attribute('data-bow');
   if (at) {
     if ((await choice.attribute('data-selected')) !== 'true')
-      await (await setupCell(ui, board, at, keyboard)).key('space');
+      await ui.get(`${board}-cell-${at}`).key('space');
     return;
   }
   if (await choice.attribute('data-orientation')) return;
@@ -35,32 +35,13 @@ export async function turnSetupShip(
   else await choice.tap();
 }
 
-async function setupCell(
-  ui: Driver,
-  board: string,
-  cell: string,
-  keyboard = false
-) {
-  const region = ui.get(`${board}-region`);
-  const precise = await region.isVisible();
-  if (precise) {
-    const area =
-      Number(cell.charAt(0) >= 'f') + Number(Number(cell.slice(1)) > 5) * 2;
-    const choice = ui.get(`${board}-area-${area}`);
-    if ((await choice.attribute('aria-pressed')) !== 'true') {
-      if (keyboard) await choice.key('enter');
-      else await choice.tap();
-    }
-  }
-  return ui.get(`${board}-${precise ? 'precision-cell' : 'cell'}-${cell}`);
-}
 export async function placeSetupBow(
   ui: Driver,
   board: string,
   cell: string,
   keyboard = false
 ) {
-  const bow = await setupCell(ui, board, cell, keyboard);
+  const bow = ui.get(`${board}-cell-${cell}`);
   if (keyboard) await bow.key('enter');
   else await bow.tap();
 }

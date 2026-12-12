@@ -12,25 +12,18 @@
     var(--ui-space-4)
   );
 }
-.viewport {
-  overflow: clip;
-  touch-action: none;
+.shell[data-placement="true"] {
+  touch-action: pinch-zoom;
   user-select: none;
 }
-.plane {
-  transform-origin: top left;
-}
-.viewport[data-scale="1"] {
-  overflow: visible;
-}
 @media (prefers-reduced-motion: no-preference) {
-  .plane [data-battleship-surface="fleet"] [data-emphasis="preview"] > span {
+  .shell [data-battleship-surface="fleet"] [data-emphasis="preview"] > span {
     animation: pickup var(--ui-duration-fast) var(--ui-easing-standard);
   }
-  .plane [data-shot-arrived] > span {
+  .shell [data-shot-arrived] > span {
     animation: settle var(--ui-duration-normal) var(--ui-easing-spring);
   }
-  .plane
+  .shell
     [data-battleship-surface="target"]
     :is([data-emphasis="preview"], [data-emphasis="pending"])
     > span {

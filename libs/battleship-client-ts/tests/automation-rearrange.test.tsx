@@ -109,18 +109,17 @@ test('phone multiplayer setup arranges the literal fleet on the whole board', as
 
 // regression: battleship-inert-overview-skips-harness-input
 // regression: battleship-carrier-setup-lineup-timeout
-test('the setup adapter attempts Carrier at G1 through the visible precision controls', async () => {
+test('the setup adapter attempts Carrier at G1 through the grid', async () => {
   const mounted = setupBoardDriver('');
   session.driver = mounted.board;
   await session.driver.launch();
-  await session.driver.get('setup-enlarge').key('enter');
   await placeShipOnSetupBoard(
     session.driver,
     'setup',
     { ship: 'carrier', cell: 'g1', orientation: 'h' },
     true
   );
-  await session.driver.get('setup-precision-cell-g1').expect.visible();
+  await session.driver.get('setup-cell-g1').expect.visible();
   expect(await session.driver.get('setup-refusal').text()).toContain(
     'run off the board'
   );
@@ -140,29 +139,4 @@ test('a refused bow leaves a previously placed ship where it was before turning'
   );
   expect(mounted.changes).toEqual(['fleet:carrier@a1v', fleet]);
   expect(mounted.setup()).toBe(fleet);
-});
-
-test('consecutive placements in the same region keep the enlarged grid in use', async () => {
-  const { board, setup } = setupBoardDriver('');
-  session.driver = board;
-  await board.launch();
-  await board.get('setup-enlarge').key('enter');
-  const region = board.document.querySelector('[data-testid="setup-area-1"]');
-  if (!region) throw new Error('The top-right region is missing');
-  let regionPresses = 0;
-  region.addEventListener('click', () => regionPresses++);
-
-  await placeShipOnSetupBoard(board, 'setup', {
-    ship: 'carrier',
-    cell: 'f2',
-    orientation: 'h',
-  });
-  await placeShipOnSetupBoard(board, 'setup', {
-    ship: 'battleship',
-    cell: 'f4',
-    orientation: 'h',
-  });
-
-  expect(setup()).toBe('fleet:carrier@f2h;battleship@f4h');
-  expect(regionPresses).toBe(1);
 });

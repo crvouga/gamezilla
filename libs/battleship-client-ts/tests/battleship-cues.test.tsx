@@ -127,20 +127,10 @@ test('a cancelling second contact discards a hull drag and both clicks', () => {
   expect(document.querySelector('[data-ship-state="preview"]')).toBeNull();
 });
 
-test('a drag preserves the grabbed segment and suppresses release rotation even when magnified', () => {
+test('a drag preserves the grabbed segment and suppresses release rotation', () => {
   const { setup } = setupBoard({ listen: false });
   fireEvent.click(cell('a1'));
-  fireEvent.keyDown(cell('b1'), { key: '+' });
-  expect(cell('b1').closest('[data-battle-viewport]')).toHaveAttribute(
-    'data-scale',
-    '1.5'
-  );
   dragShip('b1', 'e5');
   fireEvent.click(cell('e5'), { detail: 1 });
   expect(setup()).toBe('fleet:carrier@d5h');
-  fireEvent.keyDown(cell('e5'), { key: '0' });
-  expect(cell('e5').closest('[data-battle-viewport]')).toHaveAttribute(
-    'data-scale',
-    '1'
-  );
 });

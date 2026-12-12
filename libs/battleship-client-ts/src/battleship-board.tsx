@@ -42,7 +42,6 @@ import {
 import {
   BattlePanels,
   type BoardView,
-  createPlayerFocus,
   createView,
   LockOnStatus,
 } from './battleship-board-panels';
@@ -469,7 +468,6 @@ function BattleshipPlayBoard(props: GameBoardProps): JSX.Element {
   const battle = createMemo(() => playBattle(props.position));
   const interactive = () => props.interactive && battle().winner === null;
   const targeting = createPlayTargeting(props, battle, interactive);
-  const focus = createPlayerFocus(props, targeting);
   const grids = createPlayGrids(props, battle, interactive, targeting);
   const seated = createMemo<boolean>(
     (was) => was === true || props.setup !== null || props.interactive
@@ -490,8 +488,6 @@ function BattleshipPlayBoard(props: GameBoardProps): JSX.Element {
         testId={props.testId}
         labels={grids.labels()}
         view={targeting.view()}
-        externalSwitch={focus.external}
-        focused={focus.selected() !== null}
         onView={targeting.setView}
         own={grids.own()}
         ownShips={grids.ownShips()}

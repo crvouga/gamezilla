@@ -185,7 +185,6 @@ test('a locked setup hides editing controls and says why', () => {
   expect(
     document.querySelector('[data-testid="setup-ship-battleship"]')
   ).toBeNull();
-  expect(byTestId('setup-enlarge').hasAttribute('disabled')).toBe(false);
   fireEvent.click(cell('a5'));
   fireEvent.keyDown(cell('a5'), { key: 'r' });
   expect(board.setup()).toBe('fleet:carrier@a1h');
@@ -199,21 +198,12 @@ test("the placing progress has its own id, leaving `<testId>-status` to the scre
   expect(byTestId('setup-progress').getAttribute('role')).toBe('status');
 });
 
-test('enlarged completed fleet names its fields and offers repositioning instead of Select', () => {
+test('a completed fleet can return a ship to the reserve from the grid', () => {
   // regression: battleship-placement-unlabeled-complete-selection
   setupBoard(
     'fleet:carrier@a1h;battleship@a3v;cruiser@c3v;submarine@e3v;destroyer@g3v'
   );
-  fireEvent.click(byTestId('setup-enlarge'));
-  const board = byTestId('setup');
   expect(byTestId('setup-ship-destroyer')).toHaveAttribute('data-bow', 'g3');
-  expect(board.textContent).toContain('Choose region');
-  expect(board.textContent).not.toContain('Select...');
-  expect(
-    board.querySelectorAll('[data-component="CellGridBoard"]').length
-  ).toBe(2);
-  expect(byTestId('setup-grid').closest('[inert]')).not.toBeNull();
-  fireEvent.click(byTestId('setup-enlarge'));
   expect(byTestId('setup-grid').closest('[inert]')).toBeNull();
   fireEvent.keyDown(cell('g3'), { key: 'Delete' });
   expect(byTestId('setup-progress').textContent).toContain('4 of 5');

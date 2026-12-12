@@ -5,6 +5,7 @@ import {
   type BattleshipDockShip,
   BattleshipShipDock,
 } from '@pkgs/game-board-ui-client-ts/battleship-ship-dock';
+import { BattleshipWholeBoard } from '@pkgs/game-board-ui-client-ts/battleship-target-layout';
 import { useGameAmbience } from '@pkgs/turn-game-client-ts/game-cue-port';
 import type { GameSetupBoardProps } from '@pkgs/turn-game-shared-ts/game-presentation';
 import { Notice } from '@pkgs/ui-root-client-ts/notice';
@@ -12,14 +13,13 @@ import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { P } from '@pkgs/ui-root-client-ts/text';
 import { VisuallyHidden } from '@pkgs/ui-root-client-ts/visually-hidden';
 import type { JSX } from '@solidjs/web';
-import { createSignal, createUniqueId, Show, untrack } from 'solid-js';
+import { createUniqueId, Show } from 'solid-js';
 import { COLUMN_LABELS, ROW_LABELS, shipName } from './battleship-copy';
 import type { Draft } from './battleship-draft';
 import {
   createSetupController,
   type SetupController,
 } from './battleship-setup-controller';
-import { SetupPrecision } from './battleship-setup-precision';
 
 function dockShips(
   draft: Draft,
@@ -122,15 +122,12 @@ function SetupOverview(props: {
   setup: SetupController;
   locked: boolean;
   testId: string;
-  enlarged: boolean;
   statusId: string;
 }): JSX.Element {
   return (
     <BattleshipNavigableGrid
-      fitLabel={t`Fit board`}
-      passive={props.enlarged}
-      fill={!props.enlarged}
-      pickup={props.setup.pickup}
+      fill
+      pickup={props.locked ? undefined : props.setup.pickup}
       onHold={props.setup.hold}
       battleshipSurface="fleet"
       battleshipShips={props.setup.ships()}
@@ -142,15 +139,11 @@ function SetupOverview(props: {
       cells={props.setup.cells()}
       describedBy={props.locked ? undefined : props.statusId}
       cue="pick"
-      onActivate={props.enlarged ? undefined : props.setup.activate}
+      onActivate={props.locked ? undefined : props.setup.activate}
       onPreview={props.setup.preview}
       onCellKey={props.setup.rotateKey}
     />
   );
-}
-
-function createEnlargement(initialPlacement: 'full' | 'enlarged' | undefined) {
-  return createSignal(initialPlacement === 'enlarged');
 }
 
 function SetupLockedNotice(props: {
@@ -166,56 +159,6 @@ function SetupLockedNotice(props: {
   );
 }
 
-function SetupPrecisionWorkspace(props: {
-  setup: SetupController;
-  locked: boolean;
-  testId: string;
-  enlarged: boolean;
-  onEnlargedChange: (open: boolean) => void;
-  statusId: string;
-}): JSX.Element {
-  return (
-    <SetupPrecision
-      setup={props.setup}
-      locked={props.locked}
-      testId={props.testId}
-      open={props.enlarged}
-      onOpenChange={props.onEnlargedChange}
-      progress={
-        <SetupProgress
-          setup={props.setup}
-          locked={props.locked}
-          testId={props.testId}
-          statusId={props.statusId}
-        />
-      }
-      choices={
-        <SetupChoices
-          setup={props.setup}
-          locked={props.locked}
-          testId={props.testId}
-        />
-      }
-      feedback={
-        <SetupFeedback
-          setup={props.setup}
-          locked={props.locked}
-          testId={props.testId}
-        />
-      }
-      overview={
-        <SetupOverview
-          setup={props.setup}
-          testId={props.testId}
-          locked={props.locked}
-          enlarged={props.enlarged}
-          statusId={props.statusId}
-        />
-      }
-    />
-  );
-}
-
 /**
  * Where a side arranges its hidden fleet: choose a ship, turn it, and press
  * the cell for its bow. A placement off the board or over another ship is
@@ -223,32 +166,42 @@ function SetupPrecisionWorkspace(props: {
  * `<testId>-progress`: the screen hosting it keeps `<testId>-status` for
  * its own word on the setup.
  */
-export function BattleshipSetupBoard(
-  props: GameSetupBoardProps & {
-    /** Starts on the whole board, as on every screen size, unless `enlarged`. */
-    initialPlacement?: 'full' | 'enlarged';
-  }
-): JSX.Element {
+export function BattleshipSetupBoard(props: GameSetupBoardProps): JSX.Element {
   const setup = createSetupController(props);
   useGameAmbience(() => (props.locked ? null : 'battleship-ocean'));
   const statusId = createUniqueId();
-  const [enlarged, setEnlarged] = createEnlargement(
-    untrack(() => props.initialPlacement)
-  );
   return (
     <StackVertical gap="sm" align="center" testId={props.testId}>
       <Show when={!props.locked}>
-        <VisuallyHidden>{t`Enter rotates a ship. Space selects it for a move or returns it to port. Use arrows and Enter to move. Plus and minus zoom. Zero resets the view.`}</VisuallyHidden>
+        <VisuallyHidden>{t`Enter rotates a ship. Space selects it for a move or returns it to port. Use arrows and Enter to move.`}</VisuallyHidden>
       </Show>
       <SetupLockedNotice locked={props.locked} testId={props.testId} />
-      <SetupPrecisionWorkspace
-        setup={setup}
-        locked={props.locked}
-        testId={props.testId}
-        enlarged={enlarged()}
-        onEnlargedChange={setEnlarged}
-        statusId={statusId}
-      />
+      <BattleshipWholeBoard scrolls>
+        <SetupProgress
+          setup={setup}
+          locked={props.locked}
+          testId={props.testId}
+          statusId={statusId}
+        />
+        <SetupOverview
+          setup={setup}
+          locked={props.locked}
+          testId={props.testId}
+          statusId={statusId}
+        />
+        <Show when={!props.locked}>
+          <SetupChoices
+            setup={setup}
+            locked={props.locked}
+            testId={props.testId}
+          />
+          <SetupFeedback
+            setup={setup}
+            locked={props.locked}
+            testId={props.testId}
+          />
+        </Show>
+      </BattleshipWholeBoard>
     </StackVertical>
   );
 }

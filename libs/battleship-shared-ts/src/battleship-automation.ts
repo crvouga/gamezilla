@@ -9,20 +9,6 @@ import {
   turnSetupShip,
 } from './battleship-setup-gestures';
 
-type Driver = Parameters<TurnGame['turnAutomation']['perform']>[0];
-
-async function targetCell(ui: Driver, board: string, cell: string) {
-  if (!(await ui.get(`${board}-region`).isVisible()))
-    return ui.get(`${board}-target-${cell}`);
-  const area =
-    Number(cell.charAt(0) >= 'f') +
-    Math.floor((Number(cell.slice(1)) - 1) / 2) * 2;
-  const region = ui.get(`${board}-area-${area}`);
-  await region.wait('enabled');
-  await region.key('enter');
-  return ui.get(`${board}-aim-${cell}`);
-}
-
 export const battleshipAutomation: TurnGame['turnAutomation'] = {
   choose: (position, random, _hand, strength = 'medium') =>
     battleshipBots.choose(position, strength, random, null),
@@ -31,7 +17,7 @@ export const battleshipAutomation: TurnGame['turnAutomation'] = {
     if (!request) throw new Error('Invalid automated Battleship shot');
     await ui.get(`${board}-confirmation`).wait('visible');
     const action = request.cell;
-    const target = await targetCell(ui, board, action);
+    const target = ui.get(`${board}-target-${action}`);
     await target.wait('enabled');
     await target.key('enter');
     if (await ui.get(`${board}-patterns`).isVisible()) {

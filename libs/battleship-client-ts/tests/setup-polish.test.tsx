@@ -12,7 +12,6 @@ function setupBoard(initial = '', locked = false) {
       side="white"
       locked={locked}
       testId="polish"
-      initialPlacement="full"
       onChange={(next) => setValue(next)}
     />
   ));

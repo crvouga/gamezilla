@@ -141,7 +141,7 @@ function placementInstruction(
   if (selected === null)
     return {
       text: '',
-      hint: t`Tap a ship to rotate. Drag to move, or hold it and tap water. Hold water to zoom.`,
+      hint: t`Tap a ship to rotate. Drag to move, or hold it and tap water.`,
     };
   const name = shipName(selected);
   const length = shipLength(selected);

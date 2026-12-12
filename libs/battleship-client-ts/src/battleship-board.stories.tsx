@@ -25,10 +25,8 @@ import { battleshipPresentation } from './battleship-presentation';
 import {
   aimCell,
   assertTargetViewport,
-  assertTargetWorkbench,
-  hasWorkbench,
+  assertWholeBoardAim,
   outlastLockOn,
-  showCell,
 } from './battleship-targeting.example';
 
 const BLUE_FLEET =
@@ -130,7 +128,7 @@ export const Opening: Story = {};
 
 /** Mid-game on Blue's turn: a sunk destroyer, hits and misses on both boards. */
 export const YourTurn: Story = {
-  play: async ({ canvasElement }) => assertTargetWorkbench(canvasElement),
+  play: async ({ canvasElement }) => assertWholeBoardAim(canvasElement),
   args: { position: after(VOLLEYS) },
   parameters: {
     table: { moves: recorded(after(VOLLEYS)) } satisfies GameTableStory,
@@ -189,7 +187,7 @@ export const SunkByRival: Story = {
       moves: recorded(after(['j1', 'a9', 'j3', 'b9'])),
     } satisfies GameTableStory,
   },
-  play: async ({ canvasElement }) => assertTargetWorkbench(canvasElement),
+  play: async ({ canvasElement }) => assertWholeBoardAim(canvasElement),
 };
 
 /** Blue sinks the whole Red fleet and is told so. */
@@ -286,8 +284,7 @@ function shotJourney(
       });
     },
     play: async ({ canvasElement }) => {
-      await assertTargetWorkbench(canvasElement);
-      await showCell(canvasElement, target);
+      await assertWholeBoardAim(canvasElement);
       const aim = aimCell(canvasElement, target);
       await assertTargetViewport(canvasElement, [aim]);
       await userEvent.click(aim);
@@ -325,21 +322,14 @@ export const CorrectTargetBeforeFiring: Story = {
   ...shotJourney([], 'j10', 'J10: miss, latest shot'),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await assertTargetWorkbench(canvasElement);
+    await assertWholeBoardAim(canvasElement);
     await userEvent.click(aimCell(canvasElement, 'b1'));
-    await showCell(canvasElement, 'j10');
     await expect(
       canvas.getByTestId('game-session-board-lock-on')
     ).toHaveTextContent('Locking on B1');
     const targetBounds = aimCell(canvasElement, 'j10').getBoundingClientRect();
-    if (hasWorkbench(canvasElement)) {
-      await expect(targetBounds.width).toBeGreaterThanOrEqual(44);
-      await expect(targetBounds.width).toBeLessThanOrEqual(64);
-      await expect(targetBounds.height).toBeGreaterThanOrEqual(44);
-    } else {
-      await expect(targetBounds.width).toBeGreaterThanOrEqual(32);
-      await expect(targetBounds.height).toBeGreaterThanOrEqual(32);
-    }
+    await expect(targetBounds.width).toBeGreaterThanOrEqual(32);
+    await expect(targetBounds.height).toBeGreaterThanOrEqual(32);
     await userEvent.pointer([
       { keys: '[TouchA]', target: aimCell(canvasElement, 'j9') },
     ]);
@@ -349,7 +339,7 @@ export const CorrectTargetBeforeFiring: Story = {
     await userEvent.pointer([
       { keys: '[TouchA]', target: aimCell(canvasElement, 'j10') },
     ]);
-    await assertTargetWorkbench(canvasElement, true);
+    await assertWholeBoardAim(canvasElement, true);
     await userEvent.click(aimCell(canvasElement, 'j10'));
     await expect(
       canvas.getByTestId('game-session-board-hint')
@@ -368,7 +358,6 @@ export const CorrectTargetBeforeFiring: Story = {
 export const PendingShot: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await showCell(canvasElement, 'j10');
     await userEvent.click(aimCell(canvasElement, 'j10'));
     outlastLockOn(canvasElement);
     await expect(

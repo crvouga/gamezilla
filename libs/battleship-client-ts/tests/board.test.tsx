@@ -375,7 +375,7 @@ test('watchers see the public effects but cannot choose power-ups or see intact 
   expect(document.querySelector('[data-ship-class]')).toBeNull();
 });
 
-test('wheel navigation cancels an arcade lock without firing and leaves browser shortcuts alone', () => {
+test('Escape cancels a corner Pulse before its countdown completes', () => {
   const view = board({
     setup: FLEET,
     interactive: true,
@@ -384,16 +384,7 @@ test('wheel navigation cancels an arcade lock without firing and leaves browser 
   aim('j10');
   expect(target('i9')).toHaveAccessibleName('Pulse at J10');
   aim('i9');
-  const viewport = target('j10').closest('[data-battle-viewport]');
-  expect(fireEvent.keyDown(target('j10'), { ctrlKey: true, key: '+' })).toBe(
-    true
-  );
-  expect(viewport).toHaveAttribute('data-scale', '1');
-  fireEvent.wheel(target('j10'), { deltaY: -210, clientX: 50, clientY: 50 });
-  flush();
-  expect(viewport).not.toHaveAttribute('data-scale', '1');
+  fireEvent.keyDown(target('j10'), { key: 'Escape' });
   view.clock.advance(LOCK_ON_MS);
   expect(view.actions).toEqual([]);
-  fireEvent.keyDown(target('j10'), { key: 'Escape' });
-  expect(viewport).toHaveAttribute('data-scale', '1');
 });

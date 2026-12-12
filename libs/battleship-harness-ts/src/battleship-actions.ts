@@ -215,7 +215,6 @@ export const shootBattleship = scenarioAction<
     if (screen?.current == null) throw new Error(`${actor} sees no game`);
     const ui = await actorUi(s, actor);
     const target = ui.get(`${GAME_SESSION_BOARD}-target-${cell}`);
-    const hasRegion = await ui.get(`${GAME_SESSION_BOARD}-region`).isVisible();
     const queueing =
       (await ui.get(`${GAME_SESSION_BOARD}-queue-hint`).isVisible()) ||
       (await ui.get(`${GAME_SESSION_BOARD}-queued`).isVisible());
@@ -226,24 +225,10 @@ export const shootBattleship = scenarioAction<
     if (canAim) {
       await playOnGameSessionBoard(s, actor, async () => {
         const boardUi = await actorUi(s, actor);
-        if (hasRegion) {
-          const area =
-            Number(cell.charAt(0) >= 'f') +
-            Math.floor((Number(cell.slice(1)) - 1) / 2) * 2;
-          await press(
-            boardUi.get(`${GAME_SESSION_BOARD}-area-${area}`),
-            keyboard
-          );
-          await press(
-            boardUi.get(`${GAME_SESSION_BOARD}-aim-${cell}`),
-            keyboard
-          );
-        } else {
-          await press(
-            boardUi.get(`${GAME_SESSION_BOARD}-target-${cell}`),
-            keyboard
-          );
-        }
+        await press(
+          boardUi.get(`${GAME_SESSION_BOARD}-target-${cell}`),
+          keyboard
+        );
         const lock = boardUi.get(`${GAME_SESSION_BOARD}-lock-on`);
         await lock.wait('visible');
         await s.session.advanceTime(LOCK_ON_MS);
@@ -264,15 +249,7 @@ export const chooseBattleshipTarget = scenarioAction({
   name: 'chooseBattleshipTarget',
   act: async (s, actor: string, cell: string) => {
     const ui = await actorUi(s, actor);
-    if (await ui.get(`${GAME_SESSION_BOARD}-region`).isVisible()) {
-      const area =
-        Number(cell.charAt(0) >= 'f') +
-        Math.floor((Number(cell.slice(1)) - 1) / 2) * 2;
-      await ui.get(`${GAME_SESSION_BOARD}-area-${area}`).key('enter');
-      await ui.get(`${GAME_SESSION_BOARD}-aim-${cell}`).key('enter');
-    } else {
-      await ui.get(`${GAME_SESSION_BOARD}-target-${cell}`).key('enter');
-    }
+    await ui.get(`${GAME_SESSION_BOARD}-target-${cell}`).key('enter');
     await s.session.waitForIdle();
   },
 });

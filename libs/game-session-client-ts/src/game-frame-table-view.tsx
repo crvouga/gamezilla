@@ -1,7 +1,6 @@
 import type { GameSessionInput } from '@libs/game-session-shared-ts/game-session-choice';
 import { t } from '@lingui/core/macro';
 import { GameActionButton } from '@pkgs/game-ui-client-ts/game-action-button';
-import { BoardPlayerContext } from '@pkgs/game-ui-client-ts/game-board-stage';
 import { GameClock } from '@pkgs/game-ui-client-ts/game-clock';
 import {
   GAME_PLAYER_CHIP_AVATAR_SIZE,
@@ -15,7 +14,7 @@ import {
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { Text } from '@pkgs/ui-root-client-ts/text';
 import type { JSX } from '@solidjs/web';
-import { For, Show, useContext } from 'solid-js';
+import { For, Show } from 'solid-js';
 import { FrameHolderAvatar, FrameHolderName } from './game-frame-people';
 import {
   ChipSeatTags,
@@ -75,8 +74,6 @@ export function FrameSeatChipView(props: {
   readonly own?: boolean | undefined;
   readonly near?: boolean | undefined;
 }): JSX.Element {
-  const focus = useContext(BoardPlayerContext)?.current;
-  const toggle = () => focus?.()?.toggle(props.seat.side);
   return (
     <GamePlayerChip
       dataSet={{ testid: `game-session-${props.seat.side}` }}
@@ -122,8 +119,7 @@ export function FrameSeatChipView(props: {
       stat={props.seat.stat}
       state={props.seat.state}
       active={props.seat.deciding}
-      pressed={focus?.() ? focus()?.selected() === props.seat.side : undefined}
-      onPress={focus?.() ? toggle : props.seat.onPress}
+      onPress={props.seat.onPress}
     />
   );
 }
