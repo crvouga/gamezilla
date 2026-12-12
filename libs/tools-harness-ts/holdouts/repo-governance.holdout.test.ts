@@ -132,6 +132,7 @@ test('holdout: manual factory-paused kill switch guards automated deploys and in
   );
   for (const job of [
     'release-build',
+    'release-integrity',
     'release-data',
     'release-promote',
     'release-promote-migration',
@@ -229,7 +230,7 @@ test('holdout: release safety keeps readiness probing, canary rollout, sparse ch
   expect(overrideIdx).toBeGreaterThan(killedIdx);
 });
 
-test('holdout: factory-scope rejects CI-skip directives on PRs and merge queue and protects bot governance scope', () => {
+test('holdout: factory-scope rejects CI-skip directives and judges every author', () => {
   const scope: unknown = Bun.YAML.parse(
     readRootText('.github/workflows/factory-scope.yml')
   );
@@ -254,8 +255,13 @@ test('holdout: factory-scope rejects CI-skip directives on PRs and merge queue a
     'libs/secrets-',
     'libs/tools-harness-ts/',
     '.tf',
-    'isBotAuthor',
+    'turbo-ci-run.ts verify:ci',
+    'release-integrity',
+    'repos.getContent',
   ]) {
     expect(script).toContain(requiredToken);
   }
+  expect(script).not.toContain('isBotAuthor');
+  expect(script).not.toContain("=== 'Bot'");
+  expect(script).not.toContain('[bot]');
 });
