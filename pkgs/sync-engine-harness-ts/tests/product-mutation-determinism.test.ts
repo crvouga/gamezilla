@@ -103,29 +103,33 @@ function* productSourcePaths(): Iterable<string> {
     yield* new Bun.Glob(pattern).scanSync({ cwd: REPO_DIR });
 }
 
+function recordField(value: unknown, field: string): unknown {
+  if (typeof value !== 'object' || value === null) return undefined;
+  for (const [key, entry] of Object.entries(value)) {
+    if (key === field) return entry;
+  }
+  return undefined;
+}
+
+function isRootInput(input: unknown): input is string {
+  return typeof input === 'string' && input.startsWith('$TURBO_ROOT$/');
+}
+
 function testInputs(): readonly string[] {
   const text = readFileSync(
     join(REPO_DIR, 'pkgs/sync-engine-harness-ts/turbo.json'),
     'utf8'
   );
-  const turbo: unknown = JSON.parse(text);
-  if (typeof turbo !== 'object' || turbo === null || !('tasks' in turbo))
+  const tasks = recordField(JSON.parse(text), 'tasks');
+  const testTask = recordField(tasks, 'test');
+  const inputs = recordField(testTask, 'inputs');
+  if (tasks === undefined)
     throw new Error('sync harness turbo.json has no tasks');
-  const tasks = turbo.tasks;
-  if (typeof tasks !== 'object' || tasks === null || !('test' in tasks))
+  if (testTask === undefined)
     throw new Error('sync harness turbo.json has no test task');
-  const testTask = tasks.test;
-  if (
-    typeof testTask !== 'object' ||
-    testTask === null ||
-    !('inputs' in testTask) ||
-    !Array.isArray(testTask.inputs)
-  )
+  if (!Array.isArray(inputs))
     throw new Error('sync harness test inputs are not a list');
-  return testTask.inputs.filter(
-    (input): input is string =>
-      typeof input === 'string' && input.startsWith('$TURBO_ROOT$/')
-  );
+  return inputs.filter(isRootInput);
 }
 
 function inputCovers(path: string, inputs: readonly string[]): boolean {
