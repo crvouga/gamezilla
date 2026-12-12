@@ -65,10 +65,10 @@ for (const mode of ['classic', 'hill'] as const) {
     () => {
       const { view, square, game, tap, board, contact } = mount(mode);
       expect(view.queryByTestId('direct-precise-target')).toBeNull();
-      tap(148, 200);
+      fireEvent.pointerDown(board, contact(148, 200));
       expect(square('d4').dataset['previewEdgeTop']).toBe('true');
       expect(game().actions).toEqual([]);
-      tap(148, 200);
+      fireEvent.pointerUp(board, contact(148, 200));
       expect(game().actions).toEqual(['d4h']);
       expect(square('d4').dataset['arriving']).toBe('top');
       tap(160, 212);
@@ -81,7 +81,7 @@ for (const mode of ['classic', 'hill'] as const) {
       fireEvent.pointerMove(board, contact(240, 212));
       expect(square('f4').dataset['previewEdgeRight']).toBe('true');
       fireEvent.pointerUp(board, contact(240, 212));
-      fireEvent.click(view.getByTestId('direct-wall-commit'));
+      expect(view.queryByTestId('direct-wall-commit')).toBeNull();
       expect(game().actions).toEqual(['d4h', 'f4v']);
       view.unmount();
     }
@@ -107,4 +107,19 @@ for (const mode of ['classic', 'hill'] as const) {
       view.unmount();
     }
   );
+}
+
+for (const mode of ['classic', 'hill'] as const) {
+  test(mode + ' keeps the visible wall on release inside tap slop', () => {
+    const { view, square, board, contact, game } = mount(mode);
+    fireEvent.pointerDown(board, contact(157, 200));
+    expect(square('d4').dataset['previewWall']).toBe('h');
+    fireEvent.pointerUp(board, contact(160, 203));
+    expect(game().actions).toEqual(['d4h']);
+    fireEvent.pointerDown(board, contact(160, 203));
+    fireEvent.pointerCancel(board, contact(157, 200));
+    expect(square('d4').dataset['previewWall']).toBeUndefined();
+    expect(game().actions).toEqual(['d4h']);
+    view.unmount();
+  });
 }
