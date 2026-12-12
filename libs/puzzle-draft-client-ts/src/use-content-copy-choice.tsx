@@ -3,6 +3,7 @@ import type {
   ContentDocument,
   ContentDraft,
 } from '@libs/game-puzzle-shared-ts/content-types';
+import { useContentText } from '@libs/moderation-client-ts/use-content-text';
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { useMutationClient } from '@pkgs/sync-engine-client-ts/mutation-client-context';
 import { useCreateId } from '@pkgs/uuid-client-ts/solid';
@@ -16,6 +17,7 @@ export function useContentCopyChoice(props: {
 }) {
   const { t } = useLingui();
   const data = useContentLibraryState();
+  const text = useContentText();
   const mutations = useMutationClient();
   const createId = useCreateId();
   const [choice, setChoice] = createSignal<Choice | null>(null);
@@ -56,7 +58,7 @@ export function useContentCopyChoice(props: {
   };
   return {
     visible: () => choice() !== null,
-    title: () => choice()?.source.title ?? '',
+    title: () => text.title(choice()?.source),
     close: () => setChoice(null),
     select,
     choose,

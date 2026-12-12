@@ -38,8 +38,10 @@ export async function editJourneyMetadata(
   await openContentDetails(device);
   await contentInput(device, 'content-title', title);
   await contentInput(device, 'content-description', 'A gentle beginning');
-  if (kind === 'puzzle')
-    await contentInput(device, 'content-difficulty', 'Gentle');
+  if (kind === 'puzzle') {
+    await contentTap(device, 'content-difficulty');
+    await contentTap(device, 'content-difficulty-Easy');
+  }
   await device.ui
     .get('content-draft-save-status')
     .expect.text('Saved on this device.', { ...device, exact: false });

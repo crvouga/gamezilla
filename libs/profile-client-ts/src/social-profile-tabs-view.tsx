@@ -1,3 +1,5 @@
+import { useModeration } from '@libs/moderation-client-ts/moderation-context';
+import { usernameText } from '@libs/moderation-shared-ts/display';
 import { parseAvatarConfig } from '@libs/profile-shared-ts/avatar-config';
 import type {
   UserFriendEntry,
@@ -36,21 +38,21 @@ export function FriendsRowsSection(props: {
 }): JSX.Element {
   const { t } = useLingui();
   const router = useRouter();
+  const moderation = useModeration();
+  const nameOf = (friend: UserFriendEntry) =>
+    usernameText(moderation(), friend.username, friend.userId);
   return (
     <MenuSection title={<Trans>Friends</Trans>}>
       <For each={props.friends}>
         {(friend) => (
           <MenuRow
-            title={friend.username ?? friend.userId}
-            caption={
-              friend.displayName ??
-              (friend.isMutual ? t`Mutual friend` : undefined)
-            }
+            title={nameOf(friend) || friend.userId}
+            caption={friend.isMutual ? t`Mutual friend` : undefined}
             leading={
               <DeviceAvatar
                 avatarConfig={parseAvatarConfig(friend.avatarConfig)}
                 seedFallback={friend.userId}
-                name={friend.displayName ?? friend.username}
+                name={nameOf(friend)}
                 size="sm"
               />
             }
@@ -236,7 +238,7 @@ function ActivityTabContent(props: {
 }): JSX.Element {
   const feed = useUserActivityFeed(() => props.userId);
   const slots = useProfileScreenSlots();
-  const feedRegion = createMemo(() => queryRegion(feed.query(), (val) => val));
+  const feedRegion = createMemo(() => queryRegion(feed(), (val) => val));
   const feedData = () => {
     const r = feedRegion();
     return r.kind === 'ready' ? r.values : null;
@@ -247,11 +249,6 @@ function ActivityTabContent(props: {
       loading={feedRegion().kind === 'reading'}
       restricted={feedData()?.restricted === true}
       items={feedData()?.items ?? []}
-      isPosting={feed.isPosting()}
-      onCreatePost={props.isOwnProfile ? feed.createPost : undefined}
-      onDeletePost={
-        props.isOwnProfile ? (id) => void feed.deletePost(id) : undefined
-      }
       art={{
         game: slots.gameArt,
         user: (userId, name) => (

@@ -1,4 +1,5 @@
 import { attemptOnDevice } from '@libs/game-puzzle-harness-ts/content-game-reads';
+import { storedText } from '@libs/moderation-shared-ts/user-written';
 import { decodeSokobanBoard } from '@libs/sokoban-shared-ts/sokoban-definition';
 import {
   decodeSokobanAction,
@@ -199,7 +200,9 @@ export const playSokobanPackPuzzle = defineAction({
     });
     const library = await deviceLibrary(s, 'alice:phone');
     const revisionId = library.revisions.find(
-      (edition) => edition.kind === 'puzzle' && edition.title === args.title
+      (edition) =>
+        edition.kind === 'puzzle' &&
+        storedText(edition.title) === storedText(args.title)
     )?.id;
     if (revisionId === undefined) throw new Error(`No edition ${args.title}`);
     const attemptId = await startAttemptByMutation(s, 'bob:phone', {

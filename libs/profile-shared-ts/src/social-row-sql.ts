@@ -3,9 +3,8 @@ import sql from '@pkgs/sql-root-shared-ts/sql';
 export function profileDetailsByOwnerSql(ownerId: string) {
   return sql<Record<string, unknown>>`
     SELECT
-      id, owner_id, display_name, bio, street_address, city, region,
-      postal_code, country, timezone, latitude_micros, longitude_micros,
-      languages, favorite_games, interests, play_style
+      id, owner_id, city, region, country, timezone, latitude_micros,
+        longitude_micros, play_style
     FROM profile_details
     WHERE owner_id = ${ownerId} AND deleted_at IS NULL
     LIMIT 1

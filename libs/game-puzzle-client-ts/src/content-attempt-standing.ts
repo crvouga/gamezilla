@@ -1,6 +1,11 @@
 import type { ContentAttempt } from '@libs/game-puzzle-shared-ts/attempt-types';
-import type { ContentBody } from '@libs/game-puzzle-shared-ts/content-types';
+import type {
+  ContentBody,
+  ContentDraft,
+  ContentRevision,
+} from '@libs/game-puzzle-shared-ts/content-types';
 import { packProgress } from '@libs/game-puzzle-shared-ts/pack-progress';
+import type { ContentText } from '@libs/moderation-client-ts/use-content-text';
 import type { ContentGame } from '@libs/puzzle-draft-client-ts/game-context';
 import type { useContentLibraryState } from '@libs/puzzle-draft-client-ts/library-context';
 import type {
@@ -11,21 +16,23 @@ import type {
 
 export function summaryOf(
   attempt: Pick<ContentAttempt, 'id' | 'source_id' | 'pack_revision_id'>,
-  source: ContentBody | undefined
+  source: ContentDraft | ContentRevision | undefined,
+  text: ContentText
 ): ContentAttemptSummary {
   return {
     id: attempt.id,
     sourceId: attempt.source_id,
     packRevisionId: attempt.pack_revision_id,
-    title: source?.title ?? '',
+    title: text.title(source),
     difficulty: source?.difficulty ?? '',
-    description: source?.description ?? '',
+    description: text.description(source),
   };
 }
 
 export function packPlace(
   attempt: Pick<ContentAttempt, 'source_id' | 'pack_revision_id'>,
-  data: ReturnType<typeof useContentLibraryState>
+  data: ReturnType<typeof useContentLibraryState>,
+  text: ContentText
 ): ContentAttemptPack | null {
   const id = attempt.pack_revision_id;
   if (id === null) return null;
@@ -40,10 +47,17 @@ export function packPlace(
       (item) => item.revisionId === attempt.source_id
     ) ?? -1;
   if (pack === undefined || progress === null || index < 0) return null;
-  return { title: pack.title, position: index + 1, total: progress.total };
+  return {
+    title: text.title(pack),
+    position: index + 1,
+    total: progress.total,
+  };
 }
 
-export function readable(game: ContentGame, source: ContentBody): boolean {
+export function readable(
+  game: ContentGame,
+  source: Pick<ContentBody, 'definition'>
+): boolean {
   return game.content.rules.validateDefinition(source.definition).valid;
 }
 

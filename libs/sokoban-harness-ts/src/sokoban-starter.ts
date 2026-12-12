@@ -6,6 +6,7 @@ import {
 import { openLibraryEntry } from '@libs/game-puzzle-harness-ts/content-screen-places';
 import { mountContentExample } from '@libs/game-puzzle-harness-ts/mount-content-example';
 import { disconnectContentDevice } from '@libs/game-puzzle-harness-ts/offline-actions';
+import { storedText } from '@libs/moderation-shared-ts/user-written';
 import { sokobanStarterPack } from '@libs/sokoban-shared-ts/sokoban-starter-pack';
 import { defineAction } from '@pkgs/harness-root-shared-ts/define-action';
 import { fireEvent } from '@solidjs/testing-library';
@@ -46,11 +47,11 @@ export async function starterCount(
 async function waitForPack(s: SokobanHarness, clientId: string, title: string) {
   await waitFor(s, async () =>
     (await shippedEditions(s, clientId)).revisions.some(
-      (entry) => entry.kind === 'pack' && entry.title === title
+      (entry) => entry.kind === 'pack' && storedText(entry.title) === title
     )
   );
   const pack = (await shippedEditions(s, clientId)).revisions.find(
-    (entry) => entry.kind === 'pack' && entry.title === title
+    (entry) => entry.kind === 'pack' && storedText(entry.title) === title
   );
   if (!pack) throw new Error(`Sokoban ships no pack called ${title}`);
   return pack;
@@ -213,7 +214,9 @@ export const startWarehousePuzzle = defineAction({
     closePlay(s, clientId);
     const view = await openPack(s, clientId, packTitle);
     const pack = await packProgressOnDevice(s, clientId, packTitle);
-    const puzzle = pack?.items.find((entry) => entry.title === title);
+    const puzzle = pack?.items.find(
+      (entry) => storedText(entry.title) === title
+    );
     if (!puzzle) throw new Error(`No puzzle ${title} in ${packTitle}`);
     await clickWhenReady(s, view, `content-pack-puzzle-${puzzle.revisionId}`);
     await enterAttempt(s, clientId, view);

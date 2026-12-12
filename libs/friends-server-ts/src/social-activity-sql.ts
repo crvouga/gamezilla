@@ -1,24 +1,10 @@
+import { writtenText } from '@libs/moderation-shared-ts/user-written';
 import type { ActivityFeedItem } from '@libs/profile-shared-ts/social-result-queries';
-import {
-  type ActivityPostKind,
-  canViewByVisibility,
-  type VisibilityLevel,
-} from '@libs/profile-shared-ts/social-types';
 import sql, { join, type Sql } from '@pkgs/sql-root-shared-ts/sql';
 import { wireInstant } from '@pkgs/sync-engine-results-shared-ts/result-values';
 
 function strOrNull(v: unknown): string | null {
   return typeof v === 'string' && v.length > 0 ? v : null;
-}
-
-function asPostKind(raw: unknown): ActivityPostKind {
-  if (raw === 'lfg' || raw === 'milestone') return raw;
-  return 'status';
-}
-
-function asVisibility(raw: unknown): VisibilityLevel {
-  if (raw === 'friends' || raw === 'nobody') return raw;
-  return 'everyone';
 }
 
 export function emptyItem(
@@ -30,16 +16,15 @@ export function emptyItem(
     id,
     targetKey: id,
     kind,
-    postKind: null,
     createdAt,
-    body: null,
+    lessonId: null,
+    puzzleTitle: null,
     gameId: null,
     matchResult: null,
     relatedUserId: null,
     relatedUsername: null,
     spaceId: null,
     spaceTitle: null,
-    canDelete: false,
     reactions: [],
     myReaction: null,
   };
@@ -65,9 +50,7 @@ function appendFriendshipBranch(
     LEFT JOIN profile AS p ON p.id = rf.friend_id
     ORDER BY rf.created_at DESC LIMIT 8
   )`);
-  branches.push(sql`SELECT 'friendship' AS src, id, created_at, NULL AS body,
-      NULL AS kind, NULL AS game_id, NULL AS visibility,
-      friend_id AS related_id, friend_username AS related_name
+  branches.push(sql`SELECT 'friendship' AS src, id, created_at, friend_id AS related_id, friend_username AS related_name
     FROM recent_friend_rows`);
 }
 
@@ -93,13 +76,9 @@ function appendSpaceBranches(
       AND s.host_id != ${userId}
     ORDER BY su.created_at DESC LIMIT 6
   )`);
-  branches.push(sql`SELECT 'space' AS src, id, created_at, NULL AS body,
-      NULL AS kind, NULL AS game_id, NULL AS visibility,
-      id AS related_id, title AS related_name
+  branches.push(sql`SELECT 'space' AS src, id, created_at, id AS related_id, title AS related_name
     FROM hosted_spaces`);
-  branches.push(sql`SELECT 'space_joined' AS src, id, created_at, NULL AS body,
-      NULL AS kind, NULL AS game_id, NULL AS visibility,
-      id AS related_id, title AS related_name
+  branches.push(sql`SELECT 'space_joined' AS src, id, created_at, id AS related_id, title AS related_name
     FROM joined_spaces`);
 }
 
@@ -111,12 +90,6 @@ export function coreSocialActivitySql(
   }
 ): Sql<unknown> {
   const ctes: Sql<unknown>[] = [
-    sql`recent_posts AS (
-      SELECT id, body, kind, game_id, visibility, created_at
-      FROM profile_activity_posts
-      WHERE author_id = ${userId} AND deleted_at IS NULL
-      ORDER BY created_at DESC LIMIT 15
-    )`,
     sql`user_joined AS (
       SELECT id, created_at
       FROM profile
@@ -125,11 +98,8 @@ export function coreSocialActivitySql(
     )`,
   ];
   const branches: Sql<unknown>[] = [
-    sql`SELECT 'post' AS src, id, created_at, body, kind, game_id, visibility,
-        NULL AS related_id, NULL AS related_name
-      FROM recent_posts`,
-    sql`SELECT 'joined' AS src, id, created_at, NULL AS body, NULL AS kind,
-        NULL AS game_id, NULL AS visibility, NULL AS related_id, NULL AS related_name
+    sql`SELECT 'joined' AS src, id, created_at, NULL AS related_id,
+        NULL AS related_name
       FROM user_joined`,
   ];
   if (flags.canFriends) appendFriendshipBranch(userId, ctes, branches);
@@ -201,39 +171,8 @@ export function userPuzzlesSql(userId: string): Sql<unknown> {
   `;
 }
 
-function mapPostRow(
-  row: Record<string, unknown>,
-  relation: 'self' | 'friend' | 'other',
-  accountPrivate: boolean
-): ActivityFeedItem | null {
-  if (
-    !canViewByVisibility(
-      asVisibility(row['visibility']),
-      relation,
-      accountPrivate
-    )
-  ) {
-    return null;
-  }
-  const rawId = String(row['id'] ?? '');
-  return {
-    ...emptyItem(`post:${rawId}`, 'post', wireInstant(row['created_at'])),
-    postKind: asPostKind(row['kind']),
-    body: strOrNull(row['body']) ?? '',
-    gameId: strOrNull(row['game_id']),
-    canDelete: relation === 'self',
-  };
-}
-
-function mapCoreRow(
-  row: Record<string, unknown>,
-  relation: 'self' | 'friend' | 'other',
-  accountPrivate: boolean
-): ActivityFeedItem | null {
+function mapCoreRow(row: Record<string, unknown>): ActivityFeedItem | null {
   const src = String(row['src'] ?? '');
-  if (src === 'post') {
-    return mapPostRow(row, relation, accountPrivate);
-  }
   const rawId = String(row['id'] ?? '');
   const createdAt = wireInstant(row['created_at']);
   if (src === 'joined') {
@@ -243,27 +182,25 @@ function mapCoreRow(
     return {
       ...emptyItem(`friendship:${rawId}`, 'friendship', createdAt),
       relatedUserId: strOrNull(row['related_id']),
-      relatedUsername: strOrNull(row['related_name']),
+      relatedUsername: writtenText('username', row['related_name']),
     };
   }
   if (src === 'space' || src === 'space_joined') {
     return {
       ...emptyItem(`${src}:${rawId}`, src, createdAt),
       spaceId: rawId,
-      spaceTitle: strOrNull(row['related_name']) ?? '',
+      spaceTitle: writtenText('spaceTitle', row['related_name']),
     };
   }
   return null;
 }
 
 export function mapCoreSocialToFeed(
-  rows: readonly Record<string, unknown>[],
-  relation: 'self' | 'friend' | 'other',
-  accountPrivate: boolean
+  rows: readonly Record<string, unknown>[]
 ): ActivityFeedItem[] {
   const items: ActivityFeedItem[] = [];
   for (const row of rows) {
-    const mapped = mapCoreRow(row, relation, accountPrivate);
+    const mapped = mapCoreRow(row);
     if (mapped !== null) items.push(mapped);
   }
   return items;
@@ -279,7 +216,7 @@ export function mapLessonsToFeed(
       wireInstant(row['created_at'])
     ),
     gameId: strOrNull(row['game_id']),
-    body: strOrNull(row['lesson_id']),
+    lessonId: strOrNull(row['lesson_id']),
   }));
 }
 
@@ -292,18 +229,18 @@ export function mapPuzzlesToFeed(
     const rawId = String(row['id'] ?? '');
     const createdAt = wireInstant(row['created_at']);
     const gameId = strOrNull(row['game_id']);
-    const title = strOrNull(row['title']);
+    const puzzleTitle = writtenText('puzzleTitle', row['title']);
     if (src === 'publication') {
       items.push({
         ...emptyItem(`publication:${rawId}`, 'publication', createdAt),
         gameId,
-        body: title,
+        puzzleTitle,
       });
     } else if (src === 'puzzle' || src === 'chess_puzzle') {
       items.push({
         ...emptyItem(`${src}:${rawId}`, 'puzzle', createdAt),
         gameId,
-        body: title,
+        puzzleTitle,
       });
     }
   }

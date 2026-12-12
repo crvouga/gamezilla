@@ -30,7 +30,7 @@ export const saveAuthoringDraft = defineAction({
       title: args.title,
       definition: args.valid ? 'target:2' : 'target:',
       description: args.described ? 'Connect the riverbanks' : '',
-      difficulty: args.described ? 'Gentle' : '',
+      difficulty: args.described ? 'Hard' : '',
     };
     if (args.person === 'Alice') {
       source.body = body;

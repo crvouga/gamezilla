@@ -3,15 +3,13 @@ import {
   type RecommendedFriend,
   recommendedFriends,
 } from '@libs/friends-shared-ts/recommended-friends-query';
-import {
-  formatVisibleLocation,
-  type LocationVisibilityLevel,
-} from '@libs/profile-shared-ts/social-types';
+import { writtenText } from '@libs/moderation-shared-ts/user-written';
+import type { LocationVisibilityLevel } from '@libs/profile-shared-ts/social-types';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import { implementQuery } from '@pkgs/sync-engine-server-ts/implement-query';
 import type { QueryCtx } from '@pkgs/sync-engine-shared-ts/queries-types';
 import { rowsOrEmpty } from './missing-relation';
-import { haversineKm, parseStringList } from './social-privacy-db';
+import { haversineKm } from './social-privacy-db';
 
 type ViewerSignal = {
   readonly city: string | null;
@@ -19,8 +17,6 @@ type ViewerSignal = {
   readonly country: string | null;
   readonly latitudeMicros: number | null;
   readonly longitudeMicros: number | null;
-  readonly favoriteGames: ReadonlySet<string>;
-  readonly interests: ReadonlySet<string>;
   readonly playStyle: string | null;
 };
 
@@ -83,43 +79,32 @@ function scoreLocationSignals(
   }
   if (sameText(viewer.city, city) && city !== null) {
     acc.score += 28;
-    acc.reasons.push({ code: 'same_city', label: city });
+    const label = writtenText('placeName', city) ?? undefined;
+    acc.reasons.push({ code: 'same_city', label });
     return;
   }
   if (sameText(viewer.region, region) && region !== null) {
     acc.score += 14;
-    acc.reasons.push({ code: 'same_region', label: region });
+    const label = writtenText('placeName', region) ?? undefined;
+    acc.reasons.push({ code: 'same_region', label });
     return;
   }
   if (sameText(viewer.country, country) && country !== null) {
     acc.score += 6;
-    acc.reasons.push({ code: 'same_country', label: country });
+    const label = writtenText('placeName', country) ?? undefined;
+    acc.reasons.push({ code: 'same_country', label });
   }
 }
 
-function scoreInterestSignals(
+function scorePlayStyle(
   row: Record<string, unknown>,
   viewer: ViewerSignal,
   acc: ScoreAccum
 ): void {
-  const commonGame = parseStringList(row['favorite_games']).find((g) =>
-    viewer.favoriteGames.has(g)
-  );
-  if (commonGame !== undefined) {
-    acc.score += 12;
-    acc.reasons.push({ code: 'shared_game', label: commonGame });
-  }
-  const commonInterest = parseStringList(row['interests']).find((i) =>
-    viewer.interests.has(i)
-  );
-  if (commonInterest !== undefined) {
-    acc.score += 8;
-    acc.reasons.push({ code: 'shared_interest', label: commonInterest });
-  }
   const playStyle = strOrNull(row['play_style']);
   if (viewer.playStyle !== null && playStyle === viewer.playStyle) {
     acc.score += 6;
-    acc.reasons.push({ code: 'same_play_style', label: playStyle });
+    acc.reasons.push({ code: 'same_play_style' });
   }
 }
 
@@ -145,22 +130,11 @@ function scoreCandidate(
   const acc: ScoreAccum = { score: 0, reasons: [] };
   scoreSocialSignals(row, sharedMatches, acc);
   scoreLocationSignals(row, viewer, distanceKm, acc);
-  scoreInterestSignals(row, viewer, acc);
-  const locationLabel = formatVisibleLocation(
-    {
-      city: strOrNull(row['city']),
-      region: strOrNull(row['region']),
-      country: strOrNull(row['country']),
-    },
-    locVis
-  );
+  scorePlayStyle(row, viewer, acc);
   return {
     userId: String(row['id'] ?? ''),
-    username: strOrNull(row['username']),
-    displayName: strOrNull(row['display_name']),
+    username: writtenText('username', row['username']),
     avatarConfig: row['avatar_config'] ?? null,
-    bio: strOrNull(row['bio']),
-    locationLabel,
     distanceKm,
     mutualFriendsCount: mutual,
     score: Math.max(acc.score, 1),
@@ -252,14 +226,13 @@ function queryCandidates(db: QueryCtx['db'], viewerId: string) {
     ${candidateSignalCtes(viewerId)}
     SELECT
       cp.id, cp.username, cp.avatar_config,
-      d.display_name, d.bio, d.city, d.region, d.country, d.timezone,
-      d.latitude_micros, d.longitude_micros, d.favorite_games, d.interests, d.play_style,
+      d.city, d.region, d.country,
+      d.latitude_micros, d.longitude_micros, d.play_style,
       cp.location_visibility, cp.friend_requests_policy,
       COALESCE(mc.mutual_count, 0) AS mutual_count,
       COALESCE(sc.shared_spaces, 0) AS shared_spaces,
       vd.city AS viewer_city, vd.region AS viewer_region, vd.country AS viewer_country,
       vd.latitude_micros AS viewer_latitude_micros, vd.longitude_micros AS viewer_longitude_micros,
-      vd.favorite_games AS viewer_favorite_games, vd.interests AS viewer_interests,
       vd.play_style AS viewer_play_style
     FROM candidate_profiles AS cp
     LEFT JOIN profile_details AS d ON d.owner_id = cp.id AND d.deleted_at IS NULL
@@ -309,8 +282,6 @@ function buildViewerSignal(
     country: strOrNull(v?.['viewer_country']),
     latitudeMicros: numOrNull(v?.['viewer_latitude_micros']),
     longitudeMicros: numOrNull(v?.['viewer_longitude_micros']),
-    favoriteGames: new Set(parseStringList(v?.['viewer_favorite_games'])),
-    interests: new Set(parseStringList(v?.['viewer_interests'])),
     playStyle: strOrNull(v?.['viewer_play_style']),
   };
 }

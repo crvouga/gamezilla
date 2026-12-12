@@ -16,6 +16,8 @@
   "dependencies": {
     "@libs/auth-client-ts": "workspace:*",
     "@libs/game-puzzle-shared-ts": "workspace:*",
+    "@libs/moderation-client-ts": "workspace:*",
+    "@libs/moderation-shared-ts": "workspace:*",
     "@libs/permissions-client-ts": "workspace:*",
     "@pkgs/async-root-shared-ts": "workspace:*",
     "@pkgs/lingui-solid-client-ts": "workspace:*",

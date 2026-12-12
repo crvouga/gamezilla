@@ -1,5 +1,6 @@
 import { useOptionalClientEnv } from '@libs/app-env-client-ts/client-env-context';
 import type { FriendActionMutations } from '@libs/friends-shared-ts/friend-action-types';
+import { markWritten } from '@libs/moderation-shared-ts/user-written';
 import { DecisionGate } from '@libs/permissions-client-ts/decision-gate';
 import { useDecision } from '@libs/permissions-client-ts/use-can';
 import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
@@ -160,7 +161,11 @@ export function FriendUserScreen(): JSX.Element {
       denied={(denial) => (
         <FriendUserScreenView
           presence="loading"
-          profile={{ userId: userId(), username: '', avatarConfig: null }}
+          profile={{
+            userId: userId(),
+            username: markWritten('username', ''),
+            avatarConfig: null,
+          }}
           status="none"
           requestOutcome={null}
           actions={NO_MUTATIONS}

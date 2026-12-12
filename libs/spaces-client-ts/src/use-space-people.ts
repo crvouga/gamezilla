@@ -1,6 +1,9 @@
 import { useModeration } from '@libs/moderation-client-ts/moderation-context';
 import { usernameText } from '@libs/moderation-shared-ts/display';
-import { useProfileColumn } from '@libs/profile-client-ts/use-profile-column';
+import {
+  useProfileColumn,
+  useProfileUsername,
+} from '@libs/profile-client-ts/use-profile-column';
 import { type Accessor, createMemo, mapArray } from 'solid-js';
 import type { SpacePerson } from './space-person-view';
 
@@ -8,7 +11,7 @@ export function useSpacePerson(
   profileId: Accessor<string | null>
 ): Accessor<SpacePerson | null> {
   const id = (): string => profileId() ?? '';
-  const username = useProfileColumn(id, 'username');
+  const username = useProfileUsername(id);
   const avatarConfig = useProfileColumn(id, 'avatarConfig');
   const kind = useProfileColumn(id, 'accountKind');
   const moderation = useModeration();

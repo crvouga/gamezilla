@@ -18,6 +18,7 @@
   },
   "dependencies": {
     "@libs/game-puzzle-harness-ts": "workspace:*",
+    "@libs/moderation-shared-ts": "workspace:*",
     "@libs/numberlink-shared-ts": "workspace:*",
     "@pkgs/assert-root-shared-ts": "workspace:*",
     "@pkgs/gherkin-shared-ts": "workspace:*",

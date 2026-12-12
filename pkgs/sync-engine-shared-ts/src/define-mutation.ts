@@ -1,4 +1,5 @@
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';
+import { assertModeratedText, textSlots } from './moderated-text';
 import type {
   Mutation,
   ReplicatedMutationInput,
@@ -70,6 +71,18 @@ function toServerMutation(
   };
 }
 
+function withModeratedText(m: Mutation<unknown>): Mutation<unknown> {
+  const slots = textSlots(m.args);
+  if (slots.every((slot) => slot.rule === undefined)) return m;
+  return {
+    ...m,
+    async run(ctx, args) {
+      assertModeratedText(slots, args, ctx.env.contentRules);
+      await m.run(ctx, args);
+    },
+  };
+}
+
 export function defineMutation<const N extends string, A, R>(
   m: ServerMutationInput<N, A, R>
 ): ServerMutation<N, A, R>;
@@ -77,5 +90,5 @@ export function defineMutation<A>(m: ReplicatedMutationInput<A>): Mutation<A>;
 export function defineMutation(
   m: AnyServerMutationInput | ReplicatedMutationInput<unknown>
 ): Mutation<unknown> {
-  return m.execution === 'server' ? toServerMutation(m) : m;
+  return m.execution === 'server' ? toServerMutation(m) : withModeratedText(m);
 }

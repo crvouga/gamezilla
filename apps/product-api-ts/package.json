@@ -82,6 +82,7 @@
     "@pkgs/room-root-server-ts": "workspace:*",
     "@pkgs/secrets-config-server-ts": "workspace:*",
     "@pkgs/sql-client-postgres-server-ts": "workspace:*",
+    "@pkgs/sync-engine-shared-ts": "workspace:*",
     "@types/better-sqlite3": "catalog:",
     "@types/bun": "catalog:",
     "@types/pg": "catalog:",

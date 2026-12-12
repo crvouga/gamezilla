@@ -1,5 +1,6 @@
 import { workingContentDraft } from '@libs/game-puzzle-shared-ts/content-library';
 import { decodePackDefinition } from '@libs/game-puzzle-shared-ts/content-pack';
+import { useContentText } from '@libs/moderation-client-ts/use-content-text';
 import { ContentPreview } from '@libs/puzzle-draft-client-ts/content-preview';
 import { useContentLibraryState } from '@libs/puzzle-draft-client-ts/library-context';
 import { ContentStatusChip } from '@libs/puzzle-publication-client-ts/content-chips';
@@ -144,6 +145,7 @@ export function ContentPackPreview(props: {
   onBack: () => void;
 }): JSX.Element {
   const data = useContentLibraryState();
+  const text = useContentText();
   const pack = createMemo(() => decodePackDefinition(props.definition));
   const entry = (id: string) => {
     const item = pack()?.items.find((value) => value.puzzleId === id);
@@ -159,7 +161,7 @@ export function ContentPackPreview(props: {
   const items = createMemo((): ContentPackPreviewItem[] =>
     (pack()?.items ?? []).map((item) => ({
       id: item.puzzleId,
-      title: entry(item.puzzleId)?.title ?? '',
+      title: text.title(entry(item.puzzleId) ?? undefined),
       published:
         data.content().documents.find((doc) => doc.id === item.puzzleId)
           ?.status === 'published',
@@ -170,7 +172,7 @@ export function ContentPackPreview(props: {
     const puzzle = id === null ? undefined : entry(id);
     if (id === null || puzzle === undefined || puzzle === null) return null;
     return {
-      title: puzzle.title,
+      title: text.title(puzzle),
       position: items().findIndex((item) => item.id === id) + 1,
       board: <ContentPreview definition={puzzle.definition} />,
     };

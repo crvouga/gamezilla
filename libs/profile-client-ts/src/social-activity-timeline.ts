@@ -1,16 +1,13 @@
 // @io-wall-ok locale
 import type { ActivityFeedItem } from '@libs/profile-shared-ts/social-result-queries';
-import type { ActivityPostKind } from '@libs/profile-shared-ts/social-types';
 import type { IconComponent } from '@pkgs/ui-root-client-ts/create-icon';
 import {
   CircleCheckIcon,
   DoorOpenIcon,
   FlagIcon,
-  FlameIcon,
   Gamepad2Icon,
   HouseIcon,
   LightbulbIcon,
-  QuoteIcon,
   SquarePenIcon,
   UserPlusIcon,
 } from '@pkgs/ui-root-client-ts/icons';
@@ -36,13 +33,6 @@ const KIND_ICON: Readonly<Record<ActivityFeedItem['kind'], IconComponent>> = {
   space: HouseIcon,
   space_joined: DoorOpenIcon,
   joined: FlagIcon,
-  post: QuoteIcon,
-};
-
-const POST_ICON: Readonly<Record<ActivityPostKind, IconComponent>> = {
-  status: QuoteIcon,
-  lfg: Gamepad2Icon,
-  milestone: FlameIcon,
 };
 
 function formatDayLabel(createdAt: string, locale: string): string {
@@ -59,7 +49,6 @@ export function formatTimeLabel(createdAt: string, locale: string): string {
 
 function clusterKey(item: ActivityFeedItem): string | null {
   switch (item.kind) {
-    case 'post':
     case 'joined':
       return null;
     case 'friendship':
@@ -121,8 +110,5 @@ export function groupActivityByDay(
 }
 
 export function timelineEntryIcon(item: ActivityFeedItem): IconComponent {
-  if (item.kind === 'post' && item.postKind !== null) {
-    return POST_ICON[item.postKind];
-  }
   return KIND_ICON[item.kind];
 }

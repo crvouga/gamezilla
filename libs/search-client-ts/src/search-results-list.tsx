@@ -1,3 +1,4 @@
+import { storedText } from '@libs/moderation-shared-ts/user-written';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import type { UserSearchResult } from '@libs/user-search-shared-ts/user-search-types';
 import { ScreenBodyVirtualList } from '@pkgs/ui-root-client-ts/screen-body-virtual-list';
@@ -14,7 +15,7 @@ function SearchResultRow(props: {
       <StackVertical
         self="stretch"
         paddingX="lg"
-        testId={Handles.searchUserResult(props.user.username)}
+        testId={Handles.searchUserResult(storedText(props.user.username))}
       >
         {props.render(props.user, props.query)}
       </StackVertical>

@@ -1,9 +1,7 @@
-import { allowedInMutation } from '@libs/moderation-shared-ts/mutation-content';
+import { userTextArg } from '@libs/moderation-shared-ts/moderated-args';
 import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import { defineMutation } from '@pkgs/sync-engine-shared-ts/define-mutation';
-import { MutationError } from '@pkgs/sync-engine-shared-ts/mutations-types';
-import { z } from 'zod';
 
 import {
   memberId,
@@ -12,7 +10,7 @@ import {
 } from './space-mutation-helpers';
 export const renameSpaceMutation = defineMutation({
   name: 'renameSpace',
-  args: spaceIdArgs.extend({ title: z.string() }),
+  args: spaceIdArgs.extend({ title: userTextArg('spaceTitle') }),
   async run({ tx, env }, { spaceId, title }) {
     await requireSpacePermission(tx, env, {
       spaceId,
@@ -20,12 +18,6 @@ export const renameSpaceMutation = defineMutation({
       message: 'Only the host can rename this space.',
     });
     const nextTitle = title.trim();
-    if (!allowedInMutation(env, 'spaceTitle', nextTitle)) {
-      throw new MutationError(
-        'SPACE_TITLE_NOT_ALLOWED',
-        'That space name is not allowed.'
-      );
-    }
     await tx.run(sql`
       UPDATE spaces
       SET title = ${nextTitle || null},

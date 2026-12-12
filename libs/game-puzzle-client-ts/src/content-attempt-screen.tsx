@@ -3,7 +3,11 @@ import {
   projectAttemptPosition,
 } from '@libs/game-puzzle-shared-ts/attempt-library';
 import type { ContentAttempt } from '@libs/game-puzzle-shared-ts/attempt-types';
-import type { ContentBody } from '@libs/game-puzzle-shared-ts/content-types';
+import type {
+  ContentDraft,
+  ContentRevision,
+} from '@libs/game-puzzle-shared-ts/content-types';
+import { useContentText } from '@libs/moderation-client-ts/use-content-text';
 import type { DenialView } from '@libs/permissions-client-ts/denial-surface-view';
 import { useDecision } from '@libs/permissions-client-ts/use-can';
 import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
@@ -108,9 +112,11 @@ function resolveShownPosition(args: {
   };
 }
 
+type AttemptSource = ContentDraft | ContentRevision;
+
 function useAttemptStanding(props: {
   attempt: ContentAttempt;
-  source: ContentBody;
+  source: AttemptSource;
 }) {
   const game = useContentGame();
   const data = useContentLibraryState();
@@ -159,7 +165,7 @@ function useAttemptStanding(props: {
 }
 
 function useAttemptPlay(
-  props: { attempt: ContentAttempt; source: ContentBody },
+  props: { attempt: ContentAttempt; source: AttemptSource },
   standing: Pick<
     ReturnType<typeof useAttemptStanding>,
     'writer' | 'read' | 'progress' | 'packComplete'
@@ -187,7 +193,7 @@ function useAttemptPlay(
 
 function AttemptSupport(props: {
   attempt: ContentAttempt;
-  source: ContentBody;
+  source: AttemptSource;
   state: string | undefined;
   disabled: boolean;
   onAction: (action: string) => void;
@@ -223,7 +229,7 @@ function AttemptConfirms(props: {
 
 function AttemptPlayer(props: {
   attempt: ContentAttempt;
-  source: ContentBody;
+  source: AttemptSource;
   positionId: string;
   state: string | undefined;
   disabled: boolean;
@@ -267,7 +273,7 @@ type AttemptSlots = {
 
 type AttemptSlotInput = {
   readonly attempt: ContentAttempt;
-  readonly source: ContentBody;
+  readonly source: AttemptSource;
   readonly writer: ReturnType<typeof useAttemptStanding>['writer'];
   readonly progress: ReturnType<typeof useAttemptStanding>['progress'];
   readonly positionId: () => string;
@@ -354,8 +360,9 @@ function attemptControlSlots(
 
 function AttemptBody(props: {
   attempt: ContentAttempt;
-  source: ContentBody;
+  source: AttemptSource;
 }): JSX.Element {
+  const text = useContentText();
   const game = useContentGame();
   const nav = useContentPlace();
   const data = useContentLibraryState();
@@ -388,8 +395,8 @@ function AttemptBody(props: {
       onOpen={nav.open}
       figures={standing.figures()}
       figuresPlacement={game.client.frame.figuresPlacement}
-      attempt={summaryOf(props.attempt, props.source)}
-      pack={packPlace(props.attempt, data)}
+      attempt={summaryOf(props.attempt, props.source, text)}
+      pack={packPlace(props.attempt, data, text)}
       playtest={props.attempt.mode === 'playtest'}
       saving={standing.writer.pending()}
       changeError={standing.writer.error()}
@@ -421,6 +428,7 @@ function AttemptUnavailable(props: {
   game: ReturnType<typeof useContentGame>;
   nav: ReturnType<typeof useContentPlace>;
 }): JSX.Element {
+  const text = useContentText();
   return (
     <PuzzlePackStageScreenView
       status={props.status}
@@ -433,7 +441,8 @@ function AttemptUnavailable(props: {
           source_id: '',
           pack_revision_id: null,
         },
-        undefined
+        undefined,
+        text
       )}
       playtest={props.attempt?.mode === 'playtest'}
       saving={false}
@@ -450,7 +459,7 @@ function AttemptUnavailable(props: {
 function attemptSourceOf(
   data: ReturnType<typeof useContentLibraryState>,
   attempt: ContentAttempt | undefined
-): ContentBody | undefined {
+): AttemptSource | undefined {
   return attempt?.mode === 'playtest'
     ? data.content().drafts.find((entry) => entry.id === attempt.source_id)
     : data.content().revisions.find((entry) => entry.id === attempt?.source_id);

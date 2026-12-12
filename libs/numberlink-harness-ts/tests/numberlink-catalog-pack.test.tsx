@@ -13,6 +13,7 @@ import {
 import { createContentApp } from '@libs/game-puzzle-harness-ts/example-app';
 import { mountContentExample } from '@libs/game-puzzle-harness-ts/mount-content-example';
 import { contentDeviceOffline } from '@libs/game-puzzle-harness-ts/offline-actions';
+import { storedText } from '@libs/moderation-shared-ts/user-written';
 import { initialNumberlinkDefinition } from '@libs/numberlink-client-ts/numberlink-editor-actions';
 import { numberlinkGameClient } from '@libs/numberlink-client-ts/numberlink-game-client';
 import { parseNumberlinkNotation } from '@libs/numberlink-shared-ts/numberlink-notation';
@@ -89,11 +90,11 @@ async function draw(
 async function syncedPack(s: ContentHarness) {
   await waitForContent(s, async () =>
     (await shippedEditions(s, BOB)).revisions.some(
-      (entry) => entry.kind === 'pack' && entry.title === PACK
+      (entry) => entry.kind === 'pack' && storedText(entry.title) === PACK
     )
   );
   const pack = (await shippedEditions(s, BOB)).revisions.find(
-    (entry) => entry.kind === 'pack' && entry.title === PACK
+    (entry) => entry.kind === 'pack' && storedText(entry.title) === PACK
   );
   if (!pack) throw new Error(`${PACK} is not shipped`);
   return pack;
@@ -127,7 +128,7 @@ const playShippedPuzzle = defineAction({
     if (!puzzle) throw new Error(`${title} is not shipped`);
     const view = await openShipped(s);
     const item = (await packProgressOnDevice(s, BOB, PACK))?.items.find(
-      (entry) => entry.title === title
+      (entry) => storedText(entry.title) === title
     );
     if (!item) throw new Error(`${title} is not in the pack`);
 
@@ -231,7 +232,9 @@ test('an offline guest completes a shipped catalog puzzle from its pack and is o
   expect(progress?.total).toBe(32);
   expect(progress?.completedCount).toBe(1);
   expect(
-    progress?.items.find((entry) => entry.title === 'First threads 9')?.status
+    progress?.items.find(
+      (entry) => storedText(entry.title) === 'First threads 9'
+    )?.status
   ).toBe('completed');
-  expect(progress?.next?.title).toBe('First threads 1');
+  expect(storedText(progress?.next?.title)).toBe('First threads 1');
 });

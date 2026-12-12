@@ -1,3 +1,5 @@
+import { allowedInMutation } from '@libs/moderation-shared-ts/mutation-content';
+import { storedText } from '@libs/moderation-shared-ts/user-written';
 import { MutationError } from '@pkgs/sync-engine-shared-ts/mutations-types';
 import type {
   PuzzleEvidence,
@@ -56,10 +58,22 @@ export async function validateContentDraft(
     validation: { valid: false, issues: [{ code, message }] },
     evidence: null,
   });
-  if (draft.title.trim().length === 0)
+  const title = storedText(draft.title).trim();
+  if (title.length === 0)
     return refused(
       'PUZZLE_TITLE_REQUIRED',
       'Name the puzzle or pack before publication.'
+    );
+  if (!allowedInMutation(ctx.env, 'puzzleTitle', title))
+    return refused(
+      'PUZZLE_TITLE_NOT_ALLOWED',
+      'That title isn’t allowed. Rename it before publication.'
+    );
+  const description = storedText(draft.description).trim();
+  if (!allowedInMutation(ctx.env, 'puzzleDescription', description))
+    return refused(
+      'PUZZLE_DESCRIPTION_NOT_ALLOWED',
+      'That description isn’t allowed. Rewrite it before publication.'
     );
   const game = contentGame(ctx.puzzleContents, doc.game_id);
   if (doc.kind === 'pack')

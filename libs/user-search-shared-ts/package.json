@@ -18,5 +18,8 @@
     "typescript": "catalog:"
   },
   "category": "isomorphic",
-  "language": "typescript"
+  "language": "typescript",
+  "dependencies": {
+    "@libs/moderation-shared-ts": "workspace:*"
+  }
 }

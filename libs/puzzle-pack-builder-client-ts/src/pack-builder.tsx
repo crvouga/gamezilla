@@ -3,6 +3,10 @@ import {
   workingContentDraft,
 } from '@libs/game-puzzle-shared-ts/content-library';
 import { decodePackDefinition } from '@libs/game-puzzle-shared-ts/content-pack';
+import {
+  type ContentText,
+  useContentText,
+} from '@libs/moderation-client-ts/use-content-text';
 import { contentPlaceOf } from '@libs/puzzle-draft-client-ts/content-places';
 import { useContentPlace } from '@libs/puzzle-draft-client-ts/game-context';
 import { useContentLibraryState } from '@libs/puzzle-draft-client-ts/library-context';
@@ -39,7 +43,8 @@ function useAdoption(
 function waitingDrafts(
   definition: string,
   library: ContentLibrary,
-  untitled: string
+  untitled: string,
+  text: ContentText
 ): readonly { id: string; title: string }[] {
   const pack = decodePackDefinition(definition);
   return (pack?.items ?? []).flatMap((item) => {
@@ -47,7 +52,9 @@ function waitingDrafts(
       (entry) => entry.id === item.puzzleId && entry.deleted_at === null
     );
     if (doc === undefined || doc.status === 'published') return [];
-    const title = workingContentDraft(library, doc.id)?.title.trim() ?? '';
+    const title = text
+      .title(workingContentDraft(library, doc.id) ?? undefined)
+      .trim();
     return [{ id: doc.id, title: title === '' ? untitled : title }];
   });
 }
@@ -78,6 +85,7 @@ export function PackBuilder(props: BuilderInput) {
   );
   const { writer, history } = workspace;
   const data = useContentLibraryState();
+  const text = useContentText();
   const { adopting, setAdopting } = useAdoption(data, writer);
   const tools = useContentPackEdit({
     get documentId() {
@@ -96,7 +104,7 @@ export function PackBuilder(props: BuilderInput) {
     tools.create.phase() === 'loading';
   const definition = () => writer.body().definition;
   const waiting = createMemo(() =>
-    waitingDrafts(definition(), data.content(), t`Untitled draft`)
+    waitingDrafts(definition(), data.content(), t`Untitled draft`, text)
   );
   const publication = useContentAuthorPublication(
     () => props.document,

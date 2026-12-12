@@ -4,6 +4,7 @@ import {
   readContentLibrary,
 } from '@libs/game-puzzle-shared-ts/content-library';
 import { packProgress } from '@libs/game-puzzle-shared-ts/pack-progress';
+import { storedText } from '@libs/moderation-shared-ts/user-written';
 import { defineAction } from '@pkgs/harness-root-shared-ts/define-action';
 import { startAttemptFor } from './attempt-actions';
 import { contentClient } from './content-actions';
@@ -16,7 +17,7 @@ export async function openPackFor(
 ): Promise<void> {
   const content = await readContentLibrary(contentClient(s, clientId).db);
   const pack = discoverContent(content, 'counting').find(
-    (edition) => edition.kind === 'pack' && edition.title === title
+    (edition) => edition.kind === 'pack' && storedText(edition.title) === title
   );
   if (pack === undefined) throw new Error('Choose an available pack');
   s.packViews.set(clientId, pack.id);
@@ -34,7 +35,9 @@ export async function startPackPuzzleFor(
     packRevisionId === undefined
       ? null
       : packProgress({ content, play, packRevisionId });
-  const item = progress?.items.find((entry) => entry.title === title);
+  const item = progress?.items.find(
+    (entry) => storedText(entry.title) === title
+  );
   if (item === undefined || packRevisionId === undefined)
     throw new Error('Choose a puzzle from the opened pack');
   await startAttemptFor(s, clientId, {
@@ -80,7 +83,7 @@ export async function continuePackFor(
       attemptId: attempt.id,
       positionId: attempt.current_position_id,
     });
-  else await startPackPuzzleFor(s, clientId, next.title);
+  else await startPackPuzzleFor(s, clientId, storedText(next.title));
 }
 
 export const continuePublishedPack = defineAction({
