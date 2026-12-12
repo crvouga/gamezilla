@@ -88,51 +88,6 @@
     {
       "identity": "bob",
       "command": {
-        "id": "command-2",
-        "ts": 1700000002000,
-        "payload": {
-          "type": "chess-puzzle-play-cmd/submit-move",
-          "payload": {
-            "uci": "a1a5"
-          }
-        }
-      },
-      "result": {
-        "ok": false,
-        "error": {
-          "type": "room.error/unauthorized",
-          "reason": "only the puzzle host may submit moves"
-        }
-      },
-      "state": {
-        "chess.puzzle.play/display-fen": "6k1/7p/p7/8/8/8/8/R3K2R w - - 0 2",
-        "chess.puzzle.play/ended-at-ms": null,
-        "chess.puzzle.play/expected-from-square": null,
-        "chess.puzzle.play/expected-to-square": null,
-        "chess.puzzle.play/fen": "6k1/p6p/8/8/8/8/8/R3K2R b - - 0 1",
-        "chess.puzzle.play/furthest-solve-idx": 1,
-        "chess.puzzle.play/host-identity": "alice",
-        "chess.puzzle.play/layout-key": 0,
-        "chess.puzzle.play/moves": "a7a6 a1a5 h7h6 h1h5",
-        "chess.puzzle.play/orientation": "white",
-        "chess.puzzle.play/puzzle-id": "solveTR2",
-        "chess.puzzle.play/recommendations": {},
-        "chess.puzzle.play/solution-revealed": 0,
-        "chess.puzzle.play/solve-idx": 1,
-        "chess.puzzle.play/started-at-ms": 1700000001000,
-        "chess.puzzle.play/status": "solving",
-        "chess.puzzle.play/wrong-to-square": null,
-        "chess.puzzle.play/wrong-uci": null,
-        "chess.puzzle.result/attempt": "command-1",
-        "chess.puzzle.result/outcome": null,
-        "chess.puzzle.result/owner": "alice",
-        "chess.puzzle.result/score": null,
-        "chess.puzzle.result/used-hint": false
-      }
-    },
-    {
-      "identity": "bob",
-      "command": {
         "id": "command-3",
         "ts": 1700000003000,
         "payload": {
@@ -1114,49 +1069,6 @@
       }
     },
     {
-      "identity": "bob",
-      "command": {
-        "id": "command-22",
-        "ts": 1700000022000,
-        "payload": {
-          "type": "chess-puzzle-play-cmd/clear",
-          "payload": {}
-        }
-      },
-      "result": {
-        "ok": false,
-        "error": {
-          "type": "room.error/unauthorized",
-          "reason": "only the puzzle host may clear"
-        }
-      },
-      "state": {
-        "chess.puzzle.play/display-fen": "6k1/8/p6p/7R/8/8/8/R3K3 w - - 0 3",
-        "chess.puzzle.play/ended-at-ms": 1700000019000,
-        "chess.puzzle.play/expected-from-square": null,
-        "chess.puzzle.play/expected-to-square": null,
-        "chess.puzzle.play/fen": "6k1/p6p/8/8/8/8/8/R3K2R b - - 0 1",
-        "chess.puzzle.play/furthest-solve-idx": 4,
-        "chess.puzzle.play/host-identity": "alice",
-        "chess.puzzle.play/layout-key": 8,
-        "chess.puzzle.play/moves": "a7a6 h1h5 h7h6 a1a5",
-        "chess.puzzle.play/orientation": "white",
-        "chess.puzzle.play/puzzle-id": "solveTR2",
-        "chess.puzzle.play/recommendations": {},
-        "chess.puzzle.play/solution-revealed": 0,
-        "chess.puzzle.play/solve-idx": 3,
-        "chess.puzzle.play/started-at-ms": 1700000001000,
-        "chess.puzzle.play/status": "solved",
-        "chess.puzzle.play/wrong-to-square": null,
-        "chess.puzzle.play/wrong-uci": null,
-        "chess.puzzle.result/attempt": "command-1",
-        "chess.puzzle.result/outcome": "failed",
-        "chess.puzzle.result/owner": "alice",
-        "chess.puzzle.result/score": 500,
-        "chess.puzzle.result/used-hint": true
-      }
-    },
-    {
       "identity": "alice",
       "command": {
         "id": "command-23",
@@ -1281,51 +1193,6 @@
             }
           }
         ]
-      },
-      "state": {
-        "chess.puzzle.play/display-fen": "7k/RR6/8/8/p7/8/8/6K1 w - - 0 2",
-        "chess.puzzle.play/ended-at-ms": null,
-        "chess.puzzle.play/expected-from-square": null,
-        "chess.puzzle.play/expected-to-square": null,
-        "chess.puzzle.play/fen": "7k/RR6/8/p7/8/8/8/6K1 b - - 0 1",
-        "chess.puzzle.play/furthest-solve-idx": 1,
-        "chess.puzzle.play/host-identity": "bob",
-        "chess.puzzle.play/layout-key": 0,
-        "chess.puzzle.play/moves": "a5a4 b7c7 a4a3 c7c8",
-        "chess.puzzle.play/orientation": "white",
-        "chess.puzzle.play/puzzle-id": "solveMM2",
-        "chess.puzzle.play/recommendations": {},
-        "chess.puzzle.play/solution-revealed": 0,
-        "chess.puzzle.play/solve-idx": 1,
-        "chess.puzzle.play/started-at-ms": 1700000024000,
-        "chess.puzzle.play/status": "solving",
-        "chess.puzzle.play/wrong-to-square": null,
-        "chess.puzzle.play/wrong-uci": null,
-        "chess.puzzle.result/attempt": "command-24",
-        "chess.puzzle.result/outcome": null,
-        "chess.puzzle.result/owner": "alice",
-        "chess.puzzle.result/score": null,
-        "chess.puzzle.result/used-hint": false
-      }
-    },
-    {
-      "identity": "alice",
-      "command": {
-        "id": "command-26",
-        "ts": 1700000026000,
-        "payload": {
-          "type": "chess-puzzle-play-cmd/submit-move",
-          "payload": {
-            "uci": "b7c7"
-          }
-        }
-      },
-      "result": {
-        "ok": false,
-        "error": {
-          "type": "room.error/unauthorized",
-          "reason": "only the puzzle host may submit moves"
-        }
       },
       "state": {
         "chess.puzzle.play/display-fen": "7k/RR6/8/8/p7/8/8/6K1 w - - 0 2",

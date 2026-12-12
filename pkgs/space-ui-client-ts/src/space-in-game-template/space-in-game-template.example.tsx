@@ -16,14 +16,11 @@ import {
   spaceExampleGame,
 } from '../../storybook/fixtures/space-example-games';
 import { spaceExamplePeople } from '../../storybook/fixtures/space-example-people';
-import {
-  type SpaceStoryViewpoint,
-  spaceStoryCan,
-} from '../../storybook/fixtures/space-story-viewpoint';
+import type { SpaceStoryViewpoint } from '../../storybook/fixtures/space-story-viewpoint';
 
 export type SpaceInGameTemplateExampleProps = SpaceExampleSpies & {
   game: SpaceExamplePlayKey;
-  role: SpaceStoryViewpoint;
+  viewpoint: SpaceStoryViewpoint;
   onGameAction: (id: string) => void;
 };
 
@@ -45,19 +42,21 @@ export default function SpaceInGameTemplateExample(
 ): JSX.Element {
   const game = createMemo(() =>
     playing(
-      spaceExampleGame(props.game, props.role, (id) => props.onGameAction(id))
+      spaceExampleGame(props.game, props.viewpoint.seat, (id) =>
+        props.onGameAction(id)
+      )
     )
   );
   return (
-    <SpaceExampleFrame>
+    <SpaceExampleFrame viewpoint={props.viewpoint}>
       <Show when={game()}>
         {(current) => (
           <SpaceInGameTemplate
             {...spaceExampleChrome(props)}
             game={current()}
-            can={spaceStoryCan(props.role)}
+            can={props.viewpoint.can}
             people={spaceExamplePeople({
-              role: props.role,
+              role: props.viewpoint.seat,
               phase: 'inGame',
               bots: spaceExampleBots(props.game),
             })}
