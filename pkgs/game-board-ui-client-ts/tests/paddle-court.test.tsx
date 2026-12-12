@@ -165,3 +165,78 @@ test('the agent moves and releases the local paddle and aims at a court position
   ]);
   expect(view.targets).toEqual([['second', 0.375]]);
 });
+
+test('one read on contact, fresh coordinates after resize, one stop on capture loss', () => {
+  const view = court();
+  let height = 400;
+  let reads = 0;
+  view.element.getBoundingClientRect = () => {
+    reads++;
+    return new DOMRect(10, 20, 600, height);
+  };
+  const contact = {
+    pointerType: 'touch',
+    pointerId: 9,
+    clientX: 70,
+    clientY: 120,
+  };
+  fireEvent.pointerDown(view.element, contact);
+  expect(reads).toBe(1);
+  height = 200;
+  fireEvent.pointerMove(view.element, { ...contact, clientX: 540 });
+  expect(view.targets).toEqual([
+    ['first', 0.25],
+    ['first', 0.5],
+  ]);
+  fireEvent.lostPointerCapture(view.element, contact);
+  fireEvent.pointerUp(view.element, contact);
+  expect(view.directions).toEqual([['first', 0]]);
+  expect(view.element.dataset['heldFirst']).toBe('false');
+});
+
+test('a modifier pressed during movement cannot strand a held key', () => {
+  const view = court();
+  fireEvent.keyDown(view.element, { key: 'w' });
+  fireEvent.keyUp(view.element, { key: 'w', ctrlKey: true });
+  expect(view.directions).toEqual([
+    ['first', -1],
+    ['first', 0],
+  ]);
+});
+
+test('grabbing the bottom of the paddle keeps the finger offset when moving', () => {
+  const view = court();
+  view.element.getBoundingClientRect = () => new DOMRect(0, 0, 600, 400);
+  const pointer = {
+    pointerId: 4,
+    pointerType: 'touch',
+    clientX: 46,
+    clientY: 233,
+  };
+  fireEvent.pointerDown(view.element, pointer);
+  fireEvent.pointerMove(view.element, { ...pointer, clientY: 273 });
+  expect(view.targets).toEqual([
+    ['first', 0.5],
+    ['first', 0.6],
+  ]);
+  fireEvent.pointerUp(view.element, { ...pointer, clientY: 273 });
+  expect(view.directions).toEqual([['first', 0]]);
+});
+
+test('a court tap leaves a target to reach, cancellation stops it', () => {
+  const view = court(['first']);
+  view.element.getBoundingClientRect = () => new DOMRect(0, 0, 600, 400);
+  const point = {
+    pointerId: 2,
+    pointerType: 'touch',
+    clientX: 240,
+    clientY: 40,
+  };
+  fireEvent.pointerDown(view.element, point);
+  fireEvent.pointerUp(view.element, point);
+  expect(view.targets).toEqual([['first', 0.1]]);
+  expect(view.directions).toEqual([]);
+  fireEvent.pointerDown(view.element, point);
+  fireEvent.pointerCancel(view.element, point);
+  expect(view.directions).toEqual([['first', 0]]);
+});

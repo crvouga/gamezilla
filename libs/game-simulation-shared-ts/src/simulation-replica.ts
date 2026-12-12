@@ -9,7 +9,10 @@ import type { RollbackTimeline } from './rollback-timeline';
 import { SimulationAuthorityClock } from './simulation-authority-clock';
 import { SimulationCommandOutbox } from './simulation-command-outbox';
 import { SimulationInputLead } from './simulation-input-lead';
-import { SimulationInputTiming } from './simulation-input-timing';
+import {
+  heldInputCadence,
+  SimulationInputTiming,
+} from './simulation-input-timing';
 import {
   SimulationInputRelayed,
   type SimulationRelayedInputPayload,
@@ -57,8 +60,7 @@ export class SimulationReplica {
   private timeline: RollbackTimeline<unknown, unknown> | null = null;
   private rendered: Rendered | null = null;
   private receivedAt = 0;
-  private lastSentAt = Number.NEGATIVE_INFINITY;
-  private lastChangeSentAt = Number.NEGATIVE_INFINITY;
+  private readonly cadence = heldInputCadence();
   private measuredAt = Number.NEGATIVE_INFINITY;
   private resynchronized = 0;
   private corrections = 0;
@@ -293,14 +295,17 @@ export class SimulationReplica {
   pump(): void {
     const snapshot = this.latest;
     const now = this.options.clock.now();
-    const refreshMs =
-      1000 / Math.min(30, this.options.simulation.timing.tickRate);
-    const immediate =
-      this.changed.size > 0 && now - this.lastChangeSentAt >= refreshMs;
-    if (snapshot === null || !this.mayPump(snapshot, now, immediate, refreshMs))
+    if (
+      snapshot === null ||
+      this.commands !== null ||
+      snapshot.paused ||
+      now - this.receivedAt > 1000
+    )
       return;
-    this.lastSentAt = now;
-    if (this.changed.size > 0) this.lastChangeSentAt = now;
+    if (
+      !this.cadence(this.changed, now, this.options.simulation.timing.tickRate)
+    )
+      return;
     const tick = this.inputTick(snapshot, now);
     if (tick - snapshot.tick > this.options.simulation.timing.maxInputLeadTicks)
       return;
@@ -353,21 +358,6 @@ export class SimulationReplica {
     return true;
   }
 
-  private mayPump(
-    snapshot: SimulationSnapshotPayload,
-    now: number,
-    immediate: boolean,
-    refreshMs: number
-  ): boolean {
-    if (
-      this.commands !== null ||
-      snapshot.paused ||
-      now - this.receivedAt > 1000
-    )
-      return false;
-    return immediate || !(now - this.lastSentAt < refreshMs - 1);
-  }
-
   private authorityTick(
     snapshot: SimulationSnapshotPayload,
     now: number
@@ -388,10 +378,16 @@ export class SimulationReplica {
   }
 
   private inputTick(snapshot: SimulationSnapshotPayload, now: number): number {
-    const rendered = this.timeline?.presentTick() ?? snapshot.tick;
+    const rendered = this.options.simulation.presentation?.interpolate
+      ? Math.round(this.sampledTick() ?? snapshot.tick)
+      : (this.timeline?.presentTick() ?? snapshot.tick);
     return (
       Math.max(rendered, Math.floor(this.presentTarget(snapshot, now))) + 1
     );
+  }
+
+  sampledTick(): number | null {
+    return this.rendered?.tick ?? null;
   }
 
   sample(): unknown | null {
