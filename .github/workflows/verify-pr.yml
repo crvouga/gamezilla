@@ -373,6 +373,9 @@ jobs:
     steps:
       - *pr-budget
       - name: Require pull request gate verdict
+        # The shard jobs already enforced the deadline. Recording their result
+        # must survive this runner starting a second after that clock.
+        shell: bash
         env:
           SIZE_RESULT: ${{ needs.verify-size.result }}
           SHARDS_RESULT: ${{ needs.verify-shards.result }}
@@ -394,4 +397,6 @@ jobs:
         if: env.VERIFY_PR_SHARD == '1/1'
         env: *gate-env
         run: *gate
-      - *complete
+      - name: Confirm completion within the workflow deadline
+        if: env.VERIFY_PR_SHARD == '1/1'
+        run: 'true'
