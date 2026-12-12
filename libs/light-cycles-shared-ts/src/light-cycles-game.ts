@@ -89,6 +89,12 @@ function simulationOf(mode: LightCyclesMode): RegisteredSimulation {
     },
     {
       bots: { input: bot },
+      presentation: {
+        canPresentPrediction: (confirmed, predicted) =>
+          predicted.phase === 'running' ||
+          predicted.phase === 'countdown' ||
+          predicted.phase === confirmed.phase,
+      },
       input: { mode: 'commands', maxPendingPerPlayer: 4, maxAgeTicks: 30 },
       rounds: {
         current: (state) => state.round,
