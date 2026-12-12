@@ -46,17 +46,6 @@
   border-radius: inherit;
 }
 
-.lockup {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--ui-space-3);
-  max-width: 100%;
-  vertical-align: middle;
-}
-.lockupName {
-  min-width: 0;
-}
-
 .wordSurface {
   --word-tray: var(--ui-color-game-word-tiles-canvas);
   --word-slot: var(--ui-color-highlight);
@@ -97,4 +86,15 @@ button.wordSquare {
 }
 rect.wordSquare {
   rx: calc(var(--word-radius) / var(--word-map-columns, 1));
+}
+
+.lockup {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ui-space-3);
+  max-width: 100%;
+  vertical-align: middle;
+}
+.lockupName {
+  min-width: 0;
 }
