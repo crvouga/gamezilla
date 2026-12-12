@@ -1,7 +1,10 @@
 import type { DenialView } from '@libs/permissions-client-ts/denial-surface-view';
-import { DenialSurfaceView } from '@libs/permissions-client-ts/denial-surface-view';
 import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { ContentScreen } from '@pkgs/ui-root-client-ts/content-screen';
+import {
+  EmptyState,
+  type EmptyStateAction,
+} from '@pkgs/ui-root-client-ts/empty-state';
 import { ErrorState } from '@pkgs/ui-root-client-ts/error-state';
 import { LoadingState } from '@pkgs/ui-root-client-ts/loading-state';
 import type { JSX } from '@solidjs/web';
@@ -21,6 +24,37 @@ export type MultiplayerLinkScreenViewProps = {
   readonly onGoToSpaces: () => void;
 };
 
+/**
+ * The space limit: its own way forward (See plans) when it has one, and
+ * always the way to Spaces, where a hosted space is stopped to open another.
+ */
+function Limited(props: {
+  readonly denial: DenialView;
+  readonly onGoToSpaces: () => void;
+}): JSX.Element {
+  const { t } = useLingui();
+  const spaces = (): EmptyStateAction => ({
+    label: t`Go to Spaces`,
+    onClick: () => props.onGoToSpaces(),
+  });
+  const forward = (): EmptyStateAction | undefined => {
+    const action = props.denial.action;
+    return action === undefined
+      ? undefined
+      : { label: action.label, onClick: () => action.onPress() };
+  };
+  return (
+    <EmptyState
+      icon={props.denial.icon}
+      title={props.denial.title}
+      body={props.denial.body}
+      action={forward() ?? spaces()}
+      secondaryAction={forward() === undefined ? undefined : spaces()}
+      dataSet={props.denial.dataSet}
+    />
+  );
+}
+
 function Opening(props: MultiplayerLinkScreenViewProps): JSX.Element {
   const { t } = useLingui();
   return (
@@ -31,7 +65,9 @@ function Opening(props: MultiplayerLinkScreenViewProps): JSX.Element {
     >
       <Switch fallback={<LoadingState />}>
         <Match when={props.status === 'limited' ? props.denial : undefined}>
-          {(denial) => <DenialSurfaceView denial={denial()} />}
+          {(denial) => (
+            <Limited denial={denial()} onGoToSpaces={props.onGoToSpaces} />
+          )}
         </Match>
         <Match when={props.status === 'failed'}>
           <ErrorState
