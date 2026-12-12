@@ -277,3 +277,66 @@
     }
   }
 }
+@container game-column (max-width: 879.98px) {
+  [data-game-column]
+    [data-game-information].band:has(> [data-game-slot="history"] > *):not(
+      :has([data-record-outline])
+    ) {
+    & > [data-component="GameStageStatus"] {
+      flex-grow: 3;
+    }
+    & > [data-game-slot="history"] {
+      flex-grow: 2;
+    }
+    &
+      .line
+      > [data-component="GameTurnPill"]
+      [data-component="GameTurnPillBody"]
+      > [data-component="GameTurnPillWords"]
+      > * {
+      flex: none;
+      --turn-words-ink-room: calc(2 * var(--ui-space-hairline));
+      padding: var(--turn-words-ink-room) var(--turn-words-ink-room)
+        var(--ui-space-0);
+    }
+  }
+}
+@container game-column (max-width: 879.98px) {
+  [data-game-information].band:has(
+    .line
+      > [data-component="P"]
+      + [data-component="GameTurnPill"]:not([data-spoken-only])
+  ):has(> [data-game-slot="history"] > *):not(:has([data-record-outline])) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    height: auto;
+    & > [data-component="GameStageStatus"],
+    & > [data-component="GameStageStatus"] > [data-component="ScrollView"],
+    & > [data-component="GameStageStatus"] [data-component="ScrollViewContent"],
+    & .line {
+      display: contents;
+    }
+    & .line > [data-component="P"] {
+      grid-column: 1 / -1;
+      padding-block-start: var(--ui-space-1);
+      text-align: center;
+    }
+    & .line > [data-component="GameTurnPill"],
+    & > [data-game-slot="history"] {
+      height: 40px;
+    }
+  }
+}
+@container game-column (min-width: 880px) {
+  .line:has(
+    > [data-component="P"]
+      + [data-component="GameTurnPill"]:not([data-spoken-only])
+  ) {
+    flex-wrap: wrap;
+    row-gap: var(--ui-space-1);
+    padding-block: var(--ui-space-1);
+    & > [data-component="P"] {
+      flex-basis: 100%;
+    }
+  }
+}
