@@ -22,6 +22,21 @@
   overflow: hidden;
 }
 
+.appBarBrand > [data-component="AppLogo"] {
+  flex-shrink: 1;
+  min-width: 0;
+}
+.appBarBrand > [data-component="AppLogo"] > img {
+  flex-shrink: 0;
+}
+.appBarBrand > [data-component="AppLogo"] > span {
+  flex-shrink: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .appBarNav {
   display: flex;
   align-items: center;

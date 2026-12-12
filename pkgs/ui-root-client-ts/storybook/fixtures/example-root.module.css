@@ -10,6 +10,12 @@
 .extraLarge {
   min-height: 40rem;
 }
+.inset {
+  padding: var(--ui-space-lg);
+}
+.inset:has(> [data-screen]) {
+  padding: 0;
+}
 .bounded {
   height: 40rem;
   min-height: 0;

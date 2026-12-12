@@ -29,10 +29,8 @@ export function ExampleRoot(props: ExampleRootProps): JSX.Element {
     <div
       class={spaced([
         'box',
-        spacingClass({
-          gap: props.gap ?? 'lg',
-          padding: props.bounded === true ? undefined : 'lg',
-        }),
+        spacingClass({ gap: props.gap ?? 'lg' }),
+        props.bounded === true ? undefined : styles['inset'],
         props.grow === true ? 'flex-1' : undefined,
         props.minHeight === undefined ? undefined : MIN_HEIGHT[props.minHeight],
         props.bounded === true ? styles['bounded'] : undefined,

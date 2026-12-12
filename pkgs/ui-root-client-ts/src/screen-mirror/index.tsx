@@ -81,28 +81,30 @@ export function ScreenMirror(props: ScreenMirrorProps): JSX.Element {
   });
   return (
     <div
-      ref={host}
       class="box w-full overflow-hidden rounded-card border border-border bg-surface"
-      style={{
-        'max-width': `${size().w + BORDER_PX * 2}px`,
-        height: `${Math.round(size().h * scale())}px`,
-      }}
+      style={{ 'max-width': `${size().w + BORDER_PX * 2}px` }}
       {...dataAttrs({ component: 'ScreenMirror' })}
     >
-      <iframe
-        class="box border-0"
-        title={props.title}
-        sandbox="allow-same-origin"
-        onLoad={(event) => showWhenSet(event.currentTarget)}
-        srcdoc={mirroredDocument(styles(), props.html)}
-        style={{
-          width: `${size().w}px`,
-          height: `${size().h}px`,
-          transform: `scale(${scale()})`,
-          'transform-origin': 'top left',
-        }}
-        {...dataAttrs(props.dataSet)}
-      />
+      <div
+        ref={host}
+        class="box w-full overflow-hidden"
+        style={{ 'aspect-ratio': `${size().w} / ${size().h}` }}
+      >
+        <iframe
+          class="box border-0"
+          title={props.title}
+          sandbox="allow-same-origin"
+          onLoad={(event) => showWhenSet(event.currentTarget)}
+          srcdoc={mirroredDocument(styles(), props.html)}
+          style={{
+            width: `${size().w}px`,
+            height: `${size().h}px`,
+            transform: `scale(${scale()})`,
+            'transform-origin': 'top left',
+          }}
+          {...dataAttrs(props.dataSet)}
+        />
+      </div>
     </div>
   );
 }
