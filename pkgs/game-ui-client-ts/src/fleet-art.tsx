@@ -11,7 +11,6 @@ export const FLEET_COLORS = {
   ember: 'var(--ui-color-game-battleship-two)',
 } as const;
 
-// Each square is 100 units. The bow points along the placement direction.
 export const FLAGSHIP = {
   hull: 'M12 26 44 13H288Q344 13 390 50Q344 87 288 87H44L12 74Z',
   deck: 'M30 34 54 25H284Q326 25 364 50Q326 75 284 75H54L30 66Z',

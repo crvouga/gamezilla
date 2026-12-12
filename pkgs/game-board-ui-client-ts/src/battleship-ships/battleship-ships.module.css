@@ -6,8 +6,6 @@
   z-index: 1;
 }
 .shipSlot {
-  /* Negative grid lines count from the far edge. Keep cropped hulls
-     anchored to their true starting square outside the visible region. */
   position: absolute;
   left: calc(100% * var(--ship-col) / var(--bs-grid-cols));
   top: calc(100% * var(--ship-row) / var(--bs-grid-rows));
