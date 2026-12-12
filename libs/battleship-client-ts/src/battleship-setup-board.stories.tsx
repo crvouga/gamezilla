@@ -101,6 +101,19 @@ export const Empty: Story = {
     await expect(
       canvas.queryByTestId('game-session-setup-precision')
     ).toBeNull();
+    await expect(
+      canvas.getByTestId('game-session-setup-progress')
+    ).toHaveTextContent('0 of 5 ships placed');
+    await expect(
+      canvas.getByTestId('game-session-setup-ship-carrier')
+    ).toBeChecked();
+  },
+};
+
+/** The first choice on an empty board places the Carrier with its bow there. */
+export const FirstShipPlaced: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
     const bow = canvas.getByTestId('game-session-setup-cell-a1');
     await userEvent.click(bow);
     await expect(bow).toHaveAccessibleName('A1: Carrier');
