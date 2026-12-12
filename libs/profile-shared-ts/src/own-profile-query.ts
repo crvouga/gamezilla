@@ -8,6 +8,7 @@ export const ownProfile = defineQuery({
       SELECT id, created_at, username, username_norm, avatar_config, username_changed_at, account_kind, deleted_at
       FROM profile
       WHERE id = ${ctx.env.actorId}
+      ORDER BY id
 `);
     return { profile: rows };
   },

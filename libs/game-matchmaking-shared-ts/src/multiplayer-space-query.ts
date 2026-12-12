@@ -57,15 +57,18 @@ export const multiplayerSpaceQuery = defineQuery({
       ctx.db.query(sql`
         SELECT p.* FROM chess_multiplayer_players AS p
         INNER JOIN spaces AS s ON s.id = ${params.spaceId} AND p.owner_id = s.host_member_id
+        ORDER BY p.id
       `),
       ctx.db.query(sql`
         SELECT g.* FROM chess_multiplayer_games AS g
         INNER JOIN chess_multiplayer_players AS p ON p.game_id = g.id
         INNER JOIN spaces AS s ON s.id = ${params.spaceId} AND p.owner_id = s.host_member_id
+        ORDER BY g.id
       `),
       ctx.db.query(sql`
         SELECT os.* FROM chess_opponent_searches AS os
         INNER JOIN spaces AS s ON s.id = ${params.spaceId} AND os.owner_id = s.host_member_id
+        ORDER BY os.id
       `),
       ctx.db.query(sql`
         WITH space_games AS (
@@ -91,6 +94,7 @@ export const multiplayerSpaceQuery = defineQuery({
           p.username_changed_at, p.deleted_at
         FROM profile AS p
         INNER JOIN participant_ids AS pid ON pid.id = p.id
+        ORDER BY p.id
       `),
     ]);
     return {
