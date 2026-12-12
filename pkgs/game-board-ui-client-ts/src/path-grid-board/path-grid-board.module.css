@@ -12,7 +12,13 @@
   );
   margin-inline: auto;
   aspect-ratio: var(--path-columns) / var(--path-rows);
-  border-radius: var(--ui-radius-card);
+  border-radius: min(
+    var(--ui-radius-card),
+    40% /
+    var(--path-columns),
+    40% /
+    var(--path-rows)
+  );
   overflow: clip;
   background: var(--path-canvas);
   color: var(--ui-color-text);
@@ -21,8 +27,8 @@
   -webkit-user-select: none;
   -webkit-touch-callout: none;
 }
-.board[data-inspectable] {
-  touch-action: none;
+.board[data-tracing="true"] {
+  touch-action: pinch-zoom;
 }
 .plane {
   position: absolute;
@@ -30,13 +36,6 @@
   display: grid;
   grid-template-columns: repeat(var(--path-columns), minmax(0, 1fr));
   grid-template-rows: repeat(var(--path-rows), minmax(0, 1fr));
-  transform-origin: top left;
-}
-.fit {
-  position: absolute;
-  z-index: 5;
-  inset-block-end: var(--ui-space-2);
-  inset-inline-end: var(--ui-space-2);
 }
 .cell {
   position: relative;
@@ -82,7 +81,7 @@
 .endpoint {
   --path-cell: calc(100cqw / var(--path-columns));
   --endpoint-border: calc(var(--path-cell) * 0.06);
-  --endpoint-text-width: calc(var(--path-cell) * 0.62);
+  --endpoint-text-width: calc(var(--path-cell) * 0.66);
   position: relative;
   z-index: 2;
   display: grid;

@@ -180,10 +180,10 @@ export function NumberlinkBoard(props: NumberlinkBoardProps): JSX.Element {
       columns={props.definition.width}
       rows={props.definition.height}
       label={t`Numberlink board`}
-      navigationHint={
+      traceHint={
         props.editing
-          ? t`Pinch or hold still and release to zoom. Drag with two fingers to pan. Scroll while focused or use + and − to zoom, or 0 to fit.`
-          : t`Drag to trace. Tap a number to clear its pipe. Delete clears the focused pipe. Pinch, hold and release, or double-tap empty space to zoom. Drag with two fingers to pan. Scroll while focused or use + and − to zoom, or 0 to fit.`
+          ? t`Activate a tile to use the selected tool.`
+          : t`Drag to trace. Tap a number to clear its pipe. Press Enter to start or finish, arrows to trace, Escape to cancel and Delete to clear.`
       }
       testId="numberlink-board"
       endpoints={endpoints()}

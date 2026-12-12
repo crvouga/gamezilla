@@ -3,8 +3,7 @@ import {
   PATH_ART,
   pathColor,
 } from '@pkgs/game-ui-client-ts/game-tile/board-art';
-import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
-import { Button } from '@pkgs/ui-root-client-ts/button';
+import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
 import { Button as SdkButton } from '@ui-sdk/solid/button';
@@ -29,13 +28,6 @@ import { EndpointGlyph } from './endpoint';
 import { cellBox, center, extent, hexKey, runs } from './geometry';
 import styles from './path-grid-board.module.css';
 import { PortalMark, TerrainMarks } from './terrain';
-import {
-  type BoardListeners,
-  boardListeners,
-  boardNavigation,
-  createBoardKeyEntry,
-  createBoardViewport,
-} from './viewport';
 
 export type {
   PathGridBoardProps,
@@ -196,38 +188,50 @@ function PathLines(props: { board: PathGridBoardProps }): JSX.Element {
   );
 }
 
-type BoardNavigation = ReturnType<typeof boardNavigation>;
+const BOARD_KEYS = new Set([
+  'ArrowLeft',
+  'ArrowRight',
+  'ArrowUp',
+  'ArrowDown',
+  'Enter',
+  ' ',
+]);
 
-function attachBoard(
-  element: HTMLDivElement,
-  navigation: BoardNavigation,
-  listeners: BoardListeners
-): void {
-  element.addEventListener('wheel', navigation.wheel, { passive: false });
-  element.ownerDocument.addEventListener(
-    'pointerdown',
-    navigation.outside,
-    true
-  );
-  element.ownerDocument.addEventListener('pointerup', listeners.release);
-  element.ownerDocument.addEventListener('pointercancel', listeners.lose);
-  element.ownerDocument.defaultView?.addEventListener('blur', listeners.blur);
+const OWNS_KEYS =
+  'input, textarea, select, button, a[href], [contenteditable=""], [contenteditable="true"], [role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], [role="toolbar"], [role="tablist"], [role="radiogroup"], [role="slider"], [role="grid"], [tabindex]:not([tabindex="-1"])';
+
+function unclaimed(event: KeyboardEvent): boolean {
+  if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey)
+    return false;
+  if (!BOARD_KEYS.has(event.key)) return false;
+  const target = event.target;
+  if (!(target instanceof Element)) return true;
+  const root = target.ownerDocument;
+  if (target === root.body || target === root.documentElement) return true;
+  return target.closest(OWNS_KEYS) === null;
 }
 
-function detachBoard(
-  root: HTMLDivElement | undefined,
-  navigation: BoardNavigation,
-  listeners: BoardListeners
+function createBoardKeyEntry(
+  board: Pick<PathGridBoardProps, 'disabled' | 'onActivate' | 'onTraceStart'>,
+  host: () => HTMLElement | undefined,
+  enter: () => void
 ): void {
-  root?.removeEventListener('wheel', navigation.wheel);
-  root?.ownerDocument.removeEventListener(
-    'pointerdown',
-    navigation.outside,
-    true
-  );
-  root?.ownerDocument.removeEventListener('pointerup', listeners.release);
-  root?.ownerDocument.removeEventListener('pointercancel', listeners.lose);
-  root?.ownerDocument.defaultView?.removeEventListener('blur', listeners.blur);
+  const playable = (): boolean =>
+    board.disabled !== true &&
+    (board.onActivate !== undefined || board.onTraceStart !== undefined);
+  createEffect(playable, (enabled) => {
+    const document = host()?.ownerDocument;
+    if (!enabled || document === undefined) return undefined;
+    const listener = (event: KeyboardEvent): void => {
+      if (!unclaimed(event)) return;
+      const target = event.target;
+      if (target instanceof Node && host()?.contains(target) === true) return;
+      event.preventDefault();
+      enter();
+    };
+    document.addEventListener('keydown', listener);
+    return () => document.removeEventListener('keydown', listener);
+  });
 }
 
 function boardControls(
@@ -236,111 +240,29 @@ function boardControls(
 ) {
   let root: HTMLDivElement | undefined;
   const host = () => root;
-  const viewport = createBoardViewport(props, host);
-  const pointer = createPathGridPointer(props, host, viewport.bounds);
-  const navigation = boardNavigation(viewport, pointer, host);
-  const interrupt = () => {
-    navigation.cancelInspection();
-    pointer.cancel();
-    viewport.cancelContacts();
-  };
+  const pointer = createPathGridPointer(props, host);
   createEffect(
-    () => [props.columns, props.rows] as const,
+    () => [props.columns, props.rows, props.terrain?.hex] as const,
     ([columns, rows]) => {
-      untrack(interrupt);
-      viewport.reset();
+      untrack(pointer.cancel);
       resizeFocus(columns * rows);
     }
   );
   createEffect(
     () => props.disabled,
-    () => untrack(interrupt)
+    () => untrack(pointer.cancel)
   );
-  const listeners = boardListeners(
-    navigation,
-    (id) => pointer.owns(id) || viewport.points.has(id),
-    interrupt
-  );
-  onCleanup(() => {
-    detachBoard(root, navigation, listeners);
-    pointer.cancel();
-  });
+  onCleanup(pointer.cancel);
   return {
     host,
-    viewport,
-    navigation,
-    zoomKey(event: KeyboardEvent, index: number) {
-      if (event.key === 'Escape') navigation.cancelInspection();
-      if (!viewport.key(event, index)) return false;
-      navigation.cancelInspection();
-      pointer.cancel('interrupted', true);
-      if (viewport.points.size) viewport.inspect();
-      return true;
-    },
-    fit() {
-      pointer.cancel();
-      viewport.reset();
+    pointer,
+    focusCell(index: number) {
+      root
+        ?.querySelector<HTMLButtonElement>(`[data-cell="${index}"]`)
+        ?.focus({ preventScroll: true });
     },
     attach(element: HTMLDivElement) {
       root = element;
-      attachBoard(element, navigation, listeners);
-    },
-  };
-}
-
-function onViewControl(event: Event) {
-  return (
-    event.target instanceof Element &&
-    event.target.closest('[data-view-control]') !== null
-  );
-}
-
-function FitControl(props: { testId: string; onFit: () => void }): JSX.Element {
-  const { t } = useLingui();
-  return (
-    <div data-view-control="" class={styles['fit']}>
-      <Button
-        size="sm"
-        intent="neutral"
-        title={t`Fit board`}
-        onClick={() => props.onFit()}
-        dataSet={{ testid: `${props.testId}-fit` }}
-      />
-    </div>
-  );
-}
-
-function createViewFocus(
-  controls: ReturnType<typeof boardControls>,
-  focus: () => number
-) {
-  const focusCell = (index: number): void =>
-    controls
-      .host()
-      ?.querySelector<HTMLButtonElement>(`[data-cell="${index}"]`)
-      ?.focus({ preventScroll: true });
-  createEffect(
-    () => controls.viewport.zoomed(),
-    (zoomed) => {
-      const board = controls.host();
-      if (
-        zoomed &&
-        board?.contains(board.ownerDocument.activeElement) === false
-      )
-        focusCell(focus());
-    }
-  );
-  const keepAtFit = (): void => {
-    if (controls.viewport.view().scale === 1) focusCell(focus());
-  };
-  return {
-    focusCell,
-    fit(): void {
-      controls.fit();
-      keepAtFit();
-    },
-    key(event: KeyboardEvent): void {
-      if (controls.zoomKey(event, focus())) keepAtFit();
     },
   };
 }
@@ -360,7 +282,6 @@ function gridKey(
 function createCellKeys(
   props: PathGridBoardProps,
   controls: ReturnType<typeof boardControls>,
-  view: ReturnType<typeof createViewFocus>,
   marks: {
     readonly keyboard: () => void;
     readonly focus: (cell: number) => void;
@@ -368,7 +289,6 @@ function createCellKeys(
 ) {
   return (event: KeyboardEvent, index: number): void => {
     marks.keyboard();
-    if (controls.zoomKey(event, index)) return;
     if (
       props.disabled !== true &&
       props.onCellKey?.(event.key, index) === true
@@ -381,9 +301,8 @@ function createCellKeys(
     event.preventDefault();
     if (props.disabled !== true) props.onNavigate?.(next);
     const target = props.traceFocus?.(next) ?? next;
-    controls.viewport.reveal(target);
     marks.focus(target);
-    view.focusCell(target);
+    controls.focusCell(target);
   };
 }
 
@@ -394,14 +313,9 @@ function PathPlane(props: {
   focus: () => number;
   setFocus: (cell: number) => void;
   onKey: (event: KeyboardEvent, index: number) => void;
-  transform: () => string;
 }): JSX.Element {
   return (
-    <div
-      data-plane=""
-      class={styles['plane']}
-      style={{ transform: props.transform() }}
-    >
+    <div class={styles['plane']}>
       <PathLines board={props.board} />
       <For each={props.cells()}>
         {(index) => (
@@ -417,23 +331,6 @@ function PathPlane(props: {
       </For>
     </div>
   );
-}
-
-function pointerDownOnBoard(
-  event: PointerEvent,
-  navigation: BoardNavigation,
-  setInput: (input: 'keyboard' | 'pointer') => void
-): void {
-  if (onViewControl(event)) return;
-  setInput('pointer');
-  navigation.down(event);
-}
-
-function keyDownOnBoard(
-  event: KeyboardEvent,
-  view: ReturnType<typeof createViewFocus>
-): void {
-  if (onViewControl(event)) view.key(event);
 }
 
 function createBoardIndexes(props: PathGridBoardProps) {
@@ -465,13 +362,11 @@ function createPathSurface(props: PathGridBoardProps) {
   const controls = boardControls(props, (size) =>
     setFocus((cell) => (cell >= size ? 0 : cell))
   );
-  const { viewport, navigation } = controls;
-  const view = createViewFocus(controls, focus);
   createBoardKeyEntry(props, controls.host, () => {
     setInput('keyboard');
-    view.focusCell(focus());
+    controls.focusCell(focus());
   });
-  const key = createCellKeys(props, controls, view, {
+  const key = createCellKeys(props, controls, {
     keyboard: () => setInput('keyboard'),
     focus: setFocus,
   });
@@ -484,9 +379,6 @@ function createPathSurface(props: PathGridBoardProps) {
     endpoints,
     tracing,
     controls,
-    viewport,
-    navigation,
-    view,
     key,
   };
 }
@@ -498,7 +390,7 @@ function createPathSurface(props: PathGridBoardProps) {
 export function PathGridBoard(props: PathGridBoardProps): JSX.Element {
   const hintId = createUniqueId();
   const surface = createPathSurface(props);
-  const { viewport, navigation, view } = surface;
+  const { pointer } = surface.controls;
   return (
     <TraceSurface
       board={props}
@@ -508,31 +400,34 @@ export function PathGridBoard(props: PathGridBoardProps): JSX.Element {
       role="group"
       aria-label={props.label}
       aria-describedby={
-        viewport.enabled() && props.navigationHint
+        surface.tracing() && props.traceHint
           ? [props.describedBy, hintId].filter(Boolean).join(' ')
           : props.describedBy
       }
-      title={viewport.enabled() ? props.navigationHint : undefined}
       data-testid={props.testId}
       data-tracing={String(surface.tracing())}
-      data-inspectable={viewport.enabled() ? '' : undefined}
       data-input={surface.input()}
-      data-pannable={viewport.zoomed() ? '' : undefined}
       {...dataAttrs({ component: 'PathGridBoard' })}
       data-hex={props.terrain?.hex ? '' : undefined}
       style={pathGridStyle(extent(props))}
-      onPointerDown={(event) =>
-        pointerDownOnBoard(event, navigation, surface.setInput)
-      }
-      onKeyDown={(event) => keyDownOnBoard(event, view)}
-      onPointerMove={navigation.move}
-      onPointerUp={navigation.up}
-      onPointerCancel={navigation.lost}
-      onLostPointerCapture={navigation.lost}
+      onPointerDown={(event) => {
+        surface.setInput('pointer');
+        pointer.down(event);
+      }}
+      onPointerMove={pointer.move}
+      onPointerUp={pointer.up}
+      onPointerCancel={pointer.lost}
+      onLostPointerCapture={pointer.lost}
     >
-      <Show when={viewport.enabled() && props.navigationHint}>
+      <Show when={surface.tracing() && props.traceHint}>
         <span hidden id={hintId}>
-          {props.navigationHint}
+          {props.traceHint}
+          <Show when={props.terrain?.hex}>
+            {' '}
+            <Trans>
+              Use Q and E for upper diagonals, Z and C for lower diagonals.
+            </Trans>
+          </Show>
         </span>
       </Show>
       <PathPlane
@@ -542,11 +437,7 @@ export function PathGridBoard(props: PathGridBoardProps): JSX.Element {
         focus={surface.focus}
         setFocus={surface.setFocus}
         onKey={surface.key}
-        transform={viewport.transform}
       />
-      <Show when={viewport.zoomed()}>
-        <FitControl testId={props.testId} onFit={view.fit} />
-      </Show>
     </TraceSurface>
   );
 }

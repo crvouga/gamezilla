@@ -6,6 +6,7 @@ import {
 } from '@libs/numberlink-client-ts/numberlink-player.example';
 import { decodeNumberlinkDefinition } from '@libs/numberlink-shared-ts/numberlink-definition';
 import { decodeNumberlinkState } from '@libs/numberlink-shared-ts/numberlink-state';
+import { eventConstructor } from '@pkgs/bun-test-solid-client-ts/native-event';
 import { fireEvent } from '@solidjs/testing-library';
 import { isNumberlinkAction } from '../src/numberlink-fixtures';
 import { playerFixture, renderNumberlink } from './numberlink-client-fixture';
@@ -265,7 +266,7 @@ test('a second finger abandons the provisional route through both releases', () 
     expect(f.actions).toEqual([]);
     expect(f.board.querySelector('[data-path]')).toBeNull();
     const first = f.view.getByTestId('numberlink-board-cell-0');
-    fireEvent.keyDown(first, { key: '0' });
+    expect(first.getAttribute('aria-disabled')).toBe('false');
     f.pointer('pointerdown', 0);
     f.pointer('pointerup', 2);
     expect(f.actions).toHaveLength(1);
@@ -295,65 +296,55 @@ test('in-cell drags and coasting back to the start never tap-clear a saved line'
   }
 });
 
-test('a hold and focused wheel inspect a connected pipe without clearing or starting it', () => {
+test('browser shortcuts and wheel events remain available on focused cells', () => {
   const f = playerFixture();
-  const contact = (type: string, timeStamp: number) => {
-    const e = new PointerEvent(type, {
-      pointerId: 4,
-      pointerType: 'touch',
-      isPrimary: true,
-      button: 0,
-      bubbles: true,
-      clientX: 40,
-      clientY: 40,
-    });
-    Object.defineProperty(e, 'timeStamp', { value: timeStamp });
-    fireEvent(f.view.getByTestId('numberlink-board-cell-0'), e);
-  };
   try {
-    f.pointer('pointerdown', 0);
-    f.pointer('pointerup', 2);
-    contact('pointerdown', 100);
-    contact('pointerup', 850);
-    expect(f.board.hasAttribute('data-pannable')).toBe(true);
     const first = f.view.getByTestId('numberlink-board-cell-0');
-    fireEvent.keyDown(first, { key: '0' });
-    expect(f.board.hasAttribute('data-pannable')).toBe(false);
-    contact('pointerdown', 1000);
-    const wheel = new MouseEvent('wheel', {
-      bubbles: true,
-      clientX: 40,
-      clientY: 40,
-      cancelable: true,
-    });
-    Object.defineProperties(wheel, {
-      deltaX: { value: 0 },
-      deltaY: { value: -50 },
-      deltaMode: { value: 0 },
-    });
-    fireEvent(first, wheel);
-    contact('pointerup', 1050);
-    expect(f.board.hasAttribute('data-pannable')).toBe(true);
-    expect(f.actions).toHaveLength(1);
+    first.focus();
+    for (const key of ['+', '-', '=', '0']) {
+      for (const ctrlKey of [false, true]) {
+        expect(
+          fireEvent.keyDown(first, { key, ctrlKey, cancelable: true })
+        ).toBe(true);
+      }
+    }
+    for (const ctrlKey of [false, true]) {
+      const event = new MouseEvent('wheel', {
+        ctrlKey,
+        bubbles: true,
+        cancelable: true,
+      });
+      fireEvent(first, event);
+      expect(event.defaultPrevented).toBe(false);
+    }
+    expect(f.actions).toHaveLength(0);
+    expect(document.activeElement).toBe(first);
   } finally {
     f.view.unmount();
   }
 });
 
-test('a read-only follower can inspect a board without editing its paths', () => {
+test('a second contact outside the board and window blur cancel without clearing a saved pipe', () => {
   const f = playerFixture();
   try {
     f.pointer('pointerdown', 0);
     f.pointer('pointerup', 2);
-    f.setDisabled(true);
-    const first = f.view.getByTestId('numberlink-board-cell-0');
-    fireEvent.keyDown(first, { key: '+' });
-    expect(f.board.hasAttribute('data-pannable')).toBe(true);
     f.pointer('pointerdown', 0);
-    f.pointer('pointermove', 1);
-    f.pointer('pointerup', 1);
+    fireEvent(
+      document.body,
+      new PointerEvent('pointerdown', {
+        pointerId: 2,
+        pointerType: 'touch',
+        bubbles: true,
+      })
+    );
+    f.pointer('pointerup', 0);
+    f.pointer('pointerdown', 2);
+    const WindowEvent = eventConstructor(window);
+    window.dispatchEvent(new WindowEvent('blur'));
+    f.pointer('pointerup', 2);
     expect(f.actions).toHaveLength(1);
-    expect(first.getAttribute('aria-disabled')).toBe('true');
+    expect(savedPairIds(f.definition, f.state())).toEqual(['pair-1']);
   } finally {
     f.view.unmount();
   }

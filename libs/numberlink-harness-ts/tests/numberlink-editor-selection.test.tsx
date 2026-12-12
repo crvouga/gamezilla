@@ -75,7 +75,7 @@ test('builder saves paired features atomically and can erase them after a draft 
   }
 });
 
-test('zoomed editor taps place once while panning and Escape leave the draft alone', () => {
+test('editor taps place once while dragging from a blank and Escape leave the draft alone', () => {
   const f = editorFixture();
   const root = f.view.getByTestId('numberlink-board');
   const tile = f.view.getByTestId('numberlink-board-cell-1');
@@ -93,7 +93,6 @@ test('zoomed editor taps place once while panning and Escape leave the draft alo
       })
     );
   try {
-    fireEvent.keyDown(tile, { key: '+' });
     send('pointerdown', 120);
     send('pointermove', 75);
     send('pointerup', 120);
