@@ -4,7 +4,7 @@ import { t } from '@lingui/core/macro';
 const lightCycles = gamePreferences('light-cycles');
 
 export const lightCyclesCameraPreference = lightCycles.choice('camera', {
-  title: () => t`Camera`,
+  title: () => t`Starting view`,
   caption: () => t`What the arena shows when a round starts.`,
   default: 'follow',
   options: [
@@ -32,9 +32,3 @@ export const lightCyclesTurnPreviewPreference = lightCycles.toggle(
     default: true,
   }
 );
-
-export const lightCyclesTouchPadsPreference = lightCycles.toggle('touch-pads', {
-  title: () => t`Show steering pads`,
-  caption: () => t`On a phone or tablet, the arrow pads under the arena.`,
-  default: true,
-});

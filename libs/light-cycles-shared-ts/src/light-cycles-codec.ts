@@ -6,6 +6,7 @@ import {
   type LightCyclesConfig,
   type LightCyclesSeat,
 } from './light-cycles-config';
+import type { Course } from './light-cycles-course';
 import type { LightCyclesHeading } from './light-cycles-heading';
 import { decodeTrailRuns, encodeTrailRuns } from './light-cycles-rle';
 import type {
@@ -18,7 +19,28 @@ import type {
 } from './light-cycles-state';
 import { isValidLightCyclesState } from './light-cycles-validate';
 
-const VERSION = 'L1';
+const COURSES = new Map<string, Course>([
+  ['L1', {}],
+  ['L2C', { circuit: true }],
+  ['L2G', { gates: true }],
+  ['L2B', { circuit: true, gates: true }],
+  ['L2O', { overtime: true }],
+  ['L2CO', { circuit: true, overtime: true }],
+  ['L2GO', { gates: true, overtime: true }],
+  ['L2BO', { circuit: true, gates: true, overtime: true }],
+]);
+
+function version(state: Course) {
+  if (!state.circuit && !state.gates && !state.overtime) return 'L1';
+  for (const [key, course] of COURSES)
+    if (
+      course.circuit === state.circuit &&
+      course.gates === state.gates &&
+      course.overtime === state.overtime
+    )
+      return key;
+  throw new Error('Unknown Light Cycles course');
+}
 const FIELDS = 15;
 const PHASES: Readonly<Record<LightCyclesPhase, string>> = {
   countdown: 'c',
@@ -80,7 +102,7 @@ function encodeState(state: LightCyclesState): string {
       ? '-'
       : `${seatToken(state.result.winner)}${REASONS[state.result.reason]}`;
   return [
-    VERSION,
+    version(state),
     state.width,
     state.height,
     state.targetScore,
@@ -271,10 +293,11 @@ function decodeFields(
 ): LightCyclesState | null {
   const seats = decodeSeats(fields[5]);
   const numbers = decodeNumbers(fields);
-  if (fields[0] !== VERSION || numbers === null || seats.length === 0)
+  const course = COURSES.get(fields[0] ?? '');
+  if (course === undefined || numbers === null || seats.length === 0)
     return null;
   const board = decodeBoard(fields, seats, config);
-  return board === null ? null : { seats, ...numbers, ...board };
+  return board === null ? null : { seats, ...course, ...numbers, ...board };
 }
 
 export function lightCyclesCodec(
