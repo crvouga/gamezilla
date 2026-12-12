@@ -26,7 +26,7 @@ import {
 } from './game-frame-status-view';
 import { GameSessionBoardLayout } from './game-session-board-layout';
 import type { FramePlaceProps } from './game-session-screen-view';
-import { createRailCommands } from './use-rail-commands';
+import { createRailCommands, RAIL_COACH_LINES } from './use-rail-commands';
 
 type Props = FramePlaceProps;
 
@@ -168,6 +168,7 @@ function PlayActions(props: Props): JSX.Element {
  * and nobody else watches the table.
  */
 export function PlayBotsStagePlace(props: Props): JSX.Element {
+  const rail = createRailCommands();
   return (
     <GameSessionBoardLayout
       {...props}
@@ -175,7 +176,12 @@ export function PlayBotsStagePlace(props: Props): JSX.Element {
       statusSpokenOnly={quietStatus(props)}
       coachLine={
         <Show when={props.coach}>
-          {(coach) => <CoachLine {...coach().line} />}
+          {(coach) => (
+            <CoachLine
+              {...coach().line}
+              numberOfLines={rail.inline() ? RAIL_COACH_LINES : undefined}
+            />
+          )}
         </Show>
       }
       statusLine={
