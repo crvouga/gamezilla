@@ -5,6 +5,7 @@ import type {
   SqlClient,
 } from '@pkgs/sql-client-root-shared-ts/interface';
 import type { Value } from '@pkgs/sql-root-shared-ts/sql';
+import type { OwnerLane, RunExclusive } from './owner-queue';
 import type { RpcRequest, RpcResponse, SqlWire } from './rpc';
 import { RPC_ERROR_TX_ABORTED, serializeError, withErrorCode } from './rpc';
 import { sqlFromWire } from './sql-wire';
@@ -59,6 +60,10 @@ function isBytesPayload(
   return hasField(value, 'bytes') && value.bytes instanceof Uint8Array;
 }
 
+function laneOf(sql: SqlWire): OwnerLane | undefined {
+  return /^\s*SELECT\b/i.test(sql.sql) ? 'read' : undefined;
+}
+
 function requestOrigin(request: RpcRequest): string | undefined {
   return request.origin ?? request.from;
 }
@@ -82,7 +87,7 @@ export type ActiveTx = {
 
 export type OwnerHandlerDeps = {
   readonly timers: Timers;
-  readonly runExclusive: <T>(fn: () => Promise<T>) => Promise<T>;
+  readonly runExclusive: RunExclusive;
   readonly ensureOpen: () => Promise<
     SqlClient & { prepare: SqlClient['prepare'] }
   >;
@@ -173,7 +178,7 @@ async function handleBeginTx(
           rejectBegin(error);
           throw error;
         }
-      })
+      }, 'transaction')
       .catch(rejectBegin);
   });
   return { id: request.id, ok: true, result: { txId } };
@@ -183,9 +188,8 @@ async function handleQuery(
   deps: OwnerHandlerDeps,
   request: RpcRequest
 ): Promise<RpcResponse> {
-  const rows = await deps.runExclusive(() =>
-    querySql(deps, checkedPayload(request, isSqlWire))
-  );
+  const sql = checkedPayload(request, isSqlWire);
+  const rows = await deps.runExclusive(() => querySql(deps, sql), laneOf(sql));
   return { id: request.id, ok: true, result: rows };
 }
 
