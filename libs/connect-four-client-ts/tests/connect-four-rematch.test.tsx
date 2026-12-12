@@ -35,6 +35,9 @@ test('a replay branch can cancel a pending bot, undo a loss and defend without a
   expect(view.container.textContent).toContain('From move 6');
   await click('hint');
   expect(view.container.textContent).toContain('Block the threat in column 4');
+  expect(
+    view.getByTestId('rematch-board-column-4').getAttribute('aria-label')
+  ).toContain('Suggested move');
   await click('board-column-6');
   expect(view.container.textContent).toContain('Bot is thinking');
   await click('undo');

@@ -29,6 +29,38 @@ function mistake(action: string, position: string) {
   return t`Yellow can defend that line. Try another column.`;
 }
 
+function challengePlay(
+  start: string,
+  limit: number,
+  remaining: (count: number) => Horizon
+): LessonStep['play'] {
+  const accepted: { position: string; action: string; result: string }[] = [];
+  return (position, action, count) => {
+    const column = parseConnectFourColumn(action);
+    if (
+      column === null ||
+      !Number.isInteger(count) ||
+      count < 0 ||
+      count >= limit ||
+      position.length !== start.length + 2 * count ||
+      !position.startsWith(start)
+    )
+      return null;
+    const known = accepted[count];
+    if (known?.position === position && known.action === action)
+      return known.result;
+    const next = forceWin(
+      decodeConnectFour(position),
+      column,
+      remaining(count)
+    );
+    if (!next) return null;
+    const result = encodeConnectFour(next);
+    accepted[count] = { position, action, result };
+    return result;
+  };
+}
+
 function challenge(
   copy: Pick<LessonStep, 'id' | 'title' | 'explanation' | 'success' | 'prompt'>,
   setup: string,
@@ -48,20 +80,7 @@ function challenge(
         ? t`Win in two red drops against any defense. Yellow replies automatically.`
         : t`Win in three red drops against any defense. Yellow replies automatically.`,
     initial: () => start,
-    play(position, action, count) {
-      const game = decodeConnectFour(position);
-      const column = parseConnectFourColumn(action);
-      if (
-        column === null ||
-        count < 0 ||
-        count >= limit ||
-        !position.startsWith(start) ||
-        game.moves.length !== setup.length + 2 * count
-      )
-        return null;
-      const next = forceWin(game, column, remaining(count));
-      return next ? encodeConnectFour(next) : null;
-    },
+    play: challengePlay(start, limit, remaining),
     reachedGoal: (position) => decodeConnectFour(position).result === 1,
     mistakePrompt: mistake,
     nextPrompt(position, count) {

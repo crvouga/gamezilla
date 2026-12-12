@@ -135,7 +135,13 @@ function createConnectFourView(props: BoardProps) {
     if (!playable()) return null;
     return confirming() ? 'choose' : 'drop';
   };
-  return { confirming, game, playable, choice, action };
+  const columnLabel = (column: number, occupied: number, full: boolean) => {
+    const label = columnLabelText(column, occupied, full, action(column));
+    return props.suggested === String(column)
+      ? t`Suggested move. ${label}`
+      : label;
+  };
+  return { confirming, game, playable, choice, columnLabel };
 }
 
 export function ConnectFourBoard(props: BoardProps): JSX.Element {
@@ -186,9 +192,7 @@ export function ConnectFourBoard(props: BoardProps): JSX.Element {
       cellLabel={(column, row, disc) =>
         cellLabelText(game(), column, row, disc)
       }
-      columnLabel={(column, occupied, full) =>
-        columnLabelText(column, occupied, full, view.action(column))
-      }
+      columnLabel={view.columnLabel}
       onDrop={choice.drop}
     />
   );
