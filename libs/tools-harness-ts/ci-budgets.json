@@ -49,6 +49,10 @@
           "beforeSetup": 150,
           "beforeProduction": 100
         },
+        "release-integrity": {
+          "beforeSetup": 20,
+          "beforeProduction": 10
+        },
         "release-indexes": {
           "beforeSetup": 100,
           "beforeProduction": 40
@@ -72,6 +76,7 @@
           "titles": ["Release · push", "Release · manual"],
           "jobs": [
             "release-build",
+            "release-integrity",
             "release-data",
             "release-indexes",
             "release-promote",
