@@ -2,6 +2,7 @@ import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
 import {
   createEffect,
+  createMemo,
   createSignal,
   createUniqueId,
   For,
@@ -154,31 +155,47 @@ function createTileBoardInput(props: TileBoardProps) {
 }
 
 function TerrainLayer(props: {
+  columns: number;
+  rows: number;
   tiles: readonly TileBoardTile[];
   testId: string;
 }): JSX.Element {
+  const offsets = createMemo(() =>
+    Array.from({ length: props.rows }, (_, row) => row * props.columns)
+  );
   return (
     <div class={styles['tiles']} data-board-layer="terrain">
-      <For keyed={false} each={props.tiles}>
-        {(tile, index) => (
-          <span
-            class={styles['tile']}
-            role="img"
-            aria-label={tile().label}
-            data-terrain={tile().terrain}
-            data-marked={String(tile().marked)}
-            data-testid={`${props.testId}-tile-${index}`}
-          >
-            <Show when={tile().marked}>
-              <Show
-                when={tile().markArt}
-                keyed
-                fallback={<span class={styles['mark']} aria-hidden="true" />}
-              >
-                {(draw) => draw()}
-              </Show>
-            </Show>
-          </span>
+      <For each={offsets()}>
+        {(start) => (
+          <div class={styles['terrainRow']}>
+            <For
+              keyed={false}
+              each={props.tiles.slice(start, start + props.columns)}
+            >
+              {(tile, index) => (
+                <span
+                  class={styles['tile']}
+                  role="img"
+                  aria-label={tile().label}
+                  data-terrain={tile().terrain}
+                  data-marked={String(tile().marked)}
+                  data-testid={`${props.testId}-tile-${start + index}`}
+                >
+                  <Show when={tile().marked}>
+                    <Show
+                      when={tile().markArt}
+                      keyed
+                      fallback={
+                        <span class={styles['mark']} aria-hidden="true" />
+                      }
+                    >
+                      {(draw) => draw()}
+                    </Show>
+                  </Show>
+                </span>
+              )}
+            </For>
+          </div>
         )}
       </For>
     </div>
@@ -291,7 +308,7 @@ export function TileBoard(props: TileBoardProps): JSX.Element {
       onLostPointerCapture={input.cancel}
     >
       <InputHelp id={instructionsId} text={props.inputDescription} />
-      <TerrainLayer tiles={props.tiles} testId={props.testId} />
+      <TerrainLayer {...props} />
       <PieceLayer pieces={props.pieces} />
       {props.boardTool}
       <Show when={props.feedback}>
