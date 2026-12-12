@@ -104,10 +104,6 @@ export async function checkCheckpointMonotonicPerScope(
   for (const row of rows) {
     const checkpoint = row.last_checkpoint;
     if (checkpoint === null || checkpoint.length === 0) continue;
-    if (isLegacyWallClockCheckpoint(checkpoint)) {
-      state.checkpointByScope.delete(row.scope_hash);
-      continue;
-    }
     const regressed = checkMonotonicAdvance({
       map: state.checkpointByScope,
       key: row.scope_hash,
