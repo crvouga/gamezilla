@@ -32,18 +32,6 @@ export function stamp(ms: number, zone: PersonZone, withDate: boolean): string {
   return `${localText} ${zone.zoneLabel}  ${utcText}Z`;
 }
 
-export function crossesMidnight(
-  startMs: number,
-  endMs: number,
-  zone: PersonZone
-): boolean {
-  return (
-    localIso(startMs, zone).slice(0, 10) !==
-      localIso(endMs, zone).slice(0, 10) ||
-    utcIso(startMs).slice(0, 10) !== utcIso(endMs).slice(0, 10)
-  );
-}
-
 export function humanSpan(ms: number): string {
   const total = Math.abs(ms);
   if (total < 1_000) return `${Math.round(total)}ms`;
