@@ -131,6 +131,17 @@ describe('a workflow that tries to escape its budget', () => {
 });
 
 describe('a workflow that tries to escape its budget', () => {
+  test('renaming a required check cannot silently drop it from verification', () => {
+    expect(
+      violations(
+        withWorkflow(
+          'verify-pr.yml',
+          pr.replace('name: verify:end', 'name: optional')
+        )
+      )
+    ).toContain('expected exactly one required check named verify:end');
+  });
+
   test('a skippable required check is refused', () => {
     expect(
       violations(
