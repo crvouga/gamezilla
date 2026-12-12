@@ -12,6 +12,7 @@ import {
 import type { LightCyclesState } from '@libs/light-cycles-shared-ts/light-cycles-state';
 import { t } from '@lingui/core/macro';
 import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
+import { useSpaceSessionStatus } from '@pkgs/space-ui-client-ts/space-shell';
 import {
   type FrameBoardPaint,
   type GameFrame,
@@ -22,8 +23,8 @@ import {
 } from '@pkgs/turn-game-shared-ts/game-frame';
 import type { GameSimulationControls } from '@pkgs/turn-game-shared-ts/game-presentation';
 import type { GameSide } from '@pkgs/turn-game-shared-ts/game-rules';
-import type { JSX } from '@solidjs/web';
-import { createMemo } from 'solid-js';
+import { type JSX } from '@solidjs/web';
+import { createMemo, merge } from 'solid-js';
 import { decodeLightCycles } from './light-cycles-decode';
 import { roundLabel, steeringLine } from './light-cycles-view';
 
@@ -69,17 +70,41 @@ function rideHere(
   ];
 }
 
+function roomBoard(source: GameFrameBoardProps) {
+  const room = useSpaceSessionStatus();
+  if (!room) return source;
+  const waiting = () => room.paused === true && source.simulation !== undefined;
+  const position = createMemo<string>((last) =>
+    waiting() && last !== undefined ? last : source.position
+  );
+  return merge(source, {
+    get position() {
+      return position();
+    },
+    get simulation() {
+      const controls = source.simulation;
+      if (!waiting() || !controls) return controls;
+      return { ...controls, paused: true, sides: [] };
+    },
+  });
+}
+
 function lightCyclesBoard(
-  props: GameFrameBoardProps,
+  source: GameFrameBoardProps,
   readPosition: PositionReader
 ): GameFrameBoardSession<JSX.Element> {
+  const props = roomBoard(source);
   const line = createMemo(() => {
+    if (props.simulation?.paused || props.simulation?.stale)
+      return props.viewer
+        ? t`${LIGHT_CYCLES_RIDERS[props.viewer].name} · Reconnecting…`
+        : t`Reconnecting…`;
     const state = readPosition(props.position);
     return state === null ? null : steeringLine(state, props.simulation);
   });
   return {
     Board: () => LightCyclesBoardView(props),
-    actions: () => rideHere(props.simulation),
+    actions: () => (props.simulation?.paused ? [] : rideHere(props.simulation)),
     line,
   };
 }

@@ -201,7 +201,7 @@ export function nextRoundSeconds(state: LightCyclesState): number {
 export function awayOverlay(): TrailOverlay {
   return {
     title: t`Reconnecting`,
-    detail: t`Steering resumes when the game returns.`,
+    detail: t`Steering is unavailable until the arena syncs.`,
   };
 }
 
@@ -238,10 +238,10 @@ export function steeringOf(
   controls: GameSimulationControls | undefined,
   side: GameSide | undefined
 ): LightCyclesSteering {
+  if (controls?.stale || controls?.paused) return 'away';
   if (state.phase === 'completed') return 'finished';
   if (controls === undefined || side === undefined) return 'watching';
   if (controls.elsewhere?.includes(side) === true) return 'elsewhere';
-  if (controls.stale || controls.paused) return 'away';
   if (state.phase === 'round-over') return 'round-over';
   if (state.riders.find((rider) => rider.seat === side)?.alive !== true)
     return 'crashed';
@@ -259,7 +259,7 @@ export function steeringText(
     case 'elsewhere':
       return t`You ride ${name} from another of your devices.`;
     case 'away':
-      return t`Reconnecting. Steering resumes when the game returns.`;
+      return t`Reconnecting. Steering is unavailable until the arena syncs.`;
     case 'finished':
       return t`The Light Cycles game is finished.`;
     case 'round-over':

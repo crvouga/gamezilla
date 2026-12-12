@@ -257,8 +257,9 @@ function ArenaStatus(props: ArenaProps & { readonly id: string }): JSX.Element {
       >
         <Show
           when={
-            props.state.phase === 'round-over' ||
-            props.state.phase === 'completed'
+            !isAway(props.board.simulation) &&
+            (props.state.phase === 'round-over' ||
+              props.state.phase === 'completed')
           }
           fallback={steeringSummary(
             props.state,
