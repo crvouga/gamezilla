@@ -102,6 +102,8 @@ const SILENT: Readonly<Record<string, string>> = {
     'the dialog closing is cued by the ModalRoot presence (modal-close)',
   'ui-root-client-ts/modal-backdrop/index.tsx':
     'a scrim press closes the modal, which plays modal-close as it leaves',
+  'ui-root-client-ts/speaking-avatar/index.tsx':
+    'pressing the coach opens the settings dialog, whose ModalRoot plays modal-open',
   'ui-root-client-ts/tooltip/index.tsx': 'hover and focus are silent by policy',
   'ui-root-client-ts/text-input/index.tsx': 'typing is silent by policy',
   'ui-root-client-ts/textarea/index.tsx': 'typing is silent by policy',
@@ -116,6 +118,10 @@ const SILENT: Readonly<Record<string, string>> = {
     'a drag through the game would sound every move it passes, so scrubbing is silent',
   'game-board-ui-client-ts/direction-pad/index.tsx':
     'a press steers the game, which plays the cue of the move it makes',
+  'game-board-ui-client-ts/trail-arena/index.tsx':
+    'Light Cycles plays steer when the requested direction changes the rider’s heading',
+  'game-board-ui-client-ts/trail-arena/parts.tsx':
+    'rider activation delegates to the trail arena input toggle, which plays choose',
   'game-board-ui-client-ts/tile-board/index.tsx':
     'a step or a swipe is a committed move that the game cues from its position',
   'game-board-ui-client-ts/disc-drop-board/rack-gestures.tsx':
