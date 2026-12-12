@@ -1,6 +1,7 @@
 import type { Random } from '@pkgs/uuid-shared-ts/create-id';
 import type { PongConfig } from './pong-config';
 import { pongInputOf } from './pong-state-guard';
+import type { PongVariant } from './pong-variant';
 
 export const PONG_SIDES = ['left', 'right'] as const;
 export type PongSide = (typeof PONG_SIDES)[number];
@@ -30,6 +31,7 @@ export type PongBall = {
   readonly vy: number;
 };
 export type PongState = {
+  readonly variant?: PongVariant | undefined;
   readonly targetScore: number;
   readonly phase: 'countdown' | 'playing' | 'completed';
   readonly countdown: number;

@@ -46,6 +46,7 @@ import {
   serveBanner,
 } from './pong-preferences';
 import { pongStatus } from './pong-status';
+import { matchGoal, useVariantDisplay } from './pong-variant';
 
 const config = pongConfig();
 
@@ -174,7 +175,11 @@ function CourtHint(props: {
   state: PongState;
   board: PongBoardViewProps;
 }): JSX.Element {
-  const target = createMemo(() => props.state.targetScore);
+  const goal = createMemo(() => props.state, {
+    equals: (a, b) =>
+      a.variant?.scoring === b.variant?.scoring &&
+      a.targetScore === b.targetScore,
+  });
   const finished = createMemo(() => props.state.phase === 'completed');
   const mode = useLayoutMode();
   const hoverCapable = useHoverCapable();
@@ -182,7 +187,7 @@ function CourtHint(props: {
   return (
     <VisuallyHidden id={props.id}>
       <Text variant="inherit" testId={`${props.board.testId}-target`}>
-        {t`First to ${target()}`}
+        {matchGoal(goal())}
       </Text>
       {' · '}
       <Show
@@ -343,22 +348,28 @@ function canMovePaddles(
   );
 }
 
-function courtPaddles(state: PongState) {
+function courtPaddles(props: PongSceneProps) {
   return (['first', 'second'] as const).map((side) => ({
     side,
     x:
       side === 'first' ? config.paddleInset : config.width - config.paddleInset,
-    y: state.paddles[side === 'first' ? 'left' : 'right'].y,
+    get y() {
+      return props.state.paddles[side === 'first' ? 'left' : 'right'].y;
+    },
     width: config.paddleWidth,
     height: config.paddleHeight,
     color: side === 'first' ? ('player1' as const) : ('player2' as const),
   }));
 }
 
-function courtBall(state: PongState) {
+function courtBall(props: PongSceneProps) {
   return {
-    x: state.ball.x,
-    y: state.ball.y,
+    get x() {
+      return props.state.ball.x;
+    },
+    get y() {
+      return props.state.ball.y;
+    },
     size: config.ballRadius * 2,
   };
 }
@@ -420,17 +431,23 @@ function Scoreline(props: {
   );
 }
 
+function controlledSides(board: PongBoardViewProps): CourtSide[] {
+  return (board.simulation?.sides ?? []).map((side) =>
+    side === 'white' ? 'first' : 'second'
+  );
+}
+
 function PongScene(props: PongSceneProps): JSX.Element {
   const instructionsId = createUniqueId();
   const mode = useLayoutMode();
-  const controlled = (): CourtSide[] =>
-    (props.board.simulation?.sides ?? []).map((side) =>
-      side === 'white' ? 'first' : 'second'
-    );
+  const controlled = createMemo(() => controlledSides(props.board));
   const enabled = createMemo(() =>
     canMovePaddles(props.board.simulation, props.state.phase)
   );
   const status = useCourtStatus(props);
+  const display = useVariantDisplay(() => props.state);
+  const paddles = courtPaddles(props);
+  const ball = courtBall(props);
   const portrait = createMediaQuery('(orientation: portrait)');
   const names = courtNames.use();
   const sensitivity = dragSensitivity.use();
@@ -445,6 +462,7 @@ function PongScene(props: PongSceneProps): JSX.Element {
         <Scoreline score={props.state.score} testId={props.board.testId} />
       </Show>
       <PaddleCourt
+        activity={display()}
         status={status()}
         statusData={
           status()
@@ -468,8 +486,8 @@ function PongScene(props: PongSceneProps): JSX.Element {
         testId={props.board.testId}
         label={t`Pong court`}
         instructionsId={instructionsId}
-        paddles={courtPaddles(props.state)}
-        ball={courtBall(props.state)}
+        paddles={paddles}
+        ball={ball}
         controlled={controlled()}
         enabled={enabled()}
         {...courtInput(props.board, sensitivity)}

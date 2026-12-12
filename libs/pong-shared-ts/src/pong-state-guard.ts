@@ -109,10 +109,40 @@ function hasTallies(value: Fields): boolean {
   const feedback = value['feedback'];
   return (
     hasExactly(score, SIDE_KEYS) &&
-    count(score['left'], 99) &&
-    count(score['right'], 99) &&
+    count(score['left'], 104) &&
+    count(score['right'], 104) &&
     hasExactly(feedback, FEEDBACK_KEYS) &&
     FEEDBACK_KEYS.every((key) => count(feedback[key]))
+  );
+}
+
+const EXTENDED_KEYS = [...STATE_KEYS, 'variant'];
+const VARIANT_KEYS = ['scoring', 'spin', 'curve', 'rally', 'best'];
+function hasVariant(value: unknown): value is Fields {
+  if (!hasExactly(value, EXTENDED_KEYS)) return false;
+  const variant = value['variant'];
+  if (!hasExactly(variant, VARIANT_KEYS)) return false;
+  return validMode(variant) && validFlight(variant, value['phase']);
+}
+
+function validMode({ spin, scoring }: Fields): boolean {
+  return (
+    typeof spin === 'boolean' &&
+    (scoring === 'rally' ||
+      scoring === 'deuce' ||
+      (scoring === 'classic' && spin))
+  );
+}
+
+function validFlight(
+  { curve, spin, best, rally }: Fields,
+  phase: unknown
+): boolean {
+  return (
+    finiteIn(curve, -1, 1) &&
+    (curve === 0 || (spin === true && phase === 'playing')) &&
+    count(best) &&
+    count(rally, Number(best))
   );
 }
 
@@ -121,7 +151,7 @@ export function isPongStateShape(
   config: PongConfig
 ): value is PongState {
   return (
-    hasExactly(value, STATE_KEYS) &&
+    (hasExactly(value, STATE_KEYS) || hasVariant(value)) &&
     hasScalars(value, config) &&
     hasPaddles(value['paddles'], config) &&
     isBall(value['ball'], config) &&

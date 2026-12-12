@@ -22,6 +22,9 @@ export type { CourtSide } from '../paddle-court-input';
 
 export type PaddleCourtProps = CourtControls & {
   /** A non-playing state placed where the player watches, without taking input. */
+  readonly activity?:
+    | { readonly label: () => string; readonly detail: () => string }
+    | undefined;
   readonly status?: string | undefined;
   /**
    * What the status says, for readers that must not depend on its words:
@@ -216,6 +219,25 @@ function CourtFeedback(props: PaddleCourtProps): JSX.Element {
   );
 }
 
+function CourtHeader(props: PaddleCourtProps): JSX.Element {
+  return (
+    <>
+      <Scoreboard {...props} />
+      <Show when={props.activity}>
+        {(activity) => (
+          <div
+            class={styles['activity']}
+            data-testid={`${props.testId}-activity`}
+          >
+            <span>{activity().label()}</span>
+            <strong>{activity().detail()}</strong>
+          </div>
+        )}
+      </Show>
+    </>
+  );
+}
+
 function CourtDrawing(props: PaddleCourtProps): JSX.Element {
   return (
     <svg
@@ -267,6 +289,7 @@ export function PaddleCourt(props: PaddleCourtProps): JSX.Element {
   return (
     <div
       class={styles['frame']}
+      data-activity={props.activity !== undefined ? 'true' : undefined}
       data-scoreboard={
         props.score === undefined ? 'false' : (props.scoreboard ?? 'true')
       }
@@ -275,7 +298,7 @@ export function PaddleCourt(props: PaddleCourtProps): JSX.Element {
       }
       style={{ '--paddle-court-aspect': `${props.width} / ${props.height}` }}
     >
-      <Scoreboard {...props} />
+      <CourtHeader {...props} />
       <div class={styles['stage']}>
         <CourtSurface
           controlled={props.controlled}

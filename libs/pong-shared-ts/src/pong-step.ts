@@ -16,6 +16,13 @@ import {
   type PongState,
 } from './pong-state';
 
+import {
+  afterReturns,
+  curveFlight,
+  pointValue,
+  winsPointTarget,
+} from './pong-variant';
+
 function movePaddle(
   paddle: PongPaddle,
   config: PongConfig,
@@ -59,6 +66,7 @@ function serve(
   const horizontal = config.ballSpeed / Math.sqrt(1 + slope * slope);
   return {
     ...state,
+    ...(state.variant && { variant: { ...state.variant, rally: 0 } }),
     phase: 'playing',
     countdown: 0,
     ball: {
@@ -76,11 +84,15 @@ function scorePoint(
   side: PongSide,
   config: PongConfig
 ): PongState {
-  const score = { ...state.score, [side]: state.score[side] + 1 };
-  const winner = score[side] >= state.targetScore ? side : null;
+  const score = {
+    ...state.score,
+    [side]: state.score[side] + pointValue(state),
+  };
+  const winner = winsPointTarget(state, side, score[side]) ? side : null;
   return {
     ...state,
     score,
+    ...(state.variant && { variant: { ...state.variant, curve: 0 } }),
     winner,
     phase: winner === null ? 'countdown' : 'completed',
     countdown: winner === null ? config.serveTicks : 0,
@@ -109,15 +121,22 @@ export function createPongStep(
         : waiting;
     }
     const motion = movePongBall(
-      state.ball,
+      curveFlight(state.ball, state.variant?.curve ?? 0, config),
       config,
-      { before: state.paddles, after: paddles },
+      {
+        before: state.paddles,
+        after: paddles,
+        curve: state.variant?.spin ? state.variant.curve : undefined,
+      },
       context.deltaMs / 1000
     );
     const updated = {
       ...state,
       paddles,
       ball: motion.ball,
+      ...(state.variant && {
+        variant: afterReturns(state.variant, motion.paddles, motion.curve),
+      }),
       feedback: {
         ...state.feedback,
         walls: state.feedback.walls + motion.walls,
