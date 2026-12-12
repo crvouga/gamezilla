@@ -164,7 +164,6 @@ export function Checkered(): JSX.Element {
   );
 }
 
-// Three columns keep the stamps legible even at row size.
 const RACK = [0, 1, 0, 1, 2, 0, 2, 1, 2] as const;
 
 export function DiscsIcon(): JSX.Element {

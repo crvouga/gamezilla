@@ -341,6 +341,7 @@ test('the discs tile and rack share socket paint, seat colors and stamp geometry
   const rack = board.getByTestId('bare-board');
   const icon = render(() => <GameTile motif="discs" size="hero" />);
   const tile = icon.container.querySelector('[data-motif="discs"]');
+  expect(tile?.querySelectorAll('circle[r="20"]')).toHaveLength(9);
   const paint = (role: string) => rack.style.getPropertyValue(`--disc-${role}`);
   expect(tile?.querySelector('rect')?.getAttribute('fill')).toBe(paint('rack'));
   expect(tile?.querySelector(`circle[fill="${paint('hole')}"]`)).toBeTruthy();

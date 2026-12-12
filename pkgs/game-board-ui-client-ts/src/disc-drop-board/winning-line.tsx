@@ -7,8 +7,6 @@ type Win = {
   columns: number;
 };
 
-// A single move can complete multiple lines. Only bridge complete runs,
-// never unrelated neighbors in the union of the winning cells.
 function winningPath({ winning, rows, columns }: Win): string {
   const cells = new Set(winning);
   const segments: string[] = [];
