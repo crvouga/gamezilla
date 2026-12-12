@@ -1,11 +1,15 @@
+import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { Avatar } from '@pkgs/ui-root-client-ts/avatar';
+import { UserIcon } from '@pkgs/ui-root-client-ts/icons';
 import { createScreenSlot } from '@pkgs/ui-root-client-ts/screen-slot';
 import { useUiCue } from '@pkgs/ui-root-client-ts/theme-context';
+import { ariaBoolean } from '@pkgs/ui-root-shared-ts/aria-boolean';
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
 import { Button as SdkButton } from '@ui-sdk/solid/button';
-import { Show } from 'solid-js';
+import { Show, useContext } from 'solid-js';
+import { DiscFocusContext } from '../game-board-stage/board-presentation';
 import {
   type GamePlayerState,
   GamePlayerStateBadge,
@@ -180,13 +184,51 @@ const CHIP_FRAME =
   'flex-row items-center gap-2 rounded-control border px-2 py-1 min-h-11 w-full min-w-0 flex-1';
 
 export function GamePlayerChip(props: GamePlayerChipProps): JSX.Element {
+  const focus = useContext(DiscFocusContext);
+  const disc = (): 1 | 2 | null =>
+    props.swatch?.color === 'disc-one'
+      ? 1
+      : props.swatch?.color === 'disc-two'
+        ? 2
+        : null;
+  const side = () => focus && disc();
+  return (
+    <Show when={side()} keyed fallback={<PlayerChip {...props} />}>
+      {(target) => (
+        <PlayerChip
+          {...props}
+          pressed={focus?.side() === target}
+          toggle={() => focus?.toggle(target)}
+        />
+      )}
+    </Show>
+  );
+}
+
+type ChipProps = GamePlayerChipProps & {
+  pressed?: boolean;
+  toggle?: () => void;
+};
+function PlayerChip(props: ChipProps): JSX.Element {
+  return (
+    <Show when={props.placeTestId} fallback={<ChipBody {...props} />}>
+      {(place) => (
+        <div class="box min-w-0" role="listitem" data-testid={place()}>
+          <ChipBody {...props} />
+        </div>
+      )}
+    </Show>
+  );
+}
+function ChipBody(props: ChipProps): JSX.Element {
+  const { t } = useLingui();
   const cue = useUiCue();
   const active = (): boolean => props.active === true;
   const look = () => ({
     'bg-surface border-border': !active(),
     'bg-tint-subtle border-primary-strong': active(),
   });
-  const chip = (): JSX.Element => (
+  return (
     <div
       class="box min-w-0 flex-1"
       role={props.placeTestId === undefined ? 'listitem' : undefined}
@@ -196,7 +238,7 @@ export function GamePlayerChip(props: GamePlayerChipProps): JSX.Element {
       {...dataAttrs({ component: 'GamePlayerChip', ...props.dataSet })}
     >
       <Show
-        when={props.onPress}
+        when={props.toggle ?? props.onPress}
         fallback={
           <div class={[`box ${CHIP_FRAME} ${styles['chipFrame']}`, look()]}>
             <ChipFace {...props} />
@@ -206,6 +248,12 @@ export function GamePlayerChip(props: GamePlayerChipProps): JSX.Element {
         {(press) => (
           <SdkButton
             type="button"
+            aria-pressed={ariaBoolean(props.pressed)}
+            title={
+              props.toggle
+                ? t`Focus on ${props.swatchLabel ?? props.name}`
+                : undefined
+            }
             class={[
               `clickable clickableTint ${CHIP_FRAME} ${styles['chipFrame']}`,
               look(),
@@ -219,15 +267,28 @@ export function GamePlayerChip(props: GamePlayerChipProps): JSX.Element {
           </SdkButton>
         )}
       </Show>
+      <Show when={props.toggle && props.onPress}>
+        {(open) => <ProfileButton name={props.name} open={open()} />}
+      </Show>
     </div>
   );
+}
+
+function ProfileButton(props: { name: string; open: () => void }) {
+  const { t } = useLingui();
+  const cue = useUiCue();
   return (
-    <Show when={props.placeTestId} fallback={chip()}>
-      {(place) => (
-        <div class="box min-w-0" role="listitem" data-testid={place()}>
-          {chip()}
-        </div>
-      )}
-    </Show>
+    <SdkButton
+      type="button"
+      class={styles['profile']}
+      aria-label={t`Open profile for ${props.name}`}
+      title={t`Open profile for ${props.name}`}
+      onClick={() => {
+        cue('press');
+        props.open();
+      }}
+    >
+      <UserIcon size="sm" />
+    </SdkButton>
   );
 }

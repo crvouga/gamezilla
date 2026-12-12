@@ -182,7 +182,8 @@ export function ConnectFourBoard(props: BoardProps): JSX.Element {
       inspection={{
         enlarge: t`Inspect board (I)`,
         fit: t`Fit board (Esc)`,
-        guidance: t`Drag to pan · Fit board to return`,
+        guidance: t`Drag to pan · Tap to fit`,
+        help: t`Pinch, scroll or hold an empty socket to zoom. Hold a disc to focus its side. I toggles zoom. R and Y focus Red and Yellow.`,
         columnLabel: (column, occupied, full) =>
           full
             ? t`Column ${column + 1}, full`

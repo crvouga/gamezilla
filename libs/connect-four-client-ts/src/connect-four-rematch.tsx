@@ -13,6 +13,10 @@ import { t } from '@lingui/core/macro';
 import { useTimers } from '@pkgs/clock-client-ts/solid';
 import { GameActionBar } from '@pkgs/game-ui-client-ts/game-action-bar';
 import { GameBoardStage } from '@pkgs/game-ui-client-ts/game-board-stage';
+import {
+  createDiscFocus,
+  DiscFocusContext,
+} from '@pkgs/game-ui-client-ts/game-board-stage/board-presentation';
 import { GameScreen } from '@pkgs/game-ui-client-ts/game-screen';
 import { GameSeatSwatch } from '@pkgs/game-ui-client-ts/game-seat-swatch';
 import { FixedGameSession } from '@pkgs/game-ui-client-ts/game-session-layout';
@@ -125,51 +129,43 @@ export function ConnectFourRematch(props: {
   onExit: () => void;
 }): JSX.Element {
   const model = usePractice(() => props.position);
+  const focus = createDiscFocus();
   const startMove = () => model.start().moves.length + 1;
   return (
-    <GameScreen
-      screenId="connect-four-practice"
-      title={t`Practice vs bot`}
-      actions={
-        <Button
-          size="sm"
-          variant="outline"
-          intent="neutral"
-          title={t`Replay`}
-          onClick={props.onExit}
-          dataSet={{ testid: 'rematch-exit' }}
-        />
-      }
-      subtitle={t`From move ${startMove()} · Game unchanged`}
-    >
-      <FixedGameSession
-        status={
-          <StackHorizontal align="center" role="status" gap="sm">
-            <GameSeatSwatch
-              look={
-                model.start().turn === 1
-                  ? { color: 'disc-one', mark: '●' }
-                  : { color: 'disc-two', mark: '◆' }
-              }
-            />
-            <P variant="bodyBold">{status(model)}</P>
-          </StackHorizontal>
+    <DiscFocusContext value={focus}>
+      <GameScreen
+        screenId="connect-four-practice"
+        title={t`Practice vs bot`}
+        actions={
+          <Button
+            size="sm"
+            variant="outline"
+            intent="neutral"
+            title={t`Replay`}
+            onClick={props.onExit}
+            dataSet={{ testid: 'rematch-exit' }}
+          />
         }
-        actions={<PracticeActions model={model} />}
+        subtitle={t`From move ${startMove()} · Game unchanged`}
       >
-        {(information) => (
-          <GameBoardStage information={information}>
-            <ConnectFourBoard
-              position={encodeConnectFour(model.game())}
-              interactive={model.canPlay()}
-              testId="rematch-board"
-              onDrop={model.drop}
-              suggested={model.hint()?.toString()}
-            />
-          </GameBoardStage>
-        )}
-      </FixedGameSession>
-    </GameScreen>
+        <FixedGameSession
+          status={<PracticeStatus model={model} focus={focus} />}
+          actions={<PracticeActions model={model} />}
+        >
+          {(information) => (
+            <GameBoardStage information={information}>
+              <ConnectFourBoard
+                position={encodeConnectFour(model.game())}
+                interactive={model.canPlay()}
+                testId="rematch-board"
+                onDrop={model.drop}
+                suggested={model.hint()?.toString()}
+              />
+            </GameBoardStage>
+          )}
+        </FixedGameSession>
+      </GameScreen>
+    </DiscFocusContext>
   );
 }
 
@@ -203,5 +199,34 @@ function PracticeActions(props: { model: ReturnType<typeof usePractice> }) {
         },
       ]}
     />
+  );
+}
+
+function PracticeStatus(props: {
+  model: ReturnType<typeof usePractice>;
+  focus: ReturnType<typeof createDiscFocus>;
+}) {
+  return (
+    <StackHorizontal align="center" role="status" gap="sm">
+      <Button
+        size="sm"
+        variant="ghost"
+        aria-label={
+          props.model.start().turn === 1 ? t`Focus on Red` : t`Focus on Yellow`
+        }
+        aria-pressed={props.focus.side() === props.model.start().turn}
+        onClick={() => props.focus.toggle(props.model.start().turn)}
+        title={
+          <GameSeatSwatch
+            look={
+              props.model.start().turn === 1
+                ? { color: 'disc-one', mark: '●' }
+                : { color: 'disc-two', mark: '◆' }
+            }
+          />
+        }
+      />
+      <P variant="bodyBold">{status(props.model)}</P>
+    </StackHorizontal>
   );
 }

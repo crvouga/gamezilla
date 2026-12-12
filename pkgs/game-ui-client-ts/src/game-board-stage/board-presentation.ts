@@ -1,4 +1,10 @@
-import { type Accessor, createContext, createMemo, useContext } from 'solid-js';
+import {
+  type Accessor,
+  createContext,
+  createMemo,
+  createSignal,
+  useContext,
+} from 'solid-js';
 
 export const GameBoardPreviewContext = createContext<Accessor<boolean>>(
   () => false
@@ -17,3 +23,16 @@ export function createBoardArrival(
   });
   return () => phase() === 'arrived';
 }
+
+export function createDiscFocus() {
+  const [side, setSide] = createSignal<1 | 2 | null>(null);
+  return {
+    side,
+    toggle: (target: 1 | 2) =>
+      setSide((previous) => (previous === target ? null : target)),
+  };
+}
+
+export const DiscFocusContext = createContext<ReturnType<
+  typeof createDiscFocus
+> | null>(null);

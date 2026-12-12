@@ -1,4 +1,6 @@
+import { useOptionalTimers } from '@pkgs/clock-client-ts/solid';
 import { observeElementResize } from '@pkgs/ui-root-client-ts/observe-element-resize';
+import { useUiCue } from '@pkgs/ui-root-client-ts/theme-context';
 import type { JSX } from '@solidjs/web';
 import { createEffect, createSignal } from 'solid-js';
 import styles from './disc-drop-board.module.css';
@@ -11,6 +13,7 @@ type RackViewportProps = {
   inspect: (value: boolean) => void;
   register: (toggle: () => void) => void;
   commit: (column: number) => void;
+  focusDisc: (side: 1 | 2) => void;
   children: JSX.Element;
 };
 type Point = { x: number; y: number };
@@ -28,7 +31,8 @@ function rackCamera(frame: HTMLElement, props: RackViewportProps) {
   let y = 0;
   function move(from: Point, to: Point, factor: number) {
     const rect = frame.getBoundingClientRect();
-    const next = clamp(scale * factor, 1, 3);
+    const next =
+      factor <= 1 && scale * factor < 1.001 ? 1 : clamp(scale * factor, 1, 3);
     const ratio = next / scale;
     x = clamp(
       to.x - rect.left - (from.x - rect.left - x) * ratio,
@@ -48,13 +52,13 @@ function rackCamera(frame: HTMLElement, props: RackViewportProps) {
     frame.dataset['zoom'] = String(scale);
     props.inspect(scale > 1);
   }
-  function toggle() {
+  function toggle(anchor?: Point) {
     const rect = frame.getBoundingClientRect();
     const center = {
       x: rect.left + rect.width / 2,
       y: rect.top + rect.height / 2,
     };
-    move(center, center, scale === 1 ? 2 : 1 / scale);
+    move(anchor ?? center, anchor ?? center, scale === 1 ? 2 : 1 / scale);
   }
   return { move, toggle, enlarged: () => scale > 1 };
 }
@@ -91,22 +95,66 @@ function verticalSwipe(origin: Point, event: PointerEvent) {
   const dy = Math.abs(event.clientY - origin.y);
   return dy > 12 && dy > 2 * Math.abs(event.clientX - origin.x);
 }
-type Aim = { column: number; cells: readonly number[]; origin: Point };
+type Aim = { cells: readonly number[]; origin: Point };
 
 type RackGesture = {
   readonly frame: HTMLElement;
   readonly props: RackViewportProps;
   readonly camera: ReturnType<typeof rackCamera>;
   readonly contacts: Map<number, Point>;
-  readonly session: { aim: Aim | null; suppressClick: boolean };
+  readonly session: {
+    aim: Aim | null;
+    still: Point | null;
+    cancelHold?: (() => void) | undefined;
+  };
+  readonly timers: ReturnType<typeof useOptionalTimers>;
+  readonly cue: ReturnType<typeof useUiCue>;
 };
 
+function cancelHold(gesture: RackGesture) {
+  gesture.session.cancelHold?.();
+  gesture.session.cancelHold = undefined;
+  gesture.session.still = null;
+}
 function cancelAim(gesture: RackGesture): void {
+  cancelHold(gesture);
+  delete gesture.frame.dataset['aiming'];
   gesture.session.aim = null;
-  gesture.session.suppressClick = true;
   gesture.props.preview(null);
 }
 
+function holdRack(g: RackGesture, event: PointerEvent) {
+  const origin = { x: event.clientX, y: event.clientY };
+  const {
+    timers,
+    props: { board },
+  } = g;
+  g.session.still = origin;
+  if (!timers || g.camera.enlarged()) return;
+  const target =
+    event.target instanceof Element
+      ? event.target.closest<HTMLElement>('[data-cell]')
+      : null;
+  const disc = Number(target?.dataset['disc']);
+  const cells = board.cells;
+  const handle = timers.setTimeout(() => {
+    cancelAim(g);
+    if (cells !== board.cells) return;
+    if ((disc === 1 || disc === 2) && cells.includes(0))
+      g.props.focusDisc(disc);
+    else g.camera.toggle(origin);
+    g.cue('tick');
+  }, 650);
+  g.session.cancelHold = () => timers.clearTimeout(handle);
+}
+
+function capture(frame: HTMLElement, event: PointerEvent) {
+  const target =
+    event.target instanceof Element
+      ? event.target.closest('[data-column]')
+      : null;
+  (target ?? frame).setPointerCapture(event.pointerId);
+}
 function pointerDown(gesture: RackGesture, event: PointerEvent): void {
   if (!event.isTrusted || event.button !== 0) return;
   const { frame, props, camera, contacts, session } = gesture;
@@ -120,47 +168,51 @@ function pointerDown(gesture: RackGesture, event: PointerEvent): void {
   contacts.set(event.pointerId, { x: event.clientX, y: event.clientY });
   if (playable && column !== null) {
     session.aim = {
-      column,
       cells: props.board.cells,
       origin: { x: event.clientX, y: event.clientY },
     };
     props.preview(column);
     frame.dataset['aiming'] = 'true';
   } else delete frame.dataset['aiming'];
-  const target =
-    event.target instanceof Element
-      ? event.target.closest('[data-column]')
-      : null;
-  (target ?? frame).setPointerCapture(event.pointerId);
+  if (contacts.size === 1 && event.isPrimary) holdRack(gesture, event);
+  if (event.pointerType === 'touch') event.preventDefault();
+  capture(frame, event);
 }
 
+function withinTap(point: Point, event: PointerEvent) {
+  return distance(point, { x: event.clientX, y: event.clientY }) < 9;
+}
 function pointerUp(gesture: RackGesture, event: PointerEvent): void {
   const { frame, props, camera, contacts, session } = gesture;
   if (!contacts.delete(event.pointerId)) return;
   const start = session.aim;
+  const fit = session.still && withinTap(session.still, event);
   const column = rackColumnAt(frame, event);
   cancelAim(gesture);
-  delete frame.dataset['aiming'];
+  if (camera.enlarged()) {
+    if (!fit) return;
+    camera.toggle();
+    gesture.cue('tick');
+    return;
+  }
   if (
     !start ||
     column === null ||
     start.cells !== props.board.cells ||
-    !props.board.interactive ||
-    camera.enlarged()
+    !props.board.interactive
   )
     return;
-  props.preview(column);
-  if (column === start.column) session.suppressClick = false;
-  else props.commit(column);
+  if (event.pointerType === 'mouse') props.preview(column);
+  props.commit(column);
 }
 
 function pointerMove(gesture: RackGesture, event: PointerEvent): void {
   const { frame, props, camera, contacts, session } = gesture;
   if (!contacts.has(event.pointerId)) return;
+  if (session.still && !withinTap(session.still, event)) cancelHold(gesture);
   moveContact(event, contacts, camera);
   if (session.aim && verticalSwipe(session.aim.origin, event)) {
     cancelAim(gesture);
-    delete frame.dataset['aiming'];
   }
   if (session.aim) props.preview(rackColumnAt(frame, event) ?? -1);
 }
@@ -168,16 +220,21 @@ function pointerMove(gesture: RackGesture, event: PointerEvent): void {
 function interruptAll(gesture: RackGesture): void {
   gesture.contacts.clear();
   cancelAim(gesture);
-  delete gesture.frame.dataset['aiming'];
 }
 
-function rackPointers(frame: HTMLElement, props: RackViewportProps) {
+type Ports = Pick<RackGesture, 'timers' | 'cue'>;
+function rackPointers(
+  frame: HTMLElement,
+  props: RackViewportProps,
+  ports: Ports
+) {
   const gesture: RackGesture = {
     frame,
     props,
     camera: rackCamera(frame, props),
     contacts: new Map<number, Point>(),
-    session: { aim: null, suppressClick: false },
+    ...ports,
+    session: { aim: null, still: null },
   };
   return {
     down: (event: PointerEvent) => pointerDown(gesture, event),
@@ -186,7 +243,10 @@ function rackPointers(frame: HTMLElement, props: RackViewportProps) {
     interrupt: () => interruptAll(gesture),
     contacts: gesture.contacts,
     camera: gesture.camera,
-    suppress: () => gesture.session.suppressClick,
+    focusDisc: (disc: 1 | 2) => {
+      props.focusDisc(disc);
+      ports.cue('tick');
+    },
   };
 }
 
@@ -197,6 +257,18 @@ function arrowPan(key: string): Point {
   };
 }
 
+function shortcut(p: ReturnType<typeof rackPointers>, event: KeyboardEvent) {
+  const key = event.key.toLowerCase();
+  if (!['i', 'r', 'y'].includes(key)) return false;
+  event.preventDefault();
+  if (!event.repeat) {
+    p.interrupt();
+    if (key === 'i') p.camera.toggle();
+    else p.focusDisc(key === 'r' ? 1 : 2);
+  }
+  return true;
+}
+
 function bindRackNavigation(
   frame: HTMLElement,
   p: ReturnType<typeof rackPointers>,
@@ -205,36 +277,26 @@ function bindRackNavigation(
   frame.addEventListener(
     'wheel',
     (event) => {
-      if (!event.ctrlKey && !p.camera.enlarged()) return;
+      if (event.metaKey || event.altKey || !event.deltaY) return;
+      if (!event.ctrlKey && !p.camera.enlarged() && event.deltaY > 0) return;
       event.preventDefault();
       p.interrupt();
       const anchor = { x: event.clientX, y: event.clientY };
-      if (event.ctrlKey)
-        p.camera.move(anchor, anchor, Math.exp(-event.deltaY / 300));
-      else
-        p.camera.move(
-          anchor,
-          { x: anchor.x - event.deltaX, y: anchor.y - event.deltaY },
-          1
-        );
+      const units =
+        event.deltaMode === 1
+          ? 16
+          : event.deltaMode === 2
+            ? frame.clientHeight
+            : 1;
+      p.camera.move(anchor, anchor, Math.exp((-event.deltaY * units) / 300));
     },
     { ...options, passive: false }
   );
   frame.addEventListener(
     'keydown',
     (event) => {
-      if (
-        event.key.toLowerCase() === 'i' &&
-        !event.metaKey &&
-        !event.ctrlKey &&
-        !event.altKey &&
-        !event.repeat
-      ) {
-        p.interrupt();
-        p.camera.toggle();
-        event.preventDefault();
-        return;
-      }
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
+      if (shortcut(p, event)) return;
       if (event.key === 'Escape') {
         p.interrupt();
         if (p.camera.enlarged()) p.camera.toggle();
@@ -247,8 +309,8 @@ function bindRackNavigation(
     { ...options, capture: true }
   );
 }
-function bindRack(frame: HTMLElement, props: RackViewportProps) {
-  const p = rackPointers(frame, props);
+function bindRack(frame: HTMLElement, props: RackViewportProps, ports: Ports) {
+  const p = rackPointers(frame, props, ports);
   const abort = new AbortController();
   const options = { signal: abort.signal };
   props.register(() => {
@@ -269,7 +331,7 @@ function bindRack(frame: HTMLElement, props: RackViewportProps) {
   frame.addEventListener(
     'click',
     (event) => {
-      if (p.camera.enlarged() || (event.detail > 0 && p.suppress())) {
+      if (p.camera.enlarged() || (event.isTrusted && event.detail > 0)) {
         event.preventDefault();
         event.stopImmediatePropagation();
       }
@@ -296,6 +358,7 @@ function bindRack(frame: HTMLElement, props: RackViewportProps) {
   });
 
   return () => {
+    p.interrupt();
     abort.abort();
     stopResize();
   };
@@ -303,10 +366,11 @@ function bindRack(frame: HTMLElement, props: RackViewportProps) {
 
 /** Magnification lives on the columns; the instruction and fit control stay reachable. */
 export function RackViewport(props: RackViewportProps): JSX.Element {
+  const ports = { timers: useOptionalTimers(), cue: useUiCue() };
   const [frame, setFrame] = createSignal<HTMLDivElement>();
   createEffect(
     () => (props.enabled ? frame() : undefined),
-    (element) => (element ? bindRack(element, props) : undefined)
+    (element) => (element ? bindRack(element, props, ports) : undefined)
   );
   return (
     <div

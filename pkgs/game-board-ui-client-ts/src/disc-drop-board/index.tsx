@@ -1,4 +1,8 @@
-import { useGameBoardPreview } from '@pkgs/game-ui-client-ts/game-board-stage/board-presentation';
+import {
+  createDiscFocus,
+  DiscFocusContext,
+  useGameBoardPreview,
+} from '@pkgs/game-ui-client-ts/game-board-stage/board-presentation';
 import { rackPaint } from '@pkgs/game-ui-client-ts/game-tile/board-art';
 import { SwapText } from '@pkgs/ui-root-client-ts/text';
 import { useUiCue } from '@pkgs/ui-root-client-ts/theme-context';
@@ -13,8 +17,9 @@ import {
   createUniqueId,
   For,
   Show,
+  useContext,
 } from 'solid-js';
-import { focusVisible, nextColumn } from './column-focus';
+import { createColumnFocus, focusVisible, nextColumn } from './column-focus';
 import { DiscCell } from './disc-cell';
 import styles from './disc-drop-board.module.css';
 import { RackViewport } from './rack-gestures';
@@ -52,6 +57,7 @@ export type DiscDropBoardProps = {
     enlarge: string;
     fit: string;
     guidance: string;
+    help?: string;
     columnLabel: (column: number, occupied: number, full: boolean) => string;
   };
   readonly keyboardHelp?: string | undefined;
@@ -82,12 +88,13 @@ export type DiscDropBoardProps = {
  * discs: no prompt or numbers.
  */
 export function DiscDropBoard(props: DiscDropBoardProps): JSX.Element {
+  const focus = useDiscFocus();
   const promptId = createUniqueId();
   const keyboardHelpId = createUniqueId();
   const thumbnail = useGameBoardPreview();
   const promptLine = (): boolean => props.prompt !== undefined && !thumbnail();
   let root: HTMLDivElement | undefined;
-  const input = createBoardInput(props, () => root);
+  const input = createBoardInput(props, () => root, focus.toggle);
   createFinishReveal(
     () => props.finished === true && !thumbnail(),
     () => root
@@ -97,11 +104,12 @@ export function DiscDropBoard(props: DiscDropBoardProps): JSX.Element {
       ref={root}
       class={styles['board']}
       data-game-surface="connect-four"
+      data-disc-focus={focus.side() ?? undefined}
       role="group"
       aria-label={props.label}
-      aria-keyshortcuts={props.inspection ? 'I Escape' : undefined}
+      aria-keyshortcuts={props.inspection ? 'I Escape R Y' : undefined}
       aria-describedby={boardDescribedBy(
-        isPrompting(props.prompt) && promptLine(),
+        promptLine() && isPrompting(props.prompt),
         !thumbnail() && Boolean(props.keyboardHelp),
         promptId,
         keyboardHelpId
@@ -116,15 +124,13 @@ export function DiscDropBoard(props: DiscDropBoardProps): JSX.Element {
       data-keyboard-help={String(input.keyboard())}
       data-inspecting={String(input.inspecting())}
       {...dataAttrs({ component: 'DiscDropBoard', testid: props.testId })}
-      style={{
-        '--disc-columns': props.columns,
-        ...rackStyle,
-      }}
+      style={rackStyle(props.columns)}
     >
       <Show when={promptLine()}>
         <BoardPrompt board={props} input={input} id={promptId} />
       </Show>
       <KeyboardHelp
+        help={props.inspection?.help}
         id={keyboardHelpId}
         text={thumbnail() ? undefined : props.keyboardHelp}
         testId={props.testId}
@@ -142,14 +148,15 @@ export function DiscDropBoard(props: DiscDropBoardProps): JSX.Element {
   );
 }
 
-const rackStyle = {
+const rackStyle = (columns: number) => ({
+  '--disc-columns': columns,
   '--disc-hole': rackPaint.hole,
   '--disc-rack': rackPaint.surface,
   '--disc-red': rackPaint.red,
   '--disc-gold': rackPaint.gold,
   '--disc-circle': rackPaint.circle,
   '--disc-diamond': rackPaint.diamond,
-};
+});
 
 type BoardInput = ReturnType<typeof createBoardInput>;
 
@@ -165,6 +172,7 @@ function DiscColumns(props: {
       preview={props.input.setPreview}
       inspect={props.input.setInspecting}
       commit={props.input.drop}
+      focusDisc={props.input.focusDisc}
       register={props.input.registerInspection}
     >
       <Show when={props.board.winning.length >= 4}>
@@ -222,7 +230,7 @@ function BoardPrompt(props: {
     <p
       id={props.id}
       data-turn={turn() ? props.board.active : undefined}
-      data-notice={String(props.input.refusing())}
+      data-notice={String(props.input.refusing() || props.input.inspecting())}
       class={`${styles['prompt']} text textCaption`}
       data-testid={`${props.board.testId}-prompt`}
     >
@@ -256,16 +264,20 @@ function focusColumn(root: HTMLDivElement | undefined, column: number): void {
   root?.querySelector<HTMLButtonElement>(`[data-column="${column}"]`)?.focus();
 }
 
+function useDiscFocus() {
+  return useContext(DiscFocusContext) ?? createDiscFocus();
+}
+
 function createBoardInput(
   props: DiscDropBoardProps,
-  root: () => HTMLDivElement | undefined
+  root: () => HTMLDivElement | undefined,
+  focusDisc: (side: 1 | 2) => void
 ) {
   let toggle: (() => void) | undefined;
   const [inspecting, setInspecting] = createSignal(false);
   const [preview, setPreview] = createSignal<number | null>(null);
-  const { focused, focus, tabStop, keyboard } = createColumnFocus(() =>
-    setPreview(null)
-  );
+  const keys = createColumnFocus(() => setPreview(null));
+  const { focused, focus } = keys;
   const columns = createMemo(() =>
     Array.from({ length: props.columns }, (_, n) => n)
   );
@@ -295,6 +307,7 @@ function createBoardInput(
     focusColumn(root(), next);
   };
   return {
+    focusDisc,
     registerInspection(action: () => void) {
       toggle = action;
     },
@@ -305,9 +318,7 @@ function createBoardInput(
     inspecting,
     setInspecting,
     setPreview,
-    focus,
-    tabStop,
-    keyboard,
+    ...keys,
     columns,
     target,
     refusing,
@@ -317,6 +328,7 @@ function createBoardInput(
 }
 
 function KeyboardHelp(props: {
+  help: string | undefined;
   id: string;
   text: string | undefined;
   testId: string;
@@ -330,6 +342,7 @@ function KeyboardHelp(props: {
           data-testid={`${props.testId}-keyboard-help`}
         >
           {text}
+          <span class={styles['hidden']}>{props.help}</span>
         </p>
       )}
     </Show>
@@ -338,21 +351,6 @@ function KeyboardHelp(props: {
 
 function describedBy(...ids: (string | undefined)[]): string | undefined {
   return ids.filter(Boolean).join(' ') || undefined;
-}
-
-function createColumnFocus(clearPreview: () => void) {
-  const [focused, setFocused] = createSignal<number | null>(null);
-  const [tabStop, setTabStop] = createSignal(0);
-  const [keyboard, setKeyboard] = createSignal(false);
-  const focus = (column: number | null, fromKeyboard = false): void => {
-    setFocused(column);
-    setKeyboard(column !== null && fromKeyboard);
-    if (column !== null) {
-      clearPreview();
-      setTabStop(column);
-    }
-  };
-  return { focused, focus, tabStop, keyboard };
 }
 
 function createFinishReveal(

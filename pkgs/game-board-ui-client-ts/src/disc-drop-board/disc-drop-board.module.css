@@ -90,7 +90,8 @@
 .drop,
 .hidden,
 .prompt:not([data-notice="true"]),
-.board[data-inspecting="false"] > .inspect {
+.board[data-inspecting="false"] > .inspect,
+.board[data-inspecting="true"] > .inspect {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -259,19 +260,26 @@
   touch-action: none;
   user-select: none;
 }
-.board[data-inspecting="true"] > .inspect {
-  position: absolute;
-  inset-block-end: var(--ui-space-2);
-  inset-inline: 0;
-  z-index: 1;
-  width: fit-content;
-  min-height: var(--ui-control-size-md);
-  margin-inline: auto;
-  padding-inline: var(--ui-space-4);
-  border: none;
-  border-radius: var(--ui-radius-full);
-  background: var(--ui-color-text);
-  color: var(--disc-rack);
-  font-weight: var(--ui-font-weight-bold);
-  cursor: pointer;
+
+.board[data-inspecting="true"] .column {
+  cursor: grab;
+}
+.board[data-inspecting="true"] .column:active {
+  cursor: grabbing;
+}
+.board[data-disc-focus="1"]
+  .cell[data-disc="2"]:not([data-winning="true"])
+  .disc,
+.board[data-disc-focus="2"]
+  .cell[data-disc="1"]:not([data-winning="true"])
+  .disc {
+  opacity: 0.5;
+}
+.board[data-disc-focus="1"]
+  .cell[data-disc="1"]:not([data-winning="true"])
+  .disc,
+.board[data-disc-focus="2"]
+  .cell[data-disc="2"]:not([data-winning="true"])
+  .disc {
+  box-shadow: inset 0 0 0 var(--ui-ring-focus) var(--ui-color-text);
 }

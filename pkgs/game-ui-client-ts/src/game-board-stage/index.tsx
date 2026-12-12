@@ -2,11 +2,15 @@ import { createScreenSlot } from '@pkgs/ui-root-client-ts/screen-slot';
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
-import { createSignal, Show } from 'solid-js';
+import { createSignal, Show, useContext } from 'solid-js';
 import precision from '../game-screen/game-screen.module.css';
 import { GameStageOverlayFrame } from '../game-stage-overlay/index';
 import styles from '../game-ui.module.css';
-import { GameBoardPreviewContext } from './board-presentation';
+import {
+  createDiscFocus,
+  DiscFocusContext,
+  GameBoardPreviewContext,
+} from './board-presentation';
 import componentStyles from './game-board-stage.module.css';
 import { createStageRoomFit } from './room-fit';
 import { createViewportSquareFit } from './viewport-fit';
@@ -83,6 +87,15 @@ function createBoardFit(
 
 /** Fits the board and player information into the available play area. */
 export function GameBoardStage(props: GameBoardStageProps): JSX.Element {
+  const focus = useContext(DiscFocusContext) ?? createDiscFocus();
+  return (
+    <DiscFocusContext value={props.preview ? null : focus}>
+      <StageContent {...props} />
+    </DiscFocusContext>
+  );
+}
+
+function StageContent(props: GameBoardStageProps): JSX.Element {
   const players = createScreenSlot(() => props.players);
   const tools = createScreenSlot(() => props.tools);
   const overlay = createScreenSlot(() => props.overlay);
