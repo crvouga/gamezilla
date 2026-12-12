@@ -134,7 +134,10 @@ function HelpSection(props: SettingsScreenViewProps): JSX.Element {
       ? t`1 piece of feedback is waiting to be sent`
       : t`${props.bugReportsWaiting} pieces of feedback are waiting to be sent`;
   return (
-    <MenuSection title={t`Help and about`}>
+    <MenuSection
+      title={t`Help and about`}
+      description={t`Feedback and app version`}
+    >
       <MenuRow
         title={t`Send feedback`}
         caption={
@@ -151,6 +154,7 @@ function HelpSection(props: SettingsScreenViewProps): JSX.Element {
         title={t`About`}
         value={props.version}
         leading={<InfoIcon />}
+        iconTone="info"
         href="/more/about"
         onClick={() => props.onNavigate('/more/about')}
         dataSet={{ testid: Handles.settingsAbout }}
