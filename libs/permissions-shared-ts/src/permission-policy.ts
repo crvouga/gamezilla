@@ -188,6 +188,8 @@ export const DEFAULT_PERMISSION_POLICY: PermissionPolicy<
         PERMISSION.spacesEnd,
         PERMISSION.spacesManageMembers,
         PERMISSION.spacesSelectGame,
+        PERMISSION.spacesShowScreen,
+        PERMISSION.spacesLeadPuzzle,
         PERMISSION.gameSessionCreate,
         PERMISSION.gameSessionConfigure,
         PERMISSION.gameSessionInvite,

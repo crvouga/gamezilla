@@ -1,0 +1,4 @@
+{
+  "summary": "A guest could start the space's puzzle or take it over from the host (start and reclaim had no space permission), and could change the shared puzzle review. Fixed: leading the space puzzle and its review needs spaces:lead-puzzle, which only the host holds; guests can still suggest moves.",
+  "regressionTest": "libs/game-puzzle-shared-ts/tests/puzzle-session-permission.test.ts"
+}

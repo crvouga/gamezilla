@@ -62,6 +62,15 @@ Feature: Every device in a space follows the host
       Then Bob is told only the host chooses the game
       And Bob is shown the game's choices within 15 seconds
 
+    @regression:guest-steers-the-space
+    Scenario: A guest cannot take the space to another of the game's screens
+      Given Alice is hosting a space that Bob joined from the link
+      And Alice has picked the game for the space
+      When Bob opens one of the game's choices
+      Then Bob is told the host leads the space
+      And Bob is shown the game's choices within 15 seconds
+      And Alice's phone is shown the game's choices within 15 seconds
+
     @regression:guest-offline-back-silent
     Scenario: An offline guest is still told only the host chooses the game
       Given Alice is hosting a space that Bob joined from the link

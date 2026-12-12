@@ -1,10 +1,14 @@
+import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
 import {
   GAME_HOME_SCREEN,
   GamesRoomAttr,
   SelectGame,
   ShowGameScreen,
 } from '@libs/spaces-shared-ts/games';
+import { Handles } from '@libs/test-ids-shared-ts/handles';
+import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { useSpaceSessionStatus } from '@pkgs/space-ui-client-ts/space-shell';
+import { Text } from '@pkgs/ui-root-client-ts/text';
 import type { JSX } from '@solidjs/web';
 import {
   type Accessor,
@@ -12,12 +16,14 @@ import {
   createEffect,
   createMemo,
   createSignal,
+  Show,
   useContext,
 } from 'solid-js';
 import { useGamesRegistry } from './games-registry-context';
 import { encodeSpaceActionKey } from './space-home-actions';
 import { useSpaceOpenRooms } from './space-open-rooms-store';
 import { useSpaceRoomSessionId } from './space-room-context';
+import { useSpaceCan } from './use-space-can';
 import {
   useSpaceRoomDispatch,
   useSpaceRoomSelector,
@@ -78,19 +84,28 @@ function useRecordShownScreen(
   );
 }
 
-/** The room keeps playing while someone steps away from its board on their device. */
-export function GameScreenProvider(props: {
-  readonly game: string;
-  readonly children: JSX.Element;
-}): JSX.Element {
-  const shared = useSharedGameScreen();
+function HostLeadsNotice(): JSX.Element {
+  return (
+    <Text variant="caption" testId={Handles.spaceHostLeads}>
+      <Trans>The host leads this space. You follow along.</Trans>
+    </Text>
+  );
+}
+
+function useVisitedNavigation(args: {
+  readonly game: Accessor<string>;
+  readonly shared: GameScreen;
+  readonly space: Accessor<string | null>;
+  readonly lead: (screen: string) => void;
+  readonly canShow: Accessor<boolean>;
+}): VisitedGameScreen {
+  const { shared, space, lead } = args;
   const session = useSpaceSessionStatus();
-  const space = useSpaceRoomSessionId();
   const history = useSpaceOpenRooms().history;
   const [personal, setPersonal] = createSignal<string | null>(() => {
     shared.screen();
     space();
-    props.game;
+    args.game();
     return null;
   });
   createEffect(
@@ -102,29 +117,61 @@ export function GameScreenProvider(props: {
   const screen = createMemo(() =>
     session?.readOnly ? shared.screen() : (personal() ?? shared.screen())
   );
-  useRecordShownScreen(screen, () => props.game, space);
+  useRecordShownScreen(screen, args.game, space);
   const show = (next: string): void => {
     if (session?.readOnly) return;
-    if (personal() === null) shared.show(next);
+    if (personal() === null) lead(next);
     else setPersonal(next === shared.screen() ? null : next);
   };
-  const navigation = {
+  return {
     screen,
     show,
     showChoices: () => show(GAME_HOME_SCREEN),
     showInRoom: (next: string) => {
       if (session?.readOnly) return;
       setPersonal(null);
-      if (next !== shared.screen()) shared.show(next);
+      lead(next);
     },
     backFromBoard: (onlyHere: boolean) => {
       if (session?.readOnly) return;
-      const next = history.back(space() ?? '', props.game, screen());
-      if (onlyHere) setPersonal(next);
+      const next = history.back(space() ?? '', args.game(), screen());
+      if (onlyHere || !args.canShow()) setPersonal(next);
       else show(next);
     },
   };
-  return <ScreenContext value={navigation}>{props.children}</ScreenContext>;
+}
+
+/** The room keeps playing while someone steps away from its board on their device. */
+export function GameScreenProvider(props: {
+  readonly game: string;
+  readonly children: JSX.Element;
+}): JSX.Element {
+  const shared = useSharedGameScreen();
+  const space = useSpaceRoomSessionId();
+  const canShow = useSpaceCan(() => space() ?? '', PERMISSION.spacesShowScreen);
+  const [hostLeads, setHostLeads] = createSignal<boolean>(() => {
+    shared.screen();
+    return false;
+  });
+  const navigation = useVisitedNavigation({
+    game: () => props.game,
+    shared,
+    space,
+    lead: (next) => {
+      if (next === shared.screen()) return;
+      if (canShow()) shared.show(next);
+      else setHostLeads(true);
+    },
+    canShow,
+  });
+  return (
+    <ScreenContext value={navigation}>
+      <Show when={hostLeads()}>
+        <HostLeadsNotice />
+      </Show>
+      {props.children}
+    </ScreenContext>
+  );
 }
 
 export function useGameScreen(): GameScreen {
