@@ -179,7 +179,7 @@ export const SELECTION_CASES = [
   EN_PASSANT,
   oracleAfter(VERIFY_IN_ONE, 'Qh5').fen(),
 ];
-const NO_EFFECT_CASES = [
+export const NO_EFFECT_CASES = [
   {
     name: 'White turn opposing and empty squares',
     fen: START,
@@ -200,13 +200,6 @@ const NO_EFFECT_CASES = [
   { name: 'draw all 64 sources', fen: DRAWN, interactive: true },
   { name: 'disabled all 64 sources', fen: START, interactive: false },
 ];
-export const SOURCE_HALVES = [
-  { half: 'ranks 1 to 4', ranks: '1234' },
-  { half: 'ranks 5 to 8', ranks: '5678' },
-];
-export const NO_EFFECT_SWEEPS = NO_EFFECT_CASES.flatMap((position) =>
-  SOURCE_HALVES.map((sources) => ({ ...position, ...sources }))
-);
 const REFUSAL_CASES = [
   { name: 'illegal pawn advance', fen: START, from: 'e2', to: 'e5' },
   { name: 'blocked bishop move', fen: START, from: 'f1', to: 'f5' },

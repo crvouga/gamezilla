@@ -39,6 +39,7 @@ export type SimulationCommands<S> = {
   rebase(current: S, changed: S): S;
 };
 export type SimulationPresentation<S> = {
+  canPresentPrediction?(confirmed: S, predicted: S): boolean;
   interpolate?(previous: S, current: S, fraction: number): S;
   predictionError?(
     predicted: S,
@@ -240,9 +241,15 @@ function erasedPresentation<S>(
   presentation: SimulationPresentation<S> | undefined
 ): Pick<RegisteredSimulation, 'presentation'> {
   if (presentation === undefined) return {};
-  const { interpolate, predictionError } = presentation;
+  const { canPresentPrediction, interpolate, predictionError } = presentation;
   return {
     presentation: {
+      ...(canPresentPrediction === undefined
+        ? {}
+        : {
+            canPresentPrediction: (confirmed: S, predicted: S) =>
+              canPresentPrediction(confirmed, predicted),
+          }),
       ...(interpolate === undefined
         ? {}
         : {
