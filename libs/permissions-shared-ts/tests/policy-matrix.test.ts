@@ -85,6 +85,7 @@ const EXPECTED: ReadonlyArray<readonly [string, string, string, string]> = [
   [PERMISSION.spacesSelectGame, 'deny', 'deny', 'deny'],
   [PERMISSION.spacesShowScreen, 'deny', 'deny', 'deny'],
   [PERMISSION.spacesLeadPuzzle, 'deny', 'deny', 'deny'],
+  [PERMISSION.spacesLeadClassroom, 'deny', 'deny', 'deny'],
   [PERMISSION.spacesRunRoom, 'deny', 'deny', 'deny'],
   [PERMISSION.syntheticPopulationView, 'deny', 'deny', 'deny'],
   [PERMISSION.syntheticPopulationInspect, 'deny', 'deny', 'deny'],

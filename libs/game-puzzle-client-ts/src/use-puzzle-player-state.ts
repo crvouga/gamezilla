@@ -9,14 +9,12 @@ import {
 import { PuzzleResultAttr } from '@libs/game-puzzle-shared-ts/play-result';
 import {
   decidePuzzleSessionStart,
-  shouldReclaimPuzzleHost,
+  shouldReclaimPuzzleDrive,
 } from '@libs/game-puzzle-shared-ts/session-start-policy';
-import { useSpacePresence } from '@libs/spaces-client-ts/room-use-space-presence';
 import {
   useSpaceRoomDispatch,
   useSpaceRoomSelector,
 } from '@libs/spaces-client-ts/use-space-room-selector';
-import { present } from '@pkgs/assert-root-shared-ts/present';
 import { registerFeedbackContext } from '@pkgs/feedback-shared-ts/context';
 import { RoomMetaAttr } from '@pkgs/room-root-client-ts/room-meta';
 import {
@@ -42,40 +40,32 @@ import { usePuzzleCoach } from './use-puzzle-player-presentation';
 import { usePuzzlePlayerVisual } from './use-puzzle-player-visual';
 import { usePuzzleRecommendations } from './use-puzzle-recommendations';
 import { usePuzzleSolver } from './use-puzzle-solver';
-import { useIsPuzzleDriver, usePuzzleSpaceRole } from './use-puzzle-space-role';
+import {
+  useCanLeadSpacePuzzle,
+  useIsPuzzleDriver,
+} from './use-puzzle-space-role';
 
-function useReclaimStalePuzzleHost(canDrive: Accessor<boolean>): void {
+function useReclaimPuzzleDrive(canDrive: Accessor<boolean>): void {
   const memberId = useMyId();
   const dispatch = useSpaceRoomDispatch();
   const roomStatus = useSpaceRoomSelector(PuzzlePlayAttr.status.from);
-  const hostIdentity = useSpaceRoomSelector(PuzzlePlayAttr.hostIdentity.from);
+  const driverIdentity = useSpaceRoomSelector(
+    PuzzlePlayAttr.driverIdentity.from
+  );
   const roomSynced = useSpaceRoomSelector(RoomMetaAttr.isSynced.from);
-  const { peersByMemberId } = useSpacePresence();
   createEffect(
     () =>
-      shouldReclaimPuzzleHost({
+      shouldReclaimPuzzleDrive({
         canDrive: canDrive(),
         memberId: memberId(),
         roomStatus: roomStatus(),
-        hostIdentity: hostIdentity(),
+        driverIdentity: driverIdentity(),
         roomSynced: roomSynced(),
-        hostPresent:
-          hostIdentity() !== null &&
-          peersByMemberId().has(present(hostIdentity(), 'hostIdentity()')),
       }),
     (reclaim) => {
       if (reclaim) untrack(() => dispatch(ReclaimPuzzlePlay({})));
     }
   );
-}
-
-function usePuzzleHostIdentityMatch(): Accessor<boolean> {
-  const myId = useMyId();
-  const hostIdentity = useSpaceRoomSelector(PuzzlePlayAttr.hostIdentity.from);
-  return createMemo(() => {
-    const host = hostIdentity();
-    return host !== null && host === myId();
-  });
 }
 
 function useStartPuzzleSessionOnMount(args: {
@@ -167,7 +157,7 @@ function usePuzzleEntity(puzzleId: Accessor<string>) {
     allInteractionsRead: usePuzzleAllInteractions(),
     startedAtMs: useSpaceRoomSelector(PuzzlePlayAttr.startedAtMs.from),
     endedAtMs: useSpaceRoomSelector(PuzzlePlayAttr.endedAtMs.from),
-    hostIdentity: useSpaceRoomSelector(PuzzlePlayAttr.hostIdentity.from),
+    driverIdentity: useSpaceRoomSelector(PuzzlePlayAttr.driverIdentity.from),
   };
 }
 
@@ -176,7 +166,7 @@ type PuzzleEntity = ReturnType<typeof usePuzzleEntity>;
 function usePuzzleSolving(args: {
   puzzleId: Accessor<string>;
   entity: PuzzleEntity;
-  isPuzzleHost: Accessor<boolean>;
+  canDrive: Accessor<boolean>;
 }) {
   const solver = usePuzzleSolver({ puzzleId: args.puzzleId });
   const recorder = usePuzzleInteractionRecorder({
@@ -187,7 +177,7 @@ function usePuzzleSolving(args: {
     solveIdx: solver.solveIdx,
     interactions: args.entity.interactions,
     interactionsReady: args.entity.interactionsReady,
-    canRecord: args.isPuzzleHost,
+    canRecord: args.canDrive,
     attemptKey: useSpaceRoomSelector(PuzzleResultAttr.attempt.from),
   });
   return { solver, recorder };
@@ -201,7 +191,7 @@ function usePuzzlePlayerModel(args: {
 }) {
   const entity = usePuzzleEntity(args.puzzleId);
   const { canDrive, fen, movesStr, startedAtMs, endedAtMs } = entity;
-  useReclaimStalePuzzleHost(canDrive);
+  useReclaimPuzzleDrive(canDrive);
   useStartPuzzleSessionOnMount({
     canDrive,
     puzzleId: args.puzzleId,
@@ -211,11 +201,10 @@ function usePuzzlePlayerModel(args: {
     readyGeneration: args.readyGeneration,
     startNonce: args.startNonce,
   });
-  const isPuzzleHost = usePuzzleHostIdentityMatch();
   const { solver, recorder } = usePuzzleSolving({
     puzzleId: args.puzzleId,
     entity,
-    isPuzzleHost,
+    canDrive,
   });
 
   return {
@@ -248,9 +237,8 @@ function usePuzzlePlayerModel(args: {
     setLastAction: recorder.setLastAction,
     startedAtMs,
     endedAtMs,
-    hostIdentity: entity.hostIdentity,
+    driverIdentity: entity.driverIdentity,
     canDrive,
-    isPuzzleHost,
   };
 }
 
@@ -281,7 +269,7 @@ function usePuzzleInteractionUi(args: {
   });
   usePuzzleAutoAdvance({
     status: args.m.status,
-    canDrive: args.m.isPuzzleHost,
+    canDrive: args.m.canDrive,
     onNext: controls.onNext,
   });
   const visual = usePuzzlePlayerVisual({
@@ -298,7 +286,7 @@ function usePuzzleInteractionUi(args: {
 function usePuzzleSidePanels(m: ReturnType<typeof usePuzzlePlayerModel>) {
   const myId = useMyId();
   const recommendations = usePuzzleRecommendations({
-    excludeMemberId: () => (m.isPuzzleHost() ? null : myId()),
+    excludeMemberId: () => (m.canDrive() ? null : myId()),
   });
   const clock = usePuzzleClock({
     status: m.status,
@@ -316,7 +304,7 @@ function usePuzzleSidePanels(m: ReturnType<typeof usePuzzlePlayerModel>) {
     recommendations,
     clock,
     recommend,
-    spaceRole: usePuzzleSpaceRole(),
+    leadsPuzzle: useCanLeadSpacePuzzle(),
     recommendationProbe,
   };
 }
@@ -346,7 +334,7 @@ function frozenPlayerModel(args: {
   recommendations: ReturnType<typeof usePuzzleRecommendations>;
   clock: ReturnType<typeof usePuzzleClock>;
   recommend: ReturnType<typeof usePuzzleRecommendDispatch>;
-  spaceRole: ReturnType<typeof usePuzzleSpaceRole>;
+  leadsPuzzle: Accessor<boolean>;
   recommendationProbe: Accessor<string>;
   puzzleId: Accessor<string>;
 }) {
@@ -381,10 +369,8 @@ function frozenPlayerModel(args: {
     wrongAction: m.wrongAction,
     solveIdx: m.solveIdx,
     movesStr: m.movesStr,
-    hostIdentity: m.hostIdentity,
-    isSpectator: createMemo(
-      () => m.status() !== 'loading' && m.isPuzzleHost() === false
-    ),
+    driverIdentity: m.driverIdentity,
+    isSpectator: createMemo(() => m.status() !== 'loading' && !m.canDrive()),
     clockElapsedMs: clock.elapsedMs,
     clockRunning: clock.running,
     recommendationEntries: recommendations.entries,
@@ -393,7 +379,7 @@ function frozenPlayerModel(args: {
     onRecommendAction: recommend.onRecommendAction,
     onClearMyRecommendation: recommend.onClearMyRecommendation,
     recommendBump: recommend.recommendBump,
-    spaceRole: args.spaceRole,
+    leadsPuzzle: args.leadsPuzzle,
     recommendationProbe: args.recommendationProbe,
   };
 }
@@ -429,7 +415,7 @@ function usePuzzleAttempt(p: PuzzlePlayerUiModel): PuzzleAttempt {
     opponentReplying: p.opponentAnimating,
     viewingHistory: () => !p.atFrontier(),
     spectating: p.isSpectator,
-    spaceRole: p.spaceRole,
+    leadsPuzzle: p.leadsPuzzle,
     statusKind: p.statusKind,
     clockElapsedMs: p.clockElapsedMs,
     rating: p.rating,

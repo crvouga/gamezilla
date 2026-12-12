@@ -1,0 +1,4 @@
+{
+  "summary": "After the host role moved to a member who stayed in the space, the space puzzle in play was stuck: the old host still owned the attempt but no longer held spaces:lead-puzzle, and the new host could not move because the puzzle checked the stored attempt owner and only took over from an absent one. Fixed: the room authorizes puzzle play only by spaces:lead-puzzle, and whoever holds it takes over the attempt's drive whether or not the previous driver is present.",
+  "regressionTest": "libs/game-puzzle-shared-ts/tests/session-start-policy.test.ts"
+}
