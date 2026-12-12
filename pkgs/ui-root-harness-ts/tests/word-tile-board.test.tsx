@@ -69,6 +69,26 @@ test('arrow keys move focus across squares', () => {
   expect(document.activeElement?.getAttribute('data-cell')).toBe('d3');
 });
 
+test('browser zoom remains available while a rack tile is selected', () => {
+  const view = example();
+  const tile = view.getByRole('button', { name: 'S, 1 point' });
+  fireEvent.click(tile);
+  const square = view.getByRole('button', { name: 'e3, empty' });
+  square.focus();
+  const options = { bubbles: true, cancelable: true };
+  expect(
+    fireEvent.wheel(square, { ...options, ctrlKey: true, deltaY: -80 })
+  ).toBe(true);
+  for (const modifier of [{ ctrlKey: true }, { metaKey: true }]) {
+    expect(
+      fireEvent.keyDown(square, { ...options, ...modifier, key: '=' })
+    ).toBe(true);
+  }
+  expect(document.activeElement).toBe(square);
+  expect(tile.getAttribute('aria-pressed')).toBe('true');
+  expect(square.getAttribute('data-state')).toBe('empty');
+});
+
 test('the board and rack pass the accessibility audit', () => {
   const view = example();
   const failures = auditTree(view.container);
