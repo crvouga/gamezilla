@@ -234,6 +234,13 @@ test('Settings opens the space administration for its host', () => {
   expect(onSettings).toHaveBeenCalledTimes(1);
 });
 
+function textWithoutHiddenArt(tile: HTMLElement): string {
+  const copy = document.createElement('div');
+  copy.innerHTML = tile.innerHTML;
+  for (const art of copy.querySelectorAll('[aria-hidden="true"]')) art.remove();
+  return copy.textContent ?? '';
+}
+
 // regression: space-seats-explained-twice
 // regression: game-list-watch-rule-unclear
 // regression: space-game-list-repeats-spectator-rule
@@ -242,8 +249,8 @@ test('each tile says how many play and how many watch, once', () => {
   const text = container.textContent ?? '';
   expect(text).toContain('Pick a game for 5 players');
   expect(text).not.toMatch(/others watch|everyone else here/);
-  const marks = GAMES.map(
-    (game) => screen.getByTestId(Handles.gameMenu(game.id)).textContent ?? ''
+  const marks = GAMES.map((game) =>
+    textWithoutHiddenArt(screen.getByTestId(Handles.gameMenu(game.id)))
   );
   expect(marks).toEqual([
     'Chess2 players · 3 watching',
