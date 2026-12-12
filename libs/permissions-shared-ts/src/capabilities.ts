@@ -27,6 +27,8 @@ export const CAPABILITY_KEYS = {
   'watch a matched game': PERMISSION.gameMultiplayerWatch,
   'play multiplayer chess': PERMISSION.gameMultiplayerPlay,
   'resign multiplayer chess': PERMISSION.gameMultiplayerResign,
+  'control a matched game for the space': PERMISSION.gameMultiplayerControl,
+  'find an opponent for the space': PERMISSION.matchmakingSeekForSpace,
   'start another matched game': LIMIT.unfinishedMultiplayerGames,
   'play puzzles': PERMISSION.puzzlesPlay,
   'customize the puzzle feed': PERMISSION.puzzlesCustomizeFeed,
@@ -59,6 +61,7 @@ export const CAPABILITY_KEYS = {
   'join a game session': PERMISSION.gameSessionJoin,
   'watch a game session': PERMISSION.gameSessionWatch,
   'play a game session': PERMISSION.gameSessionPlay,
+  'run a game session on their device': PERMISSION.gameSessionRunLocal,
 } as const satisfies Readonly<Record<string, CatalogKey>>;
 
 export type CapabilityId = keyof typeof CAPABILITY_KEYS;
