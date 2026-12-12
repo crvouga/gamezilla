@@ -9,7 +9,7 @@ import type { AccessScope } from './access-scope';
 import type { AppGrantKey, AppLimit, AppPolicyKey } from './permission-catalog';
 import type { AccessIdentity, AccessReader } from './read-access';
 import { readAccess } from './read-access';
-import { resolveResourceRoles } from './resource-roles';
+import { resolveScopedSubject } from './scoped-subject';
 
 export function decideGrant(args: {
   readonly actorId: string;
@@ -18,12 +18,7 @@ export function decideGrant(args: {
   readonly key: AppGrantKey;
   readonly scope?: AccessScope | undefined;
 }): Decision {
-  const subject = resolveSubject(
-    args.policy,
-    args.facts,
-    resolveResourceRoles(args.actorId, args.scope)
-  );
-  return decide(args.policy, subject, args.key);
+  return decide(args.policy, resolveScopedSubject(args), args.key);
 }
 
 export async function decideForActor(

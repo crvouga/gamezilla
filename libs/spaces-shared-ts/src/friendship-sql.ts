@@ -1,8 +1,8 @@
-import type { SqlTx } from '@pkgs/sql-client-root-shared-ts/interface';
+import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 
 export async function areFriends(
-  tx: Pick<SqlTx, 'query'>,
+  tx: Pick<SqlClient, 'query'>,
   args: {
     readonly viewerMemberId: string;
     readonly hostAccountId: string | null;

@@ -49,6 +49,7 @@ export const PERMISSION = defineCatalog({
   spacesCreate: 'spaces:create',
   spacesJoin: 'spaces:join',
   spacesLeave: 'spaces:leave',
+  spacesParticipate: 'spaces:participate',
   spacesRename: 'spaces:rename',
   spacesStop: 'spaces:stop',
   spacesEnd: 'spaces:end',

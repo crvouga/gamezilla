@@ -1,4 +1,5 @@
 import { BILLING_TABLES } from '@libs/billing-shared-ts/tables';
+import { FRIENDS_TABLES } from '@libs/friends-shared-ts/tables';
 import type { HarnessRoomGateway } from '@libs/harness-ts/composition';
 import {
   countInput,
@@ -11,12 +12,14 @@ import type {
 } from '@libs/permissions-shared-ts/server';
 import { OperationRefused } from '@libs/permissions-shared-ts/server';
 import { spaceRoomGrants } from '@libs/spaces-server-ts/space-room-grants';
+import { Increment } from '@libs/spaces-shared-ts/counter';
 import type { GameDefinition } from '@libs/spaces-shared-ts/game';
 import { SelectGame, ShowGameScreen } from '@libs/spaces-shared-ts/games';
 import {
   spaceOpenSessionEntityId,
   spaceUserEntityId,
 } from '@libs/spaces-shared-ts/participation-ids';
+import { createSpaceRoomAuthorizer } from '@libs/spaces-shared-ts/space-room-authorize';
 import { SPACES_TABLES } from '@libs/spaces-shared-ts/tables';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
 import type { Message } from '@pkgs/message-shared-ts/message';
@@ -27,6 +30,7 @@ import { answerOfRoomCommand } from './room-command-probe';
 
 export const SPACE_TABLES = [
   ...BILLING_TABLES,
+  ...FRIENDS_TABLES,
   ...SPACES_TABLES,
   ...OUTBOX_TABLES,
 ];
@@ -153,6 +157,27 @@ export function roomCommandOperation(
 export const chooseGame: ServerOperation = roomCommandOperation(
   SelectGame({ game: null })
 );
+
+export const takePartInSpace: ServerOperation = async (c) => {
+  const topic = `space:${SPACE_ID}`;
+  const grants = await spaceRoomGrants({
+    db: c.db,
+    topic,
+    actor: {
+      memberId: memberIdOf(c),
+      deviceId: c.env.deviceId,
+      accountId: c.env.accountId,
+    },
+    nowMs: c.nowMs,
+  });
+  const verdict = await createSpaceRoomAuthorizer([])(
+    memberIdOf(c),
+    topic,
+    { id: 'take-part', ts: c.nowMs, payload: Increment({}) },
+    grants
+  );
+  if (!verdict.ok) throw new OperationRefused(verdict.reason);
+};
 
 export const showSpaceScreen: ServerOperation = roomCommandOperation(
   ShowGameScreen({ screen: 'puzzle' })
