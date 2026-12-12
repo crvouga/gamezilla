@@ -27,6 +27,9 @@
   },
   "dependencies": {
     "@libs/auth-shared-ts": "workspace:*",
+    "@libs/billing-shared-ts": "workspace:*",
+    "@libs/friends-server-ts": "workspace:*",
+    "@libs/friends-shared-ts": "workspace:*",
     "@libs/harness-ts": "workspace:*",
     "@libs/moderation-shared-ts": "workspace:*",
     "@libs/profile-client-ts": "workspace:*",

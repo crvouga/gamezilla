@@ -1,18 +1,67 @@
-import type { AccessScope } from './access-scope';
+import type { Facts } from '@pkgs/permissions-shared-ts/facts';
+import type { PolicyVersion } from '@pkgs/permissions-shared-ts/policy';
+import { resolveSubject } from '@pkgs/permissions-shared-ts/resolve';
+import type { Subject } from '@pkgs/permissions-shared-ts/subject';
+import type { AccessScope, PersonScope } from './access-scope';
+import { PROFILE_SECTIONS } from './access-scope';
 import { type AppRole, ROLE } from './permission-catalog';
 import { resolveSpaceRoles } from './space-roles';
+
+function heldBy(actorId: string, id: string | undefined): boolean {
+  return actorId.length > 0 && id === actorId;
+}
 
 export function resolveResourceRoles(
   actorId: string,
   scope?: AccessScope
 ): readonly AppRole[] {
+  const request = scope?.friendRequest;
   return [
     ...resolveSpaceRoles(scope?.spacePresence ?? null),
-    ...(actorId.length > 0 && scope?.puzzleOwnerId === actorId
-      ? [ROLE.puzzleAuthor]
+    ...(heldBy(actorId, scope?.puzzleOwnerId) ? [ROLE.puzzleAuthor] : []),
+    ...(heldBy(actorId, scope?.puzzlePlayerId) ? [ROLE.puzzlePlayer] : []),
+    ...(heldBy(actorId, scope?.activityAuthorId) ? [ROLE.activityAuthor] : []),
+    ...(heldBy(actorId, request?.fromUserId)
+      ? [ROLE.friendRequestSender]
       : []),
-    ...(actorId.length > 0 && scope?.puzzlePlayerId === actorId
-      ? [ROLE.puzzlePlayer]
+    ...(heldBy(actorId, request?.toUserId)
+      ? [ROLE.friendRequestRecipient]
       : []),
   ];
+}
+
+function personFacts(person: PersonScope): Facts {
+  const sections = person.sections ?? {};
+  return {
+    relation: person.relation,
+    friendInCommon: person.friendInCommon === true,
+    accountPrivate: person.accountPrivate === true,
+    friendRequestsFrom: person.friendRequestsFrom ?? 'everyone',
+    spaceInvitesFrom: person.spaceInvitesFrom ?? 'everyone',
+    ...Object.fromEntries(
+      PROFILE_SECTIONS.map((section) => [
+        `${section}Audience`,
+        sections[section] ?? 'everyone',
+      ])
+    ),
+  };
+}
+
+export function scopeFacts(scope?: AccessScope): Facts {
+  return scope?.person === undefined ? {} : personFacts(scope.person);
+}
+
+export function resolveScopedSubject(
+  policy: PolicyVersion,
+  args: {
+    readonly facts: Facts;
+    readonly actorId: string;
+    readonly scope?: AccessScope | undefined;
+  }
+): Subject {
+  return resolveSubject(
+    policy,
+    { ...args.facts, ...scopeFacts(args.scope) },
+    resolveResourceRoles(args.actorId, args.scope)
+  );
 }

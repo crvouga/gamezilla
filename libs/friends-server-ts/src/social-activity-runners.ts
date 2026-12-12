@@ -6,9 +6,16 @@ import {
   userActivityFeed,
   userFriendsList,
 } from '@libs/profile-shared-ts/social-result-queries';
+import type { PersonScope } from '@libs/permissions-shared-ts/access-scope';
+import { scopedDeciderForActor } from '@libs/permissions-shared-ts/decide-for-actor';
 import {
-  canViewByVisibility,
-  type ReactionEmoji,
+  type AppGrantKey,
+  PERMISSION,
+} from '@libs/permissions-shared-ts/permission-catalog';
+import { readPersonScope } from '@libs/permissions-shared-ts/person-scope';
+import type {
+  ReactionEmoji,
+  VisibilityLevel,
 } from '@libs/profile-shared-ts/social-types';
 import sql, { join } from '@pkgs/sql-root-shared-ts/sql';
 import { wireInstant } from '@pkgs/sync-engine-results-shared-ts/result-values';
@@ -25,11 +32,6 @@ import {
   userMatchesSql,
   userPuzzlesSql,
 } from './social-activity-sql';
-import {
-  isBlockedEitherWay,
-  loadPrivacySettings,
-  viewerRelation,
-} from './social-privacy-db';
 
 type QueryDb = QueryCtx['db'];
 
@@ -144,48 +146,53 @@ function compareDescIso(a: ActivityFeedItem, b: ActivityFeedItem): number {
   return 0;
 }
 
+async function activityAccess(
+  ctx: Pick<QueryCtx, 'db' | 'env'>,
+  userId: string
+) {
+  const nowMs = ctx.env.now().getTime();
+  const [person, decide] = await Promise.all([
+    readPersonScope(ctx.db, { viewerId: ctx.env.actorId, targetId: userId }),
+    scopedDeciderForActor(ctx.db, {
+      identity: ctx.env,
+      nowMs,
+      clientAtMs: nowMs,
+    }),
+  ]);
+  const can = (key: AppGrantKey, sections?: PersonScope['sections']) =>
+    decide(key, {
+      person: { ...person, sections: { ...person.sections, ...sections } },
+    }).allowed;
+  return {
+    can,
+    post: {
+      canSee: (visibility: VisibilityLevel) =>
+        can(PERMISSION.profileViewActivity, { activity: visibility }),
+      canDelete: decide(PERMISSION.profileDeleteActivity, {
+        activityAuthorId: userId,
+      }).allowed,
+    },
+  };
+}
+
 export const userActivityFeedRunner = implementQuery(userActivityFeed, {
-  authorize: async (ctx) => ctx.env.actorId.length > 0,
   async run({ db, env }, { userId }) {
     const viewerId = env.actorId;
-    const [blocked, relation, privacy] = await Promise.all([
-      isBlockedEitherWay(db, viewerId, userId),
-      viewerRelation(db, viewerId, userId),
-      loadPrivacySettings(db, userId),
-    ]);
-    if (
-      blocked ||
-      !canViewByVisibility(
-        privacy.activityVisibility,
-        relation,
-        privacy.accountPrivate
-      )
-    ) {
+    const access = await activityAccess({ db, env }, userId);
+    if (!access.can(PERMISSION.profileViewActivity)) {
       return { restricted: true, items: [] };
     }
     const [coreRows, matches, lessons, puzzles] = await fetchActivitySources(
       db,
       userId,
       {
-        canMatches: canViewByVisibility(
-          privacy.matchesVisibility,
-          relation,
-          privacy.accountPrivate
-        ),
-        canFriends: canViewByVisibility(
-          privacy.friendsVisibility,
-          relation,
-          privacy.accountPrivate
-        ),
-        canPresence: canViewByVisibility(
-          privacy.presenceVisibility,
-          relation,
-          privacy.accountPrivate
-        ),
+        canMatches: access.can(PERMISSION.profileViewMatches),
+        canFriends: access.can(PERMISSION.profileViewFriends),
+        canPresence: access.can(PERMISSION.profileViewPresence),
       }
     );
     const combined = [
-      ...mapCoreSocialToFeed(coreRows, relation, privacy.accountPrivate),
+      ...mapCoreSocialToFeed(coreRows, access.post),
       ...mapMatchesToFeed(userId, matches),
       ...mapLessonsToFeed(lessons),
       ...mapPuzzlesToFeed(puzzles),
@@ -263,22 +270,10 @@ function queryUserFriendRows(db: QueryDb, viewerId: string, userId: string) {
 }
 
 export const userFriendsListRunner = implementQuery(userFriendsList, {
-  authorize: async (ctx) => ctx.env.actorId.length > 0,
   async run({ db, env }, { userId }) {
     const viewerId = env.actorId;
-    const [blocked, relation, privacy] = await Promise.all([
-      isBlockedEitherWay(db, viewerId, userId),
-      viewerRelation(db, viewerId, userId),
-      loadPrivacySettings(db, userId),
-    ]);
-    if (
-      blocked ||
-      !canViewByVisibility(
-        privacy.friendsVisibility,
-        relation,
-        privacy.accountPrivate
-      )
-    ) {
+    const access = await activityAccess({ db, env }, userId);
+    if (!access.can(PERMISSION.profileViewFriends)) {
       return { restricted: true, total: 0, friends: [] };
     }
     const [friendRows, viewerFriends, pendingReqs] = await queryUserFriendRows(

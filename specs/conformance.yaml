@@ -58,6 +58,19 @@ product:
     - { id: watch someone live, context: observatory, decided by: observatory-access }
     - { id: delete their account, context: profile, decided by: privacy-access }
     - { id: take a personal-data export, context: profile, decided by: privacy-access }
+    - { id: edit their profile, context: profile, decided by: access }
+    - { id: post to their activity, context: profile, decided by: access }
+    - { id: react to activity, context: profile, decided by: access }
+    - { id: delete an activity post, context: profile, decided by: activity-ownership }
+    - { id: see a profile, context: profile, decided by: profile-audience }
+    - { id: "see a profile's activity", context: profile, decided by: profile-audience }
+    - { id: "see a profile's friends", context: profile, decided by: profile-audience }
+    - { id: "see a profile's matches", context: profile, decided by: profile-audience }
+    - { id: "see a profile's stats", context: profile, decided by: profile-audience }
+    - { id: see whether someone is online, context: profile, decided by: profile-audience }
+    - { id: send a friend request, context: friends, decided by: friend-request-reach }
+    - { id: cancel a friend request, context: friends, decided by: friend-request-roles }
+    - { id: answer a friend request, context: friends, decided by: friend-request-roles }
     - { id: keep a friends list, context: friends, decided by: access }
     - { id: use people search, context: friends, decided by: access }
     - { id: get notifications, context: friends, decided by: access }
@@ -103,6 +116,7 @@ product:
     - { id: change what the space shows, context: spaces, decided by: space-roles }
     - { id: lead the space puzzle, context: spaces, decided by: space-roles }
     - { id: run the space from their device, context: spaces, decided by: space-roles }
+    - { id: invite someone to a space, context: spaces, decided by: space-invite-reach }
 
   # Promises made to people outside the product that a rewrite must keep.
   public contracts:

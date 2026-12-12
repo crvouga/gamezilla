@@ -1,3 +1,4 @@
+import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
 import { Outbox } from '@pkgs/outbox-shared-ts/outbox';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import { defineMutation } from '@pkgs/sync-engine-shared-ts/define-mutation';
@@ -6,7 +7,7 @@ import { MutationError } from '@pkgs/sync-engine-shared-ts/mutations-types';
 import { z } from 'zod';
 
 import { canonicalUserPair } from './canonical-pair';
-import { friendsActor } from './friends-actor';
+import { friendsActor, requireRequestPart } from './friends-actor';
 import {
   FRIENDS_BLOCKED,
   FRIENDS_FORBIDDEN,
@@ -67,9 +68,14 @@ export const acceptFriendRequestMutation = defineMutation({
         'account_deleted',
         'This request is no longer available because the account was deleted.'
       );
-    if (request.to_user_id !== actor) {
-      throw new MutationError(FRIENDS_FORBIDDEN, 'Cannot accept this request.');
-    }
+    await requireRequestPart(
+      { tx, env },
+      {
+        key: PERMISSION.friendsAnswerRequest,
+        request,
+        refusal: 'Cannot accept this request.',
+      }
+    );
     if (request.status === 'accepted') return;
     if (request.status !== 'pending') {
       throw new MutationError(
