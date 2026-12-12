@@ -24,10 +24,6 @@ const MATCH_ROOM_PREFIX = 'chess-match:';
 
 const REMATCH_GAME_PREFIX = 'rematch:';
 
-// Space ids and match game ids are 36-character UUIDs. A rematch id is
-// `rematch:` plus the previous id, so `chess-match:rematch:<uuid>` is 56
-// characters and each further rematch adds 8. 256 admits that chain.
-// Fixture topics such as `space:the-space` are shorter. No id charset.
 const ROOM_TOPIC_MAX_LENGTH = 256;
 
 type RoomActor = {
