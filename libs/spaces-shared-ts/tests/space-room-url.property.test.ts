@@ -55,7 +55,8 @@ describe('apiUrlToRoomWebSocketUrl', () => {
     assertProperty(
       'room url params',
       fc.property(arbArgs, (args) => {
-        const sessionToken = 'session-bearer-secret';
+        const sessionToken =
+          'session-bearer-secret-must-stay-out-of-the-room-url';
         const argsWithBearer = { ...args, sessionToken };
         const socket = apiUrlToRoomWebSocketUrl(argsWithBearer);
         const admission = apiUrlToRoomAdmissionUrl(argsWithBearer);
