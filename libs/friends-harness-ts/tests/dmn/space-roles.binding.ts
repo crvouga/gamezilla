@@ -12,16 +12,18 @@ import {
 } from '@libs/permissions-shared-ts/server';
 import { useSpaceCan } from '@libs/spaces-client-ts/use-space-can';
 import {
-  chooseGame,
-  leadSpaceClassroom,
-  roomCommandOperation,
   SPACE_ID,
   SPACE_TABLES,
   seedPlaceInSpace,
   seedPlaceInSpaceOnDevice,
+} from '@libs/spaces-harness-ts/space-decision-world';
+import {
+  chooseGame,
+  leadSpaceClassroom,
+  roomCommandOperation,
   showSpaceScreen,
   takePartInSpace,
-} from '@libs/spaces-harness-ts/space-decision-world';
+} from '@libs/spaces-harness-ts/space-room-operations';
 import { addSpaceUserMutation } from '@libs/spaces-shared-ts/add-space-user-mutation';
 import type { GameDefinition } from '@libs/spaces-shared-ts/game';
 import { leaveSpaceMutation } from '@libs/spaces-shared-ts/leave-space-mutation';
