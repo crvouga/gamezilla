@@ -9,6 +9,7 @@ export const openSpaceSessions = defineQuery({
       SELECT id, space_id, device_id, opened_at, join_announced, participation_revision, deleted_at
       FROM spaces_open_sessions
       WHERE device_id = ${ctx.env.deviceId}
+      ORDER BY id
 `);
     return { spaces_open_sessions: rows };
   },

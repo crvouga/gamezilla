@@ -5,6 +5,10 @@ import type { AccessPath } from './types';
 const PK_COL = 'id';
 const SNAKE = /^[a-z][a-z0-9_]*$/;
 
+export function orderColumnExtendsIndex(name: string): boolean {
+  return name !== PK_COL;
+}
+
 export function isPkServed(path: {
   readonly equality: readonly string[];
   readonly range: readonly string[];
@@ -68,7 +72,7 @@ export function pathKeyColumns(path: AccessPath): readonly string[] {
   }
   for (let i = 0; i < path.orderBy.length; i++) {
     const c = present(path.orderBy[i], 'path.orderBy[i]');
-    if (seen.has(c)) continue;
+    if (!orderColumnExtendsIndex(c) || seen.has(c)) continue;
     seen.add(c);
     cols.push(c);
   }
