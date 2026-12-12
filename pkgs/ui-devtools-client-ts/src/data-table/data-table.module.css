@@ -56,6 +56,10 @@
   padding-right: var(--ui-space-md);
 }
 
+.cell + .cell:not(.selectionCell + .cell) > * {
+  padding-left: var(--ui-space-md);
+}
+
 .selectionCell {
   width: 1%;
 }

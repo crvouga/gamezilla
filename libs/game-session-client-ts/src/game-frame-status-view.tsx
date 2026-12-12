@@ -189,36 +189,19 @@ export function FrameConnectionNotice(props: {
 }): JSX.Element {
   return (
     <Show when={props.connection !== 'online'}>
-      <Show
-        when={props.afterGame !== true}
-        fallback={
-          <P
-            variant="caption"
-            tone="warning"
-            role="status"
-            lines={2}
-            testId="game-session-connection-needed"
-          >
-            <Trans>
-              Offline. Rematch or New game is sent when you're back.
-            </Trans>
-          </P>
-        }
+      <Notice
+        tone="warning"
+        icon={WifiOffIcon}
+        dataSet={{ testid: 'game-session-connection-needed' }}
       >
-        <Notice
-          tone="warning"
-          icon={WifiOffIcon}
-          dataSet={{ testid: 'game-session-connection-needed' }}
-        >
-          <Text variant="inherit" role="status">
-            <FrameConnectionWords
-              connection={props.connection}
-              beforeGame={props.beforeGame}
-              afterGame={props.afterGame}
-            />
-          </Text>
-        </Notice>
-      </Show>
+        <Text variant="inherit" role="status">
+          <FrameConnectionWords
+            connection={props.connection}
+            beforeGame={props.beforeGame}
+            afterGame={props.afterGame}
+          />
+        </Text>
+      </Notice>
     </Show>
   );
 }

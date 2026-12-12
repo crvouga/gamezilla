@@ -1,8 +1,15 @@
 import { STORY_SIGNED_IN_IDENTITY } from '@libs/app-root-client-ts/account-face-story.example';
 import { AppBarView } from '@libs/app-root-client-ts/app-bar-view';
 import { AppHeaderGlobalMenuView } from '@libs/app-root-client-ts/app-header-global-menu-view';
+import {
+  StoryAppStatus,
+  storyConnectionCause,
+  storyConnectivityStatus,
+} from '@libs/app-root-client-ts/app-status-story.example';
 import { AppTabBarView } from '@libs/app-root-client-ts/app-tab-bar-view';
 import { STORY_APP_TABS } from '@libs/app-root-client-ts/app-tabs-story.example';
+import type { ConnectionCause } from '@libs/app-root-client-ts/connection-cause';
+import { StorySpaceBarDestinations } from '@libs/app-root-client-ts/space-bar-destinations.example';
 import {
   StorySpaceFrame,
   StorySpaceSession,
@@ -15,9 +22,10 @@ import { LiveSpacePill } from '@pkgs/ui-root-client-ts/app-bar';
 import { AppFrame } from '@pkgs/ui-root-client-ts/app-frame';
 import {
   AppFrameChromeProvider,
+  useAppFrameLiveSpace,
   usePublishLiveSpace,
 } from '@pkgs/ui-root-client-ts/app-frame-chrome';
-import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
+import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { useLayoutMode } from '@pkgs/ui-root-client-ts/use-layout-mode';
 import type { JSX } from '@solidjs/web';
 import { createSignal, Match, Show, Switch, untrack } from 'solid-js';
@@ -26,13 +34,20 @@ import { addons } from 'storybook/preview-api';
 import { fn } from 'storybook/test';
 import { type StoryRoute, storyRoute } from './storybook-route';
 
-function AccountMenu(): JSX.Element {
+const STORY_UNREAD_NOTIFICATIONS = 3;
+
+function GlobalTrailing(props: {
+  readonly cause: ConnectionCause;
+}): JSX.Element {
   return (
-    <AppHeaderGlobalMenuView
-      identity={STORY_SIGNED_IN_IDENTITY}
-      connectivity="online"
-      onNavigate={fn()}
-    />
+    <StackHorizontal align="center" gap="sm">
+      <StoryAppStatus cause={props.cause} />
+      <AppHeaderGlobalMenuView
+        identity={STORY_SIGNED_IN_IDENTITY}
+        connectivity={storyConnectivityStatus(props.cause)}
+        onNavigate={fn()}
+      />
+    </StackHorizontal>
   );
 }
 
@@ -119,6 +134,7 @@ function RouteBody(props: {
   readonly children: JSX.Element;
 }): JSX.Element {
   const mode = useLayoutMode();
+  const liveSpace = useAppFrameLiveSpace();
   return (
     <Switch
       fallback={
@@ -129,6 +145,7 @@ function RouteBody(props: {
               tabs={STORY_APP_TABS}
               pathname={props.route.pathname}
               onSelect={fn()}
+              dock={liveSpace()}
             />
           </Show>
         </StackVertical>
@@ -164,7 +181,6 @@ function StoryFrame(props: {
           tabs={STORY_APP_TABS}
           pathname={props.route.pathname}
           onSelect={fn()}
-          trailing={<AccountMenu />}
         />
       }
     >
@@ -184,7 +200,9 @@ export function StoryProductShell(props: {
   readonly story: () => JSX.Element;
   readonly id: string;
   readonly route?: StoryRoute;
+  readonly args?: unknown;
 }): JSX.Element {
+  const cause = untrack(() => storyConnectionCause(props.args));
   const admin = untrack(
     () =>
       props.id.startsWith('screens-admin-') ||
@@ -204,7 +222,13 @@ export function StoryProductShell(props: {
   return (
     <AppFrameChromeProvider
       screenNavigation={!admin}
-      globalTrailing={admin ? undefined : <AccountMenu />}
+      globalStatus={admin ? undefined : <StoryAppStatus cause={cause} />}
+      notifications={
+        admin ? undefined : (
+          <StorySpaceBarDestinations unread={STORY_UNREAD_NOTIFICATIONS} />
+        )
+      }
+      globalTrailing={admin ? undefined : <GlobalTrailing cause={cause} />}
     >
       <Show when={route.spaceBody === 'shell'} fallback={<Frame />}>
         <StorySpaceSession viewpoint={viewpoint()}>

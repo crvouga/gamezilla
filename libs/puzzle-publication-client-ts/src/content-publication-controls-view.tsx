@@ -296,9 +296,6 @@ function PublishedEdition(props: {
           <Trans>Published edition</Trans>
         </P>
         <StackHorizontal gap="sm" wrap align="center">
-          <Show when={withdrawable()}>
-            <WithdrawEdition controls={props.controls} />
-          </Show>
           <Show
             when={
               !(
@@ -320,6 +317,9 @@ function PublishedEdition(props: {
               onClick={() => props.controls.onViewPublication()}
               dataSet={{ testid: 'content-view-publication' }}
             />
+          </Show>
+          <Show when={withdrawable()}>
+            <WithdrawEdition controls={props.controls} />
           </Show>
         </StackHorizontal>
       </StackVertical>

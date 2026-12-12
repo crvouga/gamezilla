@@ -25,6 +25,7 @@ import {
 } from './game-frame-status-view';
 import { FrameFacts } from './game-session-board-layout';
 import type { FramePlayProps } from './game-session-screen-view';
+import { createRailCommands } from './use-rail-commands';
 
 type Props = FramePlayProps;
 
@@ -145,6 +146,7 @@ function NextActions(props: Props): JSX.Element {
 export function FrameResultPlace(
   props: Props & { readonly confirming: boolean }
 ): JSX.Element {
+  const rail = createRailCommands();
   return (
     <GameScreen
       screenId="game-session-result"
@@ -156,7 +158,7 @@ export function FrameResultPlace(
         dataSet={{
           component: 'GameSessionContent',
           testid: 'game-session-content',
-          'bottom-actions': '',
+          ...(rail.inline() ? {} : { 'bottom-actions': '' }),
           phase: props.phase,
         }}
         notices={

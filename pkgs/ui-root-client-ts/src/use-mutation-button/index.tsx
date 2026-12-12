@@ -128,12 +128,12 @@ function reportFailure(
 function useOutcomeToasts(args: OutcomeArgs): void {
   const { t } = useLingui();
   const toast = useToast();
-  const texts: FailureTexts = {
+  const texts = (): FailureTexts => ({
     unconfirmed: t`Not confirmed yet`,
     generic: t`Something went wrong`,
     checkAgain: t`Check again`,
     tryAgain: t`Try again`,
-  };
+  });
   let failure: ToastDismiss | undefined;
   const clearFailure = (): void => {
     failure?.();
@@ -149,7 +149,7 @@ function useOutcomeToasts(args: OutcomeArgs): void {
           clearFailure();
           reportSuccess(args, toast);
         }
-        if (phase === 'error') failure = reportFailure(args, toast, texts);
+        if (phase === 'error') failure = reportFailure(args, toast, texts());
       });
     }
   );

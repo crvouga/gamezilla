@@ -196,6 +196,35 @@ describe('Table compact cards', () => {
   });
 });
 
+describe('Table compact sort for wide tables', () => {
+  test('compact: past four sortable columns, sort is one Sort by select instead of a wall of chips', () => {
+    const columns = ['a', 'b', 'c', 'd', 'e'].map((key, index) => ({
+      key,
+      header: `Column ${key}`,
+      primary: index === 0,
+      render: (g: Game) => g.opponent,
+      sortValue: (g: Game) => g.opponent,
+    }));
+    renderUi(
+      () => (
+        <Table
+          label="Games"
+          columns={columns}
+          rows={GAMES}
+          rowKey={(g) => g.id}
+          defaultSort={{ key: 'a', direction: 'ascending' }}
+        />
+      ),
+      { width: 390 }
+    );
+    expect(screen.queryAllByRole('radio')).toHaveLength(0);
+    expect(screen.getAllByLabelText('Sort by').length).toBeGreaterThan(0);
+    expect(
+      screen.getByRole('button', { name: 'Sort descending' })
+    ).toBeInTheDocument();
+  });
+});
+
 describe('Table rows and targets', () => {
   test('pressable rows say so on the row, for both layouts', () => {
     renderUi(() => (

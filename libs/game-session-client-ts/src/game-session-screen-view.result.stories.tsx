@@ -25,6 +25,7 @@ import {
   WATCHED_LINEUP,
   WON_MOVES,
 } from './game-frame-story.example';
+import { PlayBotsScreenView } from './play-bots-screen-view';
 import { PlayFriendScreenView } from './play-friend-screen-view';
 
 const DRAWN_MOVES = '000000111111222222433333344444555555666666'
@@ -49,7 +50,9 @@ type Story = StoryObj<typeof meta>;
 /** The viewer won: the headline is theirs, Rematch is the one filled command, then the final board and the standings. */
 export const YouWin: Story = {};
 
+/** Play Bots: beating the bot, with the bot's name and picture in the standings. */
 export const BotOpponent: Story = {
+  render: (args) => onBoard(WON_MOVES, PlayBotsScreenView)(args),
   args: {
     table: { shape: 'strip', near: playSeat(AVERY), others: [playSeat(BOT)] },
     result: {
@@ -351,7 +354,7 @@ export const FourPlayerResult: Story = {
     record: record(MID_GAME_RECORD),
     status: status({
       lineup:
-        'Red circle: avery. Yellow diamond: jordan_plays. Third seat: morgan. Fourth seat: Bot.',
+        'Red circle: avery. Yellow diamond: jordan_plays. Third seat: morgan. Fourth seat: robin.',
       description: 'Yellow diamond wins on points.',
       emphasis: 'neutral',
     }),
@@ -361,7 +364,7 @@ export const FourPlayerResult: Story = {
       others: [
         playSeat(JORDAN),
         playSeat(seat('red', person('morgan'), 'morgan')),
-        playSeat(seat('blue', { kind: 'bot' }, 'Bot')),
+        playSeat(seat('blue', person('robin'), 'robin')),
       ],
     },
     next: { plays: true, canCreate: false, reviewable: true },
@@ -385,8 +388,8 @@ export const FourPlayerResult: Story = {
         {
           id: 'blue',
           place: 4,
-          name: 'Bot',
-          holder: { kind: 'bot' },
+          name: 'robin',
+          holder: person('robin'),
           score: '9',
           you: false,
           testId: 'game-session-standing-blue',

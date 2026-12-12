@@ -6,6 +6,7 @@ export default {
   id: 'games-cellgridboard-boundary-contrast',
   title: 'Organisms/Games/Shared/GameCellGridBoard boundary contrast',
   component: CellGridBoard,
+  parameters: { layout: 'padded' },
 } satisfies Meta<typeof CellGridBoard>;
 
 function luminance(color: string): number {

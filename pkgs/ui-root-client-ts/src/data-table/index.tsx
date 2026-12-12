@@ -103,6 +103,7 @@ function Facts(props: { facts: readonly DataTableFact[] }): JSX.Element {
       <MetricStrip
         aria-label={props.facts.map((f) => f.label).join(', ')}
         metrics={metrics()}
+        tileMinWidth="md"
       />
     </Show>
   );

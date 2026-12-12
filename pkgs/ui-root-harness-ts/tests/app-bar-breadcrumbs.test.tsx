@@ -296,3 +296,24 @@ test('reopening a minimized space is immediate, with no view transition', async 
     Reflect.deleteProperty(document, 'startViewTransition');
   }
 });
+
+test('an ancestor named by markup with only onClick still shows the breadcrumb trail', () => {
+  renderUi(
+    () => (
+      <Shell>
+        <Screen
+          breadcrumbs={[
+            { name: <span>{'Profile'}</span>, onClick: () => {} },
+            { name: 'Avatar' },
+          ]}
+        />
+      </Shell>
+    ),
+    WIDE
+  );
+  const nav = screen.getByRole('navigation', { name: 'Breadcrumb' });
+  expect(nav.textContent).toContain('Profile');
+  expect(nav.querySelector('[aria-current="page"]')?.textContent).toBe(
+    'Avatar'
+  );
+});

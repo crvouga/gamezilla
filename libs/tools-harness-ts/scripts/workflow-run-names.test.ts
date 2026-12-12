@@ -38,6 +38,10 @@ type Workflow = {
 };
 
 const WORKFLOWS: Record<string, { name: string; jobs: string }> = {
+  'typecheck-cache.yml': {
+    name: 'Warm TypeScript cache',
+    jobs: 'typecheck-cache',
+  },
   'verify-nightly.yml': { name: 'Verify Nightly', jobs: 'verify-nightly' },
   'verify-full.yml': { name: 'Verify Full', jobs: 'verify' },
   'ci-failure-issues.yml': {

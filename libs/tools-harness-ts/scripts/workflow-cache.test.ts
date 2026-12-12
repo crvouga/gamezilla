@@ -451,3 +451,37 @@ test('hosted coverage runs three suites with a single test worker each', () => {
     TURBO_LOG_ORDER: 'stream',
   });
 });
+
+test('PR checks read only the incremental compiler state published from main', () => {
+  const workflow = (file: string) =>
+    Bun.YAML.parse(readFileSync(join(root, '.github/workflows', file), 'utf8'));
+  const warm = workflow('typecheck-cache.yml');
+  const job = jsonField(jsonField(warm, 'jobs'), 'typecheck-cache');
+  expect(text(job, 'if')).toBe("github.ref == 'refs/heads/main'");
+  const steps = jobSteps(warm, 'typecheck-cache');
+  const writer = steps.find((step) =>
+    text(step, 'uses').startsWith('actions/cache@')
+  );
+  const paths = [
+    'apps/*/.cache/tc.tsbuildinfo',
+    'libs/*-harness-ts/.cache/tc.tsbuildinfo',
+    'libs/*-client-ts/.cache/tc.tsbuildinfo',
+  ];
+  expect(text(withOf(writer), 'path').trim().split('\n')).toEqual(paths);
+  const prefix = text(withOf(writer), 'restore-keys');
+  expect(prefix).toStartWith('tc-v1-');
+  expect(text(withOf(writer), 'key')).toBe(prefix + '${{ github.sha }}');
+  expect(text(steps.at(-1), 'run')).toContain('turbo run tc ');
+  const pr = workflow('verify-pr.yml');
+  for (const id of ['verify-shards', 'verify-end']) {
+    const caches = jobSteps(pr, id).filter((step) =>
+      text(step, 'uses').startsWith('actions/cache')
+    );
+    expect(caches).toHaveLength(1);
+    const reader = caches[0];
+    expect(text(reader, 'uses')).toStartWith('actions/cache/restore@');
+    expect(text(withOf(reader), 'path')).toBe(text(withOf(writer), 'path'));
+    expect(text(withOf(reader), 'restore-keys')).toBe(prefix);
+    expect(text(withOf(reader), 'key')).toBe(prefix + '${{ env.PR_BASE }}');
+  }
+});

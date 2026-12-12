@@ -45,6 +45,7 @@ export const States: StoryObj = {
 
 /** Adjust a player count within explicit bounds, one step at a time. */
 export const Controlled: StoryObj<typeof meta> = {
+  parameters: { layout: 'padded' },
   render: (args) => {
     const [, updateArgs] = useArgs();
     return (

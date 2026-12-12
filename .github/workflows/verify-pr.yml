@@ -309,6 +309,17 @@ jobs:
           workspace: ${{ steps.scope.outputs.docs != 'true' }}
           generate: runtime
           tools: ${{ steps.scope.outputs.docs == 'true' && 'bun gitleaks' || (steps.scope.outputs.infra == 'true' && 'bun node gitleaks actionlint zizmor ast-grep opentofu conftest' || 'bun node gitleaks actionlint zizmor ast-grep') }}
+      - &typecheck-cache
+        name: Restore incremental TypeScript state
+        if: env.VERIFY_PR_SHARD != '' && steps.scope.outputs.docs != 'true'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            apps/*/.cache/tc.tsbuildinfo
+            libs/*-harness-ts/.cache/tc.tsbuildinfo
+            libs/*-client-ts/.cache/tc.tsbuildinfo
+          key: tc-v1-${{ runner.os }}-${{ runner.arch }}-${{ env.PR_BASE }}
+          restore-keys: tc-v1-${{ runner.os }}-${{ runner.arch }}-
       - &preflight
         name: Run pull request preflight checks
         if: startsWith(env.VERIFY_PR_SHARD, '1/')
@@ -367,6 +378,7 @@ jobs:
       - *checkout
       - *scope
       - *setup
+      - *typecheck-cache
       - *preflight
       - *contracts
       - name: Run the complete gate on this runner

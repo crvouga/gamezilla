@@ -94,6 +94,7 @@ export function useBoardView() {
 export function BoardViewActions(props: {
   readonly canFlip?: boolean | undefined;
   readonly focus?: boolean | undefined;
+  readonly size?: 'sm' | undefined;
 }): JSX.Element {
   const view = useBoardView();
   const [focused, setFocused] = createSignal(false);
@@ -106,6 +107,7 @@ export function BoardViewActions(props: {
             <Button
               title={t`Flip board`}
               icon={RefreshCwIcon}
+              size={props.size}
               intent="neutral"
               variant="outline"
               aria-pressed={current.flipped()}
@@ -117,6 +119,7 @@ export function BoardViewActions(props: {
             <Button
               title={focused() ? t`Show details` : t`Focus board`}
               icon={focused() ? Minimize2Icon : Maximize2Icon}
+              size={props.size}
               intent="neutral"
               variant="outline"
               aria-pressed={focused()}
@@ -246,6 +249,7 @@ export function SpaceShell(props: SpaceShellProps): JSX.Element {
       <ToastStack
         persistent={session?.readOnly === true}
         placement="top"
+        reserve
         dataSet={{ component: 'SpaceSessionNotice' }}
       >
         {session?.content}
@@ -270,7 +274,7 @@ export function SpaceShell(props: SpaceShellProps): JSX.Element {
           {props.children}
         </fieldset>
       </main>
-      <Show when={session?.readOnly}>
+      <Show when={session?.readOnly && mode() !== 'wide'}>
         <div class={styles['viewActions']} data-view-actions>
           <GameCommandBar>
             <BoardViewActions canFlip focus />
@@ -453,7 +457,8 @@ function SpaceTools(
         label={t`Space settings`}
         shortLabel={t`Settings`}
         icon={SettingsIcon}
-        onPress={props.following ? undefined : props.onSettings}
+        onPress={props.onSettings}
+        disabled={props.following}
         testId={props.testIds?.settings}
       />
       <BarButton
@@ -479,11 +484,8 @@ function SpaceTools(
         shortLabel={t`Leave`}
         icon={LogOutIcon}
         destructive
-        onPress={
-          props.onStop || (props.following && !session?.paused)
-            ? undefined
-            : props.onLeave
-        }
+        onPress={props.onStop ? undefined : props.onLeave}
+        disabled={props.following && !session?.paused}
         testId={props.testIds?.leave}
       />
       <BarButton
@@ -492,7 +494,8 @@ function SpaceTools(
         shortLabel={t`Stop`}
         icon={PowerIcon}
         destructive
-        onPress={props.following ? undefined : props.onStop}
+        onPress={props.onStop}
+        disabled={props.following}
         testId={props.testIds?.stop}
       />
     </div>
@@ -547,6 +550,7 @@ function Where(props: SpaceBarProps): JSX.Element {
 export function SpaceBar(props: SpaceBarProps): JSX.Element {
   const { t } = useLingui();
   const session = useSpaceSessionStatus();
+  const mode = useLayoutMode();
   const globalStatus = useAppFrameGlobalStatus();
   const notifications = useAppFrameNotifications();
   return (
@@ -569,6 +573,11 @@ export function SpaceBar(props: SpaceBarProps): JSX.Element {
           {notifications()}
           {globalStatus()}
           {session?.toolbar}
+          <Show when={session?.readOnly && mode() === 'wide'}>
+            <div class={styles['barViewActions']}>
+              <BoardViewActions canFlip focus size="sm" />
+            </div>
+          </Show>
         </div>
         <Show when={session?.following ? 'following' : 'controlling'} keyed>
           {(mode) => <SpaceTools {...props} following={mode === 'following'} />}

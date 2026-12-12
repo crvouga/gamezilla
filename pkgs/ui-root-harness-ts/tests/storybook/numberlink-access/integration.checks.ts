@@ -90,7 +90,7 @@ test.describe('board accessibility', () => {
         page.getByText(
           screen === 'puzzle'
             ? /This puzzle cannot be opened/
-            : /This drawing cannot be opened/
+            : /This draft cannot be opened/
         )
       ).toBeVisible();
       await accessibility(page, info);

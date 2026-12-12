@@ -4,7 +4,12 @@ import { Text } from '@pkgs/ui-root-client-ts/text';
 import type { JSX } from '@solidjs/web';
 import { AccountDeviceMetaPair } from './account-device-meta-pair';
 import type { AccountDeviceView } from './account-device-view';
-import { EM_DASH, formatOsLine, formatTimestamp } from './device-parsers';
+import {
+  EM_DASH,
+  formatOsLine,
+  formatPlatform,
+  formatTimestamp,
+} from './device-parsers';
 
 export type AccountDeviceMetaGridProps = {
   readonly device: AccountDeviceView;
@@ -41,7 +46,7 @@ export function AccountDeviceMetaGrid(
       <MenuSection title={<Trans>Device</Trans>}>
         <MetaPair
           label={<Trans>Platform</Trans>}
-          value={props.device.platform ?? EM_DASH}
+          value={formatPlatform(props.device.platform)}
         />
         <MetaPair
           label={<Trans>OS</Trans>}

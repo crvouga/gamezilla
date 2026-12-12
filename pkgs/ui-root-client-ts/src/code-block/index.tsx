@@ -17,7 +17,7 @@ export type CodeBlockProps = {
 
 function codeBlockClass(block: CodeBlockProps): string {
   return spaced([
-    'text textMono select-text',
+    'text textMono select-text text-start',
     block.wrap === true
       ? 'whitespace-pre-wrap break-words'
       : 'whitespace-pre overflow-x-auto',

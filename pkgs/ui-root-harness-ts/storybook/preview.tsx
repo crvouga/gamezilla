@@ -48,16 +48,22 @@ type ProductShell = (props: {
   story: () => JSX.Element;
   id: string;
   route: unknown;
+  args: unknown;
 }) => JSX.Element;
 
 function isProductShell(annotation: unknown): annotation is ProductShell {
   return typeof annotation === 'function';
 }
 
+type ShellStory = {
+  readonly id: string;
+  readonly spaceViewpoint: unknown;
+  readonly args: unknown;
+};
+
 function withOptionalRouter(
   parameters: Record<string, unknown>,
-  id: string,
-  spaceViewpoint: unknown,
+  shellStory: ShellStory,
   story: () => JSX.Element
 ): JSX.Element {
   if (parameters['appRouter'] !== true) return story();
@@ -70,9 +76,10 @@ function withOptionalRouter(
         <div class="box h-dvh min-h-0" data-component="StoryAppViewport">
           <Shell
             story={story}
-            id={id}
+            id={shellStory.id}
             route={parameters['storyRoute']}
-            spaceViewpoint={spaceViewpoint}
+            spaceViewpoint={shellStory.spaceViewpoint}
+            args={shellStory.args}
           />
         </div>
       </Show>
@@ -84,8 +91,16 @@ function storyTheme(globals: Record<string, unknown>): ColorScheme {
   return globals['theme'] === 'light' ? 'light' : 'dark';
 }
 
+function fillStoryViewport(canvas: HTMLElement, layout: unknown): void {
+  const fill = layout === undefined || layout === 'fullscreen';
+  canvas.style.display = fill ? 'flex' : '';
+  canvas.style.flexDirection = fill ? 'column' : '';
+  canvas.style.minHeight = fill ? '100dvh' : '';
+}
+
 const withProviders = createJSXDecorator((Story, context) => {
   if (context.viewMode === 'story') {
+    fillStoryViewport(context.canvasElement, context.parameters['layout']);
     onCleanup(
       trackStoryReadiness(
         context.canvasElement,
@@ -124,8 +139,11 @@ const withProviders = createJSXDecorator((Story, context) => {
             <ToastProvider>
               {withOptionalRouter(
                 context.parameters,
-                context.id,
-                context.globals[SPACE_STORY_VIEWPOINT_GLOBAL],
+                {
+                  id: context.id,
+                  spaceViewpoint: context.globals[SPACE_STORY_VIEWPOINT_GLOBAL],
+                  args: context.args,
+                },
                 () => (
                   <Story />
                 )

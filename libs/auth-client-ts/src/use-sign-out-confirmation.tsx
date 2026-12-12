@@ -37,7 +37,7 @@ export function useSignOutConfirmationModal(args: {
       loadingLabel={<Trans>Signing out…</Trans>}
       successTitle={<Trans>Signed out</Trans>}
       successBody={<Trans>You're signed out on this device.</Trans>}
-      errorTitle={<Trans>Sign-out failed</Trans>}
+      errorTitle={<Trans>Couldn't sign out</Trans>}
       onError={onError}
       submitDataSet={{ testid: Handles.authSignOutConfirm }}
       successDataSet={{ testid: Handles.authSignedOut }}

@@ -4,6 +4,8 @@ import { type Accessor, createEffect, createSignal } from 'solid-js';
 
 export const RAIL_MIN_WIDTH = 880;
 
+export const RAIL_COACH_LINES = 3;
+
 const PLAYED_COLUMN = '[data-game-column]:has(> [data-game-fixed])';
 
 export type RailCommands = {
