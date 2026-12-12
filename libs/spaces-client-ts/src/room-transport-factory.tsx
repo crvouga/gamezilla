@@ -1,11 +1,10 @@
-import { apiUrlToRoomWebSocketUrl } from '@libs/spaces-shared-ts/space-room-url';
+import type { RoomTicketPost } from '@libs/spaces-shared-ts/space-room-url';
 import type { Clock, Timers } from '@pkgs/clock-shared-ts/types';
-import { WebSocketRoomTransport } from '@pkgs/room-adapter-web-shared-ts/websocket-transport';
 import type { ClientTransport } from '@pkgs/room-root-shared-ts/transport';
 import type { Random } from '@pkgs/uuid-shared-ts/create-id';
 import type { JSX } from '@solidjs/web';
 import { createContext, useContext } from 'solid-js';
-import { roomRoundTrip } from './room-transport-measures';
+import { wallSpaceRoomTransport } from './wall-room-transport';
 
 export type CreateRoomTransportArgs = {
   readonly topic: string;
@@ -28,29 +27,18 @@ export class WebSocketRoomTransportFactory {
   constructor(
     private readonly clock: Clock,
     private readonly timers: Timers,
-    private readonly random: Random
+    private readonly random: Random,
+    private readonly post: RoomTicketPost
   ) {}
 
   create(
     args: Omit<CreateRoomTransportArgs, 'clock' | 'timers' | 'random'>
   ): ClientTransport {
-    const topic = args.topic;
-    return new WebSocketRoomTransport({
+    return wallSpaceRoomTransport(this.post)({
+      ...args,
       clock: this.clock,
       timers: this.timers,
       random: this.random,
-      onRoundTrip: roomRoundTrip,
-      url: async () => {
-        const token = await Promise.resolve(args.getSessionToken());
-        return apiUrlToRoomWebSocketUrl({
-          apiUrl: args.apiUrl,
-          topic,
-          module: args.module,
-          sessionToken: token,
-          installId: args.installId,
-          clientId: args.clientId,
-        });
-      },
     });
   }
 }

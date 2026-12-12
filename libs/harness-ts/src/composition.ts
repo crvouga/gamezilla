@@ -56,6 +56,12 @@ export type HarnessRoomNode = {
   readonly clientRandom?: Random;
   readonly services: RoomServicePort;
   readonly createTransport: NonNullable<ClientEnv['room']>;
+  readonly createAdmittedTransport: (args: {
+    readonly topic: string;
+    readonly identity: string;
+    readonly clientId: string;
+    readonly grants: readonly string[];
+  }) => ReturnType<ClientEnv['room']>;
   listTopics(): readonly string[];
   inspect(topic: string): HarnessRoomInspect | null;
   subscribe(listener: () => void): () => void;
@@ -110,6 +116,7 @@ export function noRoomNode(compositionName: string): HarnessRoomNode {
         `harness '${compositionName}' composes no room host; add one to its composition`
       );
     },
+    createAdmittedTransport: absent,
     listTopics: () => [],
     inspect: () => null,
     subscribe: () => () => undefined,

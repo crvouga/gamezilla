@@ -1,3 +1,8 @@
+import {
+  ROOM_ACTOR_CLIENT_ID_HEADER,
+  ROOM_ACTOR_GRANTS_HEADER,
+  ROOM_ACTOR_ID_HEADER,
+} from '@libs/app-root-server-ts/room-route';
 import type { RoomNamespace } from '@libs/app-root-shared-ts/env';
 import type { ClientTransport } from '@pkgs/room-root-shared-ts/transport';
 import type { Harness } from './create-harness';
@@ -9,20 +14,15 @@ function openRoomTransport(
   topic: string,
   request: Request
 ): ClientTransport {
-  const url = new URL(request.url);
-  return harness.roomNode.createTransport({
+  return harness.roomNode.createAdmittedTransport({
     topic,
-    module: url.searchParams.get('module') ?? '',
-    apiUrl: url.origin,
-    identity: request.headers.get('x-actor-id') ?? '',
-    installId:
-      url.searchParams.get('anonId') ?? request.headers.get('x-anon-id') ?? '',
+    identity: request.headers.get(ROOM_ACTOR_ID_HEADER) ?? '',
     clientId:
-      request.headers.get('x-actor-client-id') ?? harness.server.createId(),
-    getSessionToken: () => url.searchParams.get('token'),
-    clock: harness.server.clock,
-    timers: harness.server.timers,
-    random: harness.server.random,
+      request.headers.get(ROOM_ACTOR_CLIENT_ID_HEADER) ??
+      harness.server.createId(),
+    grants: (request.headers.get(ROOM_ACTOR_GRANTS_HEADER) ?? '')
+      .split(',')
+      .filter(Boolean),
   });
 }
 

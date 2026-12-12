@@ -4,7 +4,10 @@ import {
 } from '@libs/auth-shared-ts/auth-storage-keys';
 import type { ProductHarness } from '@libs/harness-ts/harness';
 import { productExtra } from '@libs/harness-ts/harness';
-import { apiUrlToRoomWebSocketUrl } from '@libs/spaces-shared-ts/space-room-url';
+import {
+  apiUrlToRoomWebSocketUrl,
+  requestRoomTicket,
+} from '@libs/spaces-shared-ts/space-room-url';
 import { WebSocketRoomTransport } from '@pkgs/room-adapter-web-shared-ts/websocket-transport';
 import type { ClientTransport } from '@pkgs/room-root-shared-ts/transport';
 
@@ -42,14 +45,23 @@ export async function puzzleClosingTransport(
   if (sessionToken === null || installId === null)
     throw new Error(`${actor} has no admitted device session`);
   return new WebSocketRoomTransport({
-    url: apiUrlToRoomWebSocketUrl({
-      apiUrl: http.origin,
-      topic,
-      module: 'space',
-      sessionToken,
-      installId,
-      clientId,
-    }),
+    url: async () => {
+      const apiUrl = http.origin;
+      const roomTicket = await requestRoomTicket(env.server, {
+        apiUrl,
+        topic,
+        sessionToken,
+        installId,
+      });
+      return apiUrlToRoomWebSocketUrl({
+        apiUrl,
+        topic,
+        module: 'space',
+        roomTicket,
+        installId,
+        clientId,
+      });
+    },
     clock: env.clock,
     timers: env.timers,
     random: env.random,
