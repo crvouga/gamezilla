@@ -18,7 +18,7 @@ import {
   saveProductHarnessSnapshot,
 } from './product-harness-snapshots';
 
-export type SnapshotSessionApiArgs = {
+type SnapshotSessionApiArgs = {
   readonly snapshotStore: ObjectStore;
   readonly sessionRef: { current: ProductHarnessSession | null };
   readonly snapshotCtx: () => SnapshotSessionCtx;

@@ -13,6 +13,7 @@ export const ownPrivacySettings = defineQuery({
         discoverable_in_recommendations, created_at, updated_at, deleted_at
       FROM profile_privacy_settings
       WHERE owner_id = ${ctx.env.actorId}
+      ORDER BY id
     `);
     return { profile_privacy_settings: rows };
   },

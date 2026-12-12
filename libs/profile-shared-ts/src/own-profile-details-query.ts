@@ -10,6 +10,7 @@ export const ownProfileDetails = defineQuery({
         longitude_micros, play_style, created_at, updated_at, deleted_at
       FROM profile_details
       WHERE owner_id = ${ctx.env.actorId}
+      ORDER BY id
     `);
     return { profile_details: rows };
   },

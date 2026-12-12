@@ -317,3 +317,87 @@ describe('room gateway: whether a device would be admitted, without connecting',
     expect(response.status).toBe(204);
   });
 });
+
+function countingRoomNamespace() {
+  const calls: string[] = [];
+  return {
+    calls,
+    ROOM: {
+      idFromName: (name: string) => {
+        calls.push(`idFromName:${name}`);
+        return { name };
+      },
+      get: () => {
+        calls.push('get');
+        return {
+          fetch: () => {
+            calls.push('fetch');
+            return Promise.resolve(new Response(null, { status: 200 }));
+          },
+        };
+      },
+    },
+  };
+}
+
+async function askTopic(
+  topic: string,
+  grants: readonly string[],
+  upgrade: boolean
+) {
+  const host = countingRoomNamespace();
+  const app = createRoomApp(() => Promise.resolve(grants));
+  const response = await apiRequestAsyncLocalStorage.run(store, () =>
+    app.request(
+      `/room?topic=${encodeURIComponent(topic)}&anonId=${INSTALL_ID}`,
+      upgrade ? { headers: { upgrade: 'websocket' } } : {},
+      { ROOM: host.ROOM }
+    )
+  );
+  return { response, calls: host.calls };
+}
+
+describe('room gateway: topics that are not a space or a match', () => {
+  test('an unknown prefix or an empty id is refused and no room is created', async () => {
+    const tooLong = `space:${'a'.repeat(251)}`;
+    expect(tooLong.length).toBe(257);
+    for (const topic of [
+      'other:abc',
+      'space:',
+      'space:a:b',
+      'chess-match:',
+      'chess-match:rematch:',
+      'chess-match:foo:bar',
+      tooLong,
+    ]) {
+      for (const upgrade of [true, false]) {
+        const result = await askTopic(topic, ['spaces:participate'], upgrade);
+        expect(result.response.status).toBe(403);
+        expect(await result.response.json()).toEqual({ error: 'unknown room' });
+        expect(result.calls).toEqual([]);
+      }
+    }
+  });
+
+  test('a match id or a rematch of one still reaches the room', async () => {
+    const gameId = '68148fea-7fbd-4134-ae05-4b35fbfa1bcb';
+    for (const topic of [
+      `chess-match:${gameId}`,
+      `chess-match:rematch:${gameId}`,
+      `chess-match:rematch:rematch:${gameId}`,
+      'chess-match:alice+bob',
+    ]) {
+      const result = await askTopic(topic, ['chess:multiplayer-watch'], true);
+      expect(result.response.status).toBe(200);
+      expect(result.calls[0]).toBe(`idFromName:${topic}`);
+    }
+  });
+
+  test('a space id of 256 characters still reaches the room', async () => {
+    const topic = `space:${'a'.repeat(250)}`;
+    expect(topic.length).toBe(256);
+    const result = await askTopic(topic, ['spaces:participate'], true);
+    expect(result.response.status).toBe(200);
+    expect(result.calls[0]).toBe(`idFromName:${topic}`);
+  });
+});

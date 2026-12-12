@@ -75,10 +75,7 @@
 .profileRail:empty {
   display: none;
 }
-.profileSections[data-waits-in-order]
-  > :has([data-component="LoadingState"])
-  ~ *,
-.profileRail[data-waits-in-order] > :has([data-component="LoadingState"]) ~ * {
+.profile [data-waits-in-order] > :has([data-component="LoadingState"]) ~ * {
   display: none;
 }
 @container (max-width: 55.99rem) {

@@ -13,7 +13,11 @@ test('a revoked session cannot retain puzzle progress on another device', () => 
       '-t',
       "Account deletion erases puzzle progress on the person's other device",
     ],
-    { cwd: resolve(import.meta.dirname, '..'), encoding: 'utf8' }
+    {
+      cwd: resolve(import.meta.dirname, '..'),
+      encoding: 'utf8',
+      maxBuffer: 64 * 1024 * 1024,
+    }
   );
   expect(result.error).toBeUndefined();
   expect(result.status).toBe(0);
