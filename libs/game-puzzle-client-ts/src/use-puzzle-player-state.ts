@@ -301,6 +301,7 @@ function usePuzzleSidePanels(m: ReturnType<typeof usePuzzlePlayerModel>) {
     excludeMemberId: () => (m.isPuzzleHost() ? null : myId()),
   });
   const clock = usePuzzleClock({
+    puzzleId: m.puzzleId,
     status: m.status,
     startedAtMs: m.startedAtMs,
     endedAtMs: m.endedAtMs,

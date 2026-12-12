@@ -5,6 +5,7 @@ import type { MatchRoomGame } from '@libs/game-matchmaking-shared-ts/match-room'
 import { multiplayerSideOf } from '@libs/game-matchmaking-shared-ts/multiplayer-roster';
 import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
 import { useSpaceRoomSessionId } from '@libs/spaces-client-ts/space-room-context';
+import { useShownInMode } from '@libs/spaces-client-ts/use-mode-visit';
 import { useSpaceCan } from '@libs/spaces-client-ts/use-space-can';
 import sql, { raw } from '@pkgs/sql-root-shared-ts/sql';
 import { createQuery } from '@pkgs/sync-engine-client-ts/create-query';
@@ -164,6 +165,16 @@ function useOptimisticReconcile(
   );
 }
 
+export function useShownMultiplayerGame(
+  current: Accessor<MultiplayerGame | null>
+): Accessor<MultiplayerGame | null> {
+  return useShownInMode(
+    current,
+    (game) => game.id,
+    (game) => game.outcome !== 'ongoing'
+  );
+}
+
 export function useMultiplayerData(
   gameId: () => string,
   optimistic?: OptimisticMatchmaking
@@ -187,7 +198,9 @@ export function useMultiplayerData(
   };
   const rawSearch = () => searches.rows()[0] ?? null;
   useOptimisticReconcile(rawSearch, rawGame, optimistic);
-  const game = () => applyOptimisticGame(rawGame(), optimistic?.game() ?? null);
+  const current = () =>
+    applyOptimisticGame(rawGame(), optimistic?.game() ?? null);
+  const game = useShownMultiplayerGame(current);
   const search = () =>
     applyOptimisticSearch(rawSearch(), rawGame(), optimistic?.search() ?? null);
   return {
@@ -196,6 +209,7 @@ export function useMultiplayerData(
     spaceId,
     hostId,
     game,
+    current,
     rawGame,
     stored: ownGame,
     room: roomGame.room,
