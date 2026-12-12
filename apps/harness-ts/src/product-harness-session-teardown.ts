@@ -1,7 +1,6 @@
 import type { Client } from '@libs/app-root-client-ts/create-client';
 import type { HarnessRoomNode } from '@libs/harness-ts/composition';
 import type { Harness } from '@libs/harness-ts/create-harness';
-import type { HarnessSql } from '@libs/harness-ts/sql-types';
 import type {
   ProductHarnessActor,
   ProductHarnessLogBuffer,
@@ -12,7 +11,7 @@ import type { createProductHarnessLogBuffer } from '@pkgs/harness-console-shared
 import type { BestEffortFailures } from './product-harness-best-effort';
 import { makeProductHarnessRoomNode } from './product-harness-session-nodes';
 
-export type SessionTeardownArgs = {
+type SessionTeardownArgs = {
   readonly harness: Harness;
   readonly disposeTick: () => void;
 };
@@ -188,11 +187,4 @@ export async function disposeSession(
   await args.harness.dispose();
   await args.harness.session.dispose();
   maps.listeners.clear();
-}
-
-export function sqlHandleForClient(
-  harness: Harness,
-  id: string
-): HarnessSql | undefined {
-  return harness.clientSql(id);
 }
