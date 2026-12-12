@@ -453,3 +453,25 @@ export function createBoardKeyEntry(
     return () => document.removeEventListener('keydown', listener);
   });
 }
+
+export type BoardListeners = {
+  readonly release: (event: PointerEvent) => void;
+  readonly lose: (event: PointerEvent) => void;
+  readonly blur: () => void;
+};
+
+export function boardListeners(
+  navigation: ReturnType<typeof boardNavigation>,
+  owns: (id: number) => boolean,
+  blur: () => void
+): BoardListeners {
+  return {
+    release: (event) => {
+      if (owns(event.pointerId)) navigation.up(event);
+    },
+    lose: (event) => {
+      if (owns(event.pointerId)) navigation.lost(event);
+    },
+    blur,
+  };
+}

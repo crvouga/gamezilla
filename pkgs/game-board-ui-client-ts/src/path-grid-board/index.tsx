@@ -30,6 +30,8 @@ import { cellBox, center, extent, hexKey, runs } from './geometry';
 import styles from './path-grid-board.module.css';
 import { PortalMark, TerrainMarks } from './terrain';
 import {
+  type BoardListeners,
+  boardListeners,
   boardNavigation,
   createBoardKeyEntry,
   createBoardViewport,
@@ -196,12 +198,6 @@ function PathLines(props: { board: PathGridBoardProps }): JSX.Element {
 
 type BoardNavigation = ReturnType<typeof boardNavigation>;
 
-type BoardListeners = {
-  readonly release: (event: PointerEvent) => void;
-  readonly lose: (event: PointerEvent) => void;
-  readonly blur: () => void;
-};
-
 function attachBoard(
   element: HTMLDivElement,
   navigation: BoardNavigation,
@@ -260,17 +256,11 @@ function boardControls(
     () => props.disabled,
     () => untrack(interrupt)
   );
-  const listeners: BoardListeners = {
-    release: (event) => {
-      if (pointer.owns(event.pointerId) || viewport.points.has(event.pointerId))
-        navigation.up(event);
-    },
-    lose: (event) => {
-      if (pointer.owns(event.pointerId) || viewport.points.has(event.pointerId))
-        navigation.lost(event);
-    },
-    blur: interrupt,
-  };
+  const listeners = boardListeners(
+    navigation,
+    (id) => pointer.owns(id) || viewport.points.has(id),
+    interrupt
+  );
   onCleanup(() => {
     detachBoard(root, navigation, listeners);
     pointer.cancel();
