@@ -312,6 +312,33 @@ export function NumberlinkEditor(props: PuzzleEditorProps): JSX.Element {
   return <NumberlinkEditorView {...props} createId={createId} />;
 }
 
+function UnreadableDraft(props: {
+  onChooseCopy: (() => void) | undefined;
+}): JSX.Element {
+  const { t } = useLingui();
+  return (
+    <StackVertical gap="sm" align="start">
+      <Notice tone="error">
+        <Trans>
+          This draft cannot be opened. Choose an earlier saved copy to keep
+          editing.
+        </Trans>
+      </Notice>
+      <Show when={props.onChooseCopy}>
+        {(choose) => (
+          <Button
+            title={t`Choose a saved copy`}
+            intent="neutral"
+            variant="outline"
+            onClick={() => choose()()}
+            dataSet={{ testid: 'numberlink-editor-choose-copy' }}
+          />
+        )}
+      </Show>
+    </StackVertical>
+  );
+}
+
 /**
  * The Numberlink builder's own tools, presentational: board size and
  * coverage, the endpoints on the board, and each pair's label, color and
@@ -324,14 +351,7 @@ export function NumberlinkEditorView(
   return (
     <Show
       when={editor.board()}
-      fallback={
-        <Notice tone="error">
-          <Trans>
-            This drawing cannot be opened. Choose an earlier saved draft to
-            continue editing.
-          </Trans>
-        </Notice>
-      }
+      fallback={<UnreadableDraft onChooseCopy={props.onChooseCopy} />}
     >
       {(board) => (
         <NumberlinkWorkbench

@@ -99,7 +99,7 @@ export const Unreadable: Story = {
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement);
     await userEvent.click(
-      canvas.getByRole('button', { name: 'Choose saved draft' })
+      canvas.getByRole('button', { name: 'Choose a saved copy' })
     );
     await expect(args.onChooseCopy).toHaveBeenCalledOnce();
   },

@@ -23,7 +23,7 @@ test('an unreadable board opens the saved draft chooser without editing the draf
       </ThemeProvider>
     </ClockProvider>
   ));
-  fireEvent.click(view.getByRole('button', { name: 'Choose saved draft' }));
+  fireEvent.click(view.getByRole('button', { name: 'Choose a saved copy' }));
   expect(choose).toHaveBeenCalledTimes(1);
   expect(change).not.toHaveBeenCalled();
 });

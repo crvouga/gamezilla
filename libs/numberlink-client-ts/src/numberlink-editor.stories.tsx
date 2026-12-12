@@ -98,7 +98,16 @@ export const NoPairs: Story = {
 export const Disabled: Story = { args: { disabled: true } };
 
 /** A draft this app cannot read points at an earlier saved draft. */
-export const Unreadable: Story = { args: { definition: 'not a drawing' } };
+export const Unreadable: Story = {
+  args: { definition: 'not a drawing', onChooseCopy: fn() },
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(
+      canvas.getByRole('button', { name: 'Choose a saved copy' })
+    );
+    await expect(args.onChooseCopy).toHaveBeenCalledOnce();
+  },
+};
 
 /** An endpoint cannot go on a cell that already holds one: the reason shows. */
 export const RefusedEndpoint: Story = {
