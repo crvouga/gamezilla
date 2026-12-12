@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test';
+import { BILLING_TABLES } from '@libs/billing-shared-ts/tables';
 import {
   isMissingRelation,
   rowsOrEmpty,
@@ -37,6 +38,7 @@ const spacesUsers = defineTable({
 });
 
 const SOCIAL_TABLES = [
+  ...BILLING_TABLES,
   ...FRIENDS_TABLES,
   ...PROFILE_TABLES,
   spaces,

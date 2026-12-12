@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="https://www.omg.org/spec/DMN/20191111/MODEL/" id="space-invite-reach-decisions" name="Who may be invited to a space" namespace="urn:product:decisions">
+  <decision id="space-invite-reach" name="May this person invite this person to a space?">
+    <description>Nobody invites themselves or someone across a block. Otherwise the person invited decides: they take space invites from everyone, only from friends, or from nobody.</description>
+    <decisionTable id="space-invite-reach-table" hitPolicy="UNIQUE">
+      <input id="who" label="who is asking">
+        <inputExpression id="who-expression" typeRef="string"><text>who is asking</text></inputExpression>
+        <inputValues id="who-values"><text>"guest","free account","Plus member"</text></inputValues>
+      </input>
+      <input id="relation" label="who they are to the person">
+        <inputExpression id="relation-expression" typeRef="string"><text>who they are to the person</text></inputExpression>
+        <inputValues id="relation-values"><text>"themselves","a friend","someone else","blocked"</text></inputValues>
+      </input>
+      <input id="takes" label="the person takes space invites from">
+        <inputExpression id="takes-expression" typeRef="string"><text>the person takes space invites from</text></inputExpression>
+        <inputValues id="takes-values"><text>"everyone","friends","nobody"</text></inputValues>
+      </input>
+      <input id="capability" label="what they want to do">
+        <inputExpression id="capability-expression" typeRef="string"><text>what they want to do</text></inputExpression>
+        <inputValues id="capability-values"><text>"invite someone to a space"</text></inputValues>
+      </input>
+      <output id="answer" name="answer" typeRef="string">
+        <outputValues id="answer-values"><text>"yes","no"</text></outputValues>
+      </output>
+      <output id="reason" name="reason" typeRef="string">
+        <outputValues id="reason-values"><text>"none","not offered"</text></outputValues>
+      </output>
+      <rule id="not-themselves">
+        <description>Nobody invites themselves.</description>
+        <inputEntry id="not-themselves-in-1"><text>-</text></inputEntry>
+        <inputEntry id="not-themselves-in-2"><text>"themselves"</text></inputEntry>
+        <inputEntry id="not-themselves-in-3"><text>-</text></inputEntry>
+        <inputEntry id="not-themselves-in-4"><text>-</text></inputEntry>
+        <outputEntry id="not-themselves-out-1"><text>"no"</text></outputEntry>
+        <outputEntry id="not-themselves-out-2"><text>"not offered"</text></outputEntry>
+      </rule>
+      <rule id="not-across-a-block">
+        <description>Nobody invites someone across a block.</description>
+        <inputEntry id="not-across-a-block-in-1"><text>-</text></inputEntry>
+        <inputEntry id="not-across-a-block-in-2"><text>"blocked"</text></inputEntry>
+        <inputEntry id="not-across-a-block-in-3"><text>-</text></inputEntry>
+        <inputEntry id="not-across-a-block-in-4"><text>-</text></inputEntry>
+        <outputEntry id="not-across-a-block-out-1"><text>"no"</text></outputEntry>
+        <outputEntry id="not-across-a-block-out-2"><text>"not offered"</text></outputEntry>
+      </rule>
+      <rule id="open-to-everyone">
+        <description>Someone who takes space invites from everyone may be invited.</description>
+        <inputEntry id="open-to-everyone-in-1"><text>-</text></inputEntry>
+        <inputEntry id="open-to-everyone-in-2"><text>"a friend","someone else"</text></inputEntry>
+        <inputEntry id="open-to-everyone-in-3"><text>"everyone"</text></inputEntry>
+        <inputEntry id="open-to-everyone-in-4"><text>-</text></inputEntry>
+        <outputEntry id="open-to-everyone-out-1"><text>"yes"</text></outputEntry>
+        <outputEntry id="open-to-everyone-out-2"><text>"none"</text></outputEntry>
+      </rule>
+      <rule id="friends-invite-friends">
+        <description>Someone who takes space invites from friends may be invited by a friend.</description>
+        <inputEntry id="friends-invite-friends-in-1"><text>-</text></inputEntry>
+        <inputEntry id="friends-invite-friends-in-2"><text>"a friend"</text></inputEntry>
+        <inputEntry id="friends-invite-friends-in-3"><text>"friends"</text></inputEntry>
+        <inputEntry id="friends-invite-friends-in-4"><text>-</text></inputEntry>
+        <outputEntry id="friends-invite-friends-out-1"><text>"yes"</text></outputEntry>
+        <outputEntry id="friends-invite-friends-out-2"><text>"none"</text></outputEntry>
+      </rule>
+      <rule id="friends-only">
+        <description>Someone who takes space invites from friends may not be invited by anyone else.</description>
+        <inputEntry id="friends-only-in-1"><text>-</text></inputEntry>
+        <inputEntry id="friends-only-in-2"><text>"someone else"</text></inputEntry>
+        <inputEntry id="friends-only-in-3"><text>"friends"</text></inputEntry>
+        <inputEntry id="friends-only-in-4"><text>-</text></inputEntry>
+        <outputEntry id="friends-only-out-1"><text>"no"</text></outputEntry>
+        <outputEntry id="friends-only-out-2"><text>"not offered"</text></outputEntry>
+      </rule>
+      <rule id="closed">
+        <description>Someone who takes space invites from nobody may not be invited.</description>
+        <inputEntry id="closed-in-1"><text>-</text></inputEntry>
+        <inputEntry id="closed-in-2"><text>"a friend","someone else"</text></inputEntry>
+        <inputEntry id="closed-in-3"><text>"nobody"</text></inputEntry>
+        <inputEntry id="closed-in-4"><text>-</text></inputEntry>
+        <outputEntry id="closed-out-1"><text>"no"</text></outputEntry>
+        <outputEntry id="closed-out-2"><text>"not offered"</text></outputEntry>
+      </rule>
+    </decisionTable>
+  </decision>
+</definitions>
