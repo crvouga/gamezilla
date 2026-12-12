@@ -18,6 +18,7 @@ import { focusVisible, nextColumn } from './column-focus';
 import { DiscCell } from './disc-cell';
 import styles from './disc-drop-board.module.css';
 import { RackViewport } from './rack-gestures';
+import { WinningLine } from './winning-line';
 export type DiscDropBoardProps = {
   readonly cells: readonly number[];
   readonly columns: number;
@@ -162,6 +163,13 @@ function DiscColumns(props: {
       commit={props.input.drop}
       register={props.input.registerInspection}
     >
+      <Show when={props.board.winning.length >= 4}>
+        <WinningLine
+          winning={props.board.winning}
+          columns={props.board.columns}
+          rows={props.board.rows}
+        />
+      </Show>
       <For each={props.input.columns()}>
         {(column) => (
           <Column
@@ -257,12 +265,12 @@ function createBoardInput(
   const columns = createMemo(() =>
     Array.from({ length: props.columns }, (_, n) => n)
   );
-  const target = () => {
+  const target = createMemo(() => {
     const column = preview() ?? focused() ?? props.chosen ?? null;
     return !inspecting() && props.interactive && column !== null && column >= 0
       ? landing(props, column)
       : null;
-  };
+  });
   const refusing = (): boolean =>
     !inspecting() &&
     isRefusing(props, target(), preview() ?? focused()) &&
@@ -473,11 +481,13 @@ type ColumnButtonProps = ColumnProps & {
 };
 
 function ColumnButton(props: ColumnButtonProps): JSX.Element {
-  const full = () => landing(props.board, props.column) === null;
+  const full = createMemo(() => landing(props.board, props.column) === null);
   const occupied = () => occupiedCount(props.board, props.column, props.rows());
-  const previewed = () =>
-    props.target !== null &&
-    props.target % props.board.columns === props.column;
+  const destination = createMemo(() =>
+    props.target !== null && props.target % props.board.columns === props.column
+      ? props.target
+      : null
+  );
   return (
     <SdkButton
       aria-describedby={props.descriptionId}
@@ -495,7 +505,7 @@ function ColumnButton(props: ColumnButtonProps): JSX.Element {
         props.inspecting || !props.board.interactive || full()
       )}
       data-full={String(full())}
-      data-previewed={String(previewed())}
+      data-previewed={String(destination() !== null)}
       onPointerEnter={() => props.preview(props.column)}
       onPointerLeave={() => props.preview(null)}
       onPointerCancel={() => props.preview(null)}
@@ -514,8 +524,8 @@ function ColumnButton(props: ColumnButtonProps): JSX.Element {
         column={props.column}
         rows={props.rows}
         thumbnail={props.thumbnail}
-        target={props.target}
-        previewed={previewed()}
+        target={destination()}
+        previewed={destination() !== null}
       />
     </SdkButton>
   );

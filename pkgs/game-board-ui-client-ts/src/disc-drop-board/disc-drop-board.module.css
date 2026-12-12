@@ -1,4 +1,5 @@
 .board {
+  --disc-size: 0.92;
   --disc-gap: var(--ui-space-hairline);
   position: relative;
   display: grid;
@@ -124,6 +125,7 @@
 .board[data-keyboard-help="true"] .keyboardHelp {
   visibility: visible;
 }
+.board:has(.viewport[data-aiming="true"]) .keyboardHelp,
 .board[data-inspecting="true"] .keyboardHelp,
 .prompt[data-notice="true"] ~ .keyboardHelp {
   visibility: hidden;
@@ -136,8 +138,7 @@
   border-radius: 50%;
   background: var(--disc-hole);
   position: relative;
-  margin-inline: 4%;
-  margin-block: 4%;
+  margin: calc((1 - var(--disc-size)) * 50%);
 }
 .cell[data-disc="0"] .disc {
   position: absolute;
@@ -180,10 +181,16 @@
   outline-offset: -3px;
 }
 .cell[data-winning="true"] .disc {
-  inline-size: 72%;
-  block-size: 72%;
+  --disc-face: 0.72;
+  inline-size: calc(100% * var(--disc-face));
+  block-size: calc(100% * var(--disc-face));
 }
 .cell[data-arrived] .disc {
+  --disc-distance: calc(
+    -1 *
+    var(--disc-steps) *
+    (100% / var(--disc-size) / var(--disc-face, 1) + 3 * var(--disc-gap))
+  );
   animation: disc-drop var(--disc-time) linear;
 }
 @keyframes disc-drop {
@@ -207,6 +214,9 @@
     transform: translateY(-5%);
   }
 }
+:global([data-reduced-motion="true"]) .column::before {
+  transition: none;
+}
 :global([data-reduced-motion="true"]) .cell[data-arrived] .disc {
   animation: none;
 }
@@ -226,7 +236,15 @@
   overflow: clip;
   overflow-clip-margin: var(--ui-space-1);
 }
+.line {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
 .plane {
+  position: relative;
   display: grid;
   grid-template-columns: repeat(var(--disc-columns), minmax(0, 1fr));
   transform: var(--rack-transform, none);

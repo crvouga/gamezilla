@@ -7,6 +7,7 @@ import { ClockProvider } from '@pkgs/clock-client-ts/solid';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
 import { DiscDropBoard } from '@pkgs/game-board-ui-client-ts/disc-drop-board';
 import GameArenaExample from '@pkgs/game-board-ui-client-ts/disc-drop-board/game-arena.example';
+import { WinningLine } from '@pkgs/game-board-ui-client-ts/disc-drop-board/winning-line';
 import { GameBoardStage } from '@pkgs/game-ui-client-ts/game-board-stage';
 import { GameTile } from '@pkgs/game-ui-client-ts/game-tile';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
@@ -354,4 +355,14 @@ test('the discs tile and rack share socket paint, seat colors and stamp geometry
   }
   icon.unmount();
   board.unmount();
+});
+
+test('winning paths follow both diagonals without bridging adjacent discs', () => {
+  const view = render(() => (
+    <WinningLine columns={4} rows={4} winning={[0, 3, 5, 6, 9, 10, 12, 15]} />
+  ));
+  expect(view.container.querySelector('path')?.getAttribute('d')).toBe(
+    'M0.5 3.5l3 -3 M0.5 0.5l3 3'
+  );
+  view.unmount();
 });
