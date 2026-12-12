@@ -159,11 +159,8 @@ function pointerDown(gesture: RackGesture, event: PointerEvent): void {
   if (!event.isTrusted || event.button !== 0) return;
   const { frame, props, camera, contacts, session } = gesture;
   const column = rackColumnAt(frame, event);
-  const playable =
-    contacts.size === 0 &&
-    event.isPrimary &&
-    !camera.enlarged() &&
-    props.board.interactive;
+  const first = contacts.size === 0 && event.isPrimary;
+  const playable = first && !camera.enlarged() && props.board.interactive;
   cancelAim(gesture);
   contacts.set(event.pointerId, { x: event.clientX, y: event.clientY });
   if (playable && column !== null) {
@@ -174,7 +171,7 @@ function pointerDown(gesture: RackGesture, event: PointerEvent): void {
     props.preview(column);
     frame.dataset['aiming'] = 'true';
   } else delete frame.dataset['aiming'];
-  if (contacts.size === 1 && event.isPrimary) holdRack(gesture, event);
+  if (first) holdRack(gesture, event);
   if (event.pointerType === 'touch') event.preventDefault();
   capture(frame, event);
 }
