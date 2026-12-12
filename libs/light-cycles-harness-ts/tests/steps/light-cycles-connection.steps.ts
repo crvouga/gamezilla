@@ -161,7 +161,11 @@ Then(
     const board = await w.s.read(arenaShown);
     expect(board).toMatchObject({ round, phase: 'countdown' });
     const start = startingCellOf(board.riders.length, rider, round);
-    expect(await w.s.read(riderShown, rider)).toMatchObject({
+    const shown = await w.s.until((s) => riderShown(s, rider), {
+      maxMs: STEP_SEEN_MS,
+      pred: (seen) => !seen.riding,
+    });
+    expect(shown).toMatchObject({
       riding: false,
       column: start.column,
       row: start.row,
