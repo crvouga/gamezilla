@@ -1,15 +1,21 @@
 import { afterEach, expect, test } from 'bun:test';
+import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
+import type { Sql } from '@pkgs/sql-root-shared-ts/sql';
 import type { OperationWorld } from '@pkgs/sync-engine-harness-ts/operation-world';
 import {
   sha256BytesHex,
   treeDigestOfBytes,
 } from '@pkgs/sync-engine-results-shared-ts/blob-bytes';
 import type { BlobRef } from '@pkgs/sync-engine-results-shared-ts/blob-ref';
-import type { BlobTransport } from '@pkgs/sync-engine-results-shared-ts/blob-wire';
+import type {
+  BlobChunkUpload,
+  BlobTransport,
+} from '@pkgs/sync-engine-results-shared-ts/blob-wire';
 import {
   BLOB_CHUNK_BYTES,
   MAX_ACTOR_BLOBS,
 } from '@pkgs/sync-engine-results-shared-ts/blob-wire';
+import { storeBlobChunk } from '@pkgs/sync-engine-server-ts/blob-upload';
 import { BlobRefusedError } from '@pkgs/sync-engine-shared-ts/failures';
 import { createWorldTracker } from './operation-world-fixture';
 
@@ -128,6 +134,77 @@ test('another actor can neither reference, extend nor see a file', async () => {
   });
   expect(await refusal(upload(bob, { id: 'alices' }))).toBe('blob_missing');
   expect(await refusal(bob.complete('alices'))).toBe('blob_missing');
+});
+
+function chunkUpload(id: string, bytes: Uint8Array): BlobChunkUpload {
+  return {
+    id,
+    index: 0,
+    bytes,
+    sha256: sha256BytesHex(bytes),
+    declaration: {
+      size: bytes.byteLength,
+      contentType: 'text/csv',
+      sha256: treeDigestOfBytes(bytes),
+    },
+  };
+}
+
+// The first blob-row lookup misses, so the insert takes the ON CONFLICT path
+// against a row that already belongs to someone else.
+function hideFirstBlobLookup(db: SqlClient): {
+  readonly client: SqlClient;
+  readonly hidLookup: () => boolean;
+} {
+  let hidden = false;
+  const wrap = (inner: SqlClient): SqlClient => ({
+    connect: () => inner.connect(),
+    disconnect: () => inner.disconnect(),
+    prepare: (query) => inner.prepare(query),
+    query: <T extends Record<string, unknown>>(query: Sql<T>) => {
+      if (
+        !hidden &&
+        query.sql.includes('FROM sync_engine_blobs WHERE blob_id')
+      ) {
+        hidden = true;
+        return Promise.resolve([]);
+      }
+      return inner.query(query);
+    },
+    run: (query) => inner.run(query),
+    transaction: (body, mode) =>
+      inner.transaction((tx) => body(wrap(tx)), mode),
+  });
+  return { client: wrap(db), hidLookup: () => hidden };
+}
+
+test('a chunk for a blob owned by another actor is refused before putChunk', async () => {
+  const w = await open();
+  const alice = w.world.server.blobTransport('device-alice');
+  const bytes = new Uint8Array(1000).fill(7);
+  await upload(alice, { id: 'alices', finish: false }, bytes);
+  const chunk = chunkUpload('alices', bytes);
+  const puts = w.blobStore.putCount();
+  const deps = {
+    store: w.blobStore,
+    now: () => w.world.time.clock.now(),
+    createId: () => 'bob-did-not-insert',
+  };
+  expect(
+    await refusal(
+      storeBlobChunk({ ...deps, db: w.world.server.db }, 'bob', chunk)
+    )
+  ).toBe('blob_missing');
+  expect(w.blobStore.putCount()).toBe(puts);
+  const missed = hideFirstBlobLookup(w.world.server.db);
+  expect(
+    await refusal(
+      storeBlobChunk({ ...deps, db: missed.client }, 'bob', chunk)
+    )
+  ).toBe('blob_missing');
+  expect(missed.hidLookup()).toBe(true);
+  expect(w.blobStore.putCount()).toBe(puts);
+  expect(await w.blobStore.chunkCount('alices')).toBe(1);
 });
 
 test('a file that expired before the request arrived is refused as missing', async () => {

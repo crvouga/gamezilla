@@ -107,7 +107,10 @@ async function declareBlob(
       )
       ON CONFLICT (blob_id) DO NOTHING
     `);
-    return 'uploading';
+    const owned = await readBlobRecord(tx, chunk.id);
+    if (owned === undefined || owned.actor_id !== actorId)
+      throw new BlobRefusedError('blob_missing');
+    return owned.state;
   });
 }
 
@@ -142,6 +145,7 @@ export async function storeBlobChunk(
     UPDATE sync_engine_blobs
     SET expires_at = ${isoOf(deps.now() + UNREFERENCED_BLOB_TTL_MS)}, updated_at = ${at}
     WHERE blob_id = ${chunk.id} AND state = ${'uploading'}
+      AND actor_id = ${actorId}
   `);
 }
 
@@ -206,6 +210,6 @@ export async function completeBlob(
     SET state = ${'ready'}, received_bytes = size, ready_at = ${at},
       expires_at = ${isoOf(deps.now() + UNREFERENCED_BLOB_TTL_MS)},
       updated_at = ${at}
-    WHERE blob_id = ${blobId}
+    WHERE blob_id = ${blobId} AND actor_id = ${actorId}
   `);
 }
