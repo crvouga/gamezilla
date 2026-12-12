@@ -82,7 +82,8 @@ function ClaimWinAction(props: Props): JSX.Element {
 }
 
 function coachItems(coach: Props['coach']): readonly GameActionItem[] {
-  if (coach === null || coach === undefined) return [];
+  if (coach === null || coach === undefined || coach.hintable === false)
+    return [];
   return [
     {
       id: 'hint',

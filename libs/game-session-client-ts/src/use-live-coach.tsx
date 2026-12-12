@@ -1,4 +1,5 @@
 import type { GameSession } from '@libs/game-session-shared-ts/game-session-state';
+import { t } from '@lingui/core/macro';
 import { useTimers } from '@pkgs/clock-client-ts/solid';
 import {
   useGamePresentation,
@@ -187,6 +188,21 @@ function outlookLine({ game, side, guide }: Guided): Line {
   };
 }
 
+function companion({ game, side }: Coached): FrameCoach {
+  const mine = myTurn({ game, side });
+  return {
+    line: {
+      message: mine ? t`Your move.` : t`Thinking about its move…`,
+      mood: mine ? 'calm' : 'thinking',
+      contextKey: `${game.id}:${game.moves.length}`,
+      hushed: true,
+    },
+    canHint: false,
+    onHint: () => undefined,
+    hintable: false,
+  };
+}
+
 type CoachedModel = Pick<GameSessionFrameModel, 'current' | 'mySide'>;
 
 function coachedGame(model: CoachedModel): Coached | null {
@@ -198,22 +214,16 @@ function coachedGame(model: CoachedModel): Coached | null {
     : null;
 }
 
-export function useLiveCoach(model: CoachedModel) {
-  const coached = createMemo(() => coachedGame(model));
-  const coach = useLoadedCoach(coached);
-  const memory = useCoachMemory();
+function useCoachless(coached: Accessor<Coached | null>): Accessor<boolean> {
+  const presentation = useGamePresentation();
+  return createMemo(() => {
+    const found = coached();
+    return found !== null && presentation(found.game.fen).coach === undefined;
+  });
+}
+
+function useHinting(guided: Accessor<Guided | null>) {
   const [asked, setAsked] = createSignal<Hint | null>(null);
-  const guided = createMemo(
-    (): Guided | null => {
-      const found = coached();
-      const guide = coach();
-      return found === null || guide === null || !memory.ready()
-        ? null
-        : { ...found, guide };
-    },
-    { equals: samePosition }
-  );
-  const said = useCoachTalk(guided, asked, memory);
   const hint = createMemo(() => {
     const found = guided();
     const given = asked();
@@ -231,6 +241,26 @@ export function useLiveCoach(model: CoachedModel) {
     if (suggestion !== null)
       setAsked({ at: positionKey(found), suggestion, step: 0 });
   };
+  return { asked, hint, ask };
+}
+
+export function useLiveCoach(model: CoachedModel) {
+  const coached = createMemo(() => coachedGame(model));
+  const coachless = useCoachless(coached);
+  const coach = useLoadedCoach(coached);
+  const memory = useCoachMemory();
+  const guided = createMemo(
+    (): Guided | null => {
+      const found = coached();
+      const guide = coach();
+      return found === null || guide === null || !memory.ready()
+        ? null
+        : { ...found, guide };
+    },
+    { equals: samePosition }
+  );
+  const { asked, hint, ask } = useHinting(guided);
+  const said = useCoachTalk(guided, asked, memory);
   const line = (found: Guided): Line => {
     const given = hint();
     if (given !== null) return hintLine(given);
@@ -240,13 +270,14 @@ export function useLiveCoach(model: CoachedModel) {
   return {
     coach: createMemo((): FrameCoach | null => {
       const found = guided();
-      return found === null
-        ? null
-        : {
-            line: line(found),
-            canHint: myTurn(found) && !fullyShown(hint()),
-            onHint: ask,
-          };
+      if (found !== null)
+        return {
+          line: line(found),
+          canHint: myTurn(found) && !fullyShown(hint()),
+          onHint: ask,
+        };
+      const bare = coached();
+      return bare !== null && coachless() ? companion(bare) : null;
     }),
     pointed: (): string | null => {
       const given = hint();

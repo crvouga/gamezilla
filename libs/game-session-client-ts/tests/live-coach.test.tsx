@@ -155,7 +155,11 @@ function botGame(moves: readonly string[]): GameSession {
   };
 }
 
-async function coached(initial: GameSession, opinions: Opinions = {}) {
+async function coached(
+  initial: GameSession,
+  opinions: Opinions = {},
+  withCoach = true
+) {
   const { coach, asked } = coachFixture(opinions);
   const harness = createHarnessClock();
   const [current, setCurrent] = createSignal(initial);
@@ -172,11 +176,12 @@ async function coached(initial: GameSession, opinions: Opinions = {}) {
     return null;
   }
   const games = createTurnGames([{ rules, capabilities: {} }]);
+  const { coach: _unused, ...uncoached } = presentationWith(coach);
   renderWithI18n(() => (
     <ClockProvider clock={harness.clock} timers={harness.timers}>
       <TurnGamesProvider
         rules={games}
-        presentations={[presentationWith(coach)]}
+        presentations={[withCoach ? presentationWith(coach) : uncoached]}
       >
         <Probe />
       </TurnGamesProvider>
@@ -186,7 +191,7 @@ async function coached(initial: GameSession, opinions: Opinions = {}) {
   for (let tick = 0; tick < 8; tick += 1) await Promise.resolve();
   flush();
   return {
-    asked,
+    asked: () => asked,
     line: () => present(shown(), 'the coach').line,
     coach: () => present(shown(), 'the coach'),
     shown: () => shown(),
@@ -263,6 +268,33 @@ describe('the coach in a game against a bot', () => {
       message: 'mind your queen',
       mood: 'alarmed',
     });
+  });
+});
+
+describe('a game against a bot whose game has no coach of its own', () => {
+  test('still has a coach at the table, who says whose move it is and offers no hint', async () => {
+    const live = await coached(botGame([]), {}, false);
+    expect(live.coach()).toMatchObject({
+      hintable: false,
+      canHint: false,
+      line: { message: 'Your move.', mood: 'calm' },
+    });
+    live.to({ ...botGame(['a']), turn: 'black' });
+    expect(live.line()).toMatchObject({ mood: 'thinking' });
+    expect(live.asked()).toHaveLength(0);
+  });
+
+  test('is absent between people', async () => {
+    const live = await coached(
+      {
+        ...botGame([]),
+        mode: 'vs-human',
+        black: { kind: 'person', person: 'bob' },
+      },
+      {},
+      false
+    );
+    expect(live.shown()).toBeNull();
   });
 });
 

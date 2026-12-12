@@ -13,6 +13,7 @@ import { FrameMovesCard } from './game-frame-moves-view';
 import { FrameStage } from './game-frame-stage';
 import { FrameFactsView, frameWatchersLabel } from './game-frame-status-view';
 import type { FramePlaceProps } from './game-session-screen-view';
+import { createRailCommands } from './use-rail-commands';
 
 /** The title-row facts and exact watcher count. */
 export function FrameFacts(
@@ -77,6 +78,7 @@ export function GameSessionBoardLayout(
 ): JSX.Element {
   const session = useSpaceSessionStatus();
   const active = () => !session?.readOnly;
+  const rail = createRailCommands();
   return (
     <GameScreen
       screenId={props.mode + '-play'}
@@ -91,7 +93,7 @@ export function GameSessionBoardLayout(
               ? 'GameSessionContent'
               : 'PlayBotsContent',
           testid: 'game-session-content',
-          'bottom-actions': '',
+          ...(rail.inline() ? {} : { 'bottom-actions': '' }),
           'can-flip': String(!!props.canFlip),
           phase: props.phase,
           place: props.place.screen,
