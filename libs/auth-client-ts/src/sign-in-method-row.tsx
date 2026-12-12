@@ -7,6 +7,7 @@ import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { Badge } from '@pkgs/ui-root-client-ts/badge';
 import { BrandIcon } from '@pkgs/ui-root-client-ts/brand-icon';
 import { Button } from '@pkgs/ui-root-client-ts/button';
+import { MailIcon } from '@pkgs/ui-root-client-ts/icons';
 import { MenuRow } from '@pkgs/ui-root-client-ts/menu-row';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { P } from '@pkgs/ui-root-client-ts/text';
@@ -21,6 +22,20 @@ import { providerName } from './auth-flow-messages';
 import type { LinkedIdentity } from './use-linked-identities';
 
 const ICON_SIZE = 'md';
+
+/** A sign-in method's mark: the provider's brand, or a letter for email. */
+export function SignInMethodIcon(props: {
+  readonly method: SignInMethodId;
+}): JSX.Element {
+  return (
+    <Show
+      when={props.method !== 'email' && props.method}
+      fallback={<MailIcon size={ICON_SIZE} />}
+    >
+      {(provider) => <BrandIcon name={provider()} size={ICON_SIZE} />}
+    </Show>
+  );
+}
 
 function AddressCaption(props: {
   readonly identity: LinkedIdentity;
@@ -63,7 +78,7 @@ function ConnectableMethodRow(props: {
           <Trans>Not connected</Trans>
         </P>
       }
-      leading={<BrandIcon name={props.provider} size={ICON_SIZE} />}
+      leading={<SignInMethodIcon method={props.provider} />}
       hideChevron
       trailing={
         <Button
@@ -126,7 +141,7 @@ function LinkedMethodRow(props: {
     <MenuRow
       title={providerName(i18n(), props.provider)}
       caption={<AddressCaption identity={props.identity} />}
-      leading={<BrandIcon name={props.provider} size={ICON_SIZE} />}
+      leading={<SignInMethodIcon method={props.provider} />}
       hideChevron
       trailing={
         <RemoveMethodControl

@@ -284,7 +284,7 @@ function AuthorShell(
               gap="sm"
               justify="between"
             >
-              {props.history}
+              <StackHorizontal align="start">{props.history}</StackHorizontal>
               <ContentAuthorActions view={props} />
             </Stack>
           </Show>

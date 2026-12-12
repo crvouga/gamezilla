@@ -12,7 +12,11 @@ import { For, Show } from 'solid-js';
 
 import { AccountSyncErrorNotice } from './account-sync-error-notice';
 import { providerName } from './auth-flow-messages';
-import { RemoveMethodControl, SignInMethodRow } from './sign-in-method-row';
+import {
+  RemoveMethodControl,
+  SignInMethodIcon,
+  SignInMethodRow,
+} from './sign-in-method-row';
 import { UnlinkMethodModal } from './unlink-method-modal';
 import type { LinkedIdentity } from './use-linked-identities';
 
@@ -57,13 +61,15 @@ export function SignInMethodsSection(
           footer={<RemoveMethodFooter removable={removable()} />}
           footerInside
         >
-          <EmailMethodRow
-            identity={
-              identities().find((row) => row.provider === 'email') ?? null
-            }
-            removable={removable()}
-            onRemove={() => props.onRemove('email')}
-          />
+          <Show when={identities().find((row) => row.provider === 'email')}>
+            {(identity) => (
+              <EmailMethodRow
+                identity={identity()}
+                removable={removable()}
+                onRemove={() => props.onRemove('email')}
+              />
+            )}
+          </Show>
           <For each={props.methods.providers}>
             {(provider) => (
               <SignInMethodRow
@@ -88,6 +94,11 @@ export function SignInMethodsSection(
   );
 }
 
+/**
+ * The methods card while the linked methods are read: one row per offered
+ * provider, without the remove/connect note (nothing is known yet). Email is
+ * left out: it only ever shows once linked.
+ */
 function MethodsArriving(props: {
   readonly providers: readonly OauthProviderId[];
 }): JSX.Element {
@@ -96,14 +107,13 @@ function MethodsArriving(props: {
     <MenuSection
       title={<Trans>Sign-in methods</Trans>}
       description={<Trans>How you sign in</Trans>}
-      footer={<RemoveMethodFooter removable={false} />}
-      footerInside
     >
-      <For each={['email' as const, ...props.providers]}>
+      <For each={props.providers}>
         {(method) => (
           <MenuRow
             title={providerName(i18n(), method)}
             caption={<Trans>Loading sign-in methods…</Trans>}
+            leading={<SignInMethodIcon method={method} />}
             hideChevron
           />
         )}
@@ -133,25 +143,29 @@ function RemoveMethodFooter(props: {
   );
 }
 
+/**
+ * The email method's row. Email sign-in exists for Synthetic Users only, so
+ * the row shows only once an email address is linked: a person's account
+ * never lists an email method it cannot connect.
+ */
 function EmailMethodRow(props: {
-  readonly identity: LinkedIdentity | null;
+  readonly identity: LinkedIdentity;
   readonly removable: boolean;
   readonly onRemove: () => void;
 }): JSX.Element {
-  const { i18n, t } = useLingui();
+  const { i18n } = useLingui();
   return (
     <MenuRow
       title={providerName(i18n(), 'email')}
-      caption={props.identity?.email ?? t`Not connected`}
+      caption={props.identity.email ?? ''}
+      leading={<SignInMethodIcon method="email" />}
       hideChevron
       trailing={
-        <Show when={props.identity}>
-          <RemoveMethodControl
-            method="email"
-            removable={props.removable}
-            onRemove={props.onRemove}
-          />
-        </Show>
+        <RemoveMethodControl
+          method="email"
+          removable={props.removable}
+          onRemove={props.onRemove}
+        />
       }
       dataSet={{
         testid: Handles.accountSignInMethod('email'),

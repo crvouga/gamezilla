@@ -74,3 +74,9 @@
     display: block;
   }
 }
+/* A titled pair centres each panel under its title, so the two titles name
+   their own panels instead of meeting in the gap between them. */
+.pair[data-titled="true"] > .panel:first-of-type,
+.pair[data-titled="true"] > .panel:last-of-type {
+  justify-items: center;
+}

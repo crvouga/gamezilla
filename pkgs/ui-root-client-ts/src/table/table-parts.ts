@@ -37,6 +37,18 @@ export function cellClass<R>(column: TableColumn<R>): string {
   ]);
 }
 
+/**
+ * The type inside a cell. `.text` wraps by default, so a `width="min"`
+ * column keeps its header and values on one line here, not just on the cell.
+ */
+export function cellTextClass<R>(column: TableColumn<R>, type: string): string {
+  return spaced([
+    'text',
+    type,
+    column.width === 'min' ? 'whitespace-nowrap' : undefined,
+  ]);
+}
+
 export function rowTestId(
   testId: string | undefined,
   key: string

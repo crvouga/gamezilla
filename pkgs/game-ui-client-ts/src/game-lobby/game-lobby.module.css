@@ -161,6 +161,15 @@
   padding-inline: var(--ui-space-4);
 }
 
+/*
+ * The dock never scrolls, so it has no scrollbar gutter: a gutter kept on
+ * the column above (`.scroll`'s stable gutter) would pull the column's cards
+ * off the dock's edges. The column claims a gutter only while it scrolls.
+ */
+.screen:has(> .dock) > :global(.scroll) {
+  scrollbar-gutter: auto;
+}
+
 .screen:has(> .dock) [data-component="ScrollViewContent"] {
   padding-bottom: var(--ui-space-4);
 }

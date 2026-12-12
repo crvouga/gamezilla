@@ -72,6 +72,7 @@ export function PairedPanels<K extends string>(
         class={styles['pair']}
         data-switch-placement={props.switchPlacement ?? 'above'}
         data-side-by-side={props.sideBySide ?? 'default'}
+        data-titled={String(props.titled === true)}
       >
         <div class={styles['switch']}>
           <SegmentedControl
