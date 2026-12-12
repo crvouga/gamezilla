@@ -109,8 +109,12 @@ function devServer() {
   };
 }
 
-export default defineConfig(({ mode }) => ({
+export default defineConfig(({ mode, command }) => ({
   root: consoleDir,
+  css:
+    command === 'build'
+      ? { modules: { generateScopedName: '_[hash:base64:9]' } }
+      : {},
   publicDir,
   envPrefix: ['VITE_'],
   plugins: devPlugins(),
