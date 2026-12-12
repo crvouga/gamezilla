@@ -1,4 +1,11 @@
 import { useTimers } from '@pkgs/clock-client-ts/solid';
+import type { SpaceMatrix } from '@pkgs/space-ui-client-ts/fixtures/space-story-globals';
+import {
+  SPACE_STORY_VIEWPOINTS,
+  type SpaceStoryViewpoint,
+  spaceStoryViewpointOf,
+  spaceStoryViewpointWith,
+} from '@pkgs/space-ui-client-ts/fixtures/space-story-viewpoint';
 import type { SpaceActivityPill } from '@pkgs/space-ui-client-ts/space-types';
 import { advanceStoryTime } from '@pkgs/ui-root-client-ts/story-time';
 import { createEffect, createSignal } from 'solid-js';
@@ -10,13 +17,24 @@ import {
 } from './space-device-control-bar';
 import { SpaceHomeScreenView } from './space-home-screen-view';
 import {
-  STORY_SPACE_CHROME,
   StorySpaceFrame,
-  storyViewerCan,
+  StorySpaceViewpoint,
+  storyViewerPeople,
 } from './space-screen-chrome-story.example';
-import { AVERY, GAMES, JORDAN, MORGAN } from './spaces-story.example';
+import { AVERY, GAMES, MORGAN } from './spaces-story.example';
 
 type SessionArgs = Parameters<typeof SpaceDeviceControlBar>[0];
+
+function sessionViewpoint(
+  args: SessionArgs & { readonly singleDevice?: boolean }
+): SpaceStoryViewpoint {
+  return spaceStoryViewpointWith(args.runsRoom === true ? 'host' : 'guest', {
+    following: args.following,
+    online: args.online,
+    hostOffline: !!args.hostOffline,
+    multipleDevices: !args.singleDevice && !args.controllerAbsent,
+  });
+}
 
 function SessionStory(
   args: SessionArgs & {
@@ -24,30 +42,24 @@ function SessionStory(
     readonly singleDevice?: boolean;
   }
 ) {
-  const guest = args.runsRoom !== true;
+  const viewpoint = () => sessionViewpoint(args);
   const people = () =>
-    STORY_SPACE_CHROME.people
-      .filter((person) => {
-        if (!args.online || args.hostOffline) return !guest && person.host;
-        return !args.offlineGuests?.includes(person.name);
-      })
-      .map((person) => ({
-        ...person,
-        you: person.id === (guest ? JORDAN.id : AVERY.id),
-      }));
+    storyViewerPeople(viewpoint()).filter((person) => {
+      if (!args.online || args.hostOffline)
+        return viewpoint().seat === 'host' && person.host;
+      return !args.offlineGuests?.includes(person.name);
+    });
   return (
     <SpaceControlSession {...args} hostName={AVERY.name}>
       <StorySpaceFrame
-        guest={guest}
+        viewpoint={viewpoint()}
         people={people()}
         activity={args.activity}
-        multipleDevices={!args.singleDevice && !args.controllerAbsent}
         controllerAbsent={args.controllerAbsent}
-        disconnected={!args.online || !!args.hostOffline}
       >
         <SpaceHomeScreenView
           games={GAMES}
-          can={storyViewerCan(guest)}
+          can={viewpoint().can}
           onSelectGame={() => undefined}
         />
       </StorySpaceFrame>
@@ -212,5 +224,39 @@ export const TakeControl: Story = {
     await expect(
       within(canvasElement).queryByText('Control moved here.')
     ).toBeNull();
+  },
+};
+
+/**
+ * The device bar from the toolbar's viewpoint: one story per person and
+ * device, so each reads the same space the way that device does.
+ */
+export const Viewpoint: Story = {
+  parameters: {
+    spaceMatrix: {
+      games: ['light-cycles'],
+      viewpoints: SPACE_STORY_VIEWPOINTS,
+    } satisfies SpaceMatrix,
+  },
+  render: (_args, { globals }) => {
+    const viewpoint = spaceStoryViewpointOf(globals);
+    return (
+      <StorySpaceViewpoint viewpoint={viewpoint}>
+        <SpaceHomeScreenView
+          games={GAMES}
+          can={viewpoint.can}
+          onSelectGame={() => undefined}
+        />
+      </StorySpaceViewpoint>
+    );
+  },
+  play: async ({ canvasElement, globals }) => {
+    const viewpoint = spaceStoryViewpointOf(globals);
+    const stop = within(canvasElement).queryByRole('button', {
+      name: 'Stop space',
+    });
+    if (viewpoint.runsRoom && !viewpoint.following)
+      await expect(stop).toBeVisible();
+    else await expect(stop).toBeNull();
   },
 };

@@ -5,6 +5,10 @@ import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
 import { DesignSystemProvider } from '@pkgs/design-system-client-ts/design-system-provider';
 import { I18nProvider } from '@pkgs/lingui-solid-client-ts/runtime';
 import {
+  SPACE_STORY_VIEWPOINT_GLOBAL,
+  SPACE_STORY_VIEWPOINT_TOOLBAR,
+} from '@pkgs/space-ui-client-ts/fixtures/space-story-viewpoint';
+import {
   type AppRouter,
   StaticAppRouterProvider,
 } from '@pkgs/ui-root-client-ts/app-router';
@@ -39,7 +43,7 @@ function createStoryRouter(): AppRouter {
 }
 
 type ProductShell = (props: {
-  spaceDevice: unknown;
+  spaceViewpoint: unknown;
   story: () => JSX.Element;
   id: string;
   route: unknown;
@@ -52,7 +56,7 @@ function isProductShell(annotation: unknown): annotation is ProductShell {
 function withOptionalRouter(
   parameters: Record<string, unknown>,
   id: string,
-  spaceDevice: unknown,
+  spaceViewpoint: unknown,
   story: () => JSX.Element
 ): JSX.Element {
   if (parameters['appRouter'] !== true) return story();
@@ -67,7 +71,7 @@ function withOptionalRouter(
             story={story}
             id={id}
             route={parameters['storyRoute']}
-            spaceDevice={spaceDevice}
+            spaceViewpoint={spaceViewpoint}
           />
         </div>
       </Show>
@@ -120,7 +124,7 @@ const withProviders = createJSXDecorator((Story, context) => {
               {withOptionalRouter(
                 context.parameters,
                 context.id,
-                context.globals['spaceDevice'],
+                context.globals[SPACE_STORY_VIEWPOINT_GLOBAL],
                 () => (
                   <Story />
                 )
@@ -150,8 +154,7 @@ export default {
   initialGlobals: {
     theme: 'dark',
     spaceGame: 'light-cycles',
-    spaceRole: 'guest',
-    spaceDevice: 'host',
+    [SPACE_STORY_VIEWPOINT_GLOBAL]: 'host',
     motion: 'reduced',
     timeStep: '0',
     backgrounds: { value: 'canvas', grid: false },
@@ -160,21 +163,7 @@ export default {
     outline: false,
   },
   globalTypes: {
-    spaceDevice: {
-      description: 'Device mode on game screens',
-      toolbar: {
-        icon: 'mobile',
-        items: [
-          { value: 'host', title: 'Host · one device' },
-          { value: 'control', title: 'Host · in control' },
-          { value: 'mirror', title: 'Host · spectating' },
-          { value: 'guest', title: 'Guest · active' },
-          { value: 'guestMirror', title: 'Guest · spectating' },
-          { value: 'hostOffline', title: 'Guest · host offline' },
-          { value: 'guestOffline', title: 'Host · guest disconnected' },
-        ],
-      },
-    },
+    [SPACE_STORY_VIEWPOINT_GLOBAL]: SPACE_STORY_VIEWPOINT_TOOLBAR,
     theme: {
       description: 'Color scheme for the design system preview',
       toolbar: {
@@ -210,16 +199,6 @@ export default {
           { value: 'hearts', title: 'Hearts' },
           { value: 'battleship', title: 'Battleship' },
           { value: 'word-tiles', title: 'Word Tiles' },
-        ],
-      },
-    },
-    spaceRole: {
-      description: 'Who is looking at the Space screen stories',
-      toolbar: {
-        icon: 'user',
-        items: [
-          { value: 'host', title: 'Host' },
-          { value: 'guest', title: 'Guest' },
         ],
       },
     },

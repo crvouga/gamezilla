@@ -3,7 +3,10 @@ import type {
   SpaceExampleGameKey,
   SpaceExamplePlayKey,
 } from './space-example-games';
-import type { SpaceStoryViewpoint } from './space-story-viewpoint';
+import type {
+  SpaceStoryViewpoint,
+  SpaceStoryViewpointId,
+} from './space-story-viewpoint';
 
 export const SPACE_STORY_GAMES = [
   'light-cycles',
@@ -17,14 +20,9 @@ export type SpaceStoryGame = (typeof SPACE_STORY_GAMES)[number];
 
 export type SpaceStoryPlayGame = Exclude<SpaceStoryGame, 'chess'>;
 
-export const SPACE_STORY_ROLES: readonly SpaceStoryViewpoint[] = [
-  'host',
-  'guest',
-];
-
 export type SpaceMatrix = {
   readonly games: readonly SpaceStoryGame[];
-  readonly roles: readonly SpaceStoryViewpoint[];
+  readonly viewpoints: readonly SpaceStoryViewpointId[];
 };
 
 export function spaceStoryGame(
@@ -32,12 +30,6 @@ export function spaceStoryGame(
 ): SpaceStoryGame {
   const value = globals['spaceGame'];
   return SPACE_STORY_GAMES.find((game) => game === value) ?? 'light-cycles';
-}
-
-export function spaceStoryRole(
-  globals: Readonly<Record<string, unknown>>
-): SpaceStoryViewpoint {
-  return globals['spaceRole'] === 'host' ? 'host' : 'guest';
 }
 
 export const SPACE_STORY_FIXTURE: Readonly<
@@ -59,25 +51,33 @@ export const SPACE_STORY_PLAY_FIXTURE: Readonly<
   'word-tiles': 'wordTiles',
 };
 
+export function spaceStoryBarActions(
+  viewpoint: SpaceStoryViewpoint
+): readonly string[] {
+  const host = viewpoint.seat === 'host';
+  const leaves = !host && (!viewpoint.following || viewpoint.paused);
+  const stops = host && !viewpoint.following;
+  return [
+    'People in this space',
+    ...(stops ? ['Space settings'] : []),
+    'Minimize space',
+    ...(stops ? ['Stop space'] : []),
+    ...(leaves ? ['Leave space'] : []),
+  ];
+}
+
 export async function expectSpaceBarActions(
   canvasElement: HTMLElement,
-  role: SpaceStoryViewpoint
+  viewpoint: SpaceStoryViewpoint
 ): Promise<void> {
   const bar = within(within(canvasElement).getByRole('banner'));
-  const destructive = role === 'host' ? 'Stop space' : 'Leave space';
-  const names = [
-    'People in this space',
-    ...(role === 'host' ? ['Space settings'] : []),
-    'Minimize space',
-    destructive,
-  ];
+  const names = spaceStoryBarActions(viewpoint);
   for (const name of names)
     await expect(bar.getByRole('button', { name })).toBeVisible();
   const buttons = bar.getAllByRole('button');
-  await expect(buttons.at(-1)).toBe(
-    bar.getByRole('button', { name: destructive })
-  );
-  await expect(buttons.at(-2)).toBe(
-    bar.getByRole('button', { name: 'Minimize space' })
-  );
+  const ending = names.slice(names.indexOf('Minimize space'));
+  for (const [offset, name] of ending.entries())
+    await expect(buttons.at(offset - ending.length)).toBe(
+      bar.getByRole('button', { name })
+    );
 }

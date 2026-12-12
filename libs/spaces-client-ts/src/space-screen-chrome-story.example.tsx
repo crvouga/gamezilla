@@ -1,13 +1,18 @@
 import { Handles } from '@libs/test-ids-shared-ts/handles';
+import {
+  type SpaceStoryViewpoint,
+  spaceStoryViewpoint,
+  spaceStoryViewpointId,
+} from '@pkgs/space-ui-client-ts/fixtures/space-story-viewpoint';
 import { useSpaceSessionStatus } from '@pkgs/space-ui-client-ts/space-shell';
 import type {
   SpaceActivityPill,
   SpacePerson as SpaceShellPerson,
-  SpaceViewerCan,
 } from '@pkgs/space-ui-client-ts/space-types';
 import type { JSX } from '@solidjs/web';
 import { createSignal, Show } from 'solid-js';
 import { fn } from 'storybook/test';
+import { SpaceControlSession } from './space-device-control-bar';
 import { PeopleExample } from './space-management.example';
 import type { SpaceMemberRow } from './space-member-roster-view';
 import {
@@ -62,10 +67,8 @@ export const STORY_SPACE_CHROME: SpaceScreenChromeValue = {
 };
 
 type StoryFrameProps = {
-  readonly multipleDevices?: boolean;
+  readonly viewpoint?: SpaceStoryViewpoint | undefined;
   readonly controllerAbsent?: boolean | undefined;
-  readonly disconnected?: boolean;
-  readonly guest?: boolean;
   readonly spaceName?: string;
   readonly title?: string | undefined;
   readonly onMinimize?: (() => void) | undefined;
@@ -76,16 +79,43 @@ type StoryFrameProps = {
   readonly children: JSX.Element;
 };
 
+const HOST_VIEWPOINT = spaceStoryViewpoint('host');
+
+export type StoryViewpoint = SpaceStoryViewpoint;
+
+export function storyViewpointOf(global: unknown): StoryViewpoint {
+  return spaceStoryViewpoint(spaceStoryViewpointId(global));
+}
+
+function frameViewpoint(props: StoryFrameProps): SpaceStoryViewpoint {
+  return props.viewpoint ?? HOST_VIEWPOINT;
+}
+
+function storyDisconnected(viewpoint: SpaceStoryViewpoint): boolean {
+  return !viewpoint.online || viewpoint.hostOffline;
+}
+
+export function storyViewerPeople(
+  viewpoint: SpaceStoryViewpoint
+): readonly SpaceShellPerson[] {
+  const you = viewpoint.seat === 'guest' ? JORDAN.id : AVERY.id;
+  return STORY_SPACE_CHROME.people.map((person) => ({
+    ...person,
+    you: person.id === you,
+  }));
+}
+
 function storyDevices(
   props: StoryFrameProps,
   here: boolean,
   following: boolean
 ): SpaceMemberRow['devices'] {
-  if (props.disconnected) return null;
+  const viewpoint = frameViewpoint(props);
+  if (storyDisconnected(viewpoint)) return null;
   if (!here) return { here, count: 1, controller: 'other' };
   return {
     here,
-    count: props.multipleDevices ? 2 : 1,
+    count: viewpoint.multipleDevices ? 2 : 1,
     controller: props.controllerAbsent
       ? 'absent'
       : following
@@ -98,15 +128,14 @@ function storyMembers(
   props: StoryFrameProps,
   following: boolean
 ): SpaceMemberRow[] {
-  if (props.disconnected && props.guest) return [];
-  const people = props.people ?? STORY_SPACE_CHROME.people;
+  const viewpoint = frameViewpoint(props);
+  if (storyDisconnected(viewpoint) && viewpoint.seat === 'guest') return [];
+  const people = props.people ?? storyViewerPeople(viewpoint);
   return people.flatMap((person): SpaceMemberRow[] => {
     const member = MEMBERS.find((row) => row.actor.id === person.id);
     if (!member) return [];
     const here = !!person.you;
-    const host = props.people
-      ? !!person.host
-      : person.id === (props.guest ? JORDAN.id : AVERY.id);
+    const host = !!person.host;
     return [
       {
         ...member,
@@ -118,18 +147,26 @@ function storyMembers(
   });
 }
 
+export function storyViewerMembers(
+  viewpoint: SpaceStoryViewpoint
+): SpaceMemberRow[] {
+  return storyMembers({ viewpoint, children: null }, viewpoint.following);
+}
+
 export function StorySpaceFrame(props: StoryFrameProps): JSX.Element {
   const session = useSpaceSessionStatus();
   const [peopleOpen, setPeopleOpen] = createSignal(false);
+  const viewpoint = () => frameViewpoint(props);
+  const guest = () => viewpoint().seat === 'guest';
   const value: SpaceScreenChromeValue = {
     ...STORY_SPACE_CHROME,
     onMembers: () => setPeopleOpen(true),
-    ...(props.guest ? { runsRoom: false, onStop: undefined } : {}),
+    ...(guest() ? { runsRoom: false, onStop: undefined } : {}),
     spaceName: props.spaceName ?? STORY_SPACE_CHROME.spaceName,
     title: props.title ?? STORY_SPACE_CHROME.title,
     onMinimize: props.onMinimize ?? STORY_SPACE_CHROME.onMinimize,
     get people() {
-      return props.people ?? STORY_SPACE_CHROME.people;
+      return props.people ?? storyViewerPeople(viewpoint());
     },
     hostOffline: props.hostOffline ?? STORY_SPACE_CHROME.hostOffline,
     status: props.status ?? STORY_SPACE_CHROME.status,
@@ -140,7 +177,7 @@ export function StorySpaceFrame(props: StoryFrameProps): JSX.Element {
       <SpaceScreenFrame>{props.children}</SpaceScreenFrame>
       <Show when={peopleOpen()}>
         <PeopleExample
-          guest={!!props.guest}
+          guest={guest()}
           presenceOnly={!!session?.readOnly}
           members={storyMembers(props, !!session?.following)}
           onClose={() => setPeopleOpen(false)}
@@ -150,6 +187,31 @@ export function StorySpaceFrame(props: StoryFrameProps): JSX.Element {
   );
 }
 
-export function storyViewerCan(guest: boolean): SpaceViewerCan {
-  return { chooseGame: !guest, setUpGame: !guest, managePeople: !guest };
+export function StorySpaceSession(props: {
+  readonly viewpoint: SpaceStoryViewpoint;
+  readonly children: JSX.Element;
+}): JSX.Element {
+  const [claimed, setClaimed] = createSignal(false);
+  return (
+    <SpaceControlSession
+      runsRoom={props.viewpoint.runsRoom}
+      hostName={AVERY.name}
+      online={props.viewpoint.online}
+      following={props.viewpoint.following && !claimed()}
+      hostOffline={props.viewpoint.hostOffline}
+      onTakeControl={() => setClaimed(true)}
+    >
+      {props.children}
+    </SpaceControlSession>
+  );
+}
+
+export function StorySpaceViewpoint(
+  props: StoryFrameProps & { readonly viewpoint: SpaceStoryViewpoint }
+): JSX.Element {
+  return (
+    <StorySpaceSession viewpoint={props.viewpoint}>
+      <StorySpaceFrame {...props} />
+    </StorySpaceSession>
+  );
 }
