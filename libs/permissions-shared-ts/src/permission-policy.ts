@@ -172,6 +172,7 @@ export const DEFAULT_PERMISSION_POLICY: PermissionPolicy<
     },
     [ROLE.spaceMember]: {
       permissions: [
+        PERMISSION.spacesParticipate,
         PERMISSION.spacesLeave,
         PERMISSION.gameSessionJoin,
         PERMISSION.gameSessionWatch,
@@ -216,6 +217,16 @@ export const DEFAULT_PERMISSION_POLICY: PermissionPolicy<
     billingOff: {
       when: { billing: 'off' },
       deny: BILLING_OFFER,
+      reason: 'not_granted',
+    },
+    spaceClosedToOutsider: {
+      when: {
+        spaceVisibility: 'private',
+        spaceListed: false,
+        spaceFriendOfHost: false,
+        spacePresence: null,
+      },
+      deny: [PERMISSION.spacesJoin],
       reason: 'not_granted',
     },
     alreadySubscribed: {

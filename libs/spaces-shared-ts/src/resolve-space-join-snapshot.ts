@@ -1,6 +1,4 @@
-import { decideSpaceJoinAccess } from './decide-space-join-access';
 import { isSpaceStopped } from './space-participation-policy';
-import { parseSpaceVisibility } from './space-visibility';
 
 export type SpaceJoinSnapshotStatus =
   | 'loading'
@@ -35,32 +33,8 @@ export type ResolveSpaceJoinSnapshotInput = {
   readonly row: SpaceJoinLocalRow | null;
   readonly linkAnswered: boolean;
   readonly online: boolean;
-  readonly hasSpaceUser: boolean;
-  readonly isFriendOfHost: boolean;
-  readonly viewerAccountId: string | null;
-  readonly viewerMemberId: string;
-  readonly viewerDeviceId: string;
+  readonly mayJoin: boolean;
 };
-
-function snapshotFromLiveRow(
-  row: SpaceJoinLocalRow,
-  input: ResolveSpaceJoinSnapshotInput
-): SpaceJoinSnapshot {
-  const hostId = row.host_id ?? '';
-  const hostMemberId = row.host_member_id ?? row.host_account_id ?? hostId;
-  const decision = decideSpaceJoinAccess({
-    visibility: parseSpaceVisibility(row.visibility ?? 'private'),
-    hostId,
-    hostAccountId: row.host_account_id,
-    hostMemberId,
-    viewerAccountId: input.viewerAccountId,
-    viewerDeviceId: input.viewerDeviceId,
-    viewerMemberId: input.viewerMemberId,
-    hasSpaceUser: input.hasSpaceUser,
-    isFriendOfHost: input.isFriendOfHost,
-  });
-  return { status: decision.allowed ? 'live' : 'unavailable' };
-}
 
 function snapshotFromResolvedRow(
   row: SpaceJoinLocalRow,
@@ -72,7 +46,7 @@ function snapshotFromResolvedRow(
   if (isSpaceStopped(row)) {
     return { status: 'stopped' };
   }
-  return snapshotFromLiveRow(row, input);
+  return { status: input.mayJoin ? 'live' : 'unavailable' };
 }
 
 export function resolveSpaceJoinSnapshot(

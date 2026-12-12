@@ -133,12 +133,13 @@ function createClassroomRoom() {
 }
 
 const HOST_GRANTS = [
-  PERMISSION.spacesLeave,
+  PERMISSION.spacesParticipate,
   PERMISSION.spacesSelectGame,
   PERMISSION.spacesShowScreen,
+  PERMISSION.spacesRunRoom,
   PERMISSION.spacesLeadClassroom,
 ];
-const GUEST_GRANTS = [PERMISSION.spacesLeave];
+const GUEST_GRANTS = [PERMISSION.spacesParticipate];
 
 async function openRoom() {
   const room = createClassroomRoom();
