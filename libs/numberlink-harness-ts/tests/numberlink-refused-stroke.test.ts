@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test';
 import { createNumberlinkDrawing } from '@libs/numberlink-client-ts/create-numberlink-drawing';
+import { FIVE_BY_FIVE } from '@libs/numberlink-client-ts/numberlink-player.example';
 import { applyNumberlinkAction } from '@libs/numberlink-shared-ts/numberlink-state';
 import type {
   NumberlinkAction,
@@ -8,6 +9,39 @@ import type {
 import { createRoot, createSignal, flush } from 'solid-js';
 import { numberedCells, numberlinkFixture } from '../src/numberlink-fixtures';
 import { playerFixture } from './numberlink-client-fixture';
+
+test('finish at end saves a matching endpoint reached while interpolating past it', () => {
+  const actions: NumberlinkAction[] = [];
+  const { drawing, dispose } = createRoot((dispose) => ({
+    dispose,
+    drawing: createNumberlinkDrawing({
+      definition: () => FIVE_BY_FIVE,
+      state: () => ({ paths: [] }),
+      disabled: () => false,
+      finishAtEnd: () => true,
+      onAction: (action) => actions.push(action),
+    }),
+  }));
+
+  try {
+    flush();
+    drawing.begin(0); // A1
+    for (const { x, y } of numberedCells('B1 B2 B3 B4 C4 D4 E4'))
+      drawing.extend(y * FIVE_BY_FIVE.width + x);
+    expect(actions).toEqual([]);
+
+    drawing.extend(14); // E3, reached by interpolating from B3 through D3.
+    const saved = {
+      pairId: 'pair-1',
+      cells: numberedCells('A1 B1 B2 B3 C3 D3'),
+    };
+    expect(actions).toEqual([saved]);
+    drawing.finish();
+    expect(actions).toEqual([saved]);
+  } finally {
+    dispose();
+  }
+});
 
 test('a refused Long crossing stroke cuts only after backing out and releasing', () => {
   const definition = numberlinkFixture('Long crossing');

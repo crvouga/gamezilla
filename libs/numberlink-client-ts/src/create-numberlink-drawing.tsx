@@ -1,4 +1,5 @@
 import {
+  drawingReachedMatch,
   extendNumberlinkDrawing,
   pathAt,
   reachedEndPlace,
@@ -151,6 +152,15 @@ function createDrawingCommands(
     }
     overshot = false;
     const move = extendNumberlinkDrawing(definition, current, at);
+    if (
+      move.drawing !== current &&
+      ports.finishAtEnd() &&
+      drawingReachedMatch(definition, move.drawing)
+    ) {
+      cancel();
+      commitIfChanged(ports, move.drawing);
+      return;
+    }
     if (move.outcome === 'blocked') {
       releaseBlocked = true;
       rejection.reject(index);
@@ -163,7 +173,7 @@ function createDrawingCommands(
     if (destination === 'beyond') {
       overshot = true;
       releaseBlocked = true;
-    } else if (destination === 'end' && ports.finishAtEnd()) finish();
+    }
   };
   return { cell, cancel, begin, extend, finish, tap };
 }
