@@ -245,6 +245,7 @@ export const KingOfTheHill: Story = {
   },
 };
 
+/** The whole start: Find an opponent, the pairing, then the first move on the board. */
 export const FindAndPlay: Story = {
   render: (args) => <MatchmakingStartExample {...args} />,
 };
