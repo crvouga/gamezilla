@@ -64,7 +64,8 @@ function createFakeRoom(initial: RoomState): FakeRoom {
       return {
         id: `fake-command-${room.dispatched.length}`,
         error: null,
-        wait: async () => ({ kind: 'committed', entries: [], throughSeq: 0 }),
+        wait: () =>
+          Promise.resolve({ kind: 'committed', entries: [], throughSeq: 0 }),
       };
     },
     setState: (next) => {

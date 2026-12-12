@@ -1,6 +1,6 @@
 import type { Timers } from '@pkgs/clock-shared-ts/types';
 import type { RoomError } from '@pkgs/room-root-shared-ts/types';
-import type { WaitOptions } from './room-receipt';
+import { listenForAbort, type WaitOptions } from './room-receipt';
 
 export type RoomStatus = {
   readonly isConnected: boolean;
@@ -101,11 +101,11 @@ export function waitForReady(
     const finish = (error?: Error) => {
       timers.clearTimeout(timer);
       stop();
-      signal?.removeEventListener('abort', abort);
+      stopAbort();
       if (error) reject(error);
       else resolve();
     };
+    const stopAbort = listenForAbort(signal, abort);
     if (signal?.aborted) abort();
-    else signal?.addEventListener('abort', abort);
   });
 }

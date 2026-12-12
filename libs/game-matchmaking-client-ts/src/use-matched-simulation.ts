@@ -64,6 +64,15 @@ type PresentationWiring = {
   readonly setShown: (value: SimulationPresentation) => void;
 };
 
+function watchMatchRoom(room: MatchRoomClient, listener: () => void) {
+  const stopState = room.state.watch(listener);
+  const stopSync = room.status.watch((status) => status.isSynced, listener);
+  return () => {
+    stopState();
+    stopSync();
+  };
+}
+
 function connectPresentation(wiring: PresentationWiring): () => void {
   const {
     live,
@@ -104,14 +113,7 @@ function connectPresentation(wiring: PresentationWiring): () => void {
       untrack(online) && acceptedRoom() !== null && live.status.read().isSynced,
     send: live.live.send,
     subscribeSignal: live.live.watch,
-    subscribeRoom: (listener) => {
-      const a = live.state.watch(listener);
-      const b = live.status.watch(listener);
-      return () => {
-        a();
-        b();
-      };
-    },
+    subscribeRoom: (listener) => watchMatchRoom(live, listener),
     changed: setShown,
     measure: simulationReplicaMeasures('matched'),
     framed: simulationFrameMeasures('matched'),

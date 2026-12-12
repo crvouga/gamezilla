@@ -164,6 +164,27 @@ function ackQueued(env: AnyWireEnv, commandId: string): void {
   env.persist.queueChanged();
 }
 
+function appendBatch(
+  env: AnyWireEnv,
+  { commandId, entries }: Committed,
+  suffix: readonly LogEntry[]
+) {
+  const core = env.core;
+  appendCommitted(core, suffix);
+  env.persist.appendCommitted(suffix);
+  if (
+    commandId !== undefined &&
+    suffix === entries &&
+    tryFastAck(core, commandId, entries)
+  ) {
+    env.persist.queueChanged();
+  } else {
+    if (commandId !== undefined) dropQueued(core, commandId);
+    rebase(core);
+    if (commandId !== undefined) env.persist.queueChanged();
+  }
+}
+
 export function applyCommitted(env: AnyWireEnv, msg: Committed): void {
   if (cacheWasInvalidated(msg.entries)) return invalidateCache(env);
   const core = env.core;
@@ -186,19 +207,7 @@ export function applyCommitted(env: AnyWireEnv, msg: Committed): void {
     env.notify();
     return;
   }
-  appendCommitted(core, suffix);
-  env.persist.appendCommitted(suffix);
-  if (
-    commandId !== undefined &&
-    suffix === entries &&
-    tryFastAck(core, commandId, entries)
-  ) {
-    env.persist.queueChanged();
-  } else {
-    if (commandId !== undefined) dropQueued(core, commandId);
-    rebase(core);
-    if (commandId !== undefined) env.persist.queueChanged();
-  }
+  appendBatch(env, msg, suffix);
   env.receipts.commit(commandId, entries, core.lastSeq);
   env.notify();
 }

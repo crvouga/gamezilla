@@ -73,16 +73,7 @@ function collectSpacePeople(args: {
   }
 }
 
-function useSpacePresenceReadings() {
-  const myId = useMyId();
-  const entries = useSpaceOpenRoomEntries();
-  const hosts = createQuery(
-    () =>
-      sql<HostRow>`
-      SELECT id, host_member_id FROM spaces
-      WHERE (stopped_at IS NULL AND ended_at IS NULL) AND deleted_at IS NULL
-    `
-  );
+function useRoomRevision(entries: ReturnType<typeof useSpaceOpenRoomEntries>) {
   const [revision, setRevision] = createSignal(0);
 
   const bump = (): void => {
@@ -101,6 +92,21 @@ function useSpacePresenceReadings() {
       };
     }
   );
+
+  return revision;
+}
+
+function useSpacePresenceReadings() {
+  const myId = useMyId();
+  const entries = useSpaceOpenRoomEntries();
+  const hosts = createQuery(
+    () =>
+      sql<HostRow>`
+      SELECT id, host_member_id FROM spaces
+      WHERE (stopped_at IS NULL AND ended_at IS NULL) AND deleted_at IS NULL
+    `
+  );
+  const revision = useRoomRevision(entries);
 
   const reading = createMemo(() => {
     revision();

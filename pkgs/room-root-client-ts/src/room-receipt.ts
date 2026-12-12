@@ -31,13 +31,28 @@ export function refused(error: RoomError): CommandReceipt {
   return {
     id: null,
     error,
-    wait: async () => ({ kind: 'refused', source: 'local', error }),
+    wait: () => Promise.resolve({ kind: 'refused', source: 'local', error }),
   };
+}
+
+export function listenForAbort(
+  signal: AbortSignal | undefined,
+  abort: () => void
+) {
+  signal?.addEventListener('abort', abort);
+  return () => signal?.removeEventListener('abort', abort);
+}
+
+type Observer = (result: CommandResult) => void;
+
+function observeResult(observers: Set<Observer>, listener: Observer) {
+  observers.add(listener);
+  return () => observers.delete(listener);
 }
 
 function pendingReceipt(id: string, timers: Timers) {
   let outcome: CommandResult | undefined;
-  const observers = new Set<(result: CommandResult) => void>();
+  const observers = new Set<Observer>();
   const receipt: CommandReceipt = {
     id,
     error: null,
@@ -47,14 +62,14 @@ function pendingReceipt(id: string, timers: Timers) {
         let timer: unknown;
         const abort = () => finish({ kind: 'unknown', reason: 'aborted' });
         function finish(result: CommandResult) {
-          observers.delete(finish);
-          signal?.removeEventListener('abort', abort);
+          stop();
+          stopAbort();
           if (timer !== undefined) timers.clearTimeout(timer);
           resolve(result);
         }
+        const stop = observeResult(observers, finish);
+        const stopAbort = listenForAbort(signal, abort);
         if (signal?.aborted) return abort();
-        observers.add(finish);
-        signal?.addEventListener('abort', abort);
         if (timeoutMs !== undefined)
           timer = timers.setTimeout(
             () => finish({ kind: 'unknown', reason: 'timeout' }),

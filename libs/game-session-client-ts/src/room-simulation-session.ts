@@ -196,13 +196,15 @@ function connectSimulationDevice(
   };
 }
 
+function controlToken({ room, owner, clientId }: RoomSimulationOptions) {
+  const control = SpaceDeviceControlAttr.controls.from(room.state.read())[
+    owner
+  ];
+  return control?.clientId === clientId ? control.token : undefined;
+}
+
 export function connectRoomSimulation(options: RoomSimulationOptions) {
-  const control = () =>
-    SpaceDeviceControlAttr.controls.from(options.room.state.read())[
-      options.owner
-    ];
-  const token = () =>
-    control()?.clientId === options.clientId ? control()?.token : undefined;
+  const token = () => controlToken(options);
   let latest: SimulationSnapshotPayload | undefined;
   const remember = (snapshot: SimulationSnapshotPayload) => {
     if (snapshot.epoch !== roomExecutionGeneration(options.room)) return;

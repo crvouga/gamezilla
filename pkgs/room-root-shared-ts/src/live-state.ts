@@ -1,5 +1,8 @@
 import type { Message } from '@pkgs/message-shared-ts/message';
-import { isMessageEnvelope } from '@pkgs/message-shared-ts/message';
+import {
+  isMessageEnvelope,
+  isPlainRecord,
+} from '@pkgs/message-shared-ts/message';
 
 export const ROOM_LIVE_STATE_MAX_BYTES = 1_048_576;
 const MAX_UTF8_BYTES_PER_UTF16_UNIT = 3;
@@ -34,18 +37,15 @@ export function roomLiveState(
 
 export function parseRoomLiveState(value: unknown): RoomLiveState | null {
   if (
-    value === null ||
-    typeof value !== 'object' ||
-    !('atSeq' in value) ||
-    !('payload' in value) ||
-    typeof value.atSeq !== 'number' ||
-    !isMessageEnvelope(value.payload)
+    !isPlainRecord(value) ||
+    typeof value['atSeq'] !== 'number' ||
+    !isMessageEnvelope(value['payload'])
   )
     return null;
   try {
-    const revision = 'revision' in value ? value.revision : undefined;
+    const revision = value['revision'];
     if (revision !== undefined && typeof revision !== 'number') return null;
-    return roomLiveState(value.atSeq, value.payload, revision);
+    return roomLiveState(value['atSeq'], value['payload'], revision);
   } catch {
     return null;
   }

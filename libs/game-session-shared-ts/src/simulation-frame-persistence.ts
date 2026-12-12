@@ -38,7 +38,7 @@ export class LatestFramePersistence {
             ...frame,
             audience: mergeAudience(this.queued.audience, frame.audience),
           };
-    this.pump();
+    void this.pump();
   }
 
   superseded(frame: SimulationFrame): boolean {
@@ -56,18 +56,22 @@ export class LatestFramePersistence {
     this.published = -1;
   }
 
-  private pump(): void {
-    const frame = this.queued;
-    if (frame === null || this.inFlight >= this.capacity || this.targeted)
-      return;
-    if (frame.audience !== undefined && this.inFlight !== 0) return;
-    this.queued = null;
-    this.inFlight++;
-    this.targeted = frame.audience !== undefined;
-    void this.persist(frame).finally(() => {
-      this.inFlight--;
-      this.targeted = false;
-      this.pump();
-    });
+  private async pump(): Promise<void> {
+    for (let count = 0; count < Number.MAX_SAFE_INTEGER; count++) {
+      const frame = this.queued;
+      if (frame === null || this.inFlight >= this.capacity || this.targeted)
+        return;
+      if (frame.audience !== undefined && this.inFlight !== 0) return;
+      this.queued = null;
+      this.inFlight++;
+      this.targeted = frame.audience !== undefined;
+      try {
+        await this.persist(frame);
+      } finally {
+        this.inFlight--;
+        this.targeted = false;
+      }
+    }
+    throw new RangeError('simulation frame revision exhausted');
   }
 }
