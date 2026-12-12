@@ -18,7 +18,7 @@ type Grip = {
   origin: Point;
   cell: HTMLElement | null;
   dragged: boolean;
-  wall: boolean;
+  wall: { preview: string | null } | null;
 };
 const point = (e: PointerEvent): Point => ({ x: e.clientX, y: e.clientY });
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -58,7 +58,7 @@ export class BoardContacts {
         origin: point(e),
         cell,
         dragged: false,
-        wall: wall !== null,
+        wall: wall === null ? null : { preview: wall },
       };
       if (wall !== null) this.input.onWallPreview(wall);
     } else {
@@ -112,7 +112,10 @@ export class BoardContacts {
     grip.dragged = true;
     if (!this.input.interactive) return;
     if (grip.wall) {
-      this.input.onWallPreview(wallAtPoint(this.camera.board, p));
+      const preview = wallAtPoint(this.camera.board, p);
+      if (grip.wall.preview === preview) return;
+      grip.wall.preview = preview;
+      this.input.onWallPreview(preview);
     } else if (this.input.tool !== 'move') {
       this.input.onPreview(this.cellAt(p)?.dataset['cell'] ?? null);
     } else if (grip.cell?.dataset['cell'] === this.input.pawn) {
@@ -126,7 +129,10 @@ export class BoardContacts {
     const grip = this.grip;
     if (!this.points.has(e.pointerId)) return;
     this.move(e);
-    const wall = this.wallReleased(grip, e);
+    const wall =
+      !this.navigation && this.input.interactive
+        ? (grip?.wall?.preview ?? null)
+        : null;
     if (grip?.wall) this.suppressClick = true;
     const drop = this.isPawnDrop(grip);
     const cell = drop ? this.cellAt(point(e)) : null;
@@ -134,12 +140,6 @@ export class BoardContacts {
     if (!this.points.size) this.navigation = false;
     this.clearGrip();
     this.settleRelease({ wall, cell, drop, grip });
-  }
-
-  private wallReleased(grip: Grip | null, e: PointerEvent): string | null {
-    return !this.navigation && grip?.wall && this.input.interactive
-      ? wallAtPoint(this.camera.board, point(e))
-      : null;
   }
 
   private isPawnDrop(grip: Grip | null): boolean {

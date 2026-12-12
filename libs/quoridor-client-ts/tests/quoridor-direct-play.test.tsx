@@ -108,3 +108,19 @@ for (const mode of ['classic', 'hill'] as const) {
     }
   );
 }
+
+for (const mode of ['classic', 'hill'] as const) {
+  test(mode + ' keeps the visible wall on release inside tap slop', () => {
+    const { view, square, board, contact, game } = mount(mode);
+    fireEvent.pointerDown(board, contact(157, 200));
+    expect(square('d4').dataset['previewWall']).toBe('h');
+    fireEvent.pointerUp(board, contact(160, 203));
+    expect(square('d4').dataset['previewWall']).toBe('h');
+    fireEvent.click(view.getByTestId('direct-wall-cancel'));
+    fireEvent.pointerDown(board, contact(160, 203));
+    fireEvent.pointerCancel(board, contact(157, 200));
+    expect(square('d4').dataset['previewWall']).toBeUndefined();
+    expect(game().actions).toEqual([]);
+    view.unmount();
+  });
+}
