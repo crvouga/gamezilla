@@ -13,39 +13,15 @@ export function defineLockedInspectionChecks() {
     const grid = page.getByTestId('game-session-setup-grid');
     const names = await grid.locator('[data-cell]').evaluateAll(cellLabels);
     try {
-      if (
-        !(await page.getByTestId('game-session-setup-precision').isVisible())
-      ) {
-        await expect(
-          page.getByTestId('game-session-setup-enlarge')
-        ).toBeEnabled({ timeout: 2000 });
-        await page.getByTestId('game-session-setup-enlarge').click();
-      }
-      await test.step('Inspect the locked destroyer outside the initial quadrant', async () => {
-        await expect(page.getByTestId('game-session-setup-area-1')).toBeEnabled(
-          { timeout: 2000 }
-        );
-        await page.getByTestId('game-session-setup-area-1').tap();
-        const cell = page.getByTestId('game-session-setup-precision-cell-g4');
-        await expect(cell).toHaveAccessibleName('G4: Destroyer');
-        await cell.focus();
-        await page.keyboard.press('r');
-        await page.keyboard.press('Enter');
-        await expect(cell).toHaveAccessibleName('G4: Destroyer');
-      });
-      await test.step('Switch full and enlarged views without changing any ship', async () => {
-        await page.getByTestId('game-session-setup-enlarge').click();
-        await expect(
-          page.getByTestId('game-session-setup-precision')
-        ).toHaveCount(0);
-        await page.getByTestId('game-session-setup-enlarge').click();
-        await expect(
-          page.getByTestId('game-session-setup-precision-cell-g4')
-        ).toHaveAccessibleName('G4: Destroyer');
-        expect(
-          await grid.locator('[data-cell]').evaluateAll(cellLabels)
-        ).toEqual(names);
-      });
+      const cell = page.getByTestId('game-session-setup-cell-g4');
+      await expect(cell).toHaveAccessibleName('G4: Destroyer');
+      await cell.focus();
+      await page.keyboard.press('r');
+      await page.keyboard.press('Enter');
+      await expect(cell).toHaveAccessibleName('G4: Destroyer');
+      expect(await grid.locator('[data-cell]').evaluateAll(cellLabels)).toEqual(
+        names
+      );
     } finally {
       await captureBattleEvidence(page, info);
     }

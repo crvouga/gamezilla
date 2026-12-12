@@ -62,22 +62,22 @@ test('screens-games-word-tiles-puzzle--enlarged-blank 390 regression word-tiles-
   );
 });
 
-test('screens-games-battleship-setup--spatial-region-selection 390 regression battleship-round8-spatial-placement', async ({
+test('screens-games-battleship-setup--placed-ship-chosen 390 regression battleship-round8-spatial-placement', async ({
   page,
 }) => {
   await verifyBoardRegression(
     page,
-    'screens-games-battleship-setup--spatial-region-selection',
+    'screens-games-battleship-setup--placed-ship-chosen',
     390
   );
 });
 
-test('screens-games-battleship-setup--spatial-region-selection 1440 regression battleship-round8-spatial-placement', async ({
+test('screens-games-battleship-setup--placed-ship-chosen 1440 regression battleship-round8-spatial-placement', async ({
   page,
 }) => {
   await verifyBoardRegression(
     page,
-    'screens-games-battleship-setup--spatial-region-selection',
+    'screens-games-battleship-setup--placed-ship-chosen',
     1440
   );
 });
@@ -154,12 +154,12 @@ test('screens-games-word-tiles-board--assign-a-blank regression round8-merged-ph
 });
 
 // regression: round8-placement-overview-flex-height
-test('screens-games-battleship-setup--spatial-region-selection regression round8-placement-overview-flex-height', async ({
+test('screens-games-battleship-setup--placed-ship-chosen regression round8-placement-overview-flex-height', async ({
   page,
 }) => {
   await verifyBoardRegression(
     page,
-    'screens-games-battleship-setup--spatial-region-selection',
+    'screens-games-battleship-setup--placed-ship-chosen',
     1440
   );
 });

@@ -227,12 +227,12 @@ test('screens-games-word-tiles-board--recover-and-submit regression word-tiles-s
 });
 
 // regression: battleship-enlargement-below-fold
-test('screens-games-battleship-setup--enlarged-placement regression battleship-enlargement-below-fold', async ({
+test('screens-games-battleship-setup--arrange-full-fleet regression battleship-enlargement-below-fold', async ({
   page,
 }) => {
   await verifyBoardRegression(
     page,
-    'screens-games-battleship-setup--enlarged-placement',
+    'screens-games-battleship-setup--arrange-full-fleet',
     390
   );
 });
@@ -245,12 +245,12 @@ test('screens-games-chess-puzzle--solving regression chess-puzzle-guidance-clips
 });
 
 // regression: battleship-bounded-targets-under-touch-size
-test('screens-games-battleship-setup--enlarged-placement regression battleship-bounded-targets-under-touch-size', async ({
+test('screens-games-battleship-setup--arrange-full-fleet regression battleship-bounded-targets-under-touch-size', async ({
   page,
 }) => {
   await verifyBoardRegression(
     page,
-    'screens-games-battleship-setup--enlarged-placement',
+    'screens-games-battleship-setup--arrange-full-fleet',
     390
   );
 });
