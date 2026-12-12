@@ -1,5 +1,3 @@
-import { decideInMutation } from '@libs/permissions-shared-ts/mutation-permission';
-import type { AppPermission } from '@libs/permissions-shared-ts/permission-catalog';
 import { present } from '@pkgs/assert-root-shared-ts/present';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import type {
@@ -14,7 +12,6 @@ import {
 } from './participation-ids';
 import { isSpaceHostActor } from './space-participation-policy';
 import { changeSpaceRoomMembership } from './space-withdrawal';
-import { storedSpacePresence } from './stored-space-presence';
 
 type SpaceHostRow = {
   readonly host_id: string | null;
@@ -71,28 +68,6 @@ export function isHost(env: MutationEnv, row: SpaceHostRow): boolean {
     accountId: env.accountId,
     deviceId: env.deviceId,
   });
-}
-
-export async function requireSpacePermission(
-  tx: MutationDb,
-  env: MutationEnv,
-  args: {
-    readonly spaceId: string;
-    readonly permission: AppPermission;
-    readonly message: string;
-  }
-): Promise<void> {
-  await getSpaceHost(tx, args.spaceId);
-  const decision = await decideInMutation({ tx, env }, args.permission, {
-    spacePresence: await storedSpacePresence(tx, args.spaceId, {
-      memberId: memberId(env),
-      accountId: env.accountId,
-      deviceId: env.deviceId,
-    }),
-  });
-  if (!decision.allowed) {
-    throw new MutationError('SPACE_PERMISSION_DENIED', args.message);
-  }
 }
 
 export async function openSession(

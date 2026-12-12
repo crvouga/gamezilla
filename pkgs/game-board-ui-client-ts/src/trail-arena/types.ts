@@ -36,8 +36,6 @@ export type TrailControls = {
 export type TrailArenaProps = TrailControls & {
   /** Round identity lets the follow camera cut directly to the next start. */
   readonly round?: number | undefined;
-  /** A spectator can inspect the live arena without taking a rider. */
-  readonly inspectable?: boolean | undefined;
   /** Left and right touch ownership, in spatial order. Labels sit outside the trails. */
   readonly touchRegions?: readonly [string, string] | undefined;
   /** Columns of cells. */
@@ -49,6 +47,17 @@ export type TrailArenaProps = TrailControls & {
    * trail cell owned by that rider index.
    */
   readonly cells: string;
+  readonly barriers?:
+    | readonly {
+        readonly x: number;
+        readonly y: number;
+        readonly width: number;
+        readonly height: number;
+      }[]
+    | undefined;
+  readonly gates?:
+    | { readonly column: number; readonly row: number; readonly length: number }
+    | undefined;
   readonly crashes: readonly TrailCrash[];
   readonly overlay?: TrailOverlay | undefined;
   /** The game is away (reconnecting): the drawing dims, so it never looks live. */

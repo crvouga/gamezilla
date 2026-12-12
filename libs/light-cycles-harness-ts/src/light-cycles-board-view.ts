@@ -88,10 +88,11 @@ export async function readRound(
 
 function trailCells(d: string | null): string[] {
   const cells: string[] = [];
-  for (const run of (d ?? '').matchAll(/M(\d+) (\d+)h(\d+)/g)) {
+  for (const run of (d ?? '').matchAll(/M(\d+) (\d+)h(\d+)v(\d+)/g)) {
     const [x, y, length] = [Number(run[1]), Number(run[2]), Number(run[3])];
-    for (let at = 0; at < length; at++)
-      cells.push(cellName({ column: x + at + 1, row: y + 1 }));
+    for (let row = y; row < y + Number(run[4]); row++)
+      for (let at = 0; at < length; at++)
+        cells.push(cellName({ column: x + at + 1, row: row + 1 }));
   }
   return cells;
 }

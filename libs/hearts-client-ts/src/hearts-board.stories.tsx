@@ -514,7 +514,7 @@ export const WithoutPointMarks: Story = {
     ),
 };
 
-/** With confirmation on, a tapped card is only picked: Play card plays it. */
+/** With confirmation on, a tapped card is picked and its place on the table confirms. */
 export const ConfirmBeforePlaying: Story = {
   args: {
     position: encodeHearts(MID_TRICK.position),

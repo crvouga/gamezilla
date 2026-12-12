@@ -7,6 +7,7 @@ import {
 } from '@libs/hearts-shared-ts/hearts-cards';
 import {
   decodeHearts,
+  type HeartsFormat,
   type HeartsPosition,
   passDirection,
   passTarget,
@@ -70,8 +71,8 @@ function shownTrick(position: HeartsPosition) {
   return tricks.at(-1) ?? null;
 }
 
-function trickPoints(cards: readonly Card[]): number {
-  return cards.reduce((sum, card) => sum + cardPoints(card), 0);
+function trickPoints(cards: readonly Card[], format?: HeartsFormat): number {
+  return cards.reduce((sum, card) => sum + cardPoints(card, format), 0);
 }
 
 export type TableView = {
@@ -101,8 +102,8 @@ function seatFacts(
   return facts;
 }
 
-function trickGain(cards: Parameters<typeof trickPoints>[0]): string {
-  const points = trickPoints(cards);
+function trickGain(cards: readonly Card[], format?: HeartsFormat): string {
+  const points = trickPoints(cards, format);
   return t`This trick +${points}`;
 }
 
@@ -148,7 +149,10 @@ export function tableSeats(
           : deciding === seat,
       played: played === undefined ? null : tableCard(played),
       won: taker === seat ? t`Took it` : undefined,
-      gain: taker === seat && trick ? trickGain(trick.cards) : undefined,
+      gain:
+        taker === seat && trick
+          ? trickGain(trick.cards, position.format)
+          : undefined,
       testId: `${board.testId}-seat-${side}`,
     };
   });
@@ -270,10 +274,13 @@ function trickWonCenter(
 ): string {
   const outcome = trickOutcome(view, winner, winning);
   if (!view.boardDetail) return outcome;
-  const detail = plural(trickPoints(trick.cards), {
-    one: 'This trick added # deal point.',
-    other: 'This trick added # deal points.',
-  });
+  const detail = plural(
+    trickPoints(trick.cards, decodeHearts(view.board.position)?.format),
+    {
+      one: 'This trick added # deal point.',
+      other: 'This trick added # deal points.',
+    }
+  );
   return `${outcome} ${detail}`;
 }
 
@@ -324,8 +331,8 @@ export function tableCenter(
   return playCenter(view, position, summary);
 }
 
-function penaltyMark(card: Card) {
-  const points = cardPoints(card);
+function penaltyMark(card: Card, format?: HeartsFormat) {
+  const points = cardPoints(card, format);
   if (points === 0) return undefined;
   return {
     mark: `+${points}`,
@@ -365,7 +372,9 @@ export function handCards(
     const reason = refusal(card);
     return {
       ...tableCard(card),
-      points: view.penaltyMarks ? penaltyMark(card) : undefined,
+      points: view.penaltyMarks
+        ? penaltyMark(card, position?.format)
+        : undefined,
       enabled: passing
         ? board.interactive && board.commitment === null
         : board.interactive && reason === undefined,

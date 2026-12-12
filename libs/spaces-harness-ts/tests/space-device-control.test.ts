@@ -26,8 +26,9 @@ function createDeviceNode() {
       games: [],
       gateway: {
         roomGrants: async () => [
-          PERMISSION.spacesLeave,
+          PERMISSION.spacesParticipate,
           PERMISSION.spacesSelectGame,
+          PERMISSION.spacesRunRoom,
         ],
       },
     }
