@@ -11,12 +11,12 @@ Feature: Losing the connection in a space
     A guest losing their last connection does not stop the space or
     surrender their membership. Show disconnected guests by name outside
     the live count, not as idle, removed or voluntarily gone. Clear the
-    notice on return or departure. Never infer guest outages from a stale
-    roster while this device or the host is disconnected.
+    notice on return or departure. Never infer guest outages from stale
+    presence while this device or the host is disconnected.
 
     Activity names the person who chose or cleared the game. A returning
     guest is announced once, not once per device. Leaving while offline
-    must not trigger a return announcement on the next roster update.
+    must not trigger a return announcement on the next presence update.
     No counter-example: leaving or losing the connection always stops showing the person as present.
 
     Scenario: Someone stops showing as there after losing the connection

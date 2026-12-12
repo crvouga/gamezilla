@@ -14,7 +14,7 @@ test('observes bots in the three-player Word Tiles seat wrappers', async () => {
     ...Object.keys(texts),
     'game-session-board',
     'game-session-board-rack',
-    'game-session-commands',
+    'game-session-content',
     'game-session-public',
   ];
   const base = journeyDiagnosticDriver({
