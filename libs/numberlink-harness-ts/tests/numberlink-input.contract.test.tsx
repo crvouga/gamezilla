@@ -117,9 +117,9 @@ test('editor callbacks preserve endpoints on a refused resize and use injected p
     { x: 1, y: 1 },
   ]);
   fireEvent.input(f.view.getByRole('textbox', { name: 'Pair label' }), {
-    target: { value: 'Sun' },
+    target: { value: '7' },
   });
-  expect(f.board().pairs.at(-1)?.label).toBe('Sun');
+  expect(f.board().pairs.at(-1)?.label).toBe('7');
   f.view.unmount();
 });
 

@@ -188,7 +188,7 @@ function ProfileVisibilityCard(props: {
         </H2>
         <VisibilityRow
           label={t`Profile details`}
-          description={t`Display name, bio, interests, and favorite games`}
+          description={t`Location, timezone and play style`}
           value={s().profileVisibility}
           onChange={set('profileVisibility')}
         />

@@ -26,12 +26,11 @@ function useMonthLabel(at: () => string | null): () => string | null {
 }
 
 /**
- * Another person's name, the words beside their picture: the handle, the
- * name they go by, and when they joined (or, live, the room they are in).
+ * Another person's name, the words beside their picture: the handle and when
+ * they joined (or, live, the room they are in).
  */
 export function FriendProfileHeader(props: {
   readonly profile: FriendProfile;
-  readonly displayName?: string | null | undefined;
   readonly joinedAt?: string | null | undefined;
   /** What they are doing now, under the name. */
   readonly status?: JSX.Element | undefined;
@@ -58,13 +57,6 @@ export function FriendProfileHeader(props: {
           {handle()}
         </Text>
       </H2>
-      <Show when={props.displayName}>
-        {(name) => (
-          <P variant="label" tone="secondary" lines={1}>
-            {name()}
-          </P>
-        )}
-      </Show>
       <Show when={joined()}>
         {(month) => (
           <P variant="caption" tone="secondary">

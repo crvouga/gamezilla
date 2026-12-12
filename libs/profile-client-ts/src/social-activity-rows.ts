@@ -38,7 +38,7 @@ export function activityTimelineRows(
     group.clusters.forEach((cluster, index) => {
       rows.push({
         kind: 'entry',
-        key: `entry:${cluster.key}`,
+        key: `entry:${group.key}:${cluster.key}`,
         cluster,
         place: placeIn(index, group.clusters.length),
       });

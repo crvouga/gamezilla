@@ -58,10 +58,8 @@ test('screens-matchmaking-result--open-moves dark', async ({ page }, info) => {
     'screens-matchmaking-result--open-moves',
     390
   );
-  await page.getByRole('button', { name: 'Game record', exact: true }).click();
-  const record = page.getByRole('dialog', { name: 'Game record', exact: true });
   await expect(
-    record.getByTestId('multiplayer-copy-final-position')
+    page.getByTestId('multiplayer-copy-final-position')
   ).toBeVisible();
   await page.screenshot({ path: info.outputPath('finished-game-record.png') });
 });

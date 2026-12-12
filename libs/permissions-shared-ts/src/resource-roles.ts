@@ -38,7 +38,6 @@ export function resolveResourceRoles(
     ...resolveSpaceRoles(scope?.spacePresence ?? null),
     ...(heldBy(actorId, scope?.puzzleOwnerId) ? [ROLE.puzzleAuthor] : []),
     ...(heldBy(actorId, scope?.puzzlePlayerId) ? [ROLE.puzzlePlayer] : []),
-    ...(heldBy(actorId, scope?.activityAuthorId) ? [ROLE.activityAuthor] : []),
     ...(heldBy(actorId, request?.fromUserId) ? [ROLE.friendRequestSender] : []),
     ...(heldBy(actorId, request?.toUserId)
       ? [ROLE.friendRequestRecipient]

@@ -1,4 +1,5 @@
 import { readContentLibrary } from '@libs/game-puzzle-shared-ts/content-library';
+import { storedText } from '@libs/moderation-shared-ts/user-written';
 import { defineAction } from '@pkgs/harness-root-shared-ts/define-action';
 import { selectedPlay } from './attempt-actions';
 import { closeBuilders } from './builder-session';
@@ -66,7 +67,7 @@ export async function editionRulesVersions(
 ): Promise<readonly number[]> {
   const library = await readContentLibrary(contentClient(s, clientId).db);
   return library.revisions
-    .filter((edition) => edition.title === title)
+    .filter((edition) => storedText(edition.title) === title)
     .map((edition) => edition.rules_version);
 }
 

@@ -88,7 +88,7 @@ function loadingVisible(state: LoadingState, id: string): boolean {
   if (id === 'multiplayer-dismiss') return !state.ongoing;
   if (id === 'multiplayer-open-commands') return state.ongoing;
   if (id === 'multiplayer-abort') return state.ongoing && state.commands;
-  if (id === 'multiplayer-open-find') return !state.ongoing && !state.hub;
+  if (id === Handles.navBack) return !state.ongoing && !state.hub;
   if (id === 'multiplayer-find') return state.hub;
   return false;
 }
@@ -96,7 +96,7 @@ function loadingVisible(state: LoadingState, id: string): boolean {
 function loadingTap(state: LoadingState, id: string): void {
   state.taps.push(id);
   if (id === 'multiplayer-open-commands') state.commands = true;
-  if (id === 'multiplayer-open-find') state.hub = true;
+  if (id === Handles.navBack) state.hub = true;
   if (id === 'multiplayer-confirm') {
     state.ongoing = false;
     state.commands = false;
@@ -107,7 +107,8 @@ function loadingNode(state: LoadingState, id: string): DriverNode {
   return {
     get: loadingUnused,
     attribute: async (name) => {
-      if (name === 'data-time-control') return state.selected;
+      if (name === 'aria-pressed')
+        return String(id === CLOCK_CHOICE + state.selected.replace('+', '-'));
       return state.ongoing ? 'ongoing' : null;
     },
     tapAt: loadingUnused,
@@ -128,8 +129,8 @@ function loadingNode(state: LoadingState, id: string): DriverNode {
       expect(waitState).toBe('visible');
       if (id === 'multiplayer-dismiss') return;
       expect(options?.visibleOr).toEqual([
-        'multiplayer-open-find',
-        'game-result-overlay-details',
+        'game-result-close',
+        Handles.navBack,
       ]);
       expect(state.hub || !state.ongoing).toBe(true);
     },

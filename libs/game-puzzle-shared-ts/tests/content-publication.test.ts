@@ -216,3 +216,19 @@ test('public hydration never includes draft bodies and another actor receives no
     );
   });
 });
+
+test('a title the rules now refuse cannot be published from an earlier draft', async () => {
+  await withContentFixture(async (fixture) => {
+    const earlierRules = { checkWrite: () => ({ allowed: true }) };
+    await createContentFixture(
+      { ...fixture, env: { ...fixture.env, contentRules: earlierRules } },
+      { id: 'saved-earlier', title: 'shit maze' }
+    );
+    await expect(
+      publishContentFixture(fixture, 'saved-earlier')
+    ).rejects.toMatchObject({ code: 'PUZZLE_PUBLICATION_INVALID' });
+    expect(
+      await readContentRevision(fixture.db, 'saved-earlier-first')
+    ).toBeNull();
+  });
+});

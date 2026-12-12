@@ -19,6 +19,8 @@
     "@libs/auth-client-ts": "workspace:*",
     "@libs/game-puzzle-catalogue-shared-ts": "workspace:*",
     "@libs/game-puzzle-shared-ts": "workspace:*",
+    "@libs/moderation-client-ts": "workspace:*",
+    "@libs/moderation-shared-ts": "workspace:*",
     "@libs/permissions-client-ts": "workspace:*",
     "@libs/permissions-shared-ts": "workspace:*",
     "@libs/profile-client-ts": "workspace:*",
@@ -85,7 +87,6 @@
     "content-builder-story.example",
     "puzzle-client",
     "puzzle-content-client",
-    "puzzle-places-story.example",
     "puzzle-screen-story.example"
   ],
   "language": "typescript"

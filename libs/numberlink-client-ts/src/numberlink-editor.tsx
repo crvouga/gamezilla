@@ -47,10 +47,14 @@ function PairTools(props: {
       <TextInput
         label={t`Pair label`}
         value={props.pair.label}
-        maxlength={8}
+        maxlength={3}
+        inputmode="numeric"
         disabled={props.disabled}
         onChangeText={(label) =>
-          props.editor.editPair({ ...props.pair, label })
+          props.editor.editPair({
+            ...props.pair,
+            label: label.replace(/\D/g, ''),
+          })
         }
         dataSet={{ testid: 'numberlink-pair-label' }}
       />

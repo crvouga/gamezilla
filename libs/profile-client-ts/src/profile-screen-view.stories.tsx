@@ -1,6 +1,10 @@
 import { RefusedChangeCard } from '@libs/app-env-client-ts/refused-change-card';
 import { withShippedModeration } from '@libs/moderation-client-ts/moderation-story.example';
 import { moderationAlias } from '@libs/moderation-shared-ts/alias';
+import {
+  markWritten,
+  writtenText,
+} from '@libs/moderation-shared-ts/user-written';
 import type { UserProfileViewResult } from '@libs/profile-shared-ts/social-result-queries';
 import type { ComponentProps } from '@solidjs/web';
 import { createSignal } from 'solid-js';
@@ -105,7 +109,10 @@ export const NoFriends: Story = {
  */
 export const StandInName: Story = {
   args: {
-    identity: { ...STORY_IDENTITY, username: 'support_staff' },
+    identity: {
+      ...STORY_IDENTITY,
+      username: markWritten('username', 'support_staff'),
+    },
     standInName: moderationAlias(STORY_IDENTITY.profileId),
   },
 };
@@ -129,7 +136,11 @@ export const WithoutFriendsSlots: Story = {
 /** A synthetic account's name carries the server-controlled Bot badge. */
 export const Bot: Story = {
   args: {
-    identity: { ...STORY_IDENTITY, username: 'helper_bot', isBot: true },
+    identity: {
+      ...STORY_IDENTITY,
+      username: markWritten('username', 'helper_bot'),
+      isBot: true,
+    },
   },
 };
 
@@ -178,7 +189,10 @@ export const LongName: Story = {
   args: {
     identity: {
       ...STORY_IDENTITY,
-      username: 'a_really_long_username_that_keeps_going',
+      username: markWritten(
+        'username',
+        'a_really_long_username_that_keeps_going'
+      ),
     },
   },
   render: (args) => (
@@ -298,19 +312,18 @@ export const SocialPrivateAccount: Story = {
   ),
 };
 
-/** A bio at its full length wraps inside the identity band. */
-export const SocialLongBio: Story = {
+/** A long place name wraps inside the identity band. */
+export const SocialLongLocation: Story = {
   args: SOCIAL_ARGS,
   render: (args) => (
     <SocialProfile
       args={args}
       view={{
         ...STORY_PROFILE_VIEW,
-        displayName: 'Avery Alexandra Chen-Montgomery',
-        bio: 'Weekend chess player and weeknight puzzle solver. I play mostly blitz and rapid, love a long endgame, and am always happy to teach a newcomer the ropes. Ping me for a game of connect four, a hand of hearts, or a co-op run any evening after seven.',
-        locationLabel: 'Saint-Jean-sur-Richelieu, Quebec, Canada',
-        favoriteGames: ['Chess', 'Connect four', 'Hearts', 'Word tiles'],
-        interests: ['blitz', 'endgames', 'puzzles', 'weekend tournaments'],
+        locationLabel: writtenText(
+          'placeName',
+          'Saint-Jean-sur-Richelieu, Quebec, Canada'
+        ),
       }}
     />
   ),

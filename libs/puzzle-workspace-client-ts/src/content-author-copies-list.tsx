@@ -2,6 +2,7 @@ import type {
   ContentDocument,
   ContentDraft,
 } from '@libs/game-puzzle-shared-ts/content-types';
+import { useContentText } from '@libs/moderation-client-ts/use-content-text';
 import { useContentLibraryState } from '@libs/puzzle-draft-client-ts/library-context';
 import { byContentId } from '@libs/puzzle-draft-client-ts/use-content-pages';
 import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
@@ -133,6 +134,7 @@ export function ContentAuthorCopiesList(props: {
 }): JSX.Element {
   const { t } = useLingui();
   const data = useContentLibraryState();
+  const text = useContentText();
   const copies = createMemo(() =>
     data
       .content()
@@ -151,9 +153,9 @@ export function ContentAuthorCopiesList(props: {
       const draft = copies().find((entry) => entry.id === id);
       return {
         id,
-        title: draft?.title ?? '',
+        title: text.title(draft),
         difficulty: draft?.difficulty ?? '',
-        description: draft?.description ?? '',
+        description: text.description(draft),
         conflicted: draft?.conflicted ?? false,
         validation: draft?.validation_status ?? 'unchecked',
       };

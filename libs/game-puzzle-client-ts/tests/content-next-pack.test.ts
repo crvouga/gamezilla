@@ -2,6 +2,7 @@ import { expect, test } from 'bun:test';
 import { nextPackAfter } from '@libs/game-puzzle-client-ts/content-packs';
 import type { ContentCompletion } from '@libs/game-puzzle-shared-ts/attempt-types';
 import { platformEditions } from '@libs/game-puzzle-shared-ts/bundled-content';
+import { storedText } from '@libs/moderation-shared-ts/user-written';
 
 const GAME = 'counting';
 
@@ -34,7 +35,9 @@ const content = {
 };
 
 function editionId(title: string): string {
-  const found = revisions.find((revision) => revision.title === title);
+  const found = revisions.find(
+    (revision) => storedText(revision.title) === title
+  );
   if (found === undefined) throw new Error(`No edition ${title}`);
   return found.id;
 }
@@ -52,12 +55,16 @@ function after(pack: string, solved: readonly string[]): string | undefined {
       deleted_at: null,
     })
   );
-  return nextPackAfter({
-    content,
-    play: { attempts: [], positions: [], completions },
-    gameId: GAME,
-    packRevisionId: editionId(pack),
-  })?.title;
+  return (
+    storedText(
+      nextPackAfter({
+        content,
+        play: { attempts: [], positions: [], completions },
+        gameId: GAME,
+        packRevisionId: editionId(pack),
+      })?.title
+    ) ?? undefined
+  );
 }
 
 test('a finished pack leads to the next unfinished one, and never to itself', () => {
