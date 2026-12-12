@@ -473,6 +473,10 @@ test('PR sizing accounts for shared sources, renames and runner demand', () => {
     );
     for (const [count, file, expected, demand] of [
       [1, { filename: 'README.md' }, 1],
+      [1, { filename: 'mise.toml' }, 12],
+      [1, { filename: 'libs/harness-ts/scripts/spec-parts.ts' }, 12],
+      [1, { filename: 'libs/harness-ts/turbo.json' }, 12],
+      [1, { filename: 'specs/games/a.feature', status: 'removed' }, 12],
       [1, { filename: 'pkgs/turn-game-shared-ts/src/game-simulation.ts' }, 12],
       [
         1,
@@ -485,7 +489,7 @@ test('PR sizing accounts for shared sources, renames and runner demand', () => {
       [8, { filename: 'apps/product-ts/src/main.tsx' }, 2],
       [1, { filename: 'pkgs/chess-board-root-harness-ts/src/scene.ts' }, 1],
       [41, { filename: 'libs/profile-client-ts/tests/example.test.ts' }, 1],
-      [1, { filename: 'libs/profile-client-ts/src/profile.ts' }, 8],
+      [1, { filename: 'libs/profile-client-ts/src/profile.ts' }, 12],
       [101, { filename: 'README.md' }, 12, 'unavailable'],
       [101, { filename: 'README.md' }, 16, 'idle'],
       [101, { filename: 'README.md' }, 16, 'scope'],
