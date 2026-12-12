@@ -13,7 +13,7 @@ import type { SpaceRoomConnectionBootstrap } from '@libs/spaces-device-shared-ts
 import { createLiveRead } from '@pkgs/async-root-client-ts/live-read';
 import { useKv } from '@pkgs/kv-root-client-ts/solid';
 import type { RoomClient } from '@pkgs/room-root-client-ts/room-client';
-import {createRoomStatus} from '@pkgs/room-root-client-ts/room-signals';
+import { createRoomStatus } from '@pkgs/room-root-client-ts/room-signals';
 import type { ClientTransport } from '@pkgs/room-root-shared-ts/transport';
 import type {
   RoomCommandPayload,

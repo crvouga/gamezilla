@@ -126,9 +126,13 @@ function connectSlotTransport<
     transport.deliverToClientNow(payload);
   });
   unregisterActorPeers(k, slot);
-  k.server.attach({id:connectionId,send:(msg) => {
+  k.server.attach({
+    id: connectionId,
+    send: (msg) => {
       transport.enqueueFromServer(msg);
-    },actor:{ id: slot.identity, clientId: slot.clientId }});
+    },
+    actor: { id: slot.identity, clientId: slot.clientId },
+  });
   return transport;
 }
 
@@ -155,11 +159,11 @@ async function openSlotRoom<
     module: {
       ...k.module,
       decide: (state, command, identity) =>
-          k.module.decide(
-            state,
-            { ...command, clientId: slot.clientId },
-            identity
-          ),
+        k.module.decide(
+          state,
+          { ...command, clientId: slot.clientId },
+          identity
+        ),
     },
     storage: slot.clientStorage,
     transport,
@@ -211,9 +215,13 @@ export async function softReconnectClient<
   const transport = slot.transport;
   transport.setConnectionId(connectionId);
   unregisterActorPeers(k, slot);
-  k.server.attach({id:connectionId,send:(msg) => {
+  k.server.attach({
+    id: connectionId,
+    send: (msg) => {
       transport.enqueueFromServer(msg);
-    },actor:{ id: slot.identity, clientId: slot.clientId }});
+    },
+    actor: { id: slot.identity, clientId: slot.clientId },
+  });
   transport.softReconnect();
   await drainKernel(k);
 }
@@ -235,9 +243,13 @@ export async function takeOverClient<
   const connectionId = `conn-${slot.key}-${k.createId()}`;
   slot.connectionId = connectionId;
   transport.setConnectionId(connectionId);
-  k.server.attach({id:connectionId,send:(msg) => {
+  k.server.attach({
+    id: connectionId,
+    send: (msg) => {
       transport.enqueueFromServer(msg);
-    },actor:{ id: slot.identity, clientId: slot.clientId }});
+    },
+    actor: { id: slot.identity, clientId: slot.clientId },
+  });
   if (!transport.isConnected) {
     transport.softReconnect();
   } else {
@@ -340,9 +352,14 @@ export function rebindLiveConnections<
     if (slot.transport === null || slot.room === null || slot.crashed) continue;
     if (slot.connectionId.length === 0) continue;
     const transport = slot.transport;
-    k.server.attach({id:slot.connectionId,send:(msg) => {
+    k.server.attach({
+      id: slot.connectionId,
+      send: (msg) => {
         transport.enqueueFromServer(msg);
-      },actor:{ id: slot.identity, clientId: slot.clientId },...{ silent: true }});
+      },
+      actor: { id: slot.identity, clientId: slot.clientId },
+      ...{ silent: true },
+    });
   }
 }
 

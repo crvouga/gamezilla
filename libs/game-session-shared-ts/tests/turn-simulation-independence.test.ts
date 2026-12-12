@@ -54,14 +54,14 @@ function turnOnlyServer(
     module: {
       ...module,
       initial: () => ({
-          ...module.initial(),
-          ...GamesRoomAttr.selected(turn.id),
-          ...GameSessionsAttr({ current, history: [] }),
-          ...SpaceMembersRoomAttr.seats({
-            alice: { joinedAt: '2026-10-23' },
-            bob: { joinedAt: '2026-10-23' },
-          }),
+        ...module.initial(),
+        ...GamesRoomAttr.selected(turn.id),
+        ...GameSessionsAttr({ current, history: [] }),
+        ...SpaceMembersRoomAttr.seats({
+          alice: { joinedAt: '2026-10-23' },
+          bob: { joinedAt: '2026-10-23' },
         }),
+      }),
     },
   });
 }

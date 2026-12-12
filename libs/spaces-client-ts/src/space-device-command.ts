@@ -14,14 +14,14 @@ import type {
 export function prepareSpaceDeviceCommand(
   state: RoomState,
   payload: RoomCommandPayload,
-  memberId: string,
-  clientId: string,
-  status: RoomStatus
+  {
+    memberId,
+    clientId,
+    status,
+  }: { memberId: string; clientId: string; status: RoomStatus }
 ): RoomCommandPayload | null {
   if (UseSpaceDevice.is(payload)) {
-    return status.isConnected && status.isSynced
-      ? payload
-      : null;
+    return status.isConnected && status.isSynced ? payload : null;
   }
   if (isSpaceDevicePassiveCommand(payload) || SpaceDeviceCommand.is(payload))
     return payload;

@@ -228,14 +228,17 @@ function loopbackHostFor(
   closeTransport: () => void
 ): LoopbackRoomHost {
   return {
-    attach({id,actor,send}) {
-      closeStaleConnections(entry,actor);
-      const peer=entry.server.attach({id,actor,send,grants:grants()});
-      entry.connections.set(id,{identity:actor.id,close:closeTransport});
-      return { receive:peer.receive, close:()=>{
-        entry.connections.delete(id);
-        peer.close();
-      }};
+    attach({ id, actor, send }) {
+      closeStaleConnections(entry, actor);
+      const peer = entry.server.attach({ id, actor, send, grants: grants() });
+      entry.connections.set(id, { identity: actor.id, close: closeTransport });
+      return {
+        receive: peer.receive,
+        close: () => {
+          entry.connections.delete(id);
+          peer.close();
+        },
+      };
     },
   };
 }

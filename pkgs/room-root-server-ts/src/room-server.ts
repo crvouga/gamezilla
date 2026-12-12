@@ -4,8 +4,9 @@ import { ROOM_PRESENCE_IDENTITY } from '@pkgs/room-root-shared-ts/builtin';
 import type {
   CommandFrame,
   CommitArgs,
+  RoomAttachment,
   RoomConnection,
-  RoomPeer, RoomAttachment,
+  RoomPeer,
   RoomServerConfig,
 } from '@pkgs/room-root-shared-ts/room-server-types';
 import {
@@ -27,7 +28,6 @@ import type {
   RoomCommandPayload,
   RoomError,
   RoomEvent,
-  RoomModule,
   RoomState,
 } from '@pkgs/room-root-shared-ts/types';
 import { ROOM_WIRE_KIND, WIRE_VERSION } from '@pkgs/room-root-shared-ts/wire';
@@ -66,8 +66,8 @@ import {
 } from './room-server-welcome';
 
 const crash: Assert = Assert.crash();
-const detached:RoomPeer={receive:async()=>{},close:()=>{}};
-type Attached = RoomConnection & {readonly peer: RoomPeer};
+const detached: RoomPeer = { receive: async () => {}, close: () => {} };
+type Attached = RoomConnection & { readonly peer: RoomPeer };
 
 export class RoomServer<
   S extends RoomState,
@@ -76,8 +76,8 @@ export class RoomServer<
   Identity,
 > {
   readonly topic: string;
-  readonly ready:Promise<void>;
-  private readonly module: RoomModule<S, C, E, Identity>;
+  readonly ready: Promise<void>;
+
   private readonly dispatch: RoomDispatch<S, Identity>;
   private readonly storage: RoomStorage;
   private readonly authorizeCommand: CommandAuthorizer<Identity>;
@@ -87,15 +87,16 @@ export class RoomServer<
   private readonly presence: RoomPresenceSync<S, Identity>;
   private readonly connections = new Map<string, Attached>();
   private authorityAvailable = false;
-  private chain: Promise<void> = Promise.resolve();
+  private readonly startup: Promise<void>;
+  private initialized = false;
+  private chain: Promise<void>;
   private committedState: S;
   private lastSeq = 0;
-  private tipKnown = false;
   private storageCommitFailed = false;
 
   constructor(config: RoomServerConfig<S, C, E, Identity>) {
     this.topic = config.topic;
-    this.module = config.module;
+
     this.dispatch = config.module;
     this.storage = config.storage;
     this.authorizeCommand = commandAuthorizer(this.topic, config.authorize);
@@ -107,12 +108,7 @@ export class RoomServer<
       ],
       topic: this.topic,
       clock: this.clock,
-      injectCommand: (args) =>
-        this.injectCommand({
-          id: args.id,
-          payload: args.payload,
-          identity: args.identity,
-        }),
+      injectCommand: (args) => this.injectCommand(args),
     });
     this.runtime = new RoomServerRuntime(
       config,
@@ -124,13 +120,7 @@ export class RoomServer<
         tip: () => this.lastSeq,
         acceptsLiveState: (payload) =>
           this.runtime.recover(this.committedState, payload) !== null,
-        inject: async (id, payload) => {
-          const receipt = await this.injectSerial(
-            { id, payload, identity: ROOM_SERVICE_IDENTITY },
-            [ROOM_SERVICE_GRANT]
-          );
-          if (!receipt.ok) throw new Error(JSON.stringify(receipt.error));
-        },
+        inject: (id, payload) => this.commitLive(id, payload),
         onError: (error) => this.runtime.report(error),
       })
     );
@@ -148,8 +138,10 @@ export class RoomServer<
       inject: (args, grants) => this.injectSerial(args, grants),
     });
     this.committedState = config.module.initial();
-    this.ready = this.restore();
-    this.chain = this.ready;
+    this.startup = this.restore();
+    this.chain = this.startup;
+    // Include the commands queued synchronously by the live runtime at startup.
+    this.ready = this.startup.then(() => this.chain);
   }
 
   getCommittedState(): S {
@@ -179,7 +171,7 @@ export class RoomServer<
         topic: this.topic,
         erasure,
         now: this.clock.now(),
-        tip: () => this.tip(),
+        tip: async () => this.lastSeq,
         committed: async (entry) => {
           await this.restore();
           broadcastFrame(this.connections, {
@@ -193,8 +185,16 @@ export class RoomServer<
     );
   }
 
-  reload():Promise<void>{
-    return this.enqueue(()=>this.restore());
+  reload(): Promise<void> {
+    return this.enqueue(() => this.restore());
+  }
+
+  private async commitLive(id: string, payload: C): Promise<void> {
+    const receipt = await this.injectSerial(
+      { id, payload, identity: ROOM_SERVICE_IDENTITY },
+      [ROOM_SERVICE_GRANT]
+    );
+    if (!receipt.ok) throw new Error(JSON.stringify(receipt.error));
   }
 
   private async restore(): Promise<void> {
@@ -206,27 +206,21 @@ export class RoomServer<
     );
     this.committedState = snapshot.state;
     this.lastSeq = snapshot.lastSeq;
-    this.tipKnown = true;
-    if (this.module.live !== undefined)
+    if (this.dispatch.live !== undefined)
       await restoreRoomLiveState({
         storage: this.storage,
         topic: this.topic,
         state: this.committedState,
         lastSeq: this.lastSeq,
         recover: (state, payload) => this.runtime.recover(state, payload),
-        inject: async (id, payload) => {
-          const receipt = await this.injectSerial(
-            { id, payload, identity: ROOM_SERVICE_IDENTITY },
-            [ROOM_SERVICE_GRANT]
-          );
-          if (!receipt.ok) throw new Error('live recovery state was refused');
-        },
+        inject: (id, payload) => this.commitLive(id, payload),
       });
     await this.applyCommittedEffects(
-      this.module.effects.recover(this.committedState)
+      this.dispatch.effects.recover(this.committedState)
     );
     await this.availabilitySerial(true);
     this.runtime.start(this.committedState);
+    this.initialized = true;
   }
 
   setAvailability(available: boolean): Promise<void> {
@@ -246,27 +240,43 @@ export class RoomServer<
     if (change !== null) await this.commit(change);
   }
 
-  attach({id,send,actor,silent,grants:requested}: RoomAttachment<Identity>):RoomPeer {
-    const grants=withoutServiceGrant(requested ?? NO_GRANTS);
-    const identity=actor.id;
-    const peer:RoomPeer={
-      receive:raw=>this.receive(connection,identity,raw),
-      close:()=>{if(this.connections.get(id)===connection)this.detach(id)},
+  attach({
+    id,
+    send,
+    actor,
+    silent,
+    grants: requested,
+  }: RoomAttachment<Identity>): RoomPeer {
+    const grants = withoutServiceGrant(requested ?? NO_GRANTS);
+    const identity = actor.id;
+    const peer: RoomPeer = {
+      receive: (raw) => this.receive(connection, identity, raw),
+      close: () => {
+        if (this.connections.get(id) === connection) this.detach(id);
+      },
     };
-    const connection:Attached={
-      id,send,actor:{...actor},grants,peer,
-      view:this.dispatch.connections.view?.(grants)??{mode:'full'},
+    const connection: Attached = {
+      id,
+      send,
+      actor: { ...actor },
+      grants,
+      peer,
+      view: this.dispatch.connections.view?.(grants) ?? { mode: 'full' },
     };
-    addRoomConnection(this.connections,connection);
-    if(!silent)this.broadcastRoster();
+    addRoomConnection(this.connections, connection);
+    if (!silent) this.broadcastRoster();
     return peer;
   }
 
   // Stateless gateways restore the authenticated route for each incoming frame.
-  peer(id:string,identity:Identity):RoomPeer {
-    const connection=this.connections.get(id);
-    if(!connection)return detached;
-    crash.ok(identity===connection.actor.id,'peer identity differs from the registered actor',{id,identity});
+  peer(id: string, identity: Identity): RoomPeer {
+    const connection = this.connections.get(id);
+    if (!connection) return detached;
+    crash.ok(
+      identity === connection.actor.id,
+      'peer identity differs from the registered actor',
+      { id, identity }
+    );
     return connection.peer;
   }
 
@@ -328,6 +338,7 @@ export class RoomServer<
   }
 
   private async runSerial<T>(work: () => Promise<T>): Promise<T> {
+    if (!this.initialized) await this.startup;
     this.storageCommitFailed = false;
     try {
       return await work();
@@ -335,14 +346,6 @@ export class RoomServer<
       if (this.storageCommitFailed) await this.restore();
       throw error;
     }
-  }
-
-  private async tip(): Promise<number> {
-    if (!this.tipKnown) {
-      this.lastSeq = await this.storage.getLastSeq(this.topic);
-      this.tipKnown = true;
-    }
-    return this.lastSeq;
   }
 
   private sendWelcomeSerial(
@@ -355,7 +358,7 @@ export class RoomServer<
         storage: this.storage,
         topic: this.topic,
         getRoster: () => this.getRoster(),
-        tip: () => this.tip(),
+        tip: async () => this.lastSeq,
         view: (conn) => viewOf(this.dispatch, conn),
       },
       connectionId,
@@ -376,7 +379,7 @@ export class RoomServer<
   }
 
   private async commit(args: CommitArgs<RoomEvent>): Promise<void> {
-    const base = this.tipKnown ? this.lastSeq : await this.tip();
+    const base = this.lastSeq;
     const entries = committedRoomEntries({
       events: args.events,
       base,
@@ -484,13 +487,21 @@ export class RoomServer<
     });
   }
 
-  private receive(conn:RoomConnection,identity:Identity,raw:unknown):Promise<void>{
-    const connectionId=conn.id;
-    const active=()=>this.connections.get(connectionId)===conn;
+  private receive(
+    conn: RoomConnection,
+    identity: Identity,
+    raw: unknown
+  ): Promise<void> {
+    const connectionId = conn.id;
+    const active = () => this.connections.get(connectionId) === conn;
     if (!active()) return Promise.resolve();
     return routeRoomMessage(conn, raw, {
       sync: (fromSeq) =>
-        this.enqueue(() => active()?this.sendWelcomeSerial(connectionId, fromSeq):Promise.resolve()),
+        this.enqueue(() =>
+          active()
+            ? this.sendWelcomeSerial(connectionId, fromSeq)
+            : Promise.resolve()
+        ),
       signal: (parsed) =>
         this.enqueue(() =>
           receiveRoomSignal({
@@ -507,11 +518,15 @@ export class RoomServer<
               this.authorizeCommand(identity, command, grants),
             handler: (command, actorIdentity, actor) =>
               this.runtime.receive(command, actorIdentity, actor),
-            live: this.module.live !== undefined,
+            live: this.dispatch.live !== undefined,
           })
         ),
       command: (parsed) =>
-        this.enqueue(() => active()?this.commandSerial(connectionId, identity, parsed):Promise.resolve()),
+        this.enqueue(() =>
+          active()
+            ? this.commandSerial(connectionId, identity, parsed)
+            : Promise.resolve()
+        ),
     });
   }
 }

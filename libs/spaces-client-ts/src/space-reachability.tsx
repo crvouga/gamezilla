@@ -1,7 +1,6 @@
 import { useTimers } from '@pkgs/clock-client-ts/solid';
 import type { Timers } from '@pkgs/clock-shared-ts/types';
 import { useLogger } from '@pkgs/logger-client-ts/solid';
-import {useSpaceRoomStatusField} from './use-space-room-selector';
 import { useSyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-context';
 import { useBreadcrumbNav } from '@pkgs/ui-root-client-ts/use-breadcrumb-nav';
 import type { JSX } from '@solidjs/web';
@@ -18,6 +17,7 @@ import {
 } from './space-room-admission';
 import { SpaceUnreachableScreenView } from './space-unreachable-screen-view';
 import { useSpaceDisplayTitle } from './use-space-display-title';
+import { useSpaceRoomStatusField } from './use-space-room-selector';
 
 export const SPACE_REACH_WAIT_MS = 10_000;
 

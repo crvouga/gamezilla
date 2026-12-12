@@ -1,7 +1,7 @@
 import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
 import { useSpaceRoomSessionId } from '@libs/spaces-client-ts/space-room-context';
 import { useSpaceCan } from '@libs/spaces-client-ts/use-space-can';
-import {useSpaceRoomStatusField} from '@libs/spaces-client-ts/use-space-room-selector';
+import { useSpaceRoomStatusField } from '@libs/spaces-client-ts/use-space-room-selector';
 import { useSpaceSessionStatus } from '@pkgs/space-ui-client-ts/space-shell';
 import { useSyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-context';
 import { type Accessor, createMemo } from 'solid-js';

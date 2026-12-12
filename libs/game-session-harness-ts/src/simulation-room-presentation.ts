@@ -87,17 +87,21 @@ export function displayFrames(timers: Timers, now: () => number, hz: number) {
 }
 
 export function slowLiveStorage<
-  R extends {persistence:{save: (payload: never) => Promise<boolean>}},
+  R extends { persistence: { save: (payload: never) => Promise<boolean> } },
 >(room: R, session: Session, storageMs: number): R {
   return new Proxy(room, {
     get(target, key) {
       const value = Reflect.get(target, key, target) as unknown;
-      if (key === 'persistence') return {...room.persistence, save:(payload: Parameters<R['persistence']['save']>[0]) =>
-          new Promise<boolean>((resolve, reject) => {
-            session.ports.timers.setTimeout(() => {
-              room.persistence.save(payload).then(resolve, reject);
-            }, session.ports.random() * storageMs);
-          })};
+      if (key === 'persistence')
+        return {
+          ...room.persistence,
+          save: (payload: Parameters<R['persistence']['save']>[0]) =>
+            new Promise<boolean>((resolve, reject) => {
+              session.ports.timers.setTimeout(() => {
+                room.persistence.save(payload).then(resolve, reject);
+              }, session.ports.random() * storageMs);
+            }),
+        };
       return typeof value === 'function' ? value.bind(target) : value;
     },
   });

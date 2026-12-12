@@ -25,7 +25,11 @@ async function stubEntry(
     room: await openSpaceRoom(clientId, {
       command: (payload) => {
         dispatch(payload);
-        return {id:'stub',error:null,wait:async()=>({kind:'committed',entries:[],throughSeq:0})};
+        return {
+          id: 'stub',
+          error: null,
+          wait: async () => ({ kind: 'committed', entries: [], throughSeq: 0 }),
+        };
       },
     }),
   };

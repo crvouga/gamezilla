@@ -174,7 +174,12 @@ function registerReserved(
 ): string | null {
   const identity = reservedIdAt(which);
   try {
-    world.server.attach({id:'intruder',send:() => undefined,actor:{ id: identity, clientId: 'x' },...{ grants: [] }});
+    world.server.attach({
+      id: 'intruder',
+      send: () => undefined,
+      actor: { id: identity, clientId: 'x' },
+      ...{ grants: [] },
+    });
   } catch {
     return null;
   }

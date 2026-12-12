@@ -292,7 +292,12 @@ async function openSocket(
     staleSocket?.close(WS_CLOSE.sessionTakenOver, 'session taken over');
     entry.server.detach(stale);
   }
-  entry.server.attach({id:data.connId,send:(payload) => send(encodeServerFrame(payload)),actor:data.actor,...{ grants: data.grants }});
+  entry.server.attach({
+    id: data.connId,
+    send: (payload) => send(encodeServerFrame(payload)),
+    actor: data.actor,
+    ...{ grants: data.grants },
+  });
 }
 
 function closeSocket(

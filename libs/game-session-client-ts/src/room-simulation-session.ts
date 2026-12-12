@@ -40,7 +40,9 @@ import {
 
 type RoomSimulationOptions = {
   readonly room: LocalSimulationRoom &
-    Pick<SpaceOpenRoomEntry['room'], 'status'> & {readonly live: Pick<SpaceOpenRoomEntry['room']['live'],'watch'|'send'>};
+    Pick<SpaceOpenRoomEntry['room'], 'status'> & {
+      readonly live: Pick<SpaceOpenRoomEntry['room']['live'], 'watch' | 'send'>;
+    };
   readonly game: GameSession;
   readonly owner: string;
   readonly clientId: string;
@@ -104,8 +106,7 @@ function startLocalSimulation(
 function roomExecutionGeneration(
   room: RoomSimulationOptions['room']
 ): string | undefined {
-  const execution = GameSessionsAttr.from(room.state.read()).current
-    ?.execution;
+  const execution = GameSessionsAttr.from(room.state.read()).current?.execution;
   return execution === undefined
     ? undefined
     : `${execution.epoch}:${execution.inputGeneration}`;
@@ -137,7 +138,7 @@ function subscribeSimulationSignals(
 function connectSimulationDevice(
   options: RoomSimulationOptions,
   ownsControl: () => boolean,
-  subscribeGeneration: (listener:()=>void)=>()=>void
+  subscribeGeneration: (listener: () => void) => () => void
 ) {
   const { room, game, rules, clock } = options;
   const definition = present(
@@ -159,19 +160,20 @@ function connectSimulationDevice(
     generation: () => roomExecutionGeneration(room),
     origin: () => roomSimulationOrigin(room),
     isReady: () =>
-      local === null
-        ? room.status.read().isSynced
-        : local.isReady(),
+      local === null ? room.status.read().isSynced : local.isReady(),
     send: (message) => {
       if (!RequestSimulationSnapshot.is(message) && !ownsControl()) return null;
       return local === null ? room.live.send(message) : local.send(message);
     },
     subscribeSignal: subscribeSimulationSignals(room, local, options.steered),
-    subscribeRoom: listener=>{
-      if(local!==null) return room.state.watch(listener);
-      const stopGeneration=subscribeGeneration(listener);
-      const stopSync=room.status.watch(status=>status.isSynced,listener);
-      return ()=>{stopGeneration();stopSync()};
+    subscribeRoom: (listener) => {
+      if (local !== null) return room.state.watch(listener);
+      const stopGeneration = subscribeGeneration(listener);
+      const stopSync = room.status.watch((status) => status.isSynced, listener);
+      return () => {
+        stopGeneration();
+        stopSync();
+      };
     },
     changed: options.changed,
     accepted: options.accepted,
@@ -212,19 +214,24 @@ export function connectRoomSimulation(options: RoomSimulationOptions) {
   });
   let disposed = false;
   let generation = token();
-  let onGeneration: (()=>void)|undefined;
+  let onGeneration: (() => void) | undefined;
   let connection: ReturnType<typeof connectSimulationDevice>;
   const connect = () => {
     const lease = generation;
     return connectSimulationDevice(
       { ...options, latestSnapshot: () => latest },
       () => !disposed && lease !== undefined && token() === lease,
-      listener=>{onGeneration=listener;return ()=>{onGeneration=undefined}}
+      (listener) => {
+        onGeneration = listener;
+        return () => {
+          onGeneration = undefined;
+        };
+      }
     );
   };
   const unsubscribe = options.room.state.watch(() => {
-    if(disposed) return;
-    if(token()===generation) return onGeneration?.();
+    if (disposed) return;
+    if (token() === generation) return onGeneration?.();
     generation = token();
     connection.dispose();
     options.steered?.({});

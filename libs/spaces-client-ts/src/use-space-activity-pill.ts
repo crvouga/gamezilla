@@ -4,7 +4,6 @@ import {
   spaceFeedImportant,
 } from '@libs/spaces-shared-ts/space-feed';
 import { useTimers } from '@pkgs/clock-client-ts/solid';
-import {useSpaceRoomStatusField} from './use-space-room-selector';
 import type { SpaceActivityPill } from '@pkgs/space-ui-client-ts/space-types';
 import { useUiCue } from '@pkgs/ui-root-client-ts/theme-context';
 import {
@@ -15,6 +14,7 @@ import {
   onCleanup,
 } from 'solid-js';
 import type { SpaceFeedLine } from './use-space-feed-words';
+import { useSpaceRoomStatusField } from './use-space-room-selector';
 
 const SPACE_ACTIVITY_PILL_MS = 5_000;
 

@@ -40,10 +40,14 @@ const storage = new FaultyRoomStorage();
 const server = open(storage);
 await server.ready;
 for (let reader = 0; reader < READERS; reader += 1)
-  server.attach({id:`p${String(reader)}`,send:() => undefined,actor:{
+  server.attach({
     id: `p${String(reader)}`,
-    clientId: 'c',
-  }});
+    send: () => undefined,
+    actor: {
+      id: `p${String(reader)}`,
+      clientId: 'c',
+    },
+  });
 
 const command: number[] = [];
 for (let index = HYDRATE_LOG; index > 0; index -= 1) {

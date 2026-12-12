@@ -72,11 +72,7 @@ function handle(
   sent: { readonly as: string; readonly payload: Message; readonly at?: number }
 ): HandleResult {
   const { as, payload, at = 1000 } = sent;
-  return module.decide(
-    state,
-    { id: nextCommandId(), ts: at, payload },
-    as
-  );
+  return module.decide(state, { id: nextCommandId(), ts: at, payload }, as);
 }
 
 function command(state: RoomState, input: GameSessionInput): Message {
@@ -330,9 +326,7 @@ test('bots commit for their sides with only their own hands, one wake after anot
     });
     if (!wake.ok) throw new Error(reason(wake));
     const chosen = wake.events.find((e) => GameSessionCommitmentChosen.is(e));
-    expect(ROOM.audience?.(present(chosen, 'chosen'))).toEqual([
-      'alice',
-    ]);
+    expect(ROOM.audience?.(present(chosen, 'chosen'))).toEqual(['alice']);
     state = reduce(state, wake.events);
     expect(wakes(wake.effects).length).toBeGreaterThanOrEqual(0);
   }

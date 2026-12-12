@@ -22,6 +22,7 @@ import {
   tryFastAck,
 } from './room-client-core';
 import type { RoomClientPersist } from './room-client-persist';
+import type { Receipts } from './room-receipt';
 
 export type WireEnv<
   S extends RoomState,
@@ -30,7 +31,7 @@ export type WireEnv<
   Identity,
 > = {
   readonly core: ClientCore<S, C, E, Identity>;
-  readonly invalidate: () => void;
+  readonly receipts: Receipts;
   readonly persist: RoomClientPersist;
   readonly sendSync: () => void;
   readonly flushOutbound: () => void;
@@ -61,14 +62,14 @@ function resetToEmpty(env: AnyWireEnv): void {
 }
 
 function invalidateCache(env: AnyWireEnv): void {
-  env.invalidate();
+  env.receipts.end('invalidated');
   env.core.queue = [];
   env.persist.queueChanged();
   resetToEmpty(env);
   env.sendSync();
 }
 
-function welcomeSuffix(
+function unseenEntries(
   entries: readonly LogEntry[],
   lastSeq: number
 ): LogEntry[] {
@@ -143,7 +144,7 @@ export function applyWelcome(env: AnyWireEnv, msg: Welcome): void {
   if (msg.fromSeq > 0 && cacheWasInvalidated(msg.entries))
     return invalidateCache(env);
   const lastSeq = env.core.lastSeq;
-  const suffix = welcomeSuffix(msg.entries, lastSeq);
+  const suffix = unseenEntries(msg.entries, lastSeq);
   switch (welcomeDisposition(msg, lastSeq, suffix)) {
     case 'reset':
       resetToEmpty(env);
@@ -166,32 +167,39 @@ function ackQueued(env: AnyWireEnv, commandId: string): void {
 export function applyCommitted(env: AnyWireEnv, msg: Committed): void {
   if (cacheWasInvalidated(msg.entries)) return invalidateCache(env);
   const core = env.core;
-  const first = msg.entries[0];
-  const commandId = msg.commandId;
-  if (first !== undefined) {
-    if (first.seq <= core.lastSeq) {
-      if (commandId !== undefined) {
-        ackQueued(env, commandId);
-        env.notify();
-      }
-      return;
-    }
-    if (first.seq !== core.lastSeq + 1) {
-      core.synced = false;
-      env.sendSync();
+  const { commandId, entries } = msg;
+  const suffix =
+    entries[0] !== undefined && entries[0].seq <= core.lastSeq
+      ? unseenEntries(entries, core.lastSeq)
+      : entries;
+  if (suffix.length === 0) {
+    if (commandId !== undefined) {
+      ackQueued(env, commandId);
+      env.receipts.commit(commandId, entries, core.lastSeq);
       env.notify();
-      return;
     }
+    return;
   }
-  appendCommitted(core, msg.entries);
-  env.persist.appendCommitted(msg.entries);
-  if (commandId !== undefined && tryFastAck(core, commandId, msg.entries)) {
+  if (suffix[0]?.seq !== core.lastSeq + 1) {
+    core.synced = false;
+    env.sendSync();
+    env.notify();
+    return;
+  }
+  appendCommitted(core, suffix);
+  env.persist.appendCommitted(suffix);
+  if (
+    commandId !== undefined &&
+    suffix === entries &&
+    tryFastAck(core, commandId, entries)
+  ) {
     env.persist.queueChanged();
   } else {
     if (commandId !== undefined) dropQueued(core, commandId);
     rebase(core);
     if (commandId !== undefined) env.persist.queueChanged();
   }
+  env.receipts.commit(commandId, entries, core.lastSeq);
   env.notify();
 }
 
@@ -201,7 +209,10 @@ export function applyRejected(env: AnyWireEnv, msg: Rejected): boolean {
     env.notify();
     return false;
   }
-  ackQueued(env, msg.commandId);
+  if (!msg.commandId.startsWith('signal:')) {
+    ackQueued(env, msg.commandId);
+    env.receipts.reject(msg.commandId, msg.error);
+  }
   env.reportError(msg.error);
   env.notify();
   return true;

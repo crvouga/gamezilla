@@ -45,9 +45,9 @@ test.each(['available', 'unavailable'] as const)(
         throw new Error('The simulation hook did not mount');
       expect(probe.controller.error()).toBe(true);
       expect(errors).toContain(rig.failure);
-      expect(
-        GameSessionsAttr.from(rig.room.state.read()).current?.status
-      ).toBe('active');
+      expect(GameSessionsAttr.from(rig.room.state.read()).current?.status).toBe(
+        'active'
+      );
       expect(await rig.storage.loadQueued()).toEqual([]);
     } finally {
       view.unmount();

@@ -2,7 +2,7 @@ import type { SimulationSnapshotPayload } from '@libs/game-simulation-shared-ts/
 import type { Clock, Timers } from '@pkgs/clock-shared-ts/types';
 import type { Message } from '@pkgs/message-shared-ts/message';
 import type { RoomLiveState } from '@pkgs/room-root-shared-ts/live-state';
-import type { RoomState, RoomError } from '@pkgs/room-root-shared-ts/types';
+import type { RoomError, RoomState } from '@pkgs/room-root-shared-ts/types';
 import type { TurnGames } from '@pkgs/turn-game-shared-ts/game-rules';
 import type { CreateId } from '@pkgs/uuid-shared-ts/create-id';
 import type { GameSessionChoice } from './game-session-choice';
@@ -31,12 +31,18 @@ import {
 } from './simulation-telemetry';
 
 export type LocalSimulationRoom = {
-  readonly command: (message:Message)=>{readonly id:string|null; readonly error:RoomError|null};
-  readonly state: {read(): RoomState; watch(listener:()=>void):()=>void};
+  readonly command: (message: Message) => {
+    readonly id: string | null;
+    readonly error: RoomError | null;
+  };
+  readonly state: {
+    read(): RoomState;
+    watch(listener: () => void): () => void;
+  };
   readonly persistence: {
-    flush():Promise<void>;
-    load():Promise<RoomLiveState|null>;
-    save(message:Message):Promise<boolean>;
+    flush(): Promise<void>;
+    load(): Promise<RoomLiveState | null>;
+    save(message: Message): Promise<boolean>;
   };
 };
 
@@ -70,8 +76,7 @@ export class LocalSimulationSession {
     this.session.presenceChanged([{ id: options.owner, clientId: 'local' }]);
     this.unsubscribe = options.room.state.watch(() => {
       if (!this.ownsControl()) this.dispose();
-      else if (this.ready)
-        this.session.stateChanged(options.room.state.read());
+      else if (this.ready) this.session.stateChanged(options.room.state.read());
     });
     this.enqueue(() => this.restore()).catch(options.onError);
   }
@@ -88,7 +93,8 @@ export class LocalSimulationSession {
         },
         commitCommand: (_id, message) =>
           this.enqueue(async () => {
-            const {id,error}=options.room.command(message); if(id===null)
+            const { id, error } = options.room.command(message);
+            if (id === null)
               throw new Error(
                 (error && 'reason' in error && error.reason) ||
                   'local game state could not be saved; reopen the game to try again'

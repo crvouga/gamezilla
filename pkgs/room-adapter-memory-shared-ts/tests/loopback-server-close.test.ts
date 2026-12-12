@@ -8,7 +8,15 @@ test('a server close notifies the client and permits a fresh registration', asyn
     identity: 'bob',
     clientId: 'bob-device',
     server: {
-      attach({id}){connections.add(id);return {close:()=>{connections.delete(id)},receive:async()=>{}};}
+      attach({ id }) {
+        connections.add(id);
+        return {
+          close: () => {
+            connections.delete(id);
+          },
+          receive: async () => {},
+        };
+      },
     },
   });
   const events: string[] = [];

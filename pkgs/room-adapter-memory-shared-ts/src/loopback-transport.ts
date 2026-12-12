@@ -1,11 +1,14 @@
 import { exceedsClientFrameLimit } from '@pkgs/room-root-shared-ts/bounds';
+import type {
+  RoomAttachment,
+  RoomPeer,
+} from '@pkgs/room-root-shared-ts/room-server-types';
 import { isReservedRoomIdentity } from '@pkgs/room-root-shared-ts/service-identity';
 import type {
   ClientTransport,
   ClientTransportHandlers,
 } from '@pkgs/room-root-shared-ts/transport';
-import type {RoomPeer,RoomAttachment} from '@pkgs/room-root-shared-ts/room-server-types';
-export type LoopbackRoomHost={attach(attachment:RoomAttachment):RoomPeer};
+export type LoopbackRoomHost = { attach(attachment: RoomAttachment): RoomPeer };
 
 export type LoopbackRoomTransportArgs = {
   readonly server: LoopbackRoomHost;
@@ -21,7 +24,7 @@ export class LoopbackRoomTransport implements ClientTransport {
   private readonly handlers = new Set<(raw: unknown) => void>();
   private readonly handlerSets: ClientTransportHandlers[] = [];
   private sendChain: Promise<void> = Promise.resolve();
-  private peer:RoomPeer|null=null;
+  private peer: RoomPeer | null = null;
   opened = false;
 
   private readonly server: LoopbackRoomHost;
@@ -47,8 +50,10 @@ export class LoopbackRoomTransport implements ClientTransport {
       throw new Error('identity is reserved for the room itself');
     }
     this.peer ??= this.server.attach({
-      id:this.connectionId,send:msg=>this.deliverToClient(msg),
-      actor:{id:this.identity,clientId:this.clientId},grants:this.grants,
+      id: this.connectionId,
+      send: (msg) => this.deliverToClient(msg),
+      actor: { id: this.identity, clientId: this.clientId },
+      grants: this.grants,
     });
     this.opened = true;
     for (const h of this.handlerSets) {
@@ -63,13 +68,11 @@ export class LoopbackRoomTransport implements ClientTransport {
       this.closeFromServer();
       return;
     }
-    const peer=this.peer;
+    const peer = this.peer;
     const wire: unknown = JSON.parse(raw);
     this.sendChain = this.sendChain
       .catch(() => undefined)
-      .then(() =>
-        peer?.receive(wire)
-      )
+      .then(() => peer?.receive(wire))
       .catch((err: unknown) => {
         for (const h of this.handlerSets) {
           h.onError?.(err instanceof Error ? err : new Error(String(err)));
@@ -113,16 +116,16 @@ export class LoopbackRoomTransport implements ClientTransport {
 
   closeFromServer(): void {
     if (!this.peer) return;
-    const peer=this.peer;
-    this.peer=null;
-    this.opened=false;
+    const peer = this.peer;
+    this.peer = null;
+    this.opened = false;
     peer.close();
     for (const h of [...this.handlerSets]) h.onClose?.();
   }
 
   destroy(): void {
     this.peer?.close();
-    this.peer=null;
+    this.peer = null;
     this.handlers.clear();
     this.handlerSets.length = 0;
     this.opened = false;

@@ -54,8 +54,7 @@ function room() {
     };
     const result = module.decide(state, command, identity);
     if (result.ok)
-      for (const event of result.events)
-        state = module.reduce(state, event);
+      for (const event of result.events) state = module.reduce(state, event);
     return result;
   }
   function presence(roster: readonly RoomActor[]) {

@@ -7,7 +7,9 @@ import type { SpaceOpenRoomEntry } from '@libs/spaces-client-ts/space-open-rooms
 
 export function forwardLocalSimulation(
   local: LocalSimulationSession,
-  room: {readonly live: Pick<SpaceOpenRoomEntry['room']['live'],'watch'|'send'>}
+  room: {
+    readonly live: Pick<SpaceOpenRoomEntry['room']['live'], 'watch' | 'send'>;
+  }
 ): () => void {
   const snapshots = local.subscribe((message) => {
     if (SimulationStateChanged.is(message)) {

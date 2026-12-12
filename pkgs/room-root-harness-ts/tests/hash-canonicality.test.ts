@@ -25,13 +25,9 @@ describe('kit: hash canonicality (M-F02)', () => {
         'alice'
       );
       if (!res.ok) throw new Error('expected ok');
-      for (const ev of res.events)
-        state = gameRoomModule.reduce(state, ev);
+      for (const ev of res.events) state = gameRoomModule.reduce(state, ev);
     }
     expect(readTally(state)).toBe(3);
-    assertHashCanonical(gameRoomModule, [
-      gameRoomModule.initial(),
-      state,
-    ]);
+    assertHashCanonical(gameRoomModule, [gameRoomModule.initial(), state]);
   });
 });

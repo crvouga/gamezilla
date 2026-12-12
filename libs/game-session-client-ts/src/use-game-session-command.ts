@@ -14,10 +14,10 @@ import { useSpaceHostConnection } from '@libs/spaces-client-ts/use-space-host-co
 import {
   SPACE_ROOM_NAME,
   useSpaceRoomSelector,
+  useSpaceRoomStatusField,
 } from '@libs/spaces-client-ts/use-space-room-selector';
 import { useClock, useTimers } from '@pkgs/clock-client-ts/solid';
 import { useNamedRoomRoster } from '@pkgs/room-root-client-ts/room-clients-context';
-import {useSpaceRoomStatusField} from '@libs/spaces-client-ts/use-space-room-selector';
 import type {
   RoomCommandPayload,
   RoomState,

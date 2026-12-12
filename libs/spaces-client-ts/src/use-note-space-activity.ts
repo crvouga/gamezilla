@@ -4,13 +4,13 @@ import {
   SpaceActivityAttr,
 } from '@libs/spaces-shared-ts/space-activity';
 import { useClock, useTimers } from '@pkgs/clock-client-ts/solid';
-import {useSpaceRoomStatusField} from './use-space-room-selector';
 import { useSyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-context';
 import { createEffect, createSignal } from 'solid-js';
 import { useSpaceRoomClientId } from './space-room-context';
 import {
   useSpaceRoomDispatch,
   useSpaceRoomSelector,
+  useSpaceRoomStatusField,
 } from './use-space-room-selector';
 
 const NOTE_RETRY_MS = 1_000;

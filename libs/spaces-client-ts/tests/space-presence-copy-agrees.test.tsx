@@ -16,7 +16,10 @@ import { SpaceMembersRoomAttr } from '@libs/spaces-shared-ts/space-members-messa
 import { renderWithI18n } from '@pkgs/bun-test-solid-client-ts/render';
 import { ClockProvider } from '@pkgs/clock-client-ts/solid';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
-import { readable, OFFLINE_STATUS } from '@pkgs/room-root-client-ts/room-client';
+import {
+  OFFLINE_STATUS,
+  readable,
+} from '@pkgs/room-root-client-ts/room-client';
 import type { RoomActor } from '@pkgs/room-root-shared-ts/types';
 import { SecureStorageStoreProvider } from '@pkgs/secure-storage-root-client-ts/solid';
 import { SecureStorageStore } from '@pkgs/secure-storage-root-shared-ts/secure-storage-store';
@@ -68,9 +71,23 @@ function roomWith(args: {
     ),
   };
   return openSpaceRoom(SPACE, {
-    state:readable(()=>state,()=>()=>{}),
-    roster:readable(()=>args.roster,()=>()=>{}),
-    status:readable(()=>({...OFFLINE_STATUS,isConnected:true,isSynced:true,hasRoster:true}),()=>()=>{}),
+    state: readable(
+      () => state,
+      () => () => {}
+    ),
+    roster: readable(
+      () => args.roster,
+      () => () => {}
+    ),
+    status: readable(
+      () => ({
+        ...OFFLINE_STATUS,
+        isConnected: true,
+        isSynced: true,
+        hasRoster: true,
+      }),
+      () => () => {}
+    ),
   });
 }
 

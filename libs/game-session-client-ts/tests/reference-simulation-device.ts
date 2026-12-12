@@ -1,9 +1,9 @@
-import {readable} from '@pkgs/room-root-client-ts/room-client';
 import { connectRoomSimulation } from '@libs/game-session-client-ts/room-simulation-session';
 import type { SimulationPresentation } from '@libs/game-session-client-ts/simulation-presentation-session';
 import { GameSessionsAttr } from '@libs/game-session-shared-ts/game-session-state';
 import { CheckpointLocalSimulation } from '@libs/game-session-shared-ts/simulation-session-state';
 import { SpaceDeviceControlAttr } from '@libs/spaces-shared-ts/space-device-control';
+import { readable } from '@pkgs/room-root-client-ts/room-client';
 import type { RoomLiveState } from '@pkgs/room-root-shared-ts/live-state';
 import { createTurnGames } from '@pkgs/turn-game-shared-ts/game-rules';
 import { raceGame } from './reference-race-game';
@@ -29,33 +29,41 @@ export class SimulationDevice {
     private readonly rig: DeviceSimulation,
     private readonly clientId: string
   ) {
-    const watch = (listener:()=>void)=>{rig.changed.add(listener);return ()=>{rig.changed.delete(listener)};};
+    const watch = (listener: () => void) => {
+      rig.changed.add(listener);
+      return () => {
+        rig.changed.delete(listener);
+      };
+    };
     this.room = {
-      state:readable(()=>rig.state,watch),
-      status:readable(()=>rig.status,watch),
-      live:{
-      watch: (listener) => {
-        rig.receivers.add(listener);
-        return () => {
-          rig.receivers.delete(listener);
-        };
+      state: readable(() => rig.state, watch),
+      status: readable(() => rig.status, watch),
+      live: {
+        watch: (listener) => {
+          rig.receivers.add(listener);
+          return () => {
+            rig.receivers.delete(listener);
+          };
+        },
+        send: (message) => {
+          this.sent.push(message);
+          rig.emit(message);
+          return rig.nextId();
+        },
       },
-      send: (message) => {
-        this.sent.push(message);
-        rig.emit(message);
-        return rig.nextId();
+      command: (message) => ({ id: this.dispatch(message), error: null }),
+      persistence: {
+        flush: () => Promise.resolve(),
+        load: () => {
+          this.loadCount++;
+          return this.load();
+        },
+        save: (message) => {
+          this.saved.push(message);
+          return Promise.resolve(true);
+        },
       },
-      },command:message=>({id:this.dispatch(message),error:null}),persistence:{
-      flush: () => Promise.resolve(),
-      load: () => {
-        this.loadCount++;
-        return this.load();
-      },
-      save: (message) => {
-        this.saved.push(message);
-        return Promise.resolve(true);
-      },
-    }};
+    };
   }
   private dispatch(message: Message) {
     const rig = this.rig;

@@ -55,8 +55,8 @@ test('real room transport delivers authoritative tick/state/acks to players and 
       )
     ).toHaveLength(0);
     expect(
-      alice
-        .history.read()
+      alice.history
+        .read()
         .filter(
           (entry) =>
             !SpaceDeviceControlChanged.is(entry.event) &&

@@ -3,7 +3,6 @@ import { useSyncedProfiles } from '@libs/profile-client-ts/use-synced-profiles';
 import { isViewingSpaceClient } from '@libs/spaces-device-shared-ts/space-presence-client-id';
 import { SpaceMembersRoomAttr } from '@libs/spaces-shared-ts/space-members-messages';
 import { useNamedRoomRoster } from '@pkgs/room-root-client-ts/room-clients-context';
-import {useSpaceRoomStatusField} from './use-space-room-selector';
 import type { RoomActor } from '@pkgs/room-root-shared-ts/types';
 import { type Accessor, createMemo } from 'solid-js';
 import {
@@ -15,6 +14,7 @@ import { SpaceField, useSpaceColumn } from './use-space-column';
 import {
   SPACE_ROOM_NAME,
   useSpaceRoomSelector,
+  useSpaceRoomStatusField,
 } from './use-space-room-selector';
 
 export function useConnectedSpaceRoster(): Accessor<readonly RoomActor[]> {

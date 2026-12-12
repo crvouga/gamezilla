@@ -176,7 +176,9 @@ function routeClientMessagesToServer<
 }): void {
   args.network.registerServer(async (msg) => {
     await args.serverQueue.enqueue(() =>
-      (args.holder.k?.server ?? args.server).peer(msg.connectionId, msg.identity).receive(msg.payload)
+      (args.holder.k?.server ?? args.server)
+        .peer(msg.connectionId, msg.identity)
+        .receive(msg.payload)
     );
   });
 }
@@ -341,9 +343,14 @@ async function recreateKitServer<
       continue;
     }
     const transport = slot.transport;
-    k.server.attach({id:slot.connectionId,send:(msg) => {
+    k.server.attach({
+      id: slot.connectionId,
+      send: (msg) => {
         transport.enqueueFromServer(msg);
-      },actor:{ id: slot.identity, clientId: slot.clientId },...{ silent: true }});
+      },
+      actor: { id: slot.identity, clientId: slot.clientId },
+      ...{ silent: true },
+    });
   }
 }
 

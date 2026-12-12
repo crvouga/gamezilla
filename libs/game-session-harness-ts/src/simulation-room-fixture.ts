@@ -67,11 +67,11 @@ export function simulationRoomFixture(
       view: () => ({ mode: 'full' as const }),
     },
     initial: () => ({
-        ...base.initial(),
-        ...GamesRoomAttr.selected(options.game.id),
-        ...SpaceMembersRoomAttr.seats(seats),
-        ...GameSessionsAttr({ current: game, history: [] }),
-      }),
+      ...base.initial(),
+      ...GamesRoomAttr.selected(options.game.id),
+      ...SpaceMembersRoomAttr.seats(seats),
+      ...GameSessionsAttr({ current: game, history: [] }),
+    }),
   };
 }
 

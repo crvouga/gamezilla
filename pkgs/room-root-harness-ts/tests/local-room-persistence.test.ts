@@ -27,7 +27,9 @@ test('a failed local save cannot confirm durability and a later save can recover
   });
   try {
     expect(room.command(AddOne({})).id).not.toBeNull();
-    await expect(room.persistence.flush()).rejects.toThrow('device storage full');
+    await expect(room.persistence.flush()).rejects.toThrow(
+      'device storage full'
+    );
     storage.saveQueued = save;
     expect(room.command(AddOne({})).id).not.toBeNull();
     await room.persistence.flush();

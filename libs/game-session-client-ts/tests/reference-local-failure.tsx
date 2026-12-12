@@ -80,14 +80,14 @@ function localModule(game: GameSession, now: () => number) {
   return {
     ...base,
     initial: () => ({
-        ...base.initial(),
-        ...SpaceDeviceControlAttr.controls({
-          alice: { clientId: 'alice-tab', token: 'initial' },
-        }),
-        ...GamesRoomAttr.selected(raceGame.id),
-        ...SpaceMembersRoomAttr.seats({ alice: { joinedAt: '2026-10-24' } }),
-        ...GameSessionsAttr({ current: game, history: [] }),
+      ...base.initial(),
+      ...SpaceDeviceControlAttr.controls({
+        alice: { clientId: 'alice-tab', token: 'initial' },
       }),
+      ...GamesRoomAttr.selected(raceGame.id),
+      ...SpaceMembersRoomAttr.seats({ alice: { joinedAt: '2026-10-24' } }),
+      ...GameSessionsAttr({ current: game, history: [] }),
+    }),
   };
 }
 

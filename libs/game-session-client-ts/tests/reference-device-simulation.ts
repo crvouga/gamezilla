@@ -6,7 +6,7 @@ import {
 } from '@libs/game-session-shared-ts/game-session-state';
 import { SpaceDeviceControlAttr } from '@libs/spaces-shared-ts/space-device-control';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
-import {OFFLINE_STATUS} from '@pkgs/room-root-client-ts/room-client';
+import { OFFLINE_STATUS } from '@pkgs/room-root-client-ts/room-client';
 import type { RoomState } from '@pkgs/room-root-shared-ts/types';
 import { raceGame } from './reference-race-game';
 import { SimulationDevice } from './reference-simulation-device';
@@ -28,7 +28,7 @@ export class DeviceSimulation {
     ready: ['white', 'black'],
     status: 'active',
   };
-  status={...OFFLINE_STATUS,isSynced:true,isConnected:true};
+  status = { ...OFFLINE_STATUS, isSynced: true, isConnected: true };
   state: RoomState = {
     ...GameSessionsAttr({ current: this.game, history: [] }),
 
@@ -61,7 +61,7 @@ export class DeviceSimulation {
     this.notify();
   }
   sync(synced: boolean) {
-    this.status={...this.status,isSynced:synced};
+    this.status = { ...this.status, isSynced: synced };
     this.notify();
   }
   async settle() {

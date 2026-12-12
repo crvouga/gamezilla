@@ -255,7 +255,12 @@ describe('room server: who counts as present', () => {
     connectPerson(rig, 'alice');
     await rig.server.readCommittedState();
     const connectBob = async (id: string, clientId: string) => {
-      rig.server.attach({id:id,send:() => {},actor:{ id: 'bob', clientId },...{ grants: [] }});
+      rig.server.attach({
+        id: id,
+        send: () => {},
+        actor: { id: 'bob', clientId },
+        ...{ grants: [] },
+      });
       await rig.server.readCommittedState();
     };
     await connectBob('bob-lobby', 'lobby:bob');

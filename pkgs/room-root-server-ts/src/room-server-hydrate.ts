@@ -9,10 +9,7 @@ import type { RoomDispatch } from './room-server-dispatch';
 const crash: Assert = Assert.crash();
 
 export async function loadRoomSnapshot<S extends RoomState, Identity>(
-  module: Pick<
-    RoomDispatch<S, Identity>,
-    'initial' | 'reduce'
-  >,
+  module: Pick<RoomDispatch<S, Identity>, 'initial' | 'reduce'>,
   storage: RoomStorage,
   topic: string
 ) {

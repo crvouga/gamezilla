@@ -24,9 +24,9 @@ async function room(audienceCalls?: { count: number }) {
   const module = {
     ...gameRoomModule,
     audience: (event: Message) => {
-        if (audienceCalls !== undefined) audienceCalls.count += 1;
-        return gameRoomModule.audience?.(event) ?? null;
-      },
+      if (audienceCalls !== undefined) audienceCalls.count += 1;
+      return gameRoomModule.audience?.(event) ?? null;
+    },
   };
   const server = new RoomServer<RoomState, Message, Message, string>({
     topic: 'room:budget',
@@ -39,7 +39,11 @@ async function room(audienceCalls?: { count: number }) {
   for (let index = 0; index < READERS; index += 1) {
     const person = `p${String(index)}`;
     received.set(person, []);
-    server.attach({id:person,send:(frame) => received.get(person)?.push(frame),actor:{ id: person, clientId: person }});
+    server.attach({
+      id: person,
+      send: (frame) => received.get(person)?.push(frame),
+      actor: { id: person, clientId: person },
+    });
   }
   return { server, storage, received };
 }
@@ -54,7 +58,9 @@ describe('hot-path budgets: operation counts that must not grow', () => {
     storage.reset();
     const commands = 50;
     for (let index = 0; index < commands; index += 1)
-      await server.peer('p0', 'p0').receive(command(`c${String(index)}`, AddOne({})));
+      await server
+        .peer('p0', 'p0')
+        .receive(command(`c${String(index)}`, AddOne({})));
     expect(storage.callsTo('getDedupOutcome')).toBe(commands);
     expect(storage.callsTo('commitCommand')).toBe(commands);
     expect(storage.callsTo('putDedupOutcome')).toBe(0);
@@ -84,7 +90,9 @@ describe('hot-path budgets: reads and fan-out that must not grow', () => {
   test('a sync request reads at most one page however long the log is', async () => {
     const { server, storage } = await room();
     for (let index = 0; index < MAX_WELCOME_ENTRIES_PER_FRAME + 5; index += 1)
-      await server.peer('p0', 'p0').receive(command(`c${String(index)}`, AddOne({})));
+      await server
+        .peer('p0', 'p0')
+        .receive(command(`c${String(index)}`, AddOne({})));
     storage.reset();
     for (let repeat = 0; repeat < 10; repeat += 1)
       await server.peer('p1', 'p1').receive({
@@ -103,7 +111,9 @@ describe('hot-path budgets: reads and fan-out that must not grow', () => {
     const { server } = await room(calls);
     await server.peer('p0', 'p0').receive(command('warm', AddOne({})));
     calls.count = 0;
-    await server.peer('p0', 'p0').receive(command('secret', SealNote({ to: 'p3', text: 'for p3 only' })));
+    await server
+      .peer('p0', 'p0')
+      .receive(command('secret', SealNote({ to: 'p3', text: 'for p3 only' })));
     expect(calls.count).toBe(1);
   });
 });

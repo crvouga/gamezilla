@@ -6,7 +6,10 @@ import { UseSpaceDevice } from '@libs/spaces-shared-ts/space-device-control';
 import { SpaceMembersRoomAttr } from '@libs/spaces-shared-ts/space-members-messages';
 import type { Clock, Timers } from '@pkgs/clock-shared-ts/types';
 import type { Kv } from '@pkgs/kv-root-shared-ts/interface';
-import { RoomClient } from '@pkgs/room-root-client-ts/room-client';
+import {
+  RoomClient,
+  type RoomStatus,
+} from '@pkgs/room-root-client-ts/room-client';
 import {
   CancelScheduleEffect,
   ScheduleEffect,
@@ -66,8 +69,20 @@ export class SpaceRoomFactory {
     );
 
     let stopSchedules = (): void => {};
+    const prepare = (
+      state: RoomState,
+      payload: RoomCommandPayload,
+      status: RoomStatus
+    ) =>
+      params.clientId === undefined
+        ? payload
+        : prepareSpaceDeviceCommand(state, payload, {
+            memberId: myId,
+            clientId: params.clientId(),
+            status,
+          });
     const room = await RoomClient.open({
-      onDestroy: () => stopSchedules(),
+      onClose: () => stopSchedules(),
       topic,
       module: this.seatedModule(params),
       storage: clientStorage,
@@ -77,14 +92,8 @@ export class SpaceRoomFactory {
       timers: this.timers,
       createId: this.createId,
       ...(params.onError === undefined ? {} : { onError: params.onError }),
-      prepareCommand: (state, payload,status) =>
-        params.clientId === undefined
-          ? payload
-          : prepareSpaceDeviceCommand(state, payload, myId, params.clientId(),status),
-      prepareSignal: (state, payload,status) =>
-        params.clientId === undefined
-          ? payload
-          : prepareSpaceDeviceCommand(state, payload, myId, params.clientId(),status),
+      prepareCommand: prepare,
+      prepareSignal: prepare,
       effectHandlers: [
         {
           apply: (effect) =>
@@ -111,23 +120,19 @@ export class SpaceRoomFactory {
     return {
       ...module,
       initial: () =>
-          initialDeviceState(
-            module.initial(),
-            myId,
-            params.clientId?.()
-          ),
-        decide: (state, command, identity) => {
-          const result = module.decide(
-            hostsSpace ? withHostSeat(state, myId, this.clock) : state,
-            params.clientId === undefined
-              ? command
-              : { ...command, clientId: params.clientId() },
-            identity
-          );
-          return UseSpaceDevice.is(command.payload) && result.ok
-            ? { ok: true, events: [] }
-            : result;
-        },
+        initialDeviceState(module.initial(), myId, params.clientId?.()),
+      decide: (state, command, identity) => {
+        const result = module.decide(
+          hostsSpace ? withHostSeat(state, myId, this.clock) : state,
+          params.clientId === undefined
+            ? command
+            : { ...command, clientId: params.clientId() },
+          identity
+        );
+        return UseSpaceDevice.is(command.payload) && result.ok
+          ? { ok: true, events: [] }
+          : result;
+      },
     };
   }
 }

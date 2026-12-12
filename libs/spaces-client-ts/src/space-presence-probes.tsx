@@ -46,7 +46,8 @@ function peopleIn(
 }
 
 function collectSpacePeople(args: {
-  readonly state: RoomState; readonly connected:boolean;
+  readonly state: RoomState;
+  readonly connected: boolean;
   readonly roster: readonly RoomActor[];
   readonly hostId: string | null;
   readonly viewerId: string | null;
@@ -90,7 +91,11 @@ function useSpacePresenceReadings() {
   createEffect(
     () => [...entries().values()],
     (open) => {
-      const stops = open.flatMap(({room}) => [room.state.watch(bump),room.roster.watch(bump),room.status.watch(bump)]);
+      const stops = open.flatMap(({ room }) => [
+        room.state.watch(bump),
+        room.roster.watch(bump),
+        room.status.watch(bump),
+      ]);
       return () => {
         for (const stop of stops) stop();
       };
@@ -117,7 +122,8 @@ function useSpacePresenceReadings() {
           token: control.token,
         });
       collectSpacePeople({
-        state: entry.room.state.read(), connected: entry.room.status.read().isConnected,
+        state: entry.room.state.read(),
+        connected: entry.room.status.read().isConnected,
         roster: entry.room.roster.read(),
         hostId: hostOf.get(spaceId) ?? null,
         viewerId: myId(),

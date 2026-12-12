@@ -102,7 +102,12 @@ describe('only the room itself can act as the room', () => {
     // regression: room-connection-registers-as-system-identity
     const rig = await startServer();
     expect(() =>
-      rig.server.attach({id:'mallory',send:dropMessage,actor:{ id: identity, clientId: 'phone' },...{ grants: [] }})
+      rig.server.attach({
+        id: 'mallory',
+        send: dropMessage,
+        actor: { id: identity, clientId: 'phone' },
+        ...{ grants: [] },
+      })
     ).toThrow(/reserved/i);
     expect(rig.server.hasConnection('mallory')).toBe(false);
     expect(rig.server.getRoster()).toEqual([]);
@@ -142,7 +147,9 @@ describe('a sync request costs a bounded read', () => {
     const alice = connectPerson(rig, 'alice');
     const total = MAX_WELCOME_ENTRIES_PER_FRAME + 40;
     for (let i = 0; i < total; i += 1)
-      await rig.server.peer('alice', 'alice').receive(addOneCommand(`c${String(i)}`));
+      await rig.server
+        .peer('alice', 'alice')
+        .receive(addOneCommand(`c${String(i)}`));
     rig.storage.loadRequests.length = 0;
     await rig.server.peer('alice', 'alice').receive({
       v: WIRE_VERSION,
@@ -210,4 +217,28 @@ describe('a decided command keeps its outcome while the authority is away', () =
     );
     expect(readTally(rig.server.getCommittedState())).toBe(1);
   });
+});
+
+test('reusing a connection ID cannot transfer queued commands or close the replacement peer', async () => {
+  const { server, storage } = await startServer();
+  const old = server.attach({
+    id: 'tab',
+    actor: { id: 'alice', clientId: 'old' },
+    send: () => {},
+  });
+  const queued = old.receive(addOneCommand('queued'));
+  old.close();
+  const current = server.attach({
+    id: 'tab',
+    actor: { id: 'bob', clientId: 'new' },
+    send: () => {},
+  });
+  old.close();
+  await queued;
+  await old.receive(addOneCommand('stale'));
+  expect(storage.entries).toHaveLength(0);
+  await current.receive(addOneCommand('current'));
+  expect(storage.entries).toHaveLength(1);
+  current.close();
+  server.dispose();
 });

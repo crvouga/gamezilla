@@ -58,11 +58,7 @@ function handle(
   as: string,
   payload: Message
 ): HandleResult {
-  return module.decide(
-    state,
-    { id: nextCommandId(), ts: 1000, payload },
-    as
-  );
+  return module.decide(state, { id: nextCommandId(), ts: 1000, payload }, as);
 }
 
 function gameChoice(
@@ -137,10 +133,7 @@ test('the room deals as the game starts: the hidden state for nobody, each hand 
   const hands = dealt.filter((e) => GameSessionHandShown.is(e));
   expect(hidden).toHaveLength(1);
   expect(ROOM.audience?.(present(hidden[0], 'hidden[0]'))).toEqual([]);
-  expect(hands.map((e) => ROOM.audience?.(e))).toEqual([
-    ['alice'],
-    ['bob'],
-  ]);
+  expect(hands.map((e) => ROOM.audience?.(e))).toEqual([['alice'], ['bob']]);
   const room = reduce(before, dealt);
   const alice = seenBy('alice', before, dealt);
   const game = current(room);

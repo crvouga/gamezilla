@@ -133,18 +133,18 @@ function liveModule(parts: {
   return {
     ...base,
     initial: (): RoomState => ({
-        ...base.initial(),
-        ...(matched ? liveMatchState(game, sides, definition) : {}),
-        ...GamesRoomAttr.selected(definition.id),
-        ...SpaceMembersRoomAttr.seats({
-          alice: { joinedAt: '2026-10-23' },
-          bob: { joinedAt: '2026-10-23' },
-          carol: { joinedAt: '2026-10-23' },
-          dave: { joinedAt: '2026-10-23' },
-          eve: { joinedAt: '2026-10-23' },
-        }),
-        ...GameSessionsAttr({ current: game, history: [] }),
+      ...base.initial(),
+      ...(matched ? liveMatchState(game, sides, definition) : {}),
+      ...GamesRoomAttr.selected(definition.id),
+      ...SpaceMembersRoomAttr.seats({
+        alice: { joinedAt: '2026-10-23' },
+        bob: { joinedAt: '2026-10-23' },
+        carol: { joinedAt: '2026-10-23' },
+        dave: { joinedAt: '2026-10-23' },
+        eve: { joinedAt: '2026-10-23' },
       }),
+      ...GameSessionsAttr({ current: game, history: [] }),
+    }),
   };
 }
 
@@ -264,7 +264,7 @@ function clientModule(
   return {
     ...module,
     decide: (state, command, actor) =>
-        module.decide(state, { ...command, clientId }, actor),
+      module.decide(state, { ...command, clientId }, actor),
   };
 }
 
@@ -311,9 +311,9 @@ function connectDevices(
       createId: () => `client-${nextId()}`,
       onError: (error) => errors.push(error),
       effectHandlers: [localSchedules.handler],
-      onDestroy: localSchedules.dispose,
+      onClose: localSchedules.dispose,
     });
-    localSchedules.bindInject(({ payload }) => void room.command(payload).id);
+    localSchedules.bindInject(({ payload }) => void room.command(payload));
     await room.whenReady();
     clients.set(device, room);
     transports.set(device, transport);

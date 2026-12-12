@@ -112,14 +112,14 @@ export type RoomModule<
 > = {
   readonly name: RoomModuleName;
   initial(): S;
-    decide(
-      state: S,
-      command: RoomCommand<C>,
-      identity: Identity
-    ): HandleResult<E>;
-    reduce(state: S, event: E): S;
-    audience?(event: E): readonly string[] | null;
-    hash(state: S): string;
+  decide(
+    state: S,
+    command: RoomCommand<C>,
+    identity: Identity
+  ): HandleResult<E>;
+  reduce(state: S, event: E): S;
+  audience?(event: E): readonly string[] | null;
+  hash(state: S): string;
   readonly effects: {
     recover(state: S): readonly RoomEffect[];
     readonly handlers: readonly RoomEffectHandler[];

@@ -202,7 +202,11 @@ async function openRoom(writeMs: number) {
   for (const [id, side] of Object.entries(SIDES)) {
     const peer = newPeer(side);
     peers.set(id, peer);
-    server.attach({id:`conn-${id}`,send:(frame) => receiveFrame(peer, frame),actor:{ id, clientId: `client-${id}` }});
+    server.attach({
+      id: `conn-${id}`,
+      send: (frame) => receiveFrame(peer, frame),
+      actor: { id, clientId: `client-${id}` },
+    });
   }
   let issued = 0;
   const send = (id: string, payload: Message) => {

@@ -30,9 +30,11 @@ export function simulationDeviceRoom(room: Room, identity: string): Room {
   const prepare = (command: Parameters<Room['live']['send']>[0]) =>
     simulationDeviceCommand(room.state.read(), identity, identity, command);
   return {
-    state: room.state, status:room.status, persistence:room.persistence,
-    live:{...room.live,send:command=>room.live.send(prepare(command))},
-    command:command=>room.command(prepare(command)),
+    state: room.state,
+    status: room.status,
+    persistence: room.persistence,
+    live: { ...room.live, send: (command) => room.live.send(prepare(command)) },
+    command: (command) => room.command(prepare(command)),
   };
 }
 

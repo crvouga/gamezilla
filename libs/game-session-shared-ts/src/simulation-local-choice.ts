@@ -9,12 +9,11 @@ import { GameSessionsAttr } from './game-session-state';
 import type { LocalSimulationRoom } from './simulation-local-session';
 import { CheckpointLocalSimulation } from './simulation-session-state';
 
-
 export function dispatchLocalSimulation(
   room: LocalSimulationRoom,
-  message: Message,
+  message: Message
 ): void {
-  const {id,error}=room.command(message);
+  const { id, error } = room.command(message);
   if (id === null)
     throw new Error(
       (error && 'reason' in error && error.reason) ||
@@ -49,7 +48,7 @@ export function checkpointLocalProgress(options: {
       execution: current.execution,
       previousEpoch: current.execution.epoch,
       at: Math.floor(options.clock.now()),
-    }),
+    })
   );
 }
 
@@ -78,7 +77,7 @@ export function chooseLocalSimulation(options: {
         execution: current.execution,
         previousEpoch: current.execution.epoch,
         at,
-      }),
+      })
     );
     revision = present(
       GameSessionsAttr.from(room.state.read()).current,
@@ -87,6 +86,6 @@ export function chooseLocalSimulation(options: {
   }
   dispatchLocalSimulation(
     room,
-    ChangeLocalGameSession({ choice: { ...choice, revision }, at }),
+    ChangeLocalGameSession({ choice: { ...choice, revision }, at })
   );
 }

@@ -143,7 +143,7 @@ describe('room client: syncs before it sends', () => {
 
   test('whenReady fails with a timeout when its timer fires', async () => {
     const rig = await openRoom();
-    const wait = settled(rig.room.whenReady({timeoutMs:10}));
+    const wait = settled(rig.room.whenReady({ timeoutMs: 10 }));
     rig.fireTimers();
     const outcome = await wait;
     expect(outcome).toBeInstanceOf(Error);
@@ -154,7 +154,7 @@ describe('room client: syncs before it sends', () => {
 
   test('whenReady resolves when the welcome arrives', async () => {
     const rig = await openRoom();
-    const wait = settled(rig.room.whenReady({timeoutMs:10}));
+    const wait = settled(rig.room.whenReady({ timeoutMs: 10 }));
     rig.transport.deliver(welcome([]));
     expect(await wait).toBe('ok');
   });
@@ -208,9 +208,7 @@ describe('room client: pending commands replay on the committed log', () => {
     const conflict = { type: ROOM_ERROR_TYPE.conflict, reason: 'nope' };
     expect(tally(rig)).toBe(0);
     expect(rig.errors).toEqual([conflict]);
-    expect(rig.room.status.read().lastError).toEqual(
-      conflict
-    );
+    expect(rig.room.status.read().lastError).toEqual(conflict);
   });
 
   test('the outbound queue is bounded and reports rate-limited past it', async () => {
@@ -312,4 +310,35 @@ describe('room client: re-syncs when its log cannot be trusted', () => {
     expect(isSynced(rig)).toBe(false);
     expect(lastSyncRequest(rig)).toEqual(syncFrom(1));
   });
+});
+
+test('optimistic, confirmed, roster and live observations are independent', async () => {
+  const rig = await syncedWith();
+  const { room, transport } = rig;
+  const displayed: number[] = [];
+  const confirmed: number[] = [];
+  const rosters: number[] = [];
+  let signals = 0;
+  room.state.watch(readTally, (value) => displayed.push(value), {
+    immediate: true,
+  });
+  room.confirmed.watch(readTally, (value) => confirmed.push(value));
+  room.roster.watch(
+    (people) => people.length,
+    (value) => rosters.push(value)
+  );
+  const off = room.live.on(AddOne, () => signals++);
+  const signal = { v: WIRE_VERSION, kind: 'signal', payload: AddOne({}) };
+  transport.deliver(signal);
+  off();
+  transport.deliver(signal);
+  transport.deliver({ v: WIRE_VERSION, kind: 'roster', clients: [ACTOR] });
+  change(rig, 1);
+  expect(confirmed).toEqual([]);
+  commitPredicted(rig, 1);
+  transport.close();
+  expect(displayed).toEqual([0, 1]);
+  expect(confirmed).toEqual([1]);
+  expect(rosters).toEqual([1]);
+  expect(signals).toBe(1);
 });

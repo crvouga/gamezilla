@@ -6,10 +6,10 @@ import {
 } from '@libs/spaces-shared-ts/space-activity';
 import { SpaceMembersRoomAttr } from '@libs/spaces-shared-ts/space-members-messages';
 import { createTimedValue } from '@pkgs/clock-client-ts/solid';
-import {createRoomStatus} from '@pkgs/room-root-client-ts/room-signals';
 import {
   createRoomRoster,
   createRoomSnapshot,
+  createRoomStatus,
 } from '@pkgs/room-root-client-ts/room-signals';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import { createQuery } from '@pkgs/sync-engine-client-ts/create-query';
@@ -36,7 +36,8 @@ function useOpenSpaceRoom(spaceId: Accessor<string>) {
   const entry = useSpaceOpenRoomEntry(spaceId);
   const room = () => entry()?.room ?? null;
   const roster = createRoomRoster(room);
-  const status = createRoomStatus(room);const snapshot = createRoomSnapshot(room);
+  const status = createRoomStatus(room);
+  const snapshot = createRoomSnapshot(room);
   const myId = useMyId();
   const engine = useSyncEngine();
   const host = createQuery(
@@ -48,10 +49,7 @@ function useOpenSpaceRoom(spaceId: Accessor<string>) {
   );
   const online = (): boolean => engine.status().online;
   const live = createMemo(
-    () =>
-      status().isConnected &&
-      status().isSynced &&
-      online()
+    () => status().isConnected && status().isSynced && online()
   );
   const hostId = createMemo(() =>
     host.isLoading() ? null : (host.rows()[0]?.host_member_id ?? null)

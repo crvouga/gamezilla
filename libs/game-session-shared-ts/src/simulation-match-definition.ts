@@ -142,53 +142,53 @@ function decideLiveMatch(
 function simulationMatchDecision(
   rules: TurnGames
 ): typeof matchRoomModule.decide {
-  return (state,command,identity)=>{
-      if (CheckpointSimulation.is(command.payload))
-        return checkpointMatchSimulation(
-          state,
-          identity,
-          command.payload.payload,
-          rules
-        );
-      if (ExpireSimulation.is(command.payload))
-        return expireMatchSimulation(
-          state,
-          identity,
-          command.payload.payload,
-          command.ts
-        );
-      if (DecideMultiplayerGame.is(command.payload))
-        return identity === ROOM_SERVICE_IDENTITY
-          ? decideLiveMatch(state, command.payload, rules, command.ts)
-          : refuseMatchSimulation(
-              'only accepted mutations decide a multiplayer game'
-            );
-      const current = matchRoomGame(state);
-      if (
-        current?.execution !== undefined &&
-        MultiplayerGameChanged.is(command.payload)
-      ) {
-        const incoming = command.payload.payload;
-        return matchRoomModule.decide(
-          state,
-          {
-            ...command,
-            payload: MultiplayerGameChanged({
-              ...incoming,
-              fen: current.fen,
-              pgn: current.pgn,
-              revision: current.revision,
-              turn: current.turn,
-              outcome: current.outcome,
-              reason: current.reason,
-              draw_offer_by: current.draw_offer_by,
-              execution: current.execution,
-            }),
-          },
-          identity
-        );
-      }
-      return matchRoomModule.decide(state, command, identity);
+  return (state, command, identity) => {
+    if (CheckpointSimulation.is(command.payload))
+      return checkpointMatchSimulation(
+        state,
+        identity,
+        command.payload.payload,
+        rules
+      );
+    if (ExpireSimulation.is(command.payload))
+      return expireMatchSimulation(
+        state,
+        identity,
+        command.payload.payload,
+        command.ts
+      );
+    if (DecideMultiplayerGame.is(command.payload))
+      return identity === ROOM_SERVICE_IDENTITY
+        ? decideLiveMatch(state, command.payload, rules, command.ts)
+        : refuseMatchSimulation(
+            'only accepted mutations decide a multiplayer game'
+          );
+    const current = matchRoomGame(state);
+    if (
+      current?.execution !== undefined &&
+      MultiplayerGameChanged.is(command.payload)
+    ) {
+      const incoming = command.payload.payload;
+      return matchRoomModule.decide(
+        state,
+        {
+          ...command,
+          payload: MultiplayerGameChanged({
+            ...incoming,
+            fen: current.fen,
+            pgn: current.pgn,
+            revision: current.revision,
+            turn: current.turn,
+            outcome: current.outcome,
+            reason: current.reason,
+            draw_offer_by: current.draw_offer_by,
+            execution: current.execution,
+          }),
+        },
+        identity
+      );
+    }
+    return matchRoomModule.decide(state, command, identity);
   };
 }
 

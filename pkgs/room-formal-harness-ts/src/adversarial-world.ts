@@ -156,11 +156,16 @@ export class AdversarialWorld {
   }
 
   private register(person: Person): void {
-    this.server.attach({id:person,send:(frame) => {
+    this.server.attach({
+      id: person,
+      send: (frame) => {
         const list = this.frames.get(person) ?? [];
         list.push(structuredClone(frame));
         this.frames.set(person, list);
-      },actor:{ id: person, clientId: person },...{ grants: person === 'host' ? ['lead'] : [] }});
+      },
+      actor: { id: person, clientId: person },
+      ...{ grants: person === 'host' ? ['lead'] : [] },
+    });
   }
 
   connect(person: Person): void {

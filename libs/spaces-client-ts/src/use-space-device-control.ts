@@ -6,7 +6,6 @@ import {
 } from '@libs/spaces-shared-ts/space-device-control';
 import { SpaceMembersRoomAttr } from '@libs/spaces-shared-ts/space-members-messages';
 import { useNamedRoomRoster } from '@pkgs/room-root-client-ts/room-clients-context';
-import {useSpaceRoomStatusField} from './use-space-room-selector';
 import type { RoomActor } from '@pkgs/room-root-shared-ts/types';
 import { useSyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-context';
 import { createMemo } from 'solid-js';
@@ -20,6 +19,7 @@ import { useSpacePeople } from './use-space-people';
 import {
   SPACE_ROOM_NAME,
   useSpaceRoomSelector,
+  useSpaceRoomStatusField,
 } from './use-space-room-selector';
 
 export function disconnectedGuests(

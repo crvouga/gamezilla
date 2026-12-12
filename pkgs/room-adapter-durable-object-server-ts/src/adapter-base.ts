@@ -465,7 +465,12 @@ export class RoomDurableObjectAdapterBase<S extends RoomState, Env>
       traceparent,
       grants,
     });
-    server.attach({id:connId,send:(msg) => sendJson(serverWs, msg),actor:{ id: identityRaw, clientId },...{ grants }});
+    server.attach({
+      id: connId,
+      send: (msg) => sendJson(serverWs, msg),
+      actor: { id: identityRaw, clientId },
+      ...{ grants },
+    });
     this.ctx.acceptWebSocket(serverWs, [connId, moduleName]);
     const init: WebSocketUpgradeResponseInit = {
       status: 101,

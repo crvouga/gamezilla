@@ -1,12 +1,12 @@
 import { useMyId } from '@libs/auth-client-ts/use-current-user';
 import { markSpaceJoinAnnouncedMutation } from '@libs/spaces-shared-ts/mark-join-announced-mutation';
 import { AnnounceMemberJoined } from '@libs/spaces-shared-ts/space-log-messages';
-import {useSpaceRoomStatusField} from './use-space-room-selector';
 import { useMutationClient } from '@pkgs/sync-engine-client-ts/mutation-client-context';
 import { type Accessor, createEffect } from 'solid-js';
 import { useSpaceOpenSession } from './use-open-space-session-ids';
 import {
   useSpaceRoomDispatch,
+  useSpaceRoomStatusField,
 } from './use-space-room-selector';
 
 function dispatchJoinAnnounce(

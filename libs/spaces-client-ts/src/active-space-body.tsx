@@ -1,9 +1,7 @@
 import { isViewingSpaceClient } from '@libs/spaces-device-shared-ts/space-presence-client-id';
-import {useSpaceRoomStatusField} from './use-space-room-selector';
 import { useSyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-context';
 import type { JSX } from '@solidjs/web';
 import { createEffect, createSignal, Show } from 'solid-js';
-
 import { GamesMainMenu } from './games-main-menu';
 import { useSpaceAdmissionsInFlight } from './space-admissions-in-flight';
 import {
@@ -20,6 +18,7 @@ import { useNoteSpaceActivity } from './use-note-space-activity';
 import { type StoredBrowse, useStoredBrowse } from './use-offline-game-browse';
 import { SpaceQuietHost } from './use-space-device-quiet';
 import { useSpaceHostConnection } from './use-space-host-connection';
+import { useSpaceRoomStatusField } from './use-space-room-selector';
 
 export type ActiveSpaceBodyProps = {
   spaceId: string;

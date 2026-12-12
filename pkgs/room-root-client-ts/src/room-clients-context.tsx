@@ -16,10 +16,10 @@ import {
 import type { RoomReadable } from './room-signals';
 import {
   createRoomDispatch,
-  createRoomStatus,
   createRoomLog,
   createRoomRoster,
   createRoomSelector,
+  createRoomStatus,
 } from './room-signals';
 
 export type AnyRoomClient = RoomReadable<

@@ -18,10 +18,14 @@ async function open(kv: MemoryKv) {
     clock: { now: () => 1700000000000 },
   });
   await server.ready;
-  server.attach({id:'alice',send:() => undefined,actor:{
+  server.attach({
     id: 'alice',
-    clientId: 'phone',
-  }});
+    send: () => undefined,
+    actor: {
+      id: 'alice',
+      clientId: 'phone',
+    },
+  });
   return server;
 }
 
@@ -38,9 +42,9 @@ test('a stop after saving an event cannot count its retry twice', async () => {
   const kv = new MemoryKv();
   const first = await open(kv);
   kv.interruptAfterEventWrite = true;
-  await expect(
-    first.peer('alice', 'alice').receive(CHANGE)
-  ).rejects.toThrow('stopped after event write');
+  await expect(first.peer('alice', 'alice').receive(CHANGE)).rejects.toThrow(
+    'stopped after event write'
+  );
   const restarted = await open(kv);
   await restarted.peer('alice', 'alice').receive(CHANGE);
   await restarted.peer('alice', 'alice').receive(CHANGE);
@@ -55,9 +59,9 @@ test('a lost storage reply reloads the live room before its next command', async
   const kv = new MemoryKv();
   const server = await open(kv);
   kv.interruptAfterTransaction = true;
-  await expect(
-    server.peer('alice', 'alice').receive(CHANGE)
-  ).rejects.toThrow('stopped after transaction committed');
+  await expect(server.peer('alice', 'alice').receive(CHANGE)).rejects.toThrow(
+    'stopped after transaction committed'
+  );
   await server.peer('alice', 'alice').receive(CHANGE);
   await server.peer('alice', 'alice').receive({
     ...CHANGE,

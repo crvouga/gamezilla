@@ -46,7 +46,10 @@ import { KvProvider } from '@pkgs/kv-root-client-ts/solid';
 import { KvImplInMemory } from '@pkgs/kv-root-shared-ts/impl-in-memory';
 import { LoggerProvider } from '@pkgs/logger-client-ts/solid';
 import { createLogger } from '@pkgs/logger-shared-ts/logger';
-import { readable, OFFLINE_STATUS } from '@pkgs/room-root-client-ts/room-client';
+import {
+  OFFLINE_STATUS,
+  readable,
+} from '@pkgs/room-root-client-ts/room-client';
 import { SecureStorageStoreProvider } from '@pkgs/secure-storage-root-client-ts/solid';
 import { SecureStorageStore } from '@pkgs/secure-storage-root-shared-ts/secure-storage-store';
 import { SyncEngineProvider } from '@pkgs/sync-engine-client-ts/sync-engine-context';
@@ -65,7 +68,7 @@ import {
   createSignal,
   flush,
 } from 'solid-js';
-import { openSpaceRoom } from './open-space-room';
+import { openSpaceRoom, watchTestRoom } from './open-space-room';
 import {
   answeredEmpty,
   settledQuerySubscription,
@@ -232,43 +235,39 @@ const SAMPLE_GAMES: readonly GameClientDefinition[] = [
 async function openHostSpaceRoom(options: { readonly synced?: boolean } = {}) {
   let synced = options.synced ?? true;
   const base = await openSpaceRoom(SPACE_ID);
-  const baseSnapshot = base.state.read.bind(base);
-  const baseSubscribe = base.state.watch.bind(base);
+  const baseSnapshot = base.state.read;
   const baseDispatch = base.command.bind(base);
   let selected: SelectedGameId = null;
   let shownScreen = GAME_HOME_SCREEN;
-  const listeners = new Set<() => void>();
-  const watch = (listener: () => void) => {
-      const unsub = baseSubscribe(listener);
-      listeners.add(listener);
-      return () => {
-        unsub();
-        listeners.delete(listener);
-      };
-    };
+  const { notify, watch } = watchTestRoom(base);
   return Object.assign(base, {
     sync: () => {
       synced = true;
-      for (const listener of listeners) listener();
+      notify();
     },
-    state:readable(() => ({
-      ...baseSnapshot(),
-      ...GamesRoomAttr.selected(selected),
-      ...GamesRoomAttr.screen(shownScreen),
-
-    }),watch),
-    status:readable(()=>({...OFFLINE_STATUS,isSynced:synced,isConnected:synced}),watch),
+    state: readable(
+      () => ({
+        ...baseSnapshot(),
+        ...GamesRoomAttr.selected(selected),
+        ...GamesRoomAttr.screen(shownScreen),
+      }),
+      watch
+    ),
+    status: readable(
+      () => ({ ...OFFLINE_STATUS, isSynced: synced, isConnected: synced }),
+      watch
+    ),
     command: (payload: Parameters<typeof base.command>[0]) => {
       if (SelectGame.is(payload)) {
         const prev = selected;
         selected = payload.payload.game;
         if (prev !== null && prev !== selected) shownScreen = GAME_HOME_SCREEN;
-        for (const listener of listeners) listener();
+        notify();
         return;
       }
       if (ShowGameScreen.is(payload)) {
         shownScreen = payload.payload.screen;
-        for (const listener of listeners) listener();
+        notify();
         return;
       }
       baseDispatch(payload);

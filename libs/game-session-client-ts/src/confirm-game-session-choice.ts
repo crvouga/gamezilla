@@ -9,13 +9,11 @@ import { GameSessionNoticeAttr } from '@libs/game-session-shared-ts/game-session
 import { GameSessionsAttr } from '@libs/game-session-shared-ts/game-session-state';
 import { gameSessionChoiceWaits } from '@libs/game-session-shared-ts/game-session-waiting-move';
 import type { Clock, Timers } from '@pkgs/clock-shared-ts/types';
-import type {
-  RoomClient,
-
-} from '@pkgs/room-root-client-ts/room-client';
+import type { RoomClient } from '@pkgs/room-root-client-ts/room-client';
 import type {
   RoomCommandPayload,
-  RoomEvent,RoomError,
+  RoomError,
+  RoomEvent,
   RoomState,
 } from '@pkgs/room-root-shared-ts/types';
 import type { TurnGames } from '@pkgs/turn-game-shared-ts/game-rules';
@@ -64,7 +62,7 @@ function confirmLocalChoice(
     const simulated =
       choice.operation === 'create' ? null : args.chooseLocal?.(choice);
     if (simulated != null) return simulated.then(() => null);
-    const {id,error} = room.command(
+    const { id, error } = room.command(
       args.prepare?.(room.state.read(), local) ?? local
     );
     if (id === null) return Promise.reject(new Error(reason(error)));
@@ -78,15 +76,14 @@ function confirmLocalChoice(
   return null;
 }
 
-function reason(error:RoomError | null):string {
-  return error && 'reason' in error ? error.reason ?? 'choice failed' : 'choice failed';
+function reason(error: RoomError | null): string {
+  return error && 'reason' in error
+    ? (error.reason ?? 'choice failed')
+    : 'choice failed';
 }
 
 function roomOnline(room: GameSessionRoom): boolean {
-  return (
-    room.status.read().isConnected &&
-    room.status.read().isSynced
-  );
+  return room.status.read().isConnected && room.status.read().isSynced;
 }
 
 function waitsForConnection(
@@ -102,23 +99,36 @@ function waitsForConnection(
   );
 }
 
-async function confirmRemote(args:ConfirmationArgs,room:GameSessionRoom,choice:GameSessionChoice):Promise<string> {
+async function confirmRemote(
+  args: ConfirmationArgs,
+  room: GameSessionRoom,
+  choice: GameSessionChoice
+): Promise<string> {
   const controller = new AbortController();
   const cancel = () => controller.abort();
   args.pending.add(cancel);
   // Eligible offline moves only start their confirmation deadline once admitted.
-  let timer:unknown;
+  let timer: unknown;
   const startDeadline = () => {
-    timer = args.timers.setTimeout(cancel,15000);
+    timer = args.timers.setTimeout(cancel, 15000);
   };
-  const stop = room.status.watch(status=>status.isSynced, synced=>{
-    if(synced && timer === undefined) startDeadline();
-  },{immediate:true});
+  const stop = room.status.watch(
+    (status) => status.isSynced,
+    (synced) => {
+      if (synced && timer === undefined) startDeadline();
+    },
+    { immediate: true }
+  );
   try {
     const receipt = room.command(ChangeGameSession(choice));
-    const result = await receipt.wait({signal:controller.signal});
-    if(result.kind==='refused') throw new Error(reason(result.error));
-    if(result.kind==='unknown') throw new Error(result.reason==='aborted' && args.pending.has(cancel) ? 'confirmation did not arrive' : 'game closed before confirmation');
+    const result = await receipt.wait({ signal: controller.signal });
+    if (result.kind === 'refused') throw new Error(reason(result.error));
+    if (result.kind === 'unknown')
+      throw new Error(
+        result.reason === 'aborted' && args.pending.has(cancel)
+          ? 'confirmation did not arrive'
+          : 'game closed before confirmation'
+      );
     for (const entry of result.entries) {
       const answer = gameSessionChangeAnswer(entry.event);
       if (answer === null || answer.commandId !== receipt.id) continue;
@@ -127,7 +137,7 @@ async function confirmRemote(args:ConfirmationArgs,room:GameSessionRoom,choice:G
     }
     throw new Error('confirmation did not arrive');
   } finally {
-    if(timer!==undefined) args.timers.clearTimeout(timer);
+    if (timer !== undefined) args.timers.clearTimeout(timer);
     stop();
     args.pending.delete(cancel);
   }
@@ -146,5 +156,5 @@ export function confirmGameSessionChoice(
       return Promise.reject(new Error('connection needed'));
     args.onWaiting?.();
   }
-  return confirmRemote(args,room,choice);
+  return confirmRemote(args, room, choice);
 }

@@ -101,12 +101,17 @@ function connectPresentation(wiring: PresentationWiring): () => void {
     ...(visibilityPort === undefined ? {} : { visibility: visibilityPort }),
     generation: () => executionGeneration(acceptedRoom()?.execution),
     isReady: () =>
-      untrack(online) &&
-      acceptedRoom() !== null &&
-      live.status.read().isSynced,
+      untrack(online) && acceptedRoom() !== null && live.status.read().isSynced,
     send: live.live.send,
     subscribeSignal: live.live.watch,
-    subscribeRoom: listener=>{const a=live.state.watch(listener);const b=live.status.watch(listener);return ()=>{a();b()}},
+    subscribeRoom: (listener) => {
+      const a = live.state.watch(listener);
+      const b = live.status.watch(listener);
+      return () => {
+        a();
+        b();
+      };
+    },
     changed: setShown,
     measure: simulationReplicaMeasures('matched'),
     framed: simulationFrameMeasures('matched'),

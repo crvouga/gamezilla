@@ -19,12 +19,14 @@ import { useSyncedProfiles } from '@libs/profile-client-ts/use-synced-profiles';
 import { useSpaceRoomSessionId } from '@libs/spaces-client-ts/space-room-context';
 import { useShownInMode } from '@libs/spaces-client-ts/use-mode-visit';
 import { useSpaceDecision } from '@libs/spaces-client-ts/use-space-decision';
-import { useSpaceRoomSelector } from '@libs/spaces-client-ts/use-space-room-selector';
+import {
+  useSpaceRoomSelector,
+  useSpaceRoomStatusField,
+} from '@libs/spaces-client-ts/use-space-room-selector';
 import {
   SpaceMembersRoomAttr,
   spaceSeatMemberIds,
 } from '@libs/spaces-shared-ts/space-members-messages';
-import {useSpaceRoomStatusField} from '@libs/spaces-client-ts/use-space-room-selector';
 import { useTurnGames } from '@pkgs/turn-game-client-ts/turn-games-context';
 import { gameSides } from '@pkgs/turn-game-shared-ts/game-rules';
 import { type Accessor, createMemo } from 'solid-js';
@@ -241,7 +243,7 @@ function leavingSetup(leaving: {
 }
 
 function useSpaceConnected(): Accessor<boolean> {
-  return useSpaceRoomStatusField("isSynced");
+  return useSpaceRoomStatusField('isSynced');
 }
 
 function useGameSessionScope(): Accessor<string> {

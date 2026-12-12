@@ -32,7 +32,7 @@ function once(run: () => void): () => void {
   };
 }
 
-const SUBSCRIBERS = new Set<PropertyKey>(['watch','on','onError']);
+const SUBSCRIBERS = new Set<PropertyKey>(['watch', 'on', 'onError']);
 export function countingRoom<R extends object>(
   room: R,
   ledger: SubscriptionLedger
@@ -40,7 +40,13 @@ export function countingRoom<R extends object>(
   return new Proxy(room, {
     get(target, key) {
       const value: unknown = Reflect.get(target, key, target);
-      if (typeof value==='object' && value!==null && (key==='state'||key==='status'||key==='live')) return countingRoom(value,ledger);if (typeof value !== 'function') return value;
+      if (
+        typeof value === 'object' &&
+        value !== null &&
+        (key === 'state' || key === 'status' || key === 'live')
+      )
+        return countingRoom(value, ledger);
+      if (typeof value !== 'function') return value;
       const bound: (...args: unknown[]) => unknown = value.bind(target);
       if (!SUBSCRIBERS.has(key)) return bound;
       return (...args: unknown[]) =>

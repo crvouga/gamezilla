@@ -11,9 +11,9 @@ import { useUnlock } from '@libs/permissions-client-ts/unlock';
 import {
   useSpaceRoomDispatch,
   useSpaceRoomSelector,
+  useSpaceRoomStatusField,
 } from '@libs/spaces-client-ts/use-space-room-selector';
 import type { Decision } from '@pkgs/permissions-shared-ts/decision';
-import {useSpaceRoomStatusField} from '@libs/spaces-client-ts/use-space-room-selector';
 import { useSyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-context';
 import {
   useLocalSearchParams,

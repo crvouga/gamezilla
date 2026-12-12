@@ -103,8 +103,7 @@ export async function foldViewerDomainState<
   const entries = await args.storage.loadEventsAfter(args.topic, 0);
   let state = folding.initial();
   for (const e of entriesFor(folding, entries, args.viewer)) {
-    if (!RoomEventWithheld.is(e.event))
-      state = folding.reduce(state, e.event);
+    if (!RoomEventWithheld.is(e.event)) state = folding.reduce(state, e.event);
   }
   return state;
 }
@@ -262,9 +261,7 @@ export async function checkRoomConverged<
     storage: ctx.storage,
     topic: ctx.topic,
   });
-  const liveHash = ctx.module.hash(
-    ctx.getServer().getCommittedState()
-  );
+  const liveHash = ctx.module.hash(ctx.getServer().getCommittedState());
   if (liveHash !== serverHash) return false;
 
   const serverTip = await ctx.storage.getLastSeq(ctx.topic);

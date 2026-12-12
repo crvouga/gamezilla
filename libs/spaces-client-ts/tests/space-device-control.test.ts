@@ -145,8 +145,7 @@ test('a game changed before its first connection is adopted only by its first co
       ROOM_PRESENCE_IDENTITY
     );
     if (!presence.ok) throw new Error('presence refused');
-    for (const event of presence.events)
-      state = server.reduce(state, event);
+    for (const event of presence.events) state = server.reduce(state, event);
     const accepted = server.decide(
       state,
       { ...queued, clientId: 'phone' },
@@ -154,8 +153,7 @@ test('a game changed before its first connection is adopted only by its first co
     );
     expect(accepted.ok).toBe(true);
     if (accepted.ok)
-      for (const event of accepted.events)
-        state = server.reduce(state, event);
+      for (const event of accepted.events) state = server.reduce(state, event);
     expect(CounterRoomAttr.count.from(state)).toBe(1);
     const changed = server.reduce(
       state,
@@ -166,11 +164,7 @@ test('a game changed before its first connection is adopted only by its first co
       })
     );
     expect(
-      server.decide(
-        changed,
-        { ...queued, clientId: 'phone' },
-        'alice'
-      ).ok
+      server.decide(changed, { ...queued, clientId: 'phone' }, 'alice').ok
     ).toBe(false);
   } finally {
     room.close();

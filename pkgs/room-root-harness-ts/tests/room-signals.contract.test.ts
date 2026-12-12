@@ -56,7 +56,9 @@ test('a queued signal from a removed connection cannot run as its replacement', 
     },
   });
   connectPerson(rig, 'alice');
-  const queued = rig.server.peer('alice', 'alice').receive(signalFrame('point-1'));
+  const queued = rig.server
+    .peer('alice', 'alice')
+    .receive(signalFrame('point-1'));
   rig.server.detach('alice');
   connectPerson(rig, 'alice');
   await queued;
@@ -222,4 +224,27 @@ test('transient subscriptions receive synced frames and release listeners on tea
   rig.transport.deliver(frame);
   expect(signals).toHaveLength(1);
   expect(rig.room.live.send(AddOne({}))).toBeNull();
+});
+
+test('ready includes the initial live commit before another server restores the topic', async () => {
+  const first = await startServer({
+    module: {
+      ...gameRoomModule,
+      live: {
+        start(ports) {
+          void ports.commitCommand('start', AddOne({}));
+          return {
+            stateChanged() {},
+            receiveSignal: () => null,
+            dispose() {},
+          };
+        },
+      },
+    },
+  });
+  expect(readTally(first.server.getCommittedState())).toBe(1);
+  first.server.dispose();
+  const next = await startServer({ storage: first.storage });
+  expect(readTally(next.server.getCommittedState())).toBe(1);
+  next.server.dispose();
 });

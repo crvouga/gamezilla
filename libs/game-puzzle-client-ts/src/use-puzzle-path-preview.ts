@@ -8,13 +8,15 @@ import {
   useSpaceRoomClientId,
   useSpaceRoomSessionId,
 } from '@libs/spaces-client-ts/space-room-context';
-import { useSpaceRoomSelector } from '@libs/spaces-client-ts/use-space-room-selector';
+import {
+  useSpaceRoomSelector,
+  useSpaceRoomStatusField,
+} from '@libs/spaces-client-ts/use-space-room-selector';
 import {
   PreviewPuzzlePath,
   SpaceDeviceControlAttr,
 } from '@libs/spaces-shared-ts/space-device-control';
 import { useTimers } from '@pkgs/clock-client-ts/solid';
-import {useSpaceRoomStatusField} from '@libs/spaces-client-ts/use-space-room-selector';
 import { createEffect, createMemo, createSignal, onCleanup } from 'solid-js';
 
 const UPDATE_INTERVAL_MS = 50;
@@ -46,9 +48,7 @@ function createPreviewSender(
     heartbeat = undefined;
     staged = undefined;
     if (sent !== undefined && sent.room === source())
-      sent.room.live.send(
-        PreviewPuzzlePath({ ...sent.preview, action: null })
-      );
+      sent.room.live.send(PreviewPuzzlePath({ ...sent.preview, action: null }));
     sent = undefined;
   }
   onCleanup(clear);
@@ -99,9 +99,7 @@ function createPreviewReceiver(
     setRemote(null);
     if (current === undefined) return;
     let expiry: ReturnType<typeof timers.setTimeout> | undefined;
-    const stop = current.live.watch((signal) => {
-      if (!PreviewPuzzlePath.is(signal)) return;
-      const preview = signal.payload;
+    const stop = current.live.on(PreviewPuzzlePath, (preview) => {
       if (preview.attemptId !== scope().attemptId) return;
       if (expiry !== undefined) timers.clearTimeout(expiry);
       setRemote(preview.action === null ? null : preview);

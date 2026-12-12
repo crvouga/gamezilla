@@ -36,12 +36,10 @@ export async function openClient(
   let handles = 0;
   const module = {
     ...gameRoomModule,
-    decide: (
-        ...args: Parameters<typeof gameRoomModule.decide>
-      ) => {
-        handles += 1;
-        return gameRoomModule.decide(...args);
-      },
+    decide: (...args: Parameters<typeof gameRoomModule.decide>) => {
+      handles += 1;
+      return gameRoomModule.decide(...args);
+    },
   };
   const room = await RoomClient.open<RoomState, Message, Message, string>({
     topic: 't',

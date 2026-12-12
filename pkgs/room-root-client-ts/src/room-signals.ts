@@ -7,7 +7,12 @@ import type {
 } from '@pkgs/room-root-shared-ts/types';
 import { createSubscriptionSignal } from '@pkgs/solid-context-client-ts/subscription-signal';
 import { type Accessor, createMemo } from 'solid-js';
-import { type RoomClient, type Readable, type RoomStatus, OFFLINE_STATUS } from './room-client';
+import {
+  OFFLINE_STATUS,
+  type Readable,
+  type RoomClient,
+  type RoomStatus,
+} from './room-client';
 import { subscribeRoom } from './room-subscription';
 
 export type RoomReadable<
@@ -94,8 +99,9 @@ export function createRoomDispatch<
   };
 }
 
-export function createRoomStatus<C extends RoomCommandPayload,E extends RoomEvent>(
-  room: Accessor<RoomReadable<RoomState,C,E> | null>
-): Accessor<RoomStatus> {
-  return createRoomRead(room, r=>r.status, OFFLINE_STATUS);
+export function createRoomStatus<
+  C extends RoomCommandPayload,
+  E extends RoomEvent,
+>(room: Accessor<RoomReadable<RoomState, C, E> | null>): Accessor<RoomStatus> {
+  return createRoomRead(room, (r) => r.status, OFFLINE_STATUS);
 }

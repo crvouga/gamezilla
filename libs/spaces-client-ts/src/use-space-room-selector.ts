@@ -1,8 +1,8 @@
 import { SPACE_ROOM_MODULE_NAME } from '@libs/spaces-shared-ts/space-room-topic';
 import {
   useRoomDispatch,
-  useRoomStatus,
   useRoomSelector,
+  useRoomStatus,
 } from '@pkgs/room-root-client-ts/room-clients-context';
 import type {
   RoomCommandPayload,
@@ -38,7 +38,9 @@ export function useSpaceRoomStatus() {
   return useRoomStatus(SPACE_ROOM_NAME);
 }
 
-export function useSpaceRoomStatusField<K extends keyof ReturnType<ReturnType<typeof useSpaceRoomStatus>>>(key: K) {
+export function useSpaceRoomStatusField<
+  K extends keyof ReturnType<ReturnType<typeof useSpaceRoomStatus>>,
+>(key: K) {
   const status = useSpaceRoomStatus();
   return createMemo(() => status()[key]);
 }

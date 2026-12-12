@@ -12,8 +12,8 @@ import { connectPerson, framesOfKind, startServer } from './server-rig';
 const tally = {
   name: 'game-room',
   initial: gameRoomModule.initial,
-    decide: gameRoomModule.decide,
-    reduce: gameRoomModule.reduce,
+  decide: gameRoomModule.decide,
+  reduce: gameRoomModule.reduce,
 };
 
 test('the shared definition supplies canonical hashing and needs no runtime for turns', async () => {
@@ -27,9 +27,7 @@ test('the shared definition supplies canonical hashing and needs no runtime for 
     });
     const state = rig.server.getCommittedState();
     expect(readTally(state)).toBe(1);
-    expect(module.hash(state)).toBe(
-      gameRoomModule.hash(state)
-    );
+    expect(module.hash(state)).toBe(gameRoomModule.hash(state));
     expect(module.effects.recover(state)).toEqual([]);
     expect(module.live?.start).toBeUndefined();
     expect(() => defineRoom({ ...tally, name: 'bad/name' })).toThrow();
