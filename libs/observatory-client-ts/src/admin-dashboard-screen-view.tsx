@@ -52,7 +52,7 @@ function AdminDashboardMenu(props: AdminDashboardScreenViewProps): JSX.Element {
         <MenuRow
           leading={<StatsArt />}
           title={<Trans>User Observatory</Trans>}
-          caption={<Trans>See who is online and watch a live session.</Trans>}
+          caption={<Trans>See who is online and watch a live session</Trans>}
           onClick={() => props.onObservatory()}
         />
         <MenuRow
@@ -61,7 +61,7 @@ function AdminDashboardMenu(props: AdminDashboardScreenViewProps): JSX.Element {
           caption={
             <Trans>
               Inspect users and workers, review events, and manage the
-              population.
+              population
             </Trans>
           }
           onClick={() => props.onPopulation()}
@@ -73,7 +73,7 @@ function AdminDashboardMenu(props: AdminDashboardScreenViewProps): JSX.Element {
           title={<Trans>Puzzle catalogues</Trans>}
           caption={
             <Trans>
-              Choose a game, save its puzzle file and load its puzzles.
+              Choose a game, save its puzzle file and load its puzzles
             </Trans>
           }
           onClick={() => props.onPuzzles()}
