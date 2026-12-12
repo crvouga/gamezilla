@@ -1,4 +1,3 @@
-// @io-wall-ok locale
 import type { AvatarConfig } from '@libs/profile-shared-ts/avatar-config';
 import type { UserProfileViewResult } from '@libs/profile-shared-ts/social-result-queries';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
@@ -8,6 +7,7 @@ import { ContentScreen } from '@pkgs/ui-root-client-ts/content-screen';
 import { ErrorState } from '@pkgs/ui-root-client-ts/error-state';
 import { SquarePenIcon } from '@pkgs/ui-root-client-ts/icons';
 import { SettingsArt } from '@pkgs/ui-root-client-ts/illustration';
+import { dateTimeFormat } from '@pkgs/intl-format-client-ts/intl-format';
 import { Layer } from '@pkgs/ui-root-client-ts/layer';
 import { LoadingState } from '@pkgs/ui-root-client-ts/loading-state';
 import { MenuRow } from '@pkgs/ui-root-client-ts/menu-row';
@@ -162,7 +162,7 @@ function useJoinedLabel(joinedAt: () => string | null): () => string | null {
     if (at === null) return null;
     const date = new Date(at);
     if (Number.isNaN(date.getTime())) return null;
-    return new Intl.DateTimeFormat(i18n().locale, {
+    return dateTimeFormat(i18n().locale, {
       month: 'long',
       year: 'numeric',
     }).format(date);

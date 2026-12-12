@@ -36,6 +36,7 @@
     "@pkgs/clock-client-ts": "workspace:*",
     "@pkgs/device-client-ts": "workspace:*",
     "@pkgs/game-ui-client-ts": "workspace:*",
+    "@pkgs/intl-format-client-ts": "workspace:*",
     "@pkgs/keyword-shared-ts": "workspace:*",
     "@pkgs/kv-root-client-ts": "workspace:*",
     "@pkgs/kv-root-shared-ts": "workspace:*",

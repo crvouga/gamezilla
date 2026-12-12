@@ -1,4 +1,3 @@
-// @io-wall-ok locale
 import { useClientConfig } from '@libs/app-config-client-ts/use-client-config';
 import { useOptionalClientEnv } from '@libs/app-env-client-ts/client-env-context';
 import { useCurrentUser } from '@libs/auth-client-ts/use-current-user';
@@ -22,6 +21,7 @@ import {
   useRouter,
 } from '@pkgs/ui-root-client-ts/app-router';
 import { useOpenExternalUrl } from '@pkgs/ui-root-client-ts/external-url';
+import { dateTimeFormat } from '@pkgs/intl-format-client-ts/intl-format';
 import type { JSX } from '@solidjs/web';
 import {
   type Accessor,
@@ -155,7 +155,7 @@ function useClearShownCheckoutReturn(
 
 function dateFormatterFor(readLocale: () => string): (ms: number) => string {
   return (ms) =>
-    new Intl.DateTimeFormat(readLocale(), {
+    dateTimeFormat(readLocale(), {
       year: 'numeric',
       month: 'short',
       day: 'numeric',

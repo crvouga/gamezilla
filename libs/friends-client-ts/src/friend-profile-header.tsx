@@ -4,6 +4,7 @@ import { usernameLabel } from '@libs/moderation-shared-ts/display';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { H2 } from '@pkgs/ui-root-client-ts/heading';
+import { dateTimeFormat } from '@pkgs/intl-format-client-ts/intl-format';
 import { P, Text } from '@pkgs/ui-root-client-ts/text';
 import type { JSX } from '@solidjs/web';
 import { createMemo, Show } from 'solid-js';
@@ -16,7 +17,7 @@ function useMonthLabel(at: () => string | null): () => string | null {
     const value = at();
     const date = value === null ? null : new Date(value);
     if (date === null || Number.isNaN(date.getTime())) return null;
-    return new Intl.DateTimeFormat(i18n().locale, {
+    return dateTimeFormat(i18n().locale, {
       month: 'long',
       year: 'numeric',
       timeZone: 'UTC',

@@ -35,6 +35,7 @@
     "@pkgs/async-root-client-ts": "workspace:*",
     "@pkgs/async-root-shared-ts": "workspace:*",
     "@pkgs/game-ui-client-ts": "workspace:*",
+    "@pkgs/intl-format-client-ts": "workspace:*",
     "@pkgs/lingui-solid-client-ts": "workspace:*",
     "@pkgs/sql-root-shared-ts": "workspace:*",
     "@pkgs/sync-engine-client-ts": "workspace:*",

@@ -21,6 +21,10 @@ import {
   readUtf8,
 } from '@pkgs/object-store-root-shared-ts/helpers';
 import { ObjectStoreImplInMemory } from '@pkgs/object-store-root-shared-ts/impl-in-memory';
+import {
+  frameMonitorScript,
+  MAIN_THREAD_FRAME_BINDING,
+} from '@pkgs/ui-testing-bun-webview-server-ts/chrome-frame-monitor';
 
 type NetworkListener = (event: { data: unknown }) => void;
 
@@ -158,6 +162,52 @@ function fakeChromeView(
   });
 }
 
+const FRESH_DESKTOP_TAB_COMMANDS = [
+  {
+    method: 'Emulation.setDeviceMetricsOverride',
+    params: {
+      width: 1280,
+      height: 800,
+      deviceScaleFactor: 1,
+      mobile: false,
+    },
+  },
+  {
+    method: 'Page.addScriptToEvaluateOnNewDocument',
+    params: { source: LIVE_CRASH_EVIDENCE_SCRIPT },
+  },
+  { method: 'Network.enable', params: undefined },
+  { method: 'Page.enable', params: undefined },
+  { method: 'Runtime.enable', params: undefined },
+  {
+    method: 'Runtime.addBinding',
+    params: { name: LAYOUT_STABILITY_BINDING },
+  },
+  {
+    method: 'Page.addScriptToEvaluateOnNewDocument',
+    params: { source: layoutStabilityScript() },
+  },
+  { method: 'Page.enable', params: undefined },
+  { method: 'Runtime.enable', params: undefined },
+  {
+    method: 'Runtime.addBinding',
+    params: { name: MAIN_THREAD_FRAME_BINDING },
+  },
+  {
+    method: 'Page.addScriptToEvaluateOnNewDocument',
+    params: { source: frameMonitorScript() },
+  },
+  {
+    method: 'Network.emulateNetworkConditions',
+    params: {
+      offline: true,
+      latency: 0,
+      downloadThroughput: 0,
+      uploadThroughput: 0,
+    },
+  },
+];
+
 test('a fresh live device can cut its network through Chrome', async () => {
   const commands: { method: string; params: unknown }[] = [];
   let closed = false;
@@ -178,41 +228,7 @@ test('a fresh live device can cut its network through Chrome', async () => {
   );
   try {
     await emulateOffline(device.view);
-    expect(commands).toEqual([
-      {
-        method: 'Emulation.setDeviceMetricsOverride',
-        params: {
-          width: 1280,
-          height: 800,
-          deviceScaleFactor: 1,
-          mobile: false,
-        },
-      },
-      {
-        method: 'Page.addScriptToEvaluateOnNewDocument',
-        params: { source: LIVE_CRASH_EVIDENCE_SCRIPT },
-      },
-      { method: 'Network.enable', params: undefined },
-      { method: 'Page.enable', params: undefined },
-      { method: 'Runtime.enable', params: undefined },
-      {
-        method: 'Runtime.addBinding',
-        params: { name: LAYOUT_STABILITY_BINDING },
-      },
-      {
-        method: 'Page.addScriptToEvaluateOnNewDocument',
-        params: { source: layoutStabilityScript() },
-      },
-      {
-        method: 'Network.emulateNetworkConditions',
-        params: {
-          offline: true,
-          latency: 0,
-          downloadThroughput: 0,
-          uploadThroughput: 0,
-        },
-      },
-    ]);
+    expect(commands).toEqual(FRESH_DESKTOP_TAB_COMMANDS);
   } finally {
     await device.close();
   }

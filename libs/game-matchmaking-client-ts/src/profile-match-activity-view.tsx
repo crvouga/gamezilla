@@ -1,4 +1,3 @@
-// @io-wall-ok locale
 import {
   GameTile,
   type GameTileMotif,
@@ -12,6 +11,7 @@ import { Badge } from '@pkgs/ui-root-client-ts/badge';
 import { EmptyState } from '@pkgs/ui-root-client-ts/empty-state';
 import { ErrorState } from '@pkgs/ui-root-client-ts/error-state';
 import { MatchmakingArt } from '@pkgs/ui-root-client-ts/illustration';
+import { dateTimeFormat } from '@pkgs/intl-format-client-ts/intl-format';
 import { MenuList } from '@pkgs/ui-root-client-ts/menu-list';
 import { MenuRow } from '@pkgs/ui-root-client-ts/menu-row';
 import { MetricStrip } from '@pkgs/ui-root-client-ts/metric-strip';
@@ -44,7 +44,7 @@ function MatchActivityRow(props: {
 }): JSX.Element {
   const { i18n, t } = useLingui();
   const date = createMemo(() =>
-    new Intl.DateTimeFormat(i18n().locale, {
+    dateTimeFormat(i18n().locale, {
       dateStyle: 'medium',
     }).format(new Date(props.entry.started))
   );

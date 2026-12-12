@@ -197,6 +197,7 @@
         "$TURBO_ROOT$/libs/tools-harness-ts/scripts/determinism-imports.ts",
         "$TURBO_ROOT$/libs/tools-harness-ts/scripts/determinism-lint.ts",
         "$TURBO_ROOT$/libs/tools-harness-ts/scripts/determinism-policy.ts",
+        "$TURBO_ROOT$/libs/tools-harness-ts/scripts/intl-formatters.ts",
         "$TURBO_ROOT$/libs/tools-harness-ts/scripts/determinism-sql.ts",
         "$TURBO_ROOT$/libs/tools-harness-ts/scripts/determinism-uses.ts",
         "$TURBO_ROOT$/libs/tools-harness-ts/scripts/production-source.ts",

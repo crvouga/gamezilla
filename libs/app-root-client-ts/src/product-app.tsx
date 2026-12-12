@@ -28,6 +28,7 @@ import { AppThemeProvider } from './app-theme-provider';
 import { BootLoadingShell } from './boot-loading-shell';
 import { OpeningContent, useOpening } from './browser-opening';
 import { ConnectionNotice } from './connection-notice';
+import { installDomSizeAssertion } from './dom-size-assertion';
 import {
   type AppHostCapabilities,
   BROWSER_APP_HOST,
@@ -71,16 +72,21 @@ function PrefetchAfterOpening(props: {
   const subs = useAppSubs();
   const pool = useSyncEnginePool();
   const opening = useOpening();
+  const env = useClientEnv();
   let disposeLongTasks: (() => void) | null = null;
+  let disposeDomSize: (() => void) | null = null;
   onCleanup(() => {
     disposeLongTasks?.();
     disposeLongTasks = null;
+    disposeDomSize?.();
+    disposeDomSize = null;
   });
   onSettled(() => {
     const start = (): void => {
       props.onOpened();
       if (props.installPerfAssertions) {
         disposeLongTasks ??= installLongTaskPerfAssertion();
+        disposeDomSize ??= installDomSizeAssertion(env.timers);
       }
       reportAppUsable();
       void Promise.allSettled([

@@ -24,6 +24,12 @@ export type AvatarGroupProps = {
   overlap?: number | undefined;
   /** Max avatars before showing an overflow pill. Omit for no limit. */
   maxVisible?: number | undefined;
+  /**
+   * How many people the group stands for, when the children are only the
+   * first few of a long list: the overflow pill counts the rest. Lets a
+   * caller pass just the faces it shows instead of building one per person.
+   */
+  total?: number | undefined;
   /** Border between stacked faces. Defaults to `2`. */
   ringBorderWidth?: number | undefined;
   /** Theme color token for the ring. Defaults to the canvas, `'background'`. */
@@ -149,7 +155,8 @@ export function AvatarGroup(props: AvatarGroupProps): JSX.Element {
   const visible = createMemo(() =>
     items().slice(0, props.maxVisible ?? items().length)
   );
-  const hiddenCount = () => Math.max(0, items().length - visible().length);
+  const hiddenCount = () =>
+    Math.max(0, (props.total ?? items().length) - visible().length);
 
   const strip = (): JSX.Element => (
     <div

@@ -1,4 +1,3 @@
-// @io-wall-ok locale
 import type { OnlineNowFilter } from '@libs/observatory-shared-ts/live-session';
 import {
   ADMINISTRATION_PATH,
@@ -17,6 +16,7 @@ import {
   type DataTableFilter,
   type DataTableSearch,
 } from '@pkgs/ui-root-client-ts/data-table';
+import { dateTimeFormat } from '@pkgs/intl-format-client-ts/intl-format';
 import { StackHorizontal } from '@pkgs/ui-root-client-ts/stack';
 import type { TableColumn } from '@pkgs/ui-root-client-ts/table';
 import { P, Text } from '@pkgs/ui-root-client-ts/text';
@@ -97,7 +97,7 @@ function useColumns(): Accessor<readonly TableColumn<OnlineNowEntry>[]> {
   const { t, i18n } = useLingui();
   const labels = useLiveLabels();
   const time = (atMs: number) =>
-    new Intl.DateTimeFormat(i18n().locale, { timeStyle: 'short' }).format(
+    dateTimeFormat(i18n().locale, { timeStyle: 'short' }).format(
       new Date(atMs)
     );
   return createMemo(() => [
