@@ -89,6 +89,7 @@ export type PuzzleFeedback = {
 };
 
 export type GamePuzzlesClient = {
+  readonly directBoard?: boolean | undefined;
   readonly Study?: (props: GameStudyProps) => JSX.Element;
   readonly boardSizing?: 'fit' | 'width' | undefined;
   readonly Board: (props: PuzzleBoardProps) => JSX.Element;

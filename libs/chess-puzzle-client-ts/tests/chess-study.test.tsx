@@ -171,11 +171,11 @@ test('rewind and choose between variations without losing either line', async ()
   const { s, move, close } = await session(chessSavedKv({}), false);
   move('d5e7');
   move('g8h8');
-  s.seek(0);
+  s.browse('start');
   flush();
   move('d5f6');
   expect(s.status()).toContain('check');
-  s.seek(-1);
+  s.browse('back');
   flush();
   expect(s.choices().map((m) => m.san)).toEqual(['Nf6+', 'Ne7+']);
   move('d5e7');

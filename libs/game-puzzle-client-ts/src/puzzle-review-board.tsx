@@ -32,6 +32,7 @@ function ReviewBoardSurface(props: {
   return (
     <Show when={model.ready()} fallback={<LoadingState size="lg" />}>
       <Board
+        onBrowse={client.directBoard ? model.onNavigate : undefined}
         mode="review"
         testId="chess-puzzle-review-board"
         size={props.size}
@@ -76,6 +77,7 @@ function ReviewFooter(props: {
   model: ReturnType<typeof usePuzzleReviewBoard>;
   writing: ReturnType<typeof usePuzzleMoveWriting>;
 }): JSX.Element {
+  const { client } = usePuzzleGame();
   const { model, writing } = props;
   return (
     <>
@@ -86,6 +88,7 @@ function ReviewFooter(props: {
         writing={writing}
         onSeek={model.onSeek}
         nav={{
+          directBoard: client.directBoard,
           canGoBack: model.canGoBack(),
           canGoForward: model.canGoForward(),
           onNavigate: model.onNavigate,
@@ -135,7 +138,10 @@ function PuzzleReview(props: {
     },
   });
 
-  const swipe = puzzleSwipeHandlers(model.onNavigate);
+  const { client } = usePuzzleGame();
+  const swipe = client.directBoard
+    ? undefined
+    : puzzleSwipeHandlers(model.onNavigate);
   return (
     <BoardFit
       height="bounded"

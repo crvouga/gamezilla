@@ -93,7 +93,8 @@ export function ChessGameBoard(
       fenSyncKey={props.syncKey}
       lastMove={chessMoveSquares(props.lastAction)}
       orientation={requireTwoPlayerSide(props.orientation)}
-      interactive={props.interactive}
+      onBrowse={props.onBrowse}
+      interactive={props.interactive && !props.onBrowse}
       sound={props.sound === false ? false : undefined}
       endSound={false}
       arrival={props.arrival}
@@ -113,7 +114,8 @@ export function ChessGameBoard(
 }
 export const chessPresentation: GameClientPresentation = {
   Study: ChessStudy,
-  canFlip: true,
+  directBoard: true,
+  canFlip: false,
   cues: 'board-owned',
   name: () => t`chess`,
   goal: () => t`Checkmate the other king to win.`,

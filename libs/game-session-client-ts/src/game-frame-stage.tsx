@@ -68,6 +68,7 @@ export function FrameStage(
       }}
       players={
         <FramePlayersView
+          directBoard={props.directBoard}
           table={stageTable(props)}
           people={props.people}
           onChoose={props.onChoose}

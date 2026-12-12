@@ -1,6 +1,7 @@
 import { indexFromSquare } from '@pkgs/chess-board-core-shared-ts/geometry';
 import type { Square } from '@pkgs/chess-board-core-shared-ts/types';
 import { squareAt } from '@pkgs/chess-board-root-shared-ts/board-box';
+import type { ChessBoardProps } from '@pkgs/chess-board-root-shared-ts/chess-board-types';
 import { useTimers } from '@pkgs/clock-client-ts/solid';
 import type { Timers } from '@pkgs/clock-shared-ts/types';
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
@@ -15,8 +16,14 @@ import styles from './inspection.module.css';
 
 type GestureOptions = ConstructorParameters<typeof InspectionGesture>[1];
 
+type TravelProps = {
+  readonly ctrl: BoardController;
+  readonly turn: () => void;
+  readonly lastFrom: Square | undefined;
+  readonly onBrowse: ChessBoardProps['onBrowse'];
+};
 type InspectionArgs = {
-  readonly props: { readonly ctrl: BoardController };
+  readonly props: TravelProps;
   readonly timers: Timers;
   readonly viewport: HTMLDivElement;
   readonly surface: () => HTMLDivElement | undefined;
@@ -76,7 +83,15 @@ function inspectionOptions(args: InspectionArgs): GestureOptions {
     timers: args.timers,
     cancelPlay: ctrl.cancelPress,
     mayInspect: () => ctrl.model.interaction().pendingPromotion === null,
-    mayHold: () => mayHoldPress(ctrl),
+    mayHold: () => mayHoldPress(ctrl) || !ctrl.model.interaction().interactive,
+    readOnly: () => !ctrl.model.interaction().interactive,
+    rewind: () => {
+      const press = ctrl.session.state();
+      return press.kind === 'press' && press.square === args.props.lastFrom;
+    },
+    browse: (direction) => args.props.onBrowse?.(direction),
+    canBrowse: () => !!args.props.onBrowse,
+    turn: args.props.turn,
     read: (point) => readAt(args, point),
     paint: (view) => paintView(args, view),
   };
@@ -84,11 +99,12 @@ function inspectionOptions(args: InspectionArgs): GestureOptions {
 
 /** Magnifies its playable board around the inspection gesture. While magnified,
  * the surface is inert so reading or panning it cannot submit a move. */
-export function ChessBoardInspection(props: {
-  readonly ctrl: BoardController;
-  readonly fixed: boolean;
-  readonly children: JSX.Element;
-}) {
+export function ChessBoardInspection(
+  props: TravelProps & {
+    readonly fixed: boolean;
+    readonly children: JSX.Element;
+  }
+) {
   const timers = useTimers();
   const [inspecting, setInspecting] = createSignal(false);
   const [square, setSquare] = createSignal<Square | null>(null);

@@ -70,7 +70,7 @@ function useLineNavigation(args: {
 
 export function usePuzzleLine(): Accessor<PuzzleLineModel> {
   const dispatch = useSpaceRoomDispatch();
-  const { game } = usePuzzleGame();
+  const { game, client } = usePuzzleGame();
   const firstSolveIdx = puzzleLineLayout(game.puzzles).start;
   const writing = usePuzzleMoveWriting();
   const signals = readPuzzleLineSignals();
@@ -109,6 +109,7 @@ export function usePuzzleLine(): Accessor<PuzzleLineModel> {
       solveIdx() === furthestSolveIdx(),
     writing,
     nav: {
+      directBoard: client.directBoard,
       canGoBack: nav().canGoBack,
       canGoForward: nav().canGoForward,
       onNavigate,

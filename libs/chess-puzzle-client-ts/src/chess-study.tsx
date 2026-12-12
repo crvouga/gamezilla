@@ -51,7 +51,9 @@ function StudyBoard(props: { state: StudyState }): JSX.Element {
   const look = useChessBoardLook();
   const arrows = createMemo(() => {
     const arrow = s.arrow();
-    return arrow ? [arrow] : [];
+    return arrow
+      ? [arrow]
+      : s.choices().flatMap((move) => squares(move.uci) ?? []);
   });
   return (
     <ChessBoard
@@ -61,6 +63,7 @@ function StudyBoard(props: { state: StudyState }): JSX.Element {
       fenSyncKey={s.revision()}
       orientation={s.flipped() ? 'black' : 'white'}
       interactive={s.interactive()}
+      onBrowse={s.waiting() ? undefined : s.browse}
       premoves={false}
       endSound={false}
       enableUserArrows={!s.practice}
@@ -91,8 +94,13 @@ function StudyStatus(props: { state: StudyState }): JSX.Element {
         {s.practice
           ? s.done()
             ? s.line.explanation
-            : t`Find the continuation. The other side replies automatically.`
-          : t`Play either side. Step back and make a different move to add a branch.`}
+            : t`Find the continuation. Swipe right from empty space to retry.`
+          : t`Tap the last move’s empty origin to undo. Swipe right to rewind or left to follow a line.`}
+      </P>
+      <P variant="caption" tone="secondary">
+        {s.done()
+          ? t`Tap the left half to retry.`
+          : t`Swipe vertically to flip · Pinch to inspect`}
       </P>
     </Surface>
   );
@@ -122,12 +130,6 @@ function DrillControls(props: ActiveProps): JSX.Element {
         >
           <Button title={t`Next tactic`} onClick={next} />
         </Show>
-        <Button
-          title={t`Retry`}
-          variant="outline"
-          intent="neutral"
-          onClick={s.reset}
-        />
         <Button
           title={t`Analyze`}
           variant="outline"
@@ -162,20 +164,6 @@ function BranchControls(props: ActiveProps): JSX.Element {
       <StackHorizontal wrap gap="xs">
         <Button
           size="sm"
-          title={t`Back one`}
-          variant="outline"
-          disabled={!s.moves().length}
-          onClick={() => s.seek(-1)}
-        />
-        <Button
-          size="sm"
-          title={t`Start`}
-          variant="outline"
-          disabled={!s.moves().length}
-          onClick={s.reset}
-        />
-        <Button
-          size="sm"
           title={t`Practice line`}
           disabled={!s.moves().length}
           onClick={() => train(false)}
@@ -197,40 +185,23 @@ function BranchHistory(props: { state: StudyState }): JSX.Element {
   return (
     <StackVertical gap="xs">
       <Show when={s.moves().length}>
-        <StackHorizontal
-          wrap
-          gap="xs"
-          aria-label={t`Played moves`}
-          role="group"
-        >
-          <For each={[...s.moves()]}>
-            {(move, index) => (
-              <Button
-                size="sm"
-                title={move.san}
-                variant="ghost"
-                onClick={() => s.seek(index() + 1)}
-              />
-            )}
-          </For>
-        </StackHorizontal>
+        <P variant="mono">
+          {s
+            .moves()
+            .map((move) => move.san)
+            .join('  ')}
+        </P>
       </Show>
       <Show when={s.choices().length}>
         <P variant="label">
-          <Trans>Continue from here</Trans>
+          <Trans>Saved continuations</Trans>
         </P>
-        <StackHorizontal wrap gap="xs">
-          <For each={s.choices()}>
-            {(move) => (
-              <Button
-                size="sm"
-                variant="outline"
-                title={move.san}
-                onClick={() => s.attempt(move.uci)}
-              />
-            )}
-          </For>
-        </StackHorizontal>
+        <P variant="mono">
+          {s
+            .choices()
+            .map((move) => move.san)
+            .join('  ·  ')}
+        </P>
       </Show>
     </StackVertical>
   );
@@ -377,7 +348,7 @@ function StudyAside(props: ActiveProps): JSX.Element {
     <StackVertical gap="md">
       <Show when={!s.practice}>
         <BranchHistory state={s} />
-      </Show>{' '}
+      </Show>
       <Show when={s.practice && s.moves().length > 0}>
         <P variant="mono">
           {s
@@ -400,14 +371,6 @@ function Workspace(
       screenId="chess-study"
       title={s.line.title}
       keepTitle
-      facts={
-        <Button
-          size="sm"
-          variant="ghost"
-          title={t`Flip board`}
-          onClick={s.flip}
-        />
-      }
       actions={
         <Button
           size="sm"
@@ -421,15 +384,17 @@ function Workspace(
         panel
         stageAlign="center"
         setup={<StudyStatus state={s} />}
-        controls={
-          <Show
-            when={s.practice}
-            fallback={<BranchControls {...props} state={s} />}
-          >
-            <DrillControls {...props} state={s} />
-          </Show>
+        aside={
+          <StackVertical gap="md">
+            <Show
+              when={s.practice}
+              fallback={<BranchControls {...props} state={s} />}
+            >
+              <DrillControls {...props} state={s} />
+            </Show>
+            <StudyAside {...props} state={s} />
+          </StackVertical>
         }
-        aside={<StudyAside {...props} state={s} />}
       >
         <StudyBoard state={s} />
       </GameLayout>

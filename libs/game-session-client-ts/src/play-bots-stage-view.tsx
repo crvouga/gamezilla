@@ -105,6 +105,12 @@ function quietStatus(props: Props): boolean {
   );
 }
 
+function ViewActions(props: Props): JSX.Element {
+  return (
+    <BoardViewActions canFlip={props.canFlip} focus={!props.directBoard} />
+  );
+}
+
 function PlayActions(props: Props): JSX.Element {
   const rail = createRailCommands();
   return (
@@ -154,7 +160,7 @@ function PlayActions(props: Props): JSX.Element {
         </Show>
         <Show
           when={commandsOffered(props)}
-          fallback={<BoardViewActions canFlip={props.canFlip} focus />}
+          fallback={<ViewActions {...props} />}
         >
           <FrameGameMenu {...props} rail={rail} />
         </Show>

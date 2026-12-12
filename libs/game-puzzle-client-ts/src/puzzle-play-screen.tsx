@@ -46,15 +46,21 @@ import { usePuzzleShare } from './use-puzzle-share';
 
 const noop = (): void => {};
 
-function PuzzlePlayerBoardSlot(props: {
+type BoardSlotProps = {
   size: number;
   p: PuzzlePlayerChromeModel;
   live: boolean;
+  line: ReturnType<typeof usePuzzleLine>;
   timing: PuzzleReadinessTiming | undefined;
-}): JSX.Element {
+};
+function PuzzlePlayerBoardSlot(props: BoardSlotProps): JSX.Element {
   const { client } = usePuzzleGame();
   const Board = dynamic(() => client.Board);
   const p = props.p;
+  const browse = () =>
+    client.directBoard && (!props.live || !p.atFrontier()) && !p.isSpectator()
+      ? props.line().nav.onNavigate
+      : undefined;
   observePuzzleBoard(props.timing, () => ({
     id:
       props.live &&
@@ -72,6 +78,7 @@ function PuzzlePlayerBoardSlot(props: {
     >
       <Board
         mode="play"
+        onBrowse={browse()}
         testId="chess-puzzle-board"
         size={props.size}
         position={p.boardPosition() ?? ''}
@@ -107,10 +114,17 @@ function PuzzlePlayerBoardSlot(props: {
 function boardSlotFor(
   p: PuzzlePlayerChromeModel,
   timing: PuzzleReadinessTiming | undefined,
-  live: () => boolean
+  live: () => boolean,
+  line: ReturnType<typeof usePuzzleLine>
 ) {
   return (size: Accessor<number>): JSX.Element => (
-    <PuzzlePlayerBoardSlot size={size()} p={p} timing={timing} live={live()} />
+    <PuzzlePlayerBoardSlot
+      line={line}
+      size={size()}
+      p={p}
+      timing={timing}
+      live={live()}
+    />
   );
 }
 
@@ -209,6 +223,7 @@ function PuzzlePlayerChrome(props: {
   const allowance = usePuzzleAllowance();
   const line = usePuzzleLine();
   const { stage, places } = usePlayerPlaces(p, props.onFeedConfigApplied);
+  const live = () => places.nav.place().screen !== 'line';
   const result = usePuzzleResult(p);
   const share = usePuzzleShare(() => (p.isSpectator() ? null : p.puzzleId()));
   const correct = useCorrectSoFar(p);
@@ -232,11 +247,7 @@ function PuzzlePlayerChrome(props: {
         allowanceLabel={allowance.label()}
         ratingChange={result.ratingChange()}
         legend={<PuzzleLegend p={p} myId={myId()} />}
-        board={boardSlotFor(
-          p,
-          props.timing,
-          () => places.nav.place().screen !== 'line'
-        )}
+        board={boardSlotFor(p, props.timing, live, line)}
         line={line()}
         status={p.status()}
         hintStage={p.hintStage()}

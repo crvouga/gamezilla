@@ -99,6 +99,7 @@ function useFramePresentationFacts(model: FrameProps['model']) {
     name: (): string | undefined => shown()?.name(),
     goal: (): string | undefined => shown()?.goal?.(),
     boardFit: () => shown()?.frame.boardFit,
+    directBoard: () => shown()?.directBoard,
     canFlip: () => shown()?.canFlip,
     boardAlign: () => shown()?.frame.boardAlign,
     boardWorkspace: () => shown()?.frame.boardWorkspace === true,
@@ -141,14 +142,12 @@ function useFrameState(props: FrameProps) {
   const heard = useHeardTable(model);
   const live = useLiveCoach(model);
   const reviewed = useFrameReview(model, review, place.place);
-  const board = useFrameBoard(
-    model,
-    review,
-    heard.arrival,
-    () =>
+  const board = useFrameBoard(model, review, heard.arrival, {
+    suggested: () =>
       (review.live() ? live.pointed() : null) ??
-      reviewed.pointed(review.displayedPly())
-  );
+      reviewed.pointed(review.displayedPly()),
+    reviewing: () => place.place().screen === 'moves',
+  });
   const refusal = useRefusalText();
   const status = useStageStatus(model, board);
   const setup = useFrameSetup(model);
@@ -236,6 +235,7 @@ function FrameScreenView(props: {
       setupBoard={<GameSessionSetupBoard model={model} />}
       boardState={frame.boardState()}
       boardFit={frame.shown.boardFit()}
+      directBoard={frame.shown.directBoard()}
       canFlip={frame.shown.canFlip()}
       boardAlign={frame.shown.boardAlign()}
       boardWorkspace={frame.shown.boardWorkspace()}

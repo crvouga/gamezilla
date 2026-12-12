@@ -22,8 +22,37 @@
   display: block;
   padding: var(--ui-space-1) var(--ui-space-2);
   border-radius: var(--ui-radius-sm);
-  background: var(--ui-finish-surface);
+  background: var(--ui-finish-surface) var(--ui-color-surface);
   box-shadow: var(--ui-elev-card);
   color: var(--ui-color-text);
   font-size: var(--ui-font-size-xs);
+}
+
+.viewport[data-travel]::after {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 3rem;
+  height: 3rem;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  border-radius: var(--ui-radius-card);
+  background: var(--ui-color-surface);
+  color: var(--ui-color-text);
+  box-shadow: var(--ui-elev-card);
+  font-size: 1.5rem;
+  content: "↻";
+}
+.viewport[data-travel="back"]::after {
+  content: "←";
+}
+.viewport[data-travel="forward"]::after {
+  content: "→";
+}
+.viewport[data-travel="start"]::after {
+  content: "⇤";
+}
+.viewport[data-travel="end"]::after {
+  content: "⇥";
 }

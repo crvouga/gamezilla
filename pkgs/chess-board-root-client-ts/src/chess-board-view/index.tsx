@@ -172,6 +172,26 @@ function BoardVisuals(args: BoardBodyArgs): JSX.Element {
   );
 }
 
+function browseSquare(
+  args: Pick<BoardBodyArgs, 'props' | 'ctrl'>,
+  square: Square
+) {
+  const browse = args.props.onBrowse;
+  if (!browse) return false;
+  const ix = args.ctrl.model.interaction();
+  if (ix.pendingPromotion !== null) return false;
+  if (ix.interactive) {
+    if (ix.selected !== null || square !== args.props.lastMove?.from)
+      return false;
+    browse('back');
+  } else {
+    const left =
+      square.charAt(0) < 'e' === (args.ctrl.orientation() === 'white');
+    browse(left ? 'back' : 'forward');
+  }
+  return true;
+}
+
 function BoardOverlays(args: BoardBodyArgs): JSX.Element {
   const game = () => args.ctrl.model.game();
   const ix = () => args.ctrl.model.interaction();
@@ -203,8 +223,14 @@ function BoardOverlays(args: BoardBodyArgs): JSX.Element {
         boardTestId={args.boardTestId()}
         orientation={args.ctrl.orientation()}
         onSquareFocus={(square) => args.ctrl.onSquareFocus(square)}
-        onSquareActivate={args.ctrl.activateSquare}
-        interactive={ix().interactive && ix().pendingPromotion === null}
+        onSquareActivate={(square) => {
+          if (!browseSquare(args, square)) args.ctrl.activateSquare(square);
+        }}
+        interactive={
+          (ix().interactive || !!args.props.onBrowse) &&
+          ix().pendingPromotion === null
+        }
+        browsing={!ix().interactive && !!args.props.onBrowse}
         cursor={args.ctrl.cursor()}
         position={() => game().position}
         selected={() => ix().selected ?? ix().dragFrom}
@@ -253,6 +279,20 @@ function boardHostStyle(
   };
 }
 
+function boardKey(
+  args: Pick<BoardBodyArgs, 'props' | 'ctrl'>,
+  e: KeyboardEvent
+) {
+  if (
+    (e.key === 'Enter' || e.key === ' ') &&
+    browseSquare(args, args.ctrl.cursor())
+  ) {
+    e.preventDefault();
+    return;
+  }
+  args.ctrl.onKeyDown(e);
+}
+
 /** Presentational shell for {@link ChessBoard}: host element + paint stack. */
 export function ChessBoardView(args: {
   readonly props: ChessBoardProps;
@@ -280,7 +320,7 @@ export function ChessBoardView(args: {
         ...args.props.dataSet,
       })}
       ref={args.ctrl.setHost}
-      onKeyDown={(e) => args.ctrl.onKeyDown(e)}
+      onKeyDown={(event) => boardKey(args, event)}
       // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
       tabindex={0}
       role="application"
@@ -288,8 +328,12 @@ export function ChessBoardView(args: {
       aria-label={`Chess board, ${args.ctrl.orientation()} facing you`}
     >
       <span id={helpId} hidden>
-        Pinch or hold an empty square with no piece selected to inspect. Plus
-        zooms, arrows pan and Escape fits the board.
+        Pinch, hold an empty square, or use the wheel after focusing to inspect.
+        Plus zooms, arrows pan and Escape fits the board. Swipe vertically from
+        an empty square or press F to flip.
+        {args.props.onBrowse
+          ? 'Swipe sideways or use Page Up, Page Down, Home and End to review moves.'
+          : ''}
       </span>
       <BoardVisuals
         props={args.props}

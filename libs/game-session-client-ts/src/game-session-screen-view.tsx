@@ -77,6 +77,7 @@ export type GameFrameScreenData = FrameReviewHandlers & {
   readonly coachReview?: CoachReview | null | undefined;
   /** The game's own board and its controls; the only part the game draws. */
   readonly board?: JSX.Element;
+  readonly directBoard?: boolean | undefined;
   readonly canFlip?: boolean | undefined;
   /** The game's own private setup board, while the viewer arranges theirs. */
   readonly setupBoard?: JSX.Element;

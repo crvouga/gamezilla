@@ -2,7 +2,13 @@ import type { Timers } from '@pkgs/clock-shared-ts/types';
 import { attemptQuietly } from '../attempt-quietly';
 import { type Camera, CENTER, FIT, type Point, reframe, span } from './camera';
 
+type Direction = 'back' | 'forward' | 'start' | 'end';
 type Options = {
+  readonly turn: () => void;
+  readonly readOnly: () => boolean;
+  readonly rewind: () => boolean;
+  readonly canBrowse: () => boolean;
+  readonly browse: (direction: Direction) => void;
   readonly cancelPlay: () => void;
   readonly mayInspect: () => boolean;
   readonly mayHold: () => boolean;
@@ -17,6 +23,7 @@ function consume(event: Event) {
 }
 
 export class InspectionGesture {
+  private origin: Point | undefined;
   private view = FIT;
   private readonly pointers = new Map<number, Point>();
   private claimed = false;
@@ -67,6 +74,8 @@ export class InspectionGesture {
 
   private readonly interrupt = () => {
     this.clearHold();
+    this.preview(undefined);
+    this.origin = undefined;
     this.pointers.clear();
     this.untrack();
     this.claimed = false;
@@ -99,6 +108,8 @@ export class InspectionGesture {
   private claim() {
     this.clearHold();
     if (!this.claimed) this.opts.cancelPlay();
+    this.preview(undefined);
+    this.origin = undefined;
     this.claimed = true;
     for (const id of this.pointers.keys()) {
       attemptQuietly(() => this.viewport.setPointerCapture(id));
@@ -109,7 +120,7 @@ export class InspectionGesture {
     if (!this.opts.mayInspect()) return true;
     if (e.target instanceof Element && e.target.closest('[data-chess-fit]'))
       return true;
-    return e.pointerType !== 'touch' && this.view.scale === 1 && e.button !== 1;
+    return e.button !== 0 && e.button !== 1;
   }
 
   private awaitsHold(e: PointerEvent): boolean {
@@ -133,6 +144,7 @@ export class InspectionGesture {
     this.track();
     this.pointers.set(e.pointerId, point);
     if (this.awaitsHold(e)) {
+      this.origin = point;
       this.hold = this.opts.timers.setTimeout(() => {
         if (!this.opts.mayHold()) return;
         this.claim();
@@ -149,8 +161,15 @@ export class InspectionGesture {
     const old = this.pointers.get(e.pointerId);
     if (!old) return;
     if (!this.claimed) {
-      if (Math.hypot(e.clientX - old.x, e.clientY - old.y) > 4)
+      if (
+        Math.hypot(
+          e.clientX - (this.origin ?? old).x,
+          e.clientY - (this.origin ?? old).y
+        ) > 4
+      )
         this.clearHold();
+      if (this.origin && this.opts.mayHold())
+        this.preview(this.swipe(e, this.origin));
       this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
       return;
     }
@@ -172,8 +191,52 @@ export class InspectionGesture {
     );
   };
 
+  private travel(e: PointerEvent) {
+    const from = this.origin;
+    this.preview(undefined);
+    this.origin = undefined;
+    if (!from || e.type !== 'pointerup' || !this.opts.mayHold()) return;
+    const action = this.swipe(e, from) ?? this.tap(e, from);
+    if (!action) return;
+    consume(e);
+    this.opts.cancelPlay();
+    if (action === 'flip') this.opts.turn();
+    else this.opts.browse(action);
+  }
+
+  private preview(action: Direction | 'flip' | undefined) {
+    if (this.viewport.dataset['travel'] === action) return;
+    if (!action) delete this.viewport.dataset['travel'];
+    else this.viewport.dataset['travel'] = action;
+  }
+
+  private swipe(e: PointerEvent, from: Point) {
+    const dx = e.clientX - from.x;
+    const x = Math.abs(dx),
+      y = Math.abs(e.clientY - from.y);
+    const width = this.viewport.clientWidth;
+    const threshold = Math.max(32, width / 9);
+    if (y >= threshold && y > x * 1.5) return 'flip';
+    if (!this.opts.canBrowse() || x < threshold || x <= y * 1.5)
+      return undefined;
+    if (x > (width || Infinity) * 0.65) return dx < 0 ? 'end' : 'start';
+    return dx < 0 ? 'forward' : 'back';
+  }
+
+  private tap(e: PointerEvent, from: Point): Direction | undefined {
+    if (!this.opts.canBrowse()) return undefined;
+    const dx = e.clientX - from.x,
+      dy = e.clientY - from.y;
+    if (Math.hypot(dx, dy) >= 8) return undefined;
+    if (this.opts.readOnly())
+      return this.point(from).x < 0.5 ? 'back' : 'forward';
+    if (this.opts.rewind()) return 'back';
+    return undefined;
+  }
+
   private readonly end = (e: PointerEvent) => {
     if (!this.pointers.delete(e.pointerId)) return;
+    if (!this.claimed) this.travel(e);
     this.clearHold();
     if (this.claimed) {
       consume(e);
@@ -195,11 +258,19 @@ export class InspectionGesture {
     if (e.target === this.viewport || !this.claimed) this.end(e);
   };
 
+  private acceptsWheel(e: WheelEvent) {
+    if (!this.opts.mayInspect() || e.metaKey || e.altKey || e.shiftKey)
+      return false;
+    const focused = this.viewport.contains(
+      this.viewport.ownerDocument.activeElement
+    );
+    return this.view.scale > 1 || ((focused || e.ctrlKey) && e.deltaY < 0);
+  }
+
   private readonly wheel = (e: WheelEvent) => {
-    if (!this.opts.mayInspect() || (!e.ctrlKey && this.view.scale === 1))
-      return;
+    if (!this.acceptsWheel(e)) return;
     consume(e);
-    this.opts.cancelPlay();
+    this.interrupt();
     const unit =
       e.deltaMode === 1
         ? 16
@@ -207,7 +278,8 @@ export class InspectionGesture {
           ? this.viewport.clientWidth
           : 1;
     const anchor = this.point({ x: e.clientX, y: e.clientY });
-    const to = e.ctrlKey
+    const zoom = e.ctrlKey || Math.abs(e.deltaY) > Math.abs(e.deltaX);
+    const to = zoom
       ? anchor
       : this.point({
           x: e.clientX - e.deltaX * unit,
@@ -218,13 +290,14 @@ export class InspectionGesture {
         this.view,
         anchor,
         to,
-        e.ctrlKey ? Math.exp((-e.deltaY * unit) / 320) : 1
+        zoom ? Math.exp((-e.deltaY * unit) / 320) : 1
       )
     );
   };
 
   private readonly key = (e: KeyboardEvent) => {
     if (!this.opts.mayInspect() || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (this.view.scale === 1 && this.shortcut(e)) return;
     if (e.key === '+' || e.key === '=') {
       consume(e);
       this.opts.cancelPlay();
@@ -233,6 +306,23 @@ export class InspectionGesture {
       this.navigate(e);
     }
   };
+
+  private shortcut(e: KeyboardEvent) {
+    const keys: Record<string, Direction> = {
+      PageUp: 'back',
+      PageDown: 'forward',
+      Home: 'start',
+      End: 'end',
+    };
+    const direction = keys[e.key];
+    const turn = e.key.toLowerCase() === 'f';
+    if (!turn && !(direction && this.opts.canBrowse())) return false;
+    consume(e);
+    this.interrupt();
+    if (turn) this.opts.turn();
+    else if (direction) this.opts.browse(direction);
+    return true;
+  }
 
   private navigate(e: KeyboardEvent) {
     if (e.key === 'Escape' || e.key === '0') {

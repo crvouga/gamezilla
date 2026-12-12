@@ -23,6 +23,7 @@ function PlayBoard(props: PuzzleBoardProps): JSX.Element {
     <ChessBoard
       guidancePlacement="after"
       dataSet={{ testid: props.testId }}
+      onBrowse={props.onBrowse}
       fen={props.position}
       fenSyncKey={props.syncKey}
       orientation={requireTwoPlayerSide(props.orientation)}
@@ -51,6 +52,7 @@ function ReviewBoard(props: PuzzleBoardProps): JSX.Element {
     <ChessBoard
       fitSquare
       dataSet={{ testid: props.testId }}
+      onBrowse={props.onBrowse}
       fen={props.position}
       fenSyncKey={props.syncKey}
       orientation={requireTwoPlayerSide(props.orientation)}

@@ -146,3 +146,19 @@
     }
   }
 }
+
+.focusMark {
+  display: flex;
+  grid-area: 1 / -2;
+  justify-self: end;
+  color: var(--ui-color-primary-strong);
+}
+.playerRail .chipFrame[data-player-focus] .chipName {
+  padding-inline-end: var(--ui-space-5);
+}
+[data-game-fixed]:has(.playerRail [data-player-focus][aria-pressed="true"]) {
+  & [data-game-information],
+  & [data-game-slot="coach"] {
+    display: none;
+  }
+}

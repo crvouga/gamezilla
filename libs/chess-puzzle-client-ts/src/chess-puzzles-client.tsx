@@ -46,6 +46,7 @@ function ChessPuzzleCompanion(props: {
 }
 
 export const chessPuzzlesClient: GamePuzzlesClient = {
+  directBoard: true,
   Study: ChessStudy,
   Board: ChessPuzzleBoard,
   boardSizing: 'width',

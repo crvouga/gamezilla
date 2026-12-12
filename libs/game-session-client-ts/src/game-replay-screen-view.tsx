@@ -2,6 +2,7 @@ import { t } from '@lingui/core/macro';
 import { GameBoardStage } from '@pkgs/game-ui-client-ts/game-board-stage';
 import { GameMoveSteps } from '@pkgs/game-ui-client-ts/game-move-steps';
 import {
+  createPlayerFocus,
   GAME_PLAYER_CHIP_AVATAR_SIZE,
   GamePlayerChip,
   GamePlayerRail,
@@ -49,6 +50,7 @@ export type GameReplayMove = {
 };
 
 export type GameReplayScreenViewProps = {
+  readonly directBoard?: boolean | undefined;
   readonly onStudy?: (() => void) | undefined;
   /** Everyone who played, in seat order. */
   readonly players: readonly GameReplayPlayer[];
@@ -180,25 +182,37 @@ function ReplaySteps(props: GameReplayScreenViewProps): JSX.Element {
   const { last, seek } = useReplaySeek(props);
   return (
     <Show when={last() > 0}>
-      <GameMoveSteps
-        aria-label={t`Moves`}
-        testId="game-history-review-steps"
-        shown={props.ply}
-        last={last()}
-        onSeek={seek}
-        labels={{
-          first: t`Go to the start`,
-          back: t`Previous move`,
-          forward: t`Next move`,
-          last: t`Go to the final position`,
-        }}
-        testIds={{
-          first: 'game-history-review-first',
-          back: 'game-history-review-back',
-          forward: 'game-history-review-forward',
-          last: 'game-history-review-last',
-        }}
-      />
+      <Show
+        when={!props.directBoard}
+        fallback={
+          <P variant="caption">
+            <Trans>
+              Tap the left or right half to step. Swipe across the board to
+              jump.
+            </Trans>
+          </P>
+        }
+      >
+        <GameMoveSteps
+          aria-label={t`Moves`}
+          testId="game-history-review-steps"
+          shown={props.ply}
+          last={last()}
+          onSeek={seek}
+          labels={{
+            first: t`Go to the start`,
+            back: t`Previous move`,
+            forward: t`Next move`,
+            last: t`Go to the final position`,
+          }}
+          testIds={{
+            first: 'game-history-review-first',
+            back: 'game-history-review-back',
+            forward: 'game-history-review-forward',
+            last: 'game-history-review-last',
+          }}
+        />
+      </Show>
       <Show when={props.onStudy}>
         <Button
           size="sm"
@@ -253,7 +267,10 @@ function ReplayAvatar(props: {
 }
 
 function ReplaySeat(
-  props: GameReplayScreenViewProps & { readonly player: GameReplayPlayer }
+  props: GameReplayScreenViewProps & {
+    readonly player: GameReplayPlayer;
+    readonly focus: ReturnType<typeof createPlayerFocus>;
+  }
 ): JSX.Element {
   const won = () =>
     props.ply === props.moves.length &&
@@ -261,6 +278,7 @@ function ReplaySeat(
     props.players.some((p) => !p.winner);
   return (
     <GamePlayerChip
+      focus={props.directBoard ? props.focus : undefined}
       name={props.player.plainName}
       nameContent={
         <HistoryPlayers
@@ -287,6 +305,7 @@ function ReplaySeat(
 }
 
 function ReplayPlayers(props: GameReplayScreenViewProps): JSX.Element {
+  const focus = createPlayerFocus();
   const shown = createMemo(() => [
     ...props.players.filter((player) => player.you),
     ...props.players.filter((player) => !player.you),
@@ -297,7 +316,7 @@ function ReplayPlayers(props: GameReplayScreenViewProps): JSX.Element {
       dataSet={{ testid: 'game-history-review-players' }}
     >
       <For each={shown()}>
-        {(player) => <ReplaySeat {...props} player={player} />}
+        {(player) => <ReplaySeat focus={focus} {...props} player={player} />}
       </For>
     </GamePlayerRail>
   );

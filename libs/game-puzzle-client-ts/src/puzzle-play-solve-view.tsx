@@ -88,7 +88,16 @@ export function PuzzleSolveActions(
               </Show>
             }
           >
-            <LatestMoveButton {...props} />
+            <Show
+              when={props.line.nav.directBoard}
+              fallback={<LatestMoveButton {...props} />}
+            >
+              <P variant="caption">
+                <Trans>
+                  Swipe left across the board to return to the latest move.
+                </Trans>
+              </P>
+            </Show>
           </Show>
         }
         settings={

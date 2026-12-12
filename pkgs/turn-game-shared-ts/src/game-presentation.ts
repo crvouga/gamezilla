@@ -16,6 +16,9 @@ export type GameArrival = {
   readonly after: string;
 };
 export type GameBoardProps = {
+  readonly onBrowse?:
+    | ((direction: 'back' | 'forward' | 'start' | 'end') => void)
+    | undefined;
   readonly simulation?: GameSimulationControls | undefined;
   readonly position: string;
   /**
@@ -85,6 +88,7 @@ export type GameStudyProps = {
 };
 
 export type GamePresentation<View = unknown> = {
+  readonly directBoard?: boolean | undefined;
   readonly Study?: (props: GameStudyProps) => View;
   readonly name: () => string;
   readonly goal?: () => string;

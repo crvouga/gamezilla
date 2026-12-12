@@ -17,6 +17,7 @@ import { For } from 'solid-js';
 const NAV_SIZE = 'md';
 
 export type PuzzleMoveNavProps = {
+  directBoard?: boolean | undefined;
   canGoBack: boolean;
   canGoForward: boolean;
   onNavigate: (intent: PuzzleNavIntent) => void;

@@ -23,7 +23,7 @@ export function PuzzleLineActions(
   const { t } = useLingui();
   const mode = useLayoutMode();
   const steps = (): JSX.Element => (
-    <Show when={mode() === 'compact'}>
+    <Show when={mode() === 'compact' && !props.line.nav.directBoard}>
       <PuzzleMoveNavCommands nav={props.line.nav} />
     </Show>
   );

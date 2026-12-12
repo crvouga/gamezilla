@@ -21,9 +21,11 @@ import {
   type Accessor,
   createMemo,
   createSignal,
+  merge,
   Show,
   untrack,
 } from 'solid-js';
+import { browsePly } from './browse-ply';
 import { frameTable } from './game-frame-table';
 import type { FrameStatus } from './game-frame-view-types';
 import { gameSessionCanMove } from './game-session-can-move';
@@ -228,11 +230,27 @@ function useFrameBoardProps(
   );
 }
 
+function reviewNavigation(
+  review: GameSessionReview,
+  enabled: Accessor<boolean>
+) {
+  return {
+    get onBrowse() {
+      if (!enabled()) return undefined;
+      return browsePly(
+        review.displayedPly(),
+        review.game()?.moves.length ?? 0,
+        review.seek
+      );
+    },
+  };
+}
+
 export function useFrameBoard(
   model: GameSessionScreenModel,
   review: GameSessionReview,
   arrival: Accessor<GameArrival | null>,
-  suggested: Accessor<string | null>
+  options: { suggested: Accessor<string | null>; reviewing: Accessor<boolean> }
 ): FrameBoard {
   const presentation = useGamePresentation();
   const cues = useGameCuePort();
@@ -249,20 +267,27 @@ export function useFrameBoard(
       frameTable(model.current()?.sides ?? [], model.mySide()).near ?? 'white'
   );
   const props = useDeviceBoardProps(
-    useFrameBoardProps(model, review, {
-      position,
-      interactive,
-      orientation,
-      syncKey: reset,
-      arrival,
-      suggested,
-      onAction: (action) => {
-        void model.choose(gestureChoice(model, action)).catch(() => {
-          cues.play('refused');
-          setReset((value) => value + 1);
-        });
-      },
-    }),
+    merge(
+      useFrameBoardProps(model, review, {
+        position,
+        interactive,
+        orientation,
+        syncKey: reset,
+        arrival,
+        suggested: options.suggested,
+        onAction: (action) => {
+          void model.choose(gestureChoice(model, action)).catch(() => {
+            cues.play('refused');
+            setReset((value) => value + 1);
+          });
+        },
+      }),
+      reviewNavigation(
+        review,
+        () =>
+          options.reviewing() && presentation(position()).directBoard === true
+      )
+    ),
     () => presentation(position()).canFlip
   );
   const frame = createMemo(() => {

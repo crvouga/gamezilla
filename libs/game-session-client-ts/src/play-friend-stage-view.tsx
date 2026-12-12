@@ -232,12 +232,17 @@ function LiveActions(props: Props): JSX.Element {
       <HeldActions {...props} />
       <Show
         when={commandsOffered(props)}
-        fallback={<BoardViewActions canFlip={props.canFlip} focus />}
+        fallback={
+          <BoardViewActions
+            canFlip={props.canFlip}
+            focus={!props.directBoard}
+          />
+        }
       >
         <FrameGameMenu {...props} rail={rail} />
       </Show>
       <Show when={props.viewerSide === null && commandsOffered(props)}>
-        <BoardViewActions focus />
+        <BoardViewActions focus={!props.directBoard} />
       </Show>
       <MatchActions {...props} rail={rail} />
     </GameActionBar>

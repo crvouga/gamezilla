@@ -29,9 +29,7 @@ function useLineState(session: Session, book: StudyBook) {
     session.resume ? trace(line.position, line.actions) : []
   );
   const [revision, setRevision] = createSignal(0);
-  const [flipped, setFlipped] = createSignal(
-    line.position.split(' ')[1] === 'b'
-  );
+  const flipped = () => line.position.split(' ')[1] === 'b';
   const fen = () => moves().at(-1)?.fen ?? line.position;
   const path = () => ({
     position: line.position,
@@ -64,7 +62,6 @@ function useLineState(session: Session, book: StudyBook) {
     replace,
     append,
     flipped,
-    flip: () => setFlipped((v) => !v),
   };
 }
 
@@ -204,7 +201,19 @@ export function useStudySession(session: Session, book: StudyBook) {
     status: createMemo(() => situation(state.fen())),
     ...drill,
     practice: session.practice,
-    seek: (index: number) => state.replace(state.moves().slice(0, index)),
+    browse: (direction: 'back' | 'start' | 'forward' | 'end') => {
+      if (direction === 'start' || (direction === 'back' && session.practice)) {
+        drill.reset();
+        return;
+      }
+      if (session.practice) return;
+      if (direction === 'back') {
+        state.replace(state.moves().slice(0, -1));
+        return;
+      }
+      const next = state.choices()[0];
+      if (next) drill.attempt(next.uci);
+    },
   };
 }
 
