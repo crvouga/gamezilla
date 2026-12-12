@@ -170,9 +170,9 @@ export const ControlMovedElsewhere: Story = {
         'Control moved to another device.'
       )
     ).toBeVisible();
-    await expect(
-      canvas.getByRole('button', { name: 'Stop space' })
-    ).toBeDisabled();
+    await waitFor(() =>
+      expect(canvas.getByRole('button', { name: 'Stop space' })).toBeDisabled()
+    );
   },
 };
 

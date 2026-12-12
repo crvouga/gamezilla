@@ -445,7 +445,9 @@ function ActivityButton(props: SpaceBarProps): JSX.Element {
   );
 }
 
-function SpaceTools(props: SpaceBarProps): JSX.Element {
+function SpaceTools(
+  props: SpaceBarProps & { following: boolean }
+): JSX.Element {
   const { t } = useLingui();
   const session = useSpaceSessionStatus();
   return (
@@ -456,7 +458,7 @@ function SpaceTools(props: SpaceBarProps): JSX.Element {
         shortLabel={t`Settings`}
         icon={SettingsIcon}
         onPress={props.onSettings}
-        disabled={session?.following}
+        disabled={props.following}
         testId={props.testIds?.settings}
       />
       <BarButton
@@ -483,7 +485,7 @@ function SpaceTools(props: SpaceBarProps): JSX.Element {
         icon={LogOutIcon}
         destructive
         onPress={props.onStop ? undefined : props.onLeave}
-        disabled={session?.following && !session.paused}
+        disabled={props.following && !session?.paused}
         testId={props.testIds?.leave}
       />
       <BarButton
@@ -493,7 +495,7 @@ function SpaceTools(props: SpaceBarProps): JSX.Element {
         icon={PowerIcon}
         destructive
         onPress={props.onStop}
-        disabled={session?.following}
+        disabled={props.following}
         testId={props.testIds?.stop}
       />
     </div>
@@ -577,7 +579,9 @@ export function SpaceBar(props: SpaceBarProps): JSX.Element {
             </div>
           </Show>
         </div>
-        <SpaceTools {...props} />
+        <Show when={session?.following ? 'following' : 'controlling'} keyed>
+          {(mode) => <SpaceTools {...props} following={mode === 'following'} />}
+        </Show>
       </Bar>
     </div>
   );
