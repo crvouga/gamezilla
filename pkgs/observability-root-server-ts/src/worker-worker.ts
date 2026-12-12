@@ -10,7 +10,7 @@ import {
 
 export const CONTEXT_CAPABILITY = 'async-context' as const;
 
-export type ExecutionWaitUntil = (promise: Promise<unknown>) => void;
+type ExecutionWaitUntil = (promise: Promise<unknown>) => void;
 
 export type WorkerTelemetry = TelemetryRuntime & {
   readonly provider: NodeTracerProvider;

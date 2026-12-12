@@ -5,7 +5,7 @@ export type PrometheusFetch = (
   init?: RequestInit
 ) => Promise<Response>;
 
-export type PrometheusOptions = {
+type PrometheusOptions = {
   readonly baseUrl: string;
   readonly user: string;
   readonly token: string;
