@@ -11,6 +11,7 @@ import { LiveSpacePill } from '@pkgs/ui-root-client-ts/app-bar';
 import { AppFrame } from '@pkgs/ui-root-client-ts/app-frame';
 import {
   AppFrameChromeProvider,
+  useAppFrameLiveSpace,
   usePublishLiveSpace,
 } from '@pkgs/ui-root-client-ts/app-frame-chrome';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
@@ -149,6 +150,7 @@ function RouteBody(props: {
   readonly children: JSX.Element;
 }): JSX.Element {
   const mode = useLayoutMode();
+  const liveSpace = useAppFrameLiveSpace();
   return (
     <Switch
       fallback={
@@ -159,6 +161,7 @@ function RouteBody(props: {
               tabs={STORY_APP_TABS}
               pathname={props.route.pathname}
               onSelect={fn()}
+              dock={liveSpace()}
             />
           </Show>
         </StackVertical>
