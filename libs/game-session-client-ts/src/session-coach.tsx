@@ -25,9 +25,11 @@ export function SessionCoach(props: FramePlaceProps): JSX.Element {
           {(message) => (
             <CoachLine
               hushed
-              fixedHeight={false}
+              about="game"
+              fixedHeight
               message={message()}
               numberOfLines={2}
+              dataSet={{ 'coach-hint': '' }}
             />
           )}
         </Show>

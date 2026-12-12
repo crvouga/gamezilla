@@ -178,6 +178,13 @@
   .coach [data-coach-figures] {
     display: none;
   }
+  .coach:has([data-coach-hint]) {
+    min-height: 0;
+    & [data-component="SpeakingAvatar"] > :not([data-component="SpeechBubble"]),
+    & [data-component="SpeechBubble"] > :first-child {
+      display: none;
+    }
+  }
   @media (pointer: coarse) {
     [data-game-fixed]:has(> .coach) [data-board-guidance] {
       display: none;
