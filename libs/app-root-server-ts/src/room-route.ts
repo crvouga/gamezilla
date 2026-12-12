@@ -18,6 +18,18 @@ export const ROOM_ACTOR_CLIENT_ID_HEADER = 'x-actor-client-id';
 
 export const ROOM_ACTOR_GRANTS_HEADER = 'x-actor-grants';
 
+const SPACE_ROOM_PREFIX = 'space:';
+
+const MATCH_ROOM_PREFIX = 'chess-match:';
+
+const REMATCH_GAME_PREFIX = 'rematch:';
+
+// Space ids and match game ids are 36-character UUIDs. A rematch id is
+// `rematch:` plus the previous id, so `chess-match:rematch:<uuid>` is 56
+// characters and each further rematch adds 8. 256 admits that chain.
+// Fixture topics such as `space:the-space` are shorter. No id charset.
+const ROOM_TOPIC_MAX_LENGTH = 256;
+
 type RoomActor = {
   readonly memberId: string;
   readonly deviceId: string;
@@ -31,6 +43,8 @@ export function createRoomApp(roomGrants: ComposedSubServers['roomGrants']) {
     if (topic.length === 0) {
       return c.json({ error: 'missing topic query parameter' }, 400);
     }
+    const unknown = roomTopicRefusal(topic);
+    if (unknown !== null) return c.json({ error: unknown }, 403);
 
     if (!isWebSocketUpgrade(c.req.raw))
       return await answerAdmission(c, roomGrants, topic);
@@ -64,6 +78,8 @@ async function answerAdmission(
   roomGrants: ComposedSubServers['roomGrants'],
   topic: string
 ): Promise<Response> {
+  const unknown = roomTopicRefusal(topic);
+  if (unknown !== null) return c.json({ error: unknown }, 403);
   const actor = await resolveRoomActor(c);
   const grants = await decideRoomGrants(roomGrants, { topic, actor });
   if (grants === null) return c.json({ error: 'undecided' }, 503);
@@ -79,10 +95,36 @@ function isWebSocketUpgrade(request: Request): boolean {
   return request.headers.get('upgrade')?.toLowerCase() === 'websocket';
 }
 
+function roomTopicRefusal(topic: string): string | null {
+  return admittedRoomTopic(topic) ? null : 'unknown room';
+}
+
+function admittedRoomTopic(topic: string): boolean {
+  if (topic.length === 0 || topic.length > ROOM_TOPIC_MAX_LENGTH) return false;
+  if (topic.startsWith(SPACE_ROOM_PREFIX))
+    return singleRoomId(topic.slice(SPACE_ROOM_PREFIX.length));
+  if (topic.startsWith(MATCH_ROOM_PREFIX))
+    return matchGameId(topic.slice(MATCH_ROOM_PREFIX.length));
+  return false;
+}
+
+function singleRoomId(id: string): boolean {
+  return id.length > 0 && !id.includes(':');
+}
+
+function matchGameId(id: string): boolean {
+  let rest = id;
+  while (rest.startsWith(REMATCH_GAME_PREFIX))
+    rest = rest.slice(REMATCH_GAME_PREFIX.length);
+  return singleRoomId(rest);
+}
+
 function roomRefusal(topic: string, grants: readonly string[]): string | null {
-  if (topic.startsWith('space:') && !spaceRoomAdmits(grants))
+  const unknown = roomTopicRefusal(topic);
+  if (unknown !== null) return unknown;
+  if (topic.startsWith(SPACE_ROOM_PREFIX) && !spaceRoomAdmits(grants))
     return 'not in the space';
-  if (topic.startsWith('chess-match:') && !matchRoomAdmits(grants))
+  if (topic.startsWith(MATCH_ROOM_PREFIX) && !matchRoomAdmits(grants))
     return 'not in a match space';
   return null;
 }
