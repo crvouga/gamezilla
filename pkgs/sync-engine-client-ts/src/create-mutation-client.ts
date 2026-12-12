@@ -32,7 +32,6 @@ import { reobserveParsedPendingChoice } from '@pkgs/sync-engine-snapshots-client
 import type { CreateId } from '@pkgs/uuid-shared-ts/create-id';
 import { assertUuid } from '@pkgs/uuid-shared-ts/uuid';
 import { createUuidV7 } from '@pkgs/uuid-shared-ts/uuid-v7';
-import { LOCAL_WRITE_CAPTURE } from './local-write-capture';
 import { bindTxToDb } from './merge-upsert';
 import type { MutationVerdict } from './mutation-status';
 import { OFFLINE_REFUSAL } from './online-only-refusal';
@@ -42,6 +41,9 @@ import {
   storeMutationChoice,
 } from './store-mutation-choice';
 
+export const LOCAL_WRITE_CAPTURE = deferredModule(
+  () => import('@pkgs/sync-engine-shared-ts/write-capture')
+);
 const AST_MUTATION_SQL = deferredModule(
   () => import('@pkgs/sync-engine-shared-ts/wrap-mutation-db')
 );

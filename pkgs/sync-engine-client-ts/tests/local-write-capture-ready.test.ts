@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
 import { SqlClientImplMockingbirdSqlite } from '@pkgs/sql-client-sqlite-root-shared-ts/impl-mockingbird-sqlite';
 import { createLocalSyncEngine } from '@pkgs/sync-engine-client-ts/create-local-sync-engine';
-import { LOCAL_WRITE_CAPTURE } from '@pkgs/sync-engine-client-ts/local-write-capture';
+import { LOCAL_WRITE_CAPTURE } from '@pkgs/sync-engine-client-ts/create-mutation-client';
 import { syncEngineLocalSchema } from '@pkgs/sync-engine-shared-ts/tables';
 
 test('a new engine has the write code loaded, so no first write waits to download it', async () => {

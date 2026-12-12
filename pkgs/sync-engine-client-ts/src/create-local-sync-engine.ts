@@ -23,12 +23,12 @@ import { isSqliteClosedError } from '@pkgs/sync-engine-shared-ts/is-pubsub-close
 import type { QueryObservers } from '@pkgs/sync-engine-snapshots-client-ts/query-observer';
 import { attachPushIfConfigured, detachPush } from './attach-configured-push';
 import { mutationCanceller } from './cancel-unaccepted-mutation';
+import { LOCAL_WRITE_CAPTURE } from './create-mutation-client';
 import { interruptedOnFailure } from './interrupted-on-failure';
 import { seedLastSyncedAt } from './last-synced';
 import { clearLocalCache, migrateLocalSchema } from './local-schema-migrate';
 import type { LocalSyncStatusStore } from './local-sync-status';
 import { createLocalSyncStatusStore } from './local-sync-status';
-import { LOCAL_WRITE_CAPTURE } from './local-write-capture';
 import { reapplyPendingAfterWipe } from './merge';
 import {
   MutationUploadQueue,
