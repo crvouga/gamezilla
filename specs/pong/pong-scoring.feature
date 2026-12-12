@@ -63,5 +63,5 @@ Feature: Score points and finish Pong
       Given Pong is finished with a score of 2 to 0 and a target score of 2
       When Alice closes and reopens the app
       And Alice opens the finished Pong game in history
-      Then Alice sees the final Pong score of 2 to 0 without paddle controls
+      Then Alice sees the final Pong score of 2 to 0 with no paddle buttons
       And Alice is not offered a move list in Pong because both paddles can be guided at once

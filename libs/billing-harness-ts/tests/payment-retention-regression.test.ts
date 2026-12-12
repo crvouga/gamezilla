@@ -13,7 +13,11 @@ test('payment retention ages a deleted account without creating fresh subscripti
       '-t',
       'Ordinary payment retention expires after seven years',
     ],
-    { cwd: resolve(import.meta.dirname, '..'), encoding: 'utf8' }
+    {
+      cwd: resolve(import.meta.dirname, '..'),
+      encoding: 'utf8',
+      maxBuffer: 64 * 1024 * 1024,
+    }
   );
   expect(result.error).toBeUndefined();
   expect(result.status).toBe(0);
