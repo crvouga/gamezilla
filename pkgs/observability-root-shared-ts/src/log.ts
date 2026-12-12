@@ -8,9 +8,7 @@ import { addEvent, EVENT } from './events';
 import { allowlistedAttributes } from './redaction';
 import { activeSpan } from './span';
 
-export type LogSeverity = 'debug' | 'info' | 'warn' | 'error';
-
-export type CorrelatedLogEvent = DiagnosticLog;
+type CorrelatedLogEvent = DiagnosticLog;
 
 const LOG_EVENT_BRIDGE = Symbol.for('@pkgs/observability.log-event');
 

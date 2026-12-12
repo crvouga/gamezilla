@@ -2,7 +2,7 @@ import type { ObjectStore } from '@pkgs/object-store-root-shared-ts/interface';
 import type { Fields } from './untrusted-fields';
 import { fieldsOf, numberOf, textOf } from './untrusted-fields';
 
-export type LocalTraceSource =
+type LocalTraceSource =
   | { readonly kind: 'ndjson'; readonly path: string }
   | { readonly kind: 'tempo'; readonly url: string };
 

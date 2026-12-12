@@ -84,7 +84,7 @@ export const ATTR = {
   PROCESS_EXIT_SIGNAL: 'process.exit.signal',
 } as const;
 
-export type AttrValue = {
+type AttrValue = {
   'user.id': string;
   'session.id': string;
   'service.name': string;
