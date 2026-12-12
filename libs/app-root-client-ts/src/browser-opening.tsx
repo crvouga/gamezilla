@@ -55,7 +55,7 @@ export function BrowserOpening(props: {
     root.addEventListener('click', resumeActivity, options);
     root.addEventListener('keydown', resumeActivity, options);
     window?.addEventListener('popstate', resumeActivity, options);
-    for (const callback of revealed.splice(0)) callback();
+    for (const callback of revealed.splice(0)) timers.setTimeout(callback, 0);
   };
   const afterReveal = (callback: () => void): void => {
     if (opening === null) callback();
@@ -72,7 +72,9 @@ export function BrowserOpening(props: {
               : finishOpeningAfterFonts({
                   fonts: document.fonts,
                   timers,
-                  finish: reveal,
+                  finish: () => {
+                    timers.setTimeout(reveal, 0);
+                  },
                 }),
           quietActivity: () => !interactions.signal.aborted,
           afterReveal,

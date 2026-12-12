@@ -1,4 +1,4 @@
-// @io-wall-ok locale
+import { dateTimeFormat } from '@pkgs/intl-format-client-ts/intl-format';
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { Badge } from '@pkgs/ui-root-client-ts/badge';
 import type { JSX } from '@solidjs/web';
@@ -20,7 +20,7 @@ export function useMomentLabel(): (at: string | number) => string {
   return (at) => {
     const date = new Date(at);
     if (Number.isNaN(date.getTime())) return String(at);
-    return new Intl.DateTimeFormat(i18n().locale, {
+    return dateTimeFormat(i18n().locale, {
       dateStyle: 'medium',
       timeStyle: 'short',
     }).format(date);

@@ -178,6 +178,23 @@ export type TimelineEntryProps = {
   readonly footer?: JSX.Element | undefined;
   /** Gently lifts authored entries in a subtle surface container on the rail. */
   readonly emphasized?: boolean | undefined;
+  /**
+   * Where the entry sits in its day when the timeline is drawn one row at a
+   * time (a virtualized list) instead of inside a `TimelineGroup`: the rail
+   * stops above the first entry and below the last. The entry then draws as
+   * a plain block, since its row is the list item.
+   */
+  readonly place?: TimelinePlace | undefined;
+  readonly dataSet?: ComponentDataSet | undefined;
+};
+
+export type TimelinePlace = 'first' | 'middle' | 'last' | 'only';
+
+export type TimelineDayHeadingProps = {
+  /** The day's heading; nothing is drawn but the spacing when absent. */
+  readonly label?: JSX.Element | undefined;
+  /** The first day on the timeline, with no gap above it. */
+  readonly leading: boolean;
   readonly dataSet?: ComponentDataSet | undefined;
 };
 
@@ -237,22 +254,13 @@ function TimelineMarker(props: {
   );
 }
 
-/** One event row connected to its siblings along the `TimelineGroup` rail. */
-export function TimelineEntry(props: TimelineEntryProps): JSX.Element {
+function TimelineEntryContent(props: TimelineEntryProps): JSX.Element {
   const hasHeader = (): boolean =>
     props.header !== undefined ||
     props.timestamp !== undefined ||
     props.trailing !== undefined;
   return (
-    <li
-      class={styles['timelineEntry']}
-      {...dataAttrs({
-        component: 'TimelineEntry',
-        tone: props.tone ?? 'neutral',
-        ...(props.emphasized === true ? { emphasized: 'true' } : {}),
-        ...props.dataSet,
-      })}
-    >
+    <>
       <TimelineMarker icon={props.icon} />
       <div class={styles['timelineContent']}>
         <Show when={hasHeader()}>
@@ -277,6 +285,60 @@ export function TimelineEntry(props: TimelineEntryProps): JSX.Element {
           <div class={styles['timelineFooter']}>{props.footer}</div>
         </Show>
       </div>
-    </li>
+    </>
+  );
+}
+
+/**
+ * One event row connected to its siblings along the `TimelineGroup` rail,
+ * or, given a `place`, one row of a virtualized timeline.
+ */
+export function TimelineEntry(props: TimelineEntryProps): JSX.Element {
+  const attrs = () =>
+    dataAttrs({
+      component: 'TimelineEntry',
+      tone: props.tone ?? 'neutral',
+      ...(props.emphasized === true ? { emphasized: 'true' } : {}),
+      ...(props.place === undefined ? {} : { place: props.place }),
+      ...props.dataSet,
+    });
+  return (
+    <Show
+      when={props.place === undefined}
+      fallback={
+        <div class={styles['timelineEntry']} {...attrs()}>
+          <TimelineEntryContent {...props} />
+        </div>
+      }
+    >
+      <li class={styles['timelineEntry']} {...attrs()}>
+        <TimelineEntryContent {...props} />
+      </li>
+    </Show>
+  );
+}
+
+/**
+ * A day's heading on a timeline drawn one row at a time (a virtualized
+ * list): the same heading and spacing a `TimelineGroup` gives its day.
+ */
+export function TimelineDayHeading(
+  props: TimelineDayHeadingProps
+): JSX.Element {
+  return (
+    <div
+      class={styles['timelineDayRow']}
+      {...dataAttrs({
+        component: 'TimelineDayHeading',
+        ...(props.leading ? { leading: 'true' } : {}),
+        ...props.dataSet,
+      })}
+    >
+      <Show when={props.label !== undefined && props.label !== null}>
+        <h3 class={`text textSectionLabel ${styles['timelineDateHeading']}`}>
+          {props.label}
+        </h3>
+      </Show>
+    </div>
   );
 }
