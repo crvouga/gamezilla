@@ -122,18 +122,6 @@ export const ROLE = defineCatalog({
   personRequestableInCommon: 'person:requestable-in-common',
   personInvitable: 'person:invitable',
   personInvitableFriend: 'person:invitable-friend',
-  profileAudience: 'audience:profile',
-  profileFriendAudience: 'audience:profile:friend',
-  activityAudience: 'audience:activity',
-  activityFriendAudience: 'audience:activity:friend',
-  friendsAudience: 'audience:friends',
-  friendsFriendAudience: 'audience:friends:friend',
-  matchesAudience: 'audience:matches',
-  matchesFriendAudience: 'audience:matches:friend',
-  statsAudience: 'audience:stats',
-  statsFriendAudience: 'audience:stats:friend',
-  presenceAudience: 'audience:presence',
-  presenceFriendAudience: 'audience:presence:friend',
   gameSessionCreator: 'game-session:creator',
 });
 export type AppRole = (typeof ROLE)[keyof typeof ROLE];

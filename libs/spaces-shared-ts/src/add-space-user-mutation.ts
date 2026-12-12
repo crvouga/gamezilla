@@ -1,11 +1,17 @@
 import { requireInMutation } from '@libs/permissions-shared-ts/mutation-permission';
 import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
+import { deferredModule } from '@pkgs/async-root-shared-ts/deferred';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import { defineMutation } from '@pkgs/sync-engine-shared-ts/define-mutation';
 import { MutationError } from '@pkgs/sync-engine-shared-ts/mutations-types';
 import { z } from 'zod';
 import { spaceUserEntityId } from './participation-ids';
 import { requireSpacePermission, spaceIdArgs } from './space-mutation-helpers';
+
+const ACCESS_SCOPE = deferredModule(
+  () => import('@libs/permissions-shared-ts/access-scope')
+);
+
 export const addSpaceUserMutation = defineMutation({
   name: 'addSpaceUser',
   args: spaceIdArgs.extend({ userId: z.string().min(1) }),
@@ -21,9 +27,7 @@ export const addSpaceUserMutation = defineMutation({
         'Host is already a space user.'
       );
     }
-    const { readPersonScope } = await import(
-      '@libs/permissions-shared-ts/access-scope'
-    );
+    const { readPersonScope } = await ACCESS_SCOPE.load();
     await requireInMutation({ tx, env }, PERMISSION.spacesInviteUser, {
       person: await readPersonScope(tx, {
         viewerId: env.actorId,

@@ -4,14 +4,13 @@ import type {
 } from '@pkgs/permissions-shared-ts/policy';
 import { definePolicy } from '@pkgs/permissions-shared-ts/policy';
 import type { QuotaGrant } from '@pkgs/permissions-shared-ts/quota-window';
-import type { ProfileSection } from './access-scope';
 import type {
   AppLimit,
   AppPermission,
   AppPolicyKey,
-  AppRole,
 } from './permission-catalog';
 import { ACTION, LIMIT, PERMISSION, ROLE } from './permission-catalog';
+import { PROFILE_SECTIONS, type ProfileSection } from './resource-roles';
 
 export const PERMISSION_POLICY_VERSION = '2026-11-26.1';
 
@@ -111,76 +110,33 @@ const ACCOUNT_PERMISSIONS: readonly AppPermission[] = [
   PERMISSION.spacesJoin,
 ];
 
-const PROFILE_VIEWS = [
-  PERMISSION.profileView,
-  PERMISSION.profileViewActivity,
-  PERMISSION.profileViewFriends,
-  PERMISSION.profileViewMatches,
-  PERMISSION.profileViewStats,
-  PERMISSION.profileViewPresence,
-] as const;
-
-type AudienceRoles = {
-  readonly section: ProfileSection;
-  readonly view: AppPermission;
-  readonly anyone: AppRole;
-  readonly friend: AppRole;
+const PROFILE_VIEW: Readonly<Record<ProfileSection, AppPermission>> = {
+  profile: PERMISSION.profileView,
+  activity: PERMISSION.profileViewActivity,
+  friends: PERMISSION.profileViewFriends,
+  matches: PERMISSION.profileViewMatches,
+  stats: PERMISSION.profileViewStats,
+  presence: PERMISSION.profileViewPresence,
 };
 
-const AUDIENCES: readonly AudienceRoles[] = [
-  {
-    section: 'profile',
-    view: PERMISSION.profileView,
-    anyone: ROLE.profileAudience,
-    friend: ROLE.profileFriendAudience,
-  },
-  {
-    section: 'activity',
-    view: PERMISSION.profileViewActivity,
-    anyone: ROLE.activityAudience,
-    friend: ROLE.activityFriendAudience,
-  },
-  {
-    section: 'friends',
-    view: PERMISSION.profileViewFriends,
-    anyone: ROLE.friendsAudience,
-    friend: ROLE.friendsFriendAudience,
-  },
-  {
-    section: 'matches',
-    view: PERMISSION.profileViewMatches,
-    anyone: ROLE.matchesAudience,
-    friend: ROLE.matchesFriendAudience,
-  },
-  {
-    section: 'stats',
-    view: PERMISSION.profileViewStats,
-    anyone: ROLE.statsAudience,
-    friend: ROLE.statsFriendAudience,
-  },
-  {
-    section: 'presence',
-    view: PERMISSION.profileViewPresence,
-    anyone: ROLE.presenceAudience,
-    friend: ROLE.presenceFriendAudience,
-  },
-];
+const PROFILE_VIEWS = PROFILE_SECTIONS.map((section) => PROFILE_VIEW[section]);
 
-function audienceRoles(audience: AudienceRoles): readonly [string, Role][] {
-  const level = `${audience.section}Audience`;
+function audienceRoles(section: ProfileSection): readonly [string, Role][] {
+  const level = `${section}Audience`;
+  const permissions = [PROFILE_VIEW[section]];
   return [
     [
-      audience.anyone,
+      `audience:${section}`,
       {
         when: { relation: 'other', accountPrivate: false, [level]: 'everyone' },
-        permissions: [audience.view],
+        permissions,
       },
     ],
     [
-      audience.friend,
+      `audience:${section}:friend`,
       {
         when: { relation: 'friend', [level]: ['everyone', 'friends'] },
-        permissions: [audience.view],
+        permissions,
       },
     ],
   ];
@@ -220,7 +176,7 @@ const SOCIAL_ROLES: Readonly<Record<string, Role>> = {
     when: { relation: 'friend', spaceInvitesFrom: 'friends' },
     permissions: [PERMISSION.spacesInviteUser],
   },
-  ...Object.fromEntries(AUDIENCES.flatMap(audienceRoles)),
+  ...Object.fromEntries(PROFILE_SECTIONS.flatMap(audienceRoles)),
 };
 
 export const DEFAULT_PERMISSION_POLICY: PermissionPolicy<
