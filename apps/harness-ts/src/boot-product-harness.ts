@@ -22,7 +22,7 @@ import { seedFriends } from './product-harness-friends-seed';
 import type { BootProductHarnessOptions } from './product-harness-session';
 import { buildProductHarnessSession } from './product-harness-session';
 
-export type ProductHarnessBootEnv = {
+type ProductHarnessBootEnv = {
   readonly clock: Clock;
   readonly timers: Timers;
   readonly snapshotStore: ObjectStore;

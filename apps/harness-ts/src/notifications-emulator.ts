@@ -5,7 +5,7 @@ import type {
 } from '@pkgs/harness-console-shared-ts/ports';
 
 export const NOTIFICATIONS_EMULATOR_ID = 'notifications';
-export const NOTIFICATIONS_EMULATOR_TITLE = 'Notifications';
+const NOTIFICATIONS_EMULATOR_TITLE = 'Notifications';
 
 const NOTIFYING_SERVICES = [
   'twilio',
