@@ -1,4 +1,3 @@
-import { DirectionPad } from '@pkgs/game-board-ui-client-ts/direction-pad';
 import { TrailArena } from '@pkgs/game-board-ui-client-ts/trail-arena';
 import { ExampleRoot } from '@pkgs/ui-root-client-ts/fixtures/example-root';
 import { ExampleSection } from '@pkgs/ui-root-client-ts/fixtures/example-section';
@@ -15,13 +14,6 @@ import {
 
 const WIDTH = 40;
 const HEIGHT = 28;
-const PAD_LABELS = {
-  up: 'Steer up',
-  right: 'Steer right',
-  down: 'Steer down',
-  left: 'Steer left',
-};
-
 function freshDuel(controlled: 1 | 2): ExampleRound {
   return {
     cells: paintCells(['6,14 9,14', '33,14 30,14']),
@@ -45,6 +37,8 @@ function SteeredArena(props: {
     <StackVertical gap="md">
       <P id={props.helpId}>{props.help}</P>
       <TrailArena
+        round={1}
+        camera="arena"
         touchRegions={
           round().riders.filter((rider) => rider.controlSlot !== null)
             .length === 2
@@ -62,14 +56,6 @@ function SteeredArena(props: {
         testId={props.testId}
         onDirection={(heading, slot) =>
           setRound((current) => stepRound(current, heading, slot))
-        }
-      />
-      <DirectionPad
-        labels={PAD_LABELS}
-        disabled={false}
-        testId={`${props.testId}-pad`}
-        onDirection={(heading) =>
-          setRound((current) => stepRound(current, heading, 0))
         }
       />
     </StackVertical>
@@ -100,6 +86,8 @@ function WatchTrio(): JSX.Element {
   return (
     <ExampleSection title="Trio, watched: Ember crashed into Comet's trail">
       <TrailArena
+        round={1}
+        camera="arena"
         width={WIDTH}
         height={HEIGHT}
         cells={TRIO_CELLS}
@@ -123,6 +111,8 @@ function WatchQuadCountdown(): JSX.Element {
   return (
     <ExampleSection title="Quad, countdown before the round">
       <TrailArena
+        round={1}
+        camera="arena"
         width={WIDTH}
         height={HEIGHT}
         cells={QUAD_CELLS}
@@ -148,6 +138,8 @@ function WatchQuadResult(): JSX.Element {
   return (
     <ExampleSection title="Quad, round over: three crashes and a result">
       <TrailArena
+        round={1}
+        camera="arena"
         width={WIDTH}
         height={HEIGHT}
         cells={RESULT_CELLS}
@@ -194,7 +186,7 @@ export default function TrailArenaExample(): JSX.Element {
           <SteeredArena
             initialRound={freshDuel(1)}
             label="Duel arena"
-            help="Focus the arena. Steer Comet with the arrow keys, WASD, a swipe or the pad; each press rides one cell."
+            help="Focus the arena. Steer Comet with the arrow keys, WASD, a swipe or a tap; each press rides one cell."
             helpId="trail-arena-example-one"
             testId="trail-arena-duel"
           />
@@ -203,7 +195,7 @@ export default function TrailArenaExample(): JSX.Element {
           <SteeredArena
             initialRound={freshDuel(2)}
             label="Shared keyboard arena"
-            help="Comet steers with the arrow keys, Ember with WASD. The pad steers Comet."
+            help="Comet steers with the arrow keys, Ember with WASD."
             helpId="trail-arena-example-two"
             testId="trail-arena-shared"
           />

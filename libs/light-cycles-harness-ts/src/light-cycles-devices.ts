@@ -1,9 +1,12 @@
 import { openGameSessions } from '@libs/game-session-harness-ts/game-navigation';
-import { actorUi, scenarioAction } from '@libs/harness-ts/actor-ui';
+import { pollUntil, scenarioAction } from '@libs/harness-ts/actor-ui';
 import type { ProductHarness } from '@libs/harness-ts/harness';
-import { bringToFront } from '@libs/harness-ts/observations';
 import { otherDevice } from '@libs/harness-ts/other-device';
 import { joinViaLink } from '@libs/spaces-harness-ts/space-actions';
+import {
+  deviceControlStatus,
+  useThisDevice,
+} from '@libs/spaces-harness-ts/space-device-control-ui';
 import { readSpaceLink } from '@libs/spaces-harness-ts/spaces-ui-reads';
 import { lightCyclesBoardId } from './light-cycles-board-view';
 import {
@@ -28,7 +31,7 @@ export const switchDevices = scenarioAction({
     await startedLightCycles(s);
     const from = ridingDevice(s, person);
     const to = from === person ? otherDevice(person) : person;
-    const { host, count } = lightCyclesLineup(s);
+    const { host, count, practice } = lightCyclesLineup(s);
     if ((await lightCyclesBoardId(s, to)) === null) {
       const link = await readSpaceLink(s, host);
       if (link === null) throw new Error(`${host} has no space link`);
@@ -37,11 +40,14 @@ export const switchDevices = scenarioAction({
         openGameSessions.act(s, to, lightCyclesGameId(count))
       );
     }
-    await bringToFront(s, to);
-    const board = await lightCyclesBoardId(s, to);
-    const ride = (await actorUi(s, to)).get(`${board ?? ''}-ride-here`);
-    if (board !== null && (await ride.isVisible())) await ride.tap();
-    await s.session.waitForIdle();
+    if (practice) return;
+    await Promise.resolve(useThisDevice.act(s, to));
+    await pollUntil(
+      s,
+      async () =>
+        (await deviceControlStatus(s, to)) === 'controlling' ? true : null,
+      { maxMs: 5000, stepMs: 50, description: `${to} taking control` }
+    );
     const devices = riding.get(s) ?? new Map<string, string>();
     devices.set(person, to);
     riding.set(s, devices);

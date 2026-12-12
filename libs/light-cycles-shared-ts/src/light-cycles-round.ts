@@ -16,13 +16,22 @@ export function lightCyclesLeader(
   return leaders.length === 1 ? present(leaders[0], 'leaders[0]') : 'draw';
 }
 
+export function reachedTarget(state: LightCyclesState, index: number) {
+  const score = state.scores[index] ?? 0;
+  if (score < state.targetScore) return false;
+  return (
+    !state.overtime ||
+    state.scores.every((other, i) => i === index || score - other >= 2)
+  );
+}
+
 function matchResult(
   state: LightCyclesState,
   winner: LightCyclesSeat | 'draw'
 ): LightCyclesResult | null {
   if (winner !== 'draw') {
-    const score = state.scores[state.seats.indexOf(winner)] ?? 0;
-    if (score >= state.targetScore) return { winner, reason: 'target score' };
+    if (reachedTarget(state, state.seats.indexOf(winner)))
+      return { winner, reason: 'target score' };
   }
   if (state.round >= state.maxRounds)
     return { winner: lightCyclesLeader(state), reason: 'round limit' };
