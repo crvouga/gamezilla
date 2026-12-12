@@ -36,7 +36,7 @@ export default {
   component: PresenceStrip,
   subcomponents: { PresenceRosterList, ParticipantDot },
   tags: ['autodocs'],
-  parameters: { controls: { disable: true } },
+  parameters: { layout: 'padded', controls: { disable: true } },
 } satisfies Meta;
 export const Connected: StoryObj = {
   render: () => (
