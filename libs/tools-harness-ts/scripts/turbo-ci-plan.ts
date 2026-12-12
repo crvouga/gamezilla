@@ -79,6 +79,7 @@ const TASK_COST_FLOORS: Readonly<Record<string, number>> = {
   '@libs/profile-harness-ts#test': 55,
   '@libs/hearts-harness-ts#test': 52,
   '@libs/game-session-client-ts#lint': 29,
+  '@libs/game-session-shared-ts#lint': 25,
   '@libs/spaces-client-ts#lint': 27,
   '@libs/game-matchmaking-client-ts#lint': 31,
   '@libs/game-puzzle-client-ts#lint': 33,
@@ -204,11 +205,13 @@ export function partitionPrTasks(
   );
   const priority = (task: DryRunTask) =>
     usesWebBuild(task) ? buildCost : estimatedTaskCost(task.taskId, costs);
+  const early = (task: DryRunTask) =>
+    uiOrHarness(task.taskId) ||
+    (task.taskId.endsWith('#lint') && priority(task) >= 20);
   const ordered = tasks
     .filter((task) => !usesWebBuild(task) || task === web[0])
     .sort((a, b) => {
-      if (shard.total >= 4 && uiOrHarness(a.taskId) !== uiOrHarness(b.taskId))
-        return uiOrHarness(a.taskId) ? -1 : 1;
+      if (shard.total >= 4 && early(a) !== early(b)) return early(a) ? -1 : 1;
       const costDiff = priority(b) - priority(a);
       if (costDiff !== 0) return costDiff;
       return a.taskId < b.taskId ? -1 : a.taskId > b.taskId ? 1 : 0;
