@@ -2,7 +2,7 @@ import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { SpaceShell } from '@pkgs/space-ui-client-ts/space-shell';
 import { useSetAppFrameHeader } from '@pkgs/ui-root-client-ts/app-frame-chrome';
-import { EmptyState } from '@pkgs/ui-root-client-ts/empty-state';
+import { Button } from '@pkgs/ui-root-client-ts/button';
 import { H2 } from '@pkgs/ui-root-client-ts/heading';
 import { GamesArt } from '@pkgs/ui-root-client-ts/illustration';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
@@ -14,6 +14,7 @@ import {
   type SpaceActivityDay,
   SpaceActivityTimeline,
 } from './space-activity-sheet-view';
+import { SpaceRecoveryState } from './space-recovery-state';
 
 export type SpaceStoppedScreenViewProps = {
   readonly title: string;
@@ -29,26 +30,22 @@ export type SpaceStoppedScreenViewProps = {
 
 function StoppedNotice(props: {
   readonly body: string;
-  readonly variant: 'fill' | 'compact';
   readonly onBackToSpaces: () => void;
 }): JSX.Element {
+  const { t } = useLingui();
   return (
-    <Show when={props.body} keyed>
-      {(body) => (
-        <EmptyState
-          pageHeading
-          variant={props.variant}
-          icon={GamesArt}
-          title={<Trans>This space has stopped</Trans>}
-          body={body}
-          action={{
-            label: <Trans>Back to Spaces</Trans>,
-            onClick: () => props.onBackToSpaces(),
-            dataSet: { testid: Handles.spaceStoppedBack },
-          }}
-        />
-      )}
-    </Show>
+    <SpaceRecoveryState
+      icon={GamesArt}
+      title={t`This space has stopped`}
+      body={props.body}
+    >
+      <Button
+        title={<Trans>Back to Spaces</Trans>}
+        flex={1}
+        onClick={() => props.onBackToSpaces()}
+        dataSet={{ testid: Handles.spaceStoppedBack }}
+      />
+    </SpaceRecoveryState>
   );
 }
 
@@ -122,7 +119,6 @@ export function SpaceStoppedScreenView(
         fallback={
           <StoppedNotice
             body={body()}
-            variant="fill"
             onBackToSpaces={() => props.onBackToSpaces()}
           />
         }
@@ -130,7 +126,6 @@ export function SpaceStoppedScreenView(
         <StackVertical gap="lg" paddingX="lg" paddingY="lg">
           <StoppedNotice
             body={body()}
-            variant="compact"
             onBackToSpaces={() => props.onBackToSpaces()}
           />
           <StoppedHistory

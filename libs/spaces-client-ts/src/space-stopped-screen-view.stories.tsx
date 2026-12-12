@@ -32,7 +32,10 @@ export const UnknownHost: Story = {
   args: { title: 'avery’s space', hostName: '' },
 };
 
-/** Long titles and host names wrap in the body and truncate in the crumb. */
+/**
+ * Long titles and host names wrap in the body and truncate in the crumb; the
+ * message sits centred near the top, as on every space that cannot go on.
+ */
 export const LongContent: Story = {
   args: {
     title:
@@ -50,7 +53,7 @@ export const LongContent: Story = {
     await expect(
       Math.abs(heading.left + heading.right - frame.left - frame.right)
     ).toBeLessThan(3);
-    await expect(heading.top).toBeGreaterThan(frame.top + frame.height / 4);
+    await expect(heading.top).toBeLessThan(frame.top + frame.height / 2);
   },
 };
 
