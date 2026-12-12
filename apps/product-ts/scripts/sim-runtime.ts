@@ -67,20 +67,3 @@ export function openSimulatorApp(): void {
     process.stderr.write(`Could not open the Simulator app: ${message}\n`);
   }
 }
-
-export function openUrlOnSim(udid: string, url: string): void {
-  execFileSync('xcrun', ['simctl', 'openurl', udid, url], {
-    stdio: 'inherit',
-  });
-}
-
-export function isAppInstalled(udid: string, bundleId: string): boolean {
-  try {
-    execFileSync('xcrun', ['simctl', 'get_app_container', udid, bundleId], {
-      stdio: 'pipe',
-    });
-    return true;
-  } catch {
-    return false;
-  }
-}
