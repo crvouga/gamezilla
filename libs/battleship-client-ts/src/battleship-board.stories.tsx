@@ -1,4 +1,7 @@
-import { encodeBattleshipPosition } from '@libs/battleship-shared-ts/battleship-position';
+import {
+  decodeBattleshipPosition,
+  encodeBattleshipPosition,
+} from '@libs/battleship-shared-ts/battleship-position';
 import {
   battleshipRules,
   resolveBattleshipShot,
@@ -14,7 +17,7 @@ import {
   type GameSetups,
   TWO_PLAYER_SIDES,
 } from '@pkgs/turn-game-shared-ts/game-rules';
-import { createSignal, merge } from 'solid-js';
+import { createSignal, merge, untrack } from 'solid-js';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
 import { BattleshipBoard } from './battleship-board';
@@ -375,5 +378,45 @@ export const PendingShot: Story = {
     await expect(canvas.getByTestId('game-session-status')).toHaveTextContent(
       'Sending choice…'
     );
+  },
+};
+
+export const Arcade: Story = {
+  args: { position: encodeBattleshipPosition([], 'combo') },
+  render(args) {
+    const [position, setPosition] = createSignal(untrack(() => args.position));
+    const state = () => decodeBattleshipPosition(position());
+    const board = merge(args, {
+      get position() {
+        return position();
+      },
+      get interactive() {
+        return state().turn === 'white' && !state().winner;
+      },
+      onAction: (proposal: string) => {
+        const action = resolveBattleshipShot(position(), proposal, FLEETS);
+        if (!action) return;
+        const next = battleshipRules.play(
+          position(),
+          action,
+          '',
+          state().actions
+        );
+        if (next) setPosition(next.position);
+      },
+    });
+    return renderGameTable(battleshipPresentation, TWO_PLAYER_SIDES, board, {
+      parameters: {
+        table: {
+          get moves() {
+            return recorded(position());
+          },
+          get turn() {
+            return state().turn;
+          },
+          seatedMoves: false,
+        } satisfies GameTableStory,
+      },
+    });
   },
 };

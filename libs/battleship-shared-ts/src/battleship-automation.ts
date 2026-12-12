@@ -1,15 +1,20 @@
 import type { TurnGame } from '@libs/game-session-shared-ts/game-definition';
-import { isCell, SHIPS } from './battleship-board';
+import { SHIPS } from './battleship-board';
 import { battleshipBots } from './battleship-bot';
 import { parseFleet } from './battleship-fleet';
+import { parseProposal } from './battleship-rounds';
 import { chooseSetupShip, placeSetupBow } from './battleship-setup-gestures';
 
 export const battleshipAutomation: TurnGame['turnAutomation'] = {
   choose: (position, random, _hand, strength = 'medium') =>
     battleshipBots.choose(position, strength, random, null),
-  async perform(ui, board, action) {
-    if (!isCell(action)) throw new Error('Invalid automated Battleship shot');
+  async perform(ui, board, proposal) {
+    const request = parseProposal(proposal);
+    if (!request) throw new Error('Invalid automated Battleship shot');
     await ui.get(`${board}-confirmation`).wait('visible');
+    const action = request.cell;
+    if (request.round !== 'single')
+      await ui.get(`${board}-round-${request.round}`).tap();
     const precise = await ui.get(`${board}-region`).isVisible();
     if (precise) {
       const area =
