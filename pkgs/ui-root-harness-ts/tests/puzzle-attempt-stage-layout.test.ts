@@ -8,6 +8,9 @@ const source = (file: string): string =>
 const FIXED_STAGE = source(
   'game-ui-client-ts/src/game-session-layout/fixed-stage.module.css'
 );
+const SIDE_RAIL = source(
+  'game-ui-client-ts/src/game-session-layout/side-rail.module.css'
+);
 const COMMAND_BAR = source(
   'game-ui-client-ts/src/game-session-layout/command-bar.module.css'
 );
@@ -34,8 +37,8 @@ test('wide puzzle stages frame the board with clean inset spacing and filled til
 });
 
 test('wide puzzle boards shrink to their own room instead of scrolling', () => {
-  expect(FIXED_STAGE).toMatch(
-    /\.fixed\[data-puzzle-attempt\]\s+\[data-board-workspace="true"\]\s*>\s*\[data-game-board\]:not\([^{]*\)\s*\{[^}]*container:\s*puzzle-board-room\s*\/\s*size;[^}]*--board-fit-block-size:\s*max\(10rem,\s*100cqb - var\(--ui-space-3\) \* 2\);/
+  expect(SIDE_RAIL).toMatch(
+    /\.railed\[data-puzzle-attempt\]\s+\[data-board-workspace="true"\]\s*>\s*\[data-game-board\]:not\([^{]*\)\s*\{[^}]*container:\s*puzzle-board-room\s*\/\s*size;[^}]*--board-fit-block-size:\s*max\(10rem,\s*100cqb - var\(--ui-space-3\) \* 2\);/
   );
 });
 
