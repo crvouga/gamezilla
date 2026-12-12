@@ -137,6 +137,7 @@ export async function markEvidencePhase(
 }
 
 export async function openStory(page: Page, story: string): Promise<void> {
+  await page.mouse.move(0, 0);
   await page.goto(
     `/iframe.html?id=screens-games-word-tiles-board--${story}&viewMode=story&globals=motion:system`
   );
