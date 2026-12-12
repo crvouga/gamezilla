@@ -81,11 +81,17 @@ function asPhone<T>(run: () => T): T {
 
 test('a read-only phone board fits the full grid without extra controls', () => {
   asPhone(() => {
-    const view = renderPhoneBoard(createHarnessClock(), [], true);
+    const activated: string[] = [];
+    const view = renderPhoneBoard(createHarnessClock(), activated, true);
     const board = view.getByTestId('phone');
     expect(board.getAttribute('data-enlarged')).toBe('false');
     expect(board.querySelectorAll('[data-cell]')).toHaveLength(225);
-    expect(view.queryByRole('dialog')).toBeNull();
+    const center = view.getByTestId('phone-cell-h8');
+    expect(center.getAttribute('aria-disabled')).toBe('true');
+    fireEvent.click(center);
+    fireEvent.keyDown(center, { key: 'ArrowRight' });
+    expect(document.activeElement).toBe(view.getByTestId('phone-cell-i8'));
+    expect(activated).toEqual([]);
     view.unmount();
   });
 });

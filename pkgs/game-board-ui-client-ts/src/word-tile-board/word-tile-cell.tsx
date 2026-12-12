@@ -26,7 +26,7 @@ function activateCell(
   cue: UiCuePort
 ): void {
   props.onFocusIndex(props.index);
-  if (!cell?.enabled) return;
+  if (props.board.readOnly || !cell?.enabled) return;
   const id = cell.id;
   if (props.board.canActivate?.(id) !== false)
     cue(cell.state === 'tentative' ? 'cancel' : 'pick');
@@ -128,7 +128,9 @@ function BoardCell(props: BoardCellProps): JSX.Element {
         data-state={cell()?.state ?? 'empty'}
         data-square={cell()?.square ?? 'none'}
         aria-label={cell()?.label}
-        aria-disabled={current()?.enabled === true ? 'false' : 'true'}
+        aria-disabled={
+          !props.board.readOnly && current()?.enabled ? 'false' : 'true'
+        }
         tabindex={props.focusable ? 0 : -1}
         onFocus={() => props.onFocusIndex(props.index)}
         onKeyDown={(event) => props.onKey(event, props.index)}

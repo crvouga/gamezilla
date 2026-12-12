@@ -292,11 +292,13 @@ function pressChanges(
   return editable && cell !== null && pressChangesCandidate(candidate, cell);
 }
 
-function PuzzleBoardSurface(props: {
+type PuzzleSurfaceProps = {
   state: PuzzleBoardState;
   boardId: string;
   lexicon: LexiconState;
-}): JSX.Element {
+};
+
+function PuzzleBoardSurface(props: PuzzleSurfaceProps): JSX.Element {
   const look = useWordTilesLook();
   const layout = useThemeLayout();
   return (

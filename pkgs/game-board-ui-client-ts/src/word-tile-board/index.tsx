@@ -187,7 +187,10 @@ function createBoardView(props: WordTileBoardProps) {
   const [viewport, setViewport] = createSignal<HTMLDivElement>();
   const cue = useUiCue();
   createEffect(
-    () => (props.dropBoardId && props.onMoveTile ? viewport() : undefined),
+    () =>
+      !props.readOnly && props.dropBoardId && props.onMoveTile
+        ? viewport()
+        : undefined,
     (clip) => {
       const board = root();
       if (!clip || !board) return undefined;
@@ -236,7 +239,9 @@ function BoardViewport(props: {
       aria-label={t`Scrollable word board`}
     >
       <div
-        data-drop-board={props.board.dropBoardId}
+        data-drop-board={
+          props.board.readOnly ? undefined : props.board.dropBoardId
+        }
         ref={props.state.setRoot}
         class={`${styles['board']} ${paint['wordSurface']}`}
         data-game-surface="word-tiles"
@@ -245,7 +250,9 @@ function BoardViewport(props: {
         role="group"
         aria-label={props.board.label}
         aria-describedby={
-          props.board.dropBoardId && props.board.onMoveTile
+          !props.board.readOnly &&
+          props.board.dropBoardId &&
+          props.board.onMoveTile
             ? [props.board.describedBy, props.board.testId + '-gestures']
                 .filter(Boolean)
                 .join(' ')
@@ -273,7 +280,7 @@ export function WordTileBoard(props: WordTileBoardProps): JSX.Element {
   const state = createBoardView(props);
   return (
     <StackVertical gap="none">
-      <Show when={props.dropBoardId && props.onMoveTile}>
+      <Show when={!props.readOnly && props.dropBoardId && props.onMoveTile}>
         <VisuallyHidden>
           <span
             id={props.testId + '-gestures'}
