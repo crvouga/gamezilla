@@ -21,7 +21,7 @@ export const MUTATION_ACTIONS: Readonly<
   confirmAccountDeletion: PERMISSION.profileDeleteAccount,
   requestPersonalDataExport: PERMISSION.profileExportData,
   shareCancellationFeedback: PERMISSION.billingManage,
-  startCheckout: PERMISSION.billingManage,
+  startCheckout: PERMISSION.billingSubscribe,
   openBillingPortal: PERMISSION.billingManage,
   confirmCheckoutReturn: PERMISSION.billingManage,
   refreshMembership: PERMISSION.billingManage,

@@ -129,7 +129,7 @@ describe('startCheckout, request validity', () => {
   test('unconfigured billing refuses at acceptance', async () => {
     const engine = await engines.open({ adapters: null });
     const result = await engine.run(startCheckout, RETURN);
-    expect(result.refused?.code).toBe('billing_not_configured');
+    expect(result.refused?.code).toBe('not_granted');
   });
 });
 
@@ -230,7 +230,8 @@ describe('a payment the provider has not confirmed to the app yet', () => {
     ]);
   });
 
-  test('an account that already has a live membership is refused without asking a provider', async () => {
+  test('an account that already has a live membership is refused at acceptance without asking a provider', async () => {
+    // regression: billing-checkout-skips-already-subscribed
     const calls: string[] = [];
     const engine = await engines.open({
       adapters: [
@@ -246,10 +247,7 @@ describe('a payment the provider has not confirmed to the app yet', () => {
       sql`INSERT INTO billing_subscriptions (id, account_id, provider, provider_subscription_id, status, current_period_end) VALUES (${'stub:sub_1'}, ${'acc_1'}, ${'stub'}, ${'sub_1'}, ${'active'}, ${'2999-01-01T00:00:00.000Z'})`
     );
     const result = await engine.run(startCheckout, RETURN);
-    expect(result.outcome).toMatchObject({
-      phase: 'rejected',
-      code: 'has_membership',
-    });
+    expect(result.refused?.code).toBe('not_granted');
     expect(calls).toEqual([]);
   });
 });
