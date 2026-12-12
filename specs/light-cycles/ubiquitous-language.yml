@@ -126,7 +126,8 @@ terms:
     definition: >-
       A person choosing a turn for their own riding rider, during a round's
       countdown or while it is riding, with the keyboard's arrows or W, A, S
-      and D, or with the direction pad. Nobody else may steer it, and nobody
+      and D, a swipe, a tap toward a turn or an accessible turn action.
+      Nobody else may steer it, and nobody
       steers before the game starts, while a round result shows, a rider
       that has crashed or a rider in a finished game.
     forms: [steers, steered, steering]
@@ -140,9 +141,10 @@ terms:
       is ignored. A turn never carries into another round.
     forms: [turns, turned, turning, quick turn, quick turns, waiting turn]
 
-  - term: direction pad
+  - term: accessible turn action
     definition: >-
-      The four direction controls shown for steering on a phone or tablet.
+      One of four named directions for a rider, available to people whose
+      screen reader uses swipes to navigate.
 
   - term: crash
     definition: >-

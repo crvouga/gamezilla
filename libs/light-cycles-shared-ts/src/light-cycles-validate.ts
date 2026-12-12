@@ -5,8 +5,9 @@ import {
   type LightCyclesSeat,
   lightCyclesSeatLayout,
 } from './light-cycles-config';
+import { validCourse } from './light-cycles-course';
 import { isReversal } from './light-cycles-heading';
-import { lightCyclesLeader } from './light-cycles-round';
+import { lightCyclesLeader, reachedTarget } from './light-cycles-round';
 import {
   type LightCyclesRider,
   type LightCyclesState,
@@ -55,7 +56,9 @@ function validShape(state: LightCyclesState, config: LightCyclesConfig) {
     matchesConfig(state, config) &&
     validRiderSeats(state, seats) &&
     state.scores.length === seats.length &&
-    state.scores.every((score) => count(score, 0, config.targetScore)) &&
+    state.scores.every((score) =>
+      count(score, 0, state.overtime ? config.maxRounds : config.targetScore)
+    ) &&
     state.trails.length === config.width * config.height &&
     !INVALID_TRAIL_CELL[seats.length].test(state.trails)
   );
@@ -106,8 +109,16 @@ function validScores(state: LightCyclesState): boolean {
       ? state.round
       : state.round - 1;
   if (total > finished) return false;
-  if (state.phase === 'completed') return true;
-  return state.scores.every((score) => score < state.targetScore);
+  if (state.phase === 'completed') {
+    if (!state.overtime || !state.roundWinner || state.roundWinner === 'draw')
+      return true;
+    const i = state.seats.indexOf(state.roundWinner);
+    const score = state.scores[i] ?? 0;
+    if (score === 0) return false;
+    const before = { ...state, scores: state.scores.with(i, score - 1) };
+    return !before.scores.some((_, index) => reachedTarget(before, index));
+  }
+  return !state.scores.some((_, index) => reachedTarget(state, index));
 }
 
 function validCountdown(state: LightCyclesState, config: LightCyclesConfig) {
@@ -141,13 +152,13 @@ function validResult(state: LightCyclesState): boolean {
   if (result.reason === 'round limit')
     return (
       state.round === state.maxRounds &&
-      state.scores.every((score) => score < state.targetScore) &&
+      !state.scores.some((_, index) => reachedTarget(state, index)) &&
       result.winner === lightCyclesLeader(state)
     );
   return (
     result.winner !== 'draw' &&
     result.winner === state.roundWinner &&
-    state.scores[state.seats.indexOf(result.winner)] === state.targetScore
+    reachedTarget(state, state.seats.indexOf(result.winner))
   );
 }
 
@@ -173,6 +184,7 @@ export function isValidLightCyclesState(
 ): boolean {
   return (
     validShape(state, config) &&
+    validCourse(state) &&
     validRiders(state, config) &&
     validCrashes(state) &&
     validScores(state) &&

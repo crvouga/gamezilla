@@ -51,7 +51,7 @@ Given(
 );
 
 Given(
-  '{actor} rides {lightCyclesRider}, {actor} rides {lightCyclesRider} and {actor} rides {lightCyclesRider} in a Light Cycles {lightCyclesMode}( on their own devices)',
+  '{actor} rides {lightCyclesRider}, {actor} rides {lightCyclesRider} and {actor} rides {lightCyclesRider} in a Light Cycles {lightCyclesMode}',
   (
     w,
     ...[first, a, second, b, third, c, count]: [
@@ -146,13 +146,13 @@ When(
     })
 );
 When(
-  '{actor} steers {lightCyclesRider} {lightCyclesHeading} with the direction pad on her phone',
+  '{actor} steers {lightCyclesRider} {lightCyclesHeading} with the accessible turn action on her phone',
   (
     w,
     device: string,
     rider: LightCyclesRiderName,
     heading: LightCyclesDirection
-  ) => w.s.apply(steerLightCyclesRider, { rider, heading, device, way: 'pad' })
+  ) => w.s.apply(steerLightCyclesRider, { rider, heading, device, way: 'turn' })
 );
 
 Given(
