@@ -1,4 +1,11 @@
 import { createBoardArrival } from '@pkgs/game-ui-client-ts/game-board-stage/board-presentation';
+import {
+  PATH_ART,
+  pathColor,
+  pathPoints,
+  pathX,
+  pathY,
+} from '@pkgs/game-ui-client-ts/path-art';
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
@@ -87,6 +94,11 @@ function PathCell(props: {
       data-cell={props.index}
       data-testid={`${props.board.testId}-cell-${props.index}`}
       data-tone={props.endpoint?.tone}
+      style={{
+        '--path-color': props.endpoint
+          ? pathColor(props.endpoint.tone)
+          : undefined,
+      }}
       data-joined={joined() || undefined}
       data-connected={String(props.endpoint?.connected === true)}
       data-selected={String(props.index === props.board.selectedCell)}
@@ -122,17 +134,11 @@ function GhostCable(props: {
   line: PathGridLine;
   columns: number;
 }): JSX.Element {
-  const points = createMemo(() =>
-    props.line.cells
-      .map(
-        (cell) =>
-          `${((cell % props.columns) + 0.5) * 100},${(Math.floor(cell / props.columns) + 0.5) * 100}`
-      )
-      .join(' ')
-  );
+  const points = createMemo(() => pathPoints(props.line.cells, props.columns));
   return (
     <polyline
       class={styles['ghost']}
+      stroke={pathColor(props.line.tone)}
       data-ghost={props.line.id}
       data-tone={props.line.tone}
       points={points()}
@@ -144,11 +150,7 @@ function NumberlinkCable(props: {
   line: PathGridLine;
   columns: number;
 }): JSX.Element {
-  const x = (cell: number) => ((cell % props.columns) + 0.5) * 100;
-  const y = (cell: number) => (Math.floor(cell / props.columns) + 0.5) * 100;
-  const points = createMemo(() =>
-    props.line.cells.map((cell) => `${x(cell)},${y(cell)}`).join(' ')
-  );
+  const points = createMemo(() => pathPoints(props.line.cells, props.columns));
   const tip = createMemo(() =>
     props.line.connected ? undefined : props.line.cells.at(-1)
   );
@@ -156,29 +158,36 @@ function NumberlinkCable(props: {
     <g
       data-tone={props.line.tone}
       data-stitch={props.line.stitch}
+      style={{ '--path-color': pathColor(props.line.tone) }}
       data-provisional={String(props.line.provisional === true)}
     >
-      <polyline class={styles['cable-seat']} points={points()} />
       <polyline
         class={styles['line']}
+        stroke-width={PATH_ART.width}
         data-path={props.line.id}
         data-tone={props.line.tone}
         data-connected={String(props.line.connected)}
         data-provisional={String(props.line.provisional === true)}
         points={points()}
       />
-      <polyline class={styles['cable-glint']} points={points()} />
-      <Show when={props.line.cells.length > 1}>
-        <path class={styles['thread']} d={`M${points()}`} />
+
+      <Show
+        when={props.line.stitch !== undefined && props.line.cells.length > 1}
+      >
+        <path
+          class={styles['thread']}
+          stroke-dasharray={PATH_ART.stitches[props.line.stitch ?? 0]}
+          d={`M${points()}`}
+        />
       </Show>
       <Show when={tip() !== undefined}>
         <circle
           class={styles['tip']}
           data-loose-end={props.line.id}
           data-active={String(props.line.provisional === true)}
-          cx={x(tip() ?? 0)}
-          cy={y(tip() ?? 0)}
-          r={props.line.provisional === true ? 22 : 11}
+          cx={pathX(tip() ?? 0, props.columns)}
+          cy={pathY(tip() ?? 0, props.columns)}
+          r={props.line.provisional === true ? 26 : 18}
         />
       </Show>
     </g>
@@ -497,7 +506,13 @@ export function PathGridBoard(props: PathGridBoardProps): JSX.Element {
       data-input={input()}
       data-pannable={viewport.zoomed() ? '' : undefined}
       {...dataAttrs({ component: 'PathGridBoard' })}
-      style={{ '--path-columns': props.columns, '--path-rows': props.rows }}
+      style={{
+        '--path-canvas': PATH_ART.canvas,
+        '--path-grid': PATH_ART.grid,
+        '--path-diameter': PATH_ART.diameter + '%',
+        '--path-columns': props.columns,
+        '--path-rows': props.rows,
+      }}
       onPointerDown={(event) => pointerDownOnBoard(event, navigation, setInput)}
       onKeyDown={(event) => keyDownOnBoard(event, view)}
       onPointerMove={navigation.move}

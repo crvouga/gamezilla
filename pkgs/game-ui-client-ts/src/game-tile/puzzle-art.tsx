@@ -1,5 +1,6 @@
 import type { JSX } from '@solidjs/web';
 import { createUniqueId, For } from 'solid-js';
+import { PATH_ART, pathColor, pathPoints, pathX, pathY } from '../path-art';
 import { gameColor, IconFrame, IconRim, IconWell, SCRIM } from './board-art';
 
 const TRACK = [0, 1, 2] as const;
@@ -146,71 +147,48 @@ export function Crates(): JSX.Element {
   );
 }
 
-const SLATE = gameColor('numberlink', 'surface');
-const SOCKET_FLOOR = gameColor('numberlink', 'canvas');
+// A solved three-by-three puzzle. Both links use the board's cell coordinates.
+const LINKS = [
+  { tone: 'orange', cells: [0, 3, 6, 7] },
+  { tone: 'purple', cells: [2, 1, 4, 5, 8] },
+] as const;
 
-function Cable(props: {
-  route: string;
-  color: string;
-  ends: readonly (readonly [number, number])[];
-}): JSX.Element {
-  return (
-    <g fill="none" stroke-linecap="round" stroke-linejoin="round">
-      <path
-        d={props.route}
-        stroke={SCRIM}
-        stroke-opacity=".35"
-        stroke-width="6"
-        transform="translate(0 1)"
-      />
-      <path d={props.route} stroke={props.color} stroke-width="4" />
-      <For each={props.ends}>
-        {([x, y]) => (
-          <>
-            <circle
-              cx={x}
-              cy={y}
-              r="3.8"
-              fill={SOCKET_FLOOR}
-              stroke={props.color}
-              stroke-width="1.5"
-            />
-            <circle cx={x} cy={y} r="1.7" fill={props.color} stroke="none" />
-          </>
-        )}
-      </For>
-    </g>
-  );
-}
-
-/** Orange and purple cables routed between their sockets across the plum slate grid. */
 export function Paths(): JSX.Element {
   return (
     <>
-      <IconFrame fill={SLATE} />
-      <IconWell fill={SOCKET_FLOOR} />
-      <path
-        d="M14 3v34M25 3v34M3 14h34M3 25h34"
-        stroke={SLATE}
-        stroke-width=".6"
-      />
-      <Cable
-        route="M9 9v22h11"
-        color="var(--ui-color-path-orange)"
-        ends={[
-          [9, 9],
-          [20, 31],
-        ]}
-      />
-      <Cable
-        route="M31 9H20v11h11v11"
-        color="var(--ui-color-path-purple)"
-        ends={[
-          [31, 9],
-          [31, 31],
-        ]}
-      />
-      <IconRim />
+      <IconFrame fill={PATH_ART.canvas} />
+      <g transform="translate(2 2) scale(.12)">
+        <path
+          d="M100 0v300M200 0v300M0 100h300M0 200h300"
+          stroke={PATH_ART.grid}
+          stroke-width="3"
+        />
+        {LINKS.map(({ tone, cells }, index) => (
+          <g fill={pathColor(tone)}>
+            <polyline
+              points={pathPoints(cells, 3)}
+              fill="none"
+              stroke={pathColor(tone)}
+              stroke-width={PATH_ART.width}
+              stroke-linejoin="round"
+            />
+            {[cells[0], ...cells.slice(-1)].map((cell) => (
+              <g transform={`translate(${pathX(cell, 3)} ${pathY(cell, 3)})`}>
+                <circle r={PATH_ART.diameter / 2} />
+                <text
+                  text-anchor="middle"
+                  y="16"
+                  font-size="46"
+                  font-weight="bold"
+                  fill={PATH_ART.canvas}
+                >
+                  {index + 1}
+                </text>
+              </g>
+            ))}
+          </g>
+        ))}
+      </g>
     </>
   );
 }

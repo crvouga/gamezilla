@@ -1,12 +1,7 @@
+import type { PathTone } from '@pkgs/game-ui-client-ts/path-art';
 import { definePrimitive } from '@ui-sdk/core';
 import { createParts } from '@ui-sdk/solid/primitive';
-export type PathGridTone =
-  | 'red'
-  | 'orange'
-  | 'yellow'
-  | 'green'
-  | 'blue'
-  | 'purple';
+export type PathGridTone = PathTone;
 
 export type PathGridEndpoint = {
   readonly cell: number;
@@ -272,11 +267,18 @@ function traceSample(
   const previous = session.previous;
   if (raw === null || previous === null) return;
   const next = pathGridSettle(previous, raw, props);
+  session.previous = next;
+  // Most pen samples stay inside the same cell. Avoid allocating two axis
+  // walkers and an empty result for each one.
+  if (
+    Math.floor(previous.x) === Math.floor(next.x) &&
+    Math.floor(previous.y) === Math.floor(next.y)
+  )
+    return;
   for (const cell of pathGridSegment(previous, next, props)) {
     session.traced = true;
     props.onTraceMove?.(cell);
   }
-  session.previous = next;
 }
 
 function moveTrace(ctx: PointerContext, event: PointerEvent): void {
