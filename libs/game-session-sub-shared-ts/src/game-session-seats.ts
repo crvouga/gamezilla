@@ -121,7 +121,7 @@ export const gameSessionSeatsQuery = defineQuery({
   async run(ctx) {
     return {
       chess_game_session_seats: await ctx.db.query(
-        sql`SELECT * FROM chess_game_session_seats WHERE owner_id = ${ctx.env.actorId}`
+        sql`SELECT * FROM chess_game_session_seats WHERE owner_id = ${ctx.env.actorId} ORDER BY id`
       ),
     };
   },
