@@ -167,10 +167,12 @@ function balancedRunner(loads: readonly number[]) {
   const typeChecks = new Set<number>();
   const clientChecks = new Set<number>();
   const longTests = new Set<number>();
+  const lints = new Set<number>();
   const chooseRunner = runnerForTask(loads);
   return (task: DryRunTask, cost: number): number => {
     let assigned: Set<number> | undefined;
-    if (largeTypeCheck(task.taskId)) assigned = typeChecks;
+    if (task.taskId.endsWith('#lint') && loads.length >= 4) assigned = lints;
+    else if (largeTypeCheck(task.taskId)) assigned = typeChecks;
     else if (task.taskId.endsWith('-client-ts#tc')) assigned = clientChecks;
     else if (task.taskId.endsWith('#test') && cost >= 30) assigned = longTests;
     const target = chooseRunner(task, assigned);
