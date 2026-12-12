@@ -5,11 +5,8 @@ import { defineMutation } from '@pkgs/sync-engine-shared-ts/define-mutation';
 import { MutationError } from '@pkgs/sync-engine-shared-ts/mutations-types';
 import { z } from 'zod';
 
-import {
-  memberId,
-  requireSpacePermission,
-  spaceIdArgs,
-} from './space-mutation-helpers';
+import { memberId, spaceIdArgs } from './space-mutation-helpers';
+import { requireSpacePermission } from './space-permission';
 export const renameSpaceMutation = defineMutation({
   name: 'renameSpace',
   args: spaceIdArgs.extend({ title: z.string() }),

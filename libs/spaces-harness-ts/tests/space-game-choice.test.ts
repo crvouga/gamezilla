@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-
+import { FRIENDS_TABLES } from '@libs/friends-shared-ts/tables';
 import type { HarnessRoomGateway } from '@libs/harness-ts/composition';
 import { openConformanceDb } from '@libs/permissions-shared-ts/world';
 import { initialSpaceDeviceToken } from '@libs/spaces-device-shared-ts/space-device-state';
@@ -100,7 +100,7 @@ async function send(db: SqlClient, person: string, payload: Message) {
 }
 
 async function withSpace(run: (db: SqlClient) => Promise<void>) {
-  const db = await openConformanceDb(SPACES_TABLES);
+  const db = await openConformanceDb([...SPACES_TABLES, ...FRIENDS_TABLES]);
   try {
     await seedSpace(db);
     await run(db);
