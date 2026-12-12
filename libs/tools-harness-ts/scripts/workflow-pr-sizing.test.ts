@@ -11,6 +11,7 @@ function sizingEnv(dir: string) {
     ...process.env,
     PATH: dir + ':' + process.env['PATH'],
     GITHUB_REPOSITORY: 'owner/repo',
+    RUNNER_TEMP: dir,
     GITHUB_RUN_ID: '1',
     GITHUB_OUTPUT: join(dir, 'output'),
     PREVIOUS: '',
@@ -182,6 +183,28 @@ test('only narrow follow-ups to substantially completed runs reduce runner deman
           JSON.stringify(Array.from({ length: expected }, (_, i) => i + 1))
       );
     }
+  } finally {
+    removeTree(dir);
+  }
+});
+
+test('PR sizing reuses admission metadata without repeating file or lock requests', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'pr-prefetch-'));
+  try {
+    writeFileSync(join(dir, 'gh'), '#!/bin/sh\nexit 1\n', { mode: 0o755 });
+    writeFileSync(
+      join(dir, 'pr-files'),
+      JSON.stringify([{ filename: 'libs/harness-ts/scripts/spec-parts.ts' }])
+    );
+    writeFileSync(
+      join(dir, 'pr-lock'),
+      readFileSync(join(import.meta.dirname, '../../../bun.lock'))
+    );
+    const env = { ...sizingEnv(dir), COUNT: '1' };
+    expect(spawnSync('bash', ['-c', sizingCommand()], { env }).status).toBe(0);
+    expect(readFileSync(env.GITHUB_OUTPUT, 'utf8').trim()).toBe(
+      'shards=[1,2,3,4,5,6,7,8,9,10,11,12]'
+    );
   } finally {
     removeTree(dir);
   }

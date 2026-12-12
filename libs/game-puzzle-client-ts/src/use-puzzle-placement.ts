@@ -8,7 +8,7 @@ import { ClearPuzzlePlay } from '@libs/game-puzzle-shared-ts/play-messages';
 import { PuzzleResultAttr } from '@libs/game-puzzle-shared-ts/play-result';
 import { LINKED_PUZZLE_PARAM } from '@libs/game-puzzle-shared-ts/puzzle-link';
 import { useUnlock } from '@libs/permissions-client-ts/unlock';
-import { useShownInMode } from '@libs/spaces-client-ts/use-mode-visit';
+import { useModeVisit } from '@libs/spaces-client-ts/use-mode-visit';
 import {
   useSpaceRoomDispatch,
   useSpaceRoomSelector,
@@ -24,6 +24,7 @@ import {
 import {
   type Accessor,
   createEffect,
+  createMemo,
   createSignal,
   type Setter,
   untrack,
@@ -345,20 +346,13 @@ function useShownRoomPuzzle(): Accessor<string | null> {
   const puzzleId = useSpaceRoomSelector(PuzzlePlayAttr.puzzleId.from);
   const status = useSpaceRoomSelector(PuzzlePlayAttr.status.from);
   const attempt = useSpaceRoomSelector(PuzzleResultAttr.attempt.from);
-  const shown = useShownInMode(
-    () => {
-      const id = puzzleId();
-      if (id === null || status() === PUZZLE_PLAY_STATUS.idle) return null;
-      return {
-        id,
-        attempt: attempt() ?? id,
-        over: isFinishedPuzzleStatus(status()),
-      };
-    },
-    (room) => room.attempt,
-    (room) => room.over
-  );
-  return () => shown()?.id ?? null;
+  const visit = useModeVisit();
+  return createMemo(() => {
+    const id = puzzleId();
+    if (id === null || status() === PUZZLE_PLAY_STATUS.idle) return null;
+    const over = isFinishedPuzzleStatus(status());
+    return visit.showsPuzzle(attempt() ?? id, over) ? id : null;
+  });
 }
 
 export function useDriverPlacement(
