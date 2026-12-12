@@ -192,3 +192,39 @@ test('mirrored game status remains readable while game buttons are disabled', ()
       ?.disabled
   ).toBe(false);
 });
+
+// regression: spectator-back-looks-pressable
+test('Back is disabled for a spectator instead of silently doing nothing', () => {
+  const time = createHarnessClock();
+  const [following, setFollowing] = createSignal(true);
+  let pressed = 0;
+  renderWithI18n(() => (
+    <ClockProvider {...time}>
+      <ThemeProvider fixedLayout={{ width: 390, height: 844 }}>
+        <SpaceSessionStatusProvider readOnly={following()} content={null}>
+          <SpaceShell
+            role="host"
+            spaceName="Game"
+            backLabel="Back to Connect Four"
+            backDisabled={following()}
+            onBack={() => {
+              pressed += 1;
+            }}
+          >
+            <p>Board</p>
+          </SpaceShell>
+        </SpaceSessionStatusProvider>
+      </ThemeProvider>
+    </ClockProvider>
+  ));
+  const back = () =>
+    screen.getByRole('button', { name: 'Back to Connect Four' });
+  expect(back().hasAttribute('disabled')).toBe(true);
+  fireEvent.click(back());
+  expect(pressed).toBe(0);
+  setFollowing(false);
+  flush();
+  expect(back().hasAttribute('disabled')).toBe(false);
+  fireEvent.click(back());
+  expect(pressed).toBe(1);
+});

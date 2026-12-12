@@ -8,7 +8,10 @@ import {
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import type { SpacePersonCapability } from '@pkgs/space-ui-client-ts/space-person-actions';
-import type { SpaceShellTestIds } from '@pkgs/space-ui-client-ts/space-shell';
+import {
+  type SpaceShellTestIds,
+  useSpaceSessionStatus,
+} from '@pkgs/space-ui-client-ts/space-shell';
 import type {
   SpaceActivityPill,
   SpaceRole,
@@ -67,6 +70,7 @@ export type SpaceScreenChromeValue = {
   readonly status: SpaceDetailStatus;
   readonly onBack: () => void;
   readonly backLabel: string | undefined;
+  readonly backDisabled?: boolean | undefined;
   readonly onMembers: () => void;
   readonly onActivity?: (() => void) | undefined;
   readonly activity?: SpaceActivityPill | null | undefined;
@@ -136,6 +140,7 @@ function useBack(title: Accessor<string>) {
   const registered = useSpacesNavBack();
   const label = useSpacesNavBackLabel();
   const place = useSpacesNavPlace();
+  const session = useSpaceSessionStatus();
   const name = createMemo(() =>
     spaceBackName({
       place: place(),
@@ -151,6 +156,8 @@ function useBack(title: Accessor<string>) {
       const where = name();
       return where === undefined ? t`Back` : t`Back to ${where}`;
     },
+    disabled: (): boolean =>
+      registered() !== null && (session?.readOnly ?? false),
     testId: (): string =>
       registered() === null ? Handles.spaceBackToSpaces : Handles.navBack,
   };
@@ -269,6 +276,9 @@ function spaceChromeValue(
     onBack: back.onBack,
     get backLabel() {
       return back.label();
+    },
+    get backDisabled() {
+      return back.disabled();
     },
     onMembers: overlays.openMembers,
     onActivity: overlays.openActivity,
