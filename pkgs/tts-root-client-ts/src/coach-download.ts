@@ -1,4 +1,4 @@
-import { coachRecordings } from '@pkgs/tts-root-shared-ts/coach-script';
+import { deferredModule } from '@pkgs/async-root-shared-ts/deferred';
 import { DEFAULT_TTS_VOICE } from '@pkgs/tts-root-shared-ts/tts-voice';
 import type { TtsClient } from './tts-client';
 
@@ -35,11 +35,15 @@ async function scan(
   await Promise.all(Array.from({ length: 4 }, worker));
 }
 
+const script = deferredModule(
+  () => import('@pkgs/tts-root-shared-ts/coach-script')
+);
+
 export function createCoachDownload(
   load: () => Promise<Loader>,
   report: (progress: CoachDownload) => void
 ) {
-  const lines = coachRecordings();
+  let lines = new Set<string>();
   const ready = new Map<string, OpenRecording>();
   let current: AbortController | undefined;
   function publish() {
@@ -62,10 +66,14 @@ export function createCoachDownload(
     const controller = new AbortController();
     current = controller;
     const { signal } = controller;
-    const runtime = await load().catch(() => null);
+    const [runtime, catalogue] = await Promise.all([
+      load().catch(() => null),
+      script.load().catch(() => null),
+    ]);
     if (signal.aborted) return;
+    if (catalogue && !lines.size) lines = catalogue.coachRecordings();
     publish();
-    if (runtime) {
+    if (runtime && catalogue) {
       await scan(runtime, lines, { signal, localOnly: true }, update);
       if (online && !signal.aborted) {
         const missing = [...lines].filter((text) => !ready.has(text));
