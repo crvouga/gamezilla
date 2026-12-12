@@ -1,14 +1,16 @@
 import { expect, test } from 'bun:test';
 import {
+  installLongTaskPerfAssertion,
+  type LongFrameCallback,
+  type LongFrameDetails,
+  type LongFrameObserverClass,
+} from '@libs/app-root-client-ts/long-frame-assertion';
+import {
   assertKeepAliveDeckInvariants,
   assertRouteTransitionBudget,
   assertTabSwitchFrameBudget,
   assertTabSwitchSyncBudget,
   createRenderStormGuard,
-  installLongTaskPerfAssertion,
-  type LongFrameCallback,
-  type LongFrameDetails,
-  type LongFrameObserverClass,
   PERF_BUDGET_MS,
   RENDER_STORM_LIMIT,
   scheduleTabSwitchFrameCheck,
