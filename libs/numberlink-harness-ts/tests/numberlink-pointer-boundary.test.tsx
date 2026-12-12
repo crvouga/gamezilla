@@ -59,6 +59,19 @@ test('a stationary tap inside a path cuts it back to that cell', () => {
   }
 });
 
+test('releasing beyond the matching endpoint cancels the stroke', () => {
+  const f = playerFixture();
+  try {
+    f.pointer('pointerdown', 0);
+    for (const cell of [1, 2, 5]) f.pointer('pointermove', cell);
+    f.pointer('pointerup', 5);
+    expect(f.actions).toEqual([]);
+    expect(savedPairIds(f.definition, f.state())).toEqual([]);
+  } finally {
+    f.view.unmount();
+  }
+});
+
 // regression: numberlink-overshoot-cuts-connection
 test('overshooting a reached endpoint and wandering back keeps the connection', () => {
   const f = playerFixture();

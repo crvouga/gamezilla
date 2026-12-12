@@ -1,5 +1,4 @@
 import {
-  drawingReachedMatch,
   extendNumberlinkDrawing,
   pathAt,
   reachedEndPlace,
@@ -102,45 +101,28 @@ function commitIfChanged(ports: DrawingPorts, action: NumberlinkAction): void {
     ports.onAction(action);
 }
 
-function createOvershoot(ports: DrawingPorts) {
-  let overshot = false;
-  return {
-    reset(): void {
-      overshot = false;
-    },
-    holds(drawing: NumberlinkAction, at: Cell): boolean {
-      const place = reachedEndPlace(ports.definition(), drawing, at);
-      if (place === 'beyond') overshot = true;
-      else if (place !== 'stroke') overshot = false;
-      return overshot;
-    },
-  };
-}
-
 function createDrawingCommands(
   ports: DrawingPorts,
   drawing: Gesture,
   rejection: Rejection
 ) {
   const cell = (index: number): Cell => cellAt(index, ports.definition().width);
-  const overshoot = createOvershoot(ports);
-  const cancel = (): void => {
-    overshoot.reset();
-    drawing.set(null);
-  };
-  const begin = (index: number): void => {
-    overshoot.reset();
-    if (ports.disabled()) return;
-    const action = startNumberlinkDrawing(
-      ports.definition(),
-      ports.state(),
-      cell(index)
-    );
-
+  let overshot = false;
+  let releaseBlocked = false;
+  const reset = (action: NumberlinkAction | null): void => {
+    overshot = false;
+    releaseBlocked = false;
     drawing.set(action);
   };
+  const cancel = (): void => reset(null);
+  const begin = (index: number): void => {
+    if (ports.disabled()) return;
+    reset(
+      startNumberlinkDrawing(ports.definition(), ports.state(), cell(index))
+    );
+  };
   const finish = (): void => {
-    const action = drawing.current();
+    const action = releaseBlocked ? null : drawing.current();
     cancel();
     if (action !== null && action.cells.length >= 2)
       commitIfChanged(ports, action);
@@ -157,20 +139,26 @@ function createDrawingCommands(
   const extend = (index: number): void => {
     const current = drawing.current();
     if (current === null || ports.disabled()) return;
-    if (overshoot.holds(current, cell(index))) return;
-    const move = extendNumberlinkDrawing(
-      ports.definition(),
-      current,
-      cell(index)
-    );
-    if (move.outcome === 'blocked') rejection.reject(index);
+    const definition = ports.definition();
+    const at = cell(index);
+    const place = reachedEndPlace(definition, current, at);
+    // An overshoot holds the connection until the pointer returns to the end.
+    if (place === 'beyond' || (overshot && place === 'stroke')) {
+      overshot = true;
+      releaseBlocked = place === 'beyond';
+      return;
+    }
+    overshot = false;
+    const move = extendNumberlinkDrawing(definition, current, at);
+    releaseBlocked = move.outcome === 'blocked';
+    if (releaseBlocked) rejection.reject(index);
     if (move.drawing === current) return;
     drawing.set(move.drawing);
-    if (
-      ports.finishAtEnd() &&
-      drawingReachedMatch(ports.definition(), move.drawing)
-    )
-      finish();
+    const destination = reachedEndPlace(definition, move.drawing, at);
+    if (destination === 'beyond') {
+      overshot = true;
+      releaseBlocked = true;
+    } else if (destination === 'end' && ports.finishAtEnd()) finish();
   };
   return { cell, cancel, begin, extend, finish, tap };
 }
