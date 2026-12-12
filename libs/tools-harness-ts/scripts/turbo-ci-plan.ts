@@ -78,12 +78,15 @@ const TASK_COST_FLOORS: Readonly<Record<string, number>> = {
   '@apps/product-ts#verify:worker-retirement': 25,
 };
 
-function harnessTypeCheck(taskId: string): boolean {
-  return taskId.endsWith('harness-ts#tc');
+function largeTypeCheck(taskId: string): boolean {
+  return (
+    taskId.endsWith('harness-ts#tc') ||
+    (taskId.startsWith('@apps/') && taskId.endsWith('#tc'))
+  );
 }
 
 function typeCostFloor(taskId: string): number {
-  if (harnessTypeCheck(taskId)) return 30;
+  if (largeTypeCheck(taskId)) return 30;
   if (taskId.endsWith('#tc')) return 20;
   if (taskId.includes('#test')) return 18;
   if (taskId.endsWith('#lint')) return 6;
@@ -94,6 +97,19 @@ function estimatedTaskCost(taskId: string, costs: TaskCosts): number {
   const floor = Math.max(TASK_COST_FLOORS[taskId] ?? 0, typeCostFloor(taskId));
   const recorded = costs[taskId];
   return recorded === undefined ? floor : Math.max(1, floor, recorded);
+}
+
+function runnerForTask(loads: readonly number[]) {
+  let buildRunner: number | undefined;
+  return (task: DryRunTask, assigned?: Set<number>): number => {
+    if (
+      !Array.isArray(task.dependencies) ||
+      !task.dependencies.includes('@apps/product-ts#build')
+    )
+      return lightestBucketIndex(loads, assigned);
+    buildRunner ??= lightestBucketIndex(loads, assigned);
+    return buildRunner;
+  };
 }
 
 export function partitionPrTasks(
@@ -114,12 +130,13 @@ export function partitionPrTasks(
   if (shard.total >= 4) loads[0] = preflightSeconds;
   const typeChecks = new Set<number>();
   const longTests = new Set<number>();
+  const chooseRunner = runnerForTask(loads);
   for (const task of ordered) {
     const cost = estimatedTaskCost(task.taskId, costs);
     let assigned: Set<number> | undefined;
-    if (harnessTypeCheck(task.taskId)) assigned = typeChecks;
+    if (largeTypeCheck(task.taskId)) assigned = typeChecks;
     if (task.taskId.endsWith('#test') && cost >= 30) assigned = longTests;
-    const target = lightestBucketIndex(loads, assigned);
+    const target = chooseRunner(task, assigned);
     buckets[target]?.push(task);
     loads[target] = (loads[target] ?? 0) + cost;
   }
