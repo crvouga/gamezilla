@@ -17,6 +17,7 @@ import {
   readPuzzleRatingState,
 } from './rating';
 import { puzzleRatingEventId } from './rating-event';
+import { lineActions } from './step';
 
 const ratePuzzleAttemptArgs = z.object({
   attemptKey: z.string().min(1),
@@ -46,6 +47,140 @@ type ProfileSqlRow = {
 };
 
 type ProfileKey = { readonly id: string; readonly ownerId: string };
+
+type CatalogueSqlRow = {
+  readonly rating: unknown;
+  readonly rating_deviation: unknown;
+  readonly moves: unknown;
+};
+
+type CatalogueLine = {
+  readonly rating: number;
+  readonly ratingDeviation: number;
+  readonly playerMoves: readonly string[];
+};
+
+type RecordedMoveRow = {
+  readonly kind: string | null;
+  readonly uci: string | null;
+};
+
+// Lichess lines put the opponent's setup move first, then alternate.
+// The recorder stores only the solver's replies, which are the odd plies.
+export function chessPuzzlePlayerMoves(moves: string): readonly string[] {
+  const tokens = lineActions(moves);
+  const player: string[] = [];
+  for (let index = 1; index < tokens.length; index += 2) {
+    const token = tokens[index];
+    if (token !== undefined) player.push(token);
+  }
+  return player;
+}
+
+function wholeNumber(value: unknown): number | null {
+  // Postgres stores logical integers as bigint. The bun driver returns that
+  // as a bigint (the pool drivers already narrow it to a number).
+  if (typeof value === 'bigint') {
+    if (value < 0n || value > BigInt(Number.MAX_SAFE_INTEGER)) return null;
+    return Number(value);
+  }
+  if (typeof value === 'string' && /^(?:0|[1-9]\d*)$/.test(value)) {
+    const parsed = Number(value);
+    return Number.isSafeInteger(parsed) ? parsed : null;
+  }
+  return typeof value === 'number' && Number.isInteger(value) && value >= 0
+    ? value
+    : null;
+}
+
+async function readCatalogue(
+  tx: MutationDb,
+  puzzleId: string
+): Promise<CatalogueLine> {
+  const rows = await tx.query(sql<CatalogueSqlRow>`
+    SELECT rating, rating_deviation, moves
+    FROM chess_puzzles
+    WHERE id = ${puzzleId}
+      AND deleted_at IS NULL
+    LIMIT 1
+  `);
+  const row = rows[0];
+  const rating = wholeNumber(row?.rating);
+  const ratingDeviation = wholeNumber(row?.rating_deviation);
+  const moves = typeof row?.moves === 'string' ? row.moves : null;
+  if (
+    row === undefined ||
+    moves === null ||
+    rating === null ||
+    ratingDeviation === null
+  ) {
+    throw new MutationError(
+      'CHESS_PUZZLE_UNKNOWN',
+      'That puzzle is not in the catalogue.'
+    );
+  }
+  return {
+    rating,
+    ratingDeviation,
+    playerMoves: chessPuzzlePlayerMoves(moves),
+  };
+}
+
+async function recordedPlayerMoves(
+  tx: MutationDb,
+  ownerId: string,
+  puzzleId: string
+): Promise<readonly string[]> {
+  const rows = await tx.query(sql<RecordedMoveRow>`
+    SELECT kind, uci
+    FROM chess_puzzle_interactions
+    WHERE owner_id = ${ownerId}
+      AND puzzle_id = ${puzzleId}
+      AND deleted_at IS NULL
+    ORDER BY activity_order ASC, id ASC
+  `);
+  let playStart = -1;
+  for (let index = 0; index < rows.length; index += 1) {
+    if (rows[index]?.kind === PUZZLE_INTERACTION_KIND.started)
+      playStart = index;
+  }
+  const play = playStart < 0 ? rows : rows.slice(playStart + 1);
+  const moves: string[] = [];
+  for (const row of play) {
+    if (row.kind !== PUZZLE_INTERACTION_KIND.moved) continue;
+    if (row.uci === null || row.uci.length === 0) continue;
+    moves.push(row.uci);
+  }
+  return moves;
+}
+
+function sameMoves(
+  recorded: readonly string[],
+  expected: readonly string[]
+): boolean {
+  if (recorded.length !== expected.length) return false;
+  for (let index = 0; index < recorded.length; index += 1) {
+    if (recorded[index] !== expected[index]) return false;
+  }
+  return true;
+}
+
+function assertAttemptLine(
+  outcome: RatePuzzleAttemptArgs['outcome'],
+  recorded: readonly string[],
+  expected: readonly string[]
+): void {
+  if (outcome === PUZZLE_INTERACTION_KIND.abandoned) return;
+  const matches = sameMoves(recorded, expected);
+  if (outcome === PUZZLE_INTERACTION_KIND.solved ? !matches : matches) {
+    throw new MutationError(
+      'CHESS_PUZZLE_LINE_MISMATCH',
+      outcome === PUZZLE_INTERACTION_KIND.solved
+        ? "The recorded moves are not this puzzle's solution."
+        : "A failed attempt cannot be the puzzle's full solution."
+    );
+  }
+}
 
 async function readProfile(
   tx: MutationDb,
@@ -82,6 +217,7 @@ async function alreadyRated(tx: MutationDb, eventId: string): Promise<boolean> {
 async function recordOutcome(
   tx: MutationDb,
   args: RatePuzzleAttemptArgs,
+  puzzleRating: number,
   at: string
 ): Promise<void> {
   const id = `${args.ownerId}|${args.attemptKey}`;
@@ -100,7 +236,7 @@ async function recordOutcome(
     INSERT INTO chess_puzzle_interactions (
       id, owner_id, puzzle_id, puzzle_rating, kind, solve_idx, at, activity_order
     ) VALUES (
-      ${id}, ${args.ownerId}, ${args.puzzleId}, ${args.puzzleRating},
+      ${id}, ${args.ownerId}, ${args.puzzleId}, ${puzzleRating},
       ${args.outcome}, ${args.solveIdx}, ${at}, ${await nextPuzzleInteractionActivity(tx, args.ownerId)}
     ) ON CONFLICT (id) DO NOTHING
   `);
@@ -109,6 +245,7 @@ async function recordOutcome(
 async function insertRatingEvent(
   tx: MutationDb,
   args: RatePuzzleAttemptArgs,
+  puzzleRating: number,
   change: { before: PuzzleRatingState; after: PuzzleRatingState; at: string }
 ): Promise<void> {
   await tx.run(sql`
@@ -119,7 +256,7 @@ async function insertRatingEvent(
     )
     VALUES (
       ${puzzleRatingEventId(args.ownerId, args.puzzleId)},
-      ${args.ownerId}, ${args.puzzleId}, ${args.puzzleRating},
+      ${args.ownerId}, ${args.puzzleId}, ${puzzleRating},
       ${args.outcome}, ${args.scorePermille},
       ${change.before.rating}, ${change.after.rating},
       ${change.before.ratingDeviation}, ${change.after.ratingDeviation},
@@ -184,6 +321,7 @@ function isPuzzleAttemptScoreValid(
 async function applyNewRating(
   tx: MutationDb,
   args: RatePuzzleAttemptArgs,
+  catalogue: CatalogueLine,
   at: string
 ): Promise<void> {
   const key: ProfileKey = {
@@ -193,11 +331,11 @@ async function applyNewRating(
   const profile = await readProfile(tx, key);
   const after = applyPuzzleAttemptRating({
     player: profile.state,
-    puzzleRating: args.puzzleRating,
-    puzzleRatingDeviation: args.puzzleRatingDeviation,
+    puzzleRating: catalogue.rating,
+    puzzleRatingDeviation: catalogue.ratingDeviation,
     scorePermille: args.scorePermille,
   });
-  await insertRatingEvent(tx, args, {
+  await insertRatingEvent(tx, args, catalogue.rating, {
     before: profile.state,
     after,
     at,
@@ -226,9 +364,17 @@ export const ratePuzzleAttemptMutation = defineMutation({
         'A puzzle attempt scores 0, 500 or 1000 permille.'
       );
     }
+    const catalogue = await readCatalogue(tx, args.puzzleId);
     const eventId = puzzleRatingEventId(args.ownerId, args.puzzleId);
     const rated = await alreadyRated(tx, eventId);
-    if (!rated)
+    // A replay or a later attempt does not change the profile, so only the
+    // first rating has to match the catalogue line.
+    if (!rated) {
+      assertAttemptLine(
+        args.outcome,
+        await recordedPlayerMoves(tx, args.ownerId, args.puzzleId),
+        catalogue.playerMoves
+      );
       await requireChargedInMutation(
         { tx, env },
         {
@@ -236,8 +382,9 @@ export const ratePuzzleAttemptMutation = defineMutation({
           keyPrefix: ratedStartKeyPrefix(args.puzzleId),
         }
       );
+    }
     const at = env.now().toISOString();
-    await recordOutcome(tx, args, at);
-    if (!rated) await applyNewRating(tx, args, at);
+    await recordOutcome(tx, args, catalogue.rating, at);
+    if (!rated) await applyNewRating(tx, args, catalogue, at);
   },
 });

@@ -3,6 +3,7 @@ import { BILLING_TABLES } from '@libs/billing-shared-ts/tables';
 import { PuzzleInteractionDb } from '@libs/game-puzzle-client-ts/puzzle-interaction-db';
 import type { PuzzleInteractionRow } from '@libs/game-puzzle-shared-ts/interaction-entities';
 import { PUZZLE_TABLES } from '@libs/game-puzzle-shared-ts/puzzle-tables';
+import { chessPuzzlePlayerMoves } from '@libs/game-puzzle-shared-ts/rate-puzzle-attempt-mutation';
 import { uniqueTables } from '@libs/permissions-shared-ts/world';
 import { registerTables } from '@pkgs/db-schema-root-shared-ts/register-tables';
 import { reconcileSqliteSchema } from '@pkgs/db-schema-sqlite-shared-ts/reconcile-sqlite-schema';
@@ -91,6 +92,17 @@ test('a failed result write leaves no half-finished attempt and retry counts onc
   const interrupt: Interrupt = { step: 'before' };
   const { client, createId } = interruptibleMutations(db, interrupt);
   const recorder = new PuzzleInteractionDb(client, createId);
+  const line = 'e2e4 e7e5';
+  const seededAt = '2024-01-01T00:00:00.000Z';
+  await db.run(sql`
+    INSERT INTO chess_puzzles (
+      id, fen, moves, rating, rating_deviation, position_key,
+      created_at, updated_at
+    ) VALUES (
+      ${'puzzle-one'}, ${'8/8/8/8/8/8/8/8 w - - 0 1'}, ${line},
+      ${1500}, ${80}, ${'puzzle-one'}, ${seededAt}, ${seededAt}
+    )
+  `);
   const attempt = {
     attemptKey: 'puzzle-one|1700000000000',
     ownerId: 'alice',
@@ -103,15 +115,28 @@ test('a failed result write leaves no half-finished attempt and retry counts onc
   };
   try {
     await recorder.appendRow({ ...attempt, kind: 'started' });
+    const [playerMove] = chessPuzzlePlayerMoves(line);
+    if (playerMove === undefined)
+      throw new Error('the line has no player move');
+    await recorder.appendRow({
+      ...attempt,
+      kind: 'moved',
+      uci: playerMove,
+      correct: true,
+      solveIdx: 1,
+    });
     const rows = () => attemptRows(db);
     await expect(recorder.finalizeRatedAttempt(attempt)).rejects.toThrow(
       'interrupted before rating'
     );
-    expect((await rows()).map((row) => row.kind)).toEqual(['started']);
+    expect((await rows()).map((row) => row.kind)).toEqual(['started', 'moved']);
     await expect(recorder.finalizeRatedAttempt(attempt)).rejects.toThrow(
       'interrupted while writing profile'
     );
-    expect((await rows()).map((row) => row.kind)).toEqual(['started']);
+    expect((await rows()).map((row) => row.kind)).toEqual([
+      'started',
+      'moved',
+    ]);
     expect(
       await db.query(
         sql<{ id: string }>`SELECT id FROM chess_puzzle_rating_events`
@@ -124,6 +149,7 @@ test('a failed result write leaves no half-finished attempt and retry counts onc
     await recorder.finalizeRatedAttempt(attempt);
     expect((await rows()).map((row) => row.kind)).toEqual([
       'started',
+      'moved',
       'solved',
     ]);
     expect(

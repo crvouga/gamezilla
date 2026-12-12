@@ -18,7 +18,10 @@ import {
   puzzleOwnerKey,
 } from '@libs/game-puzzle-shared-ts/puzzle-namespace';
 import { PUZZLE_TABLES } from '@libs/game-puzzle-shared-ts/puzzle-tables';
-import { ratePuzzleAttemptMutation } from '@libs/game-puzzle-shared-ts/rate-puzzle-attempt-mutation';
+import {
+  chessPuzzlePlayerMoves,
+  ratePuzzleAttemptMutation,
+} from '@libs/game-puzzle-shared-ts/rate-puzzle-attempt-mutation';
 import { PUZZLE_SCORE_PERMILLE } from '@libs/game-puzzle-shared-ts/rating';
 import { savePuzzleFeedSettingsMutation } from '@libs/game-puzzle-shared-ts/save-puzzle-feed-settings-mutation';
 import { uniqueTables } from '@libs/permissions-shared-ts/world';
@@ -280,6 +283,34 @@ describe("the device's next-puzzle pick", () => {
 describe("a person's progress, per game", () => {
   test("a rated attempt moves only the rating of the puzzle's game", async () => {
     const db = await openSqlite();
+    const seededAt = '2024-01-01T00:00:00.000Z';
+    await insertNewCatalogueRows(
+      db,
+      [admitted(PILE_PUZZLE), admitted(DURABLE_PUZZLE)],
+      seededAt
+    );
+    const seedLine = async (puzzleId: string, moves: string) => {
+      const playerMoves = chessPuzzlePlayerMoves(moves);
+      for (let index = 0; index < playerMoves.length; index += 1) {
+        const uci = playerMoves[index];
+        if (uci === undefined) continue;
+        await db.run(sql`
+          INSERT INTO chess_puzzle_interactions (
+            id, owner_id, puzzle_id, puzzle_rating, kind, solve_idx, uci,
+            at, activity_order, created_at, updated_at
+          ) VALUES (
+            ${`${OWNER}|${puzzleId}|moved|${String(index)}`}, ${OWNER},
+            ${puzzleId}, ${1500}, ${'moved'}, ${index * 2 + 1}, ${uci},
+            ${seededAt}, ${index + 1}, ${seededAt}, ${seededAt}
+          )
+        `);
+      }
+    };
+    await seedLine(PILE_PUZZLE.record.id, PILE_PUZZLE.record.line.join(' '));
+    await seedLine(
+      DURABLE_PUZZLE.record.id,
+      DURABLE_PUZZLE.record.line.join(' ')
+    );
     const run = async (puzzleId: string, attemptKey: string) => {
       const parsed = await ratePuzzleAttemptMutation.args['~standard'].validate(
         {
