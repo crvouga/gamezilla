@@ -20,10 +20,10 @@
   position: relative;
   width: 100%;
   overflow: hidden;
-  border: var(--ui-space-hairline) solid var(--ui-color-outline);
+  border: var(--ui-space-hairline) solid var(--ui-color-game-pong-surface);
   border-radius: var(--ui-radius-card);
   color: var(--ui-color-text);
-  background: var(--ui-finish-pong-court) var(--ui-color-background);
+  background: var(--ui-color-background);
   touch-action: pan-y;
   user-select: none;
 }
@@ -41,55 +41,11 @@
   outline: 3px solid var(--ui-color-focus-ring);
   outline-offset: -3px;
 }
-.court::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background: var(--ui-finish-slot);
-  box-shadow: var(--ui-elev-inset), var(--ui-elev-bevel);
-  pointer-events: none;
-  will-change: transform;
-}
 .drawing {
   position: relative;
   display: block;
   width: 100%;
   height: auto;
-}
-.glass {
-  fill: none;
-  pointer-events: none;
-  stroke: var(--ui-color-game-pong-muted);
-  opacity: 0.55;
-}
-
-.rail,
-.service {
-  stroke-width: 2;
-}
-
-.net {
-  stroke-width: 3;
-  stroke-dasharray: 4 8;
-}
-
-.ticks {
-  stroke: var(--ui-color-game-pong-muted);
-  stroke-width: 2;
-  opacity: 0.55;
-}
-
-.paddle,
-.ball {
-  fill: currentColor;
-  filter: var(--ui-drop-piece);
-}
-.ball {
-  stroke: var(--ui-color-game-pong-canvas);
-  stroke-width: 2;
-  paint-order: stroke fill;
-  vector-effect: non-scaling-stroke;
 }
 .stage:active .court[data-interactive="true"] {
   cursor: grabbing;
@@ -98,18 +54,6 @@
 .stage:has(.half[data-side="second"] :focus-visible)
   .paddle[data-side="second"] {
   stroke: var(--ui-color-game-pong-accent);
-}
-.paddle[data-color="player1"] {
-  fill: var(--ui-color-player1);
-}
-.paddle[data-color="player2"] {
-  fill: var(--ui-color-player2);
-}
-.paddle[data-color="player3"] {
-  fill: var(--ui-color-player3);
-}
-.paddle[data-color="player4"] {
-  fill: var(--ui-color-player4);
 }
 .paddle {
   stroke: var(--ui-color-text);
@@ -219,8 +163,10 @@
   opacity: 0;
   transition: opacity var(--ui-duration-fast) var(--ui-easing-standard);
 }
-.stage:active .lane,
-.stage:has(.half :focus-visible) .lane {
+.court[data-held-first="true"] .lane[data-side="first"],
+.court[data-held-second="true"] .lane[data-side="second"],
+.stage:has(.half[data-side="first"] :focus-visible) .lane[data-side="first"],
+.stage:has(.half[data-side="second"] :focus-visible) .lane[data-side="second"] {
   opacity: 0.55;
 }
 @media (prefers-reduced-motion: reduce) {

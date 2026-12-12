@@ -1,9 +1,9 @@
 import { t } from '@lingui/core/macro';
 import type { AvatarSeatColor } from '@pkgs/ui-root-client-ts/avatar';
-import { SvgFinish } from '@pkgs/ui-root-client-ts/create-icon';
+import { CourtLines, CourtPaddle, CourtBall } from '@pkgs/game-ui-client-ts/court-art';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
-import { createUniqueId, For, Show } from 'solid-js';
+import { For, Show } from 'solid-js';
 import {
   type CourtControls,
   type CourtSide,
@@ -212,35 +212,7 @@ function CourtFeedback(props: PaddleCourtProps): JSX.Element {
   );
 }
 
-function ArcadeMarkings(): JSX.Element {
-  return (
-    <svg
-      width="100%"
-      height="100%"
-      viewBox="0 0 600 400"
-      preserveAspectRatio="none"
-      aria-hidden="true"
-      class={styles['glass']}
-    >
-      <path
-        class={styles['rail']}
-        d="M12 60 V24 L24 12 H576 L588 24 V60 M12 340 V376 L24 388 H576 L588 376 V340"
-      />
-      <path class={styles['net']} d="M300 16 V160 M300 240 V384" />
-      <path
-        class={styles['service']}
-        d="M300 164 A36 36 0 1 1 300 236 A36 36 0 1 1 300 164"
-      />
-      <path
-        class={styles['ticks']}
-        d="M12 100 H20 M12 200 H28 M12 300 H20 M588 100 H580 M588 200 H572 M588 300 H580"
-      />
-    </svg>
-  );
-}
-
 function CourtDrawing(props: PaddleCourtProps): JSX.Element {
-  const finish = createUniqueId();
   return (
     <svg
       class={styles['drawing']}
@@ -248,40 +220,29 @@ function CourtDrawing(props: PaddleCourtProps): JSX.Element {
       viewBox={`0 0 ${props.width} ${props.height}`}
       aria-hidden="true"
     >
-      <PieceFinishes id={finish} />
+      <CourtLines />
       <DragLanes {...props} />
-      <ArcadeMarkings />
       <For keyed={false} each={props.paddles}>
         {(paddle) => (
-          <rect
+          <CourtPaddle
             class={styles['paddle']}
-            style={{
-              fill: paddle().color
-                ? `url(#${finish}-${paddle().color})`
-                : undefined,
-            }}
-            rx={paddle().width / 3}
-            data-side={paddle().side}
-            data-color={paddle().color}
-            data-testid={`${props.testId}-${paddle().side}-paddle`}
-            data-controlled={String(props.controlled.includes(paddle().side))}
-            x={paddle().x - (paddle().width * PADDLE_DRAWN_SCALE) / 2}
-            y={paddle().y - paddle().height / 2}
+            color={paddle().color}
+            side={paddle().side}
+            testId={`${props.testId}-${paddle().side}-paddle`}
+            controlled={props.controlled.includes(paddle().side)}
+            x={paddle().x}
+            y={paddle().y}
             width={paddle().width * PADDLE_DRAWN_SCALE}
             height={paddle().height}
           />
         )}
       </For>
-      <circle
-        class={styles['ball']}
-        style={{ fill: `url(#${finish}-ball)` }}
-        data-testid={`${props.testId}-ball`}
-        data-ball-x={props.ball.x}
-        data-ball-y={props.ball.y}
-        data-ball-size={props.ball.size}
-        cx={props.ball.x}
-        cy={props.ball.y}
-        r={(props.ball.size * BALL_DRAWN_SCALE) / 2}
+      <CourtBall
+        testId={`${props.testId}-ball`}
+        x={props.ball.x}
+        y={props.ball.y}
+        size={props.ball.size}
+        radius={(props.ball.size * BALL_DRAWN_SCALE) / 2}
       />
     </svg>
   );
@@ -352,43 +313,5 @@ export function PaddleCourt(props: PaddleCourtProps): JSX.Element {
         <HalfControls {...props} />
       </div>
     </div>
-  );
-}
-
-const COLORS = ['player1', 'player2', 'player3', 'player4'] as const;
-
-function PieceFinishes(props: { readonly id: string }): JSX.Element {
-  return (
-    <defs>
-      <For each={COLORS}>
-        {(color) => (
-          <SvgFinish
-            id={`${props.id}-${color}`}
-            tone={`var(--ui-color-${color})`}
-            shape={{ kind: 'linear', x2: '1', y2: '0.25' }}
-            stops={[
-              { at: 0, role: 'lit', color: 'var(--ui-color-game-pong-ink)' },
-              { at: 0.2, role: 'tone' },
-              { at: 0.65, role: 'tone' },
-              {
-                at: 1,
-                role: 'shade',
-                color: 'var(--ui-color-game-pong-canvas)',
-              },
-            ]}
-          />
-        )}
-      </For>
-      <SvgFinish
-        id={`${props.id}-ball`}
-        tone="var(--ui-color-game-pong-ink)"
-        shape={{ kind: 'radial', cx: '0.3', cy: '0.25', r: '0.8' }}
-        stops={[
-          { at: 0, role: 'lit', color: 'var(--ui-color-highlight)' },
-          { at: 0.5, role: 'tone' },
-          { at: 1, role: 'shade', color: 'var(--ui-color-game-pong-muted)' },
-        ]}
-      />
-    </defs>
   );
 }

@@ -165,3 +165,30 @@ test('the agent moves and releases the local paddle and aims at a court position
   ]);
   expect(view.targets).toEqual([['second', 0.375]]);
 });
+
+test('one read on contact, fresh coordinates after resize, one stop on capture loss', () => {
+  const view = court();
+  let height = 400;
+  let reads = 0;
+  view.element.getBoundingClientRect = () => {
+    reads++;
+    return new DOMRect(10, 20, 600, height);
+  };
+  const contact = {pointerType:'touch', pointerId: 9, clientX: 70, clientY: 120};
+  fireEvent.pointerDown(view.element, contact);
+  expect(reads).toBe(1);
+  height = 200;
+  fireEvent.pointerMove(view.element, {...contact,clientX:540});
+  expect(view.targets).toEqual([['first', .25], ['first', .5]]);
+  fireEvent.lostPointerCapture(view.element, contact);
+  fireEvent.pointerUp(view.element, contact);
+  expect(view.directions).toEqual([['first',0]]);
+  expect(view.element.dataset['heldFirst']).toBe('false');
+});
+
+test('a modifier pressed during movement cannot strand a held key', () => {
+  const view = court();
+  fireEvent.keyDown(view.element, {key:'w'});
+  fireEvent.keyUp(view.element, {key:'w', ctrlKey:true});
+  expect(view.directions).toEqual([['first',-1],['first',0]]);
+});

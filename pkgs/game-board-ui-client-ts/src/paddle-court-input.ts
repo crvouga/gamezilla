@@ -19,10 +19,9 @@ type CourtPointer = PointerEvent & { currentTarget: HTMLDivElement };
 function reportTarget(
   props: CourtControls,
   event: PointerEvent,
-  element: HTMLElement,
+  rect: DOMRect,
   side: CourtSide
 ): void {
-  const rect = element.getBoundingClientRect();
   if (rect.height > 0)
     props.onTarget(
       side,
@@ -52,18 +51,15 @@ function pointerDown(
   )
     return;
   const element = event.currentTarget;
-  const side = pointerSide(
-    props.controlled,
-    event,
-    element.getBoundingClientRect()
-  );
+  const rect = element.getBoundingClientRect();
+  const side = pointerSide(props.controlled, event, rect);
   if ([...pointers.values()].includes(side)) return;
   pointers.set(event.pointerId, side);
   hold.court = element;
   element.setAttribute(`data-held-${side}`, 'true');
   element.setPointerCapture(event.pointerId);
-  element.focus();
-  reportTarget(props, event, element, side);
+  element.focus({ preventScroll:true });
+  reportTarget(props, event, rect, side);
 }
 
 function pointerUp(
@@ -103,7 +99,7 @@ export function paddleCourtInput(props: CourtControls) {
     pointerMove: (event: CourtPointer) => {
       const side = pointers.get(event.pointerId);
       if (side !== undefined && props.enabled)
-        reportTarget(props, event, event.currentTarget, side);
+        reportTarget(props, event, event.currentTarget.getBoundingClientRect(), side);
     },
     pointerUp: (event: PointerEvent) => pointerUp(props, pointers, hold, event),
   };
@@ -137,8 +133,9 @@ function keyDirection(
 function paddleCourtKeyboard(props: CourtControls) {
   const pressed = new Set<string>();
   const key = (event: KeyboardEvent, down: boolean) => {
-    if (!props.enabled || !isPlainKey(event)) return;
     const name = event.key.toLowerCase();
+    // A modifier pressed mid-hold must not swallow the paddle keyup.
+    if (!props.enabled || (!isPlainKey(event) && (down || !pressed.has(name)))) return;
     const side = keySide(name, props.controlled);
     if (side === undefined || !props.controlled.includes(side)) return;
     event.preventDefault();
