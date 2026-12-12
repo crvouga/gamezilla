@@ -7,14 +7,14 @@ import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
 import { For, Show } from 'solid-js';
 import { type SpaceScreenChrome, SpaceShell } from '../space-shell/index';
-import type { SpaceGame, SpacePerson, SpaceRole } from '../space-types';
+import type { SpaceGame, SpacePerson, SpaceViewerCan } from '../space-types';
 import styles from './space-setup-template.module.css';
 
 export type SpaceSetupTemplateProps = SpaceScreenChrome & {
   /** The game being set up: a parameter, never a branch. */
   game: SpaceGame;
-  /** The host sets the game up; a guest reads the settings and says ready. */
-  role: SpaceRole;
+  /** Who may set the game up; everyone else reads the settings and says ready. */
+  can: SpaceViewerCan;
   hostName: string;
   /** Everyone with a seat in the game, with their setup status. */
   people: readonly SpacePerson[];
@@ -46,9 +46,12 @@ export type SpaceSetupTemplateProps = SpaceScreenChrome & {
   dataSet?: ComponentDataSet | undefined;
 };
 
-function GameCard(props: { game: SpaceGame; role: SpaceRole }): JSX.Element {
+function GameCard(props: {
+  game: SpaceGame;
+  can: SpaceViewerCan;
+}): JSX.Element {
   const { t } = useLingui();
-  const readOnly = () => props.role === 'guest';
+  const readOnly = () => !props.can.setUpGame;
   return (
     <section class={styles['card']} aria-label={t`Game settings`}>
       <div class={styles['game']}>
@@ -150,7 +153,7 @@ function HostActions(props: SpaceSetupTemplateProps): JSX.Element {
 
 function SetupStage(props: SpaceSetupTemplateProps): JSX.Element {
   const { t } = useLingui();
-  const host = () => props.role === 'host';
+  const setsUp = () => props.can.setUpGame;
   return (
     <div
       class={styles['stage']}
@@ -158,12 +161,12 @@ function SetupStage(props: SpaceSetupTemplateProps): JSX.Element {
     >
       <section class={styles['card']}>
         <h2 class="text textTitle">
-          {host()
+          {setsUp()
             ? t`Set up ${props.game.name}`
             : t`${props.hostName} is setting up ${props.game.name}`}
         </h2>
         <p class={`text textBody ${styles['muted']}`}>
-          {host()
+          {setsUp()
             ? t`Everyone sees these settings as you change them.`
             : t`The game starts when ${props.hostName} taps Start. Settings update here as ${props.hostName} changes them.`}
         </p>
@@ -171,8 +174,8 @@ function SetupStage(props: SpaceSetupTemplateProps): JSX.Element {
       <div class={styles['board']} data-space-setup-board="true">
         {props.board}
       </div>
-      <GameCard game={props.game} role={props.role} />
-      <Show when={host()} fallback={<GuestActions {...props} />}>
+      <GameCard game={props.game} can={props.can} />
+      <Show when={setsUp()} fallback={<GuestActions {...props} />}>
         <HostActions {...props} />
       </Show>
     </div>
@@ -186,9 +189,9 @@ function SetupStage(props: SpaceSetupTemplateProps): JSX.Element {
  * (`SpaceGame.setup`). The template supplies the three rows, the status
  * line and the one primary action.
  *
- * - `guest`: "bob is setting up Light Cycles", the settings read-only, and
+ * - without `can.setUpGame`: "bob is setting up Light Cycles", the settings read-only, and
  *   **I'm ready** (a toggle that turns into **Not ready**).
- * - `host`: "Set up Light Cycles", the game's own setup controls
+ * - with `can.setUpGame`: "Set up Light Cycles", the game's own setup controls
  *   (`GameOptionField`), and **Start** once `canStart`.
  *
  * The people row shows the host "Setting up", seated guests "Not ready"
@@ -202,7 +205,6 @@ export function SpaceSetupTemplate(
     <SpaceShell
       spaceName={props.spaceName}
       title={props.title ?? props.game.name}
-      role={props.role}
       onBack={props.onBack}
       backLabel={props.backLabel}
       backDisabled={props.backDisabled}

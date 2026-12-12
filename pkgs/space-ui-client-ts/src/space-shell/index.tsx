@@ -30,7 +30,7 @@ import type { JSX } from '@solidjs/web';
 import { createContext, createSignal, Show, useContext } from 'solid-js';
 import { spaceDataSet } from '../space-data-set';
 import type { SpacePersonCapability } from '../space-person-actions';
-import type { SpaceActivityPill, SpaceRole } from '../space-types';
+import type { SpaceActivityPill } from '../space-types';
 import styles from './space-shell.module.css';
 
 type SpaceSessionStatus = {
@@ -170,8 +170,6 @@ export type SpaceScreenChrome = SpaceShellChrome & {
 };
 
 export type SpaceShellProps = SpaceShellChrome & {
-  /** The viewer's role in the space. */
-  role: SpaceRole;
   /** Row 2: what the space is doing now. */
   children: JSX.Element;
   /**
@@ -205,7 +203,6 @@ export function SpaceShell(props: SpaceShellProps): JSX.Element {
     <div
       class={styles['shell']}
       data-space-session={session ? '' : undefined}
-      data-role={props.role}
       data-layout={mode()}
       {...dataAttrs({ component: 'SpaceShell', ...props.dataSet })}
     >

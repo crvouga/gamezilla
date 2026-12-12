@@ -1,4 +1,4 @@
-import type { SpaceGamePlayers, SpaceRole } from './space-types';
+import type { SpaceGamePlayers } from './space-types';
 
 export type SpaceGameFit =
   | { kind: 'fits'; counts: readonly number[] }
@@ -14,7 +14,7 @@ export function spaceGameFitDimmed(fit: SpaceGameFit): boolean {
 export function spaceGameFit(
   players: SpaceGamePlayers,
   present: number,
-  viewer: SpaceRole
+  addsBots: boolean
 ): SpaceGameFit {
   const counts = [...players.counts].sort((a, b) => a - b);
   const max = counts.at(-1) ?? 1;
@@ -22,7 +22,7 @@ export function spaceGameFit(
   if (counts.includes(present)) return { kind: 'fits', counts };
   if (present > max) return { kind: 'tooMany', max };
   const target = counts.find((count) => count > present) ?? max;
-  if (players.bots && viewer === 'host') {
+  if (players.bots && addsBots) {
     return { kind: 'bots', target, bots: target - present };
   }
   return { kind: 'needs', target };

@@ -4,7 +4,18 @@ import type { GameTileMotif } from '@pkgs/game-ui-client-ts/game-tile';
 import type { AvatarSeatColor } from '@pkgs/ui-root-client-ts/avatar';
 import type { JSX } from '@solidjs/web';
 
-export type SpaceRole = 'host' | 'guest';
+/**
+ * What the viewer may do in the space. The product decides each one through
+ * its permission system; the templates only read them.
+ */
+export type SpaceViewerCan = {
+  /** Choose the game the space plays. */
+  readonly chooseGame: boolean;
+  /** Set up, start and fill seats of the game being set up. */
+  readonly setUpGame: boolean;
+  /** Manage who is in the space. */
+  readonly managePeople: boolean;
+};
 
 export type SpaceActivityTone = 'arrival' | 'departure' | 'game' | 'ending';
 
@@ -96,7 +107,7 @@ export type SpaceGamePlay = {
   waiting?: string | undefined;
   seat?: ((person: SpacePerson) => SpaceGameSeat | undefined) | undefined;
   personActions?:
-    | ((person: SpacePerson, viewer: SpaceRole) => readonly SpaceGameAction[])
+    | ((person: SpacePerson, can: SpaceViewerCan) => readonly SpaceGameAction[])
     | undefined;
 };
 

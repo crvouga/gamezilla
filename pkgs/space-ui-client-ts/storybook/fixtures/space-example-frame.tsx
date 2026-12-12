@@ -1,7 +1,7 @@
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
 import type { SpaceScreenChrome } from '../../src/space-shell/index';
-import type { SpaceRole } from '../../src/space-types';
+import type { SpaceStoryViewpoint } from './space-story-viewpoint';
 
 export function SpaceExampleFrame(props: {
   children: JSX.Element;
@@ -27,7 +27,7 @@ export type SpaceExampleSpies = {
 };
 
 export function spaceExampleChrome(
-  spies: SpaceExampleSpies & { role: SpaceRole }
+  spies: SpaceExampleSpies & { role: SpaceStoryViewpoint }
 ): SpaceScreenChrome {
   return {
     spaceName: 'bob’s space',

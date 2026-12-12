@@ -11,18 +11,18 @@ import type {
   SpacePerson,
   SpacePersonData,
   SpacePhase,
-  SpaceRole,
+  SpaceViewerCan,
 } from '../space-types';
 import { SpacePersonMenu } from './index';
 
 export type SpacePeopleProps = {
   people: readonly SpacePerson[];
-  viewer: SpaceRole;
+  can: SpaceViewerCan;
   phase: SpacePhase;
   data?: ((person: SpacePerson) => SpacePersonData | undefined) | undefined;
   seat?: ((person: SpacePerson) => SpaceGameSeat | undefined) | undefined;
   gameActions?:
-    | ((person: SpacePerson, viewer: SpaceRole) => readonly SpaceGameAction[])
+    | ((person: SpacePerson, can: SpaceViewerCan) => readonly SpaceGameAction[])
     | undefined;
   onPersonAction: (personId: string, action: SpacePersonActionId) => void;
   onInvite?: (() => void) | undefined;
@@ -69,7 +69,7 @@ export function SpacePeople(props: SpacePeopleProps): JSX.Element {
       <SpacePersonMenu
         person={open()}
         anchor={anchor()}
-        viewer={props.viewer}
+        can={props.can}
         phase={props.phase}
         status={status()}
         data={data()}
@@ -77,7 +77,7 @@ export function SpacePeople(props: SpacePeopleProps): JSX.Element {
           const person = open();
           return person === undefined
             ? undefined
-            : props.gameActions?.(person, props.viewer);
+            : props.gameActions?.(person, props.can);
         })()}
         capabilities={props.capabilities}
         onAction={(id, action) => props.onPersonAction(id, action)}
