@@ -101,6 +101,7 @@ export function createPieceDrag(classes: PieceDragClasses): PieceDrag {
       geometry = dragGeometry(args.cellPx, args.touch);
       x = args.clientX;
       y = args.clientY;
+      avatar.style.backgroundImage = args.element.style.backgroundImage;
       avatar.dataset['piece'] = args.element.dataset['piece'] ?? '';
       avatar.classList.toggle(classes.avatarTouch, args.touch);
       const side = `${geometry.cellPx * geometry.zoom}px`;

@@ -14,7 +14,7 @@ import type { JSX } from '@solidjs/web';
 import { Button as SdkButton } from '@ui-sdk/solid/button';
 import { For, onSettled, Show } from 'solid-js';
 import styles from '../chess-board/chess-board.module.css';
-import figures from '../chess-board-pieces/figures.module.css';
+import { figureBackground } from '../chess-board-pieces/figures';
 
 type PromotionKind = NonNullable<Move['promotion']>;
 const ORDERED: readonly PromotionKind[] = ['q', 'r', 'b', 'n'];
@@ -110,8 +110,11 @@ function PromotionChoice(props: {
       onClick={() => props.onPick(props.kind)}
     >
       <span
-        class={`${styles['piece']} ${figures['figure']} ${styles['promotionPiece']}`}
+        class={`${styles['piece']} ${styles['promotionPiece']}`}
         data-piece={`${props.color}${props.kind}`}
+        style={{
+          'background-image': figureBackground(`${props.color}${props.kind}`),
+        }}
         aria-hidden="true"
       />
       <span class="text textBodyBold text-board-card-ink">{name()}</span>

@@ -21,8 +21,8 @@ import {
   untrack,
 } from 'solid-js';
 import styles from '../chess-board/chess-board.module.css';
+import { figureBackground } from '../chess-board-pieces/figures';
 import { HtmlPaintToken } from '../paint-token/index';
-import figures from './figures.module.css';
 
 export type PremoveGhost = {
   readonly to: Square;
@@ -43,7 +43,7 @@ export type ChessBoardPiecesProps = {
   readonly engaged: () => boolean;
 };
 
-const PIECE_CLASS = `${styles['cell']} ${styles['piece']} ${figures['figure']}`;
+const PIECE_CLASS = `${styles['cell']} ${styles['piece']}`;
 
 function Piece(props: {
   readonly row: ChessPieceRow;
@@ -89,6 +89,7 @@ function Piece(props: {
       ref={el}
       class={PIECE_CLASS}
       data-piece={code()}
+      style={{ 'background-image': figureBackground(code()) }}
       data-piece-square={square()}
     >
       <HtmlPaintToken kind="piece" detail={code()} at={square()} />
@@ -107,7 +108,10 @@ function StaticPiece(props: {
     <div
       class={`${PIECE_CLASS} ${props.class}`}
       data-piece={props.code}
-      style={{ transform: cellTransform(props.square, props.orientation) }}
+      style={{
+        'background-image': figureBackground(props.code),
+        transform: cellTransform(props.square, props.orientation),
+      }}
     >
       <HtmlPaintToken
         kind={props.token}
