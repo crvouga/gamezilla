@@ -65,17 +65,35 @@ function shot(cell: string): Action {
   };
 }
 
+function nlCell(ui: Driver, n: number) {
+  return ui.get(`numberlink-board-cell-${n}`);
+}
+
+function nlKeys(
+  start: number,
+  ...steps: readonly (readonly ['arrowLeft' | 'letterC' | 'letterZ', number])[]
+): Action {
+  return async (ui) => {
+    let current = start;
+    await nlCell(ui, current).key('enter');
+    for (const [key, destination] of steps) {
+      await nlCell(ui, current).key(key);
+      current = destination;
+    }
+    await nlCell(ui, current).key('enter');
+  };
+}
+
 function nlPath(
   width: number,
   coords: readonly (readonly [number, number])[]
 ): Action {
   return async (ui) => {
     const index = (x: number, y: number) => y * width + x;
-    const cell = (n: number) => ui.get(`numberlink-board-cell-${n}`);
     const first = coords[0];
     if (!first) return;
     let [cx, cy] = first;
-    await cell(index(cx, cy)).key('enter');
+    await nlCell(ui, index(cx, cy)).key('enter');
     for (let i = 1; i < coords.length; i++) {
       const next = coords[i];
       if (!next) continue;
@@ -88,11 +106,11 @@ function nlPath(
             : ny > cy
               ? 'arrowDown'
               : 'arrowUp';
-      await cell(index(cx, cy)).key(dir);
+      await nlCell(ui, index(cx, cy)).key(dir);
       cx = nx;
       cy = ny;
     }
-    await cell(index(cx, cy)).key('enter');
+    await nlCell(ui, index(cx, cy)).key('enter');
   };
 }
 
@@ -317,6 +335,62 @@ export const practiceControls: Readonly<Record<string, readonly Action[]>> = {
         [3, 1],
         [3, 2],
         [2, 2],
+      ])
+    ),
+    sequence(
+      nlPath(4, [
+        [0, 0],
+        [0, 1],
+        [1, 1],
+        [1, 0],
+        [2, 0],
+        [2, 1],
+        [3, 1],
+        [3, 0],
+      ]),
+      nlPath(4, [
+        [0, 2],
+        [1, 2],
+        [2, 2],
+        [3, 2],
+      ])
+    ),
+    sequence(
+      nlPath(3, [
+        [1, 0],
+        [1, 1],
+        [1, 2],
+      ]),
+      nlPath(3, [
+        [0, 1],
+        [1, 1],
+        [2, 1],
+      ])
+    ),
+    sequence(
+      nlKeys(
+        3,
+        ['arrowLeft', 2],
+        ['arrowLeft', 10],
+        ['arrowLeft', 9],
+        ['arrowLeft', 8]
+      ),
+      nlPath(4, [
+        [0, 0],
+        [0, 1],
+        [1, 1],
+        [2, 1],
+        [3, 1],
+        [3, 2],
+      ])
+    ),
+    sequence(
+      nlKeys(1, ['letterC', 4], ['letterC', 8]),
+      nlKeys(2, ['letterZ', 4], ['letterZ', 7]),
+      nlPath(3, [
+        [0, 1],
+        [1, 1],
+        [2, 1],
       ])
     ),
   ],

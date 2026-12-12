@@ -19,6 +19,8 @@ export const DRIVER_KEY_TO_USER_EVENT: Record<DriverKey, string> = {
   letterA: 'a',
   letterS: 's',
   letterD: 'd',
+  letterC: 'c',
+  letterZ: 'z',
 };
 
 function isDriverKey(value: string): value is DriverKey {
