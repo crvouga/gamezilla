@@ -193,7 +193,7 @@ function MatchBoard(
 function useMultiplayerScreen(props: ScreenProps) {
   const sync = useSyncEngine();
   useDeadlineSettle({
-    game: props.data.game,
+    game: props.data.current,
     stored: props.data.stored,
     online: () => sync.status().online,
     settle: props.controls.settle,
@@ -266,8 +266,18 @@ function MatchStatus(
   );
 }
 
+function searchingHere(data: ScreenProps['data']): boolean {
+  return (
+    data.search()?.standing === 'waiting' &&
+    data.game()?.outcome !== 'ongoing' &&
+    data.hostId() === data.myId()
+  );
+}
+
 function leaveFrom(props: ScreenProps): () => void {
   return () => {
+    if (searchingHere(props.data))
+      void props.controls.stop().catch(() => undefined);
     if (props.data.game() === null) props.onLeave();
     else
       props.onBackFromBoard(
