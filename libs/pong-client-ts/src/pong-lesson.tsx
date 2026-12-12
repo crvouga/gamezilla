@@ -9,6 +9,7 @@ import {
   parsePongInput,
 } from '@libs/pong-shared-ts/pong-state';
 import { createPongStep } from '@libs/pong-shared-ts/pong-step';
+import { freshVariant } from '@libs/pong-shared-ts/pong-variant';
 import { t } from '@lingui/core/macro';
 import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
 
@@ -50,6 +51,33 @@ function returnBall(position: string, action: string) {
     if (court.phase !== 'playing') break;
   }
   return null;
+}
+
+function spinDrill() {
+  return pongPositionCodec.encode({
+    ...initialPongState(config, () => 0),
+    variant: freshVariant({ spin: true, scoring: 'classic' }),
+    phase: 'playing',
+    countdown: 0,
+    ball: { x: 163, y: 300, vx: -480, vy: 0 },
+  });
+}
+
+function bendUp(position: string, action: string) {
+  const returned = returnBall(position, action);
+  if (!returned) return null;
+  let state = pongPositionCodec.decode(returned);
+  if (!state || (state.variant?.curve ?? 0) >= 0) return null;
+  const deltaMs = 1000 / config.tickRate;
+  for (let tick = 11; tick <= 35; tick++) {
+    state = step(state, [], {
+      tick,
+      deltaMs,
+      elapsedMs: tick * deltaMs,
+      random: () => 0,
+    });
+  }
+  return pongPositionCodec.encode(state);
 }
 
 export const pongLesson: GameLesson = [
@@ -111,5 +139,19 @@ export const pongLesson: GameLesson = [
       t`Steer up with the Up arrow or drag up to intercept the ball high after it bounces off the top wall.`,
     success: () =>
       t`Bank shot returned! Walls preserve horizontal speed and flip vertical direction.`,
+  },
+  {
+    Board,
+    initial: spinDrill,
+    play: bendUp,
+    id: 'bend-a-return',
+    objective: () => t`Bend a return upward in Spin mode.`,
+    title: () => t`Add spin`,
+    explanation: () =>
+      t`Choose Spin under Returns. Moving at contact bends the flight in the direction of your paddle. A stationary paddle removes spin.`,
+    prompt: () =>
+      t`Sweep up through the ball with W, the Up arrow or a drag toward the top edge.`,
+    success: () =>
+      t`The upward sweep curved your return. A wall reverses the bend.`,
   },
 ];

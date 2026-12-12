@@ -19,13 +19,11 @@ import {
 } from '@pkgs/turn-game-shared-ts/game-rules';
 import { useOptionalRouter } from '@pkgs/ui-root-client-ts/app-router';
 import { ErrorState } from '@pkgs/ui-root-client-ts/error-state';
-import { H3 } from '@pkgs/ui-root-client-ts/heading';
 import {
   createMediaQuery,
   useHoverCapable,
 } from '@pkgs/ui-root-client-ts/media-query';
 import { RangeControl } from '@pkgs/ui-root-client-ts/range-control';
-import { StackHorizontal } from '@pkgs/ui-root-client-ts/stack';
 import { Text } from '@pkgs/ui-root-client-ts/text';
 import { useLayoutMode } from '@pkgs/ui-root-client-ts/use-layout-mode';
 import { VisuallyHidden } from '@pkgs/ui-root-client-ts/visually-hidden';
@@ -45,7 +43,9 @@ import {
   reachedTarget,
   serveBanner,
 } from './pong-preferences';
+import { Scoreline, useCourtScore } from './pong-score';
 import { pongStatus } from './pong-status';
+import { useVariantDisplay } from './pong-variant';
 
 const config = pongConfig();
 
@@ -104,7 +104,7 @@ function PaddleSlider(props: {
       ? t`Left paddle`
       : t`Right paddle`
   );
-  const [thumb, setThumb] = createSignal(() => paddle());
+
   return (
     <Show
       when={
@@ -122,10 +122,9 @@ function PaddleSlider(props: {
           min={0}
           max={1000}
           step={20}
-          value={thumb()}
+          value={paddle()}
           disabled={!props.enabled}
           onInput={(target) => {
-            setThumb(target);
             controls().onInput(props.side, {
               kind: 'target',
               target: target / 1000,
@@ -140,11 +139,10 @@ function PaddleSlider(props: {
 
 function CourtSummary(props: {
   state: PongState;
+  score: PongState['score'];
   testId: string;
   controls: GameSimulationControls | undefined;
 }): JSX.Element {
-  const left = createMemo(() => props.state.score.left);
-  const right = createMemo(() => props.state.score.right);
   const live = createMemo(
     () =>
       props.state.phase === 'playing' &&
@@ -154,16 +152,18 @@ function CourtSummary(props: {
   );
   return (
     <VisuallyHidden>
-      <Show when={live()}>
-        <Text variant="inherit" testId={`${props.testId}-status`}>
-          {t`Keep the ball in play.`}
-        </Text>
-      </Show>
+      <Text
+        variant="inherit"
+        aria-hidden={!live()}
+        testId={live() ? `${props.testId}-status` : undefined}
+      >
+        {t`Keep the ball in play.`}
+      </Text>
       <Text variant="inherit" testId={`${props.testId}-score-left`}>
-        {t`Left ${left()}`}
+        {t`Left ${props.score.left}`}
       </Text>{' '}
       <Text variant="inherit" testId={`${props.testId}-score-right`}>
-        {t`Right ${right()}`}
+        {t`Right ${props.score.right}`}
       </Text>
     </VisuallyHidden>
   );
@@ -175,6 +175,7 @@ function CourtHint(props: {
   board: PongBoardViewProps;
 }): JSX.Element {
   const target = createMemo(() => props.state.targetScore);
+  const deuce = createMemo(() => props.state.variant?.scoring === 'deuce');
   const finished = createMemo(() => props.state.phase === 'completed');
   const mode = useLayoutMode();
   const hoverCapable = useHoverCapable();
@@ -182,7 +183,7 @@ function CourtHint(props: {
   return (
     <VisuallyHidden id={props.id}>
       <Text variant="inherit" testId={`${props.board.testId}-target`}>
-        {t`First to ${target()}`}
+        {deuce() ? t`Win by two from ${target()}` : t`First to ${target()}`}
       </Text>
       {' · '}
       <Show
@@ -263,12 +264,17 @@ function fitHalf(name: string | undefined): string | undefined {
 
 function sideLabels(
   board: PongBoardViewProps,
-  controlled: readonly CourtSide[]
+  controlled: readonly CourtSide[],
+  compact: boolean
 ): Partial<Record<CourtSide, string | undefined>> {
   const label = (side: CourtSide): string | undefined =>
     controlled.length > 1
       ? (fitHalf(board.seats?.find((one) => one.side === seat(side))?.name) ??
-        (side === 'first' ? t`Left player` : t`Right player`))
+        (compact
+          ? playerName(board, side === 'first' ? 'left' : 'right')
+          : side === 'first'
+            ? t`Left player`
+            : t`Right player`))
       : controlled.includes(side)
         ? t`You`
         : fitHalf(board.seats?.find((one) => one.side === seat(side))?.name);
@@ -343,22 +349,28 @@ function canMovePaddles(
   );
 }
 
-function courtPaddles(state: PongState) {
+function courtPaddles(props: PongSceneProps) {
   return (['first', 'second'] as const).map((side) => ({
     side,
     x:
       side === 'first' ? config.paddleInset : config.width - config.paddleInset,
-    y: state.paddles[side === 'first' ? 'left' : 'right'].y,
+    get y() {
+      return props.state.paddles[side === 'first' ? 'left' : 'right'].y;
+    },
     width: config.paddleWidth,
     height: config.paddleHeight,
     color: side === 'first' ? ('player1' as const) : ('player2' as const),
   }));
 }
 
-function courtBall(state: PongState) {
+function courtBall(props: PongSceneProps) {
   return {
-    x: state.ball.x,
-    y: state.ball.y,
+    get x() {
+      return props.state.ball.x;
+    },
+    get y() {
+      return props.state.ball.y;
+    },
     size: config.ballRadius * 2,
   };
 }
@@ -385,91 +397,109 @@ function courtInput(
   return {
     onDirection: (side, direction) =>
       board.simulation?.onInput(seat(side), { kind: 'direction', direction }),
-    onTarget: (side, target) =>
+    onTarget: (side, target, anchor) =>
       board.simulation?.onInput(seat(side), {
         kind: 'target',
-        target: reachedTarget(target, sensitivity()),
+        target: reachedTarget(target, sensitivity(), anchor),
       }),
     onRelease: () => board.simulation?.onRelease(),
   };
 }
 
-function Scoreline(props: {
-  score: PongState['score'];
-  testId: string;
-}): JSX.Element {
-  return (
-    <StackHorizontal
-      gap="md"
-      align="center"
-      justify="center"
-      paddingY="md"
-      aria-hidden
-      testId={`${props.testId}-scoreline`}
-    >
-      <H3 size="displayXl" numeral>
-        {props.score.left}
-      </H3>
-      <Text variant="rowTitle" tone="secondary">
-        –
-      </Text>
-      <H3 size="displayXl" numeral>
-        {props.score.right}
-      </H3>
-    </StackHorizontal>
+function controlledSides(board: PongBoardViewProps): CourtSide[] {
+  return (board.simulation?.sides ?? []).map((side) =>
+    side === 'white' ? 'first' : 'second'
   );
+}
+
+function useCourtSides(props: PongSceneProps) {
+  const names = courtNames.use();
+  const compact = createMemo(() => props.state.variant !== undefined);
+  const controlled = createMemo(() => controlledSides(props.board));
+  const labels = createMemo(() =>
+    names() ? sideLabels(props.board, controlled(), compact()) : undefined
+  );
+  return { controlled, labels };
+}
+
+function useServe(props: PongSceneProps, enabled: () => boolean) {
+  const server = createMemo(() => {
+    if (
+      !props.state.variant?.spin ||
+      props.state.phase !== 'countdown' ||
+      !enabled()
+    )
+      return undefined;
+    const side = props.state.servingToward === 'left' ? 'black' : 'white';
+    return props.board.simulation?.sides.includes(side) ? side : undefined;
+  });
+  const serve = () => {
+    const side = server();
+    if (side)
+      props.board.simulation?.onInput(side, {
+        kind: 'serve',
+        point: props.state.feedback.points,
+      });
+  };
+  return () => (server() ? serve : undefined);
+}
+
+function useCourtFeedback(props: PongSceneProps) {
+  const status = useCourtStatus(props);
+  const statusData = createMemo(
+    () =>
+      status()
+        ? pongStatusStage(props.state, props.board.simulation)
+        : undefined,
+    { equals: (a, b) => a?.stage === b?.stage && a?.winner === b?.winner }
+  );
+  const countdown = createMemo(() => props.state.phase === 'countdown');
+  return { status, statusData, countdown };
 }
 
 function PongScene(props: PongSceneProps): JSX.Element {
   const instructionsId = createUniqueId();
   const mode = useLayoutMode();
-  const controlled = (): CourtSide[] =>
-    (props.board.simulation?.sides ?? []).map((side) =>
-      side === 'white' ? 'first' : 'second'
-    );
+  const { controlled, labels } = useCourtSides(props);
   const enabled = createMemo(() =>
     canMovePaddles(props.board.simulation, props.state.phase)
   );
-  const status = useCourtStatus(props);
+  const { score, digits } = useCourtScore(() => props.state.score);
+  const { status, statusData, countdown } = useCourtFeedback(props);
+  const display = useVariantDisplay(() => props.state);
+  const paddles = courtPaddles(props);
+  const ball = courtBall(props);
   const portrait = createMediaQuery('(orientation: portrait)');
-  const names = courtNames.use();
   const sensitivity = dragSensitivity.use();
+  const serve = useServe(props, enabled);
   return (
     <>
       <CourtSummary
+        score={score}
         state={props.state}
         testId={props.board.testId}
         controls={props.board.simulation}
       />
       <Show when={mode() !== 'wide' && portrait()}>
-        <Scoreline score={props.state.score} testId={props.board.testId} />
+        <Scoreline score={score} testId={props.board.testId} />
       </Show>
       <PaddleCourt
+        onServe={serve()}
+        activity={display()}
         status={status()}
-        statusData={
-          status()
-            ? pongStatusStage(props.state, props.board.simulation)
-            : undefined
-        }
-        touchHint={
-          mode() !== 'wide' && props.state.phase === 'countdown'
-            ? t`Drag`
-            : undefined
-        }
-        score={{
-          first: String(props.state.score.left),
-          second: String(props.state.score.right),
-        }}
+        statusData={statusData()}
+        touchHint={mode() !== 'wide' && countdown() ? t`Drag` : undefined}
+        score={digits()}
         scoreboard="short-landscape"
-        sideLabels={names() ? sideLabels(props.board, controlled()) : undefined}
+        sideLabels={labels()}
         halfControl={halfSlider(props, enabled)}
         width={config.width}
         height={config.height}
         testId={props.board.testId}
         label={t`Pong court`}
         instructionsId={instructionsId}
-        paddles={courtPaddles(props.state)}
-        ball={courtBall(props.state)}
+        paddles={paddles}
+        ball={ball}
         controlled={controlled()}
         enabled={enabled()}
         {...courtInput(props.board, sensitivity)}

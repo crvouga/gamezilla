@@ -6,7 +6,10 @@ import {
   SubmitSimulationInput,
 } from '@libs/game-simulation-shared-ts/simulation-messages';
 import { SimulationReplica } from '@libs/game-simulation-shared-ts/simulation-replica';
-import { pongGameShared } from '@libs/pong-shared-ts/pong-game';
+import {
+  pongGameShared,
+  pongPositionCodec,
+} from '@libs/pong-shared-ts/pong-game';
 import type { PongState } from '@libs/pong-shared-ts/pong-state';
 import { present } from '@pkgs/assert-root-shared-ts/present';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
@@ -52,10 +55,10 @@ function shown(replica: SimulationReplica): PongState {
   return state;
 }
 
-function court() {
+function court(initial: unknown = simulation.initialize(SEED)) {
   const time = createHarnessClock();
   const authority = new FixedStepSimulation(
-    simulation.initialize(SEED),
+    initial,
     (state, inputs, context) => simulation.step(state, inputs, context),
     { ...simulation.timing, seed: SEED }
   );
@@ -96,7 +99,7 @@ function court() {
       authority.advanceTicks(1);
     }
   };
-  return { alice, bob, authority, publish, deliver, run, shown, errors };
+  return { alice, bob, authority, publish, deliver, run, shown, errors, time };
 }
 
 test('my paddle moves on the very next frame, and the authority later confirms exactly what I saw', () => {
@@ -112,6 +115,34 @@ test('my paddle moves on the very next frame, and the authority later confirms e
   expect(c.errors.every((error) => error === 0)).toBe(true);
   expect(c.errors.length).toBeGreaterThan(0);
 });
+
+test.each([0.001, 0.25, 0.75, 0.999])(
+  'a press at fractional tick %f moves both paddles on the next refresh without jumping',
+  (fraction) => {
+    const c = court();
+    c.publish();
+    c.time.clock.advance(TICK_MS * fraction);
+    const before = shown(c.alice);
+    const tick = present(c.alice.sampledTick(), 'presented tick');
+    expect(tick % 1).toBeCloseTo(fraction, 3);
+    c.alice.control('white', { kind: 'direction', direction: 1 });
+    c.alice.control('black', { kind: 'direction', direction: -1 });
+    c.run(1);
+    const after = shown(c.alice);
+    for (const distance of [
+      after.paddles.left.y - before.paddles.left.y,
+      before.paddles.right.y - after.paddles.right.y,
+    ]) {
+      expect(distance).toBeGreaterThanOrEqual(5);
+      expect(distance).toBeLessThanOrEqual(15);
+    }
+    c.deliver('alice', [c.alice, c.bob]);
+    c.run(5);
+    c.publish();
+    expect(c.errors.length).toBeGreaterThan(0);
+    expect(c.errors.every((error) => error === 0)).toBe(true);
+  }
+);
 
 test("the other player's relayed control shows up before any snapshot confirms it", () => {
   const c = court();
@@ -150,4 +181,36 @@ test('a court that stopped hearing from the authority sends nothing more', () =>
   c.deliver('alice', []);
   expect(c.alice.isStale()).toBe(true);
   expect(c.authority.pendingFor('white')).toBe(0);
+});
+
+test('spin and the second-return bonus converge after a dropped input relay', () => {
+  const rules = pongGameShared.registration.rules;
+  const options = present(rules.configuration, 'options');
+  const spin = present(options.apply(rules.initial(), 'returns=spin'), 'spin');
+  const state = present(
+    pongPositionCodec.decode(
+      present(options.apply(spin, 'scoring=rally'), 'rally')
+    ),
+    'court'
+  );
+  const initial: PongState = {
+    ...state,
+    phase: 'playing',
+    countdown: 0,
+    ball: { x: 125, y: 400, vx: -480, vy: 0 },
+    feedback: { ...state.feedback, paddles: 1, serves: 1 },
+    variant: { ...present(state.variant, 'variant'), rally: 1, best: 1 },
+  };
+  const c = court(initial);
+  c.publish();
+  c.alice.control('white', { kind: 'direction', direction: 1 });
+  c.deliver('alice', [c.alice]);
+  c.run(6);
+  expect(c.shown(c.alice).variant?.curve).toBe(1);
+  expect(c.shown(c.bob).variant?.curve).toBe(0);
+  c.publish();
+  const encoded = simulation.codec.encode(c.authority.current());
+  expect(c.bob.confirmedPosition()).toBe(encoded);
+  expect(c.alice.confirmedPosition()).toBe(encoded);
+  expect(c.shown(c.bob).variant).toMatchObject({ rally: 2, best: 2, curve: 1 });
 });

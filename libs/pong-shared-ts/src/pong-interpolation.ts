@@ -129,6 +129,12 @@ export function createPongInterpolation(config: PongConfig) {
     return {
       ...current,
       ball: between.ball,
+      ...(previous.variant &&
+        (between.paddles <
+          current.feedback.paddles - previous.feedback.paddles ||
+          between.walls < current.feedback.walls - previous.feedback.walls) && {
+          variant: previous.variant,
+        }),
       feedback: {
         ...current.feedback,
         paddles: previous.feedback.paddles + between.paddles,
