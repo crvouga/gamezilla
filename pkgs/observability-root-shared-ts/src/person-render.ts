@@ -8,7 +8,7 @@ import type {
   TimelineRowData,
 } from './person-types';
 
-export const PROBLEM_CAP = 20;
+const PROBLEM_CAP = 20;
 const TRACE_CAP = 15;
 const KIND_WIDTH = 11;
 
