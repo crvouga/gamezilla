@@ -166,6 +166,16 @@ export const JUDGED_TARGET_INDICATORS: readonly CounterRatioIndicator[] = [
     owner: 'runtime',
   }),
   deviceTarget({
+    sli: 'minutes-on-screen-without-a-freeze',
+    target: 'minute-without-freeze',
+    owner: 'runtime',
+  }),
+  deviceTarget({
+    sli: 'minutes-on-screen-without-lag',
+    target: 'minute-without-lag',
+    owner: 'runtime',
+  }),
+  deviceTarget({
     sli: 'screens-that-stay-still',
     target: 'layout-stable',
     owner: 'runtime',

@@ -5,6 +5,7 @@ import { browserCallDiagnostics } from './browser-call-diagnostics';
 import { serveBrowserProcess } from './browser-process-server';
 import { chromeDocumentLoad } from './chrome-document-load';
 import { chromeDocumentVisibility } from './chrome-document-visibility';
+import { watchChromeFrames } from './chrome-frame-watch';
 import { unmeasuredLayout, watchChromeLayout } from './chrome-layout-watch';
 import { crashAwareView } from './chrome-renderer-crash';
 import { chromeScreencast, createCdpQueue } from './chrome-screencast';
@@ -155,6 +156,25 @@ function openLayout(
   );
 }
 
+function openFrames(
+  view: Bun.WebView,
+  opener: ReturnType<typeof serializeOpenerCdp>,
+  initialUrl: string
+) {
+  return watchChromeFrames(
+    {
+      get url() {
+        return view.url;
+      },
+      addEventListener: view.addEventListener.bind(view),
+      evaluate: opener.evaluate,
+      cdp: opener.cdp,
+    },
+    new URL(initialUrl).origin,
+    (message) => console.error(message)
+  );
+}
+
 type DriverParts = {
   readonly options: ReturnType<typeof parseBrowserDeviceOptions>;
   readonly backend: Bun.WebView.Backend;
@@ -212,6 +232,10 @@ serveBrowserProcess(async (raw: unknown) => {
     chrome !== undefined,
     options.initialUrl
   );
+  const frames =
+    chrome === undefined
+      ? undefined
+      : await openFrames(view, serializedOpener, options.initialUrl);
   const driver = openDriver({
     options,
     backend,
@@ -223,6 +247,7 @@ serveBrowserProcess(async (raw: unknown) => {
     view,
     driver,
     layout,
+    ...(frames !== undefined && { frames }),
     ...(chrome !== undefined && {
       screencast: chrome.screencast,
       documentLoad,

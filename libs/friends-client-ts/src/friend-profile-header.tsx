@@ -2,6 +2,7 @@ import type { FriendProfile } from '@libs/friends-shared-ts/friends-types';
 import { useModeration } from '@libs/moderation-client-ts/moderation-context';
 import { usernameLabel } from '@libs/moderation-shared-ts/display';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
+import { dateTimeFormat } from '@pkgs/intl-format-client-ts/intl-format';
 import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { H2 } from '@pkgs/ui-root-client-ts/heading';
 import { P, Text } from '@pkgs/ui-root-client-ts/text';
@@ -16,7 +17,7 @@ function useMonthLabel(at: () => string | null): () => string | null {
     const value = at();
     const date = value === null ? null : new Date(value);
     if (date === null || Number.isNaN(date.getTime())) return null;
-    return new Intl.DateTimeFormat(i18n().locale, {
+    return dateTimeFormat(i18n().locale, {
       month: 'long',
       year: 'numeric',
       timeZone: 'UTC',

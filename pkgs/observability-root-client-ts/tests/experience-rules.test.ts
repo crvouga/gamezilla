@@ -3,6 +3,7 @@ import {
   busyShare,
   createHeartbeat,
   createIdleWatch,
+  createOnScreenMinutes,
   createResizeFrames,
   createScreenTiming,
   inputDelay,
@@ -343,4 +344,44 @@ test('inputs the browser did not report took less than its threshold', () => {
     ['keydown', 4],
   ]);
   expect(unreportedInputs(dispatched, baseline, reported)).toBe(5);
+});
+
+describe('minutes on screen', () => {
+  test('each minute reports its longest frame in whole milliseconds', () => {
+    const minutes = createOnScreenMinutes(60_000);
+    minutes.shown(0);
+    minutes.frame(60);
+    minutes.frame(99.9);
+    expect(minutes.due(59_999)).toBe(null);
+    expect(minutes.due(60_000)).toBe(99);
+    minutes.frame(100);
+    expect(minutes.due(120_000)).toBe(100);
+    expect(minutes.due(180_000)).toBe(0);
+  });
+
+  test('a device left asleep on screen counts one minute, not hundreds', () => {
+    const minutes = createOnScreenMinutes(60_000);
+    minutes.shown(0);
+    expect(minutes.due(3_600_000)).toBe(0);
+    expect(minutes.due(3_600_001)).toBe(null);
+  });
+
+  test('hiding the app reports the part minute, and frames while hidden are not counted', () => {
+    const minutes = createOnScreenMinutes(60_000);
+    minutes.shown(0);
+    minutes.frame(240);
+    expect(minutes.hidden(5_000)).toBe(240);
+    minutes.frame(500);
+    expect(minutes.due(120_000)).toBe(null);
+    expect(minutes.hidden(130_000)).toBe(null);
+    minutes.shown(130_000);
+    expect(minutes.hidden(130_000)).toBe(null);
+  });
+
+  test('frames are not judged before the app is first shown', () => {
+    const minutes = createOnScreenMinutes(60_000);
+    minutes.frame(400);
+    minutes.shown(10);
+    expect(minutes.due(60_010)).toBe(0);
+  });
 });

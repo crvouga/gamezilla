@@ -42,6 +42,7 @@ type TtsRuntime = {
   readonly synthesize: (args: TtsArgs) => Promise<TtsSynthesizeResponse>;
   readonly player: TtsPlayerController;
   readonly runPlay: typeof playSynthesized;
+  readonly dispose: () => void;
 };
 
 type LazyTtsOptions = {
@@ -73,6 +74,7 @@ async function buildTtsRuntime(options: {
     objectStore: options.objectStore,
     fetch: options.fetch,
   });
+  const player = playerMod.createTtsPlayerController({ audio: options.audio });
   return {
     synthesize: (args) =>
       client.synthesize({
@@ -81,8 +83,12 @@ async function buildTtsRuntime(options: {
         format: args.format,
         signal: args.signal,
       }),
-    player: playerMod.createTtsPlayerController({ audio: options.audio }),
+    player,
     runPlay: playMod.playSynthesized,
+    dispose: () => {
+      player.dispose();
+      client.dispose();
+    },
   };
 }
 
@@ -98,7 +104,7 @@ function createLazyTtsController(options: LazyTtsOptions) {
       (built) => {
         if (disposed) {
           pending = null;
-          built.player.dispose();
+          built.dispose();
           throw new Error('TtsProvider disposed');
         }
         unsubscribe = built.player.subscribe(() => {
@@ -136,7 +142,7 @@ function createLazyTtsController(options: LazyTtsOptions) {
       disposed = true;
       unsubscribe?.();
       unsubscribe = null;
-      runtime?.player.dispose();
+      runtime?.dispose();
       runtime = null;
       pending = null;
     },

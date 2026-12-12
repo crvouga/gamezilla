@@ -54,9 +54,10 @@ export function ProfileFriendsStats(): JSX.Element {
           <AvatarGroup
             size={FACE_SIZE}
             maxVisible={FACES_SHOWN}
+            total={friendsState.friends().length}
             ringColor="surface"
           >
-            <For each={friendsState.friends()}>
+            <For each={friendsState.friends().slice(0, FACES_SHOWN)}>
               {(friend) => (
                 <FriendProfileAvatar profile={friend} size={FACE_SIZE} />
               )}
