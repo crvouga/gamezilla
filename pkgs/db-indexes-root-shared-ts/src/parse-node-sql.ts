@@ -147,10 +147,15 @@ function leafPredicates(root: PredAccum): FlatPred[] {
 }
 
 const parser = new Parser();
-function rewritePlaceholdersForDialect(sql: string, dialect: Dialect): string {
-  if (dialect !== 'PostgreSQL') return sql;
+
+function sqlForAst(sql: string, dialect: Dialect): string {
+  const placed =
+    dialect === 'Sqlite'
+      ? sql.replace(/(\b(?:ASC|DESC))\s+NULLS\s+(?:FIRST|LAST)\b/gi, '$1')
+      : sql;
+  if (dialect !== 'PostgreSQL') return placed;
   let n = 0;
-  return sql.replace(/\?/g, () => {
+  return placed.replace(/\?/g, () => {
     n += 1;
     return `$${String(n)}`;
   });
@@ -397,7 +402,7 @@ function collectStatementTables(root: AstNode): {
 }
 
 function astifyRoot(sql: string, dialect: Dialect): AstNode | undefined {
-  const forAst = rewritePlaceholdersForDialect(sql, dialect);
+  const forAst = sqlForAst(sql, dialect);
   const ast = parser.astify(forAst, { database: dialect });
   const stmts = Array.isArray(ast) ? ast : [ast];
   assert.ok(stmts.length >= 1, 'at least one statement');
