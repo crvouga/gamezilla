@@ -20,6 +20,7 @@ import {
   ROOM_WIRE_KIND,
   WIRE_VERSION,
 } from '@pkgs/room-root-shared-ts/wire';
+import { awaitDeviceDroppedByProbe } from './probe-dropped-device';
 import { readPuzzleProbe } from './puzzle-probe';
 import {
   puzzleSessionCommand,
@@ -90,6 +91,40 @@ function spaceIdOfLink(link: string | null, hostId: string): string {
   return id;
 }
 
+function payloadFromDevice(
+  s: ProductHarness,
+  device: {
+    readonly spaceId: string;
+    readonly identity: string;
+    readonly controlling: string | null;
+  },
+  payload: RoomCommandPayload
+): RoomCommandPayload {
+  const { spaceId, identity, controlling } = device;
+  if (controlling === null) return payload;
+  return asControllingDevice(
+    s.harness.roomNode,
+    { topic: `space:${spaceId}`, identity, clientId: controlling },
+    payload
+  );
+}
+
+async function awaitControllerBack(
+  s: ProductHarness,
+  spaceId: string,
+  clientId: string | null
+): Promise<void> {
+  if (clientId === null) return;
+  await awaitDeviceDroppedByProbe(
+    s,
+    () =>
+      s.harness.roomNode
+        .inspect(`space:${spaceId}`)
+        ?.roster.some((actor) => actor.clientId === clientId) === true,
+    'the probed device to reconnect'
+  );
+}
+
 function controllingClientId(
   s: ProductHarness,
   spaceId: string,
@@ -102,29 +137,22 @@ function controllingClientId(
   );
 }
 
-/**
- * A probe that speaks as the controlling device takes its connection, and the
- * device comes back only after its reconnect delay.
- */
-async function awaitDeviceInRoom(
+async function probeIdentity(
   s: ProductHarness,
-  spaceId: string,
-  clientId: string
-): Promise<void> {
-  await pollUntil(
-    s,
-    async () => {
-      await s.session.advanceTime(POLL_MS);
-      await s.harness.drainServerFetch();
-      const roster = s.harness.roomNode.inspect(`space:${spaceId}`)?.roster;
-      return roster?.some((actor) => actor.clientId === clientId) ? true : null;
-    },
-    {
-      maxMs: WAIT_MS,
-      stepMs: POLL_MS,
-      description: 'the probed device to reconnect',
-    }
-  );
+  probe: {
+    readonly spaceId: string;
+    readonly actorId: string;
+    readonly hostId: string;
+  }
+): Promise<string> {
+  const { spaceId, actorId, hostId } = probe;
+  const state = s.harness.roomNode.inspect(`space:${spaceId}`)?.committedState;
+  const identity =
+    actorId === hostId && state !== undefined
+      ? readPuzzleSession(state).driverIdentity
+      : await accountIdOf(s, actorId);
+  if (identity === null) throw new Error(`${actorId} has no account`);
+  return identity;
 }
 
 async function openProbeTransport(args: {
@@ -169,14 +197,7 @@ export const attemptHostPuzzleCommand = scenarioAction({
     if (productExtra(s).http.kind === 'stack')
       throw hostLimit("this host cannot send a command to the stack's room");
     const spaceId = spaceIdOfLink(await readSpaceLink(s, hostId), hostId);
-    const state = s.harness.roomNode.inspect(
-      `space:${spaceId}`
-    )?.committedState;
-    const identity =
-      actorId === hostId && state !== undefined
-        ? readPuzzleSession(state).driverIdentity
-        : await accountIdOf(s, actorId);
-    if (identity === null) throw new Error(`${actorId} has no account`);
+    const identity = await probeIdentity(s, { spaceId, actorId, hostId });
     const payload = await commandPayload(s, hostId, command);
     const commandId = newCommandId(s.harness.server.createId);
     const frames: unknown[] = [];
@@ -199,14 +220,11 @@ export const attemptHostPuzzleCommand = scenarioAction({
         kind: ROOM_WIRE_KIND.command,
         id: commandId,
         ts: s.harness.clock.now(),
-        payload:
-          controlling === null
-            ? payload
-            : asControllingDevice(
-                s.harness.roomNode,
-                { topic: `space:${spaceId}`, identity, clientId },
-                payload
-              ),
+        payload: payloadFromDevice(
+          s,
+          { spaceId, identity, controlling },
+          payload
+        ),
       });
       const reply = await pollUntil(
         s,
@@ -222,7 +240,7 @@ export const attemptHostPuzzleCommand = scenarioAction({
       unsubscribe();
       transport.destroy();
     }
-    if (controlling !== null) await awaitDeviceInRoom(s, spaceId, controlling);
+    await awaitControllerBack(s, spaceId, controlling);
   },
 });
 

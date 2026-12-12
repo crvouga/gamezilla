@@ -19,8 +19,7 @@ import { present } from '@pkgs/assert-root-shared-ts/present';
 import { hostLimit } from '@pkgs/gherkin-shared-ts/registry';
 import { readGameSessionProbe } from './game-session-probe';
 import { splitCommittedProposal } from './played-rules';
-
-const RECONNECT_WAIT_MS = 5000;
+import { awaitDeviceDroppedByProbe } from './probe-dropped-device';
 
 function historyChoices(
   game: GameSession,
@@ -216,11 +215,6 @@ async function showsGame(
   return probe.connected && probe.current?.moves.length === game.moves.length;
 }
 
-/**
- * A history probe connects as the seat's own device, which the room answers by
- * dropping that device. It comes back only after its reconnect delay, so the
- * next choice would otherwise reach a screen that is offline and behind.
- */
 async function awaitSeatDevices(
   s: ProductHarness,
   spaceId: string,
@@ -230,13 +224,11 @@ async function awaitSeatDevices(
   for (const { actorName } of devices.values()) {
     if (partitioned(s).some((pair) => pair.split('|').includes(actorName)))
       continue;
-    for (let waited = 0; !(await showsGame(s, actorName, game)); ) {
-      if (waited >= RECONNECT_WAIT_MS)
-        throw new Error(`${actorName} did not reconnect after the history`);
-      waited += 100;
-      await s.session.advanceTime(100);
-      await s.harness.drainServerFetch();
-    }
+    await awaitDeviceDroppedByProbe(
+      s,
+      () => showsGame(s, actorName, game),
+      `${actorName} to reconnect after the history`
+    );
   }
 }
 
