@@ -4,6 +4,8 @@ import {
   recommendedFriends,
 } from '@libs/friends-shared-ts/recommended-friends-query';
 import { sendFriendRequestMutation } from '@libs/friends-shared-ts/send-friend-request-mutation';
+import { useModeration } from '@libs/moderation-client-ts/moderation-context';
+import { placeText, usernameLabel } from '@libs/moderation-shared-ts/display';
 import { DeviceAvatar } from '@libs/profile-client-ts/device-avatar';
 import { parseAvatarConfig } from '@libs/profile-shared-ts/avatar-config';
 import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
@@ -24,7 +26,13 @@ import { createMemo, createSignal, For, Show } from 'solid-js';
 
 function useReasonLabel(): (reason: FriendRecommendationReason) => string {
   const { t } = useLingui();
+  const moderation = useModeration();
   return (r) => {
+    const place = () => placeText(moderation(), r.label, r.code);
+    const inPlace = (fallback: string) => {
+      const name = place();
+      return name === null ? fallback : t`In ${name}`;
+    };
     const map: Record<FriendRecommendationReason['code'], () => string> = {
       mutual_friends: () =>
         (r.count ?? 1) === 1
@@ -33,12 +41,9 @@ function useReasonLabel(): (reason: FriendRecommendationReason) => string {
       played_together: () => t`Played together`,
       shared_space: () => t`Shared a space`,
       nearby: () => t`${String(r.count ?? 0)} km away`,
-      same_city: () => (r.label ? t`In ${r.label}` : t`Same city`),
-      same_region: () => (r.label ? t`In ${r.label}` : t`Same region`),
-      same_country: () => (r.label ? t`In ${r.label}` : t`Same country`),
-      shared_game: () => (r.label ? t`Plays ${r.label}` : t`Shared game`),
-      shared_interest: () =>
-        r.label ? t`Likes ${r.label}` : t`Shared interest`,
+      same_city: () => inPlace(t`Same city`),
+      same_region: () => inPlace(t`Same region`),
+      same_country: () => inPlace(t`Same country`),
       same_play_style: () => t`Similar play style`,
     };
     return map[r.code]();
@@ -54,6 +59,9 @@ export function RecommendedFriendCard(props: {
 }): JSX.Element {
   const { t } = useLingui();
   const label = useReasonLabel();
+  const moderation = useModeration();
+  const name = () =>
+    usernameLabel(moderation(), props.person.username, props.person.userId);
   const why = (): string => props.person.reasons.map(label).join(' · ');
   return (
     <MenuRow
@@ -61,15 +69,11 @@ export function RecommendedFriendCard(props: {
         <DeviceAvatar
           avatarConfig={parseAvatarConfig(props.person.avatarConfig)}
           seedFallback={props.person.userId}
-          name={props.person.displayName ?? props.person.username}
+          name={name()}
           size="md"
         />
       }
-      title={
-        props.person.username === null
-          ? props.person.userId
-          : `@${props.person.username}`
-      }
+      title={name() || props.person.userId}
       caption={
         why() === '' ? undefined : (
           <Text variant="inherit" lines={1}>

@@ -3,6 +3,7 @@ import {
   discoverContent,
   readContentLibrary,
 } from '@libs/game-puzzle-shared-ts/content-library';
+import { storedText } from '@libs/moderation-shared-ts/user-written';
 import { defineAction } from '@pkgs/harness-root-shared-ts/define-action';
 import { contentClient } from './content-actions';
 import { openContentSection, openLibraryEntry } from './content-screen-places';
@@ -22,7 +23,7 @@ export const startPublishedThroughScreen = defineAction({
         const edition = discoverContent(
           await readContentLibrary(db),
           'counting'
-        ).find((entry) => entry.title === title);
+        ).find((entry) => storedText(entry.title) === title);
         if (edition === undefined) return false;
         revisionId = edition.id;
         return true;

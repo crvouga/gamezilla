@@ -1,6 +1,10 @@
 import { useMyId } from '@libs/auth-client-ts/use-current-user';
 import { useModeration } from '@libs/moderation-client-ts/moderation-context';
 import { displayUsername } from '@libs/moderation-shared-ts/display';
+import {
+  storedText,
+  type UserWritten,
+} from '@libs/moderation-shared-ts/user-written';
 import type { UserSearchResult } from '@libs/user-search-shared-ts/user-search-types';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import { createQuery } from '@pkgs/sync-engine-client-ts/create-query';
@@ -15,7 +19,7 @@ export function useKnownUserProfiles(query: Accessor<string>): {
   const known = createQuery(
     () => sql<{
       readonly id: string;
-      readonly username: string;
+      readonly username: UserWritten<'username'>;
       readonly avatar_config: string | null;
     }>`
     SELECT p.id, p.username, p.avatar_config FROM profile AS p
@@ -32,7 +36,9 @@ export function useKnownUserProfiles(query: Accessor<string>): {
     known
       .rows()
       .filter((row) =>
-        row.username.toLowerCase().startsWith(query().trim().toLowerCase())
+        storedText(row.username)
+          .toLowerCase()
+          .startsWith(query().trim().toLowerCase())
       )
       .filter(
         (row) => !displayUsername(moderation(), row.username, row.id).masked

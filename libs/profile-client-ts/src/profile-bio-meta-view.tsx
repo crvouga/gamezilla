@@ -1,3 +1,5 @@
+import { useModeration } from '@libs/moderation-client-ts/moderation-context';
+import { placeText } from '@libs/moderation-shared-ts/display';
 import type { UserProfileViewResult } from '@libs/profile-shared-ts/social-result-queries';
 import type { PlayStyle } from '@libs/profile-shared-ts/social-types';
 import { Plural, Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
@@ -9,7 +11,7 @@ import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { Surface } from '@pkgs/ui-root-client-ts/surface';
 import { P, Text } from '@pkgs/ui-root-client-ts/text';
 import type { JSX } from '@solidjs/web';
-import { For, Show } from 'solid-js';
+import { Show } from 'solid-js';
 
 export type ProfileStatTab = 'friends' | 'matches' | 'stats';
 
@@ -29,9 +31,7 @@ function hasTags(view: UserProfileViewResult): boolean {
     view.isPrivateAccount ||
     view.locationLabel !== null ||
     view.distanceKm !== null ||
-    view.playStyle !== null ||
-    view.favoriteGames.length > 0 ||
-    view.interests.length > 0
+    view.playStyle !== null
   );
 }
 
@@ -39,12 +39,15 @@ function ProfileTags(props: {
   readonly view: UserProfileViewResult;
 }): JSX.Element {
   const { t } = useLingui();
+  const moderation = useModeration();
+  const location = () =>
+    placeText(moderation(), props.view.locationLabel, props.view.userId);
   return (
     <StackHorizontal wrap gap="xs" align="center">
       <Show when={props.view.isPrivateAccount}>
         <Badge label={t`Private account`} intent="neutral" icon={LockIcon} />
       </Show>
-      <Show when={props.view.locationLabel}>
+      <Show when={location()}>
         {(loc) => <Badge label={loc()} intent="neutral" icon={CompassIcon} />}
       </Show>
       <Show when={props.view.distanceKm !== null}>
@@ -56,12 +59,6 @@ function ProfileTags(props: {
       <Show when={props.view.playStyle}>
         {(playStyle) => <PlayStyleBadge playStyle={playStyle()} />}
       </Show>
-      <For each={props.view.favoriteGames}>
-        {(game) => <Badge label={game} intent="neutral" />}
-      </For>
-      <For each={props.view.interests}>
-        {(interest) => <Badge label={interest} intent="neutral" />}
-      </For>
     </StackHorizontal>
   );
 }
@@ -70,17 +67,8 @@ function ProfileAbout(props: {
   readonly view: UserProfileViewResult;
 }): JSX.Element {
   return (
-    <Show
-      when={
-        props.view.bio !== null ||
-        hasTags(props.view) ||
-        props.view.mutualFriendsCount > 0
-      }
-    >
+    <Show when={hasTags(props.view) || props.view.mutualFriendsCount > 0}>
       <StackVertical gap="sm">
-        <Show when={props.view.bio}>
-          {(bio) => <P variant="body">{bio()}</P>}
-        </Show>
         <Show when={hasTags(props.view)}>
           <ProfileTags view={props.view} />
         </Show>
@@ -179,8 +167,8 @@ function ProfileStatTiles(props: {
 }
 
 /**
- * What a person says about themselves (bio, place, play style, games and
- * interests), then their numbers as tiles that open the tab each counts.
+ * What a person shares about themselves (place and play style), then their
+ * numbers as tiles that open the tab each counts.
  */
 export function ProfileBioMetaView(props: {
   readonly view: UserProfileViewResult | null;

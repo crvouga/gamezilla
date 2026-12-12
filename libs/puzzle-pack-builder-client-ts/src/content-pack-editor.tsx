@@ -1,6 +1,7 @@
 import { isBundledContent } from '@libs/game-puzzle-shared-ts/bundled-content';
 import { discoverContent } from '@libs/game-puzzle-shared-ts/content-library';
 import { decodePackDefinition } from '@libs/game-puzzle-shared-ts/content-pack';
+import { useContentText } from '@libs/moderation-client-ts/use-content-text';
 import { useContentGame } from '@libs/puzzle-draft-client-ts/game-context';
 import { useContentLibraryState } from '@libs/puzzle-draft-client-ts/library-context';
 import type { PuzzleContentClient } from '@libs/puzzle-draft-client-ts/puzzle-content-client';
@@ -37,6 +38,7 @@ export function ContentPackEditor(props: PackEditorProps): JSX.Element {
   const { t } = useLingui();
   const game = useContentGame();
   const data = useContentLibraryState();
+  const text = useContentText();
   const tools = untrack(() => props.tools);
   const pack = createMemo(() =>
     decodePackDefinition(props.writer.body().definition)
@@ -67,7 +69,7 @@ export function ContentPackEditor(props: PackEditorProps): JSX.Element {
       }
       candidates={available().map((entry) => ({
         id: entry.id,
-        title: entry.title,
+        title: text.title(entry),
         caption: entry.difficulty,
         preview: entry.definition,
       }))}

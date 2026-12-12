@@ -3,6 +3,7 @@ import { FriendRequestsEntryView } from '@libs/friends-client-ts/friend-requests
 import { FriendsListScreenView } from '@libs/friends-client-ts/friends-list-screen-view';
 import { ModerationProvider } from '@libs/moderation-client-ts/moderation-context';
 import { shippedModerationRules } from '@libs/moderation-shared-ts/moderation-rules';
+import { markWritten } from '@libs/moderation-shared-ts/user-written';
 import { renderWithI18n } from '@pkgs/bun-test-solid-client-ts/render';
 import { ClockProvider } from '@pkgs/clock-client-ts/solid';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
@@ -38,7 +39,7 @@ function renderFriends(size: { width: number; height: number }): HTMLElement {
                 friends={[
                   {
                     userId: 'casey',
-                    username: 'casey',
+                    username: markWritten('username', 'casey'),
                     avatarConfig: null,
                     friendsSince: '2024-01-01T00:00:00.000Z',
                   },

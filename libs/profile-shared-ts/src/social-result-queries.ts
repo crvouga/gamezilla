@@ -1,10 +1,7 @@
+import { userWritten } from '@libs/moderation-shared-ts/user-written';
 import { defineQuery } from '@pkgs/sync-engine-shared-ts/define-query';
 import { z } from 'zod';
-import {
-  activityPostKindSchema,
-  playStyleSchema,
-  reactionEmojiSchema,
-} from './social-types';
+import { playStyleSchema, reactionEmojiSchema } from './social-types';
 
 const count = z.number().int().min(0);
 
@@ -15,14 +12,8 @@ const userChannel = (params: { readonly userId: string }) => [
 
 export const userProfileViewResultSchema = z.object({
   userId: z.string().min(1),
-  username: z.string().nullable(),
-  displayName: z.string().nullable(),
-  bio: z.string().nullable(),
-  locationLabel: z.string().nullable(),
-  timezone: z.string().nullable(),
-  languages: z.array(z.string()),
-  favoriteGames: z.array(z.string()),
-  interests: z.array(z.string()),
+  username: userWritten('username').nullable(),
+  locationLabel: userWritten('placeName').nullable(),
   playStyle: playStyleSchema.nullable(),
   joinedAt: z.string().nullable(),
   friendsCount: count.nullable(),
@@ -60,7 +51,6 @@ export const activityFeedItemSchema = z.object({
   id: z.string().min(1),
   targetKey: z.string().min(1),
   kind: z.enum([
-    'post',
     'match',
     'friendship',
     'space',
@@ -70,16 +60,15 @@ export const activityFeedItemSchema = z.object({
     'publication',
     'joined',
   ]),
-  postKind: activityPostKindSchema.nullable(),
   createdAt: z.string(),
-  body: z.string().nullable(),
+  lessonId: z.string().nullable(),
+  puzzleTitle: userWritten('puzzleTitle').nullable(),
   gameId: z.string().nullable(),
   matchResult: z.enum(['won', 'lost', 'draw']).nullable(),
   relatedUserId: z.string().nullable(),
-  relatedUsername: z.string().nullable(),
+  relatedUsername: userWritten('username').nullable(),
   spaceId: z.string().nullable(),
-  spaceTitle: z.string().nullable(),
-  canDelete: z.boolean(),
+  spaceTitle: userWritten('spaceTitle').nullable(),
   reactions: z.array(reactionSummarySchema),
   myReaction: reactionEmojiSchema.nullable(),
 });
@@ -107,13 +96,12 @@ export type UserActivityFeedResult = z.infer<
 
 export const userFriendEntrySchema = z.object({
   userId: z.string().min(1),
-  username: z.string().nullable(),
-  displayName: z.string().nullable(),
+  username: userWritten('username').nullable(),
   avatarConfig: z.unknown().nullable(),
   isMutual: z.boolean(),
   relation: z.enum(['self', 'friend', 'outgoing', 'incoming', 'none']),
   liveSpaceId: z.string().nullable(),
-  liveSpaceTitle: z.string().nullable(),
+  liveSpaceTitle: userWritten('spaceTitle').nullable(),
 });
 
 export type UserFriendEntry = z.infer<typeof userFriendEntrySchema>;

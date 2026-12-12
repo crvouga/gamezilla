@@ -1,3 +1,4 @@
+import { markWritten } from '@libs/moderation-shared-ts/user-written';
 import type {
   BundledPuzzle,
   BundledPuzzlePack,
@@ -55,8 +56,8 @@ function editionOf(
       game_id: gameId,
       kind,
       edition: 1,
-      title: shipped.title,
-      description: shipped.description,
+      title: markWritten('puzzleTitle', shipped.title),
+      description: markWritten('puzzleDescription', shipped.description),
       difficulty: shipped.difficulty,
       definition: shipped.definition,
       rules_version: game.rulesVersion,

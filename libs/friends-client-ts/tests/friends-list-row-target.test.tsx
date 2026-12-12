@@ -4,6 +4,10 @@ import type { Friend } from '@libs/friends-shared-ts/friends-types';
 import { ModerationProvider } from '@libs/moderation-client-ts/moderation-context';
 import { shippedModerationRules } from '@libs/moderation-shared-ts/moderation-rules';
 import {
+  markWritten,
+  storedText,
+} from '@libs/moderation-shared-ts/user-written';
+import {
   FriendLiveSpaceJoinView,
   FriendLiveSpaceStatusView,
 } from '@libs/spaces-client-ts/friend-live-space';
@@ -29,7 +33,7 @@ const router: AppRouter = {
 function friend(suffix: string, username: string): Friend {
   return {
     userId: `5a1e0000-0000-4000-8000-0000000000${suffix}`,
-    username,
+    username: markWritten('username', username),
     avatarConfig: null,
     friendsSince: '2026-01-01T00:00:00.000Z',
   };
@@ -93,19 +97,27 @@ function rowEnd(container: HTMLElement, username: string) {
 // regression: friends-row-join-beside-chevron
 test('a friend in a live space stops in Join alone, with no chevron beside it', () => {
   const container = renderList();
-  expect(rowEnd(container, HOSTING.username)).toEqual({ buttons: 1, icons: 0 });
+  expect(rowEnd(container, storedText(HOSTING.username))).toEqual({
+    buttons: 1,
+    icons: 0,
+  });
 });
 
 test('a friend with nothing to join ends in the chevron', () => {
   const container = renderList();
-  expect(rowEnd(container, IDLE.username)).toEqual({ buttons: 0, icons: 1 });
+  expect(rowEnd(container, storedText(IDLE.username))).toEqual({
+    buttons: 0,
+    icons: 1,
+  });
 });
 
 // regression: friends-row-bare-name-tall
 test('a row with only a name keeps a compact face, not one sized for two lines', () => {
   const container = renderList();
   const face = container
-    .querySelector(`[data-testid="${Handles.friendsListRow(IDLE.username)}"]`)
+    .querySelector(
+      `[data-testid="${Handles.friendsListRow(storedText(IDLE.username))}"]`
+    )
     ?.querySelector<HTMLElement>('[data-component="Avatar"]');
   expect(face?.style.width).toBe('40px');
 });

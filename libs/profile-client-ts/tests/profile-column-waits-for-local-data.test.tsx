@@ -1,5 +1,9 @@
 import { afterEach, expect, test } from 'bun:test';
-import { useProfileColumn } from '@libs/profile-client-ts/use-profile-column';
+import { storedText } from '@libs/moderation-shared-ts/user-written';
+import {
+  useProfileColumn,
+  useProfileUsername,
+} from '@libs/profile-client-ts/use-profile-column';
 import { SyncEngineProvider } from '@pkgs/sync-engine-client-ts/sync-engine-context';
 import { cleanup, render, screen, waitFor } from '@solidjs/testing-library';
 import { flush } from 'solid-js';
@@ -44,12 +48,12 @@ function slowProfileRead() {
 }
 
 function Probe() {
-  const username = useProfileColumn(() => PERSON, 'username');
+  const username = useProfileUsername(() => PERSON);
   const kind = useProfileColumn(() => PERSON, 'accountKind');
   return (
     <>
       <p data-testid="username-loading">{String(username.isLoading())}</p>
-      <p data-testid="username">{username.value() ?? 'none'}</p>
+      <p data-testid="username">{storedText(username.value()) ?? 'none'}</p>
       <p data-testid="kind-loading">{String(kind.isLoading())}</p>
       <p data-testid="kind">{kind.value() ?? 'none'}</p>
     </>

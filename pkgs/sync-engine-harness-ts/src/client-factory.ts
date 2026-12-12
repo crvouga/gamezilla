@@ -34,6 +34,7 @@ import type { HarnessHttpClient } from './http-bridge';
 import { createSerialSqlClient } from './serial-sql';
 import type { HarnessServer } from './server';
 import type { HarnessServerAuth } from './server-handlers';
+import { UNRESTRICTED_CONTENT } from './unrestricted-content';
 
 export type BuildHarnessClientArgs = {
   readonly id: string;
@@ -109,6 +110,7 @@ function mutationEnvFromArgs(args: BuildHarnessClientArgs): () => MutationEnv {
     isAnon: args.auth.isAnon,
     now: () => new Date(args.now()),
     createId: args.createId,
+    contentRules: UNRESTRICTED_CONTENT,
   });
 }
 

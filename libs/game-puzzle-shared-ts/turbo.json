@@ -5,6 +5,7 @@
     "src": {
       "dependsOn": [
         "@libs/game-matchmaking-shared-ts#src",
+        "@libs/moderation-shared-ts#src",
         "@libs/observability-shared-ts#src",
         "@libs/permissions-shared-ts#src",
         "@libs/spaces-shared-ts#src",

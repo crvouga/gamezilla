@@ -30,9 +30,11 @@ type ContentPreviewSource = {
 
 export type ContentLibraryEdition = Pick<
   ContentRevision,
-  'id' | 'document_id' | 'kind' | 'title' | 'description' | 'difficulty'
+  'id' | 'document_id' | 'kind' | 'difficulty'
 > &
   ContentPreviewSource & {
+    readonly title: string;
+    readonly description: string;
     readonly progress?: ContentLibraryProgress | undefined;
   };
 

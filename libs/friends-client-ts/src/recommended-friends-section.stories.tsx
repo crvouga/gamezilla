@@ -1,5 +1,6 @@
 import type { RecommendedFriend } from '@libs/friends-shared-ts/recommended-friends-query';
 import { withShippedModeration } from '@libs/moderation-client-ts/moderation-story.example';
+import { writtenText } from '@libs/moderation-shared-ts/user-written';
 import { ProfileScreenView } from '@libs/profile-client-ts/profile-screen-view';
 import {
   STORY_NEW_PROFILE_VIEW,
@@ -25,17 +26,13 @@ import { RecommendedFriendsView } from './recommended-friends-section';
 function suggestion(
   suffix: string,
   username: string,
-  displayName: string | null,
   reasons: RecommendedFriend['reasons']
 ): RecommendedFriend {
   const userId = `5a1e0000-0000-4000-8000-0000000000${suffix}`;
   return {
     userId,
-    username,
-    displayName,
+    username: writtenText('username', username),
     avatarConfig: serializeDefaultAvatarConfig(userId),
-    bio: null,
-    locationLabel: null,
     distanceKm: null,
     mutualFriendsCount: 0,
     score: 0,
@@ -44,22 +41,25 @@ function suggestion(
 }
 
 const PEOPLE: readonly RecommendedFriend[] = [
-  suggestion('20', 'quinn', 'Quinn Park', [
+  suggestion('20', 'quinn', [
     { code: 'mutual_friends', count: 4 },
     { code: 'played_together' },
   ]),
-  suggestion('21', 'dana_r', null, [
-    { code: 'same_city', label: 'Portland' },
-    { code: 'shared_game', label: 'Chess' },
+  suggestion('21', 'dana_r', [
+    {
+      code: 'same_city',
+      label: writtenText('placeName', 'Portland') ?? undefined,
+    },
+    { code: 'nearby', count: 8 },
   ]),
-  suggestion('22', 'lee_wins', 'Lee', [
+  suggestion('22', 'lee_wins', [
     { code: 'mutual_friends', count: 1 },
     { code: 'shared_space' },
     { code: 'same_play_style' },
   ]),
-  suggestion('23', 'harper_k', null, [
+  suggestion('23', 'harper_k', [
     { code: 'nearby', count: 8 },
-    { code: 'shared_interest', label: 'puzzles' },
+    { code: 'mutual_friends', count: 2 },
   ]),
 ];
 

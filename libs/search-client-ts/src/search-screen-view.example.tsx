@@ -1,3 +1,9 @@
+import { useModeration } from '@libs/moderation-client-ts/moderation-context';
+import {
+  usernameLabel,
+  usernameText,
+} from '@libs/moderation-shared-ts/display';
+import { markWritten } from '@libs/moderation-shared-ts/user-written';
 import { DeviceAvatar } from '@libs/profile-client-ts/device-avatar';
 import {
   parseAvatarConfig,
@@ -28,7 +34,7 @@ export function storyResult(
   const userId = `5a1e0000-0000-4000-8000-0000000000${suffix}`;
   return {
     userId,
-    username,
+    username: markWritten('username', username),
     avatarConfig:
       options.synced === false ? null : serializeDefaultAvatarConfig(userId),
   };
@@ -99,14 +105,17 @@ export function StoryUserRow(props: {
   readonly user: UserSearchResult;
   readonly query: string;
 }): JSX.Element {
-  const name = (): string => `@${props.user.username}`;
+  const moderation = useModeration();
+  const handle = () =>
+    usernameText(moderation(), props.user.username, props.user.userId);
+  const name = (): string => `@${handle()}`;
   const ranges = () => rangesOfMatch(name(), props.query);
   return (
     <StackHorizontal align="center" gap="sm" paddingY="sm">
       <DeviceAvatar
         avatarConfig={parseAvatarConfig(props.user.avatarConfig)}
         seedFallback={props.user.userId}
-        name={props.user.username}
+        name={handle()}
         size="md"
       />
       <StackVertical grow shrink gap="xs">
@@ -126,14 +135,14 @@ export function StoryUserRow(props: {
             numberOfLines={1}
           />
         </Show>
-        <Show when={STORY_RELATIONS[props.user.username] === 'requested'}>
+        <Show when={STORY_RELATIONS[handle()] === 'requested'}>
           <Badge label="Request sent" intent="info" />
         </Show>
-        <Show when={STORY_RELATIONS[props.user.username] === 'incoming'}>
+        <Show when={STORY_RELATIONS[handle()] === 'incoming'}>
           <Badge label="Asked you" intent="info" />
         </Show>
       </StackVertical>
-      <StoryRelationPill username={props.user.username} />
+      <StoryRelationPill username={handle()} />
     </StackHorizontal>
   );
 }
@@ -146,17 +155,20 @@ const STORY_REQUESTERS = [
 function StoryRequesterRow(props: {
   readonly person: UserSearchResult;
 }): JSX.Element {
+  const moderation = useModeration();
+  const handle = () =>
+    usernameText(moderation(), props.person.username, props.person.userId);
   return (
     <MenuRow
       leading={
         <DeviceAvatar
           avatarConfig={parseAvatarConfig(props.person.avatarConfig)}
           seedFallback={props.person.userId}
-          name={props.person.username}
+          name={handle()}
           size="sm"
         />
       }
-      title={`@${props.person.username}`}
+      title={`@${handle()}`}
       caption="Wants to be friends"
       onClick={() => undefined}
     />
@@ -170,6 +182,9 @@ const STORY_SUGGESTIONS = [
 ];
 
 export function StorySuggestions(): JSX.Element {
+  const moderation = useModeration();
+  const handle = (person: UserSearchResult): string =>
+    usernameLabel(moderation(), person.username, person.userId);
   return (
     <StackVertical gap="sm">
       <H2 size="subtitle">People you may know</H2>
@@ -181,11 +196,11 @@ export function StorySuggestions(): JSX.Element {
                 <DeviceAvatar
                   avatarConfig={parseAvatarConfig(each.person.avatarConfig)}
                   seedFallback={each.person.userId}
-                  name={each.person.username}
+                  name={handle(each.person)}
                   size="md"
                 />
               }
-              title={`@${each.person.username}`}
+              title={handle(each.person)}
               caption={each.why}
               hideChevron
               onClick={() => undefined}

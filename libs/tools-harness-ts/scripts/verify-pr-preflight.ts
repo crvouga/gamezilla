@@ -189,6 +189,13 @@ export async function nonDocsErrors(
   return [...brandErrors, ...comments];
 }
 
+async function userTextErrors(
+  tracked: readonly string[]
+): Promise<readonly string[]> {
+  const { userTextViolationsForPaths } = await import('./user-text-contract');
+  return userTextViolationsForPaths(tracked, ROOT);
+}
+
 export function isDocsOnly(paths: readonly string[]): boolean {
   return (
     paths.length > 0 &&
@@ -248,6 +255,7 @@ export async function runPrPreflight(): Promise<number> {
           process.env['PRODUCT_IDENTITY_JSON'] ||
             process.env['VERIFY_BRAND_IDENTITY_JSON']
         )),
+    ...(docsOnly ? [] : await userTextErrors(tracked)),
   ];
   if (allErrors.length > 0) {
     for (const err of allErrors) console.error(err);

@@ -1,3 +1,7 @@
+import {
+  storedText,
+  type UserWritten,
+} from '@libs/moderation-shared-ts/user-written';
 import type { AvatarConfig } from '@libs/profile-shared-ts/avatar-config';
 import type { UserProfileViewResult } from '@libs/profile-shared-ts/social-result-queries';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
@@ -40,7 +44,7 @@ export type ProfileScreenStatus = 'loading' | 'failed' | 'ready';
 
 export type ProfileIdentity = {
   readonly profileId: string;
-  readonly username: string | null;
+  readonly username: UserWritten<'username'> | null;
   readonly avatarConfig: AvatarConfig | null;
   readonly isBot: boolean;
   readonly joinedAt: string | null;
@@ -95,7 +99,7 @@ function ProfileName(
             username={identity().username}
             isBot={identity().isBot}
             variant={
-              (identity().username?.length ?? 0) > LONG_USERNAME
+              (storedText(identity().username)?.length ?? 0) > LONG_USERNAME
                 ? 'subtitle'
                 : 'title'
             }
@@ -274,13 +278,6 @@ function ProfileIdentityWords(
     <>
       <ProfileName status={props.status} identity={props.identity} />
       <Show when={props.status !== 'loading'}>
-        <Show when={props.profileView?.displayName}>
-          {(name) => (
-            <P variant="label" tone="secondary" lines={1}>
-              {name()}
-            </P>
-          )}
-        </Show>
         <ProfileFacts
           friendsCount={props.friendsCount}
           onOpenFriends={props.onOpenFriends}

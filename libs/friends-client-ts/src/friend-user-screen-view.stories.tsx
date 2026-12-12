@@ -2,6 +2,10 @@ import { RefusedChangeCard } from '@libs/app-env-client-ts/refused-change-card';
 import type { FriendProfile } from '@libs/friends-shared-ts/friends-types';
 import { withShippedModeration } from '@libs/moderation-client-ts/moderation-story.example';
 import {
+  markWritten,
+  writtenText,
+} from '@libs/moderation-shared-ts/user-written';
+import {
   STORY_PROFILE_VIEW,
   type StoryFeed,
   type StoryFriendsTab,
@@ -27,20 +31,15 @@ const MORGAN_ID = '5a1e0000-0000-4000-8000-000000000003';
 
 const PROFILE: FriendProfile = {
   userId: MORGAN_ID,
-  username: 'morgan',
+  username: markWritten('username', 'morgan'),
   avatarConfig: serializeDefaultAvatarConfig(MORGAN_ID),
 };
 
 const MORGAN_VIEW: UserProfileViewResult = {
   ...STORY_PROFILE_VIEW,
   userId: MORGAN_ID,
-  username: 'morgan',
-  displayName: 'Morgan Lee',
-  bio: 'Competitive connect four player. Looking for evening blitz partners.',
-  locationLabel: 'Seattle, Washington, US',
-  timezone: 'America/Los_Angeles',
-  favoriteGames: ['Connect four', 'Chess'],
-  interests: ['blitz', 'tournaments'],
+  username: writtenText('username', 'morgan'),
+  locationLabel: writtenText('placeName', 'Seattle, Washington, US'),
   playStyle: 'competitive',
   friendsCount: 24,
   mutualFriendsCount: 3,
@@ -53,10 +52,7 @@ const MORGAN_VIEW: UserProfileViewResult = {
 
 const MORGAN_PRIVATE_VIEW: UserProfileViewResult = {
   ...MORGAN_VIEW,
-  bio: null,
   locationLabel: null,
-  favoriteGames: [],
-  interests: [],
   playStyle: null,
   friendsCount: null,
   matchesCount: null,
@@ -173,7 +169,11 @@ export const Unavailable: Story = { args: { presence: 'unavailable' } };
 export const Deleted: Story = {
   args: {
     presence: 'deleted',
-    profile: { userId: MORGAN_ID, username: '', avatarConfig: null },
+    profile: {
+      userId: MORGAN_ID,
+      username: markWritten('username', ''),
+      avatarConfig: null,
+    },
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
@@ -267,7 +267,7 @@ export const LongName: Story = {
   args: {
     profile: {
       ...PROFILE,
-      username: 'wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww',
+      username: markWritten('username', 'wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww'),
     },
   },
   play: async ({ canvasElement }) => {
@@ -284,7 +284,9 @@ export const LongName: Story = {
 
 /** Their username is no longer allowed: the profile shows their stable stand-in name. */
 export const MaskedName: Story = {
-  args: { profile: { ...PROFILE, username: 'support_staff' } },
+  args: {
+    profile: { ...PROFILE, username: markWritten('username', 'support_staff') },
+  },
 };
 
 /** An anonymous person sees the sign-in way forward instead of the profile. */
