@@ -57,8 +57,10 @@ export const NoMovesYet: Story = {
   args: { game: { ...STORY_GAME, leave: 'abort', moves: storyMoves(0, []) } },
 };
 
-/** A game without turns has no move list and no board to flip. */
+/** A game without turns has no move list, no board to flip and no one's turn. */
 export const WithoutTurns: Story = {
+  render: (args) =>
+    renderStory({ announcement: { title: 'Game in progress.' } })(args),
   args: { title: 'Pong', game: { ...STORY_GAME, flip: null, moves: null } },
 };
 

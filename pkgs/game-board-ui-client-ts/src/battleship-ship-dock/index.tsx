@@ -69,6 +69,7 @@ export function BattleshipShipDock(
           >
             <input
               {...dock.slot('root', () => ({ value: ship.id }))}
+              aria-checked={undefined}
               data-orientation={
                 props.value === ship.id ? props.orientation : undefined
               }

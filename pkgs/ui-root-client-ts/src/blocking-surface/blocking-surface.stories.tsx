@@ -13,11 +13,16 @@ const meta = {
 } satisfies Meta<SurfaceArgs>;
 export default meta;
 type Story = StoryObj<SurfaceArgs>;
+/**
+ * A handoff that settles by itself is `busy`: it only waits, and its owner
+ * closes it when the handoff succeeds or times out (see `BillingDeparture`).
+ */
 export const Loading: Story = {
   tags: ['viewport-responsive'],
   render: (args) => (
     <BlockingSurface
       visible
+      busy
       label={args.label}
       onRequestClose={() => undefined}
     >

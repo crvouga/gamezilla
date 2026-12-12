@@ -31,120 +31,6 @@ function wrappingErrorMessage(): string {
   );
 }
 
-function readPx(value: string): number {
-  if (value === '' || value === '0') return 0;
-  if (!value.endsWith('px')) {
-    throw new Error(`expected a px length, got ${value}`);
-  }
-  return Number.parseFloat(value);
-}
-
-const MAX_ANCESTOR_DEPTH = 256;
-
-function isStateBand(node: HTMLElement): boolean {
-  return (
-    node.style.height.endsWith('px') &&
-    node.classList.contains('overflow-hidden')
-  );
-}
-
-function stateBand(retry: HTMLElement): HTMLElement {
-  let node = retry.parentElement;
-  for (let depth = 0; depth < MAX_ANCESTOR_DEPTH && node !== null; depth++) {
-    if (isStateBand(node)) return node;
-    node = node.parentElement;
-  }
-  throw new Error('mutation state band not found');
-}
-
-type RetryEdges = {
-  retryTop: number;
-  retryBottom: number;
-  bandHeight: number;
-  contentTop: number;
-};
-
-function bandColumn(band: HTMLElement): HTMLElement {
-  const column = band.firstElementChild;
-  if (!(column instanceof HTMLElement)) throw new Error('band has no error');
-  if (column.getAttribute('role') !== 'alert') {
-    throw new Error('band child is not the error alert');
-  }
-  if (column.style.height !== '100%' || column.style.overflow !== 'hidden') {
-    throw new Error('error does not fill the band');
-  }
-  if (column.style.boxSizing !== 'border-box') {
-    throw new Error('band padding is outside the fixed height');
-  }
-  if (column.style.display !== 'flex') throw new Error('error is not a column');
-  if (column.style.flexDirection !== 'column') {
-    throw new Error('error is not a column');
-  }
-  return column;
-}
-
-function pinnedHeight(node: HTMLElement, message: string): number {
-  if (node.style.flexShrink !== '0') {
-    throw new Error('retry slot can shrink out of the band');
-  }
-  if (node.textContent.includes(message.trim())) {
-    throw new Error('wrapping message sits in the retry slot');
-  }
-  return readPx(node.style.minHeight);
-}
-
-function assertShrinkRegion(node: HTMLElement): void {
-  if (node.style.minHeight !== '0' || node.style.overflow !== 'hidden') {
-    throw new Error('message region cannot shrink inside the band');
-  }
-  if (!node.style.flex.startsWith('1')) {
-    throw new Error('message region cannot shrink inside the band');
-  }
-  if (!node.textContent.includes('room locked the row')) {
-    throw new Error('wrapping message is not in the shrinking region');
-  }
-}
-
-function retryEdges(
-  band: HTMLElement,
-  retry: HTMLElement,
-  message: string
-): RetryEdges {
-  const column = bandColumn(band);
-  const last = column.lastElementChild;
-  if (!(last instanceof HTMLElement) || !last.contains(retry)) {
-    throw new Error('retry is not the last row in the band');
-  }
-  const bandHeight = readPx(band.style.height);
-  const contentTop = readPx(column.style.paddingTop);
-  const contentHeight =
-    bandHeight - contentTop - readPx(column.style.paddingBottom);
-  let pinned = 0;
-  let shrinks = 0;
-  for (const node of column.children) {
-    if (!(node instanceof HTMLElement)) continue;
-    if (node.contains(retry)) pinned += pinnedHeight(node, message);
-    else {
-      assertShrinkRegion(node);
-      shrinks += 1;
-    }
-  }
-  if (shrinks !== 1 || pinned <= 0) {
-    throw new Error('retry is not pinned under a shrinking message');
-  }
-  const gap = readPx(column.style.gap) * (column.children.length - 1);
-  if (pinned + gap > contentHeight) {
-    throw new Error('pinned retry is taller than the band');
-  }
-  const retryBottom = bandHeight - readPx(column.style.paddingBottom);
-  return {
-    retryTop: retryBottom - pinned,
-    retryBottom,
-    bandHeight,
-    contentTop,
-  };
-}
-
 function mustParent(el: Element): HTMLElement {
   const parent = el.parentElement;
   if (parent === null) throw new Error('detached element');
@@ -387,7 +273,7 @@ describe('State blocks: mixed states', () => {
 });
 
 describe('State blocks: mutation error', () => {
-  test('MutationError keeps a wrapping message from pushing the retry out of the band', () => {
+  test('MutationError keeps a wrapping message in its fixed band and the retry in the footer', () => {
     const message = wrappingErrorMessage();
     renderUi(() => (
       <MutationError
@@ -414,11 +300,13 @@ describe('State blocks: mutation error', () => {
     ));
     const retry = screen.getByRole('button', { name: 'Try again' });
     expect(retry).toHaveAttribute('data-face', 'primary');
-    const band = stateBand(retry);
-    const edges = retryEdges(band, retry, message);
-    expect(edges.retryTop).toBeGreaterThanOrEqual(edges.contentTop);
-    expect(edges.retryBottom).toBeLessThanOrEqual(edges.bandHeight);
-    expect(edges.retryBottom - edges.retryTop).toBeGreaterThan(0);
+    expect(retry.closest('[data-component="ModalFooter"]')).not.toBeNull();
+    const alert = screen.getByRole('alert');
+    expect(alert.contains(retry)).toBe(false);
+    expect(alert.textContent).toContain(message.trim());
+    const area = mustParent(alert);
+    expect(area.style.height.endsWith('px')).toBe(true);
+    expect(area.classList.contains('overflow-hidden')).toBe(true);
   });
 });
 

@@ -145,7 +145,7 @@ export const ReadyAwaitingDownload: Story = {
   args: {
     row: READY,
     exportPhase: 'readyToReplace',
-    download: { kind: 'none' },
+    download: { kind: 'arriving' },
   },
 };
 

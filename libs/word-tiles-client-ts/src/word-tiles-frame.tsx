@@ -64,7 +64,7 @@ export function wordTilesFrame(
   return {
     compactInset: 'narrowest',
     boardWorkspace: true,
-    drawOffers: true,
+    drawOffers: (position) => decodePosition(position) !== null,
     players: { min: 2, max: 4, default: seats, modes: WORD_TILES_IDS },
     options: [],
     seats: {
@@ -84,7 +84,9 @@ export function wordTilesFrame(
     createBoard: boardOnly(WordTilesBoard),
     turnStatus: (position, viewer, _committed, nameOf) => {
       const table = decodePosition(position);
-      return table === null ? null : tableStatus(table, viewer, nameOf);
+      return table === null
+        ? t`This game can't be shown on this device.`
+        : tableStatus(table, viewer, nameOf);
     },
     result: (position, winner) => {
       const scores = decodePosition(position)?.scores;

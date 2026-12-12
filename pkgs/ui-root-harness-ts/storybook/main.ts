@@ -1,6 +1,6 @@
 // @io-wall-ok filesystem
 
-import { existsSync, readdirSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import {
   DEFAULT_WORKSPACE_SCOPES,
@@ -27,6 +27,9 @@ const storyDirectories = ['pkgs', 'libs']
       .map((name) => resolve(root, tier, name, 'src'))
   )
   .sort();
+const productFavicon = `data:image/x-icon;base64,${readFileSync(
+  resolve(root, 'apps/product-client-ts/public/favicon.ico')
+).toString('base64')}`;
 const playInput = resolve(import.meta.dirname, 'play-input.ts');
 const PLAY_SOURCE = /\.(?:stories|example)\.tsx(?:$|\?)/;
 const TEST_IMPORT =
@@ -61,6 +64,8 @@ const config: StorybookConfig = {
     menuOnboardingChecklist: false,
   },
   core: { disableTelemetry: true },
+  previewHead: (head) =>
+    `${head}<link rel="icon" type="image/x-icon" href="${productFavicon}" />`,
   async viteFinal(config) {
     for (const plugin of config.plugins ?? []) {
       if (plugin && typeof plugin === 'object' && 'name' in plugin)

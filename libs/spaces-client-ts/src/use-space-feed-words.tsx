@@ -100,7 +100,7 @@ function useSpaceChangeWords(
         );
       }
       case 'ended':
-        return line(t`The space ended`, PowerIcon, 'warning', 'ending');
+        return line(t`The space stopped`, PowerIcon, 'warning', 'ending');
       case 'game-chosen': {
         if (event.game === null)
           return line(

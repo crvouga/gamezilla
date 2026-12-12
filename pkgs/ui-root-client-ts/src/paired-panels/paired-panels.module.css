@@ -50,6 +50,8 @@
   }
   .pair:not([data-side-by-side="wide"]) > .panel > .title {
     display: block;
+    justify-self: stretch;
+    text-align: center;
   }
 }
 @container (min-width: 48rem) {
@@ -72,5 +74,7 @@
   }
   .pair[data-side-by-side="wide"] > .panel > .title {
     display: block;
+    justify-self: stretch;
+    text-align: center;
   }
 }

@@ -1,11 +1,11 @@
 import { PRODUCT_NAME } from '@libs/product-identity-shared-ts/product-identity';
 import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { Button } from '@pkgs/ui-root-client-ts/button';
+import { CodeBlock } from '@pkgs/ui-root-client-ts/code-block';
 import { ErrorState } from '@pkgs/ui-root-client-ts/error-state';
 import { FeedbackIcon } from '@pkgs/ui-root-client-ts/icons';
 import { MutationModal } from '@pkgs/ui-root-client-ts/mutation-modal';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
-import { P } from '@pkgs/ui-root-client-ts/text';
 import type { JSX } from '@solidjs/web';
 import { createSignal, Match, Show, Switch } from 'solid-js';
 
@@ -107,9 +107,9 @@ export function LocalDatabaseBootErrorScreenView(
               />
             </StackHorizontal>
             <Show when={props.kind === 'failed'}>
-              <P variant="caption" align="center" wrap="break" selectable>
+              <CodeBlock wrap aria-label={t`Error message`}>
                 {props.message}
-              </P>
+              </CodeBlock>
             </Show>
           </StackVertical>
         }

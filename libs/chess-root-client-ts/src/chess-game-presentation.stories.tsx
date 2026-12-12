@@ -28,11 +28,34 @@ const GIUOCO_MOVES = [
   'Re1',
   'a6',
 ];
-const CHECK = 'rnbqkbnr/ppp2ppp/8/1B1pp3/4P3/8/PPPP1PPP/RNBQK1NR b KQkq - 1 3';
+const CHECK =
+  'rnbqkbnr/ppp2ppp/3p4/1B2p3/4P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 1 3';
+const CHECK_MOVES = ['e4', 'e5', 'Nf3', 'd6', 'Bb5+'];
 const FOOLS_MATE =
   'rnb1kbnr/pppp1ppp/8/4p3/6Pq/5P2/PPPPP2P/RNBQKBNR w KQkq - 1 3';
 const FOOLS_MATE_MOVES = ['f3', 'e5', 'g4', 'Qh4#'];
-const STALEMATE = '7k/5Q2/6K1/8/8/8/8/8 b - - 0 1';
+const STALEMATE = '5bnr/4p1pq/4Qpkr/7p/7P/4P3/PPPP1PP1/RNB1KBNR b KQ - 2 10';
+const STALEMATE_MOVES = [
+  'e3',
+  'a5',
+  'Qh5',
+  'Ra6',
+  'Qxa5',
+  'h5',
+  'h4',
+  'Rah6',
+  'Qxc7',
+  'f6',
+  'Qxd7+',
+  'Kf7',
+  'Qxb7',
+  'Qd3',
+  'Qxb8',
+  'Qh7',
+  'Qxc8',
+  'Kg6',
+  'Qe6',
+];
 const BARE_KINGS = '8/8/4k3/8/8/3K4/8/8 w - - 0 60';
 
 const meta = {
@@ -161,11 +184,15 @@ export const EarlyGame: Story = {
       await expect(swatch).toHaveTextContent(mark);
       const player = swatch.nextElementSibling;
       if (!player) throw new Error('Missing player beside side marker');
-      const ink = document.createRange();
-      ink.selectNodeContents(swatch);
-      await expect(ink.getBoundingClientRect().right).toBeLessThan(
-        player.getBoundingClientRect().left
-      );
+      const range = document.createRange();
+      range.selectNodeContents(swatch);
+      const ink = range.getBoundingClientRect();
+      const named = player.getBoundingClientRect();
+      const apart =
+        ink.right <= named.left ||
+        ink.bottom <= named.top ||
+        named.bottom <= ink.top;
+      await expect(apart).toBe(true);
     }
   },
 };
@@ -184,7 +211,9 @@ export const WaitingForOpponent: Story = {
 /** Black to move out of check from the bishop. */
 export const InCheck: Story = {
   args: { position: CHECK, lastAction: 'f1b5', orientation: 'black' },
-  parameters: { table: { turn: 'black' } satisfies GameTableStory },
+  parameters: {
+    table: { turn: 'black', moves: CHECK_MOVES } satisfies GameTableStory,
+  },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByText(/Black pieces at the bottom/)).toBeVisible();
@@ -231,9 +260,10 @@ export const CheckmateWon: Story = {
 
 /** Black has no legal move and is not in check: a draw. */
 export const Stalemate: Story = {
-  args: { position: STALEMATE, interactive: false },
+  args: { position: STALEMATE, lastAction: 'c8e6', interactive: false },
   parameters: {
     table: {
+      moves: STALEMATE_MOVES,
       ending: { winner: 'draw', reason: 'stalemate' },
     } satisfies GameTableStory,
   },

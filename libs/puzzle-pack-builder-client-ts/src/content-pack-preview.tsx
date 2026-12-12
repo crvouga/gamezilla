@@ -21,6 +21,7 @@ export type ContentPackPreviewItem = {
   readonly id: string;
   readonly title: string;
   readonly published: boolean;
+  readonly available: boolean;
 };
 
 export type ContentPackPreviewed = {
@@ -63,9 +64,12 @@ function PackPreviewList(props: {
                   {String(index() + 1)}
                 </Text>
               }
-              title={item.title || t`Unavailable puzzle`}
+              title={
+                item.title ||
+                (item.available ? t`Untitled draft` : t`Unavailable puzzle`)
+              }
               caption={
-                item.published
+                item.published || !item.available
                   ? undefined
                   : t`Draft, not yet in a published pack`
               }
@@ -74,7 +78,9 @@ function PackPreviewList(props: {
                   status={item.published ? 'published' : 'draft'}
                 />
               }
-              onClick={() => props.onSelect(item.id)}
+              onClick={
+                item.available ? () => props.onSelect(item.id) : undefined
+              }
             />
           )}
         </For>
@@ -162,6 +168,7 @@ export function ContentPackPreview(props: {
     (pack()?.items ?? []).map((item) => ({
       id: item.puzzleId,
       title: text.title(entry(item.puzzleId) ?? undefined),
+      available: entry(item.puzzleId) != null,
       published:
         data.content().documents.find((doc) => doc.id === item.puzzleId)
           ?.status === 'published',

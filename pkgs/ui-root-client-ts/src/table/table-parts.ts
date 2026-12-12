@@ -38,6 +38,17 @@ export function cellClass<R>(column: TableColumn<R>): string {
   ]);
 }
 
+export function cellTextClass<R>(
+  column: TableColumn<R>,
+  variant: string
+): string {
+  return spaced([
+    'text',
+    variant,
+    column.width === 'min' ? 'whitespace-nowrap' : undefined,
+  ]);
+}
+
 export function rowTestId(
   testId: string | undefined,
   key: string

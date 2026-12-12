@@ -14,6 +14,7 @@ const meta = {
   component: DataTable,
   tags: ['autodocs', 'viewport-responsive'],
   parameters: {
+    layout: 'padded',
     controls: { exclude: ['columns', 'rowKey', 'rowLabel'] },
   },
   args: {

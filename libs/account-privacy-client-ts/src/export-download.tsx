@@ -1,5 +1,6 @@
 import { DenialSurfaceView } from '@libs/permissions-client-ts/denial-surface-view';
-import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
+import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
+import { LoadingState } from '@pkgs/ui-root-client-ts/loading-state';
 import { Notice } from '@pkgs/ui-root-client-ts/notice';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { P } from '@pkgs/ui-root-client-ts/text';
@@ -40,6 +41,17 @@ function ExportReady(props: {
   );
 }
 
+function ExportArriving(): JSX.Element {
+  const { t } = useLingui();
+  return (
+    <LoadingState
+      variant="compact"
+      caption={t`Your export is ready. Getting its downloads onto this device…`}
+      dataSet={{ testid: 'privacy-export-arriving' }}
+    />
+  );
+}
+
 /** The export's download area: its links, or why there are none. */
 export function ExportDownload(props: {
   readonly state: ExportDownloadState;
@@ -55,6 +67,9 @@ export function ExportDownload(props: {
             This export belongs to another account and cannot be downloaded.
           </Trans>
         </Notice>
+      </Match>
+      <Match when={props.state.kind === 'arriving'}>
+        <ExportArriving />
       </Match>
       <Match when={props.state.kind === 'expired'}>
         <P tone="secondary" testId="privacy-export-expired">

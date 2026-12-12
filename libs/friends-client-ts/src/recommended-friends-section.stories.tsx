@@ -138,7 +138,7 @@ type Story = StoryObj<typeof meta>;
  */
 export const WithSuggestions: Story = {};
 
-/** A request already sent from a suggestion shows Requested, disabled. */
+/** A request already sent from a suggestion shows Request sent, disabled. */
 export const SuggestionRequested: Story = {
   args: { sentIds: new Set([PEOPLE[0]?.userId ?? '']) },
 };
@@ -155,7 +155,7 @@ export const NoFriendsYet: Story = {
   ),
 };
 
-/** Add on a suggestion sends the request. */
+/** Add friend on a suggestion sends the request. */
 export const AddSuggestion: Story = {
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement);

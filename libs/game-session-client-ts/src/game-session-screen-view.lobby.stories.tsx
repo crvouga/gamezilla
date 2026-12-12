@@ -4,6 +4,7 @@ import { FrameStory } from './game-frame-board.example';
 import { FRAME_NO_PLAY } from './game-frame-empty';
 import {
   BOT_CHOICES,
+  FRAME_BOT_CONFIGURING as BOT_CONFIGURING,
   BOT_SEAT,
   FRAME_CONFIGURING as CONFIGURING,
   FRAME_GUEST,
@@ -47,9 +48,10 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** The host set up a bot opponent: every seat is filled and Start is the one filled command. */
+/** A friend has taken the other seat and both are ready: every seat is filled and Start is the one filled command. */
 export const HostReadyToStart: Story = {};
 
+/** Starting with a friend: Start begins the game, and the first move lands on the board. */
 export const StartAndPlay: Story = {
   render: (args) => <GameSessionStartExample {...args} />,
 };
@@ -348,8 +350,10 @@ export const ConfirmCancel: Story = {
   },
 };
 
+/** Play Bots: the host and a bot are seated, the bot's strength is chosen on its card, and Start is the one command. */
 export const BotTable: Story = {
-  render: (args) => <PlayBotsScreenView {...args} />,
+  args: BOT_CONFIGURING,
+  render: (args) => <FrameStory {...args} view={PlayBotsScreenView} />,
 };
 
 /**
@@ -358,6 +362,7 @@ export const BotTable: Story = {
  */
 export const BotTableStartsInOnePress: Story = {
   args: {
+    ...BOT_CONFIGURING,
     setup: setup([{ ...HOST_SEAT, ready: false }, BOT_SEAT], {
       options: HOST_CLOCK_ONLY,
       start: {
@@ -368,7 +373,7 @@ export const BotTableStartsInOnePress: Story = {
       },
     }),
   },
-  render: (args) => <PlayBotsScreenView {...args} />,
+  render: (args) => <FrameStory {...args} view={PlayBotsScreenView} />,
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.queryByTestId('game-session-ready')).toBeNull();
@@ -428,7 +433,7 @@ export const BotTableManyBots: Story = {
       { options: HOST_CLOCK_ONLY }
     ),
   },
-  render: (args) => <PlayBotsScreenView {...args} />,
+  render: (args) => <FrameStory {...args} view={PlayBotsScreenView} />,
 };
 
 /**
@@ -468,5 +473,5 @@ export const WatchingBotSetup: Story = {
       }
     ),
   },
-  render: (args) => <PlayBotsScreenView {...args} />,
+  render: (args) => <FrameStory {...args} view={PlayBotsScreenView} />,
 };

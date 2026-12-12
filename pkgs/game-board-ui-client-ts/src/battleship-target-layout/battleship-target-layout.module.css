@@ -18,14 +18,14 @@
   min-width: 0;
 }
 .navigator {
-  flex: 0 0 15.5rem;
-  width: 15.5rem;
+  flex: 0 0 var(--battleship-chart-size, 15.5rem);
+  width: var(--battleship-chart-size, 15.5rem);
   display: flex;
   flex-direction: column;
   gap: var(--ui-space-1);
 }
 .map {
-  --chart-size: 15.5rem;
+  --chart-size: var(--battleship-chart-size, 15.5rem);
   --chart-gutter: var(--ui-space-5);
   --chart-edge: var(--ui-space-1);
   position: relative;
@@ -117,7 +117,7 @@
 }
 .navigator[data-placement="true"],
 .navigator[data-placement="true"] .map {
-  --chart-size: 14rem;
+  --chart-size: var(--battleship-chart-size, 14rem);
   width: var(--chart-size);
 }
 .controls {

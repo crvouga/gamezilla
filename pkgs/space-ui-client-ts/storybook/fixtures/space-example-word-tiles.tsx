@@ -8,6 +8,7 @@ import {
   type WordTileSquare,
 } from '@pkgs/game-board-ui-client-ts/word-tile-board';
 import { WordTileWorkspace } from '@pkgs/game-board-ui-client-ts/word-tile-workbench';
+import { useSpaceSessionStatus } from '@pkgs/space-ui-client-ts/space-shell';
 import type {
   SpaceGame,
   SpaceGameAction,
@@ -181,6 +182,7 @@ function WordTilesExampleBoard(props: {
   moment: SpaceExampleWordTilesMoment;
 }): JSX.Element {
   const myTurn = props.moment === 'tilesPlaced';
+  const session = useSpaceSessionStatus();
   const tiles = tilesFor(props.moment);
   const cells = Array.from({ length: SIZE * SIZE }, (_, index) =>
     cellOf(index, tiles, myTurn)
@@ -210,6 +212,7 @@ function WordTilesExampleBoard(props: {
           cells={cells}
           squareText={(square) => SQUARE_TEXT[square]}
           onActivate={() => undefined}
+          readOnly={session?.readOnly === true}
         />
       }
     />

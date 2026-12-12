@@ -90,9 +90,6 @@ export const Unavailable: Story = { args: { status: 'unavailable' } };
 /** Nothing picked from the game log yet; the way back to it is offered. */
 export const Unselected: Story = { args: { status: 'unselected' } };
 
-/** Inside the personal stats route: the host scrolls and pads the page. */
-export const Nested: Story = { args: { nested: true } };
-
 /** A review that cannot show leads back to the game log. */
 export const BackToLog: Story = {
   args: { status: 'unavailable' },

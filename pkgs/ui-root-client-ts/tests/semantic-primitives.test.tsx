@@ -125,7 +125,7 @@ describe('text', () => {
       'text',
       'textBody',
       'text-end',
-      'break-all',
+      'wrap-anywhere',
       'select-none',
     ]);
   });
@@ -311,6 +311,7 @@ describe('small hosts', () => {
       'text',
       'textMono',
       'select-text',
+      'text-start',
       'whitespace-pre',
       'overflow-x-auto',
       'bg-surface-muted',
@@ -321,6 +322,7 @@ describe('small hosts', () => {
       'text',
       'textMono',
       'select-text',
+      'text-start',
       'whitespace-pre-wrap',
       'break-words',
     ]);

@@ -1,4 +1,5 @@
 import { LiveSpacePill } from '@pkgs/ui-root-client-ts/app-bar';
+import { AppFrame } from '@pkgs/ui-root-client-ts/app-frame';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { expect, fn, userEvent, within } from 'storybook/test';
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
@@ -16,6 +17,16 @@ const meta = {
     controls: { exclude: ['tabs'] },
   },
   args: { tabs: STORY_APP_TABS, pathname: '/', onSelect: fn() },
+  decorators: [
+    (Story) => (
+      <AppFrame>
+        <StackVertical grow>
+          <StackVertical grow>{null}</StackVertical>
+          <Story />
+        </StackVertical>
+      </AppFrame>
+    ),
+  ],
 } satisfies Meta<typeof AppTabBarView>;
 export default meta;
 type Story = StoryObj<typeof meta>;
@@ -78,7 +89,7 @@ export const SelectSearch: Story = {
  */
 export const LiveSpace: Story = {
   render: (args) => (
-    <StackVertical paddingTop="3xl">
+    <StackVertical>
       <AppTabBarView
         {...args}
         dock={
