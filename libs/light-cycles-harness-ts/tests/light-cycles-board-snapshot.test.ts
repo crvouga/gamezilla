@@ -81,3 +81,11 @@ test('a page without the arena shows no Light Cycles board', () => {
   expect(lightCyclesBoardFacts('<main></main>', BOARD)).toBeNull();
   expect(lightCyclesBoardFacts(TRIO_COUNTDOWN, 'multiplayer-board')).toBeNull();
 });
+
+test('a merged path covers every row of a vertical trail', () => {
+  const view = lightCyclesBoardFacts(
+    TRIO_COUNTDOWN.replace('h2v1h-2', 'h1v3h-1'),
+    BOARD
+  );
+  expect(view?.riders[0]?.trail).toEqual(['10,7', '10,8', '10,9']);
+});

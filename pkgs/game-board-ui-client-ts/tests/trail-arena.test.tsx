@@ -5,9 +5,13 @@ import {
   type TrailOverlay,
   type TrailRider,
 } from '@pkgs/game-board-ui-client-ts/trail-arena';
-import { cleanup, fireEvent, render } from '@solidjs/testing-library';
+import { trailShapes } from '@pkgs/game-board-ui-client-ts/trail-arena/geometry';
+import { GameSeatSwatch } from '@pkgs/game-ui-client-ts/game-seat-swatch';
+import { GameTile } from '@pkgs/game-ui-client-ts/game-tile';
+import { TRAIL_PALETTE } from '@pkgs/game-ui-client-ts/game-tile/puzzle-art';
+import { cleanup, fireEvent, render, screen } from '@solidjs/testing-library';
 import { createAgent } from '@ui-sdk/solid/agent';
-import { createSignal, flush } from 'solid-js';
+import { createSignal, For, flush } from 'solid-js';
 
 afterEach(cleanup);
 
@@ -293,4 +297,95 @@ test('the agent steers each living local rider by name even when its input slot 
     ['left', 0],
     ['down', 1],
   ]);
+});
+
+test('short chained turns reject jitter and end on cancellation', () => {
+  const view = arena({ riders: [rider(0, 0)] });
+  const pointer = (clientX: number, clientY: number) => ({
+    pointerType: 'touch',
+    pointerId: 7,
+    clientX,
+    clientY,
+  });
+  fireEvent.pointerDown(view.element, pointer(100, 100));
+  fireEvent.pointerMove(view.element, pointer(105, 86));
+  expect(view.directions).toEqual([]);
+  fireEvent.pointerMove(view.element, pointer(100, 84));
+  fireEvent.pointerMove(view.element, pointer(100, 68));
+  fireEvent.pointerMove(view.element, pointer(84, 68));
+  fireEvent.pointerCancel(view.element, pointer(84, 68));
+  fireEvent.pointerMove(view.element, pointer(84, 104));
+  expect(view.directions).toEqual([
+    ['up', 0],
+    ['left', 0],
+  ]);
+});
+
+test('blur abandons the current steering drag', () => {
+  const view = arena({ riders: [rider(0, 0)] });
+  const down = {
+    pointerType: 'mouse',
+    pointerId: 3,
+    clientX: 20,
+    clientY: 40,
+    button: 0,
+  };
+  fireEvent.pointerDown(view.element, down);
+  fireEvent.blur(view.element);
+  fireEvent.pointerMove(view.element, { ...down, clientX: 70 });
+  expect(view.directions).toEqual([]);
+});
+
+test('vertical runs stop at gaps, width changes and rider boundaries', () => {
+  const rows = ['0.1', '0.1', '001', '..0', '0.0'];
+  expect(trailShapes(rows.join(''), 3, rows.length).slice(0, 2)).toEqual([
+    { count: 7, d: 'M0 0h1v2h-1zM0 2h2v1h-2zM2 3h1v2h-1zM0 4h1v1h-1z' },
+    { count: 3, d: 'M2 0h1v3h-1z' },
+  ]);
+});
+
+test("a trail paint's swatch matches its rider's trail token", () => {
+  const surface = arena({ riders: [rider(0, 0), rider(1, null)] }).element;
+  const paints = [
+    'trail-one',
+    'trail-two',
+    'trail-three',
+    'trail-four',
+  ] as const;
+  render(() => (
+    <For each={paints}>
+      {(paint) => (
+        <GameSeatSwatch
+          look={{ color: paint, mark: 'C' }}
+          dataSet={{ testid: paint }}
+        />
+      )}
+    </For>
+  ));
+  paints.forEach((paint, rider) => {
+    const fill = surface
+      .querySelector(`pattern[data-rider="${rider}"] rect`)
+      ?.getAttribute('fill');
+    expect(fill).toBe(TRAIL_PALETTE.riders[rider]);
+    const token = fill?.match(/light-cycles-([a-z]+)\)/)?.[1];
+    expect(token).toBeDefined();
+    expect(screen.getByTestId(paint).className).toContain(
+      `bg-game-light-cycles-${token ?? ''}`
+    );
+  });
+});
+
+test('picker and arena share both pilot hulls and the striped trail', () => {
+  const surface = arena({ riders: [rider(0, 0), rider(1, null)] }).element;
+  const tile = render(() => <GameTile motif="trails" />).container;
+  for (const paint of TRAIL_PALETTE.riders.slice(0, 2)) {
+    const hull = (root: Element) =>
+      root.querySelector(`g[fill="${paint}"] path`)?.getAttribute('d');
+    expect(hull(tile)).toBeTruthy();
+    expect(hull(tile)).toBe(hull(surface));
+  }
+  const stripe = (root: Element) =>
+    root.querySelector('pattern[data-rider="1"] path')?.getAttribute('d');
+  expect(stripe(tile)).toBeTruthy();
+  expect(stripe(tile)).toBe(stripe(surface));
 });

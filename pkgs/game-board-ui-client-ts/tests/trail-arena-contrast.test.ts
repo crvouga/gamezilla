@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { TRAIL_PALETTE } from '@pkgs/game-ui-client-ts/game-tile/puzzle-art';
 import {
   COLOR_PALETTES,
   isColorTokenName,
@@ -54,6 +55,15 @@ function arenaHex(scheme: ColorScheme, local: string): string {
   return tokenHex(scheme, key);
 }
 
+function paintToken(paint: string): string {
+  const token = /^var\(--ui-color-(game-light-cycles-[a-z]+)\)$/.exec(
+    paint
+  )?.[1];
+  if (!token) throw new Error(`Invalid trail paint ${paint}`);
+  return token;
+}
+const riders = TRAIL_PALETTE.riders.map(paintToken);
+
 test('rider letters read on every head and the crash cross reads on its badge', () => {
   expect(tokenOf('.mark', 'fill')).toBe('background');
   expect(sheet.split('.disc {')[1]?.split('}')[0]).toContain(
@@ -61,11 +71,6 @@ test('rider letters read on every head and the crash cross reads on its badge', 
   );
   expect(tokenOf('.crashBadge', 'fill')).toBe('destructive-surface');
   expect(tokenOf('.crashCross', 'stroke')).toBe('background');
-  const riders = [
-    ...sheet.matchAll(
-      /\.arena \[data-rider="\d"\] \{\s*--rider-color: var\(--ui-color-(game-light-cycles-[a-z]+)\);/g
-    ),
-  ].map((match) => match[1] ?? '');
   expect(riders).toHaveLength(4);
   for (const scheme of ['dark', 'light'] as const) {
     const ground = arenaHex(scheme, 'background');
@@ -81,11 +86,6 @@ test('rider letters read on every head and the crash cross reads on its badge', 
 // regression: light-cycles-crash-badge-in-rider-colour
 // regression: light-cycles-crashed-letter-faint
 test("a crash is never drawn in a rider's colour, and a crashed rider's letter is not dimmed", () => {
-  const riders = new Set(
-    [...sheet.matchAll(/--rider-color: var\(--ui-color-([a-z-]+)\);/g)].map(
-      (match) => match[1]
-    )
-  );
   for (const [selector, property] of [
     ['.crashBadge', 'fill'],
     ['.crashCross', 'stroke'],
@@ -95,15 +95,15 @@ test("a crash is never drawn in a rider's colour, and a crashed rider's letter i
       new RegExp(`--ui-color-${token}: var\\(--ui-color-([a-z-]+)\\);`).exec(
         arenaTokens
       )?.[1] ?? token;
-    expect(riders.has(resolved)).toBe(false);
+    expect(riders.includes(resolved)).toBe(false);
   }
   expect(sheet).not.toMatch(/\.head\[data-alive="false"\] \{[^}]*opacity/);
   for (const scheme of ['dark', 'light'] as const) {
     const ground = arenaHex(scheme, 'background');
     for (const rider of riders)
-      expect(
-        contrast(arenaHex(scheme, rider ?? ''), ground)
-      ).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(arenaHex(scheme, rider), ground)).toBeGreaterThanOrEqual(
+        4.5
+      );
   }
 });
 
@@ -116,12 +116,7 @@ test('keyboard focus thickens the arena wall and keeps it visible', () => {
   );
   const deck =
     material.split('`${props.id}-deck`')[1]?.split('<SvgFinish')[0] ?? '';
-  const backgrounds = [
-    ...deck.matchAll(
-      /(?:color: '|tone=")var\(--ui-color-game-light-cycles-([a-z]+)\)/g
-    ),
-  ];
-  expect(backgrounds.length).toBeGreaterThan(0);
+  expect(deck).toContain('tone={TRAIL_PALETTE.deck}');
   const width = (selector: string) =>
     Number(
       /stroke-width: ([\d.]+);/.exec(
@@ -130,13 +125,12 @@ test('keyboard focus thickens the arena wall and keeps it visible', () => {
     );
   expect(width(focusedWall)).toBeGreaterThan(width('.wall'));
   for (const scheme of ['dark', 'light'] as const) {
-    for (const stop of backgrounds)
-      expect(
-        contrast(
-          arenaHex(scheme, 'focus-ring'),
-          arenaHex(scheme, stop[1] ?? '')
-        )
-      ).toBeGreaterThanOrEqual(3);
+    expect(
+      contrast(
+        arenaHex(scheme, 'focus-ring'),
+        arenaHex(scheme, paintToken(TRAIL_PALETTE.deck))
+      )
+    ).toBeGreaterThanOrEqual(3);
     const ground = arenaHex(scheme, 'background');
     const ring = arenaHex(scheme, 'focus-ring');
     const page = tokenHex(scheme, 'background');

@@ -29,13 +29,12 @@ export async function steeringShown(
 ): Promise<{ readonly offered: boolean; readonly status: string }> {
   const board = await lightCyclesBoard(s, actor);
   if (board === null) return { offered: false, status: 'none' };
-  const seat = present(
-    SEATS[LIGHT_CYCLES_RIDER_NAMES.indexOf(rider)],
-    'SEATS[LIGHT_CYCLES_RIDER_NAMES.indexOf(rider)]'
+  const index = LIGHT_CYCLES_RIDER_NAMES.indexOf(rider);
+  const turn = (await actorUi(s, actor)).get(
+    `${board.board}-arena-steer-${index}-up`
   );
-  const pad = (await actorUi(s, actor)).get(`${board.board}-${seat}-pad-up`);
   const offered =
-    (await pad.isVisible()) && (await pad.attribute('disabled')) === null;
+    (await turn.isVisible()) && (await turn.attribute('disabled')) === null;
   return { offered, status: board.steering };
 }
 
