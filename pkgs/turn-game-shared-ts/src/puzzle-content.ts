@@ -101,6 +101,7 @@ export type PuzzleContent = {
   readonly rulesVersion: number;
   readonly history?: 'snapshots';
   readonly solver?: PuzzleSolver;
+  readonly hint?: (definition: string, state: string) => string | null;
   readonly validatePublication?: (
     definition: string,
     evidence?: PuzzleEvidence
@@ -150,27 +151,34 @@ export function assertPuzzleContent(
   }
 }
 
-export function assertPuzzleContentRegistration(
-  id: string,
+function registeredMethods(
   content: PuzzleContent
-): void {
-  const methods: Readonly<Record<string, unknown>> = {
+): Readonly<Record<string, unknown>> {
+  const optional: Readonly<Record<string, unknown>> = {
+    'solver.solve': content.solver?.solve,
+    hint: content.hint,
+    validatePublication: content.validatePublication,
+    statistics: content.statistics,
+  };
+  return {
     'rules.validateDefinition': content.rules?.validateDefinition,
     'rules.initial': content.rules?.initial,
     'rules.validateState': content.rules?.validateState,
     'rules.apply': content.rules?.apply,
     'rules.complete': content.rules?.complete,
-    ...(content.solver === undefined
-      ? {}
-      : { 'solver.solve': content.solver?.solve }),
-    ...(content.validatePublication === undefined
-      ? {}
-      : { validatePublication: content.validatePublication }),
-    ...(content.statistics === undefined
-      ? {}
-      : { statistics: content.statistics }),
+    ...Object.fromEntries(
+      Object.entries(optional).filter(([, method]) => method !== undefined)
+    ),
   };
-  for (const [name, implementation] of Object.entries(methods))
+}
+
+export function assertPuzzleContentRegistration(
+  id: string,
+  content: PuzzleContent
+): void {
+  for (const [name, implementation] of Object.entries(
+    registeredMethods(content)
+  ))
     if (typeof implementation !== 'function')
       throw new Error(`${id}: puzzle content needs ${name}`);
   if (content.history !== undefined && content.history !== 'snapshots')
