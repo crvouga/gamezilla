@@ -269,7 +269,7 @@ export class RoomDurableObjectAdapterBase<S extends RoomState, Env>
       if (isRealtimeClientFrame(realtime)) {
         observed = false;
         try {
-          await server.handleClientMessage(meta.id, meta.identity, realtime);
+          await server.peer(meta.id, meta.identity).receive(realtime);
         } catch (error: unknown) {
           observed = true;
           recordSocketFailure(error, 'message');
@@ -292,7 +292,7 @@ export class RoomDurableObjectAdapterBase<S extends RoomState, Env>
             ws.close(WS_CLOSE.invalidFrame, 'invalid JSON frame');
             return;
           }
-          await server.handleClientMessage(meta.id, meta.identity, parsed);
+          await server.peer(meta.id, meta.identity).receive(parsed);
           span.setAttribute(ATTR.APP_ROOM_OUTCOME, 'accepted');
         }
       );
@@ -308,7 +308,7 @@ export class RoomDurableObjectAdapterBase<S extends RoomState, Env>
       if (routed === null) return;
       const { server, meta } = routed;
       await observeRoomError(meta, error, () => {
-        server.unregisterConnection(meta.id);
+        server.detach(meta.id);
       });
     } finally {
       this.flushTelemetry();
@@ -318,7 +318,7 @@ export class RoomDurableObjectAdapterBase<S extends RoomState, Env>
   webSocketClose(ws: WebSocket): void {
     const meta = this.wsMeta.get(ws);
     if (meta === undefined) return;
-    this.servers.get(meta.moduleName)?.unregisterConnection(meta.id);
+    this.servers.get(meta.moduleName)?.detach(meta.id);
   }
 
   private async ensureRestored(): Promise<void> {
@@ -416,7 +416,7 @@ export class RoomDurableObjectAdapterBase<S extends RoomState, Env>
         : { authorize: this.config.authorize }),
       effectHandlers: [schedule.handler, ...this.config.effectHandlers],
     });
-    await server.hydrateFromStorage();
+    await server.ready;
     await this.ctx.storage.put(roomDoKeyNs(moduleName).topic, topic);
     this.servers.set(moduleName, server);
     this.scheduleFire.set(moduleName, schedule.fireDue);
@@ -465,12 +465,12 @@ export class RoomDurableObjectAdapterBase<S extends RoomState, Env>
       traceparent,
       grants,
     });
-    server.registerConnection(
-      connId,
-      (msg) => sendJson(serverWs, msg),
-      { id: identityRaw, clientId },
-      { grants }
-    );
+    server.attach({
+      id: connId,
+      send: (msg) => sendJson(serverWs, msg),
+      actor: { id: identityRaw, clientId },
+      ...{ grants },
+    });
     this.ctx.acceptWebSocket(serverWs, [connId, moduleName]);
     const init: WebSocketUpgradeResponseInit = {
       status: 101,
@@ -499,7 +499,7 @@ export class RoomDurableObjectAdapterBase<S extends RoomState, Env>
           recordSocketFailure(error, 'supersede');
         }
       }
-      server.unregisterConnection(connId);
+      server.detach(connId);
     }
   }
 }

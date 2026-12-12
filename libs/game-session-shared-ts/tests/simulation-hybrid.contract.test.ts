@@ -16,7 +16,7 @@ type Device = Awaited<ReturnType<Rig['connect']>>;
 async function acceptTurnDuringMotion(rig: Rig, alice: Device): Promise<void> {
   await rig.advance(3);
   const before = await requestState(alice);
-  alice.sendSignal(
+  alice.live.send(
     SubmitSimulationInput({
       version: 1,
       epoch: before.epoch,
@@ -27,7 +27,7 @@ async function acceptTurnDuringMotion(rig: Rig, alice: Device): Promise<void> {
     })
   );
   await requestState(alice);
-  alice.dispatch(
+  alice.command(
     ChangeGameSession({
       gameId: rig.current().id,
       revision: rig.current().revision,
@@ -61,7 +61,7 @@ async function acceptTurnFromSecondPlayer(
   alice: Device,
   bob: Device
 ): Promise<void> {
-  bob.dispatch(
+  bob.command(
     ChangeGameSession({
       gameId: rig.current().id,
       revision: rig.current().revision,
@@ -122,7 +122,7 @@ test('a queued checkpoint from before a turn cannot undo that turn at the same t
       rig.current().execution,
       'rig.current().execution'
     );
-    alice.dispatch(
+    alice.command(
       ChangeGameSession({
         gameId: rig.current().id,
         revision: rig.current().revision,

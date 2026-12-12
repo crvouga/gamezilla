@@ -56,7 +56,7 @@ export function deviceGeneration(
   const execution =
     room === null || room === undefined
       ? undefined
-      : simulationRoomCourt(room.getSnapshot())?.execution;
+      : simulationRoomCourt(room.state.read())?.execution;
   return execution === undefined
     ? null
     : `${execution.epoch}:${execution.inputGeneration}`;

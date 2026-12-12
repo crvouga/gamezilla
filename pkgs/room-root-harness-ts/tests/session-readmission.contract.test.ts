@@ -22,16 +22,16 @@ import {
 test('a command refused for a lapsed session leaves no verdict and is accepted once its device is admitted again', async () => {
   const rig = await startServer();
   const lapsed = connectPerson(rig, 'alice', ['session-until:0']);
-  await rig.server.handleClientMessage('alice', 'alice', addOneCommand('c1'));
+  await rig.server.peer('alice', 'alice').receive(addOneCommand('c1'));
   expect(framesOfKind(lapsed.frames, 'rejected')).toEqual([
     rejectedFrame('c1', sessionExpired()),
   ]);
   expect(rig.storage.dedup.size).toBe(0);
-  rig.server.unregisterConnection('alice');
+  rig.server.detach('alice');
   const admitted = connectPerson(rig, 'alice', [
     `session-until:${Number.MAX_SAFE_INTEGER}`,
   ]);
-  await rig.server.handleClientMessage('alice', 'alice', addOneCommand('c1'));
+  await rig.server.peer('alice', 'alice').receive(addOneCommand('c1'));
   expect(framesOfKind(admitted.frames, 'committed')).toHaveLength(1);
   expect(readTally(rig.server.getCommittedState())).toBe(1);
 });
@@ -41,7 +41,7 @@ test('a command refused for what it is keeps its verdict, lapsed session or not'
     authorize: async () => ({ ok: false, reason: 'watching only' }),
   });
   const lapsed = connectPerson(rig, 'alice', ['session-until:0']);
-  await rig.server.handleClientMessage('alice', 'alice', addOneCommand('c1'));
+  await rig.server.peer('alice', 'alice').receive(addOneCommand('c1'));
   expect(framesOfKind(lapsed.frames, 'rejected')).toEqual([
     rejectedFrame('c1', {
       type: ROOM_ERROR_TYPE.unauthorized,
@@ -59,9 +59,9 @@ test('a device refused for a lapsed session opens its connection afresh and send
   const id = commandId(rig, 1);
   rig.transport.deliver(rejectedFrame(id, sessionExpired()));
   expect(rig.transport.reconnects).toBe(1);
-  expect(rig.room.getPendingQueueIds()).toEqual([id]);
+  expect(rig.room.diagnostics.pendingIds()).toEqual([id]);
   expect(rig.errors).toEqual([]);
-  expect(readTally(rig.room.getSnapshot())).toBe(1);
+  expect(readTally(rig.room.state.read())).toBe(1);
   rig.transport.deliver(welcome([]));
   expect(sentCommands(rig).map((sent) => sent.id)).toEqual([id, id]);
 });
@@ -76,6 +76,6 @@ test('a connection opened afresh that is called expired again at once keeps its 
   rig.transport.deliver(welcome([]));
   rig.transport.deliver(rejectedFrame(id, sessionExpired()));
   expect(rig.transport.reconnects).toBe(1);
-  expect(rig.room.getPendingQueueIds()).toEqual([]);
+  expect(rig.room.diagnostics.pendingIds()).toEqual([]);
   expect(rig.errors).toEqual([sessionExpired()]);
 });

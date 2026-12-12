@@ -4,13 +4,13 @@ import {
   SpaceActivityAttr,
 } from '@libs/spaces-shared-ts/space-activity';
 import { useClock, useTimers } from '@pkgs/clock-client-ts/solid';
-import { RoomMetaAttr } from '@pkgs/room-root-client-ts/room-meta';
 import { useSyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-context';
 import { createEffect, createSignal } from 'solid-js';
 import { useSpaceRoomClientId } from './space-room-context';
 import {
   useSpaceRoomDispatch,
   useSpaceRoomSelector,
+  useSpaceRoomStatusField,
 } from './use-space-room-selector';
 
 const NOTE_RETRY_MS = 1_000;
@@ -103,7 +103,7 @@ export function useNoteSpaceActivity(): () => void {
   const dispatch = useSpaceRoomDispatch();
   const clientId = useSpaceRoomClientId();
   const activity = useSpaceRoomSelector(SpaceActivityAttr.activity.from);
-  const connected = useSpaceRoomSelector(RoomMetaAttr.isConnected.from);
+  const connected = useSpaceRoomStatusField('isConnected');
   const engine = useSyncEngine();
   const timers = useTimers();
   const clock = useClock();

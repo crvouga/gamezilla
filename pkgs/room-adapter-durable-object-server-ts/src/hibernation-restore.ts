@@ -29,17 +29,16 @@ type RestoreDeps<
   S extends RoomState,
   C extends RoomCommandPayload,
   E extends RoomEvent,
-  Identity,
   Env,
 > = {
   ctx: DurableObjectInstanceState;
-  config: ResolvedAdapterConfig<S, C, E, Identity, Env>;
-  servers: Map<RoomModuleName, RoomServer<S, C, E, Identity>>;
-  wsMeta: WeakMap<WebSocket, WsMeta<Identity>>;
+  config: ResolvedAdapterConfig<S, C, E, string, Env>;
+  servers: Map<RoomModuleName, RoomServer<S, C, E, string>>;
+  wsMeta: WeakMap<WebSocket, WsMeta<string>>;
   createServerLocked: (
     topic: string,
     moduleName: RoomModuleName
-  ) => Promise<RoomServer<S, C, E, Identity>>;
+  ) => Promise<RoomServer<S, C, E, string>>;
   sendJson: (ws: WebSocket, payload: unknown) => void;
 };
 
@@ -47,9 +46,8 @@ export async function restoreOneSocket<
   S extends RoomState,
   C extends RoomCommandPayload,
   E extends RoomEvent,
-  Identity,
   Env,
->(deps: RestoreDeps<S, C, E, Identity, Env>, ws: WebSocket): Promise<void> {
+>(deps: RestoreDeps<S, C, E, Env>, ws: WebSocket): Promise<void> {
   const attachment = readRoomSocketAttachment(ws);
   if (attachment === null) {
     ws.close(WS_CLOSE_SESSION_LOST, 'missing socket attachment');
@@ -67,13 +65,12 @@ async function attachRestoredSocket<
   S extends RoomState,
   C extends RoomCommandPayload,
   E extends RoomEvent,
-  Identity,
   Env,
 >(
-  deps: RestoreDeps<S, C, E, Identity, Env>,
+  deps: RestoreDeps<S, C, E, Env>,
   ws: WebSocket,
   attachment: RoomSocketAttachment,
-  identity: Identity
+  identity: string
 ): Promise<void> {
   const { connId, clientId, moduleName, topic, identityRaw } = attachment;
   const server = await deps.createServerLocked(topic, moduleName);
@@ -92,12 +89,13 @@ async function attachRestoredSocket<
     traceparent: attachment.traceparent,
   });
   if (!server.hasConnection(connId)) {
-    server.registerConnection(
-      connId,
-      (msg) => deps.sendJson(ws, msg),
-      { id: identityRaw, clientId },
-      { silent: true, grants: attachment.grants }
-    );
+    server.attach({
+      id: connId,
+      send: (msg) => deps.sendJson(ws, msg),
+      actor: { id: identityRaw, clientId },
+      silent: true,
+      grants: attachment.grants,
+    });
   }
 }
 
@@ -105,14 +103,13 @@ export async function restoreHibernatedSockets<
   S extends RoomState,
   C extends RoomCommandPayload,
   E extends RoomEvent,
-  Identity,
   Env,
->(deps: RestoreDeps<S, C, E, Identity, Env>): Promise<void> {
+>(deps: RestoreDeps<S, C, E, Env>): Promise<void> {
   const sockets = deps.ctx.getWebSockets();
   for (const ws of sockets) {
     await restoreOneSocket(deps, ws);
   }
-  const seen = new Set<RoomServer<S, C, E, Identity>>();
+  const seen = new Set<RoomServer<S, C, E, string>>();
   for (const server of deps.servers.values()) {
     if (seen.has(server)) continue;
     seen.add(server);
