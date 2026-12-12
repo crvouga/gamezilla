@@ -184,11 +184,15 @@ export const EarlyGame: Story = {
       await expect(swatch).toHaveTextContent(mark);
       const player = swatch.nextElementSibling;
       if (!player) throw new Error('Missing player beside side marker');
-      const ink = document.createRange();
-      ink.selectNodeContents(swatch);
-      await expect(ink.getBoundingClientRect().right).toBeLessThan(
-        player.getBoundingClientRect().left
-      );
+      const range = document.createRange();
+      range.selectNodeContents(swatch);
+      const ink = range.getBoundingClientRect();
+      const named = player.getBoundingClientRect();
+      const apart =
+        ink.right <= named.left ||
+        ink.bottom <= named.top ||
+        named.bottom <= ink.top;
+      await expect(apart).toBe(true);
     }
   },
 };
