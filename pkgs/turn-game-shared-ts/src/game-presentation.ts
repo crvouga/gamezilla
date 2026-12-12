@@ -74,6 +74,7 @@ export type GameSetupBoardProps = {
 export type GamePresentation<View = unknown> = {
   readonly name: () => string;
   readonly goal?: () => string;
+  readonly ruleReminder?: () => string;
   readonly coach?: () => Promise<GameCoach>;
   readonly canFlip: boolean;
   readonly id: string;

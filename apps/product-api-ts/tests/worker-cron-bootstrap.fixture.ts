@@ -64,6 +64,9 @@ const ctx = {
 };
 const env = {
   SECRETS_ENV: 'dev',
+  ...(process.argv.includes('--partial-billing')
+    ? { APPLE_IAP_KEY_ID: 'incomplete' }
+    : {}),
   DATABASE_URL: 'postgres://fixture:fixture@localhost/fixture',
   DEPLOYMENT_PROTECTION: 'production',
   DEPLOYMENT_ENVIRONMENT: 'prd',
