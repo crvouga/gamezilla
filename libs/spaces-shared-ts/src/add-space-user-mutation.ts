@@ -1,4 +1,6 @@
+import { requireInMutation } from '@libs/permissions-shared-ts/mutation-permission';
 import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
+import { deferredModule } from '@pkgs/async-root-shared-ts/deferred';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import { defineMutation } from '@pkgs/sync-engine-shared-ts/define-mutation';
 import { MutationError } from '@pkgs/sync-engine-shared-ts/mutations-types';
@@ -6,6 +8,11 @@ import { z } from 'zod';
 import { spaceUserEntityId } from './participation-ids';
 import { spaceIdArgs } from './space-mutation-helpers';
 import { requireSpacePermission } from './space-permission';
+
+const ACCESS_SCOPE = deferredModule(
+  () => import('@libs/permissions-shared-ts/access-scope')
+);
+
 export const addSpaceUserMutation = defineMutation({
   name: 'addSpaceUser',
   args: spaceIdArgs.extend({ userId: z.string().min(1) }),
@@ -21,38 +28,13 @@ export const addSpaceUserMutation = defineMutation({
         'Host is already a space user.'
       );
     }
-    let invitePolicy = 'everyone';
-    try {
-      const privacyRows = await tx.query(sql<{
-        readonly space_invites_policy: string | null;
-      }>`
-        SELECT space_invites_policy FROM profile_privacy_settings
-        WHERE owner_id = ${userId} AND deleted_at IS NULL LIMIT 1
-      `);
-      invitePolicy = privacyRows[0]?.space_invites_policy ?? 'everyone';
-    } catch (err) {
-      if (!String(err).includes('no such table')) throw err;
-    }
-    if (invitePolicy === 'nobody') {
-      throw new MutationError(
-        'SPACE_INVITES_DISABLED',
-        'This person is not accepting space invites.'
-      );
-    }
-    if (invitePolicy === 'friends') {
-      const [low, high] =
-        env.actorId < userId ? [env.actorId, userId] : [userId, env.actorId];
-      const friendRows = await tx.query(sql<{ readonly id: string }>`
-        SELECT id FROM friends_friendships
-        WHERE user_low = ${low} AND user_high = ${high} AND deleted_at IS NULL LIMIT 1
-      `);
-      if (friendRows.length === 0) {
-        throw new MutationError(
-          'SPACE_INVITES_FRIENDS_ONLY',
-          'Only friends can invite this person to a space.'
-        );
-      }
-    }
+    const { readPersonScope } = await ACCESS_SCOPE.load();
+    await requireInMutation({ tx, env }, PERMISSION.spacesInviteUser, {
+      person: await readPersonScope(tx, {
+        viewerId: env.actorId,
+        targetId: userId,
+      }),
+    });
     const id = spaceUserEntityId(spaceId, userId);
     const now = env.now().toISOString();
     await tx.run(sql`

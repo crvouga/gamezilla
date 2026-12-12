@@ -1,4 +1,7 @@
-import type { PermissionPolicy } from '@pkgs/permissions-shared-ts/policy';
+import type {
+  PermissionPolicy,
+  RoleSpec,
+} from '@pkgs/permissions-shared-ts/policy';
 import { definePolicy } from '@pkgs/permissions-shared-ts/policy';
 import type { QuotaGrant } from '@pkgs/permissions-shared-ts/quota-window';
 import type {
@@ -7,6 +10,7 @@ import type {
   AppPolicyKey,
 } from './permission-catalog';
 import { ACTION, LIMIT, PERMISSION, ROLE } from './permission-catalog';
+import { PROFILE_SECTIONS, type ProfileSection } from './resource-roles';
 
 export const PERMISSION_POLICY_VERSION = '2026-11-26.1';
 
@@ -51,6 +55,11 @@ const ACCOUNT_ONLY: readonly AppPermission[] = [
   PERMISSION.billingSubscribe,
   PERMISSION.billingManage,
   PERMISSION.puzzlesCustomizeFeed,
+  PERMISSION.profilePostActivity,
+  PERMISSION.profileReact,
+  PERMISSION.friendsSendRequest,
+  PERMISSION.friendsCancelRequest,
+  PERMISSION.friendsAnswerRequest,
 ];
 
 const BILLING_OFFER: readonly AppPermission[] = [
@@ -90,6 +99,8 @@ const ACCOUNT_PERMISSIONS: readonly AppPermission[] = [
   PERMISSION.notificationsReceive,
   PERMISSION.profileDeleteAccount,
   PERMISSION.profileExportData,
+  PERMISSION.profilePostActivity,
+  PERMISSION.profileReact,
   PERMISSION.billingManage,
   ...MATCHMAKING_PERMISSIONS,
   PERMISSION.puzzlesPlay,
@@ -98,6 +109,75 @@ const ACCOUNT_PERMISSIONS: readonly AppPermission[] = [
   PERMISSION.spacesCreate,
   PERMISSION.spacesJoin,
 ];
+
+const PROFILE_VIEW: Readonly<Record<ProfileSection, AppPermission>> = {
+  profile: PERMISSION.profileView,
+  activity: PERMISSION.profileViewActivity,
+  friends: PERMISSION.profileViewFriends,
+  matches: PERMISSION.profileViewMatches,
+  stats: PERMISSION.profileViewStats,
+  presence: PERMISSION.profileViewPresence,
+};
+
+const PROFILE_VIEWS = PROFILE_SECTIONS.map((section) => PROFILE_VIEW[section]);
+
+function audienceRoles(section: ProfileSection): readonly [string, Role][] {
+  const level = `${section}Audience`;
+  const permissions = [PROFILE_VIEW[section]];
+  return [
+    [
+      `audience:${section}`,
+      {
+        when: { relation: 'other', accountPrivate: false, [level]: 'everyone' },
+        permissions,
+      },
+    ],
+    [
+      `audience:${section}:friend`,
+      {
+        when: { relation: 'friend', [level]: ['everyone', 'friends'] },
+        permissions,
+      },
+    ],
+  ];
+}
+
+type Role = RoleSpec<AppPolicyKey, AppLimit>;
+
+const SOCIAL_ROLES: Readonly<Record<string, Role>> = {
+  [ROLE.activityAuthor]: { permissions: [PERMISSION.profileDeleteActivity] },
+  [ROLE.friendRequestSender]: {
+    permissions: [PERMISSION.friendsCancelRequest],
+  },
+  [ROLE.friendRequestRecipient]: {
+    permissions: [PERMISSION.friendsAnswerRequest],
+  },
+  [ROLE.personSelf]: {
+    when: { relation: 'self' },
+    permissions: [...PROFILE_VIEWS],
+  },
+  [ROLE.personRequestable]: {
+    when: { relation: 'other', friendRequestsFrom: 'everyone' },
+    permissions: [PERMISSION.friendsSendRequest],
+  },
+  [ROLE.personRequestableInCommon]: {
+    when: {
+      relation: 'other',
+      friendRequestsFrom: 'friends_of_friends',
+      friendInCommon: true,
+    },
+    permissions: [PERMISSION.friendsSendRequest],
+  },
+  [ROLE.personInvitable]: {
+    when: { relation: ['other', 'friend'], spaceInvitesFrom: 'everyone' },
+    permissions: [PERMISSION.spacesInviteUser],
+  },
+  [ROLE.personInvitableFriend]: {
+    when: { relation: 'friend', spaceInvitesFrom: 'friends' },
+    permissions: [PERMISSION.spacesInviteUser],
+  },
+  ...Object.fromEntries(PROFILE_SECTIONS.flatMap(audienceRoles)),
+};
 
 export const DEFAULT_PERMISSION_POLICY: PermissionPolicy<
   AppPolicyKey,
@@ -110,6 +190,7 @@ export const DEFAULT_PERMISSION_POLICY: PermissionPolicy<
       when: 'always',
       permissions: [
         PERMISSION.billingView,
+        PERMISSION.profileEdit,
         PERMISSION.puzzlesCreateContent,
         PERMISSION.puzzlesReadOwnContent,
       ],
@@ -166,6 +247,7 @@ export const DEFAULT_PERMISSION_POLICY: PermissionPolicy<
     [ROLE.puzzlePlayer]: {
       permissions: [PERMISSION.puzzlesEditAttempt],
     },
+    ...SOCIAL_ROLES,
     [ROLE.admin]: {
       when: { auth: 'verified', accountId: [] },
       permissions: [...ADMIN_PERMISSIONS],
@@ -219,6 +301,15 @@ export const DEFAULT_PERMISSION_POLICY: PermissionPolicy<
       deny: BILLING_OFFER,
       reason: 'not_granted',
     },
+    blockedPerson: {
+      when: { relation: 'blocked' },
+      deny: [
+        PERMISSION.friendsSendRequest,
+        PERMISSION.spacesInviteUser,
+        ...PROFILE_VIEWS,
+      ],
+      reason: 'restricted',
+    },
     spaceClosedToOutsider: {
       when: {
         spaceVisibility: 'private',
@@ -271,6 +362,11 @@ export const DEFAULT_PERMISSION_POLICY: PermissionPolicy<
       restricted: { titleKey: 'unlock.game-session.finish.title' },
     },
     [PERMISSION.puzzlesCustomizeFeed]: SIGN_UP_UNLOCK,
+    [PERMISSION.profilePostActivity]: SIGN_UP_UNLOCK,
+    [PERMISSION.profileReact]: SIGN_UP_UNLOCK,
+    [PERMISSION.friendsSendRequest]: SIGN_UP_UNLOCK,
+    [PERMISSION.friendsCancelRequest]: SIGN_UP_UNLOCK,
+    [PERMISSION.friendsAnswerRequest]: SIGN_UP_UNLOCK,
     [PERMISSION.adminAccess]: SIGN_UP_UNLOCK,
     [PERMISSION.puzzlesManage]: {
       ...SIGN_UP_UNLOCK,
