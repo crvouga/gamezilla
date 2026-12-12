@@ -217,7 +217,7 @@ export const sampleLightCyclesRoom = defineAction({
     await runWorkload(profile, ms, true);
     profile.sample = summarize(profile, start, {
       events: (await kit.storage.loadEventsAfter(kit.topic, 0)).length,
-      checkpoint: await kit.storage.loadLiveCheckpoint(kit.topic),
+      checkpoint: await kit.storage.loadLiveState(kit.topic),
     });
   },
 });

@@ -43,7 +43,7 @@ async function expectAgrees(m: Model, r: Real, topic: string): Promise<void> {
     return;
   }
   expect(snap).toEqual({
-    liveCheckpoint: null,
+    liveState: null,
     lastSeq: lastSeqOf(m, topic),
     entries: t.entries,
     dedupSize: t.dedup.size,
@@ -150,7 +150,7 @@ function copyTopic(from: string, to: string): Cmd {
       }
       expect(exported?.dedup).toEqual(Object.fromEntries(src.dedup));
       r.replaceTopic(to, {
-        liveCheckpoint: present(exported, 'exported').liveCheckpoint,
+        liveState: present(exported, 'exported').liveState,
         entries: present(exported, 'exported').entries,
         dedup: present(present(exported, 'exported').dedup, 'exported!.dedup'),
       });

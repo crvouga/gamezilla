@@ -23,11 +23,15 @@ test('a live execution that schedules work still requires the injected timer por
     startServer({
       module: {
         ...gameRoomModule,
-        createRuntime: (ports) => ({
-          update: () => {
-            ports.timers.setTimeout(() => {}, 1);
-          },
-        }),
+        live: {
+          start: (ports) => ({
+            dispose() {},
+            receiveSignal: () => null,
+            stateChanged: () => {
+              ports.timers.setTimeout(() => {}, 1);
+            },
+          }),
+        },
       },
     })
   ).rejects.toThrow('room runtime requires injected timers');
@@ -39,12 +43,16 @@ test('a queued signal from a removed connection cannot run as its replacement', 
   const rig = await startServer({
     module: {
       ...gameRoomModule,
-      createRuntime: () => ({
-        receive: () => {
-          calls++;
-          return null;
-        },
-      }),
+      live: {
+        start: () => ({
+          stateChanged() {},
+          dispose() {},
+          receiveSignal: () => {
+            calls++;
+            return null;
+          },
+        }),
+      },
     },
   });
   connectPerson(rig, 'alice');
@@ -70,12 +78,16 @@ test('signals reuse room authorization and never write the event log or command 
     },
     module: {
       ...gameRoomModule,
-      createRuntime: () => ({
-        receive: (command, identity, actor) => {
-          received.push({ command, identity, actor });
-          return null;
-        },
-      }),
+      live: {
+        start: () => ({
+          stateChanged() {},
+          dispose() {},
+          receiveSignal: (command, identity, actor) => {
+            received.push({ command, identity, actor });
+            return null;
+          },
+        }),
+      },
     },
   });
   connectPerson(rig, 'alice', ['control-token']);
@@ -105,12 +117,16 @@ test('denied, expired and unregistered connections cannot deliver transient cont
         : { ok: true },
     module: {
       ...gameRoomModule,
-      createRuntime: () => ({
-        receive: () => {
-          calls++;
-          return null;
-        },
-      }),
+      live: {
+        start: () => ({
+          stateChanged() {},
+          dispose() {},
+          receiveSignal: () => {
+            calls++;
+            return null;
+          },
+        }),
+      },
     },
   });
   const bob = connectPerson(rig, 'bob');
@@ -135,12 +151,16 @@ test('a signal handler owns value validation and refuses without a durable rejec
   const rig = await startServer({
     module: {
       ...gameRoomModule,
-      createRuntime: () => ({
-        receive: () => ({
-          type: ROOM_ERROR_TYPE.invalidCommand,
-          reason: 'unknown input',
+      live: {
+        start: () => ({
+          stateChanged() {},
+          dispose() {},
+          receiveSignal: () => ({
+            type: ROOM_ERROR_TYPE.invalidCommand,
+            reason: 'unknown input',
+          }),
         }),
-      }),
+      },
     },
   });
   const alice = connectPerson(rig, 'alice');

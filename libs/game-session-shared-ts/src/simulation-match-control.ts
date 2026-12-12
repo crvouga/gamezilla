@@ -2,7 +2,7 @@ import { SpaceDeviceControlAttr } from '@libs/spaces-device-shared-ts/space-devi
 import { isViewingSpaceClient } from '@libs/spaces-device-shared-ts/space-presence-client-id';
 import { SpaceMembersRoomAttr } from '@libs/spaces-shared-ts/space-members-messages';
 import type { Message } from '@pkgs/message-shared-ts/message';
-import type { RoomRuntimePorts } from '@pkgs/room-root-shared-ts/runtime';
+import type { LiveRoomPorts } from '@pkgs/room-root-shared-ts/runtime';
 import type { RoomState } from '@pkgs/room-root-shared-ts/types';
 import type { MatchSimulationControl as ControlProof } from './simulation-match-input';
 
@@ -47,7 +47,7 @@ export class MatchSimulationControl {
   private refreshing = false;
 
   constructor(
-    private readonly ports: RoomRuntimePorts<Message>,
+    private readonly ports: LiveRoomPorts<Message>,
     private readonly reset: () => void
   ) {}
 

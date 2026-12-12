@@ -26,7 +26,12 @@ export const GameSessionAvailableAttr = ns.boolean(
 export function createGameSessionAvailabilityChange(
   rules: TurnGames
 ): NonNullable<
-  RoomModule<RoomState, Message, Message, string>['availabilityChange']
+  RoomModule<
+    RoomState,
+    Message,
+    Message,
+    string
+  >['connections']['availabilityChange']
 > {
   return (state, available, now) => {
     if (GameSessionAvailableAttr.from(state) === available) return null;

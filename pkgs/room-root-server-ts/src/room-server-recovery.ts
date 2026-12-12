@@ -5,7 +5,7 @@ import type {
   RoomState,
 } from '@pkgs/room-root-shared-ts/types';
 
-export async function restoreRoomLiveCheckpoint<
+export async function restoreRoomLiveState<
   S extends RoomState,
   C extends RoomCommandPayload,
 >(args: {
@@ -16,7 +16,7 @@ export async function restoreRoomLiveCheckpoint<
   readonly recover: (state: S, payload: Message) => C | null;
   readonly inject: (id: string, payload: C) => Promise<void>;
 }): Promise<void> {
-  const saved = await args.storage.loadLiveCheckpoint(args.topic);
+  const saved = await args.storage.loadLiveState(args.topic);
   if (saved === null || saved.atSeq > args.lastSeq) return;
   const command = args.recover(args.state, saved.payload);
   if (command !== null)

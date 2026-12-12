@@ -100,7 +100,7 @@ test('offline controlling work retains its old token after the device later rega
     const queued = (await storage.loadQueued())[0];
     if (queued === undefined) throw new Error('missing queued command');
     expect(SpaceDeviceCommand.is(queued.payload)).toBe(true);
-    const latest = module.reduce(
+    const latest = module.commands.applyEvent(
       room.getSnapshot(),
       SpaceDeviceControlChanged({
         memberId: 'alice',
@@ -108,7 +108,7 @@ test('offline controlling work retains its old token after the device later rega
         token: 'third',
       })
     );
-    const result = module.handle(
+    const result = module.commands.handleCommand(
       latest,
       { ...queued, clientId: 'phone' },
       'alice'
@@ -132,30 +132,32 @@ test('a game changed before its first connection is adopted only by its first co
       random: () => 0,
       authority: true,
     });
-    let state = server.initialState();
-    const payload = server.presenceCommand?.(
+    let state = server.commands.initialState();
+    const payload = server.connections.presenceCommand?.(
       state,
       ['alice'],
       [{ id: 'alice', clientId: 'phone' }]
     );
     if (!payload) throw new Error('missing initial presence');
-    const presence = server.handle(
+    const presence = server.commands.handleCommand(
       state,
       { id: 'server-presence', ts: 0, payload },
       ROOM_PRESENCE_IDENTITY
     );
     if (!presence.ok) throw new Error('presence refused');
-    for (const event of presence.events) state = server.reduce(state, event);
-    const accepted = server.handle(
+    for (const event of presence.events)
+      state = server.commands.applyEvent(state, event);
+    const accepted = server.commands.handleCommand(
       state,
       { ...queued, clientId: 'phone' },
       'alice'
     );
     expect(accepted.ok).toBe(true);
     if (accepted.ok)
-      for (const event of accepted.events) state = server.reduce(state, event);
+      for (const event of accepted.events)
+        state = server.commands.applyEvent(state, event);
     expect(CounterRoomAttr.count.from(state)).toBe(1);
-    const changed = server.reduce(
+    const changed = server.commands.applyEvent(
       state,
       SpaceDeviceControlChanged({
         memberId: 'alice',
@@ -164,7 +166,11 @@ test('a game changed before its first connection is adopted only by its first co
       })
     );
     expect(
-      server.handle(changed, { ...queued, clientId: 'phone' }, 'alice').ok
+      server.commands.handleCommand(
+        changed,
+        { ...queued, clientId: 'phone' },
+        'alice'
+      ).ok
     ).toBe(false);
   } finally {
     room.destroy();

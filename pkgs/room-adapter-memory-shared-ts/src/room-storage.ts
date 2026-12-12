@@ -1,10 +1,10 @@
 import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { Message } from '@pkgs/message-shared-ts/message';
 import {
-  parseRoomLiveCheckpoint,
-  type RoomLiveCheckpoint,
-  roomLiveCheckpoint,
-} from '@pkgs/room-root-shared-ts/live-checkpoint';
+  parseRoomLiveState,
+  type RoomLiveState,
+  roomLiveState,
+} from '@pkgs/room-root-shared-ts/live-state';
 import type { RoomIdentityErasure } from '@pkgs/room-root-shared-ts/room-service';
 import { eraseRoomIdentity } from '@pkgs/room-root-shared-ts/room-service';
 import type {
@@ -16,11 +16,11 @@ import type { LogEntry } from '@pkgs/room-root-shared-ts/types';
 type TopicState = {
   entries: LogEntry[];
   dedup: Map<string, CommandDedupOutcome>;
-  liveCheckpoint: RoomLiveCheckpoint | null;
+  liveState: RoomLiveState | null;
 };
 
 export type RoomStorageTopicSnapshot = {
-  readonly liveCheckpoint: RoomLiveCheckpoint | null;
+  readonly liveState: RoomLiveState | null;
   readonly lastSeq: number;
   readonly entries: readonly LogEntry[];
   readonly dedupSize: number;
@@ -28,7 +28,7 @@ export type RoomStorageTopicSnapshot = {
 };
 
 export type RoomStorageTopicReplace = {
-  readonly liveCheckpoint: RoomLiveCheckpoint | null;
+  readonly liveState: RoomLiveState | null;
   readonly entries: readonly LogEntry[];
   readonly dedup: Readonly<Record<string, CommandDedupOutcome>>;
 };
@@ -46,12 +46,12 @@ export class InMemoryRoomStorage implements RoomStorage {
       dedupSize: 0,
       entries: [],
       dedup: {},
-      liveCheckpoint: null,
+      liveState: null,
     };
     if (current.dedup?.[invalidation.commandId] !== undefined) return;
     const next = eraseRoomIdentity(
       {
-        liveCheckpoint: current.liveCheckpoint,
+        liveState: current.liveState,
         entries: [...current.entries, invalidation.entry],
         dedup: {
           ...current.dedup,
@@ -69,7 +69,7 @@ export class InMemoryRoomStorage implements RoomStorage {
   private getOrCreate(topic: string): TopicState {
     let s = this.topics.get(topic);
     if (s === undefined) {
-      s = { entries: [], dedup: new Map(), liveCheckpoint: null };
+      s = { entries: [], dedup: new Map(), liveState: null };
       this.topics.set(topic, s);
     }
     return s;
@@ -90,7 +90,7 @@ export class InMemoryRoomStorage implements RoomStorage {
             's.entries[s.entries.length - 1]'
           ).seq;
     return {
-      liveCheckpoint: structuredClone(s.liveCheckpoint),
+      liveState: structuredClone(s.liveState),
       lastSeq,
       entries: [...s.entries],
       dedupSize: s.dedup.size,
@@ -110,7 +110,7 @@ export class InMemoryRoomStorage implements RoomStorage {
     const dedup: Record<string, CommandDedupOutcome> = {};
     for (const [k, v] of s.dedup) dedup[k] = v;
     return {
-      liveCheckpoint: structuredClone(s.liveCheckpoint),
+      liveState: structuredClone(s.liveState),
       lastSeq,
       entries: [...s.entries],
       dedupSize: s.dedup.size,
@@ -124,7 +124,7 @@ export class InMemoryRoomStorage implements RoomStorage {
       dedup.set(k, v);
     }
     this.topics.set(topic, {
-      liveCheckpoint: structuredClone(next.liveCheckpoint),
+      liveState: structuredClone(next.liveState),
       entries: [...next.entries],
       dedup,
     });
@@ -134,19 +134,19 @@ export class InMemoryRoomStorage implements RoomStorage {
     this.topics.delete(topic);
   }
 
-  async loadLiveCheckpoint(topic: string): Promise<RoomLiveCheckpoint | null> {
-    return parseRoomLiveCheckpoint(this.topics.get(topic)?.liveCheckpoint);
+  async loadLiveState(topic: string): Promise<RoomLiveState | null> {
+    return parseRoomLiveState(this.topics.get(topic)?.liveState);
   }
 
-  async replaceLiveCheckpoint(
+  async replaceLiveState(
     topic: string,
     expectedSeq: number,
     payload: Message | null
   ): Promise<boolean> {
     const current = this.getOrCreate(topic);
     if ((current.entries.at(-1)?.seq ?? 0) !== expectedSeq) return false;
-    current.liveCheckpoint =
-      payload === null ? null : roomLiveCheckpoint(expectedSeq, payload);
+    current.liveState =
+      payload === null ? null : roomLiveState(expectedSeq, payload);
     return true;
   }
 

@@ -1,6 +1,6 @@
 import type { Message } from '@pkgs/message-shared-ts/message';
 import { InMemoryRoomStorage } from '@pkgs/room-adapter-memory-shared-ts/room-storage';
-import type { RoomLiveCheckpoint } from '@pkgs/room-root-shared-ts/live-checkpoint';
+import type { RoomLiveState } from '@pkgs/room-root-shared-ts/live-state';
 import type { RoomIdentityErasure } from '@pkgs/room-root-shared-ts/room-service';
 import type {
   CommandDedupOutcome,
@@ -30,16 +30,16 @@ export class FaultyRoomStorage implements RoomStorage {
     if (fault === 'after') throw new Error('storage reply lost after commit');
   }
 
-  loadLiveCheckpoint(topic: string): Promise<RoomLiveCheckpoint | null> {
-    return this.inner.loadLiveCheckpoint(topic);
+  loadLiveState(topic: string): Promise<RoomLiveState | null> {
+    return this.inner.loadLiveState(topic);
   }
 
-  replaceLiveCheckpoint(
+  replaceLiveState(
     topic: string,
     expectedSeq: number,
     payload: Message | null
   ): Promise<boolean> {
-    return this.inner.replaceLiveCheckpoint(topic, expectedSeq, payload);
+    return this.inner.replaceLiveState(topic, expectedSeq, payload);
   }
 
   eraseIdentity(

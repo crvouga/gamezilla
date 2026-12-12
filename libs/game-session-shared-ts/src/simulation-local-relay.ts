@@ -9,7 +9,7 @@ import {
 } from '@libs/spaces-shared-ts/space-device-control';
 import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { Message } from '@pkgs/message-shared-ts/message';
-import type { RoomRuntimePorts } from '@pkgs/room-root-shared-ts/runtime';
+import type { LiveRoomPorts } from '@pkgs/room-root-shared-ts/runtime';
 import {
   ROOM_ERROR_TYPE,
   type RoomActor,
@@ -77,7 +77,7 @@ export class LocalSimulationRelay {
   private actors: readonly RoomActor[] = [];
 
   constructor(
-    private readonly ports: Pick<RoomRuntimePorts<Message>, 'publish'>,
+    private readonly ports: Pick<LiveRoomPorts<Message>, 'broadcast'>,
     private readonly rules: TurnGames
   ) {}
 
@@ -127,7 +127,7 @@ export class LocalSimulationRelay {
   ): RoomError | null {
     this.publish(this.latest ?? this.checkpoint(), [identity]);
     if (this.present())
-      this.ports.publish(RequestSimulationSnapshot({ version: 1 }), [
+      this.ports.broadcast(RequestSimulationSnapshot({ version: 1 }), [
         game.creator,
       ]);
     return null;
@@ -232,7 +232,7 @@ export class LocalSimulationRelay {
     snapshot: SimulationSnapshotPayload,
     audience?: readonly string[]
   ): void {
-    this.ports.publish(
+    this.ports.broadcast(
       SimulationStateChanged({
         ...snapshot,
         revision: ++this.revision,

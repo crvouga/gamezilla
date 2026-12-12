@@ -16,10 +16,13 @@ test('a presence connection sees availability without history or write access', 
   const rig = await startServer({
     module: {
       ...gameRoomModule,
-      connectionView: (grants) =>
-        grants.includes('participate')
-          ? { mode: 'full' }
-          : { mode: 'presence', reason: 'room participation required' },
+      connections: {
+        ...gameRoomModule.connections,
+        view: (grants) =>
+          grants.includes('participate')
+            ? { mode: 'full' }
+            : { mode: 'presence', reason: 'room participation required' },
+      },
     },
   });
   connectPerson(rig, 'alice', ['participate']);

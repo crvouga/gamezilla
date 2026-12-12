@@ -1,42 +1,17 @@
 import type {
-  HandleResult,
-  RoomActor,
   RoomCommand,
   RoomCommandPayload,
-  RoomConnectionView,
-  RoomEffect,
   RoomError,
   RoomEvent,
+  RoomModule,
   RoomState,
 } from '@pkgs/room-root-shared-ts/types';
 import { ROOM_ERROR_TYPE } from '@pkgs/room-root-shared-ts/types';
 
-export type RoomDispatch<S extends RoomState, Identity> = {
-  connectionView?(grants: readonly string[]): RoomConnectionView;
-  initialState(): S;
-  handle(
-    state: S,
-    command: RoomCommand,
-    identity: Identity | string
-  ): HandleResult;
-  reduce(state: S, event: RoomEvent): S;
-  audience?(event: RoomEvent): readonly string[] | null;
-  presenceCommand?(
-    state: S,
-    present: readonly string[],
-    roster?: readonly RoomActor[],
-    authorities?: readonly string[]
-  ): RoomCommandPayload | null;
-  presentActor?(actor: RoomActor): boolean;
-  availabilityChange?(
-    state: S,
-    available: boolean,
-    now: number
-  ): {
-    events: RoomEvent[];
-    effects?: readonly RoomEffect[];
-  } | null;
-};
+export type RoomDispatch<S extends RoomState, Identity> = Pick<
+  RoomModule<S, RoomCommandPayload, RoomEvent, Identity | string>,
+  'commands' | 'connections'
+>;
 
 export type RoomAuthorizer<Identity> = {
   check(
