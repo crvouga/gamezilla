@@ -14,7 +14,7 @@ type Launch = {
   readonly loaded: boolean;
 };
 
-export type LaunchTracker = {
+type LaunchTracker = {
   readonly usable: (at?: number) => void;
   readonly restored: (atMs: number) => void;
   readonly ended: () => void;

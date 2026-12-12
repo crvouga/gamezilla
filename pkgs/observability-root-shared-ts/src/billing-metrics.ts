@@ -1,6 +1,6 @@
 import type { MetricContract } from './metric-contract';
 
-export const BILLING_CALLBACK_OUTCOMES = [
+const BILLING_CALLBACK_OUTCOMES = [
   'accepted',
   'unverified',
   'unknown_provider',
@@ -17,7 +17,7 @@ export const BILLING_CALLBACKS_METRIC: MetricContract = {
   environmentScoped: true,
 };
 
-export const RECONCILIATION_ROUND_OUTCOMES = [
+const RECONCILIATION_ROUND_OUTCOMES = [
   'success',
   'failure',
   'provider_unavailable',
@@ -75,7 +75,7 @@ export const PROVIDER_UNAVAILABLE_METRIC: MetricContract = {
   environmentScoped: true,
 };
 
-export const WEBHOOK_TIMELINESS_OUTCOMES = ['first', 'late', 'missed'] as const;
+const WEBHOOK_TIMELINESS_OUTCOMES = ['first', 'late', 'missed'] as const;
 export type WebhookTimeliness = (typeof WEBHOOK_TIMELINESS_OUTCOMES)[number];
 
 export const WEBHOOK_TIMELINESS_METRIC: MetricContract = {

@@ -10,7 +10,7 @@ function attribute(key: string, value: string): OtlpAttribute {
   return { key, value: { stringValue: value } };
 }
 
-export type GaugeReading = {
+type GaugeReading = {
   readonly attributes: Readonly<Record<string, string>>;
   readonly value: number;
 };

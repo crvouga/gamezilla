@@ -35,7 +35,7 @@ type LogAttributes = {
   'app.log.name': string;
 };
 
-export type EventAttributes = {
+type EventAttributes = {
   [EVENT.MUTATION_APPLIED_OPTIMISTICALLY]: MutationAttributes;
   [EVENT.MUTATION_PERSISTED]: MutationAttributes;
   [EVENT.MUTATION_ENQUEUED]: MutationAttributes;

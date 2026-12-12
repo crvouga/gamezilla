@@ -27,9 +27,9 @@ export type AttributeRedactor = (
 
 type SafeScalar = string | number | boolean;
 
-export type SafeAttributeValue = SafeScalar | (SafeScalar | null | undefined)[];
+type SafeAttributeValue = SafeScalar | (SafeScalar | null | undefined)[];
 
-export type SafeAttributes = Record<string, SafeAttributeValue>;
+type SafeAttributes = Record<string, SafeAttributeValue>;
 
 function isSafeScalar(value: unknown): value is SafeScalar {
   return (
