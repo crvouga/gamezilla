@@ -16,6 +16,9 @@ export type GameArrival = {
   readonly after: string;
 };
 export type GameBoardProps = {
+  readonly onBrowse?:
+    | ((direction: 'back' | 'forward' | 'start' | 'end') => void)
+    | undefined;
   readonly simulation?: GameSimulationControls | undefined;
   readonly position: string;
   /**
@@ -71,7 +74,22 @@ export type GameSetupBoardProps = {
   readonly onChange: (setup: string) => void;
   readonly testId: string;
 };
+export type PracticeLine = {
+  readonly position: string;
+  readonly actions: readonly string[];
+  readonly title: string;
+  readonly explanation: string;
+};
+
+export type GameStudyProps = {
+  readonly position?: string | undefined;
+  readonly exercises?: readonly PracticeLine[] | undefined;
+  readonly onExit: () => void;
+};
+
 export type GamePresentation<View = unknown> = {
+  readonly directBoard?: boolean | undefined;
+  readonly Study?: (props: GameStudyProps) => View;
   readonly name: () => string;
   readonly goal?: () => string;
   readonly ruleReminder?: () => string;
