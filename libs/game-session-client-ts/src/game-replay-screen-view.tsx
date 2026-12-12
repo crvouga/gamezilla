@@ -50,6 +50,7 @@ export type GameReplayMove = {
 };
 
 export type GameReplayScreenViewProps = {
+  readonly onStudy?: (() => void) | undefined;
   /** Everyone who played, in seat order. */
   readonly players: readonly GameReplayPlayer[];
   /** The viewer's result; `null` when they did not play. */
@@ -337,15 +338,18 @@ export function GameReplayScreenView(
       }
       subtitle={<ReplaySubtitle {...props} />}
       actions={
-        <Button
-          title={<Trans>All games</Trans>}
-          size="sm"
-          variant="outline"
-          intent="neutral"
-          icon={ArrowLeftIcon}
-          onClick={() => props.onBack()}
-          dataSet={{ testid: 'game-history-review-back-to-list' }}
-        />
+        <StackHorizontal align="center" gap="xs">
+          <ReplayPracticeButton {...props} />
+          <Button
+            title={<Trans>All games</Trans>}
+            size="sm"
+            variant="outline"
+            intent="neutral"
+            icon={ArrowLeftIcon}
+            onClick={() => props.onBack()}
+            dataSet={{ testid: 'game-history-review-back-to-list' }}
+          />
+        </StackHorizontal>
       }
     >
       <FixedGameSession
@@ -365,5 +369,18 @@ export function GameReplayScreenView(
         )}
       </FixedGameSession>
     </GameScreen>
+  );
+}
+
+function ReplayPracticeButton(props: GameReplayScreenViewProps): JSX.Element {
+  return (
+    <Show when={props.onStudy && props.moves.length > 0}>
+      <Button
+        size="sm"
+        title={<Trans>Practice</Trans>}
+        onClick={() => props.onStudy?.()}
+        dataSet={{ testid: 'game-history-practice' }}
+      />
+    </Show>
   );
 }

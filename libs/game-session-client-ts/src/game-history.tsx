@@ -18,6 +18,7 @@ import {
 import { rulesChooseTurn } from '@pkgs/turn-game-shared-ts/game-rules';
 import { dynamic, type JSX } from '@solidjs/web';
 import { createMemo, createSignal, Show, untrack } from 'solid-js';
+import { browsePly } from './browse-ply';
 import { frameSwatch } from './game-frame-look';
 import type { FramePeople } from './game-frame-view-types';
 import {
@@ -30,6 +31,7 @@ import {
   type GameReplayPlayer,
   GameReplayScreenView,
 } from './game-replay-screen-view';
+import { retryLines } from './retry-lines';
 import { type ReviewedGame, useCoachReading } from './use-coach-reading';
 import { useCoachReview } from './use-coach-review';
 import { type GameHistoryRecord, useGameRecords } from './use-game-records';
@@ -97,12 +99,18 @@ function RecordBoard(props: {
   readonly ply: number;
   readonly side: GameHistoryRecord['participants'][number]['side'];
   readonly suggested: string | null;
+  readonly seek: (ply: number) => void;
 }): JSX.Element {
   const presentation = useGamePresentation();
   const position = () => reviewPosition(props.record, props.ply);
   const Board = dynamic(() => presentation(position()).Board);
   return (
     <Board
+      onBrowse={
+        presentation(position()).directBoard
+          ? browsePly(props.ply, props.record.moves.length, props.seek)
+          : undefined
+      }
       position={position()}
       suggested={props.suggested}
       lastAction={props.record.moves[props.ply - 1]?.action ?? null}
@@ -154,10 +162,12 @@ function useRecordCoach(
   return useCoachReview(reading, () => record().id, sides, shown.seek);
 }
 
-function RecordReview(props: {
+type RecordReviewProps = {
   record: GameHistoryRecord;
   onBack: () => void;
-}): JSX.Element {
+};
+function useRecordReview(props: RecordReviewProps) {
+  const [studying, setStudying] = createSignal(false);
   const [ply, setPly] = createSignal(untrack(() => props.record.moves.length));
   const presentation = useGamePresentation();
   const replayMoves = useReplayMoves();
@@ -177,32 +187,74 @@ function RecordReview(props: {
     myId,
     seek: setPly,
   });
+  return {
+    studying,
+    setStudying,
+    ply,
+    myId,
+    game,
+    side,
+    position,
+    players,
+    replay,
+    coach,
+  };
+}
+function RecordReview(props: RecordReviewProps): JSX.Element {
+  const r = useRecordReview(props);
   return (
-    <>
-      <DefineBackButton onPress={props.onBack} label={t`Game history`} />
-      <DefineSpaceTitle title={t`Game replay`} />
-      <GameReplayScreenView
-        players={players()}
-        outcome={recordOutcome(props.record, myId())}
-        endedAt={props.record.endedAt}
-        ply={ply()}
-        moves={replay()}
-        moveHeading={game().moveHeading?.() ?? ''}
-        position={position()}
-        people={PEOPLE}
-        onSeek={coach.seek}
-        review={coach.review()}
-        onBack={props.onBack}
-        board={
-          <RecordBoard
-            record={props.record}
-            ply={ply()}
-            side={side()}
-            suggested={coach.pointed(ply())}
+    <Show
+      when={r.studying() && r.game().Study}
+      keyed
+      fallback={
+        <>
+          <DefineBackButton onPress={props.onBack} label={t`Game history`} />
+          <DefineSpaceTitle title={t`Game replay`} />
+          <GameReplayScreenView
+            onStudy={r.game().Study ? () => r.setStudying(true) : undefined}
+            players={r.players()}
+            outcome={recordOutcome(props.record, r.myId())}
+            endedAt={props.record.endedAt}
+            ply={r.ply()}
+            moves={r.replay()}
+            moveHeading={r.game().moveHeading?.() ?? ''}
+            position={r.position()}
+            people={PEOPLE}
+            onSeek={r.coach.seek}
+            review={r.coach.review()}
+            onBack={props.onBack}
+            board={
+              <RecordBoard
+                seek={r.coach.seek}
+                record={props.record}
+                ply={r.ply()}
+                side={r.side()}
+                suggested={r.coach.pointed(r.ply())}
+              />
+            }
           />
-        }
-      />
-    </>
+        </>
+      }
+    >
+      {(Study) => (
+        <>
+          <DefineBackButton
+            onPress={() => r.setStudying(false)}
+            label={t`Game replay`}
+          />
+          <Study
+            position={r.position()}
+            exercises={retryLines(
+              props.record,
+              r.coach.review()?.verdicts ?? [],
+              r.side(),
+              r.ply()
+            )}
+            onExit={() => r.setStudying(false)}
+          />
+        </>
+      )}
+    </Show>
   );
 }
 
