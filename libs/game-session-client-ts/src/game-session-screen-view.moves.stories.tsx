@@ -74,16 +74,20 @@ export const EarlierGame: Story = {
   },
 };
 
+const LONG_GAME_MOVES = [
+  3, 0, 0, 1, 4, 3, 2, 3, 3, 2, 4, 4, 1, 3, 3, 6, 4, 2, 6, 0, 2, 5, 1, 2, 0, 4,
+  5, 2, 6, 1, 5, 5, 4, 6, 6, 6,
+];
+
 /** A long game lists only its latest moves; earlier ones are reached by number. */
 export const LongRecord: Story = {
   args: {
     record: {
-      ...record(
-        Array.from({ length: 52 }, (_, index) => `m${String(index + 1)}`)
-      ),
-      displayedPly: 40,
+      ...record(LONG_GAME_MOVES.map((column) => String(column + 1))),
+      displayedPly: 30,
     },
   },
+  render: (args) => onReview(LONG_GAME_MOVES)(args),
 };
 
 /** A finished game's moves: the way back leads to the result. */
