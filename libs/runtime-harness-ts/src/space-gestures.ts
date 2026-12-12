@@ -2,7 +2,12 @@ import { spaceBarShown } from '@libs/harness-ts/driver-gestures';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import type { Driver } from '@pkgs/ui-testing-root-shared-ts/driver';
 import { attemptSucceeds } from './journey-attempt';
-import { check, expectVisible, tap } from './journey-gestures';
+import {
+  check,
+  expectVisible,
+  JOURNEY_WAIT_MS,
+  tap,
+} from './journey-gestures';
 
 const BOARD_MEASURE_LIMIT = 20;
 const BOARD_SETTLE_MS = 1_000;
@@ -14,6 +19,9 @@ export async function expectGamesOffered(ui: Driver): Promise<void> {
 export async function startChessPuzzle(ui: Driver): Promise<void> {
   await tap(ui, Handles.gameMenu('chess'));
   await tap(ui, Handles.gameChoice('puzzle'));
+  const start = ui.get(Handles.chessPuzzleStart);
+  await start.wait('enabled', { timeoutMs: JOURNEY_WAIT_MS });
+  await tap(ui, Handles.chessPuzzleStart);
   await expectVisible(ui, Handles.chessPuzzlePlayScreen);
 }
 

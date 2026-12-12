@@ -31,7 +31,7 @@ Then(
   async (w, actor: Actor, percent: number) => {
     await w.s.apply(openSettings, actor);
     await w.s.until((harness) => volumeShownInSettings(harness, actor), {
-      pred: (shown) => shown === `${String(percent)} percent`,
+      pred: (shown) => shown === `${String(percent)}%`,
     });
   }
 );
