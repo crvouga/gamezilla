@@ -15,7 +15,7 @@ import type {
   SpaceGameAction,
   SpaceGamePlay,
   SpacePerson,
-  SpaceRole,
+  SpaceViewerCan,
 } from '@pkgs/space-ui-client-ts/space-types';
 import { SurfaceStackProvider } from '@pkgs/ui-root-client-ts/surface-stack';
 import { fireEvent, screen } from '@solidjs/testing-library';
@@ -26,8 +26,16 @@ function renderSpace(ui: () => JSX.Element) {
   return renderUi(() => <SurfaceStackProvider>{ui()}</SurfaceStackProvider>);
 }
 
-const GUEST: SpaceRole = 'guest';
-const HOST: SpaceRole = 'host';
+const GUEST: SpaceViewerCan = {
+  chooseGame: false,
+  setUpGame: false,
+  managePeople: false,
+};
+const HOST: SpaceViewerCan = {
+  chooseGame: true,
+  setUpGame: true,
+  managePeople: true,
+};
 const ME: SpacePerson = { id: 'me', kind: 'person', name: 'ana', you: true };
 const OTHER: SpacePerson = { id: 'bob', kind: 'person', name: 'bob' };
 
@@ -69,7 +77,6 @@ describe('SpaceShell slots', () => {
       <SpaceShell
         {...CHROME}
         onLeave={onLeave}
-        role={GUEST}
         backLabel="Back to Chess"
         title="Chess"
         onMembers={people}
@@ -104,7 +111,7 @@ describe('SpaceShell slots', () => {
 
   test('back names its default destination and Minimize is always available', () => {
     renderSpace(() => (
-      <SpaceShell {...CHROME} role={HOST}>
+      <SpaceShell {...CHROME}>
         <p>{'stage'}</p>
       </SpaceShell>
     ));
@@ -141,7 +148,7 @@ describe('SpaceInGameTemplate slots', () => {
       <SpaceInGameTemplate
         {...CHROME}
         game={GAME}
-        role={GUEST}
+        can={GUEST}
         people={[ME, OTHER]}
         result={{ status: 'You won', actions: [action('rematch', 'again')] }}
         aside={{ label: 'Moves', content: () => <p>{'1. e4'}</p> }}
@@ -162,7 +169,7 @@ describe('SpaceSetupTemplate slots', () => {
       <SpaceSetupTemplate
         {...CHROME}
         game={GAME}
-        role={GUEST}
+        can={GUEST}
         hostName="bob"
         people={[{ ...OTHER, host: true }]}
         watchers={[ME]}
@@ -179,7 +186,7 @@ describe('SpaceSetupTemplate slots', () => {
 describe('SpaceStageTemplate', () => {
   test('a page in the stage under the space, with no row of people', () => {
     renderSpace(() => (
-      <SpaceStageTemplate {...CHROME} role={GUEST}>
+      <SpaceStageTemplate {...CHROME}>
         <p>{'History'}</p>
       </SpaceStageTemplate>
     ));
@@ -219,7 +226,7 @@ describe('SpacePeople', () => {
     renderSpace(() => (
       <SpacePeople
         people={[ME, OTHER]}
-        viewer={HOST}
+        can={HOST}
         phase="choosing"
         capabilities={SPACE_PERSON_CAPABILITIES}
         onPersonAction={onPersonAction}

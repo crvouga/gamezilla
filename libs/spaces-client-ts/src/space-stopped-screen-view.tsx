@@ -110,7 +110,6 @@ export function SpaceStoppedScreenView(
   return (
     <SpaceShell
       spaceName={props.title}
-      role="guest"
       onBack={() => props.onBackToSpaces()}
       backLabel={t`Back to Spaces`}
       nameAs="context"

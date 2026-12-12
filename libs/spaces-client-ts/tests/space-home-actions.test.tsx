@@ -49,7 +49,6 @@ import { createLogger } from '@pkgs/logger-shared-ts/logger';
 import { RoomMetaAttr } from '@pkgs/room-root-client-ts/room-meta';
 import { SecureStorageStoreProvider } from '@pkgs/secure-storage-root-client-ts/solid';
 import { SecureStorageStore } from '@pkgs/secure-storage-root-shared-ts/secure-storage-store';
-import type { SpaceRole } from '@pkgs/space-ui-client-ts/space-types';
 import { SyncEngineProvider } from '@pkgs/sync-engine-client-ts/sync-engine-context';
 import type { SyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-port';
 import { INITIAL_SYNC_STATUS } from '@pkgs/sync-engine-client-ts/sync-status';
@@ -103,12 +102,14 @@ function stubAuthPort(): ComponentProps<typeof AuthClientProvider>['port'] {
   };
 }
 
-function chrome(role: SpaceRole): SpaceScreenChromeValue {
+type Viewpoint = 'host' | 'guest';
+
+function chrome(role: Viewpoint): SpaceScreenChromeValue {
   return {
     spaceId: SPACE_ID,
     spaceName: 'Friday game night',
     title: 'Friday game night',
-    role,
+    runsRoom: role === 'host',
     hostName: 'avery',
     people: [
       { id: USER_ID, kind: 'person', name: 'avery', host: true, you: true },
@@ -567,7 +568,11 @@ test('a guest does not see host Quick actions or Recent actions', () => {
             <SpaceScreenFrame>
               <SpaceHomeScreenView
                 games={SAMPLE_GAMES}
-                canSelectGame={false}
+                can={{
+                  chooseGame: false,
+                  setUpGame: false,
+                  managePeople: false,
+                }}
                 onSelectGame={onSelectGame}
               />
             </SpaceScreenFrame>

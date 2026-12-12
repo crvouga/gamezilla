@@ -84,7 +84,7 @@ function hoistedFillsTheStageWithTheGameStatus() {
   renderUi(() => (
     <SpaceInGameTemplate
       game={GAME}
-      role={GUEST}
+      can={GUEST}
       people={[ME, OTHER]}
       spaceName="bob's space"
       onBack={() => {}}

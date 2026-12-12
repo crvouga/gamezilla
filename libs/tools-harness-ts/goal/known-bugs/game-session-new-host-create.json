@@ -1,0 +1,4 @@
+{
+  "summary": "Creating or rematching a game session over a finished one was refused with 'only the creator' when the space's current host was not the person who created the finished game. Creating is a space-host permission; only setting up, starting, cancelling and running a game session belong to its creator.",
+  "regressionTest": "libs/game-session-shared-ts/tests/game-session-creator-permission.test.ts"
+}
