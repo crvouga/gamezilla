@@ -1,0 +1,4 @@
+{
+  "summary": "A synthetic user resumed by a replacement worker is a new device, so it only watched its own match and never moved because it did not take over.",
+  "regressionTest": "libs/synthetic-population-behavior-shared-ts/tests/game-automation.test.ts"
+}
