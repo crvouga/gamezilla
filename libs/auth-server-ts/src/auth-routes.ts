@@ -27,6 +27,14 @@ type AnonEnsureBody = {
   userId?: string;
 };
 
+export const IDENTITY_CHANGED_TABLES: readonly string[] = [
+  'auth_account_devices',
+  'auth_devices',
+  'auth_external_accounts',
+  'auth_users',
+  'profile_deletion_receipts',
+];
+
 const DEVICE_SNAPSHOT_COLUMNS = new Set([
   'platform',
   'os_name',
@@ -100,7 +108,8 @@ export class AuthApiRoutes {
     private readonly clock: Clock,
     private readonly createId: CreateId,
     private readonly onUserDomainWrite?: (
-      userIds: readonly string[]
+      userIds: readonly string[],
+      tables: readonly string[]
     ) => void | Promise<void>
   ) {}
 
@@ -113,6 +122,10 @@ export class AuthApiRoutes {
 
   private get resolved() {
     return { clock: this.clock, createId: this.createId };
+  }
+
+  private async userDomainWritten(userIds: readonly string[]): Promise<void> {
+    await this.onUserDomainWrite?.(userIds, IDENTITY_CHANGED_TABLES);
   }
 
   private async ensureAnonUser(c: AuthRouteContext) {
@@ -128,7 +141,7 @@ export class AuthApiRoutes {
       ...(body.userId !== undefined ? { userId: body.userId } : {}),
     });
 
-    await this.onUserDomainWrite?.([result.userId, ...result.leftAccountIds]);
+    await this.userDomainWritten([result.userId, ...result.leftAccountIds]);
 
     return c.json(
       { userId: result.userId, accountId: result.userId, isAnon: true },
@@ -168,7 +181,7 @@ export class AuthApiRoutes {
       createId: this.resolved.createId,
     });
 
-    await this.onUserDomainWrite?.([accountId, ...leftAccountIds]);
+    await this.userDomainWritten([accountId, ...leftAccountIds]);
 
     return c.json({ accountId, userId: accountId, isAnon: false }, 200);
   }
@@ -187,7 +200,7 @@ export class AuthApiRoutes {
       this.resolved
     ).markDeviceUserSynthetic(deviceId, this.resolved.clock.now);
     if (userId === null) return c.json({ error: 'device_not_bound' }, 409);
-    await this.onUserDomainWrite?.([userId]);
+    await this.userDomainWritten([userId]);
     return c.json({ userId }, 200);
   }
 }
