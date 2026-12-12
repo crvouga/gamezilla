@@ -58,7 +58,7 @@ function pointerDown(
   hold.court = element;
   element.setAttribute(`data-held-${side}`, 'true');
   element.setPointerCapture(event.pointerId);
-  element.focus({ preventScroll:true });
+  element.focus({ preventScroll: true });
   reportTarget(props, event, rect, side);
 }
 
@@ -99,7 +99,12 @@ export function paddleCourtInput(props: CourtControls) {
     pointerMove: (event: CourtPointer) => {
       const side = pointers.get(event.pointerId);
       if (side !== undefined && props.enabled)
-        reportTarget(props, event, event.currentTarget.getBoundingClientRect(), side);
+        reportTarget(
+          props,
+          event,
+          event.currentTarget.getBoundingClientRect(),
+          side
+        );
     },
     pointerUp: (event: PointerEvent) => pointerUp(props, pointers, hold, event),
   };
@@ -134,8 +139,8 @@ function paddleCourtKeyboard(props: CourtControls) {
   const pressed = new Set<string>();
   const key = (event: KeyboardEvent, down: boolean) => {
     const name = event.key.toLowerCase();
-    // A modifier pressed mid-hold must not swallow the paddle keyup.
-    if (!props.enabled || (!isPlainKey(event) && (down || !pressed.has(name)))) return;
+    if (!props.enabled || (!isPlainKey(event) && (down || !pressed.has(name))))
+      return;
     const side = keySide(name, props.controlled);
     if (side === undefined || !props.controlled.includes(side)) return;
     event.preventDefault();

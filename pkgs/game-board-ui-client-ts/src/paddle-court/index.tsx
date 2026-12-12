@@ -1,6 +1,10 @@
 import { t } from '@lingui/core/macro';
+import {
+  CourtBall,
+  CourtLines,
+  CourtPaddle,
+} from '@pkgs/game-ui-client-ts/court-art';
 import type { AvatarSeatColor } from '@pkgs/ui-root-client-ts/avatar';
-import { CourtLines, CourtPaddle, CourtBall } from '@pkgs/game-ui-client-ts/court-art';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
 import { For, Show } from 'solid-js';

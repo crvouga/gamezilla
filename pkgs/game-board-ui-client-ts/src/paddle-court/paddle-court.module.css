@@ -42,7 +42,6 @@
   outline-offset: -3px;
 }
 .drawing {
-  position: relative;
   display: block;
   width: 100%;
   height: auto;
@@ -56,7 +55,6 @@
   stroke: var(--ui-color-game-pong-accent);
 }
 .paddle {
-  stroke: var(--ui-color-text);
   stroke-width: 2;
   vector-effect: non-scaling-stroke;
 }
@@ -186,13 +184,15 @@
 .status {
   position: absolute;
   inset: 24% 10%;
+  margin: auto;
+  height: fit-content;
   display: flex;
   align-items: center;
   justify-content: center;
   text-align: center;
   padding: var(--ui-space-3);
   border-radius: var(--ui-radius-control);
-  background: var(--ui-color-game-pong-canvas);
+  background: var(--ui-color-game-pong-surface);
   color: var(--ui-color-game-pong-ink);
   font-size: var(--ui-font-size-xl);
   font-weight: var(--ui-font-weight-semibold);
@@ -202,6 +202,9 @@
   pointer-events: none;
 }
 .gesture {
+  max-width: 38%;
+  text-wrap: balance;
+  line-height: var(--ui-line-height-tight);
   position: absolute;
   bottom: var(--ui-space-3);
   color: var(--ui-color-game-pong-ink);
@@ -210,10 +213,11 @@
   pointer-events: none;
 }
 .gesture[data-side="first"] {
-  left: var(--ui-space-3);
+  left: 10%;
 }
 .gesture[data-side="second"] {
-  right: var(--ui-space-3);
+  right: 10%;
+  text-align: right;
 }
 
 .inspectSurface {

@@ -174,21 +174,32 @@ test('one read on contact, fresh coordinates after resize, one stop on capture l
     reads++;
     return new DOMRect(10, 20, 600, height);
   };
-  const contact = {pointerType:'touch', pointerId: 9, clientX: 70, clientY: 120};
+  const contact = {
+    pointerType: 'touch',
+    pointerId: 9,
+    clientX: 70,
+    clientY: 120,
+  };
   fireEvent.pointerDown(view.element, contact);
   expect(reads).toBe(1);
   height = 200;
-  fireEvent.pointerMove(view.element, {...contact,clientX:540});
-  expect(view.targets).toEqual([['first', .25], ['first', .5]]);
+  fireEvent.pointerMove(view.element, { ...contact, clientX: 540 });
+  expect(view.targets).toEqual([
+    ['first', 0.25],
+    ['first', 0.5],
+  ]);
   fireEvent.lostPointerCapture(view.element, contact);
   fireEvent.pointerUp(view.element, contact);
-  expect(view.directions).toEqual([['first',0]]);
+  expect(view.directions).toEqual([['first', 0]]);
   expect(view.element.dataset['heldFirst']).toBe('false');
 });
 
 test('a modifier pressed during movement cannot strand a held key', () => {
   const view = court();
-  fireEvent.keyDown(view.element, {key:'w'});
-  fireEvent.keyUp(view.element, {key:'w', ctrlKey:true});
-  expect(view.directions).toEqual([['first',-1],['first',0]]);
+  fireEvent.keyDown(view.element, { key: 'w' });
+  fireEvent.keyUp(view.element, { key: 'w', ctrlKey: true });
+  expect(view.directions).toEqual([
+    ['first', -1],
+    ['first', 0],
+  ]);
 });
