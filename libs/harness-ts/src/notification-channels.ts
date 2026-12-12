@@ -6,9 +6,6 @@ export const HARNESS_NOTIFICATION_CHANNELS = {
   serverPush: 'server-push',
 } as const;
 
-export type HarnessNotificationChannel =
-  (typeof HARNESS_NOTIFICATION_CHANNELS)[keyof typeof HARNESS_NOTIFICATION_CHANNELS];
-
 export function gatedPubSub(inner: PubSub, gate: NotificationGate): PubSub {
   return {
     publish: (topic, data) =>

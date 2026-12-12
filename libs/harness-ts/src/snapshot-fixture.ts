@@ -1,5 +1,5 @@
 // @io-wall-ok filesystem process
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { resolveIdentityPlaceholders } from '@libs/product-identity-shared-ts/identity-placeholders';
 import { NAMESPACE } from '@libs/product-identity-shared-ts/product-identity';
@@ -83,13 +83,4 @@ function withNamespacePlaceholder(root: unknown): unknown {
 export function readHarnessSystemSnapshot(id: string): HarnessSystemSnapshot {
   const path = resolveHarnessSnapshotPath(id);
   return parseHarnessSnapshotFixture(readFileSync(path, 'utf8'));
-}
-
-export function writeHarnessSystemSnapshot(
-  id: string,
-  snapshot: HarnessSystemSnapshot
-): void {
-  const path = resolveHarnessSnapshotPath(id);
-  mkdirSync(FIXTURES_DIR, { recursive: true });
-  writeFileSync(path, harnessSnapshotFixtureText(snapshot), 'utf8');
 }
