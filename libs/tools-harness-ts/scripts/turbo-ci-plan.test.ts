@@ -352,3 +352,32 @@ test('all PR checks consuming the same web build run on one shard', () => {
       .sort()
   ).toEqual(tasks.map((t) => t.taskId).sort());
 });
+
+test('cached shared libraries cannot crowd client type checks onto the same runner', () => {
+  const clients = ['spaces', 'chess-root', 'numberlink', 'friends'];
+  const tasks = [
+    ...clients.map((name) => '@libs/' + name + '-client-ts#tc'),
+    ...clients.map((name) => '@libs/' + name + '-shared-ts#tc'),
+    '@libs/tools-harness-ts#test',
+    '@libs/games-harness-ts#tc',
+  ].map((taskId) => ({
+    taskId,
+    hash: taskId,
+    command: 'bun run',
+    directory: 'libs/x',
+    dependencies: [],
+  }));
+  const shards = clients.map((_, i) =>
+    partitionPrTasks(tasks, { index: i + 1, total: clients.length }, {})
+  );
+  for (const shard of shards)
+    expect(
+      shard.filter((task) => task.taskId.endsWith('-client-ts#tc'))
+    ).toHaveLength(1);
+  expect(
+    shards
+      .flat()
+      .map((t) => t.taskId)
+      .sort()
+  ).toEqual(tasks.map((t) => t.taskId).sort());
+});

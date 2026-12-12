@@ -42,6 +42,7 @@ import {
   runModeFlags,
 } from './turbo-ci-threads';
 import { writePlatformCacheKey } from './turbo-platform-key';
+import { configureBatches, unitAssignments } from './unit-batch';
 
 export {
   formatDurations,
@@ -371,7 +372,7 @@ async function main(): Promise<void> {
     );
   }
   await warmInputs(plan, env);
-  const runArgs = turboRunArgs(fullRunArgs, plan, restore);
+  const runArgs = turboRunArgs(fullRunArgs, plan, restore, env);
   return timed('turbo', () =>
     executeRun({ runArgs, cache, logOrder, ui, plan, deadlineSeconds, env })
   ).then((status) => {
@@ -451,11 +452,22 @@ function prepareTaskArgs(raw: readonly string[]): string[] {
 function turboRunArgs(
   fullRunArgs: readonly string[],
   plan: RunPlan | null,
-  restoreOutputs: boolean
+  restoreOutputs: boolean,
+  env: NodeJS.ProcessEnv
 ): string[] {
   if (restoreOutputs) return [...fullRunArgs, '--continue'];
   if (plan === null) return [...fullRunArgs];
-  return ['run', ...plan.toExecute.map((task) => task.taskId)];
+  const { ids, slots } = unitAssignments(plan.tasks);
+  if (slots.length)
+    process.stdout.write(
+      `turbo-ci-run: shared Bun batches for ${ids.size} suites across ${slots.length} Turbo tasks\n`
+    );
+  const remaining = plan.toExecute.filter((task) => !ids.has(task.taskId));
+  return [
+    'run',
+    ...remaining.map((task) => task.taskId),
+    ...configureBatches(slots, env),
+  ];
 }
 
 const RESTORE_OUTPUTS_FLAG = '--restore-outputs';
