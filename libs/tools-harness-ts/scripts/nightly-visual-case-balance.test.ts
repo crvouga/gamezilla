@@ -57,8 +57,8 @@ const workflow = {
   ),
 };
 
-function collected(dir: string, shard: number, weights: string) {
-  const result = Bun.spawnSync(
+async function collected(dir: string, shard: number, weights: string) {
+  const result = Bun.spawn(
     [
       'node',
       join(ui, 'node_modules/@playwright/test/cli.js'),
@@ -69,6 +69,8 @@ function collected(dir: string, shard: number, weights: string) {
     ],
     {
       cwd: dir,
+      stdout: 'pipe',
+      stderr: 'pipe',
       env: {
         ...process.env,
         JEST_WORKER_ID: '',
@@ -76,14 +78,17 @@ function collected(dir: string, shard: number, weights: string) {
       },
     }
   );
-  expect(result.exitCode, result.stderr.toString()).toBe(0);
-  return Array.from(result.stdout.toString().matchAll(/case (\d+)$/gm), (m) =>
-    Number(m[1])
-  );
+  const [code, stdout, stderr] = await Promise.all([
+    result.exited,
+    new Response(result.stdout).text(),
+    new Response(result.stderr).text(),
+  ]);
+  expect(code, stderr).toBe(0);
+  return Array.from(stdout.matchAll(/case (\d+)$/gm), (m) => Number(m[1]));
 }
 
 // regression: nightly-visual-end-shards-outlast-guard
-test('all eight jobs use the same Playwright allocation with smaller end partitions', () => {
+test('all eight jobs use the same Playwright allocation with smaller end partitions', async () => {
   const allocations = new Map<number, string>();
   for (const [id, job] of Object.entries(workflow.jobs)) {
     if (!id.startsWith('verify-nightly-visual')) continue;
@@ -112,8 +117,10 @@ test('all eight jobs use the same Playwright allocation with smaller end partiti
       `import { test } from '@playwright/test';
        for (let i = 0; i < ${total}; i++) test('case ' + i, () => {});`
     );
-    const first = collected(dir, 1, weights);
-    const last = collected(dir, 8, weights);
+    const [first, last] = await Promise.all([
+      collected(dir, 1, weights),
+      collected(dir, 8, weights),
+    ]);
     expect(first[0]).toBe(0);
     expect(last.at(-1)).toBe(total - 1);
     expect(first.length).toBeLessThan(total / 8);
@@ -121,4 +128,4 @@ test('all eight jobs use the same Playwright allocation with smaller end partiti
   } finally {
     removeTree(dir, { whenLocked: 'leave' });
   }
-});
+}, 15_000);
