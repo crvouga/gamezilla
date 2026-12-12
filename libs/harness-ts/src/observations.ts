@@ -1,5 +1,4 @@
 import { Handles } from '@libs/test-ids-shared-ts/handles';
-import type { ElementLayout } from '@pkgs/ui-testing-root-shared-ts/driver';
 import { ElementNotFoundError } from '@pkgs/ui-testing-root-shared-ts/element-not-found-error';
 import type { Actor } from '@pkgs/ui-testing-root-shared-ts/observations';
 import type { ProductHarness } from './harness';
@@ -8,11 +7,6 @@ import { nodeAt, type UiNodeHarness } from './ui-nodes';
 export function actor(id: string): Actor<ProductHarness> {
   return (s) => s.actors.get(id)?.ui ?? null;
 }
-
-export const anyActor: Actor<ProductHarness> = (s) => {
-  const first = s.actors.values().next().value;
-  return first?.ui ?? null;
-};
 
 export function caps(s: ProductHarness): string[] {
   return [...s.session.caps];
@@ -105,16 +99,6 @@ export async function shownText(
   return nodeText(s, actorId, path);
 }
 
-export async function nodeLayout(
-  s: ProductHarness,
-  actorId: string,
-  path: readonly string[]
-): Promise<ElementLayout | null> {
-  const node = nodeAt(s, actorId, path);
-  if (node === null) return null;
-  return await node.layout();
-}
-
 export async function actorHtml(
   s: ProductHarness,
   actorId: string,
@@ -125,8 +109,4 @@ export async function actorHtml(
   return handle.ui.snapshotHtml(
     stylesheetHref === undefined ? undefined : { stylesheetHref }
   );
-}
-
-export function capturedSnapshot(s: ProductHarness) {
-  return s.probes.snapshot;
 }

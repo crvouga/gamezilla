@@ -102,7 +102,8 @@ test('an unchanged 2+1 clock refuses to start a search requested at 5+0', async 
 
 // regression: multiplayer-find-before-result-paints
 // regression: multiplayer-find-fresh-hub-paints-late
-test.each(['result', 'setup'])(
+// regression: multiplayer-find-folded-result-details
+test.each(['result', 'setup', 'result dialog'])(
   'Find waits for a delayed %s',
   async (destination) => {
     const { ui, taps } = loadingScreen();
@@ -117,7 +118,10 @@ test.each(['result', 'setup'])(
           id ===
             (destination === 'setup' || taps.includes(Handles.navBack)
               ? 'multiplayer-find'
-              : Handles.navBack),
+              : destination === 'result dialog' &&
+                  !taps.includes('game-result-close')
+                ? 'game-result-close'
+                : Handles.navBack),
         wait: async (state, options) => {
           expect(id).toBe('multiplayer-find');
           expect(state).toBe('visible');
@@ -130,6 +134,12 @@ test.each(['result', 'setup'])(
       };
     };
     await openMultiplayerFind(ui);
-    expect(taps).toEqual(destination === 'setup' ? [] : [Handles.navBack]);
+    expect(taps).toEqual(
+      destination === 'setup'
+        ? []
+        : destination === 'result dialog'
+          ? ['game-result-close', Handles.navBack]
+          : [Handles.navBack]
+    );
   }
 );

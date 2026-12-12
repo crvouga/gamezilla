@@ -69,10 +69,14 @@ test('leaving a friend table cancels it, and Play Bots opens on its own entry wi
   expect(table.current?.mode).toBe('vs-human');
   await s.apply(goBackInGame, 'alice');
   await s.apply(openChoice('vs-human'));
-  const left = await s.until((world) => gameSessionView(world, 'alice'), {
-    pred: (seen) => seen.current?.status === 'cancelled',
+  const returned = await s.read(async (world) => {
+    const ui = await actorUi(world, 'alice');
+    return {
+      friendEntry: await ui.get('play-friend-mode').isVisible(),
+      friendTable: await ui.get('game-session-mode').isVisible(),
+    };
   });
-  expect(left.current?.id).toBe(table.current?.id);
+  expect(returned).toEqual({ friendEntry: true, friendTable: false });
   await s.apply(goBackInGame, 'alice');
   await s.apply(openChoice('vs-bot'));
   const shown = await s.read(async (world) => {
@@ -94,4 +98,6 @@ test('leaving a friend table cancels it, and Play Bots opens on its own entry wi
   });
   expect(bots.current?.mode).toBe('vs-bot');
   expect(bots.current?.id).not.toBe(table.current?.id);
+  const left = bots.history.find((game) => game.id === table.current?.id);
+  expect(left?.status).toBe('cancelled');
 }, 120_000);

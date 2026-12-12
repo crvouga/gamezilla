@@ -8,6 +8,7 @@ export const chessPuzzleFeedSettings = defineQuery({
       SELECT id, owner_id, config, deleted_at
       FROM chess_puzzle_feed_settings
       WHERE owner_id = ${ctx.env.actorId}
+      ORDER BY id
     `);
     return { chess_puzzle_feed_settings: rows };
   },
