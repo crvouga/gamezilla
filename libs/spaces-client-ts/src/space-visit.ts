@@ -15,11 +15,17 @@ export class SpaceVisit {
 
   enter(game: string, screen: string): void {
     if (this.game === game && this.screen === screen) return;
+    const entering = this.screen === '';
     this.game = game;
     this.screen = screen;
     for (const [id, standing] of this.standings)
-      if (standing === 'over') this.standings.delete(id);
+      if (!entering && standing === 'over') this.standings.delete(id);
     this.changed();
+  }
+
+  showsPuzzle(id: string, over: boolean): boolean {
+    if (this.screen === '' && over) this.standings.set(id, 'over');
+    return this.shows(id, over);
   }
 
   shows(id: string, over: boolean): boolean {
