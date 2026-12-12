@@ -81,11 +81,7 @@ function SessionPlay(
     <Switch>
       <Match when={moves() ? props.record : null}>
         {(record) => (
-          <FrameMovesPlace
-            {...props}
-            record={record()}
-            onClose={closeMoves}
-          />
+          <FrameMovesPlace {...props} record={record()} onClose={closeMoves} />
         )}
       </Match>
       <Match when={props.phase === 'active'}>
@@ -140,12 +136,14 @@ export function SessionScreenView(
           />
         )}
       </Show>
-      <FrameConfirmDialog
-        confirm={confirm}
-        onChoose={props.onChoose}
-        beforeGame={props.phase === 'configuring'}
-        drawnByResigning={props.sides.length > 2}
-      />
+      <Show when={props.confirm === undefined}>
+        <FrameConfirmDialog
+          confirm={confirm}
+          onChoose={props.onChoose}
+          beforeGame={props.phase === 'configuring'}
+          drawnByResigning={props.sides.length > 2}
+        />
+      </Show>
     </>
   );
 }

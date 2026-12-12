@@ -6,11 +6,7 @@ import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { Badge } from '@pkgs/ui-root-client-ts/badge';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { H2 } from '@pkgs/ui-root-client-ts/heading';
-import {
-  ArrowRightIcon,
-  RotateCcwIcon,
-  ShareIcon,
-} from '@pkgs/ui-root-client-ts/icons';
+import { ArrowRightIcon, RotateCcwIcon } from '@pkgs/ui-root-client-ts/icons';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { Text } from '@pkgs/ui-root-client-ts/text';
 import { useLayoutMode } from '@pkgs/ui-root-client-ts/use-layout-mode';
@@ -18,9 +14,8 @@ import { VisuallyHidden } from '@pkgs/ui-root-client-ts/visually-hidden';
 import type { JSX } from '@solidjs/web';
 import { createMemo, For, Match, Show, Switch } from 'solid-js';
 import type { PuzzleStageScreenViewProps } from './puzzle-play-screen-model';
+import { PuzzleLineSteps, PuzzleShareButton } from './puzzle-play-solve-view';
 import { PuzzleRatingBadge } from './puzzle-rating-badge';
-import { PuzzleLineSteps } from './puzzle-play-solve-view';
-import { PuzzleShareLabel } from './puzzle-share-label';
 import { finishedAfterFailing } from './puzzle-status-line';
 import { PuzzleSummaryCard } from './puzzle-summary-card';
 
@@ -144,20 +139,7 @@ function ResultSecondaryActions(
     <>
       <ResultLeadSecondary {...props} />
       <PuzzleLineSteps {...props} />
-      <Show when={props.share} keyed>
-        {(link) => (
-          <Button
-            title={<PuzzleShareLabel short />}
-            icon={ShareIcon}
-            intent="neutral"
-            variant="outline"
-            size="sm"
-            flex="content"
-            onClick={() => link.onShare()}
-            dataSet={{ testid: Handles.chessPuzzleShareLink }}
-          />
-        )}
-      </Show>
+      <PuzzleShareButton {...props} />
     </>
   );
 }

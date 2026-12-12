@@ -2,10 +2,10 @@ import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { t } from '@lingui/core/macro';
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { ChipGroup } from '@pkgs/ui-root-client-ts/chip-group';
-import { MenuSection } from '@pkgs/ui-root-client-ts/menu-section';
 import { EmptyState } from '@pkgs/ui-root-client-ts/empty-state';
 import { SearchIcon } from '@pkgs/ui-root-client-ts/icons';
 import { SearchArt } from '@pkgs/ui-root-client-ts/illustration';
+import { MenuSection } from '@pkgs/ui-root-client-ts/menu-section';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { P } from '@pkgs/ui-root-client-ts/text';
 import { TextInput } from '@pkgs/ui-root-client-ts/text-input';
@@ -104,7 +104,9 @@ export function PuzzleFeedThemesView(props: {
   const themes = (): PuzzleFeedThemes => props.feed.themes ?? NO_THEMES;
   const shown = createMemo(() => matchingThemes(themes(), query()));
   const chosen = (): readonly string[] =>
-    props.feed.config.themes.filter((theme) => themes().choices.includes(theme));
+    props.feed.config.themes.filter((theme) =>
+      themes().choices.includes(theme)
+    );
   return (
     <MenuSection title={<Trans>Themes</Trans>}>
       <StackVertical gap="lg" padding="md">

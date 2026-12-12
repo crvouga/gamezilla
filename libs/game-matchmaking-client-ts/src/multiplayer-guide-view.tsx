@@ -21,7 +21,9 @@ export function MultiplayerGuideView(): JSX.Element {
         leading={<PauseIcon size="md" />}
         iconTone="warning"
         title={<Trans>Stop whenever you like</Trans>}
-        caption={<Trans>A search waits until you stop it or are matched.</Trans>}
+        caption={
+          <Trans>A search waits until you stop it or are matched.</Trans>
+        }
       />
       <MenuRow
         leading={<UsersIcon size="md" />}

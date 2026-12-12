@@ -15,9 +15,15 @@ describe('resolvePuzzlePickState', () => {
   };
 
   test('ready once a puzzle is picked to start', () => {
+    expect(resolvePuzzlePickState({ ...base, nextPuzzleId: 'p2' })).toBe(
+      'ready'
+    );
+  });
+
+  test('a pick from settings still loading is not ready', () => {
     expect(
       resolvePuzzlePickState({ ...base, nextPuzzleId: 'p2', loading: true })
-    ).toBe('ready');
+    ).toBe('loading');
   });
 
   test('loading while a pick is pending', () => {

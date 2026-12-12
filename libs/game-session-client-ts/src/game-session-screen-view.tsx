@@ -5,10 +5,7 @@ import type { GameSide } from '@pkgs/turn-game-shared-ts/game-rules';
 import type { JSX } from '@solidjs/web';
 import type { CoachReview } from './coach-review-view';
 import type { FrameReviewHandlers } from './game-frame-moves-view';
-import type {
-  FrameConfirm,
-  FrameConfirmOperation,
-} from './game-frame-shell';
+import type { FrameConfirm, FrameConfirmOperation } from './game-frame-shell';
 import type {
   FrameCoach,
   FrameConnection,
@@ -24,7 +21,7 @@ import type {
   FrameTable,
 } from './game-frame-view-types';
 
-export type GameFrameScreenData = FrameReviewHandlers & {
+export type GameSessionScreenViewProps = FrameReviewHandlers & {
   readonly title: JSX.Element;
   /** How the game is won, in one sentence; absent before there is a game. */
   readonly goal?: string | undefined;
@@ -113,8 +110,6 @@ export type GameFrameScreenData = FrameReviewHandlers & {
   /** Resigning and cancelling, asked from outside the view too. */
   readonly confirm?: FrameConfirm | undefined;
 };
-
-export type GameSessionScreenViewProps = GameFrameScreenData;
 
 export type FramePlaceProps = GameSessionScreenViewProps & {
   readonly mode: PlayMode;

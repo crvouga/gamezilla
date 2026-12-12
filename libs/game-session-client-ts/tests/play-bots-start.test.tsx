@@ -45,8 +45,7 @@ function entryProps(
 }
 
 function soloSetup(over: Partial<GameSessionScreenViewProps> = {}) {
-  return setupProps({ setup: hostSetup({ start: UNREADY }), ...over }
-  );
+  return setupProps({ setup: hostSetup({ start: UNREADY }), ...over });
 }
 
 const mountBots = (props: () => GameSessionScreenViewProps) =>
@@ -211,11 +210,10 @@ function soloBotSetupPart3(): void {
     let starts = 0;
     mountBots(() =>
       setupProps({
-          onStartBots: async () => {
-            starts += 1;
-          },
-        }
-      )
+        onStartBots: async () => {
+          starts += 1;
+        },
+      })
     );
     expect(filled()).toEqual(['game-session-start']);
     expect(screen.getByTestId('game-session-ready').textContent).toBe(

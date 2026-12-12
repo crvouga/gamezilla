@@ -15,22 +15,18 @@ import { VisuallyHidden } from '@pkgs/ui-root-client-ts/visually-hidden';
 import type { JSX } from '@solidjs/web';
 import { createSignal, For, Match, Show, Switch } from 'solid-js';
 import {
+  FrameAgreedSections,
+  FramePrivateSetupSheet,
+} from './game-frame-agreed-view';
+import {
   FrameHolderAvatar,
   FrameHolderName,
   FramePersonName,
 } from './game-frame-people';
-import {
-  FrameAgreedSections,
-  FramePrivateSetupSheet,
-} from './game-frame-agreed-view';
 import { FrameLobbyPage } from './game-frame-shell';
 import { FrameStartView } from './game-frame-start-line-view';
 import { FrameClockWords } from './game-frame-status-view';
-import type {
-  FrameOptions,
-  FrameSetup,
-  FrameSetupSeat,
-} from './game-frame-view-types';
+import type { FrameSetup, FrameSetupSeat } from './game-frame-view-types';
 import type { FramePlaceProps } from './game-session-screen-view';
 import { FrameSeatSection } from './play-friend-seat-view';
 
@@ -410,7 +406,11 @@ export function PlayFriendSetupPlace(props: FriendSetupProps): JSX.Element {
     <FrameLobbyPage
       {...props}
       screenId="vs-human-setup"
-      dock={<FriendStartDock {...props} onArrange={() => setArranging(true)} />}
+      dock={
+        <Show when={!arranging()}>
+          <FriendStartDock {...props} onArrange={() => setArranging(true)} />
+        </Show>
+      }
     >
       {props.otherGame}
       <LobbyMode {...props} />

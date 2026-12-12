@@ -10,8 +10,11 @@ import type {
 } from './puzzle-feed';
 import {
   clearPuzzleFeedTheme,
-  feedThemeLabel,
   feedThemesOf,
+  isFeedLimitedToTheme,
+  readFeedAutoAdvance,
+  readFeedHistoryLabel,
+  readFeedTargetLabel,
   setPuzzleFeedAutoAdvance,
   setPuzzleFeedHistory,
   setPuzzleFeedMode,
@@ -73,38 +76,27 @@ export async function readSavedFeedChoice(
   actor: string,
   gameId: string
 ): Promise<string> {
-  const ui = await actorUi(s, actor);
-  await ui.activate?.();
-  const description = (
-    (await ui.get('chess-puzzle-feed-description').text()) ?? ''
-  )
-    .replace(/\s+/g, ' ')
-    .trim();
-  if (description.length === 0)
-    throw new Error('the feed description is unavailable');
-  const mode = description.includes('Custom target') ? 'custom' : 'auto';
-  const target = Number(description.match(/target (\d+)/)?.[1]);
-  const history = description.match(/History: ([^.]+)\./)?.[1];
-  const theme = description.match(/Themes: ([^.]+)\./)?.[1];
-  const advance = description.includes('after one second')
-    ? 'after1s'
-    : description.includes('immediately')
-      ? 'immediate'
-      : 'off';
-  const chosen = feedThemeLabel(
-    turnHarnessGameOf(s, gameId),
+  const target = await readFeedTargetLabel(s, actor);
+  const history = await readFeedHistoryLabel(s, actor);
+  const advance = await readFeedAutoAdvance(s, actor);
+  const theme = await isFeedLimitedToTheme(
+    s,
+    actor,
+    gameId,
     chosenFeedTheme(turnHarnessGameOf(s, gameId))
   );
   const matched = Object.entries(CHOICES).find(
     ([, choice]) =>
-      choice.mode === mode &&
-      choice.target === target &&
+      choice.mode === target?.mode &&
+      choice.target === target.rating &&
       HISTORY_LABELS[choice.history] === history &&
-      (choice.theme ? chosen : 'All themes') === theme &&
+      choice.theme === theme &&
       choice.advance === advance
   );
   if (matched === undefined)
-    throw new Error(`unexpected feed description: ${description}`);
+    throw new Error(
+      `unexpected feed choices: ${JSON.stringify({ target, history, advance, theme })}`
+    );
   return matched[0];
 }
 

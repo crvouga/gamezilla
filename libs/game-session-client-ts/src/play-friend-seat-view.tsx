@@ -83,6 +83,42 @@ function OwnSeatRows(props: SeatProps): JSX.Element {
   );
 }
 
+function InviteeRows(
+  props: SeatProps & { readonly offered: FrameSeatChoices }
+): JSX.Element {
+  const side = () => props.seat.side;
+  return (
+    <For each={props.offered.invitees ?? []}>
+      {(invitee) => (
+        <PlayFriendPersonRow
+          choices={props.choices}
+          id={
+            invitee.disabled
+              ? `game-session-${side()}-seated`
+              : `game-session-${side()}-invitable`
+          }
+          invitee={invitee}
+          people={props.people}
+          caption={
+            invitee.disabled ? (
+              <Trans>Already seated</Trans>
+            ) : (
+              <Trans>Invite to play {props.seat.sideLabel}</Trans>
+            )
+          }
+          operation={() =>
+            props.onChoose({
+              operation: 'invite',
+              side: side(),
+              person: invitee.person,
+            })
+          }
+        />
+      )}
+    </For>
+  );
+}
+
 function HolderRows(
   props: SeatProps & { readonly offered: FrameSeatChoices }
 ): JSX.Element {
@@ -110,34 +146,7 @@ function HolderRows(
           operation={seatChoice(props, 'local')}
         />
       </Show>
-      <For each={props.offered.invitees ?? []}>
-        {(invitee) => (
-          <PlayFriendPersonRow
-            choices={props.choices}
-            id={
-              invitee.disabled
-                ? `game-session-${side()}-seated`
-                : `game-session-${side()}-invitable`
-            }
-            invitee={invitee}
-            people={props.people}
-            caption={
-              invitee.disabled ? (
-                <Trans>Already seated</Trans>
-              ) : (
-                <Trans>Invite to play {props.seat.sideLabel}</Trans>
-              )
-            }
-            operation={() =>
-              props.onChoose({
-                operation: 'invite',
-                side: side(),
-                person: invitee.person,
-              })
-            }
-          />
-        )}
-      </For>
+      <InviteeRows {...props} />
       <FrameChoiceRow
         choices={props.choices}
         id={`game-session-${side()}-open`}

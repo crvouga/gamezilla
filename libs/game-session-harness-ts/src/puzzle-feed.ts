@@ -284,6 +284,24 @@ export async function readFeedHistoryLabel(
   return null;
 }
 
+const ADVANCES: readonly FeedAutoAdvance[] = ['off', 'after1s', 'immediate'];
+
+export async function readFeedAutoAdvance(
+  s: ProductHarness,
+  actorId: string
+): Promise<FeedAutoAdvance | null> {
+  for (const advance of ADVANCES)
+    if (
+      await isChosen(
+        s,
+        actorId,
+        Handles.chessPuzzleFeedAutoAdvanceSegment(advance)
+      )
+    )
+      return advance;
+  return null;
+}
+
 export async function isFeedLimitedToTheme(
   s: ProductHarness,
   actorId: string,

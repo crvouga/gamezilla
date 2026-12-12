@@ -16,7 +16,7 @@ export function resolvePuzzlePickState(args: {
   readonly limitReached: boolean;
 }): PuzzlePickState {
   if (args.limitReached) return 'limited';
-  if (args.nextPuzzleId !== null) return 'ready';
+  if (args.nextPuzzleId !== null && !args.loading) return 'ready';
   if (args.localPuzzleTotal === 0 && !args.online) return 'offline';
   if (args.loading) return 'loading';
   return 'empty';
@@ -38,7 +38,8 @@ function placeOnEmptyBoard(a: PuzzlePlacementArgs): PuzzlePlacementDecision {
     return a.room === null
       ? { kind: 'none' }
       : { kind: 'place', puzzleId: a.room, armStart: false };
-  if (a.room !== null || a.nextId === null) return { kind: 'none' };
+  if (a.room !== null || a.nextId === null || a.nextLoading)
+    return { kind: 'none' };
   return { kind: 'place', puzzleId: a.nextId, armStart: true };
 }
 

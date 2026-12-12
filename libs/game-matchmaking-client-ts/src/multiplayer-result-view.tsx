@@ -217,9 +217,7 @@ function ResultPrimaryAction(props: ResultProps): JSX.Element {
   return (
     <Show
       when={props.game.rematch === 'answer'}
-      fallback={
-        <NewOpponent {...props} variant="solid" />
-      }
+      fallback={<NewOpponent {...props} variant="solid" />}
     >
       <AcceptRematchButton {...props} />
     </Show>

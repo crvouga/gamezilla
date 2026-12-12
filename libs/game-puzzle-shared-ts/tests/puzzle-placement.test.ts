@@ -64,6 +64,21 @@ describe('placing a linked puzzle', () => {
     ).toEqual({ kind: 'place', puzzleId: 'fresh', armStart: true });
   });
 
+  test('a start waits for a pick still loading after a settings change', () => {
+    expect(
+      decidePuzzlePlacement(
+        args({
+          active: null,
+          seed: 1,
+          placedSeed: 0,
+          room: null,
+          nextId: 'stale',
+          nextLoading: true,
+        })
+      )
+    ).toEqual({ kind: 'none' });
+  });
+
   test('a watcher never places a linked puzzle', () => {
     expect(
       decidePuzzlePlacement(args({ linked: 'linked1', canPick: false }))

@@ -17,6 +17,7 @@ import type {
 import type { JSX } from '@solidjs/web';
 import { merge, Show, untrack } from 'solid-js';
 import { fn } from 'storybook/test';
+import { FramePrivateSetupSheet } from './game-frame-agreed-view';
 import { FrameStory } from './game-frame-board.example';
 import { FRAME_NO_NEXT, FRAME_NO_PLAY } from './game-frame-empty';
 import { frameSwatch } from './game-frame-look';
@@ -33,7 +34,6 @@ import type {
   FrameStatus,
   FrameTable,
 } from './game-frame-view-types';
-import { FramePrivateSetupSheet } from './game-frame-agreed-view';
 
 export type GameTablePresentation = Omit<GamePresentation<JSX.Element>, 'id'>;
 

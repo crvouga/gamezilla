@@ -2,14 +2,14 @@ import { useMyId } from '@libs/auth-client-ts/use-current-user';
 import { PUZZLE_PIECE_MOVE_MS } from '@libs/game-puzzle-shared-ts/opponent-stage';
 import { lineActions } from '@libs/game-puzzle-shared-ts/step';
 import { useDeniedView } from '@libs/puzzle-draft-client-ts/use-denied-view';
+import { ModeScreens } from '@libs/spaces-client-ts/mode-screens';
+import { t } from '@lingui/core/macro';
 import { present } from '@pkgs/assert-root-shared-ts/present';
 import { BoardWait } from '@pkgs/game-ui-client-ts/board-fit';
 import { createSpeak } from '@pkgs/tts-root-client-ts/solid';
 import { useGamePresentation } from '@pkgs/turn-game-client-ts/turn-games-context';
 import { puzzleLineLayout } from '@pkgs/turn-game-shared-ts/game-puzzles';
 import { dynamic, type JSX } from '@solidjs/web';
-import { ModeScreens } from '@libs/spaces-client-ts/mode-screens';
-import { t } from '@lingui/core/macro';
 import { type Accessor, Show } from 'solid-js';
 import { PuzzleFeedRefusedChangeNotice } from './puzzle-feed-refused-change-notice';
 import { usePuzzleGame } from './puzzle-game-context';
@@ -27,8 +27,8 @@ import { PuzzleStageScreenView } from './puzzle-stage-screen-view';
 import { PuzzleTestLoadingStatus } from './puzzle-test-loading-status';
 import { PuzzleTestProbes } from './puzzle-test-probes';
 import { usePuzzleAllowance } from './use-puzzle-allowance';
-import { usePuzzleLine } from './use-puzzle-line';
 import { usePuzzleFeedSettings } from './use-puzzle-feed-settings';
+import { usePuzzleLine } from './use-puzzle-line';
 import {
   type PuzzlePlayScreenModel,
   usePuzzlePlayScreenState,
@@ -48,9 +48,7 @@ function PuzzlePlayerBoardSlot(props: {
   const p = props.p;
   observePuzzleBoard(props.timing, () => ({
     id:
-      props.size > 0 &&
-      p.status() !== 'loading' &&
-      p.boardPosition()
+      props.size > 0 && p.status() !== 'loading' && p.boardPosition()
         ? p.puzzleId()
         : null,
     interactive: p.attempt.interactive(),
@@ -67,9 +65,7 @@ function PuzzlePlayerBoardSlot(props: {
         position={p.boardPosition() ?? ''}
         orientation={p.orientation()}
         interactive={
-          p.status() === 'solving' &&
-          p.atFrontier() &&
-          !p.opponentAnimating()
+          p.status() === 'solving' && p.atFrontier() && !p.opponentAnimating()
         }
         setup={null}
         hand={null}
@@ -231,7 +227,9 @@ function PuzzlePlayer(props: PuzzlePlayerProps): JSX.Element {
     startNonce: () => props.startNonce,
     onRequestNext: props.onRequestNext,
   });
-  return <PuzzlePlayerChrome model={p} timing={props.timing} probe={props.probe} />;
+  return (
+    <PuzzlePlayerChrome model={p} timing={props.timing} probe={props.probe} />
+  );
 }
 
 function PuzzleSetup(props: {

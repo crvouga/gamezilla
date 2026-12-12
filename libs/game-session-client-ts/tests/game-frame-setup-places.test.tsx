@@ -1,7 +1,6 @@
 import { afterEach, describe, expect, test } from 'bun:test';
 import { FRAME_NO_PLAY } from '@libs/game-session-client-ts/game-frame-empty';
 import type { FramePhase } from '@libs/game-session-client-ts/game-frame-view-types';
-import type { GameSessionPlace } from '@libs/game-session-client-ts/game-session-places';
 import { present } from '@pkgs/assert-root-shared-ts/present';
 import { cleanup, fireEvent, screen } from '@solidjs/testing-library';
 import { createSignal } from 'solid-js';
@@ -73,36 +72,32 @@ function theLobbyPart2(): void {
 }
 
 function theLobbyPart3(): void {
-  test('a seat the viewer may change opens its own place; one they may not only reads', () => {
-    const opened: GameSessionPlace[] = [];
+  test('a seat the viewer may change shows its choices on the lobby; one they may not only reads', () => {
     mountFrame(() =>
       setupProps({
-          onOpen: (place) => opened.push(place),
-          setup: hostSetup({
-            seats: [
-              setupSeat('white', { kind: 'person', person: 'a' }, 'avery', {
-                host: true,
-              }),
-              setupSeat('black', { kind: 'open' }, 'Open place', {
-                choices: HOST_CHOICES,
-              }),
-            ],
-          }),
-        }
-      )
+        setup: hostSetup({
+          seats: [
+            setupSeat('white', { kind: 'person', person: 'a' }, 'avery', {
+              host: true,
+            }),
+            setupSeat('black', { kind: 'open' }, 'Open place', {
+              choices: HOST_CHOICES,
+            }),
+          ],
+        }),
+      })
     );
     expect(shown('game-session-white-choices')).toBe(false);
     expect(screen.getByTestId('game-session-white').tagName).not.toBe('BUTTON');
-    fireEvent.click(screen.getByTestId('game-session-black-choices'));
-    expect(opened).toEqual([{ screen: 'seat', side: 'black' }]);
+    expect(shown('game-session-white-take')).toBe(false);
+    expect(shown('game-session-black-take')).toBe(true);
   });
 }
 
 function theLobbyPart4(): void {
   test('the lobby opens with what is played and keeps its one command in a dock', () => {
     mountFrame(() =>
-      setupProps({ goal: 'Count to ten before the other side does.' }
-      )
+      setupProps({ goal: 'Count to ten before the other side does.' })
     );
     const mode = screen.getByTestId('game-session-mode');
     expect(mode.querySelector('h1')?.textContent).toBe('Counting race');
@@ -125,78 +120,63 @@ function theLobbyPart4(): void {
 }
 
 function theLobbyPart5(): void {
-  test('what is agreed sits behind its own row, each saying what is chosen', () => {
-    const opened: GameSessionPlace[] = [];
+  test('what is agreed sits on the lobby itself; only the private setup opens a sheet', () => {
     mountFrame(() =>
       setupProps({
-          onOpen: (place) => opened.push(place),
-          setup: hostSetup({
-            privateSetup: { complete: false, locked: false },
-            options: {
-              players: null,
-              groups: [
-                {
-                  kind: 'count',
-                  id: 'rounds',
-                  label: () => 'Rounds',
-                  min: 1,
-                  max: 5,
-                  default: 3,
-                  read: () => 3,
-                  encode: (value) => `rounds:${String(value)}`,
-                },
-              ],
-              position: 'fixture',
-              editable: true,
-              clock: { minutes: 5, increment: 3 },
-            },
-          }),
-        }
-      )
+        setup: hostSetup({
+          privateSetup: { complete: false, locked: false },
+          options: {
+            players: null,
+            groups: [
+              {
+                kind: 'count',
+                id: 'rounds',
+                label: () => 'Rounds',
+                min: 1,
+                max: 5,
+                default: 3,
+                read: () => 3,
+                encode: (value) => `rounds:${String(value)}`,
+              },
+            ],
+            position: 'fixture',
+            editable: true,
+            clock: { minutes: 5, increment: 3 },
+          },
+        }),
+      })
     );
-    expect(screen.getByTestId('game-session-rules').textContent).toContain('3');
-    expect(screen.getByTestId('game-session-options').textContent).toContain(
-      '5 min + 3 sec'
-    );
+    expect(shown('game-session-setup-options')).toBe(true);
+    expect(shown('game-session-minutes')).toBe(true);
     expect(screen.getByTestId('game-session-setup-status').textContent).toBe(
       'Your private setup is incomplete.'
     );
-    expect(shown('game-session-minutes')).toBe(false);
     expect(shown('game-session-setup-random')).toBe(false);
-    fireEvent.click(screen.getByTestId('game-session-rules'));
-    fireEvent.click(screen.getByTestId('game-session-options'));
     fireEvent.click(screen.getByTestId('game-session-setup-open'));
-    expect(opened.map((place) => place.screen)).toEqual([
-      'options',
-      'clock',
-      'private-setup',
-    ]);
+    expect(shown('game-session-setup-random')).toBe(true);
+    fireEvent.click(screen.getByTestId('game-session-setup-done'));
+    expect(shown('game-session-setup-random')).toBe(false);
   });
 }
 
 function theLobbyPart6(): void {
-  test('a time edited on the clock is kept on the way back to setup', async () => {
+  test('a time edited on the clock is kept as its field is left', async () => {
     const chosen: unknown[] = [];
-    let closed = 0;
     mountFrame(() =>
       setupProps({
-          onChoose: async (input) => {
-            chosen.push(input);
+        onChoose: async (input) => {
+          chosen.push(input);
+        },
+        setup: hostSetup({
+          options: {
+            players: null,
+            groups: [],
+            position: 'fixture',
+            editable: true,
+            clock: { minutes: 5, increment: 3 },
           },
-          onClose: () => {
-            closed += 1;
-          },
-          setup: hostSetup({
-            options: {
-              players: null,
-              groups: [],
-              position: 'fixture',
-              editable: true,
-              clock: { minutes: 5, increment: 3 },
-            },
-          }),
-        }
-      )
+        }),
+      })
     );
     const minutes = present(
       screen
@@ -205,11 +185,9 @@ function theLobbyPart6(): void {
       'the minutes input'
     );
     fireEvent.input(minutes, { target: { value: '10' } });
-    fireEvent.click(screen.getByTestId('game-session-place-back'));
-    await Promise.resolve();
+    fireEvent.change(minutes, { target: { value: '10' } });
     await Promise.resolve();
     expect(chosen).toEqual([{ operation: 'clock', minutes: 10, increment: 3 }]);
-    expect(closed).toBe(1);
   });
 }
 
@@ -222,16 +200,15 @@ function theLobbyPart7(): void {
     cleanup();
     mountFrame(() =>
       setupProps({
-          setup: hostSetup({
-            start: {
-              reason: { kind: 'unready', count: 1 },
-              hostStarts: false,
-              readiness: { ready: false, blocked: false },
-              canStart: true,
-            },
-          }),
-        }
-      )
+        setup: hostSetup({
+          start: {
+            reason: { kind: 'unready', count: 1 },
+            hostStarts: false,
+            readiness: { ready: false, blocked: false },
+            canStart: true,
+          },
+        }),
+      })
     );
     expect(filled().map((button) => button.dataset['testid'])).toEqual([
       'game-session-ready',
@@ -245,28 +222,25 @@ function theLobbyPart7(): void {
 
 function theLobbyPart8(): void {
   test('an incomplete private setup is the next thing to do, in place of a readiness that cannot be given', () => {
-    const opened: GameSessionPlace[] = [];
     mountFrame(() =>
       setupProps({
-          onOpen: (place) => opened.push(place),
-          setup: hostSetup({
-            privateSetup: { complete: false, locked: false },
-            start: {
-              reason: { kind: 'unready', count: 1 },
-              hostStarts: false,
-              readiness: { ready: false, blocked: true },
-              canStart: true,
-            },
-          }),
-        }
-      )
+        setup: hostSetup({
+          privateSetup: { complete: false, locked: false },
+          start: {
+            reason: { kind: 'unready', count: 1 },
+            hostStarts: false,
+            readiness: { ready: false, blocked: true },
+            canStart: true,
+          },
+        }),
+      })
     );
     expect(filled().map((button) => button.dataset['testid'])).toEqual([
       'game-session-setup-arrange',
     ]);
     expect(shown('game-session-ready')).toBe(false);
     fireEvent.click(screen.getByTestId('game-session-setup-arrange'));
-    expect(opened).toEqual([{ screen: 'private-setup' }]);
+    expect(shown('game-session-setup-random')).toBe(true);
   });
 }
 
@@ -275,41 +249,40 @@ function theLobbyPart9(): void {
     const chosen: unknown[] = [];
     mountFrame(() =>
       setupProps({
-          viewerSide: null,
-          play: FRAME_NO_PLAY,
-          onChoose: async (input) => {
-            chosen.push(input);
+        viewerSide: null,
+        play: FRAME_NO_PLAY,
+        onChoose: async (input) => {
+          chosen.push(input);
+        },
+        setup: hostSetup({
+          seats: [
+            setupSeat('white', { kind: 'person', person: 'a' }, 'avery', {
+              host: true,
+              ready: true,
+            }),
+            setupSeat(
+              'black',
+              { kind: 'invitation', person: 'j' },
+              'Invited person: jordan',
+              {
+                invitation: {
+                  mine: true,
+                  inviter: 'a',
+                  inviterName: 'avery',
+                  canAnswer: true,
+                  canRevoke: false,
+                },
+              }
+            ),
+          ],
+          start: {
+            reason: { kind: 'invitations', count: 1 },
+            hostStarts: false,
+            readiness: null,
+            canStart: false,
           },
-          setup: hostSetup({
-            seats: [
-              setupSeat('white', { kind: 'person', person: 'a' }, 'avery', {
-                host: true,
-                ready: true,
-              }),
-              setupSeat(
-                'black',
-                { kind: 'invitation', person: 'j' },
-                'Invited person: jordan',
-                {
-                  invitation: {
-                    mine: true,
-                    inviter: 'a',
-                    inviterName: 'avery',
-                    canAnswer: true,
-                    canRevoke: false,
-                  },
-                }
-              ),
-            ],
-            start: {
-              reason: { kind: 'invitations', count: 1 },
-              hostStarts: false,
-              readiness: null,
-              canStart: false,
-            },
-          }),
-        }
-      )
+        }),
+      })
     );
     expect(
       screen.getByTestId('game-session-black-invitation').textContent
@@ -319,23 +292,6 @@ function theLobbyPart9(): void {
     ]);
     fireEvent.click(screen.getByTestId('game-session-black-accept'));
     expect(chosen).toEqual([{ operation: 'accept', side: 'black' }]);
-  });
-}
-
-function theLobbyPart10(): void {
-  test('a place the game cannot show falls back to the lobby', () => {
-    for (const place of [
-      { screen: 'seat', side: 'blue' },
-      { screen: 'invite', side: 'blue' },
-      { screen: 'options' },
-      { screen: 'clock' },
-      { screen: 'private-setup' },
-      { screen: 'stage' },
-    ] as const) {
-      mountFrame(() => setupProps(place));
-      expect(shown('game-session-startable')).toBe(true);
-      cleanup();
-    }
   });
 }
 
@@ -349,7 +305,6 @@ describe('the lobby', () => {
   theLobbyPart7();
   theLobbyPart8();
   theLobbyPart9();
-  theLobbyPart10();
 });
 
 function aSeatPart1(): void {
@@ -360,9 +315,7 @@ function aSeatPart1(): void {
     expect(screen.queryByTestId('game-session-black-bot')).toBeNull();
     expect(screen.queryByTestId('custom-black-difficulty-medium')).toBeNull();
     expect(screen.getByTestId('game-session-black-local')).toBeTruthy();
-    expect(text('game-session-black-invite-choose')).toContain(
-      'Someone in this space'
-    );
+    expect(text('game-session-black-invitable')).toContain('jordan');
     expect(text('game-session-black-take')).toContain('Me');
     expect(text('game-session-black-open')).toContain('Open seat');
     expect(text('game-session-black-close')).toContain('Closed seat');
@@ -370,54 +323,42 @@ function aSeatPart1(): void {
 }
 
 function aSeatPart2(): void {
-  test('a choice is sent, holds the other rows meanwhile, and returns to the lobby', async () => {
+  test('a choice is sent and holds the other rows meanwhile', async () => {
     let accept: () => void = () => undefined;
     const chosen: unknown[] = [];
-    let closed = 0;
     mountFrame(() =>
       setupProps({
-          onChoose: (input) => {
-            chosen.push(input);
-            return new Promise<void>((resolve) => {
-              accept = resolve;
-            });
-          },
-          onClose: () => {
-            closed += 1;
-          },
-        }
-      )
+        onChoose: (input) => {
+          chosen.push(input);
+          return new Promise<void>((resolve) => {
+            accept = resolve;
+          });
+        },
+      })
     );
     fireEvent.click(screen.getByTestId('game-session-black-open'));
     expect(chosen).toEqual([{ operation: 'open', side: 'black' }]);
     expect(screen.getByTestId('game-session-black-take')).toBeDisabled();
     fireEvent.click(screen.getByTestId('game-session-black-close'));
     expect(chosen).toHaveLength(1);
-    expect(closed).toBe(0);
     accept();
     await Promise.resolve();
     await Promise.resolve();
-    expect(closed).toBe(1);
+    expect(screen.getByTestId('game-session-black-take')).not.toBeDisabled();
   });
 }
 
 function aSeatPart3(): void {
-  test('a refused choice stays on the seat with every row to try again', async () => {
-    let closed = 0;
+  test('a refused choice keeps every row to try again', async () => {
     mountFrame(() =>
       setupProps({
-          error: 'Only the host may change who sits here.',
-          onChoose: () => Promise.reject(new Error('refused')),
-          onClose: () => {
-            closed += 1;
-          },
-        }
-      )
+        error: 'Only the host may change who sits here.',
+        onChoose: () => Promise.reject(new Error('refused')),
+      })
     );
     fireEvent.click(screen.getByTestId('game-session-black-open'));
     await Promise.resolve();
     await Promise.resolve();
-    expect(closed).toBe(0);
     expect(screen.getByTestId('game-session-black-open')).not.toBeDisabled();
     expect(screen.getByTestId('game-session-error').textContent).toContain(
       'Only the host may change who sits here.'
@@ -426,15 +367,14 @@ function aSeatPart3(): void {
 }
 
 function aSeatPart4(): void {
-  test('inviting is its own place: a person is one press, someone seated cannot be pressed', () => {
+  test('inviting a person is one press, someone seated cannot be pressed', () => {
     const chosen: unknown[] = [];
     mountFrame(() =>
       setupProps({
-          onChoose: async (input) => {
-            chosen.push(input);
-          },
-        }
-      )
+        onChoose: async (input) => {
+          chosen.push(input);
+        },
+      })
     );
     expect(screen.getByTestId('game-session-black-seated')).toBeDisabled();
     fireEvent.click(screen.getByTestId('game-session-black-invitable'));
@@ -454,7 +394,7 @@ describe('a seat', () => {
 describe('the confirmation', () => {
   // regression: game-finish-unmounts-confirmation
   test.each(['resign', 'cancel'] as const)(
-    '%s is confirmed over its place and survives the game finishing under it',
+    '%s is confirmed over its screen and survives the game finishing under it',
     async (operation) => {
       const [phase, setPhase] = createSignal<FramePhase>(
         operation === 'resign' ? 'active' : 'configuring'
@@ -469,14 +409,11 @@ describe('the confirmation', () => {
       };
       const view = mountFrame(() =>
         operation === 'resign'
-          ? frameProps({
-              phase: phase(),
-              place: { screen: 'commands' },
-              onChoose: choose,
-            })
-          : setupProps({ phase: phase(), onChoose: choose }
-            )
+          ? frameProps({ phase: phase(), onChoose: choose })
+          : setupProps({ phase: phase(), onChoose: choose })
       );
+      const menu = view.queryByTestId('game-session-commands');
+      if (operation === 'resign' && menu !== null) fireEvent.click(menu);
       fireEvent.click(view.getByTestId(`game-session-${operation}`));
       expect(
         view.getByTestId(`game-session-${operation}-confirm`)

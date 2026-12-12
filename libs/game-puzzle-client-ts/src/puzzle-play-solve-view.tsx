@@ -1,8 +1,9 @@
 import { PUZZLE_NAV_INTENT } from '@libs/game-puzzle-shared-ts/puzzle-nav';
+import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { MoveStrip, MoveStripSlot } from '@pkgs/game-ui-client-ts/move-strip';
 import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { Button } from '@pkgs/ui-root-client-ts/button';
-import { ChevronsRightIcon } from '@pkgs/ui-root-client-ts/icons';
+import { ChevronsRightIcon, ShareIcon } from '@pkgs/ui-root-client-ts/icons';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { P } from '@pkgs/ui-root-client-ts/text';
 import { useLayoutMode } from '@pkgs/ui-root-client-ts/use-layout-mode';
@@ -13,9 +14,10 @@ import { PuzzleActionBar } from './puzzle-action-bar';
 import { PuzzleMoveNavCommands } from './puzzle-move-history-nav';
 import { HistoryPlyCluster } from './puzzle-move-history-ply';
 import type { PuzzleStageScreenViewProps } from './puzzle-play-screen-model';
+import { PuzzleShareLabel } from './puzzle-share-label';
 
-/** A watcher sees what is left of the host's rated allowance. */
-export function SpectatorAllowance(props: { label: string }): JSX.Element {
+/** What is left of the solver's rated allowance today. */
+export function PuzzleAllowance(props: { label: string }): JSX.Element {
   return (
     <Show when={props.label.length > 0}>
       <StackVertical paddingX="md" paddingY="xs">
@@ -45,6 +47,27 @@ function LatestMoveButton(props: PuzzleStageScreenViewProps): JSX.Element {
       onClick={() => props.line.nav.onNavigate(PUZZLE_NAV_INTENT.end)}
       dataSet={{ testid: 'chess-puzzle-return-live' }}
     />
+  );
+}
+
+export function PuzzleShareButton(
+  props: PuzzleStageScreenViewProps
+): JSX.Element {
+  return (
+    <Show when={props.share} keyed>
+      {(link) => (
+        <Button
+          title={<PuzzleShareLabel short />}
+          icon={ShareIcon}
+          intent="neutral"
+          variant="outline"
+          size="sm"
+          flex="content"
+          onClick={() => link.onShare()}
+          dataSet={{ testid: Handles.chessPuzzleShareLink }}
+        />
+      )}
+    </Show>
   );
 }
 
@@ -86,6 +109,7 @@ export function PuzzleSolveActions(
             <Show when={props.canGoForward}>
               <LatestMoveButton {...props} />
             </Show>
+            <PuzzleShareButton {...props} />
           </>
         }
       />

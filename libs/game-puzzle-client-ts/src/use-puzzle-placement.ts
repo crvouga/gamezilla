@@ -24,7 +24,6 @@ import {
 import {
   type Accessor,
   createEffect,
-  createMemo,
   createSignal,
   type Setter,
   untrack,
@@ -350,7 +349,11 @@ function useShownRoomPuzzle(): Accessor<string | null> {
     () => {
       const id = puzzleId();
       if (id === null || status() === PUZZLE_PLAY_STATUS.idle) return null;
-      return { id, attempt: attempt() ?? id, over: isFinishedPuzzleStatus(status()) };
+      return {
+        id,
+        attempt: attempt() ?? id,
+        over: isFinishedPuzzleStatus(status()),
+      };
     },
     (room) => room.attempt,
     (room) => room.over

@@ -127,7 +127,9 @@ function ConfirmModal(props: {
             : 'game-back-confirm',
       }}
       cancelDataSet={
-        props.asked.leave === undefined ? undefined : { testid: 'game-back-stay' }
+        props.asked.leave === undefined
+          ? undefined
+          : { testid: 'game-back-stay' }
       }
       dismissDataSet={{
         testid: `game-session-${props.asked.operation}-done`,

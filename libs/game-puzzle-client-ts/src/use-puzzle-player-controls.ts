@@ -32,7 +32,6 @@ export function usePuzzlePlayerControls(args: ControlsArgs): {
   onRetry: () => void;
   onSkip: () => void;
   onNext: () => void;
-  backToRoot: () => void;
 } {
   const firstSolveIdx = puzzleLineLayout(usePuzzleGame().game.puzzles).start;
   usePuzzlePlayerEffects({
@@ -75,6 +74,5 @@ export function usePuzzlePlayerControls(args: ControlsArgs): {
     onRetry: handlers.onRetry,
     onSkip: handlers.onSkip,
     onNext: handlers.onNext,
-    backToRoot: handlers.backToRoot,
   };
 }

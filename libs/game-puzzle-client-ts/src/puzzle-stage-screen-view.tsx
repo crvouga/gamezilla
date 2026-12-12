@@ -11,8 +11,8 @@ import type { PuzzleStageScreenViewProps } from './puzzle-play-screen-model';
 import {
   CompactLine,
   EarlierPosition,
+  PuzzleAllowance,
   PuzzleSolveActions,
-  SpectatorAllowance,
 } from './puzzle-play-solve-view';
 import { puzzleShowsResult } from './puzzle-status-line';
 
@@ -26,20 +26,12 @@ export function PuzzleStageScreenView(
   props: PuzzleStageScreenViewProps
 ): JSX.Element {
   return (
-    <StackVertical
-      grow
-      self="stretch"
-      testId="chess-puzzle-play-screen"
-    >
+    <StackVertical grow self="stretch" testId="chess-puzzle-play-screen">
       {props.probe}
       <PuzzleBoardFrame
         screenId="puzzle-stage"
         view={props}
-        lead={
-          <Show when={props.spectator}>
-            <SpectatorAllowance label={props.allowanceLabel} />
-          </Show>
-        }
+        lead={<PuzzleAllowance label={props.allowanceLabel} />}
         positionNotice={<EarlierPosition {...props} />}
         info={
           <Show

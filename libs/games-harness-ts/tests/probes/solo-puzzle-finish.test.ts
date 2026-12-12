@@ -23,6 +23,11 @@ import {
   openGamePuzzles,
 } from '@libs/game-session-harness-ts/puzzle-screen';
 import {
+  openPuzzleStatsPlace,
+  readGameLogTitle,
+  showGamePuzzleStats,
+} from '@libs/game-session-harness-ts/puzzle-stats-records';
+import {
   partition,
   refreshActorConnection,
   refreshActorQueries,
@@ -105,7 +110,11 @@ test('a clean finish sent before closing includes both solo actions', async () =
   await s.apply(openGamePuzzles, 'alice', id);
   await s.apply(finishGamePuzzleAsAppCloses, 'alice', id, 'clean');
   await s.apply(reopenPuzzleApp, 'alice', true);
-  expect((await s.read(readPuzzleProbe, 'alice'))?.status).toBe('solved');
+  await s.apply(showGamePuzzleStats, 'alice', id);
+  await s.apply(openPuzzleStatsPlace, 'alice', 'log');
+  expect(
+    await s.read(readGameLogTitle, 'alice', 'solo-count/two-twos')
+  ).toStartWith('Solved');
 }, 120_000);
 
 // regression: solo-offline-catalogue-progression

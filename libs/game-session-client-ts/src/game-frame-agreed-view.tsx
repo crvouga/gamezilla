@@ -2,10 +2,7 @@ import { t } from '@lingui/core/macro';
 import { GameActionButton } from '@pkgs/game-ui-client-ts/game-action-button';
 import { GameLobbyDock } from '@pkgs/game-ui-client-ts/game-lobby';
 import { GameOptionField } from '@pkgs/game-ui-client-ts/game-option-field';
-import {
-  GameActions,
-  GameSection,
-} from '@pkgs/game-ui-client-ts/game-section';
+import { GameActions, GameSection } from '@pkgs/game-ui-client-ts/game-section';
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { MenuSection } from '@pkgs/ui-root-client-ts/menu-section';
@@ -26,11 +23,6 @@ import type { FramePlaceProps } from './game-session-screen-view';
 
 type Props = FramePlaceProps;
 
-/**
- * The game's own options: its player count (shown, not changed: each count
- * is its own game) and the options its frame declares. The host changes
- * them, each change sent as it is made; everyone else reads them.
- */
 function FrameOptionsSection(props: {
   readonly options: FrameOptions;
   readonly onChoose: Props['onChoose'];
@@ -113,20 +105,6 @@ function ClockTimeFields(props: {
 
 type FrameClock = NonNullable<FrameOptions['clock']>;
 
-function ClockSubtitle(props: { readonly clock: FrameClock }): JSX.Element {
-  return (
-    <Show
-      when={props.clock.minutes > 0}
-      fallback={<Trans>This game is untimed.</Trans>}
-    >
-      <Trans>
-        Each side has {props.clock.minutes} minutes, plus{' '}
-        {props.clock.increment} seconds a move.
-      </Trans>
-    </Show>
-  );
-}
-
 function ClockModeSection(props: {
   readonly clock: FrameClock;
   readonly choices: FrameChoices;
@@ -184,11 +162,6 @@ function SidesSection(props: {
   );
 }
 
-/**
- * The clock, which the platform owns for every game played by turns: set
- * minutes and added seconds (saved as they are left), or play untimed.
- * Swapping who plays which side is agreed here too.
- */
 function FrameClockSection(props: {
   readonly clock: FrameClock;
   readonly onChoose: Props['onChoose'];

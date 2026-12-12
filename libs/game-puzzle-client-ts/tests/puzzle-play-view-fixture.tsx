@@ -131,7 +131,9 @@ export function mountPlay(
   mount(() => <PuzzleStageScreenView {...VIEW} {...overrides} />, width);
 }
 
-export function mountSetup(overrides: Partial<PuzzleSetupViewProps> = {}): void {
+export function mountSetup(
+  overrides: Partial<PuzzleSetupViewProps> = {}
+): void {
   mount(() => <PuzzleSetupView {...SETUP} {...overrides} />, 390);
 }
 

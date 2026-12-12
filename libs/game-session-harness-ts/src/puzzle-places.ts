@@ -1,4 +1,4 @@
-import { actorUi } from '@libs/harness-ts/actor-ui';
+import { actorUi, pollUntil } from '@libs/harness-ts/actor-ui';
 import type { ProductHarness } from '@libs/harness-ts/harness';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 
@@ -19,9 +19,7 @@ export async function showPuzzleSetup(
   if (await ui.get(Handles.chessPuzzleSetup).isVisible()) return;
   if (await ui.get(Handles.chessPuzzlePlayScreen).isVisible())
     await ui.get(Handles.navBack).tap({ timeoutMs: WAIT_MS });
-  await ui
-    .get(Handles.chessPuzzleSetup)
-    .expect.visible({ timeoutMs: WAIT_MS });
+  await ui.get(Handles.chessPuzzleSetup).expect.visible({ timeoutMs: WAIT_MS });
 }
 
 export async function startPuzzles(
@@ -29,8 +27,26 @@ export async function startPuzzles(
   actorId: string
 ): Promise<void> {
   const ui = await actorUi(s, actorId);
-  if (await ui.get(Handles.chessPuzzlePlayScreen).isVisible()) return;
-  await ui.get(Handles.chessPuzzleStart).tap({ timeoutMs: WAIT_MS });
+  const start = ui.get(Handles.chessPuzzleStart);
+  const play = ui.get(Handles.chessPuzzlePlayScreen);
+  const ready = await pollUntil(
+    s,
+    async () => {
+      if (await play.isVisible()) return 'done';
+      const stage = await ui
+        .get(Handles.chessPuzzleSetup)
+        .attribute('data-stage');
+      if (stage !== null && stage !== 'ready' && stage !== 'loading')
+        return 'done';
+      return (await start.isVisible()) &&
+        (await start.attribute('disabled')) === null
+        ? 'ready'
+        : null;
+    },
+    { maxMs: WAIT_MS, description: 'puzzles ready to start' }
+  );
+  if (ready === 'done') return;
+  await start.tap({ timeoutMs: WAIT_MS });
   await ui
     .get(Handles.chessPuzzlePlayScreen)
     .expect.visible({ timeoutMs: WAIT_MS });

@@ -28,10 +28,10 @@ import type { FramePlayProps } from './game-session-screen-view';
 
 type Props = FramePlayProps;
 
-function BackToSpaceButton(props: Props): JSX.Element {
+function DoneButton(props: Props): JSX.Element {
   return (
     <Button
-      title={<Trans>Back to the space</Trans>}
+      title={<Trans>Done</Trans>}
       icon={ArrowLeftIcon}
       variant="solid"
       onClick={() => props.onBack()}
@@ -66,7 +66,7 @@ function FinishedGameActions(
 function ResultPrimaryAction(props: Props): JSX.Element {
   const startsNextGame = useStartsNextGame(props);
   return (
-    <Show when={startsNextGame()} fallback={<BackToSpaceButton {...props} />}>
+    <Show when={startsNextGame()} fallback={<DoneButton {...props} />}>
       <Show
         when={props.phase === 'cancelled'}
         fallback={<FinishedGameActions {...props} />}

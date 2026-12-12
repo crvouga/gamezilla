@@ -9,7 +9,6 @@ import {
   ShowPuzzleSolution,
   SkipPuzzlePlay,
 } from '@libs/game-puzzle-shared-ts/play-messages';
-import { useGameScreen } from '@libs/spaces-client-ts/use-game-screen';
 import { useSpaceRoomDispatch } from '@libs/spaces-client-ts/use-space-room-selector';
 import { useGameCuePort } from '@pkgs/turn-game-client-ts/game-cue-port';
 import type { Accessor } from 'solid-js';
@@ -79,10 +78,8 @@ export function usePuzzlePlayerHandlers(args: HandlersArgs): {
   onRetry: () => void;
   onSkip: () => void;
   onNext: () => void;
-  backToRoot: () => void;
 } {
   const dispatch = useSpaceRoomDispatch();
-  const gameScreen = useGameScreen();
   const { onHint, onSolution } = useHintSolutionHandlers({
     hintStage: args.hintStage,
     appendUsedHint: args.appendUsedHint,
@@ -91,13 +88,6 @@ export function usePuzzlePlayerHandlers(args: HandlersArgs): {
   const onMove = (action: string): void => {
     args.setLastAction(action);
     args.onMoveRaw(action);
-  };
-
-  const backToRoot = (): void => {
-    if (!isUnfinishedPuzzleStatus(args.status())) {
-      dispatch(ClearPuzzlePlay({}));
-    }
-    gameScreen.showChoices();
   };
 
   const onRetry = (): void => {
@@ -125,6 +115,5 @@ export function usePuzzlePlayerHandlers(args: HandlersArgs): {
     onRetry,
     onSkip,
     onNext,
-    backToRoot,
   };
 }

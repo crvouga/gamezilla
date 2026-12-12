@@ -6,7 +6,6 @@ import {
 import { actorUi } from '@libs/harness-ts/actor-ui';
 import type { ProductHarness } from '@libs/harness-ts/harness';
 import { bringToFront } from '@libs/harness-ts/observations';
-import { onMultiplayerPlace } from './multiplayer-places';
 
 export async function shownMultiplayerLineup(s: ProductHarness, actor: string) {
   await bringToFront(s, actor);
@@ -40,22 +39,14 @@ export async function opponentSearchPresentation(
     (await ui.get(id).isVisible()) ? ui.get(id).text() : null;
   const attribute = async (id: string, name: string) =>
     (await ui.get(id).isVisible()) ? ui.get(id).attribute(name) : null;
-  const clockChoices = await onMultiplayerPlace(
-    s,
-    actor,
-    'time-control',
-    async () => {
-      const offered = [];
-      for (const clock of TIME_CONTROLS)
-        if (
-          await ui
-            .get(`multiplayer-time-control-${timeControlKey(clock.id)}`)
-            .isVisible()
-        )
-          offered.push(clock.id);
-      return offered;
-    }
-  );
+  const clockChoices = [];
+  for (const clock of TIME_CONTROLS)
+    if (
+      await ui
+        .get(`multiplayer-time-control-${timeControlKey(clock.id)}`)
+        .isVisible()
+    )
+      clockChoices.push(clock.id);
   return {
     clockChoices,
     whiteClock: await text('multiplayer-white-clock'),

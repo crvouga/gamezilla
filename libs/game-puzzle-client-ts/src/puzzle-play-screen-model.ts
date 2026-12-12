@@ -1,8 +1,8 @@
 import type { PuzzleCompletion } from '@libs/game-puzzle-shared-ts/completion';
 import type { PuzzleFeedConfig } from '@libs/game-puzzle-shared-ts/feed-config';
 import type { HintStage } from '@libs/game-puzzle-shared-ts/hint-stage';
-import type { PuzzlePickState } from '@libs/game-puzzle-shared-ts/pick-state';
 import type { PuzzleHistoryPly } from '@libs/game-puzzle-shared-ts/move-history';
+import type { PuzzlePickState } from '@libs/game-puzzle-shared-ts/pick-state';
 import type { SolveStatus } from '@libs/game-puzzle-shared-ts/solve-status';
 import type { PuzzleStatusKind } from '@libs/game-puzzle-shared-ts/status-kind';
 import type { DenialView } from '@libs/permissions-client-ts/denial-surface-view';

@@ -4,11 +4,11 @@ import { UserProfileAvatar } from '@libs/profile-client-ts/user-profile-avatar';
 import { UserUsername } from '@libs/profile-client-ts/user-username';
 import { ModeScreens } from '@libs/spaces-client-ts/mode-screens';
 import { useSpaceRoomSessionId } from '@libs/spaces-client-ts/space-room-context';
-import { useModeVisit } from '@libs/spaces-client-ts/use-mode-visit';
 import {
   DefineBackButton,
   useGameChoicesName,
 } from '@libs/spaces-client-ts/spaces-nav-context';
+import { useModeVisit } from '@libs/spaces-client-ts/use-mode-visit';
 import { useGamePresentation } from '@pkgs/turn-game-client-ts/turn-games-context';
 import { dynamic, type JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
@@ -18,7 +18,7 @@ import {
   useFrameBoard,
 } from './game-frame-play';
 import { useFrameResult } from './game-frame-result';
-import { createFrameConfirm } from './game-frame-shell';
+import { createFrameConfirm, FrameConfirmDialog } from './game-frame-shell';
 import type { FrameConnection, FramePeople } from './game-frame-view-types';
 import { useFrameWatcherCount } from './game-frame-watchers';
 import { useRefusalText } from './game-session-error';
@@ -115,6 +115,13 @@ function useLeavePlay(
   return { confirm, leave };
 }
 
+function useShownConnection(model: GameSessionScreenModel) {
+  const lost = createLossAfterFirstConnection(
+    () => frameConnection(model) !== 'online'
+  );
+  return (): FrameConnection => (lost() ? frameConnection(model) : 'online');
+}
+
 function useHeardTable(model: GameSessionScreenModel) {
   const watchers = useFrameWatcherCount(model.current);
   const arrival = useSessionCues(model, watchers);
@@ -153,11 +160,7 @@ function useFrameState(props: FrameProps) {
     () => play().canResign || play().heldResign,
     props.onBackFromBoard
   );
-  const connectionLost = createLossAfterFirstConnection(
-    () => frameConnection(model) !== 'online'
-  );
-  const connection = (): FrameConnection =>
-    connectionLost() ? frameConnection(model) : 'online';
+  const connection = useShownConnection(model);
   return {
     model,
     review,
@@ -253,6 +256,12 @@ function GameSessionFrame(props: FrameProps): JSX.Element {
         play={screen}
         leavePlay={frame.leave.leave}
         leaveSetup={() => void frame.model.leaveSetup()}
+      />
+      <FrameConfirmDialog
+        confirm={frame.leave.confirm}
+        onChoose={frame.model.choose}
+        beforeGame={frame.model.current()?.status === 'configuring'}
+        drawnByResigning={frame.model.sides().length > 2}
       />
       <GameSessionTest model={frame.model} review={frame.review} />
     </>

@@ -1,4 +1,3 @@
-import { timeControlOf } from '@libs/game-matchmaking-shared-ts/time-control';
 import type { DenialView } from '@libs/permissions-client-ts/denial-surface-view';
 import { GameSetupMode } from '@libs/spaces-client-ts/game-setup-mode';
 import { GameActionButton } from '@pkgs/game-ui-client-ts/game-action-button';
@@ -13,11 +12,11 @@ import { ClockIcon } from '@pkgs/ui-root-client-ts/icons';
 import { P, Text } from '@pkgs/ui-root-client-ts/text';
 import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
+import { MultiplayerGuideView } from './multiplayer-guide-view';
 import {
   MultiplayerLobbyPlace,
   type MultiplayerPlaceFrame,
 } from './multiplayer-place-frame';
-import { MultiplayerGuideView } from './multiplayer-guide-view';
 import type { MultiplayerRatingView } from './multiplayer-ratings';
 import { MultiplayerRatingsView } from './multiplayer-ratings-view';
 import { MultiplayerTimeControlView } from './multiplayer-time-control-view';

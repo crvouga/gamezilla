@@ -23,6 +23,7 @@ import type {
   MultiplayerRecordView,
 } from './multiplayer-game-view';
 import { MultiplayerMoveList } from './multiplayer-move-list';
+
 type StepsProps = {
   readonly moves: MultiplayerMovesShown;
   readonly commands: MultiplayerGameCommands;

@@ -31,11 +31,7 @@ import { FrameHolderAvatar, FrameHolderName } from './game-frame-people';
 import { FrameLobbyPage } from './game-frame-shell';
 import { FrameStartView } from './game-frame-start-line-view';
 import { FrameClockWords } from './game-frame-status-view';
-import type {
-  FrameOptions,
-  FrameSetup,
-  FrameSetupSeat,
-} from './game-frame-view-types';
+import type { FrameSetup, FrameSetupSeat } from './game-frame-view-types';
 import type { FramePlaceProps } from './game-session-screen-view';
 
 type Props = FramePlaceProps & { readonly setup: FrameSetup };
@@ -256,13 +252,13 @@ function PrivateSetupRow(
       {(own) => (
         <MenuSection>
           <MenuRow
-          leading={<LockIcon size="md" />}
-          title={<Trans>Your private setup</Trans>}
-          caption={<Trans>Only you see it</Trans>}
-          value={<PrivateSetupStatus complete={own().complete} />}
-          onClick={() => props.onArrange()}
-          dataSet={{ testid: 'play-bots-setup-open' }}
-        />
+            leading={<LockIcon size="md" />}
+            title={<Trans>Your private setup</Trans>}
+            caption={<Trans>Only you see it</Trans>}
+            value={<PrivateSetupStatus complete={own().complete} />}
+            onClick={() => props.onArrange()}
+            dataSet={{ testid: 'play-bots-setup-open' }}
+          />
         </MenuSection>
       )}
     </Show>
@@ -316,7 +312,11 @@ export function PlayBotsSetupPlace(props: Props): JSX.Element {
     <FrameLobbyPage
       {...props}
       screenId="vs-bot-setup"
-      dock={<BotStartDock {...props} onArrange={() => setArranging(true)} />}
+      dock={
+        <Show when={!arranging()}>
+          <BotStartDock {...props} onArrange={() => setArranging(true)} />
+        </Show>
+      }
     >
       <GameModeCard
         eyebrow={<BotModeEyebrow {...props} />}

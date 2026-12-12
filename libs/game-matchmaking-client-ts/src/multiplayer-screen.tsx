@@ -361,13 +361,14 @@ function MultiplayerContent(props: ScreenProps): JSX.Element {
     props.view,
     screen.confirm.open
   );
+  const leavePlay = useLeavePlay(props, screen);
   return (
     <>
       <Show when={data.game()}>
         {(game) => <LowOnTimeWarning game={game()} myId={data.myId()} />}
       </Show>
       <MatchmakingScreens
-        leavePlay={useLeavePlay(props, screen)}
+        leavePlay={leavePlay}
         title={props.title}
         goal={screen.goal()}
         stage={screen.stage()}
