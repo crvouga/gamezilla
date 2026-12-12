@@ -46,8 +46,11 @@ export function ContentPackItem(props: {
       .revisions.find(
         (entry) => entry.id === document()?.published_revision_id
       );
-  const title = () =>
-    (draft()?.title ?? revision()?.title ?? '') || t`Unavailable puzzle`;
+  const title = () => {
+    const kept = draft() ?? revision();
+    if (kept === undefined) return t`Unavailable puzzle`;
+    return kept.title || t`Untitled draft`;
+  };
   const decision = useDecision(PERMISSION.puzzlesEditContent, () => ({
     puzzleOwnerId: document()?.owner_id ?? '',
   }));
