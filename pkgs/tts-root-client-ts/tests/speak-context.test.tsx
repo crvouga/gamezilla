@@ -5,7 +5,11 @@ import { ObjectStoreProvider } from '@pkgs/object-store-root-client-ts/solid';
 import { ObjectStoreImplInMemory } from '@pkgs/object-store-root-shared-ts/impl-in-memory';
 import { AudioPlaybackProvider } from '@pkgs/sounds-client-ts/solid';
 import { createInMemoryAudioPlaybackPort } from '@pkgs/sounds-shared-ts/in-memory-audio-playback-port';
-import type { SpeakArgs } from '@pkgs/tts-root-client-ts/solid';
+import type {
+  AudioPlaybackPort,
+  AudioPlayerHandle,
+} from '@pkgs/sounds-shared-ts/ports';
+import type { SpeakArgs, SpeakResult } from '@pkgs/tts-root-client-ts/solid';
 import { createSpeak, TtsProvider } from '@pkgs/tts-root-client-ts/solid';
 import { ttsCacheKey } from '@pkgs/tts-root-shared-ts/tts-cache-key';
 import {
@@ -99,5 +103,107 @@ test('an unchanged observation keeps its pending speech, while a new context can
   next.resolve('stale.mp3');
   await drain();
   expect(firstPlayerIsPlaying(audio)).toBe(false);
+  mounted.unmount();
+});
+
+const SPOKEN = 'Find the solution.';
+
+async function cacheSpoken(store: ObjectStoreImplInMemory): Promise<void> {
+  const voice = DEFAULT_TTS_VOICE;
+  const key = await ttsCacheKey({
+    providerId: ttsProviderIdForVoice(voice),
+    voice,
+    text: SPOKEN,
+    format: 'mp3',
+  });
+  await store.put(key, new Uint8Array([1]), 'audio/mpeg');
+}
+
+function withPlayers(
+  inner: AudioPlaybackPort,
+  adjust: (player: AudioPlayerHandle) => void
+): AudioPlaybackPort {
+  return {
+    ...inner,
+    createPlayer: (...args) => {
+      const player = inner.createPlayer(...args);
+      adjust(player);
+      return player;
+    },
+  };
+}
+
+function mountSpeech(store: ObjectStoreImplInMemory, audio: AudioPlaybackPort) {
+  const box: { speech?: SpeakResult } = {};
+  function Probe() {
+    box.speech = createSpeak(() => ({ text: SPOKEN, enabled: true }));
+    return null;
+  }
+  const mounted = render(() => (
+    <HttpClientProvider
+      value={{
+        fetch: async () => {
+          throw new Error('cache must satisfy speech');
+        },
+      }}
+    >
+      <ObjectStoreProvider value={store}>
+        <AudioPlaybackProvider value={audio}>
+          <TtsProvider apiUrl="https://example.test">
+            <Probe />
+          </TtsProvider>
+        </AudioPlaybackProvider>
+      </ObjectStoreProvider>
+    </HttpClientProvider>
+  ));
+  return { mounted, speech: () => present(box.speech, 'speech') };
+}
+
+// regression: tts-loading-stuck-when-playback-never-starts
+test('speech stops loading when the browser refuses to start the audio', async () => {
+  const store = new ObjectStoreImplInMemory();
+  await cacheSpoken(store);
+  const refused = Promise.withResolvers<void>();
+  const audio = withPlayers(createInMemoryAudioPlaybackPort(), (player) => {
+    player.play = () => {
+      refused.resolve();
+      throw Object.assign(new Error('blocked'), { name: 'NotAllowedError' });
+    };
+  });
+  const { mounted, speech } = mountSpeech(store, audio);
+  await refused.promise;
+  await drain();
+  expect(speech().isLoading()).toBe(false);
+  mounted.unmount();
+});
+
+test('speech keeps loading until playback starts, then reports its length', async () => {
+  const store = new ObjectStoreImplInMemory();
+  await cacheSpoken(store);
+  const sought = Promise.withResolvers<void>();
+  const seeking = Promise.withResolvers<void>();
+  const played = Promise.withResolvers<void>();
+  const audio = withPlayers(createInMemoryAudioPlaybackPort(), (player) => {
+    const seek = player.seekTo.bind(player);
+    const play = player.play.bind(player);
+    player.seekTo = async (seconds) => {
+      sought.resolve();
+      await seeking.promise;
+      await seek(seconds);
+    };
+    player.play = () => {
+      play();
+      played.resolve();
+    };
+  });
+  const { mounted, speech } = mountSpeech(store, audio);
+  await sought.promise;
+  await drain();
+  expect(speech().isLoading()).toBe(true);
+  seeking.resolve();
+  await played.promise;
+  await drain();
+  expect(speech().durationMs()).toBe(1000);
+  expect(speech().isLoading()).toBe(false);
   mounted.unmount();
 });
