@@ -3,6 +3,7 @@ import { LOCK_ON_MS } from '@libs/battleship-client-ts/battleship-board';
 import { battleshipGameClient } from '@libs/battleship-client-ts/battleship-game-client';
 import { battleshipAutomation } from '@libs/battleship-shared-ts/battleship-automation';
 import { encodeBattleshipPosition } from '@libs/battleship-shared-ts/battleship-position';
+import { battleshipRules } from '@libs/battleship-shared-ts/battleship-rules';
 import { setupI18n } from '@lingui/core';
 import { ClockProvider } from '@pkgs/clock-client-ts/solid';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
@@ -19,7 +20,11 @@ afterEach(async () => {
   session.driver = undefined;
 });
 
-function boardDriver(played: string[], width = 390): SolidDomDriver {
+function boardDriver(
+  played: string[],
+  width = 390,
+  position = encodeBattleshipPosition(['a1:miss', 'b2:miss'])
+): SolidDomDriver {
   const time = createHarnessClock();
   const Board = battleshipGameClient.presentation.Board;
   const i18n = setupI18n({ locale: 'en', messages: { en: {} } });
@@ -35,7 +40,7 @@ function boardDriver(played: string[], width = 390): SolidDomDriver {
           <ClockProvider clock={time.clock} timers={time.timers}>
             <ThemeProvider fixedLayout={{ width, height: 800 }}>
               <Board
-                position={encodeBattleshipPosition(['a1:miss', 'b2:miss'])}
+                position={position}
                 orientation="white"
                 interactive
                 sound={false}
@@ -65,7 +70,32 @@ test('the game automation fires a shot through the targeting grid', async () => 
   expect(played).toEqual(['e5']);
 });
 
-// regression: battleship-wide-automation-awaits-missing-region
+test('phone automation chooses Pulse inward from J10 and fires only once', async () => {
+  const played: string[] = [];
+  const options = battleshipGameClient.presentation.frame.options;
+  let position = battleshipRules.initial();
+  for (const [id, value] of [
+    ['turns', 'streak'],
+    ['rounds', 'powers-on'],
+  ] as const) {
+    const option = options.find((group) => group.id === id);
+    if (option?.kind !== 'choice') throw new Error(id);
+    expect(option.options.map((choice) => choice.value)).toContain(value);
+    const next = battleshipRules.configuration?.apply(
+      position,
+      option.encode(value)
+    );
+    if (!next) throw new Error(value);
+    position = next;
+    expect(option.read(position)).toBe(value);
+  }
+  expect(position).toBe(encodeBattleshipPosition([], 'combo'));
+  session.driver = boardDriver(played, 390, position);
+  await session.driver.launch();
+  await battleshipAutomation.perform(session.driver, 'board', 'pulse/j10');
+  expect(played).toEqual(['pulse/j10']);
+});
+
 test('a wide multiplayer board fires F2 from the full targeting grid', async () => {
   const played: string[] = [];
   session.driver = boardDriver(played, 1280);

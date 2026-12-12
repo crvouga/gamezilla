@@ -1,212 +1,46 @@
 import type { JSX } from '@solidjs/web';
-import { type ShipPaint, Turret } from './hull-parts';
+import type { ShipPaint } from './hull-parts';
 
-const CRUISER_HULL =
-  'M14 38 Q56 17 114 19 L254 22 Q284 35 290 50 Q284 65 254 78 L114 81 Q56 83 14 62 Q8 50 14 38 Z';
+const hulls = {
+  cruiser: {
+    outline: 'M12 28 74 16H222Q261 19 290 50Q261 81 222 84H74L12 72Z',
+    deck: 'M28 37 76 28H216Q247 28 269 50Q247 72 216 72H76L28 63Z',
+    bridge: 'M100 36H180L198 50 180 64H100ZM222 40a10 10 0 1 0 .01 0',
+    stripe: 'M53 32h11v36H53zM74 29h11v42H74z',
+  },
+  submarine: {
+    outline:
+      'M16 50 46 32V14H58V28Q94 19 144 19H222C310 19 310 81 222 81H144Q94 81 58 72V86H46V68Z',
+    deck: 'M54 50Q90 31 150 31H221C285 31 285 69 221 69H150Q90 69 54 50Z',
+    bridge: 'M142 39h38a11 11 0 0 1 0 22h-38a11 11 0 0 1 0-22',
+    stripe: 'M212 31h11v38h-11z',
+  },
+  destroyer: {
+    outline: 'M12 22H116L158 30 190 50 158 70 116 78H12Z',
+    deck: 'M25 33H118L154 40 170 50 154 60 118 67H25Z',
+    bridge: 'M82 39H120L132 50 120 61H82Z',
+    stripe: 'M42 33h11v34H42z',
+  },
+};
 
-function CruiserDeck(props: { readonly paint: ShipPaint }): JSX.Element {
-  return (
-    <g>
-      <rect
-        x="96"
-        y="37"
-        width="32"
-        height="26"
-        rx="3"
-        fill={props.paint.detail}
-        fill-opacity="0.48"
-        stroke={props.paint.mark}
-        stroke-opacity="0.45"
-        stroke-width="1.6"
-      />
-      <path
-        d="M142 32 L202 35 L216 50 L202 65 L142 68 Z"
-        fill={props.paint.hull}
-        stroke={props.paint.detail}
-        stroke-width="2.2"
-      />
-      <circle
-        cx="172"
-        cy="50"
-        r="6.5"
-        fill={props.paint.mark}
-        fill-opacity="0.72"
-      />
-      <Turret cx={66} barrels={2} facing={-1} paint={props.paint} />
-      <circle
-        cx="244"
-        cy="50"
-        r="12"
-        fill="none"
-        stroke={props.paint.mark}
-        stroke-opacity="0.6"
-        stroke-width="2"
-      />
-    </g>
-  );
-}
-
-/** Render the top-down SVG hull and deck art for a three-cell cruiser. */
-export function CruiserArt(props: { readonly paint: ShipPaint }): JSX.Element {
-  return (
-    <g opacity={props.paint.opacity}>
-      <path
-        d={CRUISER_HULL}
-        fill={props.paint.hull}
-        stroke={props.paint.stroke}
-        stroke-width="2.4"
-        stroke-dasharray={props.paint.dash}
-        stroke-linejoin="round"
-      />
-      <path
-        d="M28 41 Q64 26 116 27 L248 29 Q270 39 274 50 Q270 61 248 71 L116 73 Q64 74 28 59 Z"
-        fill={props.paint.deck}
-        fill-opacity="0.54"
-      />
-      <CruiserDeck paint={props.paint} />
-    </g>
-  );
-}
-
-const SUBMARINE_HULL =
-  'M24 50 C24 23 68 21 128 21 L234 25 C268 29 286 40 288 50 C286 60 268 71 234 75 L128 79 C68 79 24 77 24 50 Z';
-
-function SubmarineSail(props: { readonly paint: ShipPaint }): JSX.Element {
-  return (
-    <g>
-      <line
-        x1="50"
-        y1="50"
-        x2="258"
-        y2="50"
-        stroke={props.paint.detail}
-        stroke-opacity="0.52"
-        stroke-width="3"
-        stroke-linecap="round"
-      />
-      <path
-        d="M52 33 Q34 50 52 67"
-        fill="none"
-        stroke={props.paint.mark}
-        stroke-opacity="0.5"
-        stroke-width="2"
-      />
-      <rect
-        x="108"
-        y="36"
-        width="64"
-        height="28"
-        rx="14"
-        fill={props.paint.deck}
-        stroke={props.paint.stroke}
-        stroke-width="2.2"
-      />
-      <circle
-        cx="132"
-        cy="50"
-        r="4.5"
-        fill={props.paint.mark}
-        fill-opacity="0.82"
-      />
-      <circle
-        cx="150"
-        cy="50"
-        r="3"
-        fill={props.paint.mark}
-        fill-opacity="0.55"
-      />
-    </g>
-  );
-}
-
-/** Render the top-down SVG hull and sail art for a three-cell submarine. */
-export function SubmarineArt(props: {
+export function EscortArt(props: {
   readonly paint: ShipPaint;
+  readonly ship: keyof typeof hulls;
 }): JSX.Element {
-  return (
-    <g opacity={props.paint.opacity}>
-      <rect
-        x="128"
-        y="10"
-        width="14"
-        height="80"
-        rx="5"
-        fill={props.paint.hull}
-        stroke={props.paint.stroke}
-        stroke-width="2"
-      />
-      <rect
-        x="252"
-        y="20"
-        width="12"
-        height="60"
-        rx="4"
-        fill={props.paint.hull}
-        stroke={props.paint.stroke}
-        stroke-width="2"
-      />
-      <path
-        d={SUBMARINE_HULL}
-        fill={props.paint.hull}
-        stroke={props.paint.stroke}
-        stroke-width="2.4"
-        stroke-dasharray={props.paint.dash}
-        stroke-linejoin="round"
-      />
-      <SubmarineSail paint={props.paint} />
-    </g>
-  );
-}
-
-const DESTROYER_HULL =
-  'M12 42 Q42 19 84 21 L170 25 Q189 37 192 50 Q189 63 170 75 L84 79 Q42 81 12 58 Z';
-
-/** Render the top-down SVG hull and deck art for a two-cell destroyer. */
-export function DestroyerArt(props: {
-  readonly paint: ShipPaint;
-}): JSX.Element {
+  const shape = () => hulls[props.ship];
   return (
     <g opacity={props.paint.opacity}>
       <path
-        d={DESTROYER_HULL}
+        d={shape().outline}
         fill={props.paint.hull}
         stroke={props.paint.stroke}
-        stroke-width="2.4"
-        stroke-dasharray={props.paint.dash}
+        stroke-width="5"
         stroke-linejoin="round"
+        stroke-dasharray={props.paint.dash}
       />
-      <path
-        d="M26 44 Q50 28 86 29 L164 32 Q178 41 180 50 Q178 59 164 68 L86 71 Q50 72 26 56 Z"
-        fill={props.paint.deck}
-        fill-opacity="0.52"
-      />
-      <rect
-        x="86"
-        y="33"
-        width="54"
-        height="34"
-        rx="6"
-        fill={props.paint.hull}
-        stroke={props.paint.detail}
-        stroke-width="2.2"
-      />
-      <rect
-        x="96"
-        y="39"
-        width="18"
-        height="22"
-        rx="3"
-        fill={props.paint.detail}
-        fill-opacity="0.55"
-      />
-      <circle
-        cx="126"
-        cy="50"
-        r="5"
-        fill={props.paint.mark}
-        fill-opacity="0.78"
-      />
-      <Turret cx={54} barrels={1} facing={-1} paint={props.paint} />
+      <path d={shape().deck} fill={props.paint.deck} />
+      <path d={shape().bridge} fill={props.paint.hull} />
+      <path d={shape().stripe} fill={props.paint.mark} />
     </g>
   );
 }

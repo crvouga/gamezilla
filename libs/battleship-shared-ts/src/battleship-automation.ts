@@ -1,27 +1,35 @@
 import type { TurnGame } from '@libs/game-session-shared-ts/game-definition';
-import { isCell, SHIPS } from './battleship-board';
+import { offsetCell, SHIPS } from './battleship-board';
 import { battleshipBots } from './battleship-bot';
 import { parseFleet } from './battleship-fleet';
-import { chooseSetupShip, placeSetupBow } from './battleship-setup-gestures';
+import { parseProposal } from './battleship-rounds';
+import {
+  chooseSetupShip,
+  placeSetupBow,
+  turnSetupShip,
+} from './battleship-setup-gestures';
 
 export const battleshipAutomation: TurnGame['turnAutomation'] = {
   choose: (position, random, _hand, strength = 'medium') =>
     battleshipBots.choose(position, strength, random, null),
-  async perform(ui, board, action) {
-    if (!isCell(action)) throw new Error('Invalid automated Battleship shot');
+  async perform(ui, board, proposal) {
+    const request = parseProposal(proposal);
+    if (!request) throw new Error('Invalid automated Battleship shot');
     await ui.get(`${board}-confirmation`).wait('visible');
-    const precise = await ui.get(`${board}-region`).isVisible();
-    if (precise) {
-      const area =
-        Number(action.charAt(0) >= 'f') +
-        Math.floor((Number(action.slice(1)) - 1) / 2) * 2;
-      const region = ui.get(`${board}-area-${area}`);
-      await region.wait('enabled');
-      await region.key('enter');
-    }
-    const target = ui.get(`${board}-${precise ? 'aim' : 'target'}-${action}`);
+    const action = request.cell;
+    const target = ui.get(`${board}-target-${action}`);
     await target.wait('enabled');
     await target.key('enter');
+    if (await ui.get(`${board}-patterns`).isVisible()) {
+      const dc = request.round === 'row' || request.round === 'pulse' ? 1 : 0;
+      const dr =
+        request.round === 'column' || request.round === 'pulse' ? 1 : 0;
+      const at = offsetCell(action, {
+        dc: action[0] === 'j' ? -dc : dc,
+        dr: action.endsWith('10') ? -dr : dr,
+      });
+      await ui.get(`${board}-target-${at}`).key('enter');
+    }
     const lock = ui.get(`${board}-lock-on`);
     await lock.wait('visible');
     await lock.wait('hidden');
@@ -30,15 +38,15 @@ export const battleshipAutomation: TurnGame['turnAutomation'] = {
     const fleet = parseFleet(setup);
     if (fleet === null) throw new Error('Invalid automated Battleship fleet');
     for (const { id } of SHIPS) {
-      await chooseSetupShip(ui, board, id);
-      const remove = ui.get(`${board}-remove`);
-      if (await remove.isVisible()) await remove.tap();
+      const piece = ui.get(`${board}-ship-${id}`);
+      const bow = await piece.attribute('data-bow');
+      if (bow) await ui.get(`${board}-cell-${bow}`).key('delete');
     }
     for (const ship of fleet) {
       await chooseSetupShip(ui, board, ship.ship);
-      const rotate = ui.get(`${board}-rotate`);
+      const rotate = ui.get(`${board}-ship-${ship.ship}`);
       if ((await rotate.attribute('data-orientation')) !== ship.orientation)
-        await rotate.tap();
+        await turnSetupShip(ui, board, ship.ship);
       await placeSetupBow(ui, board, ship.bow);
     }
   },
