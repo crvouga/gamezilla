@@ -10,6 +10,7 @@ import type {
   OwnerHandlerDeps,
 } from '@pkgs/sql-client-sqlite-web-shared-ts/owner-handlers';
 import { handleOwnerRequest } from '@pkgs/sql-client-sqlite-web-shared-ts/owner-handlers';
+import { createOwnerQueue } from '@pkgs/sql-client-sqlite-web-shared-ts/owner-queue';
 import type {
   DbChangedNotify,
   RpcRequest,
@@ -58,18 +59,6 @@ function txError(code: string, message: string): Error {
     name: code === RPC_ERROR_TX_TIMEOUT ? 'TxTimeoutError' : 'TxAbortedError',
     code,
   });
-}
-
-function createAsyncMutex() {
-  let tail: Promise<unknown> = Promise.resolve();
-  return function runExclusive<T>(fn: () => Promise<T>): Promise<T> {
-    const done = tail.then(fn, fn);
-    tail = done.then(
-      () => undefined,
-      () => undefined
-    );
-    return done;
-  };
 }
 
 function createBypassClient(owner: SqlClient): SqlClient {
@@ -165,7 +154,7 @@ class OwnerRuntimeImpl implements OwnerRuntime {
   private readonly changeListeners = new Set<
     (notify: DbChangedNotify) => void
   >();
-  private readonly runExclusive = createAsyncMutex();
+  private readonly runExclusive = createOwnerQueue();
   private activeTx: ActiveTx | null = null;
   private txGate: Promise<void> | null = null;
 
