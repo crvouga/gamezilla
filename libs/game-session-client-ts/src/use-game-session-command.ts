@@ -85,16 +85,9 @@ function currentGameSession(
     : GameSessionsAttr.from(snapshot).current;
 }
 
-export function useGameSessionCommand(
-  chooseLocal?: (choice: GameSessionChoice) => Promise<void> | null
-) {
-  const rooms = useSpaceOpenRooms();
-  const spaceId = useSpaceRoomSessionId();
-  const timers = useTimers();
-  const clock = useClock();
-  const rules = useTurnGames();
-  const myId = useMyId();
-  const scope = () => spaceId() ?? '';
+function useMayRunLocally(
+  scope: () => string
+): (operation: GameSessionChoice['operation']) => boolean {
   const game = useSpaceRoomSelector(
     (state) => GameSessionsAttr.from(state).current
   );
@@ -108,6 +101,22 @@ export function useGameSessionCommand(
     game,
     PERMISSION.gameSessionRunLocal
   );
+  return (operation) =>
+    operation === 'create' || operation === 'rematch'
+      ? canCreate()
+      : canRunLocal();
+}
+
+export function useGameSessionCommand(
+  chooseLocal?: (choice: GameSessionChoice) => Promise<void> | null
+) {
+  const rooms = useSpaceOpenRooms();
+  const spaceId = useSpaceRoomSessionId();
+  const timers = useTimers();
+  const clock = useClock();
+  const rules = useTurnGames();
+  const myId = useMyId();
+  const mayRunLocally = useMayRunLocally(() => spaceId() ?? '');
   const hostRefusal = useHostRefusal();
   const preparing = preparingCommands(useOptionalSpaceModule(), clock);
   const [error, setError] = createSignal('');
@@ -133,10 +142,7 @@ export function useGameSessionCommand(
           room: rooms.getEntry(spaceId() ?? '')?.room,
           timers,
           clock,
-          mayRunLocally: (operation) =>
-            operation === 'create' || operation === 'rematch'
-              ? canCreate()
-              : canRunLocal(),
+          mayRunLocally,
           pending,
           rules,
           actor: myId(),

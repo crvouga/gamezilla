@@ -62,10 +62,12 @@ async function spacesSeekingFor(ctx: MutationCtx): Promise<readonly string[]> {
   const permissions = await readMutationPermissionSnapshot(ctx);
   const spaces = await ctx.tx.query(sql<{ id: string }>`
     SELECT s.id FROM spaces s
-    JOIN spaces_users su ON su.space_id = s.id
-    WHERE su.user_id = ${ctx.env.actorId} AND su.joined = ${true}
-      AND su.deleted_at IS NULL
-      AND s.stopped_at IS NULL AND s.ended_at IS NULL AND s.deleted_at IS NULL`);
+    WHERE s.stopped_at IS NULL AND s.ended_at IS NULL AND s.deleted_at IS NULL
+      AND (s.host_member_id = ${ctx.env.actorId}
+        OR s.host_account_id = ${ctx.env.accountId ?? null}
+        OR EXISTS (SELECT 1 FROM spaces_users su
+          WHERE su.space_id = s.id AND su.user_id = ${ctx.env.actorId}
+            AND su.joined = ${true} AND su.deleted_at IS NULL))`);
   const seeking = await Promise.all(
     spaces.map(async (space) =>
       (await seeksForSpace(ctx, permissions, space.id)) ? [space.id] : []
