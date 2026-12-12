@@ -56,6 +56,8 @@ const TASK_COST_FLOORS: Readonly<Record<string, number>> = {
   '@pkgs/chess-board-root-harness-ts#test': 45,
   '@libs/light-cycles-harness-ts#tc': 45,
   '@libs/connect-four-harness-ts#test': 40,
+  '@libs/pong-harness-ts#test': 30,
+  '@libs/battleship-client-ts#test': 24,
   '@apps/product-ts#verify:bundle-budget': 25,
   '@apps/product-ts#verify:worker-bundle': 25,
   '@apps/product-ts#verify:worker-retirement': 25,
