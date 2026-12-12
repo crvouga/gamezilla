@@ -1,7 +1,9 @@
-import type { PersonScope } from '@libs/permissions-shared-ts/access-scope';
+import {
+  type PersonScope,
+  readPersonScope,
+} from '@libs/permissions-shared-ts/access-scope';
 import { decideGrantsForActor } from '@libs/permissions-shared-ts/decide-for-actor';
 import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
-import { readPersonScope } from '@libs/permissions-shared-ts/read-access';
 import {
   type UserProfileViewResult,
   userProfileView,

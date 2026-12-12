@@ -3,9 +3,19 @@ import type { PolicyVersion } from '@pkgs/permissions-shared-ts/policy';
 import { resolveSubject } from '@pkgs/permissions-shared-ts/resolve';
 import type { Subject } from '@pkgs/permissions-shared-ts/subject';
 import type { AccessScope, PersonScope } from './access-scope';
-import { PROFILE_SECTIONS } from './access-scope';
 import { type AppRole, ROLE } from './permission-catalog';
 import { resolveSpaceRoles } from './space-roles';
+
+export const PROFILE_SECTIONS = [
+  'profile',
+  'activity',
+  'friends',
+  'matches',
+  'stats',
+  'presence',
+] as const;
+
+export type ProfileSection = (typeof PROFILE_SECTIONS)[number];
 
 function heldBy(actorId: string, id: string | undefined): boolean {
   return actorId.length > 0 && id === actorId;

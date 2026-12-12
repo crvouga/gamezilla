@@ -5,7 +5,8 @@ import type { WriteRefusal } from '@pkgs/sync-engine-client-ts/write-outcome-rea
 import { ToastStack } from '@pkgs/ui-root-client-ts/toast-stack';
 import type { JSX } from '@solidjs/web';
 import { type Accessor, createMemo, createSignal, For, Show } from 'solid-js';
-import { isRefusedChangeToldInContext } from './refused-change-copy';
+
+import { isRefusedChangeToldInContext } from './refused-changes-told-in-context';
 
 export type RefusedChanges = {
   readonly refusals: Accessor<readonly WriteRefusal[]>;

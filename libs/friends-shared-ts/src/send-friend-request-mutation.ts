@@ -1,6 +1,5 @@
 import { decideInMutation } from '@libs/permissions-shared-ts/mutation-permission';
 import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
-import { readPersonScope } from '@libs/permissions-shared-ts/read-access';
 import { Outbox } from '@pkgs/outbox-shared-ts/outbox';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import { defineMutation } from '@pkgs/sync-engine-shared-ts/define-mutation';
@@ -86,6 +85,9 @@ async function requireReachable(
   ctx: { readonly tx: MutationDb; readonly env: MutationEnv },
   toUserId: string
 ): Promise<void> {
+  const { readPersonScope } = await import(
+    '@libs/permissions-shared-ts/access-scope'
+  );
   const person = await readPersonScope(ctx.tx, {
     viewerId: ctx.env.actorId,
     targetId: toUserId,
