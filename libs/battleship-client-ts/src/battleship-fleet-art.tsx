@@ -94,32 +94,33 @@ export function sunkTargetShipOverlays(
 
 export function draftShipOverlays(
   draft: Draft,
-  selected: ShipId | null,
-  preview: PlacementPreview | null
+  selected: ShipId | null
 ): readonly BattleshipShipOverlayItem[] {
   const placed: BattleshipShipOverlayItem[] = [];
   for (const ship of draft.values()) {
     placed.push(shipOverlayFromPlaced(ship, 'afloat', ship.ship === selected));
   }
-  if (
-    preview?.ship !== undefined &&
-    preview.orientation !== undefined &&
-    preview.cells.length > 0
-  ) {
-    const first = preview.cells[0];
-    if (first !== undefined) {
-      const origin = parseCellCoords(first);
-      placed.push({
-        ship: preview.ship,
-        col: origin.col,
-        row: origin.row,
-        length: preview.cells.length,
-        orientation: preview.orientation,
-        state: preview.valid ? 'preview' : 'refused',
-      });
-    }
-  }
   return placed;
+}
+
+export function withPlacementPreview(
+  placed: readonly BattleshipShipOverlayItem[],
+  preview: PlacementPreview | null
+): readonly BattleshipShipOverlayItem[] {
+  const first = preview?.cells[0];
+  if (!first || !preview.ship || !preview.orientation) return placed;
+  const origin = parseCellCoords(first);
+  return [
+    ...placed,
+    {
+      ship: preview.ship,
+      col: origin.col,
+      row: origin.row,
+      length: preview.cells.length,
+      orientation: preview.orientation,
+      state: preview.valid ? 'preview' : 'refused',
+    },
+  ];
 }
 
 export function ownFleetRoster(

@@ -93,9 +93,11 @@
   .cell[data-tone="open"][data-crosshair="true"] {
   background: var(--ui-color-game-battleship-crosshair);
 }
-.board[data-board-theme="battleship"][data-battleship-surface="target"]
-  .cell[data-tone="open"][aria-disabled="false"]:hover {
-  background: var(--ui-color-game-battleship-hover);
+@media (hover: hover) and (pointer: fine) {
+  .board[data-board-theme="battleship"][data-battleship-surface="target"]
+    .cell[data-tone="open"][aria-disabled="false"]:hover {
+    background: var(--ui-color-game-battleship-hover);
+  }
 }
 .board[data-board-theme="battleship"][data-battleship-surface="target"]
   .cell:is([data-emphasis="preview"], [data-emphasis="pending"]) {
@@ -123,9 +125,7 @@
     [data-tone="critical"]
   ) {
   background: transparent;
-
   border-color: var(--ui-color-game-battleship-ship-grid);
-  box-shadow: none;
 }
 .board[data-board-theme="battleship"][data-has-ships="true"]
   .cell[data-tone="occupied"]
@@ -134,8 +134,8 @@
 }
 .board[data-board-theme="battleship"][data-battleship-surface]
   .cell[data-tone="critical"] {
-  background: transparent;
-  border-color: var(--ui-color-game-battleship-grid);
+  background: var(--ui-color-game-battleship-refusal);
+  border-color: var(--ui-color-game-battleship-one);
 }
 .board[data-board-theme="battleship"][data-battleship-surface="fleet"]
   .cell[data-tone="occupied"][data-outlined="true"] {
@@ -173,9 +173,8 @@
   border-radius: 50%;
   font-size: 0;
 }
-.board[data-board-theme="battleship"]
-  .cell:is([data-tone="alert"], [data-tone="critical"])
-  .glyph {
+.board[data-board-theme="battleship"] .cell[data-tone="critical"] .glyph,
+.board[data-board-theme="battleship"] .cell[data-tone="alert"] .glyph {
   display: grid;
   place-items: center;
   width: 68%;
@@ -189,7 +188,7 @@
 }
 .board[data-board-theme="battleship"] .cell[data-tone="critical"] .glyph {
   width: 52%;
-  border-radius: var(--ui-radius-sm);
+  border-radius: 18%;
   color: var(--ui-color-game-battleship-one);
   background: var(--ui-color-game-battleship-canvas);
   outline-color: var(--ui-color-game-battleship-one);
@@ -224,14 +223,14 @@
   border-radius: var(--ui-radius-full);
 }
 .legendMark[data-tone="alert"] {
-  background: var(--color-destructive);
-  color: var(--color-on-destructive);
-  border-color: var(--color-destructive);
+  background: var(--ui-color-game-battleship-one);
+  color: var(--ui-color-game-battleship-canvas);
+  border-color: var(--ui-color-game-battleship-one);
   border-radius: var(--ui-radius-full);
 }
 .legendMark[data-tone="critical"] {
-  background: var(--color-background);
-  color: var(--color-destructive);
-  border-color: var(--color-destructive);
+  background: var(--ui-color-game-battleship-canvas);
+  color: var(--ui-color-game-battleship-one);
+  border-color: var(--ui-color-game-battleship-one);
   border-radius: var(--ui-radius-sm);
 }

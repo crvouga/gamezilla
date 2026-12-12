@@ -219,3 +219,16 @@ test('enlarged completed fleet names its fields and offers repositioning instead
   fireEvent.click(byTestId('setup-remove'));
   expect(byTestId('setup-progress').textContent).toContain('4 of 5');
 });
+
+test('moving a placement preview retains the mounted fleet', () => {
+  setupBoard('fleet:carrier@a1h');
+  const carrier = () => document.querySelector('[data-ship-class="carrier"]');
+  const original = carrier();
+  expect(original).toBeTruthy();
+  fireEvent.focus(cell('b2'));
+  expect(cell('b2').getAttribute('data-emphasis')).toBe('preview');
+  expect(carrier()).toBe(original);
+  fireEvent.focus(cell('c1'));
+  expect(cell('c1').getAttribute('data-emphasis')).toBe('refused');
+  expect(carrier()).toBe(original);
+});

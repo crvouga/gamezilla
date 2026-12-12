@@ -42,7 +42,11 @@ import {
 } from './battleship-draft';
 
 import { type FleetDrag, pickUpShip } from './battleship-drag';
-import { draftShipOverlays, hullEdges } from './battleship-fleet-art';
+import {
+  draftShipOverlays,
+  hullEdges,
+  withPlacementPreview,
+} from './battleship-fleet-art';
 
 export type SetupGuidance = { readonly text: string; readonly hint: string };
 
@@ -324,8 +328,9 @@ export function createSetupController(
   const actions = setupActions(state, gameCues);
   const activePreview = () => drag() ?? placing();
   const cells = createSetupCells(props, draft, selected, activePreview);
+  const placed = createMemo(() => draftShipOverlays(draft(), selected()));
   const ships = createMemo(() =>
-    draftShipOverlays(draft(), selected(), activePreview())
+    withPlacementPreview(placed(), activePreview())
   );
   const status = createMemo(() =>
     statusText(draft(), selected(), orientation())

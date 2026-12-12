@@ -264,7 +264,8 @@ function CellButton(props: {
   onKey: (event: KeyboardEvent, index: number) => void;
 }): JSX.Element {
   const cue = useUiCue();
-  const cell = () => props.board.cells[props.index];
+  // Preview arrays retain unchanged cells. Avoid rebuilding their edge attributes.
+  const cell = createMemo(() => props.board.cells[props.index]);
   const id = () => cell()?.id ?? '';
   return (
     <SdkButton
