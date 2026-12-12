@@ -5,9 +5,9 @@ import {
 } from '@pkgs/harness-console-shared-ts/debugger-views';
 import { harnessPanelKind } from '@pkgs/harness-console-shared-ts/harness-windows';
 
-export type ConsoleView = DebuggerViewId;
+type ConsoleView = DebuggerViewId;
 
-export type PaneNav = {
+type PaneNav = {
   readonly view: ConsoleView;
 };
 
@@ -16,7 +16,7 @@ export type ConsoleNavState = {
   readonly panes: Readonly<Record<string, PaneNav>>;
 };
 
-export type PaneNavPatch = {
+type PaneNavPatch = {
   readonly view?: string;
 };
 
