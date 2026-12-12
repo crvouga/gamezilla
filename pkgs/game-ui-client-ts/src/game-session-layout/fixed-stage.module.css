@@ -283,23 +283,18 @@
       box-shadow: none;
     }
     & [data-component="GameTurnPillWords"] > * {
-      font-size: var(--ui-text-caption-size);
-      line-height: 1.3;
-    }
-    & [data-component="GameTurnPill"] * {
-      overflow: hidden;
-      white-space: nowrap;
-      text-overflow: ellipsis;
-    }
-    & [data-component="GameTurnPillWords"] > :only-child {
       display: -webkit-box;
       -webkit-box-orient: vertical;
       -webkit-line-clamp: 2;
-      line-height: 1.2;
+      overflow: hidden;
+      font-size: var(--ui-text-caption-size);
+      line-height: 1.3;
     }
-    & [data-component="GameTurnPillWords"] > :only-child,
-    & [data-component="GameTurnPillWords"] > :only-child * {
-      white-space: normal;
+    &
+      [data-component="GameTurnPill"]
+      :not(span, [data-component="GameTurnPillWords"] > :only-child) {
+      overflow: hidden;
+      white-space: nowrap;
     }
     & > .strip {
       flex: 1 1 0;
@@ -314,6 +309,9 @@
     .strip > :not(button) {
       display: none;
     }
+  }
+  .statusLine [data-shown-position] > :first-child {
+    line-height: var(--ui-space-5);
   }
   .strip > button :global(p) {
     position: absolute;
@@ -511,10 +509,5 @@
   & :global([data-component="GameActions"]),
   & :global([data-component="GameActionBar"]) {
     flex-wrap: nowrap;
-  }
-}
-@container game-column (max-width: 879.98px) {
-  .statusLine [data-shown-position] > :first-child {
-    line-height: var(--ui-space-5);
   }
 }
