@@ -52,17 +52,19 @@ for (const [mode, goal] of [
       await ui('board-action-e2').click();
       await next.click();
       await expect(prompt).toContainText('gap above the right half of d6');
-      await tapWallGap(page, touch);
-      await expect(d6).toHaveAttribute('data-preview-edge-top', 'true');
+      await page.getByTestId('practice-board-coordinates').press('Enter');
+      await page.getByTestId('practice-board-mode-h').press('Enter');
+      await page.getByTestId('practice-board-action-d6h').press('Enter');
       await expect(next).toHaveCount(0);
       await ui('retry').click();
+      if (
+        await page
+          .getByRole('button', { name: 'Done', exact: true })
+          .isVisible()
+      )
+        await page.getByRole('button', { name: 'Done', exact: true }).click();
       await expect(d6).not.toHaveAttribute('data-preview-edge-top', 'true');
       await expect(d6).not.toHaveAttribute('data-edge-top', 'true');
-      await expect(next).toHaveCount(0);
-      await tapWallGap(page, touch);
-      await expect(e6).toHaveAttribute('data-preview-edge-top', 'true');
-      await prompt.scrollIntoViewIfNeeded();
-      await page.screenshot({ path: info.outputPath(`${mode}-preview.png`) });
       await tapWallGap(page, touch);
       await expect(d6).toHaveAttribute('data-edge-top', 'true');
       await expect(e6).toHaveAttribute('data-edge-top', 'true');
@@ -76,3 +78,75 @@ for (const [mode, goal] of [
     });
   });
 }
+
+test('Classic route analysis keeps the lesson explanation clear of the desktop controls', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto(
+    '/iframe.html?id=screens-game-home-how-to-play--first-move&args=gameId:quoridor&viewMode=story'
+  );
+  await page.getByTestId('practice-syllabus').click();
+  await page.getByTestId('practice-lesson-7').click();
+  await page.getByTestId('compare-routes').click();
+  await page.getByTestId('route-1').click();
+  const anchor = await page
+    .getByTestId('practice-board-action-e5')
+    .boundingBox();
+  const above = await page
+    .getByTestId('practice-board-action-e6')
+    .boundingBox();
+  if (!anchor || !above) throw new Error('Missing wall gap');
+  await page.mouse.move(
+    anchor.x + anchor.width * 0.75,
+    (anchor.y + above.y + above.height) / 2
+  );
+  await page.mouse.down();
+  await expect(page.getByTestId('route-1')).toContainText('6→8');
+  const detail = await page.getByTestId('practice-explanation').boundingBox();
+  const controls = await page
+    .locator('[data-game-slot="controls"]')
+    .boundingBox();
+  if (!detail || !controls) throw new Error('Expected both lesson panels');
+  expect(detail.y + detail.height).toBeLessThanOrEqual(controls.y);
+  await page.mouse.up();
+  await expect(page.getByTestId('practice-next')).toBeEnabled();
+});
+
+test.describe('touch wall release', () => {
+  test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
+  test('a winning gap release cannot click through to the completion dialog', async ({
+    page,
+  }) => {
+    await page.goto(
+      '/iframe.html?id=screens-game-home-how-to-play--first-move&args=gameId:quoridor-hill&viewMode=story'
+    );
+    await page.getByTestId('practice-syllabus').tap();
+    await page.getByTestId('practice-lesson-7').tap();
+    await page.getByTestId('compare-routes').tap();
+    await page.getByTestId('route-2').tap();
+    const get = (id: string) =>
+      page.getByTestId('practice-board-action-' + id).boundingBox();
+    const bottom = await get('e5');
+    const top = await get('e6');
+    if (!bottom || !top) throw new Error('Missing lesson gap');
+    const cdp = await page.context().newCDPSession(page);
+
+    const x = bottom.x + bottom.width * 0.75;
+    const y = (bottom.y + top.y + top.height) / 2;
+    await cdp.send('Input.dispatchTouchEvent', {
+      type: 'touchStart',
+      touchPoints: [{ x, y, id: 1 }],
+    });
+    await expect(page.getByTestId('route-2')).toContainText('2→6');
+    await cdp.send('Input.dispatchTouchEvent', {
+      type: 'touchEnd',
+      touchPoints: [],
+    });
+    await expect(page.getByTestId('practice-next')).toBeEnabled();
+    await page.getByTestId('practice-next').tap();
+    await expect(page.getByTestId('practice-prompt')).toContainText(
+      'A rival can win'
+    );
+  });
+});

@@ -4,7 +4,8 @@ export async function cancelQuoridorWallWithKeyboard(
   canvasElement: HTMLElement
 ) {
   const canvas = within(canvasElement);
-  await userEvent.click(canvas.getByTestId('game-session-board-coordinates'));
+  canvas.getByTestId('game-session-board-coordinates').focus();
+  await userEvent.keyboard('{Enter}');
   await userEvent.click(canvas.getByTestId('game-session-board-mode-h'));
   const anchor = canvas.getByTestId('game-session-board-action-d4h');
   anchor.focus();

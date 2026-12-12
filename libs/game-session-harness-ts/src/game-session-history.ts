@@ -17,6 +17,8 @@ import {
 import { SpaceDeviceCommand } from '@libs/spaces-shared-ts/space-device-control';
 import { present } from '@pkgs/assert-root-shared-ts/present';
 import { hostLimit } from '@pkgs/gherkin-shared-ts/registry';
+import { openGameHistory } from './game-history-actions';
+import { openGameHistoryRecord } from './game-history-review';
 import { readGameSessionProbe } from './game-session-probe';
 import { splitCommittedProposal } from './played-rules';
 import { awaitDeviceDroppedByProbe } from './probe-dropped-device';
@@ -252,5 +254,13 @@ export const playGameSessionHistory = scenarioAction({
     }
     await s.session.advanceTime(0);
     await awaitSeatDevices(s, args.spaceId, devices);
+  },
+});
+
+export const reviewLatestGameSession = scenarioAction({
+  name: 'reviewLatestGameSession',
+  act: async (s, actor: string) => {
+    await Promise.resolve(openGameHistory.act(s, actor));
+    await Promise.resolve(openGameHistoryRecord.act(s, actor));
   },
 });

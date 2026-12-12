@@ -247,6 +247,7 @@ export function connectRoomSimulation(options: RoomSimulationOptions) {
         ownsControl() && connection.replica.control(...args),
       release: () => connection.replica.release(),
       confirmedPosition: () => connection.replica.confirmedPosition(),
+      sampledTick: () => connection.replica.sampledTick(),
     },
     chooseLocal: (choice: GameSessionChoice) =>
       ownsControl() ? connection.chooseLocal(choice) : null,

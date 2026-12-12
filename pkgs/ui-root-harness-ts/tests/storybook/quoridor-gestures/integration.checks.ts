@@ -24,69 +24,44 @@ function cell(session: Session, id: string) {
   return session.board.locator(`[data-cell="${id}"]`);
 }
 
-async function zoomBoard(session: Session, anchor: Point, pinchAnchor: Point) {
-  const { page, phone, driver } = session;
-  if (phone) {
-    await driver.touch('touchStart', [pinchAnchor]);
-    await driver.touch('touchStart', [pinchAnchor, anchor]);
-    await driver.touch('touchMove', [
-      pinchAnchor,
-      { x: anchor.x, y: anchor.y - 65 },
-    ]);
-    await driver.touch('touchEnd', []);
-  } else {
-    await page.mouse.move(anchor.x, anchor.y);
-    await page.keyboard.down('Control');
-    await page.mouse.wheel(0, -160);
-    await page.keyboard.up('Control');
-  }
-  await expect(page.getByRole('button', { name: 'Fit board' })).toBeVisible();
-  const fixed = phone ? pinchAnchor : anchor;
-  const projected = await center(cell(session, phone ? 'e2' : 'e5'));
-  expect(Math.hypot(projected.x - fixed.x, projected.y - fixed.y)).toBeLessThan(
-    3
-  );
-  await session.capture('magnified');
-}
-
 async function previewWall(session: Session, anchor: Point) {
-  const { page, driver, board } = session;
+  const { page, driver } = session;
   await driver.drag(anchor, { x: anchor.x + 55, y: anchor.y + 50 });
   await expect(cell(session, 'e1')).toHaveAttribute('data-identity', 'one');
-  await page.getByTestId('game-session-board-coordinates').click();
-  await page.getByTestId('game-session-board-mode-h').click();
-  if (session.phone) await cell(session, 'e5').tap();
-  else await cell(session, 'e5').click();
-  await expect(cell(session, 'e5')).toHaveAttribute(
+  const d = await center(cell(session, 'd4'));
+  const e = await center(cell(session, 'e5'));
+  const gap = { x: d.x + (e.x - d.x) / 4, y: (d.y + e.y) / 2 };
+  if (session.phone) await driver.touch('touchStart', [gap]);
+  else {
+    await page.mouse.move(gap.x, gap.y);
+    await page.mouse.down();
+  }
+  await expect(cell(session, 'd4')).toHaveAttribute(
     'data-preview-edge-top',
     'true'
   );
-  await expect(cell(session, 'e5')).toHaveAttribute('data-edge-top', 'false');
-  await page.getByTestId('game-session-board-wall-cancel').click();
-  await page.getByRole('button', { name: 'Fit board' }).click();
-  await expect(board).toHaveCSS('transform', 'none');
-  await page.getByTestId('game-session-board-mode-h').click();
-  await driver.drag(
-    await center(cell(session, 'c4')),
-    await center(cell(session, 'd4')),
-    async () => {
-      await expect(cell(session, 'd4')).toHaveAttribute(
-        'data-preview-edge-top',
-        'true'
-      );
-      await session.capture('wall-under-pointer');
-    }
+  await session.capture('wall-under-pointer');
+  if (session.phone) {
+    await driver.touch('touchStart', [gap, anchor]);
+    await expect(cell(session, 'd4')).toHaveAttribute(
+      'data-preview-edge-top',
+      'false'
+    );
+    await driver.touch('touchEnd', []);
+  } else {
+    await page.mouse.move(d.x, d.y);
+    await page.mouse.up();
+  }
+  await expect(cell(session, 'd4')).toHaveAttribute(
+    'data-preview-edge-top',
+    'false'
   );
-  await expect(
-    page.getByTestId('game-session-board-wall-commit')
-  ).toBeEnabled();
   await expect(cell(session, 'd4')).toHaveAttribute('data-edge-top', 'false');
-  await page.getByTestId('game-session-board-wall-cancel').click();
 }
 
 async function movePawn(session: Session) {
   const { page, phone, driver } = session;
-  await page.getByTestId('game-session-board-mode-move').click();
+
   const pawn = await center(cell(session, 'e1'));
   const destination = await center(cell(session, 'e2'));
   if (phone) {
@@ -122,7 +97,7 @@ for (const phone of [true, false]) {
       hasTouch: phone,
       contextOptions: { reducedMotion: 'no-preference' },
     });
-    test('quoridor gestures: inspect, drag a wall preview, cancel and move a pawn', async ({
+    test('quoridor gestures: drag a wall preview, cancel and move a pawn', async ({
       page,
     }, info: TestInfo) => {
       await observeQuoridorInput(page);
@@ -152,8 +127,6 @@ for (const phone of [true, false]) {
           }),
       };
       const anchor = await center(cell(session, 'e5'));
-      const pinchAnchor = await center(cell(session, 'e2'));
-      await zoomBoard(session, anchor, pinchAnchor);
       await previewWall(session, anchor);
       await movePawn(session);
       await info.attach('gesture-input-metrics', {

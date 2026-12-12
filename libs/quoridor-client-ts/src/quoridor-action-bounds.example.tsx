@@ -3,7 +3,7 @@ import { ancestorsOf } from './quoridor-ancestors';
 
 export async function expectQuoridorActionsFit(canvasElement: HTMLElement) {
   const canvas = within(canvasElement);
-  for (const id of ['coordinates']) {
+  for (const id of ['action-a9', 'action-i1']) {
     const action = await canvas.findByTestId(`game-session-board-${id}`);
     const view = action.ownerDocument.defaultView;
     if (!view) throw new Error('The story requires a browser window');

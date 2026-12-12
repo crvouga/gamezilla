@@ -1,11 +1,14 @@
 import { actorUi } from '@libs/harness-ts/actor-ui';
 import type { ProductHarness } from '@libs/harness-ts/harness';
-import { PONG_BOARD, type PongPaddle } from './pong-view';
+import { PONG_BOARD, type PongPaddle, readPongScoreboard } from './pong-view';
 
+export const PONG_HISTORY_BOARD = 'game-history-board';
 export const PONG_MATCH_BOARD = 'multiplayer-board';
 
 export async function pongBoardId(s: ProductHarness, actor: string) {
-  return (await (await actorUi(s, actor)).get(PONG_MATCH_BOARD).isVisible())
+  const ui = await actorUi(s, actor);
+  if (await ui.get(PONG_HISTORY_BOARD).isVisible()) return PONG_HISTORY_BOARD;
+  return (await ui.get(PONG_MATCH_BOARD).isVisible())
     ? PONG_MATCH_BOARD
     : PONG_BOARD;
 }
@@ -49,4 +52,13 @@ export async function pongControlledPaddles(
       paddles.push(paddle);
   }
   return paddles;
+}
+
+export async function pongHistoryResult(s: ProductHarness, actor: string) {
+  const ui = await actorUi(s, actor);
+  const result = await readPongScoreboard(ui, PONG_HISTORY_BOARD);
+  return {
+    ...result,
+    controls: await pongControlledPaddles(s, actor, PONG_HISTORY_BOARD),
+  };
 }
