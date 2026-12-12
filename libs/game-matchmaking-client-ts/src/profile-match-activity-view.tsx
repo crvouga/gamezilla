@@ -10,7 +10,6 @@ import {
 } from '@pkgs/sync-engine-client-ts/query-region';
 import { Badge } from '@pkgs/ui-root-client-ts/badge';
 import { EmptyState } from '@pkgs/ui-root-client-ts/empty-state';
-import { ErrorState } from '@pkgs/ui-root-client-ts/error-state';
 import { MatchmakingArt } from '@pkgs/ui-root-client-ts/illustration';
 import { MenuList } from '@pkgs/ui-root-client-ts/menu-list';
 import { MenuRow } from '@pkgs/ui-root-client-ts/menu-row';
@@ -19,6 +18,7 @@ import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { Surface } from '@pkgs/ui-root-client-ts/surface';
 import type { JSX } from '@solidjs/web';
 import { createMemo, For, Match, Show, Switch } from 'solid-js';
+import { MatchResultsNotDownloaded } from './match-results-not-downloaded';
 import {
   MatchActivityPlaceholder,
   MatchSection,
@@ -134,39 +134,16 @@ function MatchRecordPending(props: {
   readonly onRetry: () => void;
 }): JSX.Element {
   return (
-    <Switch fallback={<MatchActivityPlaceholder />}>
-      <Match when={props.sync === 'offline'}>
-        <MatchRecordError
-          title={<Trans>Your match results aren’t on this device yet</Trans>}
-          body={<Trans>Reconnect and they will download automatically.</Trans>}
-          onRetry={props.onRetry}
-        />
-      </Match>
-      <Match when={props.sync === 'failed'}>
-        <MatchRecordError
-          title={<Trans>Match results couldn’t load</Trans>}
-          body={<Trans>Try again to download your results.</Trans>}
-          onRetry={props.onRetry}
-        />
-      </Match>
-    </Switch>
-  );
-}
-
-function MatchRecordError(props: {
-  readonly title: JSX.Element;
-  readonly body: JSX.Element;
-  readonly onRetry: () => void;
-}): JSX.Element {
-  return (
-    <MatchSection title={<Trans>Match stats</Trans>}>
-      <ErrorState
-        variant="compact"
-        title={props.title}
-        body={props.body}
-        retry={{ onClick: props.onRetry }}
-      />
-    </MatchSection>
+    <Show
+      when={props.sync !== 'downloading' ? props.sync : undefined}
+      fallback={<MatchActivityPlaceholder />}
+    >
+      {(sync) => (
+        <MatchSection title={<Trans>Match stats</Trans>}>
+          <MatchResultsNotDownloaded sync={sync()} onRetry={props.onRetry} />
+        </MatchSection>
+      )}
+    </Show>
   );
 }
 
