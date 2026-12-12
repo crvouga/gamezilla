@@ -144,7 +144,7 @@
       "mutants": [],
       "assumptions": ["Mutation determinism"],
       "limitations": [
-        "A static TypeScript scan checks product source files under libs and apps/product* with direct defineMutation or implementMutation calls for named ambient clock, randomness, timer, network and environment APIs. It covers whole files and is narrower than the repository determinism policy. No matching product files were excluded for violations.",
+        "A static TypeScript scan checks direct defineMutation or implementMutation calls in the libraries named by pkgs/sync-engine-harness-ts/turbo.json test inputs. The same test walks every libs and apps/product source file and fails if a registration sits outside that list. The scan covers whole files and is narrower than the repository determinism policy. No matching product files were excluded for violations.",
         "Mutation determinism remains assumed for handler registrations the scan cannot see, indirect capability reads through aliases or imports, injected capabilities, native SQL and time generated inside the database. Lean and TLA+ assume mutation determinism."
       ]
     },

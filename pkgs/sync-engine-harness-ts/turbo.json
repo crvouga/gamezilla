@@ -5,8 +5,7 @@
     "test": {
       "inputs": [
         "$TURBO_EXTENDS$",
-        "$TURBO_ROOT$/apps/product*/src/**/*.{ts,tsx}",
-        "$TURBO_ROOT$/libs/*/src/**/*.{ts,tsx}"
+        "$TURBO_ROOT$/libs/{account-privacy-shared-ts,auth-shared-ts,billing-server-ts,billing-shared-ts,friends-shared-ts,game-matchmaking-shared-ts,game-puzzle-catalogue-shared-ts,game-puzzle-server-ts,game-puzzle-shared-ts,game-session-sub-shared-ts,notifications-server-ts,notifications-shared-ts,observatory-server-ts,observatory-shared-ts,permissions-shared-ts,profile-shared-ts,spaces-shared-ts,synthetic-population-server-ts,synthetic-population-shared-ts}/src/**/*.{ts,tsx}"
       ]
     },
     "test:spec:0": {

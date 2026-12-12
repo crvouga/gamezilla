@@ -103,6 +103,37 @@ function* productSourcePaths(): Iterable<string> {
     yield* new Bun.Glob(pattern).scanSync({ cwd: REPO_DIR });
 }
 
+function testInputs(): readonly string[] {
+  const text = readFileSync(
+    join(REPO_DIR, 'pkgs/sync-engine-harness-ts/turbo.json'),
+    'utf8'
+  );
+  const turbo: unknown = JSON.parse(text);
+  if (typeof turbo !== 'object' || turbo === null || !('tasks' in turbo))
+    throw new Error('sync harness turbo.json has no tasks');
+  const tasks = turbo.tasks;
+  if (typeof tasks !== 'object' || tasks === null || !('test' in tasks))
+    throw new Error('sync harness turbo.json has no test task');
+  const testTask = tasks.test;
+  if (
+    typeof testTask !== 'object' ||
+    testTask === null ||
+    !('inputs' in testTask) ||
+    !Array.isArray(testTask.inputs)
+  )
+    throw new Error('sync harness test inputs are not a list');
+  return testTask.inputs.filter(
+    (input): input is string =>
+      typeof input === 'string' && input.startsWith('$TURBO_ROOT$/')
+  );
+}
+
+function inputCovers(path: string, inputs: readonly string[]): boolean {
+  return inputs.some((input) =>
+    new Bun.Glob(input.slice('$TURBO_ROOT$/'.length)).match(path)
+  );
+}
+
 test('the product mutation scan rejects ambient clock and random reads', () => {
   const audit = inspectSource(
     'mutation.ts',
@@ -128,6 +159,8 @@ test('the product mutation scan accepts a body using only arguments', () => {
 
 test('product modules that define or implement mutations avoid direct ambient reads', () => {
   const violations: string[] = [];
+  const uncovered: string[] = [];
+  const inputs = testInputs();
   let files = 0;
   let mutationFiles = 0;
   for (const path of productSourcePaths()) {
@@ -140,8 +173,10 @@ test('product modules that define or implement mutations avoid direct ambient re
     const audit = inspectSource(path, text);
     if (!audit.registersMutation) continue;
     mutationFiles++;
+    if (!inputCovers(path, inputs)) uncovered.push(path);
     violations.push(...audit.violations);
   }
+  expect(uncovered.sort()).toEqual([]);
   expect(mutationFiles).toBeGreaterThan(0);
   expect(violations.sort()).toEqual([]);
 });
