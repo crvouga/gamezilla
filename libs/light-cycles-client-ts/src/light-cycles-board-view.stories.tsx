@@ -92,7 +92,7 @@ type Story = StoryObj<typeof meta>;
 /** Before the round: the count down, and a turn chosen now applies on the first step. */
 export const Countdown: Story = { args: { position: COUNTDOWN } };
 
-/** The round under way: the person steers Comet with keys, swipes or the pad. */
+/** The round under way: the person steers Comet with keys, swipes or taps. */
 export const Riding: Story = {};
 
 /** The person's rider has crashed: they watch until the next round. */
@@ -137,7 +137,7 @@ export const Watching: Story = {
   play: unavailableGuidance,
 };
 
-/** Two riders on one device: one pad each. */
+/** Two riders on one device: swipe either half. */
 export const TwoRidersOnOneDevice: Story = {
   args: { simulation: riding(['white', 'black']) },
   play: async ({ canvasElement }) => sharedTouchBounds(canvasElement),
@@ -345,16 +345,9 @@ function collisionJourney(): Story {
       await expect(
         canvas.getByTestId('game-session-board-arena-rider-2')
       ).toHaveAttribute('data-alive', 'false');
-      const pad = canvas.queryByTestId('game-session-board-red-pad');
-      if (pad !== null) {
-        await expect(pad).toHaveAttribute('aria-hidden', 'true');
-        await expect(
-          canvas.getByTestId('game-session-board-red-pad-up')
-        ).not.toBeVisible();
-        await expect(
-          canvas.getByTestId('game-session-board-red-pad-up')
-        ).toBeDisabled();
-      }
+      await expect(
+        canvas.queryByTestId('game-session-board-arena-steer-2-up')
+      ).toBeNull();
       journey.advance(13);
       flush();
       await expect(
@@ -418,14 +411,6 @@ export const SharedSwipe: Story = {
   render: (args, context) =>
     interactiveRender(3, ['white', 'black'])(args, context),
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    const left = canvas.queryByTestId('game-session-board-black-pad');
-    const right = canvas.queryByTestId('game-session-board-white-pad');
-    if (left && right) {
-      await expect(left.getBoundingClientRect().right).toBeLessThanOrEqual(
-        right.getBoundingClientRect().left
-      );
-    }
     await sharedTouchBounds(canvasElement);
     await sharedSwipe(canvasElement);
   },
