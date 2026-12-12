@@ -354,8 +354,7 @@ jobs:
             exec bun libs/tools-harness-ts/scripts/verify-secrets.ts
           fi
           exec bun run libs/secrets-server-ts/scripts/secrets-run.ts --fixture -- bun run libs/tools-harness-ts/scripts/turbo-ci-run.ts verify:ci
-      - &complete
-        name: Confirm completion within the workflow deadline
+      - name: Confirm completion within the workflow deadline
         run: 'true'
 
   verify-end:
