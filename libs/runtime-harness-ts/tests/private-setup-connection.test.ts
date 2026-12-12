@@ -4,6 +4,17 @@ import { readyKnownSetups } from '@libs/runtime-harness-ts/game-journey';
 import type { Driver } from '@pkgs/ui-testing-root-shared-ts/driver';
 import { journeyDiagnosticDriver } from './journey-diagnostic-driver';
 
+function setupAttribute(
+  id: string,
+  name: string,
+  selected: string,
+  side: 'white' | 'black'
+): string | null {
+  if (name === 'data-bow') return null;
+  if (name === 'data-orientation') return id === selected ? 'h' : null;
+  return id === 'multiplayer-seat-near' && name === 'data-side' ? side : 'h';
+}
+
 function reconnectingSetup(side: 'white' | 'black') {
   let online = false;
   let selected = '';
@@ -23,13 +34,7 @@ function reconnectingSetup(side: 'white' | 'black') {
         ...node,
         isVisible: async () => false,
         wait: async () => {},
-        attribute: async (name) => {
-          if (name === 'data-orientation') return selected === id ? 'h' : null;
-          if (name === 'data-bow') return null;
-          return id === 'multiplayer-seat-near' && name === 'data-side'
-            ? side
-            : null;
-        },
+        attribute: async (name) => setupAttribute(id, name, selected, side),
         tap: async () => {
           if (!online) throw new Error(`node ${id} tap: waiting for visible`);
           events.push(id);
@@ -57,7 +62,7 @@ function reconnectingSetup(side: 'white' | 'black') {
 
 // regression: battleship-setup-seat-readiness-timeout
 // regression: battleship-journey-setup-before-reconnection
-test('both people reconnect before arranging their private setup', async () => {
+test('both people reconnect before arranging the private setup', async () => {
   const host = reconnectingSetup('white');
   const peer = reconnectingSetup('black');
   expect(

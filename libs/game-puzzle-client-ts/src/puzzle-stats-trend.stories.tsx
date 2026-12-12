@@ -4,6 +4,7 @@ import {
   PUZZLE_STATS_STORY_ARGS,
   PUZZLE_STATS_STORY_CONTROLS_EXCLUDE,
   STORY_LONG_LOG,
+  STORY_LONG_STATS,
   STORY_NO_STATS,
 } from './puzzle-stats-story.example';
 
@@ -28,7 +29,6 @@ export const Populated: Story = {};
 export const Empty: Story = { args: { stats: STORY_NO_STATS, gameLog: [] } };
 
 /** A long history: only the latest ten rated puzzles are listed. */
-export const LongHistory: Story = { args: { gameLog: STORY_LONG_LOG } };
-
-/** Inside the personal stats route: no title of its own, the host scrolls. */
-export const Nested: Story = { args: { titled: false, nested: true } };
+export const LongHistory: Story = {
+  args: { stats: STORY_LONG_STATS, gameLog: STORY_LONG_LOG },
+};

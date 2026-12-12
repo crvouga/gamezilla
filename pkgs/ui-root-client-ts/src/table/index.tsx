@@ -56,7 +56,8 @@ export type TableProps<R> = {
  *   announces what it opens.
  * - A column with `sortValue` can order the rows: its header is a button
  *   (`aria-sort` says which way); pressing it again flips the direction. A
- *   phone offers the same choice as "Sort by" chips and a direction button.
+ *   phone offers the same choice as "Sort by" chips (a "Sort by" select
+ *   past four sortable columns) and a direction button.
  *   `defaultSort` sets the first order.
  * - `empty` replaces the rows when there are none (an `EmptyState`).
  * - Columns size to their content; `width="min"` keeps a column as narrow

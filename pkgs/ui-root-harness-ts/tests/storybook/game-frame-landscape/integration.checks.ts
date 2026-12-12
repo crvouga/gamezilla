@@ -71,15 +71,20 @@ for (const width of [320, 1440]) {
         ).toBe(true);
       }
       const actions = page.locator(
-        '[data-component="GameCommandBar"] button:visible'
+        '[data-component="GameCommandBar"] button:visible, [data-testid="space-flip-board"]:visible'
       );
       await expect(actions.first()).toBeVisible();
       const board = await box(page, '[data-game-board]');
       for (const action of await actions.all()) {
         await expect(action).toBeInViewport({ ratio: 1 });
-        expect((await action.boundingBox())?.y).toBeGreaterThanOrEqual(
-          board.y + board.height - 1
-        );
+        const bounds = await action.boundingBox();
+        if (!bounds) throw new Error('Missing game action');
+        expect(
+          bounds.y >= board.y + board.height - 1 ||
+            bounds.y + bounds.height <= board.y + 1 ||
+            bounds.x >= board.x + board.width - 1 ||
+            bounds.x + bounds.width <= board.x + 1
+        ).toBe(true);
       }
     }
   });

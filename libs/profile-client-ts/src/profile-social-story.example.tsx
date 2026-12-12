@@ -163,6 +163,10 @@ export function StorySocialTabs(props: {
   readonly matchActivity?: JSX.Element | undefined;
   readonly leaderboard?: JSX.Element | undefined;
 }): JSX.Element {
+  const othersFriends = (): UserFriendEntry[] =>
+    storyProfileFriends(!props.isOwnProfile).filter(
+      (friend) => friend.username !== props.profileView?.username
+    );
   return (
     <SocialProfileTabsView
       activeTab={props.activeTab}
@@ -184,8 +188,8 @@ export function StorySocialTabs(props: {
             props.friends?.data === undefined
               ? {
                   restricted: false,
-                  total: STORY_FRIENDS.length,
-                  friends: storyProfileFriends(!props.isOwnProfile),
+                  total: othersFriends().length,
+                  friends: othersFriends(),
                 }
               : props.friends.data
           }

@@ -87,7 +87,11 @@ export const YourTurn: Story = {
 export const DrawOffered: Story = {
   args: { position: after(MID_GAME_LONGER), drawToAnswer: true },
   parameters: {
-    table: { turn: 'white', moves: columnsPlayed(MID_GAME_LONGER) },
+    table: {
+      turn: 'white',
+      moves: columnsPlayed(MID_GAME_LONGER),
+      drawOfferedBy: 'black',
+    } satisfies GameTableStory,
   },
   play: async ({ canvasElement }) => {
     await expect(
@@ -219,7 +223,9 @@ const interactiveRender: NonNullable<typeof meta.render> = (args, context) => {
       return game().turn === 1 ? 'white' : 'black';
     },
     get viewer() {
-      return game().turn === 1 ? 'white' : 'black';
+      const { result, turn } = game();
+      const mover = result === 0 ? turn : turn === 1 ? 2 : 1;
+      return mover === 1 ? 'white' : 'black';
     },
     get moves() {
       return game().moves.map((column) => String(column + 1));

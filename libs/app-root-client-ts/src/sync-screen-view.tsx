@@ -4,13 +4,14 @@ import { Button } from '@pkgs/ui-root-client-ts/button';
 import { RefreshCwIcon } from '@pkgs/ui-root-client-ts/icons';
 import { MenuRow } from '@pkgs/ui-root-client-ts/menu-row';
 import { MenuScreen } from '@pkgs/ui-root-client-ts/menu-screen';
-import { MenuSection } from '@pkgs/ui-root-client-ts/menu-section';
+import {
+  MenuSection,
+  MenuSectionContent,
+} from '@pkgs/ui-root-client-ts/menu-section';
 import { Notice } from '@pkgs/ui-root-client-ts/notice';
-import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import type { StatusDotStatus } from '@pkgs/ui-root-client-ts/status-dot';
 import { StatusDot } from '@pkgs/ui-root-client-ts/status-dot';
 import { P } from '@pkgs/ui-root-client-ts/text';
-import { ToastStack } from '@pkgs/ui-root-client-ts/toast-stack';
 import type { JSX } from '@solidjs/web';
 import { type Accessor, Show } from 'solid-js';
 import { ConnectionValue } from './connection-value';
@@ -77,18 +78,25 @@ function StateSection(props: {
           />
         }
       />
-      <ToastStack>
-        <Show when={lastError()}>
-          {(err) => (
-            <Notice tone="error" dataSet={{ testid: 'sync-last-error' }}>
-              <P variant="inherit" tone="inherit" selectable>
-                {err()}
-              </P>
-            </Notice>
-          )}
-        </Show>
-      </ToastStack>
     </MenuSection>
+  );
+}
+
+function LastErrorNotice(props: {
+  readonly status: SyncEngineStatus;
+}): JSX.Element {
+  return (
+    <Show when={lastErrorOf(props.status)}>
+      {(err) => (
+        <MenuSectionContent>
+          <Notice tone="error" dataSet={{ testid: 'sync-last-error' }}>
+            <P variant="inherit" tone="inherit" selectable>
+              {err()}
+            </P>
+          </Notice>
+        </MenuSectionContent>
+      )}
+    </Show>
   );
 }
 
@@ -116,9 +124,9 @@ export function SyncScreenView(props: SyncScreenViewProps): JSX.Element {
         { name: <Trans>Sync</Trans> },
       ]}
     >
-      <MenuSection>
+      <MenuSection title={<Trans>Connection</Trans>}>
         <MenuRow
-          title={t`Connection`}
+          title={t`Status`}
           trailing={
             <ConnectionValue
               value={connectionLabel()}
@@ -136,8 +144,9 @@ export function SyncScreenView(props: SyncScreenViewProps): JSX.Element {
         />
       </MenuSection>
       <StateSection status={props.status} />
+      <LastErrorNotice status={props.status} />
       {props.refusedChanges}
-      <StackVertical>
+      <MenuSectionContent>
         <Button
           title={t`Retry sync`}
           intent="neutral"
@@ -146,7 +155,7 @@ export function SyncScreenView(props: SyncScreenViewProps): JSX.Element {
           onClick={() => props.onRetry()}
           dataSet={{ testid: 'sync-retry' }}
         />
-      </StackVertical>
+      </MenuSectionContent>
     </MenuScreen>
   );
 }

@@ -259,11 +259,15 @@ function SearchIdle(
       <Show
         when={props.recentQueries.length > 0}
         fallback={
-          <EmptyState
-            icon={SearchArt}
-            title={<Trans>Find your friends</Trans>}
-            body={<Trans>Type a username to add someone and play.</Trans>}
-          />
+          <StackVertical grow justify="center" gap="xl">
+            <EmptyState
+              variant="compact"
+              icon={SearchArt}
+              title={<Trans>Find your friends</Trans>}
+              body={<Trans>Type a username to add someone and play.</Trans>}
+            />
+            {props.suggestions}
+          </StackVertical>
         }
       >
         <SearchRecentQueries
@@ -271,8 +275,8 @@ function SearchIdle(
           onSelect={(query) => props.onSelectRecent(query)}
           onClear={() => props.onClearRecent()}
         />
+        {props.suggestions}
       </Show>
-      {props.suggestions}
     </ScreenBodyScrollView>
   );
 }

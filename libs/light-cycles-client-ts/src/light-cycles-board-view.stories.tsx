@@ -101,7 +101,7 @@ export const Crashed: Story = {
   play: playerBounds,
 };
 
-/** The round's winner shows over the arena until the next round starts. */
+/** The round's winner and the count to the next round show in the status line. */
 export const RoundOver: Story = {
   args: { position: ROUND_OVER },
   play: playerBounds,

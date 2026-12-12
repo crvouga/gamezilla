@@ -305,7 +305,7 @@ export const ReachTheHill: Story = {
     await expect(
       canvas.getByTestId('game-session-board-action-e5')
     ).not.toHaveTextContent('★');
-    await expect(await canvas.findByText('avery won')).toBeVisible();
+    await expect(await canvas.findByText('You won')).toBeVisible();
     await expect(
       canvas.queryByTestId('game-session-board-tools')
     ).not.toBeInTheDocument();

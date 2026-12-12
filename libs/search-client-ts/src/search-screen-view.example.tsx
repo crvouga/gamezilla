@@ -1,5 +1,8 @@
 import { useModeration } from '@libs/moderation-client-ts/moderation-context';
-import { usernameText } from '@libs/moderation-shared-ts/display';
+import {
+  usernameLabel,
+  usernameText,
+} from '@libs/moderation-shared-ts/display';
 import { markWritten } from '@libs/moderation-shared-ts/user-written';
 import { DeviceAvatar } from '@libs/profile-client-ts/device-avatar';
 import {
@@ -181,7 +184,7 @@ const STORY_SUGGESTIONS = [
 export function StorySuggestions(): JSX.Element {
   const moderation = useModeration();
   const handle = (person: UserSearchResult): string =>
-    usernameText(moderation(), person.username, person.userId);
+    usernameLabel(moderation(), person.username, person.userId);
   return (
     <StackVertical gap="sm">
       <H2 size="subtitle">People you may know</H2>
@@ -203,7 +206,7 @@ export function StorySuggestions(): JSX.Element {
               onClick={() => undefined}
               accessory={
                 <Button
-                  title="Add"
+                  title="Add friend"
                   intent="neutral"
                   variant="outline"
                   size="sm"

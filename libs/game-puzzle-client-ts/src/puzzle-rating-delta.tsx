@@ -38,12 +38,14 @@ export function PuzzleRatingDelta(props: PuzzleRatingDeltaProps): JSX.Element {
           <Trans>Your rating</Trans>
         </P>
       </StackHorizontal>
-      <H3 size="label" numeral testId="chess-puzzle-summary-rating">
-        {formatPuzzleRating({
-          rating: props.displayRating,
-          provisional: props.provisional,
-        })}
-      </H3>
+      <StackHorizontal>
+        <H3 size="label" numeral testId="chess-puzzle-summary-rating">
+          {formatPuzzleRating({
+            rating: props.displayRating,
+            provisional: props.provisional,
+          })}
+        </H3>
+      </StackHorizontal>
       <StackHorizontal shrink={!props.rated}>
         <P
           variant="bodyBold"

@@ -142,19 +142,21 @@ export function FramePlayersView(props: TableProps): JSX.Element {
     <Show when={props.table.near}>
       {(near) => (
         <>
-          <GamePlayerRail aria-label={t`Players`}>
-            <FrameSeatChipView
-              seat={near()}
-              people={props.people}
-              near
-              own={props.viewerSide === near().side}
-            />
-            <For keyed={false} each={props.table.others}>
-              {(seat) => (
-                <FrameSeatChipView seat={seat()} people={props.people} />
-              )}
-            </For>
-          </GamePlayerRail>
+          <Show when={props.table.shape !== 'board'}>
+            <GamePlayerRail aria-label={t`Players`}>
+              <FrameSeatChipView
+                seat={near()}
+                people={props.people}
+                near
+                own={props.viewerSide === near().side}
+              />
+              <For keyed={false} each={props.table.others}>
+                {(seat) => (
+                  <FrameSeatChipView seat={seat()} people={props.people} />
+                )}
+              </For>
+            </GamePlayerRail>
+          </Show>
           <SeatReclaim seat={near()} onChoose={props.onChoose} />
         </>
       )}
@@ -183,12 +185,23 @@ export function FrameBoardSeatView(
     <Show when={seat()}>
       {(shown) => (
         <GameTableSeat
+          dataSet={{ testid: `game-session-${shown().side}` }}
+          placeTestId={
+            shown().side === props.table.near?.side
+              ? 'game-session-seat-near'
+              : undefined
+          }
           name={
-            <FrameHolderName
-              holder={shown().holder}
-              plainName={shown().plainName}
-              people={props.people}
-            />
+            <Text
+              variant="inherit"
+              testId={`game-session-${shown().side}-person`}
+            >
+              <FrameHolderName
+                holder={shown().holder}
+                plainName={shown().plainName}
+                people={props.people}
+              />
+            </Text>
           }
           avatar={
             <FrameHolderAvatar

@@ -24,6 +24,7 @@ const meta = {
   id: 'games-battleship-target-layout',
   title: 'Organisms/Games/Battleship/Target layout',
   component: BattleshipTargetLayout,
+  parameters: { layout: 'padded' },
 } satisfies Meta<typeof BattleshipTargetLayout>;
 export default meta;
 type Story = StoryObj<typeof meta>;

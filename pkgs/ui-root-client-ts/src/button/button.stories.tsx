@@ -38,6 +38,7 @@ export const States: StoryObj = {
  * @summary The main action in a view
  */
 export const Interactive: StoryObj<typeof meta> = {
+  parameters: { layout: 'padded' },
   args: { title: 'Save', intent: 'primary', size: 'md', variant: 'solid' },
   render: (args) => (
     <StackHorizontal>
@@ -53,14 +54,17 @@ export const Interactive: StoryObj<typeof meta> = {
 };
 /** Keep the action visible but unavailable until its prerequisites are met. */
 export const Disabled: StoryObj<typeof meta> = {
+  parameters: { layout: 'padded' },
   args: { title: 'Save', disabled: true },
 };
 /** Prevent duplicate submissions and show progress while saving. */
 export const Loading: StoryObj<typeof meta> = {
+  parameters: { layout: 'padded' },
   args: { title: 'Save', loading: true, loadingLabel: 'Saving…' },
 };
 /** Uses the same args update channel as Controls and keeps a single Solid mount. */
 export const ArgUpdates: StoryObj<typeof meta> = {
+  parameters: { layout: 'padded' },
   tags: ['!manifest'],
   args: { title: 'Change label' },
   render: (args) => {

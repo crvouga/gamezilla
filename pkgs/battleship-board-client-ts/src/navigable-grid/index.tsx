@@ -15,9 +15,8 @@ type GridProps = CellGridBoardProps & {
   pickup?: ((cell: string) => ShipDrag | undefined) | undefined;
 };
 /**
- * Displays a Battleship fleet or targeting grid as one keyboard and pointer
- * field. A ship can be dragged from any of its segments, and the browser's
- * own pinch zoom stays available.
+ * A Battleship board that pans and zooms, and can hold a cell or drag a ship
+ * across it.
  */
 export function BattleshipNavigableGrid(props: GridProps) {
   let root: HTMLElement | undefined;

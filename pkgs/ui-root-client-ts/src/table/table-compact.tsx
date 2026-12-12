@@ -7,6 +7,7 @@ import { ChipGroup } from '../chip-group/index';
 import { IconButton } from '../icon-button/index';
 import { ChevronDownIcon, ChevronUpIcon } from '../icons';
 import { spaced } from '../layout-classes';
+import { Select } from '../select/index';
 import { useUiCue } from '../theme-context/index';
 import {
   nextSort,
@@ -85,6 +86,8 @@ function CompactRow<R>(props: {
   );
 }
 
+const SORT_CHIPS_MAX = 4;
+
 function CompactSort<R>(props: {
   columns: readonly TableColumn<R>[];
   sort: TableSort | undefined;
@@ -98,15 +101,33 @@ function CompactSort<R>(props: {
     <Show when={sortable().length > 0}>
       <div class="box flex-row items-center gap-ui-sm">
         <div class="box flex-1 min-w-0">
-          <ChipGroup
-            aria-label={t`Sort by`}
-            options={sortable().map((column) => ({
-              key: column.key,
-              label: column.header,
-            }))}
-            selected={props.sort?.key ?? ''}
-            onSelect={(key) => props.onSort(nextSort(undefined, key))}
-          />
+          <Show
+            when={sortable().length > SORT_CHIPS_MAX}
+            fallback={
+              <ChipGroup
+                aria-label={t`Sort by`}
+                options={sortable().map((column) => ({
+                  key: column.key,
+                  label: column.header,
+                }))}
+                selected={props.sort?.key ?? ''}
+                onSelect={(key) => props.onSort(nextSort(undefined, key))}
+              />
+            }
+          >
+            <Select
+              aria-label={t`Sort by`}
+              surfaceTitle={t`Sort by`}
+              placeholder={t`Sort by`}
+              size="sm"
+              options={sortable().map((column) => ({
+                value: column.key,
+                label: column.header,
+              }))}
+              value={props.sort?.key ?? ''}
+              onValueChange={(key) => props.onSort(nextSort(undefined, key))}
+            />
+          </Show>
         </div>
         <Show when={props.sort}>
           {(sort) => (

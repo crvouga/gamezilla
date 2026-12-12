@@ -26,12 +26,17 @@
 }
 .hint {
   display: flex;
-  align-items: flex-start;
-  min-block-size: 2lh;
+  flex-direction: column;
+  align-items: center;
+  min-block-size: calc(var(--ui-space-4) + var(--ui-space-2) + 2lh);
   gap: var(--ui-space-2);
 }
+.hintMark {
+  display: flex;
+  block-size: var(--ui-space-4);
+}
 .hint > :last-child {
-  flex: 1;
+  align-self: stretch;
 }
 .games {
   display: flex;

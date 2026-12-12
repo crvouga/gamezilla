@@ -340,7 +340,7 @@ function thePlacePart7(): void {
 
 function thePlacePart9(): void {
   // regression: hearts-seats-shown-twice
-  test('a board that seats its players is lent each player, and the list of players keeps their ids', () => {
+  test('a board that seats its players is lent each player once, with their ids, and no list of players repeats them', () => {
     const Seated = () => {
       const lend = useGameTableSeat();
       const player = lend?.('black');
@@ -362,12 +362,13 @@ function thePlacePart9(): void {
     }));
     expect(
       document.querySelectorAll('[data-component="GamePlayerChip"]')
-    ).toHaveLength(3);
+    ).toHaveLength(0);
     expect(screen.getAllByTestId('game-session-black')).toHaveLength(1);
     const lent = present(
       document.querySelector('[data-component="GameTableSeat"]'),
       'the lent seat'
     );
+    expect(lent.getAttribute('data-testid')).toBe('game-session-black');
     expect(lent.textContent).toContain('jordan');
     // regression: hearts-seat-dots-unexplained
     expect(lent.querySelector('[data-component="GameSeatSwatch"]')).toBeNull();

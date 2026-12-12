@@ -38,16 +38,21 @@ export type ProfileHandleScreenViewProps = {
 function useUsernameHints(props: ProfileHandleScreenViewProps) {
   const { t } = useLingui();
   const moderation = useModeration();
-  const error = createMemo(() =>
-    moderation().checkWrite('username', props.value.trim().toLowerCase())
-      .allowed
-      ? undefined
-      : t`That username is not allowed`
-  );
   const helperText = createMemo(() => {
     const alias = props.standInName;
     if (alias === null) return undefined;
     return t`Other people see you as ${alias} until you choose a new username`;
+  });
+  const error = createMemo(() => {
+    if (
+      moderation().checkWrite('username', props.value.trim().toLowerCase())
+        .allowed
+    )
+      return undefined;
+    const alias = props.standInName;
+    return alias === null
+      ? t`That username is not allowed`
+      : t`That username is not allowed. Other people see you as ${alias} until you choose a new username`;
   });
   return { error, helperText };
 }

@@ -1,10 +1,10 @@
 import type { DenialView } from '@libs/permissions-client-ts/denial-surface-view';
 import { DenialSurfaceView } from '@libs/permissions-client-ts/denial-surface-view';
 import { t } from '@lingui/core/macro';
-import { GameScreen } from '@pkgs/game-ui-client-ts/game-screen';
 import { GameStat } from '@pkgs/game-ui-client-ts/game-stat';
 import { Plural, Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { Badge, type BadgeIntent } from '@pkgs/ui-root-client-ts/badge';
+import { EmbeddedScreen } from '@pkgs/ui-root-client-ts/embedded-screen';
 import { EmptyState } from '@pkgs/ui-root-client-ts/empty-state';
 import { Grid } from '@pkgs/ui-root-client-ts/grid';
 import { ChevronRightIcon } from '@pkgs/ui-root-client-ts/icons';
@@ -388,8 +388,9 @@ export function GameHistoryScreenView(
     <Show
       when={props.denial}
       fallback={
-        <GameScreen
+        <EmbeddedScreen
           screenId="game-history"
+          width="list"
           title={<Trans>History and stats</Trans>}
           subtitle={<Trans>Finished games, newest first.</Trans>}
           dataSet={{ component: 'GameHistoryScreen' }}
@@ -420,7 +421,7 @@ export function GameHistoryScreenView(
             </StackVertical>
           </Show>
           <HistoryRecords {...props} filter={filter()} />
-        </GameScreen>
+        </EmbeddedScreen>
       }
     >
       {(denial) => <DenialSurfaceView denial={denial()} />}

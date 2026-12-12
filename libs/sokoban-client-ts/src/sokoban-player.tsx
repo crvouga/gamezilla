@@ -191,7 +191,14 @@ export function SokobanPreview(props: PuzzlePreviewProps): JSX.Element {
     return decoded.valid ? decoded.value : null;
   });
   return (
-    <Show when={board()}>
+    <Show
+      when={board()}
+      fallback={
+        <Notice tone="error" dataSet={{ testid: 'sokoban-preview-unreadable' }}>
+          {t`This puzzle cannot be shown.`}
+        </Notice>
+      }
+    >
       {(value) => {
         const pieces = () => ({
           worker: value().worker,
