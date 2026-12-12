@@ -15,10 +15,13 @@ import {
   encodeNumberlinkState,
   numberlinkComplete,
 } from './numberlink-state';
-import type {
-  NumberlinkDefinition,
-  NumberlinkState,
-  Validation,
+import {
+  type Cell,
+  cellKey,
+  type NumberlinkDefinition,
+  type NumberlinkPath,
+  type NumberlinkState,
+  type Validation,
 } from './numberlink-types';
 
 interface NumberlinkMemo {
@@ -120,6 +123,34 @@ function solve(memo: NumberlinkMemo, definition: string): PuzzleSolution {
   };
 }
 
+function samePath(a: readonly Cell[], b: readonly Cell[]): boolean {
+  const forward = a.map(cellKey).join('|');
+  const drawn = b.map(cellKey);
+  return forward === drawn.join('|') || forward === drawn.reverse().join('|');
+}
+
+function hint(
+  memo: NumberlinkMemo,
+  definition: string,
+  state: string
+): string | null {
+  const board = memo.board(definition);
+  if (!board.valid) return null;
+  const progress = memo.progress(board.value, state);
+  if (!progress.valid) return null;
+  const result = solveNumberlink(board.value);
+  if (result.status !== 'solved') return null;
+  const next = result.solution.paths.find((path: NumberlinkPath) => {
+    const drawn = progress.value.paths.find(
+      (entry) => entry.pairId === path.pairId
+    );
+    return drawn === undefined || !samePath(drawn.cells, path.cells);
+  });
+  return next === undefined
+    ? null
+    : JSON.stringify({ pairId: next.pairId, cells: next.cells });
+}
+
 function complete(
   memo: NumberlinkMemo,
   definition: string,
@@ -214,6 +245,7 @@ function createNumberlinkPuzzleContent(): PuzzleContent {
       complete: (definition, state) => complete(memo, definition, state),
     },
     solver: { solve: (definition) => solve(memo, definition) },
+    hint: (definition, state) => hint(memo, definition, state),
     validatePublication: (definition, evidence) =>
       validatePublication(memo, definition, evidence),
     statistics: (definition, state) => statistics(memo, definition, state),

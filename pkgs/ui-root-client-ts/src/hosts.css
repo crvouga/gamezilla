@@ -519,6 +519,7 @@
 
   .surfaceScrollShell .scroll {
     overscroll-behavior: contain;
+    scrollbar-gutter: stable both-edges;
   }
 
   .sheetGrabHandle {
