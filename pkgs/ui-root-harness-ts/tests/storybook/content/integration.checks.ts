@@ -5,14 +5,7 @@ import { expect, test } from '../../../storybook/browser-test';
 test('storybook integration: Apple connection retry fits at 390 pixels', async ({
   page,
 }) => {
-  await open(page, 'screens-account--connect-failed', 390);
-  const retry = page.getByTestId('account-link-provider-apple');
-  await expect(retry).toBeVisible();
-  await expect(page.getByRole('alert')).toContainText("Couldn't reach Apple");
-  await expect(retry).toHaveAccessibleName('Try again');
-  expect(
-    await textBounds(retry.locator('p:not([aria-hidden="true"] p)'))
-  ).toEqual([]);
+  await assertAccountRetry(page, 390);
 });
 
 // regression: friend-long-name-escapes-profile
@@ -41,13 +34,26 @@ test('storybook integration: failed initial population configuration cannot be s
   page,
 }) => {
   await open(page, 'screens-admin-synthetic-population-config--failed', 390);
-  await expect(
-    page.getByRole('button', {
-      name: 'Save synthetic population',
-      exact: true,
-    })
-  ).toBeDisabled();
+  await expectNothingToSave(page, 'failed');
 });
+
+async function expectNothingToSave(page: Page, state: 'loading' | 'failed') {
+  await expect(
+    page.getByText(
+      state === 'loading'
+        ? 'Reading population settings…'
+        : 'Population settings could not be loaded.',
+      { exact: true }
+    )
+  ).toBeVisible();
+  await expect(
+    page.getByTestId('synthetic-population-desired-input')
+  ).toHaveCount(0);
+  await expect(page.getByTestId('synthetic-population-save')).toHaveCount(0);
+  await expect(
+    page.getByRole('button', { name: 'Save synthetic population', exact: true })
+  ).toHaveCount(0);
+}
 
 async function open(page: Page, story: string, width: number) {
   await page.setViewportSize({ width, height: 900 });
@@ -81,10 +87,7 @@ async function textBounds(label: Locator) {
 
 for (const width of [390, 768, 1440]) {
   // regression: account-connect-error-label-clipped
-  for (const story of [
-    'screens-matchmaking-home--choose-time-control',
-    'screens-billing--checkout-provider-unavailable',
-  ])
+  for (const story of ['screens-matchmaking-home--choose-time-control'])
     test(`storybook integration: feedback remains readable in ${story} at ${width}/dark`, async ({
       page,
     }) => {
@@ -97,6 +100,18 @@ for (const width of [390, 768, 1440]) {
       await expect(label).toBeVisible();
       expect(await textBounds(label)).toEqual([]);
     });
+
+  // regression: account-connect-error-label-clipped
+  test(`storybook integration: feedback remains readable in screens-billing--checkout-provider-unavailable at ${width}/dark`, async ({
+    page,
+  }) => {
+    await open(page, 'screens-billing--checkout-provider-unavailable', width);
+    const retry = await expectReadableRetryToast(
+      page,
+      "Couldn't open checkout. Nothing was charged."
+    );
+    await expect(retry).toBeEnabled();
+  });
 
   // regression: account-connect-error-label-clipped
   test(`storybook integration: account retry label stays readable at ${width}/dark`, async ({
@@ -180,7 +195,7 @@ for (const width of [390, 768, 1440])
   });
 
 // regression: synthetic-population-initial-state-fixture-saveable
-for (const state of ['loading', 'failed'])
+for (const state of ['loading', 'failed'] as const)
   test(`storybook integration: initial ${state} cannot save unknown configuration`, async ({
     page,
   }) => {
@@ -189,12 +204,7 @@ for (const state of ['loading', 'failed'])
       `screens-admin-synthetic-population-config--${state}`,
       390
     );
-    await expect(
-      page.getByRole('button', {
-        name: 'Save synthetic population',
-        exact: true,
-      })
-    ).toBeDisabled();
+    await expectNothingToSave(page, state);
   });
 
 // regression: connect-four-finished-fixture-missing-record
@@ -239,12 +249,27 @@ async function expectFinishedRecord(page: Page) {
 
 async function assertAccountRetry(page: Page, width: number) {
   await open(page, 'screens-account--connect-failed', width);
-  const retry = page.getByTestId('account-link-provider-apple');
+  await expectReadableRetryToast(page, "Couldn't reach Apple");
+  const connect = page.getByTestId('account-link-provider-apple');
+  await expect(connect).toBeVisible();
+  await expect(connect).toHaveAccessibleName('Connect');
+  expect(
+    await textBounds(connect.locator('p:not([aria-hidden="true"] p)'))
+  ).toEqual([]);
+}
+
+async function expectReadableRetryToast(page: Page, message: string) {
+  const toast = page.getByRole('alert').filter({ hasText: message });
+  await expect(toast).toHaveCount(1);
+  const text = toast.locator('p').filter({ hasText: message });
+  await expect(text).toBeVisible();
+  expect(await textBounds(text)).toEqual([]);
+  const retry = toast.getByRole('button', { name: 'Try again', exact: true });
   await expect(retry).toBeVisible();
-  await expect(page.getByRole('alert')).toContainText("Couldn't reach Apple");
-  const label = retry.locator('p:not([aria-hidden="true"] p)');
-  expect(await textBounds(label)).toEqual([]);
-  await expect(retry).toHaveAccessibleName('Try again');
+  expect(
+    await textBounds(retry.locator('p:not([aria-hidden="true"] p)'))
+  ).toEqual([]);
+  return retry;
 }
 
 // regression: account-connect-error-label-clipped
@@ -320,12 +345,7 @@ test('storybook integration: literal initial loading cannot save unknown configu
   page,
 }) => {
   await open(page, 'screens-admin-synthetic-population-config--loading', 390);
-  await expect(
-    page.getByRole('button', {
-      name: 'Save synthetic population',
-      exact: true,
-    })
-  ).toBeDisabled();
+  await expectNothingToSave(page, 'loading');
 });
 
 // regression: friend-profile-unavailable-recovery-missing
