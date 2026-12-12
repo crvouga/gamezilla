@@ -11,7 +11,6 @@ import { ttsContentTypeFor } from '@pkgs/tts-root-shared-ts/tts-types';
 import { ttsProviderIdForVoice } from '@pkgs/tts-root-shared-ts/tts-voice';
 import { TtsAudioCache, type TtsAudioCacheLimits } from './tts-audio-cache';
 import { TtsClientError } from './tts-client-error';
-import { isTtsSynthesizeResponse } from './tts-synthesize-response';
 
 type FetchFn = (
   input: RequestInfo | URL,
@@ -25,8 +24,9 @@ export type TtsClientOptions = {
   readonly cacheLimits?: TtsAudioCacheLimits;
 };
 
-export type TtsClientSynthesizeRequest = TtsSynthesizeRequest & {
+export type RecordingRequest = TtsSynthesizeRequest & {
   readonly signal?: AbortSignal;
+  readonly localOnly?: boolean;
 };
 
 function trimBaseUrl(url: string): string {
@@ -47,6 +47,7 @@ export class TtsClient {
   private readonly fetchFn: FetchFn;
   private readonly cache: TtsAudioCache;
   private readonly liveUrls: string[] = [];
+  private disposed = false;
 
   constructor(options: TtsClientOptions) {
     this.base = trimBaseUrl(options.apiUrl);
@@ -62,12 +63,17 @@ export class TtsClient {
   }
 
   dispose(): void {
+    this.disposed = true;
     for (const url of this.liveUrls.splice(0)) revokeObjectUrl(url);
   }
 
   private async issueUri(key: string): Promise<string | null> {
     const url = await this.cache.store.getUri(key);
     if (url === null) return null;
+    if (this.disposed) {
+      revokeObjectUrl(url);
+      throw new TtsClientError('Audio client disposed', 0);
+    }
     this.liveUrls.push(url);
     const expired = this.liveUrls.splice(
       0,
@@ -77,114 +83,55 @@ export class TtsClient {
     return url;
   }
 
-  private async cachedUri(key: string): Promise<string | null> {
-    if (!(await this.cache.contains(key))) return null;
-    const url = await this.issueUri(key);
-    if (url === null) this.cache.forget(key);
-    return url;
+  async loadRecording(req: RecordingRequest): Promise<TtsSynthesizeResponse> {
+    const open = await this.preloadRecording(req);
+    return open();
   }
 
-  async synthesize(
-    req: TtsClientSynthesizeRequest
-  ): Promise<TtsSynthesizeResponse> {
-    const normalizedReq: TtsClientSynthesizeRequest = {
-      ...req,
-      text: normalizeTextForTts(req.text),
-    };
-    const key = await ttsCacheKey({
-      providerId: ttsProviderIdForVoice(normalizedReq.voice),
-      voice: normalizedReq.voice,
-      text: normalizedReq.text,
-      format: normalizedReq.format,
-    });
-
-    const cached = await this.cachedUri(key);
-    if (cached !== null) {
-      return {
-        url: cached,
-        hash: key,
-        contentType: ttsContentTypeFor(req.format),
-        cached: true,
-      };
-    }
-
-    const remote = await this.synthesizeRemote(normalizedReq);
-    const audio = await this.downloadAudio(remote.url, normalizedReq.signal);
-    await this.cache.write(key, audio.bytes, audio.contentType);
-    const localUri = await this.issueUri(key);
-    return {
-      ...remote,
-      url: localUri ?? remote.url,
-      cached: false,
-    };
-  }
-
-  private async synthesizeRemote(
-    req: TtsClientSynthesizeRequest
-  ): Promise<TtsSynthesizeResponse> {
-    const body: TtsSynthesizeRequest = {
-      text: req.text,
+  async preloadRecording(req: RecordingRequest) {
+    const hash = await ttsCacheKey({
+      providerId: ttsProviderIdForVoice(req.voice),
       voice: req.voice,
+      text: normalizeTextForTts(req.text),
       format: req.format,
+    });
+    const contentType = ttsContentTypeFor(req.format);
+    const cached = await this.cache.contains(hash);
+    if (!cached && req.localOnly)
+      throw new TtsClientError('Recording not downloaded', 0);
+    if (!cached) await this.download(hash, req);
+    return async (): Promise<TtsSynthesizeResponse> => {
+      const url = await this.issueUri(hash);
+      if (!url) {
+        this.cache.forget(hash);
+        throw new TtsClientError('Recording unavailable locally', 0);
+      }
+      return { url, hash, contentType, cached };
     };
+  }
 
-    const init: RequestInit = {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
-    };
-    if (req.signal !== undefined) init.signal = req.signal;
-
+  private async download(key: string, req: RecordingRequest) {
+    const url = `${this.base}/api/tts/audio/${key}.${req.format}`;
     const response = await this.fetchFn(
-      `${this.base}/api/tts/synthesize`,
-      init
+      url,
+      req.signal ? { signal: req.signal } : {}
     );
-    if (!response.ok) {
-      const detail = await response.text().catch(() => '');
-      throw new TtsClientError(
-        `tts synthesize failed: HTTP ${response.status} — ${detail.slice(0, 256)}`,
-        response.status
-      );
-    }
-    const raw: unknown = await response.json();
-    if (!isTtsSynthesizeResponse(raw)) {
-      throw new TtsClientError(
-        'tts synthesize returned a malformed body',
-        response.status
-      );
-    }
-    return { ...raw, url: this.absolutize(raw.url) };
-  }
-
-  private async downloadAudio(
-    url: string,
-    signal: AbortSignal | undefined
-  ): Promise<{ bytes: Uint8Array; contentType: string }> {
-    const init: RequestInit = { method: 'GET' };
-    if (signal !== undefined) init.signal = signal;
-    const response = await this.fetchFn(url, init);
-    if (!response.ok) {
-      const detail = await response.text().catch(() => '');
-      throw new TtsClientError(
-        `tts audio download failed: HTTP ${response.status} — ${detail.slice(0, 256)}`,
-        response.status
-      );
-    }
-    const buf = await response.arrayBuffer();
-    const contentType =
-      response.headers.get('Content-Type') ?? 'application/octet-stream';
-    return { bytes: new Uint8Array(buf), contentType };
-  }
-
-  private absolutize(url: string): string {
-    if (url.startsWith('http://') || url.startsWith('https://')) return url;
-    const path = url.startsWith('/') ? url : `/${url}`;
-    if (path.startsWith('/api/')) {
-      return `${this.base}${path}`;
-    }
-    if (path.startsWith('/tts/')) {
-      return `${this.base}/api${path}`;
-    }
-    return `${this.base}${path}`;
+    const contentType = ttsContentTypeFor(req.format);
+    if (
+      !response.ok ||
+      response.headers.get('content-type')?.split(';')[0] !== contentType
+    )
+      throw new TtsClientError('Coach recording unavailable', response.status);
+    const bytes = new Uint8Array(await response.arrayBuffer());
+    const length = response.headers.get('content-length');
+    if (
+      length !== null &&
+      !response.headers.has('content-encoding') &&
+      Number(length) !== bytes.length
+    )
+      throw new TtsClientError('Incomplete recording', response.status);
+    if (!bytes.length)
+      throw new TtsClientError('Empty recording', response.status);
+    await this.cache.write(key, bytes, contentType);
   }
 }

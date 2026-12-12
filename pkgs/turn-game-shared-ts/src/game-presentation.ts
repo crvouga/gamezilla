@@ -92,6 +92,7 @@ export type GamePresentation<View = unknown> = {
   readonly Study?: (props: GameStudyProps) => View;
   readonly name: () => string;
   readonly goal?: () => string;
+  readonly ruleReminder?: () => string;
   readonly coach?: () => Promise<GameCoach>;
   readonly canFlip: boolean;
   readonly id: string;

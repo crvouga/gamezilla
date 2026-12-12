@@ -11,7 +11,7 @@ test("the coach's sound badge covers at most half the head's edge", () => {
     width: 414,
     height: 714,
   });
-  const head = screen.getByRole('button', { name: 'Mute coach' });
+  const head = screen.getByRole('button', { name: 'Coach settings' });
   const art = head.querySelector('img');
   const badge = head.querySelector<HTMLElement>(
     '[data-component="SoundIndicator"]'

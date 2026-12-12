@@ -1,11 +1,14 @@
 import type { GameSession } from '@libs/game-session-shared-ts/game-session-state';
-import { t } from '@lingui/core/macro';
 import { useTimers } from '@pkgs/clock-client-ts/solid';
+import { standingWords } from '@pkgs/game-coach-shared-ts/coach-conversation';
+import {
+  type CoachResponse,
+  CoachSession,
+} from '@pkgs/game-coach-shared-ts/coach-session';
 import {
   useGamePresentation,
   useTurnGames,
 } from '@pkgs/turn-game-client-ts/turn-games-context';
-import { standingWords } from '@pkgs/turn-game-shared-ts/coach-conversation';
 import type {
   CoachMood,
   CoachSuggestion,
@@ -13,6 +16,7 @@ import type {
   MoveVerdict,
 } from '@pkgs/turn-game-shared-ts/game-coach';
 import type { GameSide } from '@pkgs/turn-game-shared-ts/game-rules';
+import { useCoachCue } from '@pkgs/ui-root-client-ts/coach-voice';
 import {
   type Accessor,
   createEffect,
@@ -20,7 +24,7 @@ import {
   createSignal,
   untrack,
 } from 'solid-js';
-import { type CoachSaid, CoachTalk } from './coach-talk';
+import { encouragement } from './coach-encouragement';
 import type { FrameCoach } from './game-frame-view-types';
 import { useCoachMemory } from './use-coach-memory';
 import { readAfter, readInTurns } from './use-coach-reading';
@@ -91,6 +95,8 @@ function useLoadedCoach(
 function samePosition(a: Guided | null, b: Guided | null): boolean {
   return (
     a?.game.id === b?.game.id &&
+    a?.game.fen === b?.game.fen &&
+    a?.side === b?.side &&
     a?.game.moves.length === b?.game.moves.length &&
     a?.guide === b?.guide
   );
@@ -104,25 +110,61 @@ function tookHint(found: Coached, hint: Hint | null): boolean {
   );
 }
 
-function useCoachTalk(
+function reviewMove(
+  timers: ReturnType<typeof useTimers>,
+  rules: ReturnType<typeof useTurnGames>,
+  found: Guided,
+  done: (verdicts: MoveVerdict[]) => void
+) {
+  const { game, side, guide } = found;
+  return readAfter(timers, SETTLE_MS, () => {
+    const turns = rules.turnsForPosition(game.fen);
+    const played = game.moves.map((move) => move.uci);
+    const verdicts: MoveVerdict[] = [];
+    return readInTurns(
+      timers,
+      guide.review({
+        moves: turns?.moves(game.fen, '', played) ?? [],
+        viewer: side,
+        from: Math.max(0, played.length - game.sides.length),
+        quick: true,
+      }),
+      (verdict) => verdicts.push(verdict),
+      () => done(verdicts)
+    );
+  });
+}
+
+function useCoachSession(
   guided: Accessor<Guided | null>,
   hint: Accessor<Hint | null>,
-  store: ConstructorParameters<typeof CoachTalk>[0]
-): Accessor<CoachSaid | null> {
+  store: ConstructorParameters<typeof CoachSession>[0]
+): Accessor<CoachResponse | null> {
   const timers = useTimers();
   const rules = useTurnGames();
-  const [said, setSaid] = createSignal<CoachSaid | null>(null);
-  const talk = new CoachTalk(store);
+  const [said, setSaid] = createSignal<CoachResponse | null>(null);
+  const session = new CoachSession(store, encouragement);
+  const say = useCoachCue(() => {
+    const position = guided();
+    return position ? positionKey(position) : '';
+  });
   let talkingOf = '';
   const meet = (found: Guided): void => {
     if (talkingOf === found.game.id) return;
     talkingOf = found.game.id;
     const greeting =
       lastOwnPly(found) === 0 ? found.guide.greet(store.read().habits) : null;
-    setSaid(talk.begin(found.game.id, greeting));
+    setSaid(session.begin(found.game.id, greeting));
   };
-  const judge = (found: Guided, verdicts: readonly MoveVerdict[]): void => {
-    const heard = talk.judged({
+  const judge = (
+    found: Guided,
+    verdicts: readonly MoveVerdict[],
+    moved: boolean
+  ): void => {
+    if (!samePosition(found, untrack(guided))) return;
+    const heard = session.onMove({
+      ply: found.game.moves.length,
+      viewerToMove: myTurn(found),
       side: found.side,
       turn: ownTurns(found),
       verdicts,
@@ -131,28 +173,19 @@ function useCoachTalk(
     });
     if (heard === 'nothing new') return;
     setSaid(heard === 'nothing to say' ? null : heard);
+    if (!moved || heard === 'nothing to say') return;
+    if (heard.speech) say(heard.speech);
   };
-  createEffect(guided, (found) => {
+  createEffect(guided, (found, before) => {
     if (found === null) return undefined;
+    const moved =
+      before?.game.id === found.game.id &&
+      found.game.moves.length > before.game.moves.length;
     meet(found);
-    const { game, side, guide } = found;
-    if (game.moves.length === 0) return undefined;
-    return readAfter(timers, SETTLE_MS, () => {
-      const turns = rules.turnsForPosition(game.fen);
-      const played = game.moves.map((move) => move.uci);
-      const verdicts: MoveVerdict[] = [];
-      return readInTurns(
-        timers,
-        guide.review({
-          moves: turns?.moves(game.fen, '', played) ?? [],
-          viewer: side,
-          from: Math.max(0, played.length - game.sides.length),
-          quick: true,
-        }),
-        (verdict) => verdicts.push(verdict),
-        () => judge(found, verdicts)
-      );
-    });
+    if (found.game.moves.length === 0) return undefined;
+    return reviewMove(timers, rules, found, (verdicts) =>
+      judge(found, verdicts, moved)
+    );
   });
   return said;
 }
@@ -169,7 +202,7 @@ function hintLine(hint: Hint): Line {
   };
 }
 
-function saidLine(found: Coached, said: CoachSaid): Line {
+function saidLine(found: Coached, said: CoachResponse): Line {
   const { message, mood, topic, verdict } = said;
   return {
     message,
@@ -188,21 +221,6 @@ function outlookLine({ game, side, guide }: Guided): Line {
   };
 }
 
-function companion({ game, side }: Coached): FrameCoach {
-  const mine = myTurn({ game, side });
-  return {
-    line: {
-      message: mine ? t`Your move.` : t`Thinking about its move…`,
-      mood: mine ? 'calm' : 'thinking',
-      contextKey: `${game.id}:${game.moves.length}`,
-      hushed: true,
-    },
-    canHint: false,
-    onHint: () => undefined,
-    hintable: false,
-  };
-}
-
 type CoachedModel = Pick<GameSessionFrameModel, 'current' | 'mySide'>;
 
 function coachedGame(model: CoachedModel): Coached | null {
@@ -212,14 +230,6 @@ function coachedGame(model: CoachedModel): Coached | null {
   return game.mode === 'vs-bot' && game.status === 'active'
     ? { game, side }
     : null;
-}
-
-function useCoachless(coached: Accessor<Coached | null>): Accessor<boolean> {
-  const presentation = useGamePresentation();
-  return createMemo(() => {
-    const found = coached();
-    return found !== null && presentation(found.game.fen).coach === undefined;
-  });
 }
 
 function useHinting(guided: Accessor<Guided | null>) {
@@ -246,7 +256,6 @@ function useHinting(guided: Accessor<Guided | null>) {
 
 export function useLiveCoach(model: CoachedModel) {
   const coached = createMemo(() => coachedGame(model));
-  const coachless = useCoachless(coached);
   const coach = useLoadedCoach(coached);
   const memory = useCoachMemory();
   const guided = createMemo(
@@ -260,7 +269,7 @@ export function useLiveCoach(model: CoachedModel) {
     { equals: samePosition }
   );
   const { asked, hint, ask } = useHinting(guided);
-  const said = useCoachTalk(guided, asked, memory);
+  const said = useCoachSession(guided, asked, memory);
   const line = (found: Guided): Line => {
     const given = hint();
     if (given !== null) return hintLine(given);
@@ -276,8 +285,7 @@ export function useLiveCoach(model: CoachedModel) {
           canHint: myTurn(found) && !fullyShown(hint()),
           onHint: ask,
         };
-      const bare = coached();
-      return bare !== null && coachless() ? companion(bare) : null;
+      return null;
     }),
     pointed: (): string | null => {
       const given = hint();

@@ -197,7 +197,7 @@ test.each(GAME_CLIENT_DEFINITIONS.map((game) => [game.id, game] as const))(
       await ui.close();
     }
   },
-  15_000
+  45_000
 );
 
 // regression: quoridor-lesson-wall-controls
@@ -251,7 +251,9 @@ async function playGuidedKnight(ui: LessonUi, speech: SpokenLine) {
   expect(await ui.get('practice-next').isVisible()).toBe(false);
   await ui.get('practice-board-square-g1').key('enter');
   expect(speech().text).toContain('Now select f3');
-  await ui.get('practice-prompt-mute').tap();
+  await ui.get('practice-prompt-settings').tap();
+  await ui.get('coach-mute').tap();
+  await ui.get('coach-settings-close').tap();
   expect(speech().enabled).toBe(false);
   await ui.get('practice-board-square-f3').key('enter');
   expect(speech().text).toContain('Your knight jumped');

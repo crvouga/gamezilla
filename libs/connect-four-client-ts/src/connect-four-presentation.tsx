@@ -52,6 +52,7 @@ export const connectFourPresentation: GameClientPresentation = {
   canFlip: false,
   cues: connectFourCues,
   name: () => t`Connect Four`,
+  ruleReminder: () => t`Four in a row counts across, down, or diagonally.`,
   goal: () => t`Line up four discs in a row before your opponent does.`,
   Board: ConnectFourGameBoard,
   sideLabel: (side) => (side === 'white' ? t`Red circle` : t`Yellow diamond`),

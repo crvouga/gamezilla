@@ -5,6 +5,7 @@ import { openGameSessionPlace } from './game-session-places';
 
 const MOVES_PLACE_ROWS = [
   'game-session-all-moves',
+  'play-bots-all-moves',
   'game-session-review-start',
 ];
 
