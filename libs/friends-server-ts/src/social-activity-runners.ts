@@ -193,14 +193,21 @@ export const userActivityFeedRunner = implementQuery(userActivityFeed, {
   },
 });
 
-export const userFriendsListRunner = implementQuery(userFriendsList, {
-  async run({ db, env }, { userId }) {
-    const viewerId = env.actorId;
-    const access = await activityAccess({ db, env }, userId);
-    if (!access.can(PERMISSION.profileViewFriends)) {
-      return { restricted: true, total: 0, friends: [] };
-    }
-    const friendRows = await db.query(sql`
+function friendRelation(raw: unknown): UserFriendEntry['relation'] {
+  if (
+    raw === 'self' ||
+    raw === 'friend' ||
+    raw === 'outgoing' ||
+    raw === 'incoming' ||
+    raw === 'none'
+  ) {
+    return raw;
+  }
+  return 'none';
+}
+
+function friendListRows(db: QueryDb, userId: string, viewerId: string) {
+  return db.query(sql`
       WITH target_friends AS (
         SELECT user_high AS fid
         FROM friends_friendships
@@ -256,8 +263,18 @@ export const userFriendsListRunner = implementQuery(userFriendsList, {
       )
       ORDER BY p.username_norm ASC LIMIT ${USER_FRIENDS_LIST_LIMIT}
     `);
+}
+
+export const userFriendsListRunner = implementQuery(userFriendsList, {
+  async run({ db, env }, { userId }) {
+    const viewerId = env.actorId;
+    const access = await activityAccess({ db, env }, userId);
+    if (!access.can(PERMISSION.profileViewFriends)) {
+      return { restricted: true, total: 0, friends: [] };
+    }
+    const friendRows = await friendListRows(db, userId, viewerId);
     const friends: UserFriendEntry[] = friendRows.map((row) => {
-      const relation = row['relation'] as UserFriendEntry['relation'];
+      const relation = friendRelation(row['relation']);
       return {
         userId: String(row['fid'] ?? ''),
         username: writtenText('username', row['username']),
