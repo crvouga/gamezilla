@@ -1,5 +1,6 @@
 import {
   elementScroll,
+  measureElement as measureRow,
   observeElementOffset,
   observeElementRect,
   type VirtualItem,
@@ -17,13 +18,19 @@ import {
 export type { VirtualItem };
 
 export type ListVirtualizerOptions = Pick<
-  VirtualizerOptions<HTMLDivElement, HTMLDivElement>,
+  VirtualizerOptions<HTMLElement, HTMLDivElement>,
   'count' | 'estimateSize' | 'getScrollElement'
 > &
   Partial<
     Pick<
-      VirtualizerOptions<HTMLDivElement, HTMLDivElement>,
-      'overscan' | 'gap' | 'getItemKey' | 'initialRect' | 'observeElementRect'
+      VirtualizerOptions<HTMLElement, HTMLDivElement>,
+      | 'overscan'
+      | 'gap'
+      | 'getItemKey'
+      | 'initialRect'
+      | 'observeElementRect'
+      | 'observeElementOffset'
+      | 'scrollMargin'
     >
   >;
 
@@ -38,17 +45,23 @@ export function createListVirtualizer(
 ): ListVirtualizer {
   const [reports, setReports] = createSignal(0);
   let deriving = false;
-  const resolved = (): VirtualizerOptions<HTMLDivElement, HTMLDivElement> => ({
+  const resolved = (): VirtualizerOptions<HTMLElement, HTMLDivElement> => ({
     observeElementRect,
     observeElementOffset,
     scrollToFn: elementScroll,
     useAnimationFrameWithResizeObserver: true,
+    measureElement: (element, entry, instance) => {
+      const size = measureRow(element, entry, instance);
+      return size > 0
+        ? size
+        : instance.options.estimateSize(instance.indexFromElement(element));
+    },
     ...options(),
     onChange: () => {
       if (!deriving) setReports((count) => count + 1);
     },
   });
-  const instance = new Virtualizer<HTMLDivElement, HTMLDivElement>(
+  const instance = new Virtualizer<HTMLElement, HTMLDivElement>(
     untrack(resolved)
   );
   const items = createMemo(

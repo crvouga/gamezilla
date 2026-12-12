@@ -6,6 +6,7 @@ import { findNamingViolations } from '../naming/naming-rules';
 import { bannedWordViolations, isWordedFile } from './banned-words';
 import { designProfile, designVocabularyViolations } from './design-vocabulary';
 import { determinismLintViolations } from './determinism-lint';
+import { intlFormatterViolations } from './intl-formatters';
 import { layoutEnforcementViolations } from './layout-enforcement';
 import { layoutGeometryViolations } from './layout-geometry';
 import { layoutStabilityViolations } from './layout-stability';
@@ -114,6 +115,19 @@ export function layoutStabilityOk(
       ...layoutGeometryViolations(files),
       ...layoutEnforcementViolations(pkg, readWholeFile),
     ]
+  );
+}
+
+export function intlFormattersOk(
+  pkg: string,
+  sources: readonly { path: string; text: string }[]
+): boolean {
+  return clean(
+    pkg,
+    'Intl formatters are built once and reused — never inside a function (libs/tools-harness-ts/scripts/intl-formatters.ts)',
+    intlFormatterViolations(
+      sources.map((s) => ({ path: `${pkg}/${s.path}`, text: s.text }))
+    )
   );
 }
 

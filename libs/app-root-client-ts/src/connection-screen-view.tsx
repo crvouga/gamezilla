@@ -1,5 +1,5 @@
-// @io-wall-ok locale
 import { Handles } from '@libs/test-ids-shared-ts/handles';
+import { dateTimeFormat } from '@pkgs/intl-format-client-ts/intl-format';
 import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { useLingui as useLinguiRuntime } from '@pkgs/lingui-solid-client-ts/runtime';
 import { RefreshCwIcon } from '@pkgs/ui-root-client-ts/icons';
@@ -63,7 +63,7 @@ function useLastConnectedLabel(): (atMs: number | null) => string {
   return (atMs) =>
     atMs === null
       ? t`Not yet`
-      : new Intl.DateTimeFormat(i18n().locale, {
+      : dateTimeFormat(i18n().locale, {
           dateStyle: 'medium',
           timeStyle: 'short',
         }).format(new Date(atMs));

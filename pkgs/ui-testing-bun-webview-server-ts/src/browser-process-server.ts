@@ -6,6 +6,7 @@ import type {
   DriverNode,
 } from '@pkgs/ui-testing-root-shared-ts/driver';
 import type { TraceBrowserCall } from './browser-call-diagnostics';
+import { type FrameWatch, throwFrameProblems } from './chrome-frame-watch';
 import { type LayoutWatch, throwLayoutProblems } from './chrome-layout-watch';
 import type { CdpCommands, Screencast } from './chrome-screencast';
 import {
@@ -24,6 +25,7 @@ export type BrowserDevice = {
   readonly driver: Driver & { get(id: string, scope?: 'document'): DriverNode };
   readonly view: object;
   readonly layout: LayoutWatch;
+  readonly frames?: FrameWatch;
   readonly screencast?: Screencast & CdpCommands;
   readonly console?: readonly string[];
   readonly network?: readonly string[];
@@ -221,13 +223,27 @@ async function invokeView(
   return invokeMethod(device, call);
 }
 
-async function closeDevice(device: BrowserDevice): Promise<void> {
+async function settleWatches(device: BrowserDevice): Promise<void> {
   try {
     await device.layout.settle();
+  } finally {
+    await device.frames?.settle();
+  }
+}
+
+async function closeDevice(device: BrowserDevice): Promise<void> {
+  try {
+    await settleWatches(device);
   } finally {
     await device.close();
   }
   throwLayoutProblems(device.layout);
+  throwFrameProblems(device.frames);
+}
+
+function throwWatchedProblems(device: BrowserDevice): void {
+  throwLayoutProblems(device.layout);
+  throwFrameProblems(device.frames);
 }
 
 function continuesTheTest(call: BrowserCall): boolean {
@@ -275,7 +291,7 @@ async function runRequest(
   if (current === null) throw invalidRequest();
   if (call.target === 'driver' && call.method === 'close')
     context.device = null;
-  if (continuesTheTest(call)) throwLayoutProblems(current.layout);
+  if (continuesTheTest(call)) throwWatchedProblems(current);
   context.send({ id: request.id, stage: 'executing' });
   return isTracedCall(call) && current.traceCall
     ? current.traceCall(

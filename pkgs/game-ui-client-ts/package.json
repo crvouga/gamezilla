@@ -28,6 +28,7 @@
   "dependencies": {
     "@pkgs/assert-root-shared-ts": "workspace:*",
     "@pkgs/clock-client-ts": "workspace:*",
+    "@pkgs/intl-format-client-ts": "workspace:*",
     "@pkgs/lingui-solid-client-ts": "workspace:*",
     "@pkgs/ui-root-client-ts": "workspace:*",
     "@pkgs/ui-root-shared-ts": "workspace:*",
