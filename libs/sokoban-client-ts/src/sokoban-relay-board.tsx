@@ -202,7 +202,6 @@ function useRelayInput(props: RelayProps) {
   const tap = (target: number) => {
     if (props.disabled) return;
     const robot = frame().bots.indexOf(target);
-    if (robot === seat() && robot >= 0) return gestures.focus(target);
     if (robot === 0 || robot === 1) {
       if (!props.run.players[robot]) props.send({ type: 'join', seat: robot });
       return;
@@ -216,10 +215,6 @@ function useRelayInput(props: RelayProps) {
     rows: () => board().floor.length / board().width,
     step,
     tap,
-    focus: () => {
-      const at = frame().bots[seat()];
-      if (at !== undefined) gestures.focus(at);
-    },
   });
   useRelayCues(props, board);
   return {
@@ -238,11 +233,7 @@ export function RelayBoard(props: RelayProps) {
   const { board, seat, frame, step, gestures, tap, count, solved, blocked } =
     useRelayInput(props);
   const cells = createMemo(() => tiles(board(), frame(), legend()));
-  const targets = useRelayTargets(
-    props,
-    { board, frame, seat, solved, gestures },
-    cells
-  );
+  const targets = useRelayTargets(props, { board, frame, seat, solved }, cells);
   const actors = createMemo(() => pieces(board(), frame(), seat()));
   return (
     <StackVertical align="center" gap="sm">
@@ -265,7 +256,7 @@ export function RelayBoard(props: RelayProps) {
             tap={tap}
           />
         }
-        inputDescription={t`Tap a robot to join or focus. Tap a floor square to walk or an adjacent crate to push. Swipe, use arrows or WASD. Pinch, scroll or hold to zoom.`}
+        inputDescription={t`Tap an available robot to join. Tap a floor square to walk or an adjacent crate to push. Swipe, use arrows or WASD.`}
       />
       <P role="status" variant="label">
         {solved()
@@ -282,7 +273,7 @@ function useRelayTargets(
   props: RelayProps,
   input: Pick<
     ReturnType<typeof useRelayInput>,
-    'board' | 'frame' | 'seat' | 'solved' | 'gestures'
+    'board' | 'frame' | 'seat' | 'solved'
   >,
   cells: () => TileBoardTile[]
 ) {
@@ -291,16 +282,6 @@ function useRelayTargets(
   return createMemo(() => {
     if (props.disabled) return [];
     const robots = frame().bots.flatMap<Target>((index, i) => {
-      if (i === seat())
-        return [
-          {
-            index,
-            label: input.gestures.zoomed()
-              ? t`Show whole board`
-              : t`Focus robot ${i + 1}`,
-            kind: 'actor' as const,
-          },
-        ];
       return props.run.players[i]
         ? []
         : [{ index, label: t`Take robot ${i + 1}`, kind: 'join' as const }];

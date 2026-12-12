@@ -99,7 +99,7 @@ function Canvas(props: { draft: Draft }) {
   );
   return (
     <>
-      <WarehouseCanvas columns={d().width()} rows={d().height()}>
+      <WarehouseCanvas>
         <CellGridBoard
           boardTheme="sokoban"
           label={t`Co-op draft`}

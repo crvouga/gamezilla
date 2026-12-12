@@ -134,17 +134,14 @@ test('storybook integration: Sokoban queued input limit is explicit', async ({
   await capture(page, info, 'queue-full');
 });
 
-test('storybook integration: robot focus, floor routes and direct pushes use touch without a pad', async ({
+test('storybook integration: small boards keep native pinch zoom and accept routes and pushes', async ({
   page,
 }) => {
   await openSokoban(page, 'puzzle--fresh');
   const board = page.getByTestId('sokoban-board');
-  const worker = board.locator('[data-target="actor"]');
-  await expect(page.getByTestId('sokoban-move')).toHaveCount(0);
-  await worker.tap();
-  await expect(board).toHaveAttribute('data-magnified', 'true');
-  await worker.tap();
-  await expect(board).toHaveAttribute('data-magnified', 'false');
+  await expect(board).toHaveCSS('touch-action', 'pinch-zoom');
+  await expect(board.locator('[data-target="actor"]')).toHaveCount(0);
+  await board.getByRole('img', { name: /B4:.*worker/ }).tap();
   await counts(page, 0, 0);
   const crate = board.getByRole('button', { name: /Push [CD]4/ });
   expect((await crate.boundingBox())?.width).toBeGreaterThanOrEqual(44);
@@ -163,6 +160,7 @@ test('storybook integration: co-op robot seats and shared undo live on the same 
   await openSokoban(page, 'relay--together');
   const board = page.getByTestId('relay-board');
   await board.getByRole('button', { name: 'Take robot 1' }).tap();
+  await expect(board.locator('[data-target="actor"]')).toHaveCount(0);
   await board.getByRole('button', { name: 'C2 Floor' }).tap();
   await board.getByRole('button', { name: 'D2 Floor Crate' }).tap();
   await board.getByRole('button', { name: 'Take robot 2' }).tap();

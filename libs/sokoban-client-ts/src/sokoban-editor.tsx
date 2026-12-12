@@ -187,7 +187,7 @@ function Board(props: {
     }))
   );
   return (
-    <WarehouseCanvas columns={props.board.width} rows={props.board.height}>
+    <WarehouseCanvas>
       <CellGridBoard
         boardTheme="sokoban"
         fill

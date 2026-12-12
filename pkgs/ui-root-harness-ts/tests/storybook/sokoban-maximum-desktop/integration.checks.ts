@@ -39,6 +39,10 @@ test('storybook integration: Sokoban gives the warehouse the wide desktop playfi
   await openSokoban(page, 'puzzle--maximum-board');
   const board = await page.getByTestId('sokoban-board').boundingBox();
   if (!board) throw new Error('Board is missing');
+  expect(board.width / 20).toBeGreaterThanOrEqual(44);
+  await expect(page.getByRole('button', { name: 'Look closer' })).toHaveCount(
+    0
+  );
   await expect(page.getByTestId('sokoban-move')).toHaveCount(0);
   const stage = await page.locator('[data-game-slot="stage"]').boundingBox();
   const commands = await page

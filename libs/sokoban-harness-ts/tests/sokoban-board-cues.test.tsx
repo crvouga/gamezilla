@@ -34,7 +34,7 @@ function warehouse(listen: boolean) {
   );
   const surface = view.getByTestId('sokoban-board');
   surface.getBoundingClientRect = () => new DOMRect(0, 0, 350, 300);
-  function pointer(type: string, id: number, x: number, time = 0) {
+  function pointer(type: string, id: number, x: number) {
     const event = new PointerEvent(type, {
       pointerId: id,
       clientX: x,
@@ -42,7 +42,6 @@ function warehouse(listen: boolean) {
       button: 0,
       bubbles: true,
     });
-    Object.defineProperty(event, 'timeStamp', { value: time });
     fireEvent(surface, event);
   }
   return { surface, pointer, moves, heard };
@@ -50,43 +49,6 @@ function warehouse(listen: boolean) {
 
 test('a swipe that steps the worker is a committed move the game cues, so the board is silent', () => {
   const { pointer, moves, heard } = warehouse(true);
-  pointer('pointerdown', 1, 30);
-  pointer('pointerup', 1, 90);
-  expect(moves).toEqual(['right']);
-  expect(heard).toEqual([]);
-});
-
-test('holding to magnify and holding again to fit each tick once', () => {
-  const { surface, pointer, heard } = warehouse(true);
-  pointer('pointerdown', 1, 125, 10);
-  pointer('pointerup', 1, 125, 610);
-  expect(surface.dataset['magnified']).toBe('true');
-  expect(heard).toEqual(['tick']);
-  pointer('pointerdown', 1, 120, 800);
-  pointer('pointerup', 1, 120, 1400);
-  expect(surface.dataset['magnified']).toBe('false');
-  expect(heard).toEqual(['tick', 'tick']);
-});
-
-test('pinching, panning and the zoom keys move the view without a sound', () => {
-  const { surface, pointer, heard } = warehouse(true);
-  pointer('pointerdown', 1, 125);
-  pointer('pointermove', 1, 155);
-  pointer('pointerdown', 2, 220);
-  pointer('pointermove', 2, 285);
-  pointer('pointerup', 2, 285);
-  pointer('pointerup', 1, 155);
-  fireEvent.keyDown(surface, { key: '+' });
-  fireEvent.keyDown(surface, { key: '0' });
-  expect(heard).toEqual([]);
-});
-
-test('without a sound theme the hold still magnifies and the swipe still steps', () => {
-  const { surface, pointer, moves, heard } = warehouse(false);
-  pointer('pointerdown', 1, 125, 10);
-  pointer('pointerup', 1, 125, 610);
-  expect(surface.dataset['magnified']).toBe('true');
-  fireEvent.keyDown(surface, { key: '0' });
   pointer('pointerdown', 1, 30);
   pointer('pointerup', 1, 90);
   expect(moves).toEqual(['right']);

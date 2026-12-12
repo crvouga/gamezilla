@@ -17,7 +17,7 @@ import {
 } from '@pkgs/sokoban-board-client-ts/view-tools';
 import { VisuallyHidden } from '@pkgs/ui-root-client-ts/visually-hidden';
 import type { JSX } from '@solidjs/web';
-import { createMemo, createSignal, Show } from 'solid-js';
+import { createEffect, createMemo, createSignal, Show } from 'solid-js';
 import {
   type BoardWindow,
   cellOf,
@@ -173,7 +173,8 @@ function OutsideChip(props: { readonly outside: OutsideCount }): JSX.Element {
 function useTargets(
   view: ReturnType<typeof createView>,
   props: Props,
-  closer: () => boolean
+  closer: () => boolean,
+  canClose: () => boolean
 ) {
   const { t } = useLingui();
   const worker = () => indexInWindow(props.position.worker, view.frame());
@@ -198,13 +199,14 @@ function useTargets(
         ? [{ index, label: t`Push ${tile.label}`, kind: 'push' as const }]
         : [{ index, label: t`Walk to ${tile.label}`, kind: 'walk' as const }];
     });
+    if (!canClose()) return moves;
     return [
+      ...moves,
       {
         index: at,
         label: closer() ? t`Show whole board` : t`Look closer`,
         kind: 'actor' as const,
       },
-      ...moves,
     ];
   });
   return { worker, targets };
@@ -213,12 +215,13 @@ function useTargets(
 /** A full-board overview with an optional readable view around the worker. */
 export function SokobanPlayBoard(props: Props): JSX.Element {
   const { t } = useLingui();
-  const { view, gestures, tap, targets, closeView } = useBoardCamera(props);
+  const { view, bind, tap, targets, closeView, canClose } =
+    useBoardCamera(props);
   return (
     <>
       <TileBoard
         boardTheme="warehouse"
-        bindPointerInput={gestures.bind}
+        bindPointerInput={bind}
         focusOnEntry={props.focusOnEntry}
         boardTool={
           <WarehouseTargets
@@ -229,7 +232,11 @@ export function SokobanPlayBoard(props: Props): JSX.Element {
           />
         }
         feedback={props.feedback}
-        inputDescription={t`Tap a square to walk or a nearby crate to push. Swipe or use arrow keys to step. Tap the worker or press V to focus. Pinch, scroll or hold to zoom. Drag or use Shift and arrows to pan. Hold again or press 0 to fit.`}
+        inputDescription={
+          canClose()
+            ? t`Tap a square to walk or an adjacent crate to push. Swipe or use arrow keys to step. Tap the worker to switch between close and whole views.`
+            : t`Tap a square to walk or an adjacent crate to push. Swipe or use arrow keys to step.`
+        }
         label={
           closeView()
             ? t`Sokoban board, close view around the worker`
@@ -254,32 +261,40 @@ export function SokobanPlayBoard(props: Props): JSX.Element {
 function useBoardCamera(props: Props) {
   const [chosen, setChosen] = createSignal<boolean | undefined>(undefined);
   const closer = () => chosen() ?? props.startCloser === true;
-  const canClose = () => props.board.width > 8 || props.board.height > 8;
-  const closeView = () => canClose() && closer();
+  const large = () => props.board.width > 8 || props.board.height > 8;
+  const [smallCells, setSmallCells] = createSignal(true);
+  const canClose = () =>
+    large() && (smallCells() || closer() || props.startCloser === true);
+  const closeView = () => large() && closer();
   const view = createView(props, closeView);
-
-  function focus() {
-    if (gestures.zoomed()) gestures.fit();
-    else if (canClose()) setChosen(!closeView());
-    else gestures.focus(worker());
-  }
+  const { worker, targets } = useTargets(view, props, closeView, canClose);
   const tap = (index: number) => {
-    if (index === worker()) focus();
-    else props.onTile(view.indexInBoard(index));
+    if (index !== worker()) props.onTile(view.indexInBoard(index));
+    else if (canClose()) setChosen(!closeView());
   };
   const gestures = useWarehouseGestures({
     puzzle: () => props.board,
-    focus,
-    reset: () => setChosen(false),
     columns: () => view.frame().columns,
     rows: () => view.frame().rows,
     step: (direction) => props.onDirection(direction),
     tap,
   });
-  const { worker, targets } = useTargets(
-    view,
-    props,
-    () => closeView() || gestures.zoomed()
+  const [element, setElement] = createSignal<HTMLElement>();
+  function bind(board: HTMLElement) {
+    gestures.bind(board);
+    setElement(board);
+  }
+  createEffect(
+    () => (large() && !closeView() ? element() : undefined),
+    (board) => {
+      if (!board || typeof ResizeObserver === 'undefined') return;
+      const observer = new ResizeObserver(([entry]) => {
+        if (entry && entry.contentRect.width > 0)
+          setSmallCells(entry.contentRect.width / props.board.width < 44);
+      });
+      observer.observe(board);
+      return () => observer.disconnect();
+    }
   );
-  return { view, gestures, tap, targets, closeView };
+  return { view, bind, tap, targets, closeView, canClose };
 }

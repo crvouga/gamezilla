@@ -159,7 +159,7 @@ test('a board that fits the screen has no close view to start in', async () => {
   small.view.unmount();
 });
 
-test('holding the robot to zoom never repeats or submits a move', async () => {
+test('an interrupted touch never repeats or submits a move', async () => {
   const { board, view, actions, time } = await player();
   fireEvent.pointerDown(board, { clientX: 10, clientY: 20 });
   time.clock.advance(800);

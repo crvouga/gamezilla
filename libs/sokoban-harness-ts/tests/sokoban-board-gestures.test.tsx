@@ -22,7 +22,7 @@ function warehouse() {
   ));
   const board = view.getByTestId('sokoban-board');
   board.getBoundingClientRect = () => new DOMRect(0, 0, 350, 300);
-  function pointer(type: string, id: number, x: number, time = 0) {
+  function pointer(type: string, id: number, x: number) {
     const event = new PointerEvent(type, {
       pointerId: id,
       clientX: x,
@@ -30,42 +30,38 @@ function warehouse() {
       button: 0,
       bubbles: true,
     });
-    Object.defineProperty(event, 'timeStamp', { value: time });
     fireEvent(board, event);
   }
   return { board, pointer, moves };
 }
 
 test('a second finger owns the rest of the gesture, including a cancelled pinch and the remaining finger release', () => {
-  const { board, pointer, moves } = warehouse();
+  const { pointer, moves } = warehouse();
   pointer('pointerdown', 1, 125);
   pointer('pointermove', 1, 155);
   pointer('pointerdown', 2, 220);
   pointer('pointermove', 2, 285);
-  expect(board.dataset['magnified']).toBe('true');
   pointer('pointercancel', 2, 285);
   pointer('pointermove', 1, 40);
   pointer('pointerup', 1, 40);
   expect(moves).toEqual([]);
-  fireEvent.keyDown(board, { key: '0' });
   pointer('pointerdown', 3, 30);
   pointer('pointerup', 3, 90);
   expect(moves).toEqual(['right']);
 });
 
-test('holding with one pointer zooms about the contact, tapping uses the transformed square, and a second hold fits', () => {
+test('a drag back to its origin and a context menu cannot push a crate', () => {
   const { board, pointer, moves } = warehouse();
-  pointer('pointerdown', 1, 125, 10);
-  pointer('pointerup', 1, 125, 610);
-  expect(board.dataset['magnified']).toBe('true');
+  pointer('pointerdown', 1, 125);
+  pointer('pointermove', 1, 165);
+  pointer('pointerup', 1, 125);
+  pointer('pointerdown', 2, 125);
+  fireEvent.contextMenu(board);
+  pointer('pointerup', 2, 125);
   expect(moves).toEqual([]);
-  pointer('pointerdown', 1, 200, 700);
-  pointer('pointerup', 1, 200, 740);
-  expect(moves).toEqual([24]);
-  pointer('pointerdown', 1, 120, 800);
-  pointer('pointerup', 1, 120, 1400);
-  expect(board.dataset['magnified']).toBe('false');
-  expect(moves).toEqual([24]);
+  pointer('pointerdown', 3, 125);
+  pointer('pointerup', 3, 125);
+  expect(moves).toEqual([23]);
 });
 
 test('lost capture and interruption abandon pending gameplay', () => {
@@ -80,7 +76,7 @@ test('lost capture and interruption abandon pending gameplay', () => {
 });
 
 // regression: sokoban-pan-at-fit-submits-step
-test('a keyboard pan at fit cannot push the adjacent crate', () => {
+test('modified arrow keys cannot push the adjacent crate', () => {
   const { board, moves } = warehouse();
   fireEvent.keyDown(board, { key: 'ArrowRight', shiftKey: true });
   expect(moves).toEqual([]);

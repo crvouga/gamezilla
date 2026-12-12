@@ -11,13 +11,13 @@ test.use({
 });
 
 // regression: sokoban-motion-global-in-view-mode
-test('storybook integration: Sokoban touch board inspection, push and undo', async ({
+test('storybook integration: Sokoban cancelled touch, swipe and undo', async ({
   page,
 }, info) => {
   await inspectWarehouse(page, info, 'touch');
 });
 
-test('storybook integration: inspecting the co-op workshop never paints until a clean tap', async ({
+test('storybook integration: co-op workshop ignores interrupted touches and paints once per tap', async ({
   page,
 }) => {
   await openSokoban(page, 'relay--together');
@@ -38,10 +38,7 @@ test('storybook integration: inspecting the co-op workshop never paints until a 
       type: 'touchStart',
       touchPoints: [finger(1, 0.4), finger(2, 0.6)],
     });
-    await touch.send('Input.dispatchTouchEvent', {
-      type: 'touchMove',
-      touchPoints: [finger(1, 0.2), finger(2, 0.8)],
-    });
+
     await touch.send('Input.dispatchTouchEvent', {
       type: 'touchEnd',
       touchPoints: [],
@@ -63,7 +60,6 @@ test('storybook integration: inspecting the co-op workshop never paints until a 
   }
   await expect(page.getByRole('button', { name: 'Undo edit' })).toBeDisabled();
   const cell = page.getByTestId('relay-cell-8');
-  await cell.press('0');
   await cell.tap();
   await expect(page.getByText('Place both robots.')).toBeVisible();
   await page.getByRole('button', { name: 'Undo edit' }).tap();

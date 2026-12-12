@@ -62,21 +62,6 @@ function mountPlayer(keyboard: boolean) {
   return { view, actions, time };
 }
 
-test('the worker itself is the focus control on desktop and touch', () => {
-  for (const keyboard of [true, false]) {
-    const { view, actions } = mountPlayer(keyboard);
-    const board = view.getByTestId('sokoban-board');
-    const robot = view.getByRole('button', { name: 'Look closer' });
-    expect(board.contains(robot)).toBe(true);
-    fireEvent.click(robot);
-    expect(board.dataset['magnified']).toBe('true');
-    fireEvent.keyDown(board, { key: 'v' });
-    expect(board.dataset['magnified']).toBe('false');
-    expect(actions).toEqual([]);
-    view.unmount();
-  }
-});
-
 test('directional keys steer once with and without focus', () => {
   const { view, actions } = mountPlayer(true);
   const board = view.getByTestId('sokoban-board');
