@@ -37,9 +37,10 @@ test('rarer commands disclose, keep disabled semantics and restore focus without
     </ThemeProvider>
   ));
   const more = view.getByTestId('tools-more');
-  expect(view.queryByTestId('tools-recall') === null).toBe(false);
+  expect(view.queryByTestId('tools-recall')).toBeNull();
   expect(view.queryByTestId('tools-pass') === null).toBe(true);
   fireEvent.click(more);
+  expect(view.getByTestId('tools-recall')).toBeTruthy();
   expect(view.getAllByRole('button', { name: 'Play word' })).toHaveLength(1);
   expect(view.getByTestId('tools-undo').hasAttribute('disabled')).toBe(true);
   fireEvent.click(view.getByTestId('tools-pass'));

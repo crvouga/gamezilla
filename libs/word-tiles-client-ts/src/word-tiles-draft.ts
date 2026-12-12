@@ -3,13 +3,7 @@ import {
   type WordTilesPosition,
 } from '@libs/word-tiles-shared-ts/word-tiles-position';
 import type { GameBoardProps } from '@pkgs/turn-game-shared-ts/game-presentation';
-import {
-  type Accessor,
-  createEffect,
-  createMemo,
-  createSignal,
-  untrack,
-} from 'solid-js';
+import { type Accessor, createMemo, createSignal } from 'solid-js';
 import type { LexiconState } from './use-word-tiles-lexicon';
 import { type Candidate, newCandidate, rebase } from './word-tiles-candidate';
 import { previewCandidate, type WordTilesPreview } from './word-tiles-preview';
@@ -32,15 +26,13 @@ export function createWordTilesDraft(
   lexicon: WordTilesDraft['lexicon']
 ): WordTilesDraft {
   const position = createMemo(() => decodePosition(props.position));
-  const [candidate, setCandidate] = createSignal(
-    untrack(() => newCandidate(props.position, props.hand))
-  );
-  createEffect(
-    () => [props.position, props.hand, props.syncKey] as const,
-    ([shown, hand]) => {
-      setCandidate((c) => rebase(c, shown, hand));
-    }
-  );
+  const syncKey = createMemo(() => props.syncKey);
+  const [candidate, setCandidate] = createSignal<Candidate>((previous) => {
+    syncKey();
+    return previous
+      ? rebase(previous, props.position, props.hand)
+      : newCandidate(props.position, props.hand);
+  });
   const preview = createMemo(() => {
     const decoded = position();
     return decoded === null

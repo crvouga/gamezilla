@@ -1,3 +1,4 @@
+import paint from '@pkgs/game-ui-client-ts/game-tile/game-tile.module.css';
 import {
   type UiCuePort,
   useUiCue,
@@ -5,12 +6,13 @@ import {
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
 import { Button as SdkButton } from '@ui-sdk/solid/button';
-import { For, onSettled, Show } from 'solid-js';
+import { createEffect, For, Show } from 'solid-js';
 import {
   bindWordPointers,
   type Contact,
 } from '../word-tile-board/word-tile-navigation';
 import styles from './tile-rack.module.css';
+import { createRackFace } from './word-drag-face';
 
 export type TileRackTile = {
   readonly id: string;
@@ -42,15 +44,18 @@ export type TileRackProps = {
 export function TileRack(props: TileRackProps): JSX.Element {
   const cue = useUiCue();
   let rack: HTMLDivElement | undefined;
-  onSettled(() =>
-    rack ? bindRackDrag(rack, () => props.placement, cue) : undefined
+  createEffect(
+    () => props.placement?.boardId,
+    (id) =>
+      rack && id ? bindRackDrag(rack, () => props.placement, cue) : undefined
   );
   return (
     <div class={styles['frame']}>
       <div
         ref={rack}
+        data-return-rack={props.placement?.boardId}
         data-drag-enabled={String(props.placement !== undefined)}
-        class={styles['rack']}
+        class={`${styles['rack']} ${paint['wordSurface']}`}
         role="group"
         aria-label={props.label}
         data-testid={props.testId}
@@ -77,7 +82,7 @@ export function TileRack(props: TileRackProps): JSX.Element {
               }}
             >
               <span class={styles['letter']} aria-hidden="true">
-                {tile().placed ? '' : tile().letter}
+                {tile().placed ? '↩' : tile().letter}
               </span>{' '}
               <Show when={props.showPoints !== false}>
                 <span class={styles['points']} aria-hidden="true">
@@ -94,6 +99,7 @@ export function TileRack(props: TileRackProps): JSX.Element {
 
 type RackPlacement = {
   readonly boardId: string;
+  readonly swap?: (tile: string, other: string) => void;
   readonly place: (tile: string, square: string) => void;
 };
 
@@ -116,46 +122,27 @@ function rackTileAt(target: EventTarget | null): HTMLElement | null {
   return target.closest<HTMLElement>('[data-rack-tile]');
 }
 
-function createRackFace(doc: Document, rack: HTMLElement, tile: HTMLElement) {
-  let face: HTMLElement | undefined;
-  return {
-    follow(p: Contact): void {
-      face ??= mountRackFace(doc, rack, tile);
-      face.style.transform = `translate(${p.x}px, ${p.y}px) translate(-50%, -100%)`;
-    },
-    remove(): void {
-      face?.remove();
-    },
-  };
-}
-
-function mountRackFace(
-  doc: Document,
+function dropTarget(
   rack: HTMLElement,
-  tile: HTMLElement
-): HTMLElement {
-  const face = doc.createElement('span');
-  face.className = styles['floating'] ?? '';
-  face.setAttribute('aria-hidden', 'true');
-  face.append(...Array.from(tile.children, (part) => part.cloneNode(true)));
-  face.popover = 'manual';
-  rack.append(face);
-  face.showPopover();
-  tile.setAttribute('data-lifted', 'true');
-  return face;
-}
-
-function dropCellAt(
-  doc: Document,
-  boardId: string,
+  tile: HTMLElement,
+  binding: RackPlacement,
   p: Contact
 ): HTMLElement | undefined {
-  const hit = doc
-    .elementFromPoint(p.x, p.y)
-    ?.closest<HTMLElement>('[data-cell]');
+  const element = rack.ownerDocument.elementFromPoint(p.x, p.y);
+  const other = rackTileAt(element);
+  if (
+    binding.swap &&
+    other &&
+    other !== tile &&
+    other.dataset['placed'] !== 'true' &&
+    rack.contains(other) &&
+    other.getAttribute('aria-disabled') === 'false'
+  )
+    return other;
+  const hit = element?.closest<HTMLElement>('[data-cell]');
   if (
     hit?.closest('[data-drop-board]')?.getAttribute('data-drop-board') ===
-      boardId &&
+      binding.boardId &&
     hit.dataset['state'] === 'empty' &&
     hit.getAttribute('aria-disabled') === 'false'
   )
@@ -169,14 +156,18 @@ function startRackDrag(
   placement: () => RackPlacement | undefined,
   cue: UiCuePort
 ): RackInteraction | undefined {
-  const doc = rack.ownerDocument;
   const tile = rackTileAt(event.target);
   const binding = placement();
-  if (!tile || !binding || tile.getAttribute('aria-disabled') === 'true')
+  if (
+    !tile ||
+    !binding ||
+    tile.dataset['placed'] === 'true' ||
+    tile.getAttribute('aria-disabled') === 'true'
+  )
     return undefined;
   const id = tile.dataset['rackTile'];
   if (!id) return undefined;
-  const face = createRackFace(doc, rack, tile);
+  const face = createRackFace(rack.ownerDocument, rack, tile);
   let target: HTMLElement | undefined;
   const clear = () => {
     target?.removeAttribute('data-drop-target');
@@ -184,12 +175,9 @@ function startRackDrag(
     face.remove();
   };
   return {
-    allowPinch: false,
-    move(_previous, current) {
-      const p = current.get(event.pointerId);
-      if (!p) return;
+    move(p) {
+      const next = dropTarget(rack, tile, binding, p);
       face.follow(p);
-      const next = dropCellAt(doc, binding.boardId, p);
       if (target !== next) {
         target?.removeAttribute('data-drop-target');
         next?.setAttribute('data-drop-target', 'true');
@@ -197,15 +185,23 @@ function startRackDrag(
       }
     },
     release(p) {
-      const square = dropCellAt(doc, binding.boardId, p)?.dataset['cell'];
-      clear();
-      if (
-        square &&
+      const current = placement();
+      const hit =
+        current &&
+        current.boardId === binding.boardId &&
         tile.isConnected &&
         tile.getAttribute('aria-disabled') === 'false'
-      ) {
+          ? dropTarget(rack, tile, current, p)
+          : undefined;
+      clear();
+      const square = hit?.dataset['cell'];
+      const other = hit?.dataset['rackTile'];
+      if (square && current) {
         cue('pick');
-        placement()?.place(id, square);
+        current.place(id, square);
+      } else if (other && current?.swap) {
+        cue('choose');
+        current.swap(id, other);
       } else cue('cancel');
     },
     cancel: clear,

@@ -1,4 +1,5 @@
 import { createBoardArrival } from '@pkgs/game-ui-client-ts/game-board-stage/board-presentation';
+import paint from '@pkgs/game-ui-client-ts/game-tile/game-tile.module.css';
 import {
   type UiCuePort,
   useUiCue,
@@ -25,12 +26,9 @@ function activateCell(
   cue: UiCuePort
 ): void {
   props.onFocusIndex(props.index);
-  if (!cell?.enabled) return;
+  if (props.board.readOnly || !cell?.enabled) return;
   const id = cell.id;
-  if (
-    props.board.purpose !== 'locator' &&
-    props.board.canActivate?.(id) !== false
-  )
+  if (props.board.canActivate?.(id) !== false)
     cue(cell.state === 'tentative' ? 'cancel' : 'pick');
   props.board.onActivate?.(id);
 }
@@ -103,7 +101,17 @@ function BoardCellAxes(props: {
 
 function BoardCell(props: BoardCellProps): JSX.Element {
   const cue = useUiCue();
-  const cell = createMemo(() => props.cells()[props.index]);
+  const current = createMemo(() => props.cells()[props.index]);
+  const cell = createMemo<WordTileBoardCell | undefined>((previous) => {
+    const next = current();
+    return previous?.state === 'empty' &&
+      next?.state === 'empty' &&
+      previous.label === next.label &&
+      previous.square === next.square &&
+      previous.id === next.id
+      ? previous
+      : next;
+  });
   const arrived = createBoardArrival(
     () => cell()?.state === 'committed' || cell()?.state === 'recent'
   );
@@ -111,19 +119,22 @@ function BoardCell(props: BoardCellProps): JSX.Element {
     <span class={styles['tile']}>
       <SdkButton
         type="button"
-        class={styles['cell']}
+        class={`${styles['cell']} ${paint['wordSquare']}`}
         data-index={props.index}
         data-cell={cell()?.id}
+        data-letter={cell()?.letter}
         data-testid={`${props.board.testId}-cell-${cell()?.id ?? ''}`}
         data-arrived={arrived() || undefined}
         data-state={cell()?.state ?? 'empty'}
         data-square={cell()?.square ?? 'none'}
         aria-label={cell()?.label}
-        aria-disabled={cell()?.enabled === true ? 'false' : 'true'}
+        aria-disabled={
+          !props.board.readOnly && current()?.enabled ? 'false' : 'true'
+        }
         tabindex={props.focusable ? 0 : -1}
         onFocus={() => props.onFocusIndex(props.index)}
         onKeyDown={(event) => props.onKey(event, props.index)}
-        onClick={() => activateCell(props, cell(), cue)}
+        onClick={() => activateCell(props, current(), cue)}
       >
         <CellContent board={props.board} cell={cell} />
       </SdkButton>
@@ -141,6 +152,7 @@ export function BoardRows(props: {
   board: WordTileBoardProps;
   enlarged: boolean;
   cells: () => readonly WordTileBoardCell[];
+
   focusIndex: () => number;
   onFocusIndex: (index: number) => void;
   onKey: (event: KeyboardEvent, index: number) => void;
