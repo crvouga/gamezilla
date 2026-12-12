@@ -8,6 +8,7 @@ import type { GameSession } from '@libs/game-session-shared-ts/game-session-stat
 import { GameSessionsAttr } from '@libs/game-session-shared-ts/game-session-state';
 import { scenarioAction } from '@libs/harness-ts/actor-ui';
 import { type ProductHarness, productExtra } from '@libs/harness-ts/harness';
+import { partitioned } from '@libs/harness-ts/observations';
 import {
   openRoomCommandProbe,
   type RoomAnswer,
@@ -16,7 +17,10 @@ import {
 import { SpaceDeviceCommand } from '@libs/spaces-shared-ts/space-device-control';
 import { present } from '@pkgs/assert-root-shared-ts/present';
 import { hostLimit } from '@pkgs/gherkin-shared-ts/registry';
+import { readGameSessionProbe } from './game-session-probe';
 import { splitCommittedProposal } from './played-rules';
+
+const RECONNECT_WAIT_MS = 5000;
 
 function historyChoices(
   game: GameSession,
@@ -194,6 +198,48 @@ async function sendHistoryMove(
   }
 }
 
+function roomGame(s: ProductHarness, spaceId: string): GameSession {
+  const state = s.harness.roomNode.inspect(`space:${spaceId}`)?.committedState;
+  if (state === undefined) throw new Error('history has no room');
+  const game = GameSessionsAttr.from(state).current;
+  if (game === null) throw new Error('history needs a game');
+  return game;
+}
+
+async function showsGame(
+  s: ProductHarness,
+  actor: string,
+  game: GameSession
+): Promise<boolean> {
+  const probe = await readGameSessionProbe(s, actor);
+  if (probe === null) return true;
+  return probe.connected && probe.current?.moves.length === game.moves.length;
+}
+
+/**
+ * A history probe connects as the seat's own device, which the room answers by
+ * dropping that device. It comes back only after its reconnect delay, so the
+ * next choice would otherwise reach a screen that is offline and behind.
+ */
+async function awaitSeatDevices(
+  s: ProductHarness,
+  spaceId: string,
+  devices: ReadonlyMap<string, SeatDevice>
+): Promise<void> {
+  const game = roomGame(s, spaceId);
+  for (const { actorName } of devices.values()) {
+    if (partitioned(s).some((pair) => pair.split('|').includes(actorName)))
+      continue;
+    for (let waited = 0; !(await showsGame(s, actorName, game)); ) {
+      if (waited >= RECONNECT_WAIT_MS)
+        throw new Error(`${actorName} did not reconnect after the history`);
+      waited += 100;
+      await s.session.advanceTime(100);
+      await s.harness.drainServerFetch();
+    }
+  }
+}
+
 export const playGameSessionHistory = scenarioAction({
   name: 'playGameSessionHistory',
   act: async (s, args: HistoryArgs) => {
@@ -213,5 +259,6 @@ export const playGameSessionHistory = scenarioAction({
       probes.close();
     }
     await s.session.advanceTime(0);
+    await awaitSeatDevices(s, args.spaceId, devices);
   },
 });

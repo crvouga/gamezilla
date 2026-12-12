@@ -6,7 +6,9 @@ import { pollUntil, scenarioAction } from '@libs/harness-ts/actor-ui';
 import type { ProductHarness } from '@libs/harness-ts/harness';
 import { productExtra } from '@libs/harness-ts/harness';
 import { accountIdOf } from '@libs/harness-ts/identity';
+import { asControllingDevice } from '@libs/spaces-harness-ts/room-command-probe';
 import { readSpaceLink } from '@libs/spaces-harness-ts/spaces-ui-reads';
+import { SpaceDeviceControlAttr } from '@libs/spaces-shared-ts/space-device-control';
 import { hostLimit } from '@pkgs/gherkin-shared-ts/registry';
 import { newCommandId } from '@pkgs/room-root-shared-ts/ids';
 import type {
@@ -88,14 +90,51 @@ function spaceIdOfLink(link: string | null, hostId: string): string {
   return id;
 }
 
+function controllingClientId(
+  s: ProductHarness,
+  spaceId: string,
+  identity: string
+): string | null {
+  const state = s.harness.roomNode.inspect(`space:${spaceId}`)?.committedState;
+  if (state === undefined) return null;
+  return (
+    SpaceDeviceControlAttr.controls.from(state)[identity]?.clientId ?? null
+  );
+}
+
+/**
+ * A probe that speaks as the controlling device takes its connection, and the
+ * device comes back only after its reconnect delay.
+ */
+async function awaitDeviceInRoom(
+  s: ProductHarness,
+  spaceId: string,
+  clientId: string
+): Promise<void> {
+  await pollUntil(
+    s,
+    async () => {
+      await s.session.advanceTime(POLL_MS);
+      await s.harness.drainServerFetch();
+      const roster = s.harness.roomNode.inspect(`space:${spaceId}`)?.roster;
+      return roster?.some((actor) => actor.clientId === clientId) ? true : null;
+    },
+    {
+      maxMs: WAIT_MS,
+      stepMs: POLL_MS,
+      description: 'the probed device to reconnect',
+    }
+  );
+}
+
 async function openProbeTransport(args: {
   readonly s: ProductHarness;
   readonly actorId: string;
   readonly spaceId: string;
   readonly identity: string;
-  readonly commandId: string;
+  readonly clientId: string;
 }) {
-  const { s, actorId, spaceId, identity, commandId } = args;
+  const { s, actorId, spaceId, identity, clientId } = args;
   const env = await s.harness.client(actorId);
   const device = s.actors.get(actorId);
   const sessionToken =
@@ -111,7 +150,7 @@ async function openProbeTransport(args: {
     apiUrl: '',
     identity,
     installId,
-    clientId: `${actorId}-room-probe-${commandId}`,
+    clientId,
     getSessionToken: () => sessionToken,
     clock: env.clock,
     timers: env.timers,
@@ -141,12 +180,14 @@ export const attemptHostPuzzleCommand = scenarioAction({
     const payload = await commandPayload(s, hostId, command);
     const commandId = newCommandId(s.harness.server.createId);
     const frames: unknown[] = [];
+    const controlling = controllingClientId(s, spaceId, identity);
+    const clientId = controlling ?? `${actorId}-room-probe-${commandId}`;
     const transport = await openProbeTransport({
       s,
       actorId,
       spaceId,
       identity,
-      commandId,
+      clientId,
     });
     const unsubscribe = transport.subscribe((raw) => {
       frames.push(typeof raw === 'string' ? JSON.parse(raw) : raw);
@@ -158,7 +199,14 @@ export const attemptHostPuzzleCommand = scenarioAction({
         kind: ROOM_WIRE_KIND.command,
         id: commandId,
         ts: s.harness.clock.now(),
-        payload,
+        payload:
+          controlling === null
+            ? payload
+            : asControllingDevice(
+                s.harness.roomNode,
+                { topic: `space:${spaceId}`, identity, clientId },
+                payload
+              ),
       });
       const reply = await pollUntil(
         s,
@@ -174,6 +222,7 @@ export const attemptHostPuzzleCommand = scenarioAction({
       unsubscribe();
       transport.destroy();
     }
+    if (controlling !== null) await awaitDeviceInRoom(s, spaceId, controlling);
   },
 });
 
