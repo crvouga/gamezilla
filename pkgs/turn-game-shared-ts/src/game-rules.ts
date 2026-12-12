@@ -143,7 +143,10 @@ export type GameRules = GamePositionRules & {
   readonly setup?: PrivateSetupRules;
   readonly hands?: DealtHandsRules;
   readonly prepare?: () => Promise<void>;
-  readonly turnOrder?: 'rotation' | 'rules';
+  readonly turnOrder?:
+    | 'rotation'
+    | 'rules'
+    | ((position: string) => 'rotation' | 'rules');
   readonly id: string;
   readonly recognizes: (position: string) => boolean;
   readonly initial: () => string;
@@ -298,10 +301,18 @@ export function publicAction(
   return rules.setup.resolve(position, proposal, setups);
 }
 
+export function rulesChooseTurn(rules: GameRules, position: string): boolean {
+  return (
+    (typeof rules.turnOrder === 'function'
+      ? rules.turnOrder(position)
+      : rules.turnOrder) === 'rules'
+  );
+}
+
 function assertMatchedTurns(game: RegisteredGame): void {
   if (game.capabilities.matchmaking === undefined || !isTurnRules(game.rules))
     return;
-  if (game.rules.turnOrder === 'rules')
+  if (rulesChooseTurn(game.rules, game.rules.initial()))
     throw new Error(
       `${game.rules.id}: matched games rotate turns (their abort window and first-move clock count one move per side) — a game whose rules name the next side is offered in game sessions`
     );

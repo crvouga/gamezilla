@@ -48,7 +48,7 @@ export function assertGameSessionPosition(
       throw new Error('The retained simulation position is invalid');
     return;
   }
-  const replayed = turns.replay(actions, actions.length);
+  const replayed = replaySession(turns, game.fen, actions, actions.length);
   const simulation = rules.simulation(turns.id);
   const matches =
     simulation?.commands === undefined
@@ -61,6 +61,16 @@ export function assertGameSessionPosition(
     );
   rememberGameSessionPosition(game, turns);
 }
+function replaySession(
+  turns: GameRules,
+  position: string,
+  actions: readonly string[],
+  ply: number
+): string {
+  if (actions.length === 0 && turns.configuration)
+    return turns.configuration.restart(position);
+  return turns.replay(actions, ply);
+}
 export function gameSessionPositionAt(
   game: GameSession,
   ply: number,
@@ -70,7 +80,9 @@ export function gameSessionPositionAt(
   if (!Number.isInteger(ply) || ply < 0 || ply > game.moves.length) return null;
   const turns = rules.turnsForPosition(game.fen);
   if (turns === undefined) return ply === 0 ? game.fen : null;
-  return turns.replay(
+  return replaySession(
+    turns,
+    game.fen,
     game.moves.map((move) => move.uci),
     ply
   );

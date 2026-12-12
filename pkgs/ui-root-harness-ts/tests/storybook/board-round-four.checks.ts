@@ -8,11 +8,11 @@ const index = readStoryIndex(
 );
 
 // regression: battleship-placement-detached-overview
-test('screens-games-battleship-setup--enlarged-placement regression battleship-placement-detached-overview', async ({
+test('screens-games-battleship-setup--arrange-full-fleet regression battleship-placement-detached-overview', async ({
   page,
 }) => {
   const story =
-    index.entries['screens-games-battleship-setup--enlarged-placement'];
+    index.entries['screens-games-battleship-setup--arrange-full-fleet'];
   if (!story) throw new Error('Missing literal regression story');
   const scenario = visualScenarios(story).find((item) => item.width === 390);
   if (!scenario) throw new Error('Missing phone scenario');
