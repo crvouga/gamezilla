@@ -45,4 +45,3 @@ export function DiscCell(props: {
 function discMark(disc: number): string {
   return disc === 1 ? '●' : disc === 2 ? '◆' : '';
 }
-

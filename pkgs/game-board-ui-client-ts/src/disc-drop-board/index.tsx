@@ -1,9 +1,5 @@
-import {
-  useGameBoardPreview,
-} from '@pkgs/game-ui-client-ts/game-board-stage/board-presentation';
-import {
-  rackPaint,
-} from '@pkgs/game-ui-client-ts/game-tile/disc-art';
+import { useGameBoardPreview } from '@pkgs/game-ui-client-ts/game-board-stage/board-presentation';
+import { rackPaint } from '@pkgs/game-ui-client-ts/game-tile/disc-art';
 import { SwapText } from '@pkgs/ui-root-client-ts/text';
 import { useUiCue } from '@pkgs/ui-root-client-ts/theme-context';
 import { ariaBoolean } from '@pkgs/ui-root-shared-ts/aria-boolean';
@@ -19,7 +15,7 @@ import {
   Show,
 } from 'solid-js';
 import { focusVisible, nextColumn } from './column-focus';
-import {DiscCell} from './disc-cell';
+import { DiscCell } from './disc-cell';
 import styles from './disc-drop-board.module.css';
 import { RackViewport } from './rack-gestures';
 export type DiscDropBoardProps = {
@@ -112,7 +108,9 @@ export function DiscDropBoard(props: DiscDropBoardProps): JSX.Element {
       data-board-drawing
       data-preview-cell={input.target() ?? -1}
       data-cells={JSON.stringify(props.cells)}
-      data-playable={String(props.interactive && !thumbnail() && !input.inspecting())}
+      data-playable={String(
+        props.interactive && !thumbnail() && !input.inspecting()
+      )}
       data-won={String(props.winning.length > 0)}
       data-keyboard-help={String(input.keyboard())}
       data-inspecting={String(input.inspecting())}
