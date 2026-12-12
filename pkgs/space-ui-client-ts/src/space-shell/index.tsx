@@ -46,6 +46,7 @@ type SpaceSessionStatus = {
   readonly content: JSX.Element;
   readonly readOnly: boolean;
   readonly liveReadOnly?: boolean;
+  readonly transientNotice?: boolean;
 };
 
 const Context = createContext<SpaceSessionStatus | null>(null);
@@ -248,8 +249,8 @@ export function SpaceShell(props: SpaceShellProps): JSX.Element {
       <SpaceBar {...props} />
       <ToastStack
         persistent={session?.readOnly === true}
-        placement="top"
-        reserve
+        placement={session?.transientNotice ? 'above-commands' : 'top'}
+        reserve={!session?.transientNotice}
         dataSet={{ component: 'SpaceSessionNotice' }}
       >
         {session?.content}
