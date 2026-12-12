@@ -265,6 +265,7 @@ test('a completed puzzle still being saved shows the pending position in its not
   expect(screen.getByTestId('content-attempt-complete').textContent).toBe(
     'Puzzle solvedSaving your position…'
   );
+  expect(screen.getAllByText('Saving your position…')).toHaveLength(1);
 });
 
 test('a completed puzzle with a save error shows the previous saved position in its notice', () => {
@@ -275,6 +276,9 @@ test('a completed puzzle with a save error shows the previous saved position in 
   expect(screen.getByTestId('content-attempt-complete').textContent).toBe(
     'Puzzle solvedYour previous position is still saved on this device.'
   );
+  expect(
+    screen.getAllByText('Your previous position is still saved on this device.')
+  ).toHaveLength(1);
 });
 
 // regression: puzzle-refused-move-claimed-saved

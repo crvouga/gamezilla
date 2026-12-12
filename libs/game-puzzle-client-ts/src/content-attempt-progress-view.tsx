@@ -178,7 +178,7 @@ function AttemptPanel(props: PuzzlePackStageScreenViewProps): JSX.Element {
         </StackVertical>
       </Show>
       <AttemptFigures {...props} />
-      <Show when={!completionSaved(props)}>
+      <Show when={!props.complete || props.playtest}>
         <ContentAttemptSaveStatus {...props} />
       </Show>
       <Show when={props.playtest}>
