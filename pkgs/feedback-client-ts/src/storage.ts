@@ -64,6 +64,7 @@ type KeptAttachmentDescription = Pick<AttachmentFile, 'name' | 'contentType'>;
 
 const JSON_TYPE = 'application/json';
 const TURN_DIGITS = 12;
+const MAX_TRAIL_WRITES = 64;
 
 const isDraftScreenshot: Check = (value) =>
   hasFields(value, { id: isText, contentType: isText, auto: isBoolean });
@@ -89,6 +90,9 @@ function isStoredDraft(value: unknown): value is StoredDraft {
 }
 
 export class BugReportStorage {
+  private trailSaving: Promise<void> | null = null;
+  private trailDirty = false;
+
   constructor(
     private readonly store: ObjectStore,
     private readonly createId: () => string
@@ -279,5 +283,25 @@ export class BugReportStorage {
 
   saveTrail(events: readonly DebugEvent[]): Promise<void> {
     return this.writeJson('trail.json', events).catch(() => undefined);
+  }
+
+  keepTrail(snapshot: () => readonly DebugEvent[]): Promise<void> {
+    this.trailDirty = true;
+    this.trailSaving ??= this.writeTrail(snapshot);
+    return this.trailSaving;
+  }
+
+  private async writeTrail(
+    snapshot: () => readonly DebugEvent[]
+  ): Promise<void> {
+    for (
+      let writes = 0;
+      this.trailDirty && writes < MAX_TRAIL_WRITES;
+      writes++
+    ) {
+      this.trailDirty = false;
+      await this.saveTrail(snapshot());
+    }
+    this.trailSaving = null;
   }
 }

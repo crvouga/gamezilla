@@ -64,6 +64,47 @@ export const LAYOUT_ENFORCEMENT: readonly EnforcementPoint[] = [
     why: 'every live browser tab is measured',
   },
   {
+    file: 'pkgs/ui-testing-bun-webview-server-ts/src/chrome-frame-monitor.ts',
+    holds: [
+      'export const FROZEN_FRAME_MS = 100;',
+      "['long-animation-frame', 'longtask']",
+      '.observe({ type, buffered: true })',
+    ],
+    why: 'every frame of a tenth of a second or more is seen, from the first script on',
+  },
+  {
+    file: 'pkgs/ui-testing-bun-webview-server-ts/src/chrome-frame-watch.ts',
+    holds: [
+      'Page.addScriptToEvaluateOnNewDocument',
+      'if (frame.durationMs < FROZEN_FRAME_MS) return;',
+      'throw new MainThreadFreezeError(problems);',
+    ],
+    why: 'any frame that blocks the main thread for a tenth of a second fails the browser test',
+  },
+  {
+    file: 'pkgs/ui-testing-bun-webview-server-ts/src/browser-process-server.ts',
+    holds: [
+      'throwFrameProblems(device.frames);',
+      'if (continuesTheTest(call)) throwWatchedProblems(current);',
+    ],
+    why: 'a freeze fails the next step and the close of every browser test',
+  },
+  {
+    file: 'pkgs/ui-testing-bun-webview-server-ts/src/native-browser-boot.ts',
+    holds: ['await openFrames(view, serializedOpener, options.initialUrl)'],
+    why: 'every spec browser watches main-thread frames',
+  },
+  {
+    file: 'apps/product-ts/src/live-browser-tab.ts',
+    holds: ['const frames = await watchViewFrames(', '\n    frames,\n'],
+    why: 'every live journey browser tab watches main-thread frames',
+  },
+  {
+    file: 'libs/app-root-client-ts/src/perf-assertions.ts',
+    holds: ['frozenFrame: 100,', "'long-animation-frame'"],
+    why: 'development builds crash on a frame that blocks the main thread for a tenth of a second',
+  },
+  {
     file: 'apps/product-ts/src/root.ts',
     holds: ['installLayoutStabilityMonitor(\n  window,'],
     why: 'the app is measured before it starts',
@@ -104,6 +145,7 @@ export const LAYOUT_ENFORCEMENT: readonly EnforcementPoint[] = [
     holds: [
       'failures.find(isLayoutStabilityError)',
       'if (shifted !== undefined) throw shifted;',
+      'failures.find(isMainThreadFreezeError)',
     ],
     why: 'a live spec fails when a page it opened shifted',
   },
