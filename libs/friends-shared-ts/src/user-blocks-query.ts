@@ -13,6 +13,7 @@ export const userBlocks = defineQuery({
       SELECT id, blocker_id, blocked_id, created_at, deleted_at
       FROM friends_blocks
       WHERE blocked_id = ${ctx.env.actorId}
+      ORDER BY id
 `);
     return { friends_blocks: rows };
   },

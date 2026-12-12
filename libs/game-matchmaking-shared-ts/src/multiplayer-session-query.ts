@@ -31,6 +31,7 @@ function participantProfilesSql(actor: string) {
       p.username_changed_at, p.deleted_at
     FROM profile AS p
     INNER JOIN participant_ids AS pid ON pid.id = p.id
+    ORDER BY p.id
   `;
 }
 
@@ -42,7 +43,7 @@ export const multiplayerSessionQuery = defineQuery({
     const [players, games, searches, ratings, setups, hands, profiles] =
       await Promise.all([
         ctx.db.query(
-          sql`SELECT * FROM chess_multiplayer_players WHERE owner_id = ${actor}`
+          sql`SELECT * FROM chess_multiplayer_players WHERE owner_id = ${actor} ORDER BY id`
         ),
         ctx.db.query(sql`
       WITH user_games AS (
@@ -55,18 +56,18 @@ export const multiplayerSessionQuery = defineQuery({
         SELECT * FROM chess_multiplayer_games WHERE blue_id = ${actor}
       )
       SELECT * FROM user_games
-      ORDER BY created_at DESC`),
+      ORDER BY created_at DESC, id ASC`),
         ctx.db.query(
-          sql`SELECT * FROM chess_opponent_searches WHERE owner_id = ${actor}`
+          sql`SELECT * FROM chess_opponent_searches WHERE owner_id = ${actor} ORDER BY id`
         ),
         ctx.db.query(
-          sql`SELECT * FROM chess_multiplayer_ratings WHERE owner_id = ${actor}`
+          sql`SELECT * FROM chess_multiplayer_ratings WHERE owner_id = ${actor} ORDER BY id`
         ),
         ctx.db.query(
-          sql`SELECT * FROM chess_multiplayer_setups WHERE owner_id = ${actor}`
+          sql`SELECT * FROM chess_multiplayer_setups WHERE owner_id = ${actor} ORDER BY id`
         ),
         ctx.db.query(
-          sql`SELECT * FROM chess_multiplayer_hands WHERE owner_id = ${actor}`
+          sql`SELECT * FROM chess_multiplayer_hands WHERE owner_id = ${actor} ORDER BY id`
         ),
         ctx.db.query(participantProfilesSql(actor)),
       ]);
