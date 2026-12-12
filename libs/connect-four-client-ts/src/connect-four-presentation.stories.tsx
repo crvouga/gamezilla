@@ -87,7 +87,11 @@ export const YourTurn: Story = {
 export const DrawOffered: Story = {
   args: { position: after(MID_GAME_LONGER), drawToAnswer: true },
   parameters: {
-    table: { turn: 'white', moves: columnsPlayed(MID_GAME_LONGER) },
+    table: {
+      turn: 'white',
+      moves: columnsPlayed(MID_GAME_LONGER),
+      drawOfferedBy: 'black',
+    } satisfies GameTableStory,
   },
   play: async ({ canvasElement }) => {
     await expect(

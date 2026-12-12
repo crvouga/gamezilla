@@ -27,6 +27,7 @@ import type {
   FrameClock,
   FrameConnection,
   FramePhase,
+  FramePlay,
   FramePlaySeat,
   FrameRecord,
   FrameResult,
@@ -86,6 +87,7 @@ export type GameTableStory = {
       }
     | undefined;
   readonly connection?: FrameConnection | undefined;
+  readonly drawOfferedBy?: GameSide | undefined;
 };
 
 const HOLDERS = {
@@ -259,6 +261,36 @@ function tableShape(props: TableProps): FrameTable['shape'] {
   return props.sides.length > 2 ? 'rail' : 'strip';
 }
 
+function tableDrawOffer(
+  props: TableProps,
+  seated: boolean
+): Partial<Pick<FramePlay, 'drawOffered' | 'drawOfferer' | 'canAnswerDraw'>> {
+  const by = props.drawOfferedBy;
+  if (by === undefined) return {};
+  return {
+    drawOffered: true,
+    drawOfferer: { person: HOLDERS[by].id, plainName: HOLDERS[by].name },
+    canAnswerDraw: seated,
+  };
+}
+
+function tablePlay(
+  props: TableProps,
+  seated: boolean,
+  actions: Parameters<typeof frameActionItems>[0]
+): FramePlay {
+  return {
+    ...FRAME_NO_PLAY,
+    ...tableDrawOffer(props, seated),
+    canOfferDraw:
+      seated &&
+      props.presentation.frame.drawOffers &&
+      props.drawOfferedBy === undefined,
+    canResign: seated,
+    ...frameActionItems(actions, props.board.testId),
+  };
+}
+
 function sessionBoard(props: TableProps, viewer: () => GameSide | null) {
   return untrack(() => {
     const board: GameFrameBoardProps = merge(props.board, {
@@ -315,12 +347,7 @@ function GameFrameTable(props: TableProps): JSX.Element {
           .filter((side) => side !== near())
           .map((side) => playSeat(props, side)),
       }}
-      play={{
-        ...FRAME_NO_PLAY,
-        canOfferDraw: seated() && props.presentation.frame.drawOffers,
-        canResign: seated(),
-        ...frameActionItems(session.actions(), props.board.testId),
-      }}
+      play={tablePlay(props, seated(), session.actions())}
       result={
         props.ending === undefined ? null : tableResult(props, props.ending)
       }
