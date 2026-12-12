@@ -5,13 +5,16 @@ import { SpaceSessionStatusProvider } from '@pkgs/space-ui-client-ts/space-shell
 import { Badge } from '@pkgs/ui-root-client-ts/badge';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { Icon } from '@pkgs/ui-root-client-ts/icon';
+import { IconButton } from '@pkgs/ui-root-client-ts/icon-button';
 import {
   ActivityIcon,
+  ArrowLeftRightIcon,
   EyeIcon,
   WifiOffIcon,
 } from '@pkgs/ui-root-client-ts/icons';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { Text } from '@pkgs/ui-root-client-ts/text';
+import { useLayoutMode } from '@pkgs/ui-root-client-ts/use-layout-mode';
 import { VisuallyHidden } from '@pkgs/ui-root-client-ts/visually-hidden';
 import type { JSX } from '@solidjs/web';
 import { createEffect, createMemo, createSignal, Show } from 'solid-js';
@@ -160,6 +163,7 @@ function DeviceNotice(props: DeviceControlProps): JSX.Element {
 
 /** Shows which device controls play and lets a spectator take control when the space permits it. */
 export function SpaceDeviceControlBar(props: DeviceControlProps): JSX.Element {
+  const mode = useLayoutMode();
   const copy = useControlCopy(props);
   const { t } = useLingui();
   return (
@@ -199,16 +203,31 @@ export function SpaceDeviceControlBar(props: DeviceControlProps): JSX.Element {
         </VisuallyHidden>
       </Show>
       <Show when={props.following}>
-        <Button
-          title={props.pending ? t`Switching…` : t`Take over`}
-          aria-label={
-            props.pending ? t`Switching…` : t`Take over on this device`
+        <Show
+          when={mode() === 'compact' && waiting(props)}
+          fallback={
+            <Button
+              title={props.pending ? t`Switching…` : t`Take over`}
+              aria-label={
+                props.pending ? t`Switching…` : t`Take over on this device`
+              }
+              size="sm"
+              disabled={!!waiting(props) || props.pending}
+              onClick={props.onTakeControl}
+              dataSet={{ testid: 'space-use-this-device' }}
+            />
           }
-          size="sm"
-          disabled={!!waiting(props) || props.pending}
-          onClick={props.onTakeControl}
-          dataSet={{ testid: 'space-use-this-device' }}
-        />
+        >
+          <IconButton
+            label={props.pending ? t`Switching…` : t`Take over on this device`}
+            size="lg"
+            disabled
+            onClick={props.onTakeControl}
+            dataSet={{ testid: 'space-use-this-device' }}
+          >
+            <ArrowLeftRightIcon size="lg" color="icon" />
+          </IconButton>
+        </Show>
       </Show>
     </StackHorizontal>
   );

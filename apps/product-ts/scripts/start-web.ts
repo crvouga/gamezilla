@@ -76,22 +76,33 @@ export async function startWeb(args: {
   readonly testHooks: boolean;
 }): Promise<ChildProcess> {
   const useNode = existsSync(PRODUCT_VITE_BIN);
+  const cwd = useNode ? join(REPO_ROOT, 'apps/product-ts') : REPO_ROOT;
+  const env = {
+    ...localProcessEnv(process.env),
+    LOCALHOST_STACK: '1',
+    VITE_PORT: new URL(args.origin).port,
+    VITE_API_URL: args.apiOrigin,
+    VITE_LOCAL_PREVIEW_API_ORIGIN: args.apiOrigin,
+    ...(args.frozen ? { PRODUCT_DEV_FROZEN: '1' } : {}),
+    ...(args.testHooks ? { VITE_TEST_HOOKS: '1' } : {}),
+  };
+  const preview = args.frozen && args.testHooks && useNode;
+  const output = join(args.dataDir, 'browser-test-build');
+  if (preview) {
+    const build = spawn(
+      'node',
+      [PRODUCT_VITE_BIN, 'build', '--outDir', output],
+      { cwd, env, stdio: 'inherit' }
+    );
+    await waitForChildExit(build);
+  }
+  const command = preview ? ['preview', '--outDir', output] : [];
   const child = spawn(
     useNode ? 'node' : 'bun',
-    useNode ? [PRODUCT_VITE_BIN, '--host', '127.0.0.1'] : [...PRODUCT_DEV_ARGS],
-    {
-      cwd: useNode ? join(REPO_ROOT, 'apps/product-ts') : REPO_ROOT,
-      stdio: ['inherit', 'inherit', 'pipe'],
-      env: {
-        ...localProcessEnv(process.env),
-        LOCALHOST_STACK: '1',
-        VITE_PORT: new URL(args.origin).port,
-        VITE_API_URL: args.apiOrigin,
-        VITE_LOCAL_PREVIEW_API_ORIGIN: args.apiOrigin,
-        ...(args.frozen ? { PRODUCT_DEV_FROZEN: '1' } : {}),
-        ...(args.testHooks ? { VITE_TEST_HOOKS: '1' } : {}),
-      },
-    }
+    useNode
+      ? [PRODUCT_VITE_BIN, ...command, '--host', '127.0.0.1']
+      : [...PRODUCT_DEV_ARGS],
+    { cwd, env, stdio: ['inherit', 'inherit', 'pipe'] }
   );
   observeChildFailures(child, args, `${NAMESPACE}-web`);
   await waitForHttp(`${args.origin}/`);
