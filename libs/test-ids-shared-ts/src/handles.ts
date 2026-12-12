@@ -264,6 +264,7 @@ export const Handles = {
   gameChoice: (screen: string) => `game-choice-${screen}`,
   multiplayerBoard: 'multiplayer-board',
   spaceHostChoosesGame: 'space-host-chooses-game',
+  spaceHostLeads: 'space-host-leads',
   chessPuzzlePlayScreen: 'chess-puzzle-play-screen',
   chessPuzzleBoardFrame: 'chess-puzzle-board-frame',
   chessPuzzleBoard: 'chess-puzzle-board',

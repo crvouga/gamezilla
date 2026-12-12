@@ -25,6 +25,7 @@ import {
 import { PUZZLE_SCREEN } from './puzzle-screens';
 import { usePuzzleHistory } from './use-puzzle-history';
 import type { PuzzleReviewCursor } from './use-puzzle-review-board';
+import { useCanLeadSpacePuzzle } from './use-puzzle-space-role';
 
 /** One logged puzzle's review, wired to the synced puzzle and game log. */
 export function PuzzleReviewBody(props: {
@@ -65,6 +66,7 @@ export function PuzzleReviewBody(props: {
 export function PuzzleReviewScreen(): JSX.Element {
   const dispatch = useSpaceRoomDispatch();
   const gameScreen = useGameScreen();
+  const leads = useCanLeadSpacePuzzle();
   const puzzleId = useSpaceRoomSelector(
     PuzzleReviewAttr.selectedReviewPuzzleId.from
   );
@@ -72,11 +74,13 @@ export function PuzzleReviewScreen(): JSX.Element {
     solveIdx: useSpaceRoomSelector(
       PuzzleReviewAttr.selectedReviewSolveIdx.from
     ),
-    seek: (solveIdx) => dispatch(SeekPuzzleReview({ solveIdx })),
+    seek: (solveIdx) => {
+      if (leads()) dispatch(SeekPuzzleReview({ solveIdx }));
+    },
   };
 
   const backToStats = (): void => {
-    dispatch(SelectReviewPuzzle({ puzzleId: null, solveIdx: 0 }));
+    if (leads()) dispatch(SelectReviewPuzzle({ puzzleId: null, solveIdx: 0 }));
     gameScreen.show(PUZZLE_SCREEN.stats);
   };
 
