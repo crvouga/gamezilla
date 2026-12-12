@@ -4,6 +4,7 @@ import { GameActionButton } from '@pkgs/game-ui-client-ts/game-action-button';
 import { GameScreen } from '@pkgs/game-ui-client-ts/game-screen';
 import { FixedGameSession } from '@pkgs/game-ui-client-ts/game-session-layout';
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
+import { useSpaceSessionStatus } from '@pkgs/space-ui-client-ts/space-shell';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import {
   ArrowLeftIcon,
@@ -39,6 +40,11 @@ function BackToSpaceButton(props: Props): JSX.Element {
   );
 }
 
+function useStartsNextGame(props: Props): () => boolean {
+  const session = useSpaceSessionStatus();
+  return () => !session?.readOnly && props.next.plays && props.next.canCreate;
+}
+
 function FinishedGameActions(
   props: Props & { variant?: 'solid' | 'outline' }
 ): JSX.Element {
@@ -58,11 +64,9 @@ function FinishedGameActions(
 }
 
 function ResultPrimaryAction(props: Props): JSX.Element {
+  const startsNextGame = useStartsNextGame(props);
   return (
-    <Show
-      when={props.next.plays && props.next.canCreate}
-      fallback={<BackToSpaceButton {...props} />}
-    >
+    <Show when={startsNextGame()} fallback={<BackToSpaceButton {...props} />}>
       <Show
         when={props.phase === 'cancelled'}
         fallback={<FinishedGameActions {...props} />}
@@ -82,9 +86,10 @@ function ResultPrimaryAction(props: Props): JSX.Element {
 }
 
 function NextActions(props: Props): JSX.Element {
+  const startsNextGame = useStartsNextGame(props);
   return (
     <GameActionBar aria-label={t`What next`} items={[]} width="content">
-      <Show when={props.next.plays && props.next.canCreate}>
+      <Show when={startsNextGame()}>
         <Show
           when={props.phase === 'cancelled'}
           fallback={

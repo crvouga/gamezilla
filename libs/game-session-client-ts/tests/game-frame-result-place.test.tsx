@@ -62,6 +62,18 @@ function resultPlacePart2(): void {
     expect(shown('game-session-back')).toBe(true);
   });
 
+  // regression: mirror-device-offers-rematch
+  test('a mirroring device offers no rematch or new game, only the way back', () => {
+    mountFrame(() => ({ ...over(), error: '' }));
+    expect(shown('game-session-rematch')).toBe(true);
+    cleanup();
+    mountFrame(() => ({ ...over(), error: '' }), 390, 'vs-human', 'mirror');
+    expect(shown('game-session-rematch')).toBe(false);
+    expect(shown('game-session-new')).toBe(false);
+    expect(shown('game-session-back')).toBe(true);
+    expect(shown('game-session-review-start')).toBe(true);
+  });
+
   test('a watcher goes back to the space or looks at the moves', () => {
     mountFrame(() => ({
       ...over(),
