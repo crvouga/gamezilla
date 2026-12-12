@@ -35,11 +35,11 @@ function matrixJobOf(value: unknown, id: string): Matrix {
 
 const RELEASES: Record<string, number> = {
   'verify-nightly-admission': 6,
-  'verify-nightly-performance': 74,
+  'verify-nightly-performance': 783,
   'verify-nightly-random': 481,
   'verify-nightly-browser': 796,
 };
-const DURATIONS = [1825, 1244, 801, 765, 707, 823, 973, 1607];
+const DURATIONS = [880, 1244, 801, 765, 707, 823, 973, 1607];
 const HANDOFF = 3;
 
 function visualJobs(): Readonly<Record<string, Matrix>> {
@@ -103,6 +103,7 @@ test('the eight cold visual partitions fit before the minute-37 guard on the rec
   ]);
   expect(finishes).toHaveLength(8);
   expect(Math.max(...finishes)).toBeLessThan(37 * 60);
+  expect(starts.get(5)).toBeLessThan(900);
   expect(starts.get(7)).toBe(
     present(
       RELEASES['verify-nightly-performance'],
