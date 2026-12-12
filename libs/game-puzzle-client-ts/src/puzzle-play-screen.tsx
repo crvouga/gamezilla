@@ -21,6 +21,7 @@ import {
   NO_PUZZLE_LINE,
   NO_PUZZLE_RESULT,
   PuzzlePlaceBack,
+  useForgetPlayPlaceOnLeave,
   usePuzzlePlayPlaces,
 } from './puzzle-play-places-wiring';
 import {
@@ -384,6 +385,7 @@ export function PuzzlePlayScreen(): JSX.Element {
     testLoadingStatus,
     startDenial,
   } = usePuzzlePlayScreenState();
+  useForgetPlayPlaceOnLeave();
 
   const timing = usePuzzleReadinessTiming();
   const moveOn = (): void => {
