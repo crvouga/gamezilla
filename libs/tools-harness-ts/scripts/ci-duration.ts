@@ -331,11 +331,26 @@ function parseRunPages(text: string): RunPage[] {
   return parsed;
 }
 
-function fetchRuns(repository: string, workflow: string, now: Date): RunPage[] {
+export function historyWindows(workflow: string, now: Date): string[] {
   const days = workflow === STAGES['nightly']?.workflows[0]?.file ? 7 : 1;
-  const windowMs = days * 24 * 60 * 60 * 1000;
-  const stamp = (date: Date) => date.toISOString().replace(/\.\d+Z$/, 'Z');
-  const created = `${stamp(new Date(now.getTime() - windowMs))}..${stamp(now)}`;
+  const parts = workflow === STAGES['pr']?.workflows[0]?.file ? 4 : 1;
+  const end = Math.floor(now.getTime() / 1000);
+  const width = (days * 86400) / parts;
+  const stamp = (seconds: number) =>
+    new Date(seconds * 1000).toISOString().replace('.000Z', 'Z');
+  return Array.from({ length: parts }, (_, i) => {
+    const start = end - (parts - i) * width;
+    return (
+      stamp(start) + '..' + stamp(i === parts - 1 ? end : start + width - 1)
+    );
+  });
+}
+
+function fetchRuns(
+  repository: string,
+  workflow: string,
+  created: string
+): RunPage[] {
   const url = `repos/${repository}/actions/workflows/${workflow}/runs?per_page=100&created=${created}`;
   const result = spawnSync('gh', ['api', '--paginate', '--slurp', url], {
     encoding: 'utf8',
@@ -351,14 +366,17 @@ function main(): number {
   const now = new Date();
   let missed = 0;
   for (const [stage, [workflow]] of Object.entries(WORKFLOW_DURATION_SECONDS)) {
-    const pages = fetchRuns(repository, workflow, now);
-    const runs = [
-      ...new Map(
+    const runs = historyWindows(workflow, now).flatMap((created) => {
+      const pages = fetchRuns(repository, workflow, created);
+      const unique = new Map(
         pages.flatMap((page) => page.workflow_runs).map((run) => [run.id, run])
-      ).values(),
-    ];
-    if (runs.length < (pages[0]?.total_count ?? 0))
-      throw new Error(`Incomplete run history for ${stage}`);
+      );
+      if (unique.size !== pages[0]?.total_count)
+        throw new Error(
+          'Incomplete run history for ' + stage + ' in ' + created
+        );
+      return [...unique.values()];
+    });
     const report = durationReport(stage, runs, now);
     for (const line of report.lines) printLine(line);
     missed += report.missed + report.violations.length;
