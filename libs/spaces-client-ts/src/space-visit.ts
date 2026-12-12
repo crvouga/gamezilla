@@ -6,9 +6,16 @@ export class SpaceVisit {
   readonly screens: string[] = [];
   readonly standings = new Map<string, Standing>();
   readonly spent = new Map<string, number>();
+  /** Whether anything has been left since the app opened. */
+  moved = false;
+
+  resume(id: string): void {
+    if (!this.moved) this.standings.set(id, 'over');
+  }
 
   enter(game: string, screen: string): void {
     if (this.game === game && this.screen === screen) return;
+    this.moved ||= this.screen !== '';
     if (this.game !== game) this.screens.length = 0;
     this.game = game;
     this.screen = screen;

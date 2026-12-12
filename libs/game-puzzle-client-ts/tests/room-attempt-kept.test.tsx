@@ -12,9 +12,9 @@ import { type Accessor, createSignal, flush, Show } from 'solid-js';
 
 afterEach(cleanup);
 
-function renderPuzzleMode() {
+function renderPuzzleMode(first: PuzzlePlayStatus = 'solving') {
   const [inMode, setInMode] = createSignal(true);
-  const [status, setStatus] = createSignal<PuzzlePlayStatus>('solving');
+  const [status, setStatus] = createSignal<PuzzlePlayStatus>(first);
   const kept: { current: Accessor<boolean> } = { current: () => false };
   const history: { current: GameScreenHistory | null } = { current: null };
   function Mode() {
@@ -83,4 +83,12 @@ test('a puzzle that ended while the person was away shows how it ended', () => {
   mode.setStatus('revealed');
   mode.comeBack();
   expect(mode.kept()).toBe(true);
+});
+
+test('the app reopening on a finished puzzle keeps it until the mode is left', () => {
+  const mode = renderPuzzleMode('solved');
+  expect(mode.kept()).toBe(true);
+  mode.leave();
+  mode.comeBack();
+  expect(mode.kept()).toBe(false);
 });

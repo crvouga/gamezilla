@@ -33,11 +33,17 @@ export class GameScreenHistory {
     return this.space(space).shows(id, over);
   }
 
+  resume(space: string, id: string): void {
+    this.space(space).resume(id);
+  }
+
   spent(space: string): Map<string, number> {
     return this.space(space).spent;
   }
 
   forget(space: string): void {
-    this.spaces.delete(space);
+    const closed = new SpaceVisit();
+    closed.moved = true;
+    this.spaces.set(space, closed);
   }
 }
