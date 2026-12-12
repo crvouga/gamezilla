@@ -10,7 +10,7 @@
     "./handler": "./src/handler.ts",
     "./hash-room-state": "./src/hash-room-state.ts",
     "./ids": "./src/ids.ts",
-    "./live-checkpoint": "./src/live-checkpoint.ts",
+    "./live-state": "./src/live-state.ts",
     "./module": "./src/module.ts",
     "./plain-deep-equal": "./src/plain-deep-equal.ts",
     "./private-events": "./src/private-events.ts",

@@ -119,7 +119,7 @@ export function collectRooms(
     const exported = ctx.harness.roomNode.exportTopic(topic);
     if (exported === null) continue;
     rooms[topic] = {
-      liveCheckpoint: exported.liveCheckpoint,
+      liveCheckpoint: exported.liveState,
       entries: exported.entries,
       dedup: exported.dedup ?? {},
     };

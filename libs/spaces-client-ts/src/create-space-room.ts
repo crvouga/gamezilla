@@ -110,19 +110,26 @@ export class SpaceRoomFactory {
     const { module, hostsSpace, myId } = params;
     return {
       ...module,
-      initialState: () =>
-        initialDeviceState(module.initialState(), myId, params.clientId?.()),
-      handle: (state, command, identity) => {
-        const result = module.handle(
-          hostsSpace ? withHostSeat(state, myId, this.clock) : state,
-          params.clientId === undefined
-            ? command
-            : { ...command, clientId: params.clientId() },
-          identity
-        );
-        return UseSpaceDevice.is(command.payload) && result.ok
-          ? { ok: true, events: [] }
-          : result;
+      commands: {
+        ...module.commands,
+        initialState: () =>
+          initialDeviceState(
+            module.commands.initialState(),
+            myId,
+            params.clientId?.()
+          ),
+        handleCommand: (state, command, identity) => {
+          const result = module.commands.handleCommand(
+            hostsSpace ? withHostSeat(state, myId, this.clock) : state,
+            params.clientId === undefined
+              ? command
+              : { ...command, clientId: params.clientId() },
+            identity
+          );
+          return UseSpaceDevice.is(command.payload) && result.ok
+            ? { ok: true, events: [] }
+            : result;
+        },
       },
     };
   }

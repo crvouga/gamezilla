@@ -35,7 +35,7 @@ test('private frames are recoverable only under the ownership token that saved t
     rig.clock.advance(50);
     await local.flush();
     const saved = present(
-      await room.loadLiveCheckpoint(),
+      await room.loadLiveState(),
       'private checkpoint'
     ).payload;
     expect(LocalSimulationRecovery.is(saved)).toBe(true);

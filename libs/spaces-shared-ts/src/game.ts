@@ -102,12 +102,9 @@ export type GameDefinition = GameOwnRoom & {
   readonly turnGame?: RegisteredTurnGame;
   readonly puzzleContent?: PuzzleContent;
   readonly registration?: RegisteredGame;
-  readonly createRuntime?: RoomModule<
-    RoomState,
-    Message,
-    Message,
-    string
-  >['createRuntime'];
+  readonly createRuntime?: NonNullable<
+    RoomModule<RoomState, Message, Message, string>['live']
+  >['start'];
   readonly sharedModules?: readonly SharedGameModule[];
   readonly matchRooms?: readonly RoomModule<
     RoomState,
@@ -129,7 +126,7 @@ export type GameDefinition = GameOwnRoom & {
     Message,
     Message,
     string
-  >['availabilityChange'];
+  >['connections']['availabilityChange'];
   readonly reactToSpaceEvent?: (
     state: RoomState,
     ctx: GameCommandContext,

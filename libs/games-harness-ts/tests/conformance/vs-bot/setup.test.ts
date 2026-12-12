@@ -19,11 +19,11 @@ forEveryGame(import.meta.path, (game) => {
       }
     );
     const state = {
-      ...room.initialState(),
+      ...room.commands.initialState(),
       ...GamesRoomAttr.selected(game.shared.id),
       ...SpaceMembersRoomAttr.seats({ alice: { joinedAt: '2026-10-23' } }),
     };
-    const result = room.handle(
+    const result = room.commands.handleCommand(
       state,
       {
         id: 'new-bot-game',
@@ -39,7 +39,7 @@ forEveryGame(import.meta.path, (game) => {
     );
     if (!result.ok) throw new Error(JSON.stringify(result.error));
     const session = GameSessionsAttr.from(
-      result.events.reduce((s, e) => room.reduce(s, e), state)
+      result.events.reduce((s, e) => room.commands.applyEvent(s, e), state)
     ).current;
     expect(session?.mode).toBe('vs-bot');
     expect(session?.status).toBe('configuring');

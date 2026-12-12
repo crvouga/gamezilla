@@ -1,4 +1,3 @@
-import { useSpaceSessionStatus } from '@pkgs/space-ui-client-ts/space-shell';
 import { observeElementResize } from '@pkgs/ui-root-client-ts/observe-element-resize';
 import { useLayoutMode } from '@pkgs/ui-root-client-ts/use-layout-mode';
 import { type Accessor, createEffect, createSignal } from 'solid-js';
@@ -17,7 +16,6 @@ export function actionSlots(width: number): number {
 }
 
 export function createRailCommands(): RailCommands {
-  const session = useSpaceSessionStatus();
   const mode = useLayoutMode();
   const [measured, setMeasured] = createSignal(0);
   createEffect(
@@ -35,8 +33,7 @@ export function createRailCommands(): RailCommands {
   );
   return {
     inline: () =>
-      !session &&
-      (measured() ? measured() >= RAIL_MIN_WIDTH : mode() === 'wide'),
+      measured() ? measured() >= RAIL_MIN_WIDTH : mode() === 'wide',
     slots: () => actionSlots(measured()),
   };
 }

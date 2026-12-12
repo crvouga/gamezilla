@@ -25,8 +25,8 @@ const connection: RoomConnection = {
   send: () => {},
 };
 const storage: RoomStorage = {
-  loadLiveCheckpoint: async () => null,
-  replaceLiveCheckpoint: async () => false,
+  loadLiveState: async () => null,
+  replaceLiveState: async () => false,
   eraseIdentity: async () => {},
   loadEventsAfter: async () => [],
   getLastSeq: async () => 0,

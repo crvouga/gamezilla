@@ -37,6 +37,6 @@ export function committedSegmentKeyword(
   return asKeyword(`${committed}-seg-${String(index)}`);
 }
 
-export function clientLiveCheckpointKeyword(committed: Keyword): Keyword {
+export function clientLiveStateKeyword(committed: Keyword): Keyword {
   return asKeyword(`${committed}-live`);
 }

@@ -17,10 +17,13 @@ test('dependent connections wait for authority without writing or receiving hist
   const rig = await startServer({
     module: {
       ...gameRoomModule,
-      connectionView: (grants) =>
-        grants.includes('lead')
-          ? { mode: 'authority' }
-          : { mode: 'dependent', reason: 'room authority is offline' },
+      connections: {
+        ...gameRoomModule.connections,
+        view: (grants) =>
+          grants.includes('lead')
+            ? { mode: 'authority' }
+            : { mode: 'dependent', reason: 'room authority is offline' },
+      },
     },
   });
   connectPerson(rig, 'alice', ['lead']);
@@ -66,10 +69,13 @@ test('authority leaving during authorization refuses the waiting command', async
   const rig = await startServer({
     module: {
       ...gameRoomModule,
-      connectionView: (grants) =>
-        grants.includes('lead')
-          ? { mode: 'authority' }
-          : { mode: 'dependent', reason: 'room authority is offline' },
+      connections: {
+        ...gameRoomModule.connections,
+        view: (grants) =>
+          grants.includes('lead')
+            ? { mode: 'authority' }
+            : { mode: 'dependent', reason: 'room authority is offline' },
+      },
     },
     authorize: async () => {
       stopHost();
@@ -92,10 +98,13 @@ test('dependent readers receive history while authority is absent but cannot wri
   const rig = await startServer({
     module: {
       ...gameRoomModule,
-      connectionView: (grants) =>
-        grants.includes('lead')
-          ? { mode: 'authority' }
-          : { mode: 'dependent-read', reason: 'room authority is offline' },
+      connections: {
+        ...gameRoomModule.connections,
+        view: (grants) =>
+          grants.includes('lead')
+            ? { mode: 'authority' }
+            : { mode: 'dependent-read', reason: 'room authority is offline' },
+      },
     },
   });
   connectPerson(rig, 'alice', ['lead']);

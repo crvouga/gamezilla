@@ -11,7 +11,10 @@ export async function planAvailabilityCommit<
   S extends RoomState,
   Identity,
 >(args: {
-  readonly module: Pick<RoomDispatch<S, Identity>, 'availabilityChange'>;
+  readonly module: Pick<
+    RoomDispatch<S, Identity>['connections'],
+    'availabilityChange'
+  >;
   readonly storage: RoomStorage;
   readonly topic: string;
   readonly state: S;

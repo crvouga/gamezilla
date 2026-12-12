@@ -1,6 +1,9 @@
 import { expect, test } from 'bun:test';
 import { isPlainRecord } from '@pkgs/message-shared-ts/message';
-import { gameRoomModule } from '@pkgs/room-root-harness-ts/game-room';
+import {
+  gameRoomModule,
+  TallyChanged,
+} from '@pkgs/room-root-harness-ts/game-room';
 import {
   NoteSealed,
   readNotes,
@@ -114,8 +117,8 @@ test('a public commit still reaches every reader as one shared frame', async () 
 });
 
 test('the leak check catches a room that forgets who may read a note', async () => {
-  const { audience: _forgotten, ...careless } = gameRoomModule;
-  const rig = await startServer({ module: careless });
+  const { audience: _forgotten, ...commands } = gameRoomModule.commands;
+  const rig = await startServer({ module: { ...gameRoomModule, commands } });
   const alice = connectPerson(rig, 'alice');
   connectPerson(rig, 'bob');
   await sealedForBob(rig);
@@ -138,4 +141,35 @@ test("a device keeps its place in the log but nothing of someone else's note", a
   expect(rig.room.getLastSeq()).toBe(1);
   expect(readNotes(rig.room.getSnapshot(), 'bob')).toEqual([]);
   expect(rig.errors).toEqual([]);
+});
+
+test('one commit keeps different private audiences isolated around a public event', async () => {
+  const first = NoteSealed({ to: 'alice', text: 'first' });
+  const second = NoteSealed({ to: 'bob', text: 'second' });
+  const shared = TallyChanged({ by: 1 });
+  const withheld = RoomEventWithheld({});
+  const rig = await startServer({
+    module: {
+      ...gameRoomModule,
+      commands: {
+        ...gameRoomModule.commands,
+        handleCommand: () => ({ ok: true, events: [first, shared, second] }),
+      },
+    },
+  });
+  try {
+    const alice = connectPerson(rig, 'alice');
+    const bob = connectPerson(rig, 'bob');
+    const carol = connectPerson(rig, 'carol');
+    await rig.server.handleClientMessage(
+      'alice',
+      'alice',
+      addOneCommand('batch')
+    );
+    expect(eventsSent(alice.frames)).toEqual([first, shared, withheld]);
+    expect(eventsSent(bob.frames)).toEqual([withheld, shared, second]);
+    expect(eventsSent(carol.frames)).toEqual([withheld, shared, withheld]);
+  } finally {
+    rig.server.dispose();
+  }
 });

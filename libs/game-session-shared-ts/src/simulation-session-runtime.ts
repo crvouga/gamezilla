@@ -3,16 +3,16 @@ import { SimulationFailure } from '@libs/game-simulation-shared-ts/simulation-fa
 import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { Message } from '@pkgs/message-shared-ts/message';
 import type {
-  RoomRuntime,
-  RoomRuntimePorts,
+  LiveRoomPorts,
+  LiveRoomRuntime,
 } from '@pkgs/room-root-shared-ts/runtime';
-import type {
-  RoomActor,
-  RoomCommand,
-  RoomError,
-  RoomState,
+import {
+  ROOM_ERROR_TYPE,
+  type RoomActor,
+  type RoomCommand,
+  type RoomError,
+  type RoomState,
 } from '@pkgs/room-root-shared-ts/types';
-import { ROOM_ERROR_TYPE } from '@pkgs/room-root-shared-ts/types';
 import type { GameSide } from '@pkgs/turn-game-shared-ts/game-rules';
 import type { SimulationExecution } from '@pkgs/turn-game-shared-ts/simulation-execution';
 import { SimulationAuthority } from './simulation-authority';
@@ -38,12 +38,13 @@ import {
 } from './simulation-session-launch';
 import { SIMULATION_DISCONNECT_MS } from './simulation-session-state';
 import type {
+  SelectedSimulation,
   SimulationSessionBinding,
   SimulationSessionView,
 } from './simulation-session-view';
 
 export class SessionSimulation
-  implements RoomRuntime<RoomState, Message, string>
+  implements LiveRoomRuntime<RoomState, Message, string>
 {
   private view: SimulationSessionView | null = null;
   private recovery: SimulationRecovery | null = null;
@@ -58,15 +59,12 @@ export class SessionSimulation
   private readonly frames = new LatestFramePersistence((frame) =>
     this.persistFrame(frame)
   );
-  private selected: {
-    readonly state: RoomState;
-    readonly view: SimulationSessionView | null;
-  } | null = null;
+  private selected: SelectedSimulation | null = null;
   private saveSequence = 0;
   private disposed = false;
 
   constructor(
-    private readonly ports: Omit<RoomRuntimePorts<Message>, 'checkpoint'>,
+    private readonly ports: Omit<LiveRoomPorts<Message>, 'saveLiveState'>,
     private readonly binding: SimulationSessionBinding
   ) {}
 
@@ -76,7 +74,7 @@ export class SessionSimulation
     return this.selected.view;
   }
 
-  recover(state: RoomState, payload: Message): Message | null {
+  recoverCommand(state: RoomState, payload: Message): Message | null {
     const view = this.select(state);
     const saved = recoverSimulation(view, payload);
     return view === null || saved === null
@@ -87,7 +85,7 @@ export class SessionSimulation
         });
   }
 
-  update(state: RoomState): void {
+  stateChanged(state: RoomState): void {
     if (this.disposed) return;
     const view = this.select(state);
     if (view === null || !view.active) {
@@ -125,7 +123,7 @@ export class SessionSimulation
       this.fail(error);
       return;
     }
-    this.presence(this.actors);
+    this.presenceChanged(this.actors);
   }
 
   private resumePending(
@@ -144,7 +142,7 @@ export class SessionSimulation
       previousEpoch: view.execution?.epoch ?? null,
     });
     this.ports
-      .commit(`${execution.epoch}:begin`, command)
+      .commitCommand(`${execution.epoch}:begin`, command)
       .catch((error: unknown) => this.fail(error, view.id));
   }
 
@@ -186,7 +184,7 @@ export class SessionSimulation
     this.savedKey = this.key();
     this.authority = this.createAuthority(view, engine);
     this.authority.setPaused(execution.phase === 'paused');
-    this.presence(this.actors);
+    this.presenceChanged(this.actors);
     this.authority.publish();
   }
 
@@ -214,7 +212,7 @@ export class SessionSimulation
         snapshotRate: definition.timing.snapshotRate,
         publish: (message, audience) => this.publish(message, audience),
         relay: (message) => {
-          if (!this.disposed) this.ports.publish(message);
+          if (!this.disposed) this.ports.broadcast(message);
         },
         measure: this.binding.measure,
         inputProcessed: this.binding.inputProcessed,
@@ -223,7 +221,7 @@ export class SessionSimulation
     );
   }
 
-  receive(command: RoomCommand, identity: string): RoomError | null {
+  receiveSignal(command: RoomCommand, identity: string): RoomError | null {
     if (this.authority === null)
       return {
         type: ROOM_ERROR_TYPE.conflict,
@@ -254,7 +252,7 @@ export class SessionSimulation
     if (publish) this.authority.publish();
   }
 
-  project(state: RoomState): RoomState {
+  projectState(state: RoomState): RoomState {
     if (
       this.binding.project === undefined ||
       this.engine === null ||
@@ -277,7 +275,7 @@ export class SessionSimulation
     );
   }
 
-  presence(actors: readonly RoomActor[]): void {
+  presenceChanged(actors: readonly RoomActor[]): void {
     this.actors = actors;
     const view = this.view;
     if (
@@ -430,7 +428,7 @@ export class SessionSimulation
       return;
     if (recoverSimulation(this.view, checkpoint) === null) return;
     this.recovery = recovery;
-    this.ports.publish(frame.message, frame.audience);
+    this.ports.broadcast(frame.message, frame.audience);
   }
 
   private saveCheckpoint(
@@ -454,21 +452,20 @@ export class SessionSimulation
       { execution, previousEpoch: execution.epoch }
     );
     this.saving = true;
-    this.ports
-      .commit(`${execution.epoch}:checkpoint:${++this.saveSequence}`, command)
-      .then(
-        () => {
-          this.saving = false;
-          this.savedKey = key;
-          if (
-            this.view?.id === view.id &&
-            this.view.execution?.epoch === execution.epoch
-          ) {
-            this.authority?.publish();
-          }
-        },
-        (error: unknown) => this.fail(error, view.id)
-      );
+    const id = `${execution.epoch}:checkpoint:${++this.saveSequence}`;
+    this.ports.commitCommand(id, command).then(
+      () => {
+        this.saving = false;
+        this.savedKey = key;
+        if (
+          this.view?.id === view.id &&
+          this.view.execution?.epoch === execution.epoch
+        ) {
+          this.authority?.publish();
+        }
+      },
+      (error: unknown) => this.fail(error, view.id)
+    );
   }
 
   dispose(): void {
@@ -522,7 +519,7 @@ export class SessionSimulation
       previousEpoch: execution.epoch,
     });
     this.ports
-      .commit(`${execution.epoch}:failed`, command)
+      .commitCommand(`${execution.epoch}:failed`, command)
       .catch((failure: unknown) => this.ports.onError(failure));
   }
 }

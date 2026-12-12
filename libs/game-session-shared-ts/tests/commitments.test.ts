@@ -72,7 +72,11 @@ function handle(
   sent: { readonly as: string; readonly payload: Message; readonly at?: number }
 ): HandleResult {
   const { as, payload, at = 1000 } = sent;
-  return module.handle(state, { id: nextCommandId(), ts: at, payload }, as);
+  return module.commands.handleCommand(
+    state,
+    { id: nextCommandId(), ts: at, payload },
+    as
+  );
 }
 
 function command(state: RoomState, input: GameSessionInput): Message {
@@ -93,7 +97,7 @@ function reason(result: HandleResult): string {
 }
 
 function reduce(state: RoomState, events: readonly Message[]): RoomState {
-  return events.reduce((s, e) => ROOM.reduce(s, e), state);
+  return events.reduce((s, e) => ROOM.commands.applyEvent(s, e), state);
 }
 
 function decide(
@@ -115,10 +119,10 @@ function decide(
 function seenBy(person: string, before: RoomState, events: readonly Message[]) {
   return events
     .filter((e) => {
-      const audience = ROOM.audience?.(e) ?? null;
+      const audience = ROOM.commands.audience?.(e) ?? null;
       return audience === null || audience.includes(person);
     })
-    .reduce((s, e) => DEVICE.reduce(s, e), before);
+    .reduce((s, e) => DEVICE.commands.applyEvent(s, e), before);
 }
 
 function current(state: RoomState): GameSession {
@@ -129,7 +133,7 @@ function current(state: RoomState): GameSession {
 
 function space(): RoomState {
   return {
-    ...ROOM.initialState(),
+    ...ROOM.commands.initialState(),
     ...GamesRoomAttr.selected('token-pass'),
     ...SpaceMembersRoomAttr.seats(
       Object.fromEntries(
@@ -196,7 +200,7 @@ test('a commitment is read by its person alone; everyone sees only that the side
     events.find((e) => GameSessionCommitmentChosen.is(e)),
     'events.find((e) => GameSessionCommitmentChosen.is(e))'
   );
-  expect(ROOM.audience?.(chosen)).toEqual(['bob']);
+  expect(ROOM.commands.audience?.(chosen)).toEqual(['bob']);
   expect(current(after)).toMatchObject({
     awaiting: ['white', 'red', 'blue'],
     committed: ['black'],
@@ -326,7 +330,9 @@ test('bots commit for their sides with only their own hands, one wake after anot
     });
     if (!wake.ok) throw new Error(reason(wake));
     const chosen = wake.events.find((e) => GameSessionCommitmentChosen.is(e));
-    expect(ROOM.audience?.(present(chosen, 'chosen'))).toEqual(['alice']);
+    expect(ROOM.commands.audience?.(present(chosen, 'chosen'))).toEqual([
+      'alice',
+    ]);
     state = reduce(state, wake.events);
     expect(wakes(wake.effects).length).toBeGreaterThanOrEqual(0);
   }
@@ -473,7 +479,7 @@ test("with another person at the table, nobody reads a bot's commitment", () => 
   });
   if (!wake.ok) throw new Error(reason(wake));
   const chosen = wake.events.find((e) => GameSessionCommitmentChosen.is(e));
-  expect(ROOM.audience?.(present(chosen, 'chosen'))).toEqual([]);
+  expect(ROOM.commands.audience?.(present(chosen, 'chosen'))).toEqual([]);
 });
 
 test("in solo practice the creator's device records a bot's commitment from its local wake", () => {

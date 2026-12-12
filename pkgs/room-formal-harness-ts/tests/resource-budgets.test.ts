@@ -23,9 +23,12 @@ async function room(audienceCalls?: { count: number }) {
   const storage = new CountingStorage();
   const module = {
     ...gameRoomModule,
-    audience: (event: Message) => {
-      if (audienceCalls !== undefined) audienceCalls.count += 1;
-      return gameRoomModule.audience?.(event) ?? null;
+    commands: {
+      ...gameRoomModule.commands,
+      audience: (event: Message) => {
+        if (audienceCalls !== undefined) audienceCalls.count += 1;
+        return gameRoomModule.commands.audience?.(event) ?? null;
+      },
     },
   };
   const server = new RoomServer<RoomState, Message, Message, string>({
@@ -114,7 +117,7 @@ describe('hot-path budgets: reads and fan-out that must not grow', () => {
     expect(storage.callsTo('getLastSeq')).toBe(0);
   });
 
-  test('audience checks per commit stay linear in readers, not quadratic', async () => {
+  test('the audience is computed once per event across all readers', async () => {
     const calls = { count: 0 };
     const { server } = await room(calls);
     await server.handleClientMessage('p0', 'p0', command('warm', AddOne({})));
@@ -124,6 +127,6 @@ describe('hot-path budgets: reads and fan-out that must not grow', () => {
       'p0',
       command('secret', SealNote({ to: 'p3', text: 'for p3 only' }))
     );
-    expect(calls.count).toBeLessThanOrEqual(3 * (READERS + 1));
+    expect(calls.count).toBe(1);
   });
 });

@@ -13,9 +13,9 @@ describe('kit: hash canonicality (M-F02)', () => {
       seed: process.env['HARNESS_SEED'] ?? '42',
       startMs: 1,
     });
-    let state = gameRoomModule.initialState();
+    let state = gameRoomModule.commands.initialState();
     for (let i = 0; i < 3; i += 1) {
-      const res = gameRoomModule.handle(
+      const res = gameRoomModule.commands.handleCommand(
         state,
         {
           id: adapters.createId(),
@@ -25,9 +25,13 @@ describe('kit: hash canonicality (M-F02)', () => {
         'alice'
       );
       if (!res.ok) throw new Error('expected ok');
-      for (const ev of res.events) state = gameRoomModule.reduce(state, ev);
+      for (const ev of res.events)
+        state = gameRoomModule.commands.applyEvent(state, ev);
     }
     expect(readTally(state)).toBe(3);
-    assertHashCanonical(gameRoomModule, [gameRoomModule.initialState(), state]);
+    assertHashCanonical(gameRoomModule, [
+      gameRoomModule.commands.initialState(),
+      state,
+    ]);
   });
 });

@@ -33,13 +33,13 @@ export function committedRoomEntries<E extends RoomEvent>(args: {
 }
 
 export function reduceCommittedEntries<S extends RoomState>(
-  module: { reduce(state: S, event: RoomEvent): S },
+  module: { applyEvent(state: S, event: RoomEvent): S },
   state: S,
   entries: readonly LogEntry[]
 ): S {
   let next = state;
   for (const entry of entries)
     if (!RoomCacheInvalidated.is(entry.event))
-      next = module.reduce(next, entry.event);
+      next = module.applyEvent(next, entry.event);
   return next;
 }
