@@ -3,7 +3,10 @@ import type { OauthProviderId } from '@pkgs/auth-root-shared-ts/sign-in-method';
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { LoadingState } from '@pkgs/ui-root-client-ts/loading-state';
 import { ModalBody } from '@pkgs/ui-root-client-ts/modal-parts';
-import { SocialSignInButton } from '@pkgs/ui-root-client-ts/social-sign-in-button';
+import {
+  SocialSignInButton,
+  SocialSignInRoom,
+} from '@pkgs/ui-root-client-ts/social-sign-in-button';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { P } from '@pkgs/ui-root-client-ts/text';
 import type { JSX } from '@solidjs/web';
@@ -47,23 +50,28 @@ export function SignInModalBody(props: {
 
         <ContinueWithEmailButton onClick={props.onContinueWithEmail} />
 
-        <Show
-          when={!methodsLoading()}
-          fallback={
-            <LoadingState caption={<Trans>Loading sign-in methods…</Trans>} />
-          }
-        >
-          <For each={props.providers}>
-            {(provider) => (
-              <SocialSignInButton
-                provider={provider}
-                action="signIn"
-                onClick={() => props.onPress(provider)}
-                dataSet={{ testid: signInMethodTestId(provider) }}
+        <SocialSignInRoom waiting={methodsLoading()}>
+          <Show
+            when={!methodsLoading()}
+            fallback={
+              <LoadingState
+                variant="compact"
+                caption={<Trans>Loading sign-in methods…</Trans>}
               />
-            )}
-          </For>
-        </Show>
+            }
+          >
+            <For each={props.providers}>
+              {(provider) => (
+                <SocialSignInButton
+                  provider={provider}
+                  action="signIn"
+                  onClick={() => props.onPress(provider)}
+                  dataSet={{ testid: signInMethodTestId(provider) }}
+                />
+              )}
+            </For>
+          </Show>
+        </SocialSignInRoom>
       </StackVertical>
     </ModalBody>
   );

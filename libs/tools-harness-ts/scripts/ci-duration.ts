@@ -160,11 +160,17 @@ function summaryLine(
 
 const MIN_FIRST_ATTEMPT_PERCENT = 99;
 
-function firstAttemptVerdict(stage: string, run: WorkflowRun): boolean {
+function firstAttemptVerdict(
+  stage: string,
+  run: WorkflowRun,
+  now: Date
+): boolean {
   if ((run.run_attempt ?? 1) !== 1) return false;
   return (
     run.conclusion === 'success' ||
-    (stage === STAGE_LABELS.pr && run.conclusion === 'failure')
+    (stage === STAGE_LABELS.pr &&
+      run.conclusion === 'failure' &&
+      runSeconds(run, now) < (STAGES['pr']?.stopSeconds ?? 0))
   );
 }
 
@@ -184,10 +190,14 @@ function hasRecentSchedule(runs: readonly WorkflowRun[], now: Date): boolean {
   );
 }
 
-function firstAttemptRate(stage: string, completed: readonly WorkflowRun[]) {
+function firstAttemptRate(
+  stage: string,
+  completed: readonly WorkflowRun[],
+  now: Date
+) {
   const violations: string[] = [];
   const good = completed.filter((run) =>
-    firstAttemptVerdict(stage, run)
+    firstAttemptVerdict(stage, run, now)
   ).length;
   const percent = (100 * good) / completed.length;
   const metric = stage === STAGE_LABELS.pr ? 'verdict' : 'success';
@@ -220,7 +230,7 @@ function objectives(
     lines.push(`${stage} has no eligible completed runs`);
     return { lines, violations };
   }
-  const rate = firstAttemptRate(stage, completed);
+  const rate = firstAttemptRate(stage, completed, now);
   lines.push(rate.line);
   violations.push(...rate.violations);
   if (stage === STAGE_LABELS.pr) {
