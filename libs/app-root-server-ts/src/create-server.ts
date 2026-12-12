@@ -152,7 +152,6 @@ function createApiErrorHandler(
   };
 }
 
-
 function pubsubUrlForClientConfig(hasPublisher: boolean): string | null {
   return hasPublisher ? `${API_PATH_PREFIX}/pubsub` : null;
 }
@@ -160,7 +159,6 @@ function pubsubUrlForClientConfig(hasPublisher: boolean): string | null {
 function buildDesiredClientConfig(args: {
   readonly auth: AuthProvider;
   readonly billingConfigured: boolean;
-  readonly llmConfigured: boolean;
   readonly adminAccountIds: readonly string[];
   readonly featureFlags: FeatureFlagOverrides;
   readonly hasPublisher: boolean;
@@ -172,7 +170,6 @@ function buildDesiredClientConfig(args: {
     apple: auth.signInMethods.includes('apple'),
     billing: args.billingConfigured,
     tts: true,
-    llm: args.llmConfigured,
     googleWebClientId: null,
     pubsubUrl,
     kind: 'complete',
@@ -364,7 +361,6 @@ function resolveDesiredClientConfig(
   return buildDesiredClientConfig({
     auth: modules.auth,
     billingConfigured: env.billing !== null,
-    llmConfigured: false,
     adminAccountIds: env.adminAccountIds ?? [],
     featureFlags: env.featureFlags ?? {},
     hasPublisher: env.events !== null,

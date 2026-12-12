@@ -5,7 +5,6 @@ import type { AuthProviderModule } from '@pkgs/auth-root-shared-ts/auth-provider
 import type { MembershipProviders } from '@pkgs/billing-root-shared-ts/providers';
 import type { Clock, Timers } from '@pkgs/clock-shared-ts/types';
 import type { Kv } from '@pkgs/kv-root-shared-ts/interface';
-import type { LlmProvider } from '@pkgs/llm-root-shared-ts/llm-provider';
 import type { ObjectStore } from '@pkgs/object-store-root-shared-ts/interface';
 import type { EventContract } from '@pkgs/observability-root-shared-ts/event-contract';
 import type { PendingTelemetryEvent } from '@pkgs/observability-root-shared-ts/event-outbox';
@@ -29,7 +28,6 @@ export type ServerEnv = {
   readonly kv: Kv | null;
   readonly blob: ObjectStore;
   readonly billing: MembershipProviders | null;
-  readonly llm: LlmProvider | null;
   readonly secrets: SecretStore;
   readonly auth: AuthProviderModule;
   readonly moderation: ModerationRules;

@@ -35,7 +35,6 @@
     "@pkgs/clock-shared-ts": "workspace:*",
     "@pkgs/http-client-shared-ts": "workspace:*",
     "@pkgs/kv-postgres-shared-ts": "workspace:*",
-    "@pkgs/llm-openai-server-ts": "workspace:*",
     "@pkgs/logger-shared-ts": "workspace:*",
     "@pkgs/object-store-root-shared-ts": "workspace:*",
     "@pkgs/object-store-s3-server-ts": "workspace:*",

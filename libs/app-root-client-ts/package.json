@@ -54,7 +54,6 @@
     "@pkgs/kv-web-client-ts": "workspace:*",
     "@pkgs/layout-stability-shared-ts": "workspace:*",
     "@pkgs/lingui-solid-client-ts": "workspace:*",
-    "@pkgs/llm-root-client-ts": "workspace:*",
     "@pkgs/logger-client-ts": "workspace:*",
     "@pkgs/logger-shared-ts": "workspace:*",
     "@pkgs/object-store-opfs-client-ts": "workspace:*",

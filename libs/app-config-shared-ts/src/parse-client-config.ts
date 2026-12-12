@@ -18,7 +18,6 @@ export type ClientRuntimeConfig = {
   readonly google_web_client_id: string | null;
   readonly billing_enabled: boolean;
   readonly tts_enabled: boolean;
-  readonly llm_enabled: boolean;
   readonly pubsub_url: string | null;
   readonly billing_grace_period_ms: number;
   readonly feature_flags: FeatureFlagOverrides;
@@ -30,7 +29,6 @@ export const DEFAULT_CLIENT_RUNTIME_CONFIG: ClientRuntimeConfig = {
   google_web_client_id: null,
   billing_enabled: false,
   tts_enabled: false,
-  llm_enabled: false,
   pubsub_url: null,
   billing_grace_period_ms: DEFAULT_BILLING_GRACE_PERIOD_MS,
   feature_flags: {},
@@ -109,7 +107,6 @@ export function parseClientConfigRows(
       false
     ),
     tts_enabled: parseBool(liveValue(byId, ClientConfigKey.ttsEnabled), false),
-    llm_enabled: parseBool(liveValue(byId, ClientConfigKey.llmEnabled), false),
     pubsub_url: parseNullableString(liveValue(byId, ClientConfigKey.pubsubUrl)),
     billing_grace_period_ms: parseGracePeriodMs(
       liveValue(byId, ClientConfigKey.billingGracePeriodMs)

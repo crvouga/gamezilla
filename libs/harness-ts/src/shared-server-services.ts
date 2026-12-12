@@ -6,7 +6,6 @@ import { KvImplPostgres } from '@pkgs/kv-postgres-shared-ts/impl-postgres';
 import { createRecordSecretStore } from '@pkgs/secret-store-shared-ts/record-secret-store';
 import type { HarnessEmulator } from './emulators';
 import { type AppleClientKeys, harnessIdpSecrets } from './idp';
-import { createHarnessLlm } from './mockingbird-llm';
 import { createHarnessObjectStore } from './mockingbird-object-store';
 import type { HarnessSql } from './sql-types';
 import { sharedSqlClient } from './sql-types';
@@ -14,7 +13,6 @@ import { sharedSqlClient } from './sql-types';
 export type SharedServerServices = {
   readonly kv: ServerEnv['kv'];
   readonly blob: ServerEnv['blob'];
-  readonly llm: ServerEnv['llm'];
   readonly secrets: ServerEnv['secrets'];
   readonly auth: ServerEnv['auth'];
   readonly moderation: ServerEnv['moderation'];
@@ -38,15 +36,13 @@ export function buildSharedServerServices(args: {
     ...args.secretValues,
   });
   const objects = createHarnessObjectStore(args.clock);
-  const llm = createHarnessLlm({ clock: args.clock });
   return {
     kv: new KvImplPostgres(args.serverSql.sqlClient, () => args.clock.now()),
     blob:
       args.sharedDataStore === undefined
         ? objects
         : new SharedObjectStore(objects, args.sharedDataStore),
-    llm: llm.provider,
-    emulators: [objects.emulator, llm.emulator],
+    emulators: [objects.emulator],
     secrets,
     auth: args.auth,
     moderation: args.moderation,

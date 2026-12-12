@@ -85,7 +85,6 @@
     "@pkgs/kv-root-shared-ts": 121,
     "@pkgs/layout-stability-shared-ts": 70,
     "@pkgs/lingui-solid-client-ts": 116,
-    "@pkgs/llm-root-shared-ts": 79,
     "@pkgs/logger-client-ts": 66,
     "@pkgs/logger-shared-ts": 246,
     "@pkgs/matchmaking-root-shared-ts": 85,

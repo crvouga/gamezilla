@@ -238,7 +238,6 @@ function buildServerEnv(args: {
     kv: null,
     blob: objectStore,
     billing,
-    llm: null,
     secrets: secretStore,
     auth: APP_AUTH_PROVIDER,
     moderation: shippedModerationRules(),

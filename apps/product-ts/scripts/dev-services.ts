@@ -111,12 +111,6 @@ const DEV_SERVICES: { readonly [K in ServiceName]: Service<K> } = {
     };
   },
 
-  async openai({ plan }) {
-    const { startOpenAi } = await import('./boot-infra');
-    const server = await startOpenAi({ port: plan.ports.openAi });
-    return { value: { url: server.url }, stop: () => server.close() };
-  },
-
   async s3({ plan }) {
     if (!plan.options.withS3) return null;
     const { startS3 } = await import('./boot-infra');
@@ -242,7 +236,6 @@ async function loadServerInputs(context: ServiceContext) {
     populationSidecars,
     freePort,
     postgres,
-    openai,
     s3,
     observability,
     idp,
@@ -255,7 +248,6 @@ async function loadServerInputs(context: ServiceContext) {
     import('./synthetic-population-sidecars'),
     import('./free-port'),
     required(context, 'postgres'),
-    required(context, 'openai'),
     context.need('s3'),
     context.need('observability'),
     required(context, 'idp'),
@@ -269,7 +261,6 @@ async function loadServerInputs(context: ServiceContext) {
     populationSidecars,
     freePort,
     postgres,
-    openai,
     s3,
     observability,
     idp,
@@ -300,7 +291,6 @@ async function startServerService(
       webOrigin: plan.webOrigin,
       infraEnv: deps.bootInfra.infraEnv({
         databaseUrl: deps.postgres.databaseUrl,
-        openAiUrl: deps.openai.url,
         gitHubUrl: null,
         s3Endpoint: deps.s3?.endpoint ?? null,
         observability: deps.observability,

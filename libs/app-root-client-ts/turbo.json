@@ -41,7 +41,6 @@
         "@pkgs/kv-web-client-ts#src",
         "@pkgs/layout-stability-shared-ts#src",
         "@pkgs/lingui-solid-client-ts#src",
-        "@pkgs/llm-root-client-ts#src",
         "@pkgs/logger-client-ts#src",
         "@pkgs/logger-shared-ts#src",
         "@pkgs/object-store-opfs-client-ts#src",
