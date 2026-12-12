@@ -6,6 +6,7 @@ function registeredFonts(load: StoryFontSet['load']): StoryFontSet {
     [Symbol.iterator]: function* () {
       yield { family: '"Fredoka Variable"', weight: '300 700' };
       yield { family: '"Nunito Sans Variable"', weight: '200 1000' };
+      yield { family: 'Google Sans', weight: '500' };
     },
     load,
     ready: Promise.resolve(),
@@ -30,6 +31,7 @@ test('an already-resolved fonts.ready cannot bypass explicit face loads', async 
     '400 16px "Nunito Sans Variable"',
     '600 16px "Nunito Sans Variable"',
     '700 16px "Nunito Sans Variable"',
+    '500 16px "Google Sans"',
   ]);
   held.resolve([{ status: 'loaded' }]);
   await loading;
