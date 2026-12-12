@@ -13,7 +13,7 @@ import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
 import { SurfaceStackProvider } from '@pkgs/ui-root-client-ts/surface-stack';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
 import { fireEvent, screen, waitFor } from '@solidjs/testing-library';
-import { createSignal, flush } from 'solid-js';
+import { createMemo, createSignal, flush } from 'solid-js';
 
 function activeGame(id: string): GameSession {
   return {
@@ -34,7 +34,7 @@ function mountBack(first: GameSession) {
       latest: current,
       privateSetup: {
         has: () => false,
-        draft: () => '',
+        draft: createMemo(() => ''),
         complete: () => true,
       },
       send: async (choice) => {
