@@ -192,7 +192,7 @@ describe('BoardInteraction reselect and promotion modality', () => {
   });
 });
 
-describe('BoardInteraction premoves', () => {
+describe('BoardInteraction premove settings', () => {
   test('disabling premoves clears a waiting selection and its targets', () => {
     const { game, interaction, events } = setup();
     game.tryMove({ from: 'e2', to: 'e4' });
@@ -241,7 +241,9 @@ describe('BoardInteraction premoves', () => {
     }
     expect(events).toEqual(['select:d2']);
   });
+});
 
+describe('BoardInteraction premoves', () => {
   test('queues a premove on your piece while the opponent is to move', () => {
     const { game, interaction } = setup();
     interaction.setPremovesEnabled(true);
