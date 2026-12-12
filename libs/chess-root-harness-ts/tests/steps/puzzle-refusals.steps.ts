@@ -39,7 +39,6 @@ const returnFromEarlierBoard = scenarioAction({
   name: 'returnFromEarlierBoard',
   act: async (s, actor: Actor) => {
     const ui = await actorUi(s, actor);
-    await ui.get('chess-puzzle-line-close').tap();
     await ui.get('chess-puzzle-return-live').tap();
     await ui
       .get('chess-puzzle-return-live')

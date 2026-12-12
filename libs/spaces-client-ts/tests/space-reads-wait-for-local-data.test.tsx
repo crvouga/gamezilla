@@ -1,15 +1,13 @@
 import { afterEach, describe, expect, test } from 'bun:test';
 import { ModerationProvider } from '@libs/moderation-client-ts/moderation-context';
 import { shippedModerationRules } from '@libs/moderation-shared-ts/moderation-rules';
+import { storedText } from '@libs/moderation-shared-ts/user-written';
 import { FriendLiveSpaceJoin } from '@libs/spaces-client-ts/friend-live-space';
 import { useFriendLiveSpace } from '@libs/spaces-client-ts/use-friend-live-space';
 import { useIsFriendOfHostLocal } from '@libs/spaces-client-ts/use-is-friend-of-host-local';
 import { useLiveSpaceTitles } from '@libs/spaces-client-ts/use-live-space-titles';
 import { useLiveSpacesByPerson } from '@libs/spaces-client-ts/use-live-spaces-by-person';
-import {
-  SpaceField,
-  useSpaceColumn,
-} from '@libs/spaces-client-ts/use-space-column';
+import { useSpaceTitle } from '@libs/spaces-client-ts/use-space-column';
 import { useSpaceHostUsername } from '@libs/spaces-client-ts/use-space-host-username';
 import { useHasSpaceUserLocal } from '@libs/spaces-client-ts/use-space-join-access-flags';
 import { renderWithI18n } from '@pkgs/bun-test-solid-client-ts/render';
@@ -98,13 +96,17 @@ type Case = {
 };
 
 function ColumnProbe(): JSX.Element {
-  const column = useSpaceColumn(SPACE, SpaceField.title);
-  return <Reading loading={column.isLoading()} value={column.value()} />;
+  const column = useSpaceTitle(SPACE);
+  return (
+    <Reading loading={column.isLoading()} value={storedText(column.value())} />
+  );
 }
 
 function HostUsernameProbe(): JSX.Element {
   const host = useSpaceHostUsername(SPACE);
-  return <Reading loading={host.isLoading()} value={host.username()} />;
+  return (
+    <Reading loading={host.isLoading()} value={storedText(host.username())} />
+  );
 }
 
 function FriendLiveSpaceProbe(): JSX.Element {

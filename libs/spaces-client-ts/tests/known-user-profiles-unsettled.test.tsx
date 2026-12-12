@@ -2,6 +2,7 @@ import { afterEach, expect, test } from 'bun:test';
 import { LAST_LOCAL_ACCOUNT_ID_KEY } from '@libs/auth-shared-ts/auth-storage-keys';
 import { ModerationProvider } from '@libs/moderation-client-ts/moderation-context';
 import { shippedModerationRules } from '@libs/moderation-shared-ts/moderation-rules';
+import { storedText } from '@libs/moderation-shared-ts/user-written';
 import { useKnownUserProfiles } from '@libs/user-search-client-ts/use-known-user-profiles';
 import { renderWithI18n } from '@pkgs/bun-test-solid-client-ts/render';
 import { SecureStorageStoreProvider } from '@pkgs/secure-storage-root-client-ts/solid';
@@ -64,7 +65,7 @@ test('known people report loading until the local profile read answers', () => {
   for (const listener of listeners) listener();
   flush();
   expect(read?.isLoading()).toBe(false);
-  expect(read?.profiles().map((profile) => profile.username)).toEqual([
-    'alice',
-  ]);
+  expect(
+    read?.profiles().map((profile) => storedText(profile.username))
+  ).toEqual(['alice']);
 });

@@ -50,23 +50,27 @@ export async function openMultiplayer(
   await tapSpaceChoice(driver, FIND_AN_OPPONENT);
 }
 
-const PLACE_WAIT_MS = 1000;
+const RESULT = 'multiplayer-new-opponent';
+const RESULT_CLOSE = 'game-result-close';
+
+async function backToSetup(driver: Driver): Promise<void> {
+  if (await driver.get(RESULT_CLOSE).isVisible())
+    await driver.get(RESULT_CLOSE).tap();
+  await driver.get(Handles.navBack).tap();
+  await driver.get('multiplayer-find').wait('visible');
+}
 
 async function openSearchHub(driver: Driver): Promise<void> {
   const hub = driver.get('multiplayer-find');
-  await hub.wait('visible', { visibleOr: ['multiplayer-open-find'] });
+  await hub.wait('visible', { visibleOr: [RESULT] });
   if (await hub.isVisible()) return;
-  await driver.get('multiplayer-open-find').tap();
-  await hub.wait('visible');
+  await backToSetup(driver);
 }
 
 export async function reachSearchHub(driver: Driver): Promise<boolean> {
-  const hub = driver.get('multiplayer-find');
-  if (await hub.isVisible()) return true;
-  const row = driver.get('multiplayer-open-find');
-  if (!(await row.isVisible())) return false;
-  await row.tap();
-  await hub.wait('visible');
+  if (await driver.get('multiplayer-find').isVisible()) return true;
+  if (!(await driver.get(RESULT).isVisible())) return false;
+  await backToSetup(driver);
   return true;
 }
 
@@ -74,23 +78,15 @@ function clockOf(timeControl: string): string {
   return timeControl.split('/').at(-1) ?? '';
 }
 
+const clockChoice = (clock: string) =>
+  `multiplayer-time-control-${clock.replace('+', '-')}`;
+
 async function chooseClock(driver: Driver, clock: string): Promise<boolean> {
-  const row = driver.get('multiplayer-open-time-control');
-  if (!(await row.isVisible())) return true;
-  if (clockOf((await row.attribute('data-time-control')) ?? '') === clock)
-    return true;
-  await row.tap();
-  const choice = driver.get(
-    `multiplayer-time-control-${clock.replace('+', '-')}`
-  );
-  try {
-    await choice.wait('visible', { timeoutMs: PLACE_WAIT_MS });
-    await choice.tap();
-  } catch {
-    await driver.get(Handles.navBack).tap();
-  }
-  await driver.get('multiplayer-find').wait('visible');
-  return clockOf((await row.attribute('data-time-control')) ?? '') === clock;
+  const choice = driver.get(clockChoice(clock));
+  if (!(await choice.isVisible()))
+    return !(await driver.get(clockChoice('1+0')).isVisible());
+  if ((await choice.attribute('aria-pressed')) !== 'true') await choice.tap();
+  return (await choice.attribute('aria-pressed')) === 'true';
 }
 
 export async function findOpponentFor(

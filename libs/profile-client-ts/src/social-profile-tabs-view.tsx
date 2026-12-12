@@ -1,5 +1,5 @@
-import { useCan } from '@libs/permissions-client-ts/use-can';
-import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
+import { useModeration } from '@libs/moderation-client-ts/moderation-context';
+import { usernameText } from '@libs/moderation-shared-ts/display';
 import { parseAvatarConfig } from '@libs/profile-shared-ts/avatar-config';
 import type {
   UserFriendEntry,
@@ -39,18 +39,18 @@ const FRIEND_ROW_ESTIMATE = 60;
 function FriendRow(props: { readonly friend: UserFriendEntry }): JSX.Element {
   const { t } = useLingui();
   const router = useRouter();
+  const moderation = useModeration();
+  const name = () =>
+    usernameText(moderation(), props.friend.username, props.friend.userId);
   return (
     <MenuRow
-      title={props.friend.username ?? props.friend.userId}
-      caption={
-        props.friend.displayName ??
-        (props.friend.isMutual ? t`Mutual friend` : undefined)
-      }
+      title={name() || props.friend.userId}
+      caption={props.friend.isMutual ? t`Mutual friend` : undefined}
       leading={
         <DeviceAvatar
           avatarConfig={parseAvatarConfig(props.friend.avatarConfig)}
           seedFallback={props.friend.userId}
-          name={props.friend.displayName ?? props.friend.username}
+          name={name()}
           size="sm"
         />
       }
@@ -257,11 +257,7 @@ function ActivityTabContent(props: {
 }): JSX.Element {
   const feed = useUserActivityFeed(() => props.userId);
   const slots = useProfileScreenSlots();
-  const canPost = useCan(PERMISSION.profilePostActivity);
-  const canDelete = useCan(PERMISSION.profileDeleteActivity, () => ({
-    activityAuthorId: props.userId,
-  }));
-  const feedRegion = createMemo(() => queryRegion(feed.query(), (val) => val));
+  const feedRegion = createMemo(() => queryRegion(feed(), (val) => val));
   const feedData = () => {
     const r = feedRegion();
     return r.kind === 'ready' ? r.values : null;
@@ -272,11 +268,6 @@ function ActivityTabContent(props: {
       loading={feedRegion().kind === 'reading'}
       restricted={feedData()?.restricted === true}
       items={feedData()?.items ?? []}
-      isPosting={feed.isPosting()}
-      onCreatePost={
-        props.isOwnProfile && canPost() ? feed.createPost : undefined
-      }
-      onDeletePost={canDelete() ? (id) => void feed.deletePost(id) : undefined}
       art={{
         game: slots.gameArt,
         user: (userId, name) => (

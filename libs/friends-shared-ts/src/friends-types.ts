@@ -1,3 +1,5 @@
+import type { UserWritten } from '@libs/moderation-shared-ts/user-written';
+
 export type FriendshipStatus =
   | 'none'
   | 'friends'
@@ -8,7 +10,7 @@ export type FriendshipStatus =
 
 export type FriendProfile = {
   readonly userId: string;
-  readonly username: string;
+  readonly username: UserWritten<'username'>;
   readonly avatarConfig: string | null;
 };
 
@@ -23,7 +25,6 @@ export type FriendRequest = {
   readonly fromUserId: string;
   readonly toUserId: string;
   readonly status: FriendRequestStatus;
-  readonly message: string | null;
   readonly createdAt: string;
   readonly updatedAt: string;
   readonly respondedAt: string | null;

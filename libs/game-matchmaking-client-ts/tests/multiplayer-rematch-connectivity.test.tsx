@@ -1,12 +1,12 @@
 import { afterEach, expect, test } from 'bun:test';
 import { cleanup, screen } from '@solidjs/testing-library';
-import { FINISHED, mountPlaces } from './multiplayer-places-fixture';
+import { FINISHED, mountScreen } from './matchmaking-screen-fixture';
 
 afterEach(cleanup);
 
 // regression: rematch-command-during-disconnection
 test('rematch commands follow connectivity without losing the offered game', () => {
-  const view = mountPlaces({
+  const view = mountScreen({
     stage: 'finished',
     props: { game: { ...FINISHED, rematch: 'answer' } },
   });

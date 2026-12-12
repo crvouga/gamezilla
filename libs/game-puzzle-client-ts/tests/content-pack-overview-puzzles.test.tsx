@@ -1,6 +1,8 @@
 import { afterEach, expect, test } from 'bun:test';
-import { PackPuzzleGrid } from '@libs/game-puzzle-client-ts/content-pack-overview';
-import type { PackPuzzleProgress } from '@libs/game-puzzle-shared-ts/pack-progress';
+import {
+  PackPuzzleGrid,
+  type ShownPackPuzzle,
+} from '@libs/game-puzzle-client-ts/content-pack-overview';
 import { renderWithI18n } from '@pkgs/bun-test-solid-client-ts/render';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
 import { cleanup, fireEvent, screen } from '@solidjs/testing-library';
@@ -10,8 +12,8 @@ afterEach(cleanup);
 
 function item(
   title: string,
-  status: PackPuzzleProgress['status']
-): PackPuzzleProgress {
+  status: ShownPackPuzzle['status']
+): ShownPackPuzzle {
   return {
     puzzleId: `puzzle-${title}`,
     revisionId: `revision-${title}`,

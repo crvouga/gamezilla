@@ -1,6 +1,10 @@
 import type { FriendProfile } from '@libs/friends-shared-ts/friends-types';
 import { usernameLabel } from '@libs/moderation-shared-ts/display';
 import type { AppModeration } from '@libs/moderation-shared-ts/policy';
+import {
+  markWritten,
+  type UserWritten,
+} from '@libs/moderation-shared-ts/user-written';
 import { useMyProfileId } from '@libs/profile-client-ts/public-use-my-profile-id';
 import { useSyncedProfiles } from '@libs/profile-client-ts/use-synced-profiles';
 import sql from '@pkgs/sql-root-shared-ts/sql';
@@ -43,7 +47,7 @@ export function useFriendUserProfile(userId: Accessor<string>): {
     () =>
       sql<{
         id: string;
-        username: string | null;
+        username: UserWritten<'username'> | null;
         avatar_config: string | null;
         deleted_at: string | null;
       }>`SELECT id, username, avatar_config, deleted_at FROM profile WHERE id = ${userId()}`
@@ -59,7 +63,7 @@ export function useFriendUserProfile(userId: Accessor<string>): {
   });
   const profile = createMemo<FriendProfile>(() => ({
     userId: userId(),
-    username: local.row()?.username ?? '',
+    username: local.row()?.username ?? markWritten('username', ''),
     avatarConfig: local.row()?.avatar_config ?? null,
   }));
   useRedirectFromOwnProfile(userId, router, myProfileId);

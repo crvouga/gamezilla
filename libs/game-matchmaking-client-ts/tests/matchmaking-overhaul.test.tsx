@@ -9,7 +9,7 @@ import { ReturnOffer } from '@libs/game-matchmaking-client-ts/return-to-game-off
 import { ClockProvider } from '@pkgs/clock-client-ts/solid';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
 import { cleanup, screen } from '@solidjs/testing-library';
-import { FINISHED, GAME, mountPlaces } from './multiplayer-places-fixture';
+import { FINISHED, GAME, mountScreen } from './matchmaking-screen-fixture';
 import {
   frameFixture,
   MATCH,
@@ -26,7 +26,7 @@ const YOU = {
 
 describe('searching stage UX', () => {
   test('shows pool rating on seat, expanding range, and grammatical elapsed time', () => {
-    const view = mountPlaces({
+    const view = mountScreen({
       stage: 'searching',
       props: {
         you: YOU,
@@ -72,9 +72,8 @@ describe('searching stage UX', () => {
 
 describe('time control picker UX', () => {
   test('shows pool ratings beside speeds and daily explanation', () => {
-    mountPlaces({
+    mountScreen({
       stage: 'idle',
-      open: 'time-control',
       props: {
         find: { players: 2, timed: true, timeControl: '5+0' },
         ratings: [
@@ -129,7 +128,7 @@ describe('player seats ratings and post-game deltas', () => {
 
 describe('draw and rematch offered states and offline command safety', () => {
   test('shows Draw offered on stage and commands menu, and disables commands offline', () => {
-    const view = mountPlaces({
+    const view = mountScreen({
       stage: 'playing',
       props: {
         game: {
@@ -161,7 +160,7 @@ describe('draw and rematch offered states and offline command safety', () => {
   });
 
   test('shows Rematch offered, vote counts, and clock on New opponent', () => {
-    const view = mountPlaces({
+    const view = mountScreen({
       stage: 'finished',
       props: {
         game: {

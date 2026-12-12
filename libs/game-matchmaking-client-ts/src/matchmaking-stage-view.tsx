@@ -2,7 +2,7 @@ import { createRailCommands } from '@libs/game-session-client-ts/use-rail-comman
 import { t } from '@lingui/core/macro';
 import { GameActionBar } from '@pkgs/game-ui-client-ts/game-action-bar';
 import { GameActionButton } from '@pkgs/game-ui-client-ts/game-action-button';
-import { GameActions, GameSection } from '@pkgs/game-ui-client-ts/game-section';
+import { GameSection } from '@pkgs/game-ui-client-ts/game-section';
 import { FixedGameSession } from '@pkgs/game-ui-client-ts/game-session-layout';
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { useSpaceSessionStatus } from '@pkgs/space-ui-client-ts/space-shell';
@@ -13,7 +13,6 @@ import {
   EllipsisIcon,
   FlagIcon,
   Gamepad2Icon,
-  HistoryIcon,
   ListIcon,
   RefreshCwIcon,
   XIcon,
@@ -31,7 +30,7 @@ import {
   type MultiplayerPlaceFrame,
   MultiplayerStagePlace,
 } from './multiplayer-place-frame';
-import type { MultiplayerPlace, MultiplayerStage } from './multiplayer-places';
+import type { MultiplayerStage } from './use-multiplayer-stage';
 
 type PlayProps = MultiplayerPlaceFrame & {
   readonly title: string;
@@ -45,7 +44,10 @@ type PlayProps = MultiplayerPlaceFrame & {
   readonly actionFeedback?: JSX.Element;
   readonly game: MultiplayerGameView;
   readonly commands: MultiplayerGameCommands;
-  readonly onOpen: (place: MultiplayerPlace) => void;
+  readonly onMenu: () => void;
+  readonly onMoves: () => void;
+  /** The moves sheet is open over the board, with its own list. */
+  readonly movesOpen?: boolean | undefined;
   /**
    * No connection: offering a draw and resigning stay in their places, held
    * back, as the game-session stage holds them, under the line that says why.
@@ -70,7 +72,7 @@ export function multiplayerHasCommands(
 export function MultiplayerCommandsControl(props: {
   readonly game: MultiplayerGameView;
   readonly stage: MultiplayerStage;
-  readonly onOpen: (place: MultiplayerPlace) => void;
+  readonly onMenu: () => void;
 }): JSX.Element {
   return (
     <Show when={multiplayerHasCommands(props.game, props.stage)}>
@@ -79,7 +81,7 @@ export function MultiplayerCommandsControl(props: {
         variant="outline"
         intent="neutral"
         icon={EllipsisIcon}
-        onClick={() => props.onOpen({ screen: 'commands' })}
+        onClick={() => props.onMenu()}
         dataSet={{ testid: 'multiplayer-open-commands' }}
       />
     </Show>
@@ -220,7 +222,7 @@ function allMovesLink(props: PlayProps) {
     ? {
         label: <Trans>All moves</Trans>,
         testId: 'multiplayer-all-moves',
-        onPress: () => props.onOpen({ screen: 'moves' }),
+        onPress: () => props.onMoves(),
       }
     : undefined;
 }
@@ -272,7 +274,7 @@ function MatchCommandBar(props: PlayProps): JSX.Element {
           icon={ListIcon}
           variant="outline"
           intent="neutral"
-          onClick={() => props.onOpen({ screen: 'moves' })}
+          onClick={() => props.onMoves()}
           dataSet={{ testid: 'multiplayer-open-moves' }}
         />
       </Show>
@@ -291,7 +293,7 @@ function MatchCommandBar(props: PlayProps): JSX.Element {
         <MultiplayerCommandsControl
           game={props.game}
           stage={props.stage}
-          onOpen={props.onOpen}
+          onMenu={props.onMenu}
         />
       </Show>
     </GameActionBar>
@@ -302,28 +304,13 @@ function MatchHistory(props: PlayProps): JSX.Element {
   return (
     <Show when={props.game.moves}>
       {(moves) => (
-        <GameSection
-          title={<Trans>Moves</Trans>}
-          footer={
-            <GameActions>
-              <Button
-                title={<Trans>Review moves</Trans>}
-                icon={HistoryIcon}
-                variant="outline"
-                intent="neutral"
-                size="sm"
-                onClick={() => props.onOpen({ screen: 'moves' })}
-                dataSet={{ testid: 'multiplayer-review-jump' }}
-              />
-            </GameActions>
-          }
-        >
+        <GameSection title={<Trans>Moves</Trans>}>
           <MultiplayerMoveList
             moves={moves()}
             perTurn={props.game.players}
             onChoose={(ply) => {
               props.commands.chooseMove(ply);
-              props.onOpen({ screen: 'moves' });
+              props.onMoves();
             }}
           />
         </GameSection>
@@ -345,7 +332,7 @@ export function MatchmakingStageView(props: PlayProps): JSX.Element {
         status={device?.readOnly ? undefined : props.status}
         allMoves={device?.readOnly ? undefined : allMovesLink(props)}
         actions={device?.readOnly ? undefined : <MatchCommandBar {...props} />}
-        history={<MatchHistory {...props} />}
+        history={props.movesOpen ? undefined : <MatchHistory {...props} />}
       >
         {(information) =>
           props.board?.({

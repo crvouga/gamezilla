@@ -1,6 +1,6 @@
 import { afterEach, expect, test } from 'bun:test';
 import type { GameSessionScreenViewProps } from '@libs/game-session-client-ts/game-session-screen-view';
-import { cleanup, screen } from '@solidjs/testing-library';
+import { cleanup, fireEvent, screen } from '@solidjs/testing-library';
 import { hostSetup, mountFrame, setupProps } from './frame-fixture';
 
 afterEach(cleanup);
@@ -10,21 +10,18 @@ function arranging(state: {
   ready?: boolean;
 }): GameSessionScreenViewProps {
   const ready = state.ready === true;
-  return setupProps(
-    { screen: 'private-setup' },
-    {
-      setupBoard: <output data-testid="story-setup-board" />,
-      setup: hostSetup({
-        privateSetup: { complete: state.complete, locked: ready },
-        start: {
-          reason: { kind: 'unready', count: 1 },
-          hostStarts: false,
-          readiness: { ready, blocked: !state.complete },
-          canStart: true,
-        },
-      }),
-    }
-  );
+  return setupProps({
+    setupBoard: <output data-testid="story-setup-board" />,
+    setup: hostSetup({
+      privateSetup: { complete: state.complete, locked: ready },
+      start: {
+        reason: { kind: 'unready', count: 1 },
+        hostStarts: false,
+        readiness: { ready, blocked: !state.complete },
+        canStart: true,
+      },
+    }),
+  });
 }
 
 function dock(): HTMLElement {
@@ -45,9 +42,10 @@ test.each([390, 1440] as const)(
   'at %ipx an incomplete setup docks one line and only commands that can be pressed',
   (width) => {
     mountFrame(() => arranging({ complete: false }), width);
+    fireEvent.click(screen.getByTestId('game-session-setup-open'));
     expect(docked()).toEqual([
       'game-session-setup-random',
-      'game-session-place-back',
+      'game-session-setup-done',
     ]);
     expect(screen.queryByTestId('game-session-ready')).toBeNull();
     expect(dock().textContent).toContain('Your private setup is incomplete.');
@@ -63,10 +61,11 @@ test.each([390, 1440] as const)(
 
 test('a complete setup docks getting ready as the one filled command', () => {
   mountFrame(() => arranging({ complete: true }));
+  fireEvent.click(screen.getByTestId('game-session-setup-open'));
   expect(docked()).toEqual([
     'game-session-ready',
     'game-session-setup-random',
-    'game-session-place-back',
+    'game-session-setup-done',
   ]);
   const ready = screen.getByTestId('game-session-ready');
   expect(ready.textContent).toBe("I'm ready");
@@ -80,6 +79,7 @@ test('a complete setup docks getting ready as the one filled command', () => {
 
 test('a ready person takes readiness back from the dock', () => {
   mountFrame(() => arranging({ complete: true, ready: true }));
+  fireEvent.click(screen.getByTestId('game-session-setup-open'));
   expect(screen.getByTestId('game-session-ready').textContent).toBe(
     "I'm not ready"
   );

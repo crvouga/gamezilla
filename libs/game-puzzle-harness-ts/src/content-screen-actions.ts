@@ -3,6 +3,7 @@ import {
   workingContentDraft,
 } from '@libs/game-puzzle-shared-ts/content-library';
 import { contentBody } from '@libs/game-puzzle-shared-ts/content-types';
+import { storedText } from '@libs/moderation-shared-ts/user-written';
 import { defineAction } from '@pkgs/harness-root-shared-ts/define-action';
 import { fireEvent } from '@solidjs/testing-library';
 import { openBuilderDetails } from './builder-session';
@@ -25,12 +26,13 @@ export const createContentThroughScreen = defineAction({
       const db = contentClient(s, clientId).db;
       await waitForContent(s, async () =>
         (await readContentLibrary(db)).drafts.some(
-          (draft) => draft.title === title
+          (draft) => storedText(draft.title) === title
         )
       );
       const library = await readContentLibrary(db);
       const doc = library.documents.find(
-        (entry) => workingContentDraft(library, entry.id)?.title === title
+        (entry) =>
+          storedText(workingContentDraft(library, entry.id)?.title) === title
       );
       if (doc === undefined)
         throw new Error('The shared builder did not keep its draft');

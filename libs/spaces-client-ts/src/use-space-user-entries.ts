@@ -1,5 +1,6 @@
 import { useModeration } from '@libs/moderation-client-ts/moderation-context';
 import { usernameText } from '@libs/moderation-shared-ts/display';
+import type { UserWritten } from '@libs/moderation-shared-ts/user-written';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 
 import { createQuery } from '@pkgs/sync-engine-client-ts/create-query';
@@ -13,7 +14,7 @@ export type SpaceUserEntry = {
 
 type SpaceUserRow = {
   readonly user_id: string;
-  readonly username: string | null;
+  readonly username: UserWritten<'username'> | null;
   readonly avatar_config: string | null;
 };
 
