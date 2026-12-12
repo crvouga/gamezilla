@@ -220,7 +220,6 @@ function hasDeadEndNeighbor(
   tip: string | undefined
 ): boolean {
   const { definition, endpoints, occupied } = search;
-  // Only neighbors of a newly closed cell can lose an available edge.
   for (const cell of neighbors(definition, closed)) {
     const key = cellKey(cell);
     if (
