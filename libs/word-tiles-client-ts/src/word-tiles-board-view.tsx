@@ -52,6 +52,7 @@ function SeatBoard(props: {
 }): JSX.Element {
   const boardId = createUniqueId();
   const look = useWordTilesLook();
+  const device = useSpaceSessionStatus();
   const cells = createMemo(() =>
     boardCells(
       props.position,
@@ -74,6 +75,7 @@ function SeatBoard(props: {
       cells={cells()}
       squareText={look.squareText()}
       showPoints={look.showPoints()}
+      readOnly={device?.readOnly === true || !props.draft.editable()}
       canActivate={(id) => {
         const cell = parseCell(id);
         return (
