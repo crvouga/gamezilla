@@ -11,6 +11,8 @@ bindObjectives(
       'screens-open-within-three-tenths-of-a-second',
       'screens-returned-to-within-a-tenth-of-a-second',
       'resizing-keeps-up',
+      'minutes-on-screen-without-a-freeze',
+      'minutes-on-screen-without-lag',
       'screens-that-stay-still',
     ],
   })

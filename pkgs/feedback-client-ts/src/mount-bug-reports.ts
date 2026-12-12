@@ -199,7 +199,7 @@ function installRuntime(args: {
       document,
       debug,
       timers,
-      onKeep: () => void storage.saveTrail(debug.snapshot()),
+      onKeep: () => void storage.keepTrail(() => debug.snapshot()),
       ...(options.applicationErrorEvent
         ? { applicationErrorEvent: options.applicationErrorEvent }
         : {}),

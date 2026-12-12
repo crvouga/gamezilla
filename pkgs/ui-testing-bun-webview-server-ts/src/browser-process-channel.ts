@@ -5,6 +5,7 @@ import { ElementNotFoundError } from '@pkgs/ui-testing-root-shared-ts/element-no
 import { NotImplementedError } from '@pkgs/ui-testing-root-shared-ts/not-implemented-error';
 import { TimeoutError } from '@pkgs/ui-testing-root-shared-ts/timeout-error';
 import { UiTestError } from '@pkgs/ui-testing-root-shared-ts/ui-test-error';
+import { MainThreadFreezeError } from './chrome-frame-watch';
 import {
   type BrowserCall,
   isRecord,
@@ -44,6 +45,11 @@ const UI_ERRORS: ReadonlyMap<string, UiErrorFactory> = new Map<
     'LayoutStabilityError',
     (message, options) =>
       withReportedMessage(new LayoutStabilityError([]), message, options),
+  ],
+  [
+    'MainThreadFreezeError',
+    (message, options) =>
+      withReportedMessage(new MainThreadFreezeError([]), message, options),
   ],
   [
     'TimeoutError',

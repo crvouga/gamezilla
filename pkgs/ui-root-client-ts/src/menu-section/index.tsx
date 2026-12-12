@@ -31,6 +31,11 @@ export type MenuSectionProps = {
   children: JSX.Element;
   /** Hairline separators between rows. Defaults to `true`. */
   separator?: boolean | undefined;
+  /**
+   * The children draw their own panel, such as an `InlineVirtualList` with
+   * `panel` for a long list: the section adds only its label and footer.
+   */
+  ownPanel?: boolean | undefined;
   /** DOM `data-*` identifiers (`data-component`, `data-src`, …). */
   dataSet?: ComponentDataSet | undefined;
 };
@@ -38,26 +43,31 @@ export type MenuSectionProps = {
 function MenuSectionRows(
   props: Pick<
     MenuSectionProps,
-    'children' | 'separator' | 'footer' | 'footerInside'
+    'children' | 'separator' | 'footer' | 'footerInside' | 'ownPanel'
   >
 ): JSX.Element {
   const hasFooter = () => props.footer !== undefined && props.footer !== null;
   return (
     <>
-      <MenuList separator={props.separator}>
-        {props.children}
-        <Show when={props.footerInside === true && hasFooter()}>
-          <p
-            class="text textCaption px-4 py-3"
-            {...dataAttrs({
-              component: 'MenuSectionFooter',
-              placement: 'inside',
-            })}
-          >
-            {props.footer}
-          </p>
-        </Show>
-      </MenuList>
+      <Show
+        when={props.ownPanel !== true}
+        fallback={<div class="box min-w-0">{props.children}</div>}
+      >
+        <MenuList separator={props.separator}>
+          {props.children}
+          <Show when={props.footerInside === true && hasFooter()}>
+            <p
+              class="text textCaption px-4 py-3"
+              {...dataAttrs({
+                component: 'MenuSectionFooter',
+                placement: 'inside',
+              })}
+            >
+              {props.footer}
+            </p>
+          </Show>
+        </MenuList>
+      </Show>
       <Show when={props.footerInside !== true && hasFooter()}>
         <p class="text textCaption px-1">{props.footer}</p>
       </Show>
@@ -73,6 +83,7 @@ export function MenuSection(props: MenuSectionProps): JSX.Element {
       separator={props.separator}
       footer={props.footer}
       footerInside={props.footerInside}
+      ownPanel={props.ownPanel}
     >
       {props.children}
     </MenuSectionRows>

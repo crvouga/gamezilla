@@ -47,7 +47,11 @@ import { createWebSocketPubSub } from '@pkgs/pubsub-websocket-shared-ts/create-w
 import { platformSocket } from '@pkgs/pubsub-websocket-shared-ts/socket';
 import { createSecureStorageStore } from '@pkgs/secure-storage-root-shared-ts/secure-storage-store';
 import { createWebSecureStorage } from '@pkgs/secure-storage-web-client-ts/impl-web';
-import { createWebAudioPlaybackPort } from '@pkgs/sounds-shared-ts/web-audio-playback-port';
+import type { AudioPlaybackPort } from '@pkgs/sounds-shared-ts/ports';
+import {
+  createWebAudioPlaybackPort,
+  type WebAudioPlaybackOptions,
+} from '@pkgs/sounds-shared-ts/web-audio-playback-port';
 import { runWebOpfsRecoveryAndReload } from '@pkgs/sql-client-sqlite-web-client-ts/recover-in-process';
 import { createWebSqlClient } from '@pkgs/sql-client-sqlite-web-client-ts/web-sql-client';
 import { assembleClientEnv } from './assemble-client-env';
@@ -71,6 +75,21 @@ export {
 } from './wall-startup';
 
 const OBJECT_STORE_BASE_DIR = 'object-store';
+
+function pageHasBeenActivated(): boolean {
+  return (
+    !('userActivation' in navigator) || navigator.userActivation.hasBeenActive
+  );
+}
+
+function wallWebAudioPort(
+  fetch: WebAudioPlaybackOptions['fetch']
+): AudioPlaybackPort {
+  return {
+    ...createWebAudioPlaybackPort({ fetch, now: wallClock.now }),
+    canPlayCues: pageHasBeenActivated,
+  };
+}
 
 function mintWallSeed(): bigint {
   const bytes = new Uint8Array(8);
@@ -97,7 +116,7 @@ function readBrowserOrigin(): string | undefined {
   return trimmed.length > 0 ? trimmed : undefined;
 }
 
-function wallWebAnimationFramePort(): AnimationFramePort {
+export function wallWebAnimationFramePort(): AnimationFramePort {
   const fallback = createTimerAnimationFramePort(wallClock, wallTimers);
   return {
     request: (callback) => {
@@ -283,7 +302,7 @@ export function wallClientEnv(args: WallClientEnvArgs): ClientEnv {
   return assembleClientEnv({
     ...platform,
     ...webDevicePorts(
-      createWebAudioPlaybackPort({ fetch: innerFetch, now: wallClock.now }),
+      wallWebAudioPort(innerFetch),
       kv,
       wallWebClipboard(),
       platform.haptics
