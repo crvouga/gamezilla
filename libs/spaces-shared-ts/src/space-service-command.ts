@@ -9,7 +9,6 @@ import {
 } from '@pkgs/message-shared-ts/message';
 import { createMessageRouter } from '@pkgs/message-shared-ts/router';
 import { ROOM_PRESENCE_IDENTITY } from '@pkgs/room-root-shared-ts/builtin';
-import { ROOM_SERVICE_IDENTITY } from '@pkgs/room-root-shared-ts/service-identity';
 import type {
   HandleResult,
   RoomActor,
@@ -103,15 +102,7 @@ export const spaceServiceCommandRouter = createMessageRouter<
   GameCommandContext,
   HandleResult
 >(spaceServiceCmdNs)
-  .on(ApplySpaceMembership, (_state, ctx, command) => {
-    if (ctx.identity !== ROOM_SERVICE_IDENTITY)
-      return {
-        ok: false,
-        error: {
-          type: ROOM_ERROR_TYPE.unauthorized,
-          reason: 'requires the space service',
-        },
-      };
+  .on(ApplySpaceMembership, (_state, _ctx, command) => {
     const { memberId, by } = command.payload;
     return {
       ok: true,
@@ -127,15 +118,7 @@ export const spaceServiceCommandRouter = createMessageRouter<
               ],
     };
   })
-  .on(ApplySpaceRestrictions, (_state, ctx, command) => {
-    if (ctx.identity !== ROOM_SERVICE_IDENTITY)
-      return {
-        ok: false,
-        error: {
-          type: ROOM_ERROR_TYPE.unauthorized,
-          reason: 'requires the space service',
-        },
-      };
+  .on(ApplySpaceRestrictions, (_state, _ctx, command) => {
     return {
       ok: true,
       events: [
