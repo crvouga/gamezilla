@@ -5,8 +5,7 @@ import {
   restrictedOf,
 } from '@pkgs/permissions-shared-ts/resolve';
 import type { Subject } from '@pkgs/permissions-shared-ts/subject';
-
-import type { AccessScope } from './access-scope';
+import type { AccessScope, PersonScope } from './access-scope';
 import {
   type AppLimit,
   type AppPolicyKey,
@@ -15,17 +14,34 @@ import {
 } from './permission-catalog';
 import { resolveSpaceRoles } from './space-roles';
 
+export const PROFILE_SECTIONS = [
+  'profile',
+  'activity',
+  'friends',
+  'matches',
+  'stats',
+  'presence',
+] as const;
+
+export type ProfileSection = (typeof PROFILE_SECTIONS)[number];
+
+function heldBy(actorId: string, id: string | undefined): boolean {
+  return actorId.length > 0 && id === actorId;
+}
+
 export function resolveResourceRoles(
   actorId: string,
   scope?: AccessScope
 ): readonly AppRole[] {
+  const request = scope?.friendRequest;
   return [
     ...resolveSpaceRoles(scope?.spacePresence ?? null),
-    ...(actorId.length > 0 && scope?.puzzleOwnerId === actorId
-      ? [ROLE.puzzleAuthor]
-      : []),
-    ...(actorId.length > 0 && scope?.puzzlePlayerId === actorId
-      ? [ROLE.puzzlePlayer]
+    ...(heldBy(actorId, scope?.puzzleOwnerId) ? [ROLE.puzzleAuthor] : []),
+    ...(heldBy(actorId, scope?.puzzlePlayerId) ? [ROLE.puzzlePlayer] : []),
+    ...(heldBy(actorId, scope?.activityAuthorId) ? [ROLE.activityAuthor] : []),
+    ...(heldBy(actorId, request?.fromUserId) ? [ROLE.friendRequestSender] : []),
+    ...(heldBy(actorId, request?.toUserId)
+      ? [ROLE.friendRequestRecipient]
       : []),
     ...(actorId.length > 0 && scope?.gameSessionCreatorId === actorId
       ? [ROLE.gameSessionCreator]
@@ -33,7 +49,24 @@ export function resolveResourceRoles(
   ];
 }
 
-export function resolveScopeFacts(scope?: AccessScope): Facts {
+function personFacts(person: PersonScope): Facts {
+  const sections = person.sections ?? {};
+  return {
+    relation: person.relation,
+    friendInCommon: person.friendInCommon === true,
+    accountPrivate: person.accountPrivate === true,
+    friendRequestsFrom: person.friendRequestsFrom ?? 'everyone',
+    spaceInvitesFrom: person.spaceInvitesFrom ?? 'everyone',
+    ...Object.fromEntries(
+      PROFILE_SECTIONS.map((section) => [
+        `${section}Audience`,
+        sections[section] ?? 'everyone',
+      ])
+    ),
+  };
+}
+
+function admissionFacts(scope?: AccessScope): Facts {
   const admission = scope?.spaceAdmission;
   if (admission === undefined) return {};
   return {
@@ -41,6 +74,13 @@ export function resolveScopeFacts(scope?: AccessScope): Facts {
     spaceListed: admission.listed,
     spaceFriendOfHost: admission.friendOfHost,
     spacePresence: scope?.spacePresence ?? null,
+  };
+}
+
+export function resolveScopeFacts(scope?: AccessScope): Facts {
+  return {
+    ...admissionFacts(scope),
+    ...(scope?.person === undefined ? {} : personFacts(scope.person)),
   };
 }
 
