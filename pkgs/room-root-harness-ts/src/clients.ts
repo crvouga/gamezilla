@@ -73,7 +73,7 @@ function unregisterActorPeers<
     slot.identity,
     slot.clientId
   )) {
-    k.server.unregisterConnection(id);
+    k.server.detach(id);
   }
 }
 
@@ -126,13 +126,13 @@ function connectSlotTransport<
     transport.deliverToClientNow(payload);
   });
   unregisterActorPeers(k, slot);
-  k.server.registerConnection(
-    connectionId,
-    (msg) => {
+  k.server.attach({
+    id: connectionId,
+    send: (msg) => {
       transport.enqueueFromServer(msg);
     },
-    { id: slot.identity, clientId: slot.clientId }
-  );
+    actor: { id: slot.identity, clientId: slot.clientId },
+  });
   return transport;
 }
 
@@ -158,15 +158,12 @@ async function openSlotRoom<
     topic: k.topic,
     module: {
       ...k.module,
-      commands: {
-        ...k.module.commands,
-        handleCommand: (state, command, identity) =>
-          k.module.commands.handleCommand(
-            state,
-            { ...command, clientId: slot.clientId },
-            identity
-          ),
-      },
+      decide: (state, command, identity) =>
+        k.module.decide(
+          state,
+          { ...command, clientId: slot.clientId },
+          identity
+        ),
     },
     storage: slot.clientStorage,
     transport,
@@ -178,7 +175,7 @@ async function openSlotRoom<
   });
   const sink = scheduledDispatchSink(room);
   clientSchedule.bindInject((cmd) => {
-    sink.dispatch(cmd.payload);
+    sink.command(cmd.payload);
   });
   return { room, dispose: clientSchedule.dispose };
 }
@@ -193,10 +190,10 @@ export async function softDisconnectClient<
   const connectionId = slot.connectionId;
   transport.softDisconnect();
   if (connectionId.length > 0) {
-    k.server.unregisterConnection(connectionId);
+    k.server.detach(connectionId);
     slot.connectionId = '';
   }
-  slot.room.getSnapshot();
+  slot.room.state.read();
   await drainKernel(k);
 }
 
@@ -218,13 +215,13 @@ export async function softReconnectClient<
   const transport = slot.transport;
   transport.setConnectionId(connectionId);
   unregisterActorPeers(k, slot);
-  k.server.registerConnection(
-    connectionId,
-    (msg) => {
+  k.server.attach({
+    id: connectionId,
+    send: (msg) => {
       transport.enqueueFromServer(msg);
     },
-    { id: slot.identity, clientId: slot.clientId }
-  );
+    actor: { id: slot.identity, clientId: slot.clientId },
+  });
   transport.softReconnect();
   await drainKernel(k);
 }
@@ -240,19 +237,19 @@ export async function takeOverClient<
   }
   const transport = slot.transport;
   if (slot.connectionId.length > 0) {
-    k.server.unregisterConnection(slot.connectionId);
+    k.server.detach(slot.connectionId);
   }
   unregisterActorPeers(k, slot);
   const connectionId = `conn-${slot.key}-${k.createId()}`;
   slot.connectionId = connectionId;
   transport.setConnectionId(connectionId);
-  k.server.registerConnection(
-    connectionId,
-    (msg) => {
+  k.server.attach({
+    id: connectionId,
+    send: (msg) => {
       transport.enqueueFromServer(msg);
     },
-    { id: slot.identity, clientId: slot.clientId }
-  );
+    actor: { id: slot.identity, clientId: slot.clientId },
+  });
   if (!transport.isConnected) {
     transport.softReconnect();
   } else {
@@ -277,11 +274,11 @@ export function crashClientSync<
   slot.transport = null;
   slot.connectionId = '';
   slot.crashed = true;
-  room?.destroy();
+  room?.close();
   transport?.destroy();
   k.network.unregisterClient(slot.key);
   if (connectionId.length > 0) {
-    k.server.unregisterConnection(connectionId);
+    k.server.detach(connectionId);
   }
 }
 
@@ -337,11 +334,11 @@ export async function destroyClient<
   slot.room = null;
   slot.transport = null;
   slot.crashed = true;
-  room?.destroy();
+  room?.close();
   transport?.destroy();
   k.network.unregisterClient(slot.key);
   if (connectionId.length > 0) {
-    k.server.unregisterConnection(connectionId);
+    k.server.detach(connectionId);
   }
   await drainKernel(k);
 }
@@ -355,14 +352,14 @@ export function rebindLiveConnections<
     if (slot.transport === null || slot.room === null || slot.crashed) continue;
     if (slot.connectionId.length === 0) continue;
     const transport = slot.transport;
-    k.server.registerConnection(
-      slot.connectionId,
-      (msg) => {
+    k.server.attach({
+      id: slot.connectionId,
+      send: (msg) => {
         transport.enqueueFromServer(msg);
       },
-      { id: slot.identity, clientId: slot.clientId },
-      { silent: true }
-    );
+      actor: { id: slot.identity, clientId: slot.clientId },
+      ...{ silent: true },
+    });
   }
 }
 
@@ -382,7 +379,7 @@ function buildClientWireView<
       if (slot.room === null) {
         throw new Error(`dispatch: client ${slot.key} is disconnected`);
       }
-      slot.room.dispatch(payload);
+      slot.room.command(payload);
     },
     disconnect: async () => {
       await softDisconnectClient(k, slot);

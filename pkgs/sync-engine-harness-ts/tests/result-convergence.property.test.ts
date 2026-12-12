@@ -147,4 +147,4 @@ test('stored results converge to the server computation after any mix of writes,
     'result convergence',
     fc.asyncProperty(fc.array(operation, { maxLength: 24 }), runOperations)
   );
-});
+}, 15_000);

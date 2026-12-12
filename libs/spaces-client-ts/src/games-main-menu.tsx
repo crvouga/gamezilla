@@ -6,7 +6,6 @@ import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { isDeferredDownloadError } from '@pkgs/async-root-client-ts/deferred-component';
 import { createOriginAvailabilitySnapshot } from '@pkgs/http-client-client-ts/solid';
 import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
-import { RoomMetaAttr } from '@pkgs/room-root-client-ts/room-meta';
 import { createSubscriptionSignal } from '@pkgs/solid-context-client-ts/subscription-signal';
 import { useSpaceSessionStatus } from '@pkgs/space-ui-client-ts/space-shell';
 import { useSyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-context';
@@ -41,6 +40,7 @@ import { useSpaceCan } from './use-space-can';
 import {
   useSpaceRoomDispatch,
   useSpaceRoomSelector,
+  useSpaceRoomStatusField,
 } from './use-space-room-selector';
 import { useSpaceViewerCan } from './use-space-viewer-can';
 
@@ -52,7 +52,7 @@ function useOpenLinkedGame(
 ): void {
   const params = useLocalSearchParams<{ game?: string | undefined }>();
   const session = useSpaceSessionStatus();
-  const synced = useSpaceRoomSelector(RoomMetaAttr.isSynced.from);
+  const synced = useSpaceRoomStatusField('isSynced');
   const engine = useSyncEngine();
   createEffect(
     () => {

@@ -19,7 +19,6 @@ const meta = {
   args: {
     ...storyArgs(),
     stage: 'searching',
-    place: { screen: 'searching' },
     ratings: SPEED_RATINGS,
     search: {
       players: 2,

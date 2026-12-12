@@ -37,9 +37,10 @@ export class FaultyRoomStorage implements RoomStorage {
   replaceLiveState(
     topic: string,
     expectedSeq: number,
-    payload: Message | null
+    payload: Message | null,
+    revision?: number
   ): Promise<boolean> {
-    return this.inner.replaceLiveState(topic, expectedSeq, payload);
+    return this.inner.replaceLiveState(topic, expectedSeq, payload, revision);
   }
 
   eraseIdentity(

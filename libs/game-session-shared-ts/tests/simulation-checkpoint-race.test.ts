@@ -12,8 +12,8 @@ test.each([false, true])(
       const alice = await rig.connect('alice');
       const bob = await rig.connect('bob');
       await rig.advance(5);
-      alice.destroy();
-      bob.destroy();
+      alice.close();
+      bob.close();
       await rig.settle();
       expect(rig.errors).toEqual([]);
       const execution = matched

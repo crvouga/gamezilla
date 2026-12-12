@@ -43,6 +43,6 @@ test('a control surface reads no reactive state, so releasing input while a boar
     expect(runs).toBe(1);
   } finally {
     view.unmount();
-    rig.room.destroy();
+    rig.room.close();
   }
 });

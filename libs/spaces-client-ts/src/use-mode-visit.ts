@@ -4,7 +4,8 @@ import { useOptionalSpaceOpenRooms } from './space-open-rooms-store';
 import { useSpaceRoomSessionId } from './space-room-context';
 
 export type ModeVisit = {
-  readonly shows: (id: string, over: boolean, resume?: boolean) => boolean;
+  readonly shows: (id: string, over: boolean) => boolean;
+  readonly dismiss: (id: string) => void;
   readonly spent: () => Map<string, number>;
 };
 
@@ -14,7 +15,8 @@ export function useModeVisit(): ModeVisit {
   const space = useSpaceRoomSessionId();
   const key = (): string => space() ?? '';
   return {
-    shows: (id, over, resume) => history.shows(key(), id, over, resume),
+    shows: (id, over) => history.shows(key(), id, over),
+    dismiss: (id) => history.dismiss(key(), id),
     spent: () => history.spent(key()),
   };
 }
@@ -22,13 +24,12 @@ export function useModeVisit(): ModeVisit {
 export function useShownInMode<T>(
   item: Accessor<T | null>,
   id: (value: T) => string,
-  over: (value: T) => boolean,
-  resume?: Accessor<boolean>
+  over: (value: T) => boolean
 ): Accessor<T | null> {
   const visit = useModeVisit();
   return createMemo(() => {
     const value = item();
     if (value === null) return null;
-    return visit.shows(id(value), over(value), resume?.()) ? value : null;
+    return visit.shows(id(value), over(value)) ? value : null;
   });
 }

@@ -18,7 +18,7 @@ test('matched execution accepts both players, streams to late watchers, and dura
     expect(snapshot.tick).toBe(5);
     const eve = await rig.connect('eve');
     expect((await requestState(eve)).state).toBe(snapshot.state);
-    eve.sendSignal(
+    eve.live.send(
       SubmitSimulationInput({
         version: 1,
         epoch: snapshot.epoch,

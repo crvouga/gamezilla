@@ -37,7 +37,7 @@ import {
 } from './billing-convergence-steps';
 import { type BillingWorld, MEMBER_ACCOUNT } from './billing-world';
 import { billingOperations } from './billing-world-operations';
-import { clientConfigFixture } from './client-config-fixture';
+import { clientConfigFixture, enableBilling } from './client-config-fixture';
 
 const APP_SERVER = 'server-a';
 
@@ -97,6 +97,7 @@ async function openDatabase(): Promise<SqlClient> {
       clientConfigFixture,
     ])
   );
+  await enableBilling(db);
   return db;
 }
 

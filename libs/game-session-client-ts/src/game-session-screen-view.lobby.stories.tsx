@@ -330,19 +330,12 @@ export const LongContent: Story = {
   },
 };
 
-/** A seat's row opens that seat's own place, and Back returns to the lobby. */
+/** A seat's choices sit on the lobby itself, inviting a person among them. */
 export const OpenSeat: Story = {
-  play: async ({ args, canvasElement }) => {
+  play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await userEvent.click(
-      await canvas.findByTestId('game-session-black-choices')
-    );
-    await expect(args.onOpen).toHaveBeenCalledWith({
-      screen: 'seat',
-      side: 'black',
-    });
     await expect(
-      await canvas.findByTestId('game-session-black-invite-choose')
+      (await canvas.findAllByTestId('game-session-black-invitable'))[0]
     ).toBeVisible();
   },
 };

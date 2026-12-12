@@ -106,6 +106,7 @@ const STATS_ROUTE_STEPS: readonly StatsRouteStep[] = [
   {
     applies: async ({ ui, s, actorId }) =>
       (await ui.get(Handles.chessPuzzlePlayScreen).isVisible()) ||
+      (await ui.get(Handles.chessPuzzleSetup).isVisible()) ||
       (await statsPlaceShown(s, actorId)),
     act: tapNavBack,
   },

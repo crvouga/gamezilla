@@ -15,14 +15,13 @@ import { MenuSection } from '@pkgs/ui-root-client-ts/menu-section';
 import { Popover } from '@pkgs/ui-root-client-ts/popover';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import type { JSX } from '@solidjs/web';
-import { createMemo, Show } from 'solid-js';
+import { createMemo, createSignal, Show } from 'solid-js';
 import { createFrameChoices, FrameChoiceRow } from './game-frame-choice';
 import { recordPlayed } from './game-frame-moves-view';
-import { FrameErrorView } from './game-frame-status-view';
-import type { FramePlaceProps } from './game-session-screen-view';
+import type { FramePlayProps } from './game-session-screen-view';
 import type { RailCommands } from './use-rail-commands';
 
-type Props = FramePlaceProps;
+type Props = FramePlayProps;
 
 type Choices = ReturnType<typeof createFrameChoices>;
 
@@ -53,7 +52,7 @@ function DrawCommand(props: {
 
 function LookingCommands(props: {
   readonly record: Props['record'];
-  readonly onOpen: Props['onOpen'];
+  readonly onOpenMoves: Props['onOpenMoves'];
   readonly onOpenHistory: Props['onOpenHistory'];
 }): JSX.Element {
   return (
@@ -63,7 +62,7 @@ function LookingCommands(props: {
           leading={<ListIcon size="md" />}
           iconTone="info"
           title={<Trans>Review moves</Trans>}
-          onClick={() => props.onOpen({ screen: 'moves' })}
+          onClick={() => props.onOpenMoves()}
           dataSet={{ testid: 'game-session-review-moves' }}
         />
       </Show>
@@ -110,16 +109,15 @@ function EndingCommands(props: {
   );
 }
 
-function MenuCommands(props: Props): JSX.Element {
-  const choices = createFrameChoices(() => props.onClose());
+function MenuCommands(
+  props: Props & { readonly onDone?: () => void }
+): JSX.Element {
+  const choices = createFrameChoices(props.onDone);
   const ending = (): boolean => props.play.canResign || props.play.canCancel;
   const looking = (): boolean =>
     recordPlayed(props.record) || props.record?.history === true;
   return (
     <>
-      <Show when={props.place.screen === 'commands'}>
-        <FrameErrorView text={props.error} />
-      </Show>
       {props.otherGame}
       <Show when={props.play.canOfferDraw || props.play.offerAgainLater}>
         <DrawCommand
@@ -131,7 +129,7 @@ function MenuCommands(props: Props): JSX.Element {
       <Show when={looking()}>
         <LookingCommands
           record={props.record}
-          onOpen={props.onOpen}
+          onOpenMoves={props.onOpenMoves}
           onOpenHistory={props.onOpenHistory}
         />
       </Show>
@@ -143,17 +141,15 @@ function MenuCommands(props: Props): JSX.Element {
 }
 
 function CommandsMenu(props: Props): JSX.Element {
+  const [open, setOpen] = createSignal(false);
   return (
     <Popover
       label={t`Game menu`}
       size="md"
       placement="top-end"
       testId="game-session-stage-menu"
-      open={props.place.screen === 'commands'}
-      onOpenChange={(open) => {
-        if (open) props.onOpen({ screen: 'commands' });
-        else if (props.place.screen === 'commands') props.onClose();
-      }}
+      open={open()}
+      onOpenChange={setOpen}
       trigger={(trigger) => (
         <Button
           title={<Trans>Game menu</Trans>}
@@ -169,11 +165,11 @@ function CommandsMenu(props: Props): JSX.Element {
       )}
     >
       <StackVertical gap="md">
-        <MenuCommands {...props} />
+        <MenuCommands {...props} onDone={() => setOpen(false)} />
         <Button
           title={<Trans>Back to the game</Trans>}
           variant="solid"
-          onClick={() => props.onClose()}
+          onClick={() => setOpen(false)}
           dataSet={{ testid: 'game-session-resume' }}
         />
       </StackVertical>
@@ -213,15 +209,8 @@ export function compactChoices(props: Props, rail: RailCommands) {
   const required =
     !!props.otherGame || props.play.offerAgainLater || props.stopped;
   const room = rail.slots() - reservedSlots(props);
-  const menu =
-    required || room < choices.length || props.place.screen === 'commands';
-  return {
-    menu,
-    direct:
-      props.place.screen === 'commands'
-        ? []
-        : choices.slice(0, Math.max(0, room - Number(menu))),
-  };
+  const menu = required || room < choices.length;
+  return { menu, direct: choices.slice(0, Math.max(0, room - Number(menu))) };
 }
 
 function CompactCommands(props: BarProps): JSX.Element {
@@ -234,7 +223,7 @@ function CompactCommands(props: BarProps): JSX.Element {
           icon={ListIcon}
           variant="outline"
           intent="neutral"
-          onClick={() => props.onOpen({ screen: 'moves' })}
+          onClick={() => props.onOpenMoves()}
           dataSet={{ testid: 'game-session-review-moves' }}
         />
       </Show>

@@ -4,7 +4,7 @@ import { chooseGameMode, gameTile } from '@libs/harness-ts/game-tiles';
 import type { ProductHarness } from '@libs/harness-ts/harness';
 import { bringToFront } from '@libs/harness-ts/observations';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
-import { showGameSessionHome } from './game-session-places';
+import { closeGameSessionSheets } from './game-session-places';
 
 export const SHARED_SCREEN_MARK = {
   'vs-human': 'game-session-content',
@@ -61,7 +61,7 @@ export const goBackFromBoard = scenarioAction({
   name: 'goBackFromBoard',
   act: async (s, actor: string) => {
     await bringToFront(s, actor);
-    await showGameSessionHome(s, actor);
+    await closeGameSessionSheets(s, actor);
     await (await actorUi(s, actor)).get(Handles.navBack).tap();
     await s.session.waitForIdle();
   },

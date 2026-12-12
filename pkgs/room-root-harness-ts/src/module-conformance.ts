@@ -226,7 +226,7 @@ function purePlay<
   steps: number
 ): string {
   const adapters = createHarnessAdapters({ seed: args.seed, startMs: 1_000 });
-  let state = args.module.commands.initialState();
+  let state = args.module.initial();
   const rng = adapters.rng.fork('pure');
   for (let step = 0; step < steps; step += 1) {
     const payload = args.generateCommand({
@@ -242,15 +242,15 @@ function purePlay<
       ts: adapters.clock.now(),
       payload,
     };
-    const result = args.module.commands.handleCommand(state, command, identity);
+    const result = args.module.decide(state, command, identity);
     if (result.ok) {
       for (const ev of result.events) {
-        state = args.module.commands.applyEvent(state, ev);
+        state = args.module.reduce(state, ev);
       }
     }
     adapters.clock.advance(10);
   }
-  return args.module.commands.hash(state);
+  return args.module.hash(state);
 }
 
 function collectStates<
@@ -263,7 +263,7 @@ function collectStates<
   steps: number
 ): { states: S[]; actions: RoomCommand<C>[] } {
   const adapters = createHarnessAdapters({ seed: args.seed, startMs: 1_000 });
-  let state = args.module.commands.initialState();
+  let state = args.module.initial();
   const states: S[] = [state];
   const actions: RoomCommand<C>[] = [];
   const rng = adapters.rng.fork('corpus');
@@ -282,10 +282,10 @@ function collectStates<
       payload,
     };
     actions.push(command);
-    const result = args.module.commands.handleCommand(state, command, identity);
+    const result = args.module.decide(state, command, identity);
     if (result.ok) {
       for (const ev of result.events) {
-        state = args.module.commands.applyEvent(state, ev);
+        state = args.module.reduce(state, ev);
       }
       states.push(state);
     }

@@ -54,6 +54,7 @@ test('the shared themed-pool precondition completes an already served solo puzzl
   await s.apply(closePuzzleFeedSettingsNoWait, 'alice');
   await s.until((surf) => isEmptyFeedShown(surf, 'alice'), { maxMs: 20_000 });
   await s.apply(includePlayedPuzzles, 'alice');
-  expect(await s.read(readFeedHistoryLabel, 'alice')).toBe('Any');
   expect(await s.read(readPuzzleOnBoard, 'alice')).not.toBeNull();
+  await s.apply(openPuzzleFeedSettings, 'alice');
+  expect(await s.read(readFeedHistoryLabel, 'alice')).toBe('Any');
 }, 120_000);

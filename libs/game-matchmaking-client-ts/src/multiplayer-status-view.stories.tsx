@@ -18,7 +18,6 @@ const meta = {
   args: {
     ...storyArgs(),
     stage: 'loading',
-    place: { screen: 'status' },
   },
 } satisfies Meta<typeof MatchmakingScreenView>;
 export default meta;

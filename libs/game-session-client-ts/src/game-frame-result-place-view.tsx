@@ -24,15 +24,15 @@ import {
   FrameStatusView,
 } from './game-frame-status-view';
 import { FrameFacts } from './game-session-board-layout';
-import type { FramePlaceProps } from './game-session-screen-view';
+import type { FramePlayProps } from './game-session-screen-view';
 import { createRailCommands } from './use-rail-commands';
 
-type Props = FramePlaceProps;
+type Props = FramePlayProps;
 
-function BackToSpaceButton(props: Props): JSX.Element {
+function DoneButton(props: Props): JSX.Element {
   return (
     <Button
-      title={<Trans>Back to the space</Trans>}
+      title={<Trans>Done</Trans>}
       icon={ArrowLeftIcon}
       variant="solid"
       onClick={() => props.onBack()}
@@ -67,7 +67,7 @@ function FinishedGameActions(
 function ResultPrimaryAction(props: Props): JSX.Element {
   const startsNextGame = useStartsNextGame(props);
   return (
-    <Show when={startsNextGame()} fallback={<BackToSpaceButton {...props} />}>
+    <Show when={startsNextGame()} fallback={<DoneButton {...props} />}>
       <Show
         when={props.phase === 'cancelled'}
         fallback={<FinishedGameActions {...props} />}
@@ -117,7 +117,7 @@ function NextActions(props: Props): JSX.Element {
           intent="neutral"
           onClick={() => {
             props.onSeek(0);
-            props.onOpen({ screen: 'moves' });
+            props.onOpenMoves();
           }}
           dataSet={{ testid: 'game-session-review-start' }}
         />
@@ -160,7 +160,6 @@ export function FrameResultPlace(
           testid: 'game-session-content',
           ...(rail.inline() ? {} : { 'bottom-actions': '' }),
           phase: props.phase,
-          place: props.place.screen,
         }}
         notices={
           <>
@@ -178,7 +177,9 @@ export function FrameResultPlace(
         actions={<NextActions {...props} />}
         history={<FrameMovesCard {...props} />}
       >
-        {(information) => <FrameStage {...props} information={information} />}
+        {(information) => (
+          <FrameStage {...props} view="result" information={information} />
+        )}
       </FixedGameSession>
     </GameScreen>
   );

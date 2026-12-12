@@ -7,7 +7,6 @@ import {
   STORY_RESULT,
   withScreenFrame,
 } from '@libs/game-puzzle-client-ts/puzzle-screen-story.example';
-import { expect, userEvent, within } from 'storybook/test';
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
 import { ChessPuzzleBoard } from './chess-puzzle-board';
 import {
@@ -36,7 +35,6 @@ const meta = {
   args: {
     ...PUZZLE_PLAY_STORY_ARGS,
     boardSizing: 'width',
-    place: { screen: 'line' },
     canGoForward: true,
     correct: true,
     coach: {
@@ -48,13 +46,12 @@ const meta = {
 export default meta;
 type Story = StoryObj<Omit<typeof meta, 'component'>>;
 
-/** Looking back while solving: an earlier move, and the way back to the puzzle. */
+/** Looking back while solving: an earlier move, and the way back to the latest. */
 export const WhileSolving: Story = {};
 
 /** A solved puzzle's whole line, on its last move: the next puzzle or a retry. */
 export const Solved: Story = {
   args: {
-    stage: 'finished',
     statusKind: 'solved',
     status: 'solved',
     canGoForward: false,
@@ -87,17 +84,5 @@ export const SolutionShown: Story = {
       selected: 1,
       lastAction: 'g7g6',
     },
-  },
-};
-
-/** "Back to the puzzle" leaves the line for the board being solved. */
-export const BackToThePuzzle: Story = {
-  play: async ({ args, canvasElement }) => {
-    const canvas = within(canvasElement);
-    await userEvent.click(await canvas.findByTestId('chess-puzzle-line-close'));
-    await expect(args.onBack).toHaveBeenCalled();
-    await expect(
-      await canvas.findByTestId('chess-puzzle-action-hint')
-    ).toBeVisible();
   },
 };

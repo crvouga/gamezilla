@@ -34,5 +34,5 @@ Feature: An exhausted feed
       Given Alice has already played the pool's one puzzle with a theme of the game's known puzzle
       And Alice has limited the feed to that theme and it is empty
       When Alice includes puzzles they have already played
-      Then Alice's feed history shows "Any"
-      And Alice has a puzzle on the board
+      Then Alice has a puzzle on the board
+      And Alice's feed history shows "Any"
