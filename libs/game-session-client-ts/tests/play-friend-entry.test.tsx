@@ -13,7 +13,6 @@ function entryProps(
 ): GameSessionScreenViewProps {
   return frameProps({
     phase: 'none',
-    place: { screen: 'home' },
     status: null,
     viewerSide: null,
     play: FRAME_NO_PLAY,

@@ -2,9 +2,9 @@ import { useMyId } from '@libs/auth-client-ts/use-current-user';
 import { widenPuzzleFeedConfig } from '@libs/game-puzzle-shared-ts/feed-config';
 import type { PuzzlePickState } from '@libs/game-puzzle-shared-ts/pick-state';
 import { resolvePuzzlePickState } from '@libs/game-puzzle-shared-ts/pick-state';
-import { ClearPuzzlePlay } from '@libs/game-puzzle-shared-ts/play-messages';
-import { useGameScreen } from '@libs/spaces-client-ts/use-game-screen';
-import { useSpaceRoomDispatch } from '@libs/spaces-client-ts/use-space-room-selector';
+import { PuzzlePlayAttr } from '@libs/game-puzzle-shared-ts/play-attr';
+import { useVisitedGameScreen } from '@libs/spaces-client-ts/use-game-screen';
+import { useSpaceRoomSelector } from '@libs/spaces-client-ts/use-space-room-selector';
 import type { Decision } from '@pkgs/permissions-shared-ts/decision';
 import { useSyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-context';
 import type { Accessor } from 'solid-js';
@@ -18,45 +18,20 @@ import {
   useLinkedPuzzles,
 } from './use-puzzle-placement';
 import { useIsPuzzleAlreadyRated } from './use-puzzle-rating-events';
-import type { RatedStartGate } from './use-rated-start-gate';
 
 export type PuzzlePlayScreenModel = {
-  backToRoot: () => void;
   activePuzzleId: Accessor<string | null>;
   pickState: Accessor<PuzzlePickState>;
-  isSpectator: Accessor<boolean>;
   attemptSeed: Accessor<number>;
   readyGeneration: Accessor<number>;
   startNonce: Accessor<number>;
   onRequestNext: () => void;
-  reselectActivePuzzleFromFeed: () => void;
+  start: () => void;
+  leavePlay: () => void;
   includeAllPuzzles: () => void;
   testLoadingStatus: Accessor<PuzzleTestLoadingStatusProps>;
   startDenial: Accessor<Decision | null>;
 };
-
-function createPickState(args: {
-  canPick: Accessor<boolean>;
-  placement: PuzzlePlacement;
-  gate: RatedStartGate;
-  online: Accessor<boolean>;
-}): Accessor<PuzzlePickState> {
-  const { canPick, placement, gate, online } = args;
-  const next = placement.next;
-  return createMemo<PuzzlePickState>(() => {
-    if (!canPick()) {
-      return placement.activePuzzleId() === null ? 'waiting' : 'ready';
-    }
-    return resolvePuzzlePickState({
-      activePuzzleId: placement.activePuzzleId(),
-      nextPuzzleId: next.puzzleId(),
-      loading: next.loading(),
-      localPuzzleTotal: next.localPuzzleTotal(),
-      online: online(),
-      limitReached: canPick() && gate.denial() !== null,
-    });
-  });
-}
 
 function createTestLoadingStatus(args: {
   myId: Accessor<string>;
@@ -84,60 +59,61 @@ function createTestLoadingStatus(args: {
 
 export function usePuzzlePlayScreenState(): PuzzlePlayScreenModel {
   const myId = useMyId();
-  const dispatch = useSpaceRoomDispatch();
-  const gameScreen = useGameScreen();
+  const gameScreen = useVisitedGameScreen();
   const { status: syncStatus } = useSyncEngine();
   const { poolReady } = usePuzzleFeedState();
   const [, setFeedConfig] = usePuzzleFeedConfig();
-  const { canPick, gate, placement } = useDriverPlacement(myId, poolReady);
+  const roomPuzzleId = useSpaceRoomSelector(PuzzlePlayAttr.puzzleId.from);
+  const { canPick, gate, placement, clearRoomPuzzle } = useDriverPlacement(
+    myId,
+    poolReady
+  );
   useLinkedPuzzles({ canPick, placement, denial: gate.denial });
+  const next = placement.next;
 
-  const backToRoot = (): void => {
-    gameScreen.showChoices();
-  };
-
-  const pickState = createPickState({
-    canPick,
-    placement,
-    gate,
-    online: () => syncStatus().online,
+  const pickState = createMemo<PuzzlePickState>(() => {
+    if (!canPick()) return 'waiting';
+    return resolvePuzzlePickState({
+      nextPuzzleId: next.puzzleId(),
+      loading: next.loading(),
+      localPuzzleTotal: next.localPuzzleTotal(),
+      online: syncStatus().online,
+      limitReached: gate.denial() !== null,
+    });
   });
 
-  const reselectActivePuzzleFromFeed = (): void => {
-    dispatch(ClearPuzzlePlay({}));
+  const start = (): void => {
+    if (roomPuzzleId() !== null) clearRoomPuzzle();
     placement.onRequestNext();
   };
 
-  const includeAllPuzzles = (): void => {
-    setFeedConfig(widenPuzzleFeedConfig);
-    reselectActivePuzzleFromFeed();
+  const leavePlay = (): void => {
+    if (!canPick()) return gameScreen.backFromBoard(true);
+    clearRoomPuzzle();
+    placement.stop();
   };
 
   const alreadyRated = useIsPuzzleAlreadyRated(
     () => placement.activePuzzleId() ?? ''
   ).rated;
-  const testLoadingStatus = createTestLoadingStatus({
-    myId,
-    placement,
-    pickState,
-    poolReady,
-    alreadyRated,
-  });
 
   return {
-    backToRoot,
     activePuzzleId: placement.activePuzzleId,
     pickState,
-    isSpectator: createMemo(
-      () => !canPick() && placement.activePuzzleId() !== null
-    ),
     attemptSeed: placement.attemptSeed,
     readyGeneration: placement.readyGeneration,
     startNonce: placement.startNonce,
     onRequestNext: placement.onRequestNext,
-    reselectActivePuzzleFromFeed,
-    includeAllPuzzles,
-    testLoadingStatus,
+    start,
+    leavePlay,
+    includeAllPuzzles: () => setFeedConfig(widenPuzzleFeedConfig),
+    testLoadingStatus: createTestLoadingStatus({
+      myId,
+      placement,
+      pickState,
+      poolReady,
+      alreadyRated,
+    }),
     startDenial: gate.denial,
   };
 }

@@ -264,7 +264,7 @@ export const Stopped: Story = {
   },
 };
 
-/** A long game lists only its latest moves; earlier ones are reached from the moves place. */
+/** A long game lists only its latest moves; earlier ones are reached from the moves. */
 export const LongRecord: Story = {
   args: {
     record: record(
@@ -302,16 +302,18 @@ export const LongContent: Story = {
 };
 
 export const ReviewMoves: Story = {
-  play: async ({ args, canvasElement }) => {
+  play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await userEvent.click(
       await canvas.findByTestId('game-session-review-moves')
     );
-    await expect(args.onOpen).toHaveBeenCalledWith({ screen: 'moves' });
+    await expect(
+      await canvas.findByTestId('game-session-back-to-live')
+    ).toBeVisible();
   },
 };
 
-/** Pressing a move in the list opens the moves place at that move; the live board is never rewound. */
+/** Pressing a move in the list opens the moves at that move; the live board is never rewound. */
 export const OpenMove: Story = {
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement);
@@ -319,7 +321,9 @@ export const OpenMove: Story = {
       await canvas.findByTestId('game-session-review-move-3')
     );
     await expect(args.onSeek).toHaveBeenCalledWith(3);
-    await expect(args.onOpen).toHaveBeenCalledWith({ screen: 'moves' });
+    await expect(
+      await canvas.findByTestId('game-session-back-to-live')
+    ).toBeVisible();
   },
 };
 

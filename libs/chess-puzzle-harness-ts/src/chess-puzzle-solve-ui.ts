@@ -1,4 +1,3 @@
-import { showPuzzleBoard } from '@libs/game-session-harness-ts/puzzle-screen';
 import { actorUi } from '@libs/harness-ts/actor-ui';
 import type { ProductHarness } from '@libs/harness-ts/harness';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
@@ -27,7 +26,6 @@ async function puzzleBoardForMove(
   s: ProductHarness,
   actorId: string
 ): Promise<ChessBoardFlows> {
-  await showPuzzleBoard(s, actorId);
   return puzzleBoard(s, actorId);
 }
 

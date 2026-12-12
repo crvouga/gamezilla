@@ -2,11 +2,11 @@ import { t } from '@lingui/core/macro';
 import { GameActionButton } from '@pkgs/game-ui-client-ts/game-action-button';
 import { GameLobbyDock } from '@pkgs/game-ui-client-ts/game-lobby';
 import { GameOptionField } from '@pkgs/game-ui-client-ts/game-option-field';
-import { GameActions } from '@pkgs/game-ui-client-ts/game-section';
+import { GameActions, GameSection } from '@pkgs/game-ui-client-ts/game-section';
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { MenuSection } from '@pkgs/ui-root-client-ts/menu-section';
-import { ScreenIntro } from '@pkgs/ui-root-client-ts/screen-intro';
+import { ResponsiveSurface } from '@pkgs/ui-root-client-ts/responsive-surface';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { P, Text } from '@pkgs/ui-root-client-ts/text';
 import { TextInput } from '@pkgs/ui-root-client-ts/text-input';
@@ -18,36 +18,29 @@ import {
   type FrameChoices,
 } from './game-frame-choice';
 import { GameFrameOptions } from './game-frame-options';
-import { FrameLobbyPage, FramePlacePage } from './game-frame-shell';
 import type { FrameOptions } from './game-frame-view-types';
 import type { FramePlaceProps } from './game-session-screen-view';
 
 type Props = FramePlaceProps;
 
-/**
- * The game's own options: its player count (shown, not changed: each count
- * is its own game) and the options its frame declares. The host changes
- * them, each change sent as it is made; everyone else reads them.
- */
-export function FrameOptionsPlace(
-  props: Props & { readonly options: FrameOptions }
-): JSX.Element {
+function FrameOptionsSection(props: {
+  readonly options: FrameOptions;
+  readonly onChoose: Props['onChoose'];
+}): JSX.Element {
   return (
-    <FramePlacePage
-      {...props}
-      screenId="game-session-setup-options"
-      back={<Trans>Done</Trans>}
+    <GameSection
       title={<Trans>Options</Trans>}
-      subtitle={
-        <Show
-          when={props.options.editable}
-          fallback={<Trans>The host chooses these.</Trans>}
-        >
-          <Trans>Each change is saved as you make it.</Trans>
-        </Show>
-      }
+      dataSet={{ testid: 'game-session-setup-options' }}
     >
       <StackVertical gap="md">
+        <P variant="caption" tone="secondary">
+          <Show
+            when={props.options.editable}
+            fallback={<Trans>The host chooses these.</Trans>}
+          >
+            <Trans>Each change is saved as you make it.</Trans>
+          </Show>
+        </P>
         <Show when={props.options.players}>
           {(players) => (
             <StackVertical gap="none">
@@ -74,7 +67,7 @@ export function FrameOptionsPlace(
           apply={(choice) => props.onChoose({ operation: 'rules', choice })}
         />
       </StackVertical>
-    </FramePlacePage>
+    </GameSection>
   );
 }
 
@@ -111,20 +104,6 @@ function ClockTimeFields(props: {
 }
 
 type FrameClock = NonNullable<FrameOptions['clock']>;
-
-function ClockSubtitle(props: { readonly clock: FrameClock }): JSX.Element {
-  return (
-    <Show
-      when={props.clock.minutes > 0}
-      fallback={<Trans>This game is untimed.</Trans>}
-    >
-      <Trans>
-        Each side has {props.clock.minutes} minutes, plus{' '}
-        {props.clock.increment} seconds a move.
-      </Trans>
-    </Show>
-  );
-}
 
 function ClockModeSection(props: {
   readonly clock: FrameClock;
@@ -183,43 +162,32 @@ function SidesSection(props: {
   );
 }
 
-/**
- * The clock, which the platform owns for every game played by turns: set
- * minutes and added seconds (saved as they are left), or play untimed. Swapping who
- * plays which side is agreed here too. Each returns to the lobby.
- */
-export function FrameClockPlace(
-  props: Props & { readonly clock: FrameClock }
-): JSX.Element {
+function FrameClockSection(props: {
+  readonly clock: FrameClock;
+  readonly onChoose: Props['onChoose'];
+}): JSX.Element {
   const [minutes, setMinutes] = createSignal(
     untrack(() => String(props.clock.minutes || 5))
   );
   const [increment, setIncrement] = createSignal(
     untrack(() => String(props.clock.increment))
   );
-  const choices = createFrameChoices(() => props.onClose());
+  const choices = createFrameChoices();
   const edited = (): boolean =>
     props.clock.minutes > 0 &&
     Number(minutes()) > 0 &&
     (Number(minutes()) !== props.clock.minutes ||
       Number(increment()) !== props.clock.increment);
-  const save = (): Promise<void> =>
-    edited()
-      ? props.onChoose({
-          operation: 'clock',
-          minutes: Number(minutes()),
-          increment: Number(increment()),
-        })
-      : Promise.resolve();
+  const save = (): void => {
+    if (!edited()) return;
+    void props.onChoose({
+      operation: 'clock',
+      minutes: Number(minutes()),
+      increment: Number(increment()),
+    });
+  };
   return (
-    <FramePlacePage
-      {...props}
-      onClose={() => void save().then(() => props.onClose())}
-      screenId="game-session-setup-clock"
-      back={<Trans>Done</Trans>}
-      title={<Trans>Clock and sides</Trans>}
-      subtitle={<ClockSubtitle clock={props.clock} />}
-    >
+    <StackVertical gap="md" testId="game-session-setup-clock">
       <ClockModeSection
         clock={props.clock}
         choices={choices}
@@ -232,10 +200,37 @@ export function FrameClockPlace(
         increment={increment()}
         onMinutes={setMinutes}
         onIncrement={setIncrement}
-        onSave={() => void save()}
+        onSave={save}
       />
       <SidesSection choices={choices} onChoose={props.onChoose} />
-    </FramePlacePage>
+    </StackVertical>
+  );
+}
+
+function hasRules(options: FrameOptions | null): options is FrameOptions {
+  return (
+    options !== null && (options.groups.length > 0 || options.players !== null)
+  );
+}
+
+/** The clock and the game's options, inline on Setup. */
+export function FrameAgreedSections(props: {
+  readonly options: FrameOptions | null;
+  readonly onChoose: Props['onChoose'];
+}): JSX.Element {
+  return (
+    <>
+      <Show when={props.options?.clock}>
+        {(clock) => (
+          <FrameClockSection clock={clock()} onChoose={props.onChoose} />
+        )}
+      </Show>
+      <Show when={hasRules(props.options) ? props.options : null}>
+        {(options) => (
+          <FrameOptionsSection options={options()} onChoose={props.onChoose} />
+        )}
+      </Show>
+    </>
   );
 }
 
@@ -279,7 +274,8 @@ function PrivateSetupHint(props: {
 }
 
 function PrivateSetupReady(
-  props: Pick<Props, 'onChoose' | 'onReady' | 'onClose'> & {
+  props: Pick<Props, 'onChoose' | 'onReady'> & {
+    readonly onClose: () => void;
     readonly ready: boolean;
   }
 ): JSX.Element {
@@ -306,26 +302,37 @@ function PrivateSetupReady(
 }
 
 /**
- * The person's own private setup: what getting ready still needs, the
- * game's own setup board, and under it, in a dock that never scrolls,
- * whether it is complete, getting ready with it and a random setup. The
- * dock is as short as it can be, so a phone keeps the board: readiness
- * that cannot be given yet (an incomplete setup) is not offered. It locks
- * while they are ready or offline.
+ * The person's own private setup, in a sheet over Setup: what getting
+ * ready still needs, the game's own setup board, and under it whether it
+ * is complete, getting ready with it and a random setup. Readiness that
+ * cannot be given yet (an incomplete setup) is not offered. It locks while
+ * they are ready or offline. Closing it returns to Setup.
  */
-export function FramePrivateSetupPlace(
+export function FramePrivateSetupSheet(
   props: Props & {
     readonly own: { readonly complete: boolean; readonly locked: boolean };
+    readonly open: boolean;
+    readonly onClose: () => void;
   }
 ): JSX.Element {
   const ready = (): boolean => props.setup?.start.readiness?.ready === true;
   const offered = (): boolean =>
     ready() || props.setup?.start.readiness?.blocked === false;
   return (
-    <FrameLobbyPage
-      {...props}
-      screenId="game-session-private-setup"
-      dock={
+    <ResponsiveSurface
+      visible={props.open}
+      onClose={props.onClose}
+      title={<Trans>Your private setup</Trans>}
+      size="large"
+      height="full"
+      dataSet={{ testid: 'game-session-private-setup' }}
+    >
+      <StackVertical gap="md">
+        <P variant="caption" tone="secondary">
+          <Trans>Only you see it.</Trans>{' '}
+          <PrivateSetupHint complete={props.own.complete} ready={ready()} />
+        </P>
+        {props.setupBoard}
         <GameLobbyDock
           status={<PrivateSetupStatus complete={props.own.complete} />}
           statusLines={1}
@@ -347,22 +354,11 @@ export function FramePrivateSetupPlace(
               intent="neutral"
               size="lg"
               onClick={() => props.onClose()}
-              dataSet={{ testid: 'game-session-place-back' }}
+              dataSet={{ testid: 'game-session-setup-done' }}
             />
           </GameActions>
         </GameLobbyDock>
-      }
-    >
-      <ScreenIntro
-        title={<Trans>Your private setup</Trans>}
-        subtitle={
-          <>
-            <Trans>Only you see it.</Trans>{' '}
-            <PrivateSetupHint complete={props.own.complete} ready={ready()} />
-          </>
-        }
-      />
-      {props.setupBoard}
-    </FrameLobbyPage>
+      </StackVertical>
+    </ResponsiveSurface>
   );
 }

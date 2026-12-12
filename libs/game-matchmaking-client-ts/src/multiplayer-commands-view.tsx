@@ -21,14 +21,13 @@ import type {
   MultiplayerGameView,
 } from './multiplayer-game-view';
 import type { MultiplayerPlaceFrame } from './multiplayer-place-frame';
-import type { MultiplayerPlace } from './multiplayer-places';
 
 type CommandsProps = MultiplayerPlaceFrame & {
   readonly game: MultiplayerGameView;
   readonly commands: MultiplayerGameCommands;
-  readonly onOpen: (place: MultiplayerPlace) => void;
-  /** Returns to the game. */
-  readonly onBack: () => void;
+  readonly onMoves: () => void;
+  /** Closes the sheet, back to the game. */
+  readonly onClose: () => void;
   readonly onBrowse: () => void;
   /** No connection: draw, resign and abort stay held back. */
   readonly offline?: boolean | undefined;
@@ -113,7 +112,7 @@ function BoardRows(
             disabled={props.busy}
             onClick={() => {
               props.commands.flip();
-              props.onBack();
+              props.onClose();
             }}
             dataSet={{ testid: 'multiplayer-flip-board' }}
           />
@@ -127,7 +126,7 @@ function BoardRows(
             title={<Trans>Review moves</Trans>}
             value={moves().moves.length}
             disabled={props.busy}
-            onClick={() => props.onOpen({ screen: 'moves' })}
+            onClick={() => props.onMoves()}
             dataSet={{ testid: 'multiplayer-open-moves' }}
           />
         )}
@@ -194,13 +193,13 @@ function DrawRows(
  * game once it is accepted.
  */
 export function MultiplayerCommandsView(props: CommandsProps): JSX.Element {
-  const draw = useSending(() => props.onBack());
+  const draw = useSending(() => props.onClose());
   const reviewable = () =>
     props.stage === 'playing' && props.game.moves !== null;
   return (
     <ResponsiveSurface
       visible
-      onClose={() => props.onBack()}
+      onClose={() => props.onClose()}
       title={<Trans>Game menu</Trans>}
       size="small"
       closeDataSet={{ testid: 'multiplayer-commands-close' }}

@@ -346,7 +346,6 @@ function frozenPlayerModel(args: {
     puzzleId: m.puzzleId,
     rating: m.rating,
     themes: m.themes,
-    backToRoot: controls.backToRoot,
     statusKind: visual.statusKind,
     displayPosition: m.displayPosition,
     boardPosition: m.boardPosition,

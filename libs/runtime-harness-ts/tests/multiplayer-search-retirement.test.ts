@@ -135,7 +135,7 @@ test('retiring a rematch stops its space without waiting for another search to b
   await stopMultiplayerSpace(ui);
   expect(taps).toContain('multiplayer-abort');
   expect(taps).toContain(Handles.spaceStopConfirm);
-  expect(taps).not.toContain('multiplayer-open-find');
+  expect(taps).not.toContain('multiplayer-find');
 });
 
 // regression: multiplayer-finishes-before-abort-confirmation

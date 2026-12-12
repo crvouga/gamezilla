@@ -101,7 +101,6 @@ function useVisitedNavigation(args: {
 }): VisitedGameScreen {
   const { shared, space, lead } = args;
   const session = useSpaceSessionStatus();
-  const history = useSpaceOpenRooms().history;
   const [personal, setPersonal] = createSignal<string | null>(() => {
     shared.screen();
     space();
@@ -134,9 +133,8 @@ function useVisitedNavigation(args: {
     },
     backFromBoard: (onlyHere: boolean) => {
       if (session?.readOnly) return;
-      const next = history.back(space() ?? '', args.game(), screen());
-      if (onlyHere || !args.canShow()) setPersonal(next);
-      else show(next);
+      if (onlyHere || !args.canShow()) setPersonal(GAME_HOME_SCREEN);
+      else show(GAME_HOME_SCREEN);
     },
   };
 }

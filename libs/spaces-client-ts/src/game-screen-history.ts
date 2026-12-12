@@ -1,4 +1,3 @@
-import { GAME_HOME_SCREEN } from '@libs/spaces-shared-ts/games';
 import { SpaceVisit } from './space-visit';
 
 export class GameScreenHistory {
@@ -16,21 +15,14 @@ export class GameScreenHistory {
   visit(space: string, game: string, screen: string): void {
     const visit = this.space(space);
     visit.enter(game, screen);
-    const earlier = visit.screens.indexOf(screen);
-    if (visit.screens.at(-1) === screen) return;
-    if (earlier >= 0) visit.screens.splice(earlier, 1);
-    visit.screens.push(screen);
   }
 
-  back(space: string, game: string, screen: string): string {
-    const visit = this.spaces.get(space);
-    if (visit?.game !== game) return GAME_HOME_SCREEN;
-    if (visit.screens.at(-1) === screen) visit.screens.pop();
-    return visit.screens.at(-1) ?? GAME_HOME_SCREEN;
+  shows(space: string, id: string, over: boolean): boolean {
+    return this.space(space).shows(id, over);
   }
 
-  shows(space: string, id: string, over: boolean, resume = false): boolean {
-    return this.space(space).shows(id, over, resume);
+  dismiss(space: string, id: string): void {
+    this.space(space).dismiss(id);
   }
 
   spent(space: string): Map<string, number> {

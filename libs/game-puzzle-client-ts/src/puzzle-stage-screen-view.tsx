@@ -1,64 +1,60 @@
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import type { JSX } from '@solidjs/web';
-import { Match, Switch } from 'solid-js';
+import { Show } from 'solid-js';
+import { PuzzleBoardFrame } from './puzzle-board-frame';
+import { PuzzleLineMoves } from './puzzle-play-line-view';
 import {
-  PuzzleFeedAdvanceView,
-  PuzzleFeedHistoryView,
-} from './puzzle-feed-choice-views';
-import { PuzzleFeedTargetView } from './puzzle-feed-target-view';
-import { PuzzleFeedThemesView } from './puzzle-feed-themes-view';
-import { isPuzzleBoardPlace } from './puzzle-play-places';
+  PuzzleResultInfo,
+  PuzzleResultSummary,
+} from './puzzle-play-result-view';
 import type { PuzzleStageScreenViewProps } from './puzzle-play-screen-model';
-import { PuzzlePlayStatusView } from './puzzle-play-status-view';
-import { PuzzleStageBoardView } from './puzzle-stage-board-view';
-import { PuzzlesHomeView } from './puzzles-home-view';
+import {
+  CompactLine,
+  EarlierPosition,
+  PuzzleAllowance,
+  PuzzleSolveActions,
+} from './puzzle-play-solve-view';
+import { puzzleShowsResult } from './puzzle-status-line';
 
 /**
- * The puzzle feed, presentational: one small screen at a time, chosen by
- * the place machine (`puzzle-play-places`). `status` says why there is no
- * puzzle; `play` is the board with its one status line; `line` steps
- * through the moves; `result` says how the puzzle went and what next
- * (those three share one board, so it is never redrawn between them);
- * `feed` and its `feed-…` screens set what the feed serves. Around
- * whichever shows: a refused change, the test probes and the live regions.
- * The stage and the place are args, so every place of every stage is a
- * story; `PuzzlePlayScreen` wires the room.
+ * The puzzle's Play screen: the board, the line played (steppable in
+ * place), and once the puzzle is over its result and what next, on one
+ * frame so the board is never redrawn. A watcher gets the board, the
+ * status line and the line only.
  */
 export function PuzzleStageScreenView(
   props: PuzzleStageScreenViewProps
 ): JSX.Element {
   return (
-    <StackVertical
-      grow
-      self="stretch"
-      testId="chess-puzzle-play-screen"
-      dataSet={{ stage: props.stage, place: props.place.screen }}
-    >
+    <StackVertical grow self="stretch" testId="chess-puzzle-play-screen">
       {props.probe}
-      {props.notices}
-      <Switch>
-        <Match when={props.place.screen === 'status'}>
-          <PuzzlePlayStatusView {...props} />
-        </Match>
-        <Match when={isPuzzleBoardPlace(props.place)}>
-          <PuzzleStageBoardView {...props} />
-        </Match>
-        <Match when={props.place.screen === 'feed'}>
-          <PuzzlesHomeView {...props} />
-        </Match>
-        <Match when={props.place.screen === 'feed-target'}>
-          <PuzzleFeedTargetView {...props} />
-        </Match>
-        <Match when={props.place.screen === 'feed-history'}>
-          <PuzzleFeedHistoryView {...props} />
-        </Match>
-        <Match when={props.place.screen === 'feed-themes'}>
-          <PuzzleFeedThemesView {...props} />
-        </Match>
-        <Match when={props.place.screen === 'feed-advance'}>
-          <PuzzleFeedAdvanceView {...props} />
-        </Match>
-      </Switch>
+      <PuzzleBoardFrame
+        screenId="puzzle-stage"
+        view={props}
+        lead={<PuzzleAllowance label={props.allowanceLabel} />}
+        positionNotice={<EarlierPosition {...props} />}
+        info={
+          <Show
+            when={puzzleShowsResult(props)}
+            fallback={<CompactLine {...props} />}
+          >
+            <PuzzleResultInfo {...props} />
+          </Show>
+        }
+        actions={
+          <Show
+            when={puzzleShowsResult(props)}
+            fallback={
+              <Show when={!props.spectator}>
+                <PuzzleSolveActions {...props} />
+              </Show>
+            }
+          >
+            <PuzzleResultSummary {...props} />
+          </Show>
+        }
+        timeline={<PuzzleLineMoves {...props} />}
+      />
       {props.overlay}
     </StackVertical>
   );

@@ -8,7 +8,7 @@ import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import type { JSX } from '@solidjs/web';
 import { createEffect, Show } from 'solid-js';
 import type { PuzzleStageScreenViewProps } from './puzzle-play-screen-model';
-import { PuzzleStatusLine } from './puzzle-status-line';
+import { PuzzleStatusLine, puzzleShowsResult } from './puzzle-status-line';
 
 export type PuzzleBoardFrameProps = {
   readonly screenId: string;
@@ -60,7 +60,7 @@ export function PuzzleBoardFrame(props: PuzzleBoardFrameProps): JSX.Element {
       info={props.info ?? true}
       legend={props.view.legend}
       actions={props.actions}
-      stickyActions={props.view.place.screen !== 'result'}
+      stickyActions={!puzzleShowsResult(props.view)}
       timeline={props.timeline}
     >
       <Show

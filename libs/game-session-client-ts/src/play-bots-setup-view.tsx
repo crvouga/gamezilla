@@ -15,27 +15,23 @@ import type {
   GameSide,
 } from '@pkgs/turn-game-shared-ts/game-rules';
 import { Button } from '@pkgs/ui-root-client-ts/button';
-import {
-  ClockIcon,
-  LockIcon,
-  SlidersHorizontalIcon,
-} from '@pkgs/ui-root-client-ts/icons';
+import { LockIcon } from '@pkgs/ui-root-client-ts/icons';
 import { MenuRow } from '@pkgs/ui-root-client-ts/menu-row';
 import { MenuSection } from '@pkgs/ui-root-client-ts/menu-section';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { P, Text } from '@pkgs/ui-root-client-ts/text';
 import { VisuallyHidden } from '@pkgs/ui-root-client-ts/visually-hidden';
 import type { JSX } from '@solidjs/web';
-import { For, Show } from 'solid-js';
+import { createSignal, For, Show } from 'solid-js';
+import {
+  FrameAgreedSections,
+  FramePrivateSetupSheet,
+} from './game-frame-agreed-view';
 import { FrameHolderAvatar, FrameHolderName } from './game-frame-people';
 import { FrameLobbyPage } from './game-frame-shell';
 import { FrameStartView } from './game-frame-start-line-view';
 import { FrameClockWords } from './game-frame-status-view';
-import type {
-  FrameOptions,
-  FrameSetup,
-  FrameSetupSeat,
-} from './game-frame-view-types';
+import type { FrameSetup, FrameSetupSeat } from './game-frame-view-types';
 import type { FramePlaceProps } from './game-session-screen-view';
 
 type Props = FramePlaceProps & { readonly setup: FrameSetup };
@@ -207,73 +203,17 @@ function BotTable(props: Props): JSX.Element {
   );
 }
 
-function optionsSummary(options: FrameOptions): string {
-  return options.groups
-    .map((group) => {
-      if (group.kind === 'count') return String(group.read(options.position));
-      const value = group.read(options.position);
-      return (
-        group.options.find((choice) => choice.value === value)?.label() ?? value
-      );
-    })
-    .join(' · ');
-}
-
-function AgreedRows(props: Props): JSX.Element {
-  const options = () => props.setup.options;
-  const rules = (): FrameOptions | null => {
-    const shown = options();
-    return shown !== null && (shown.groups.length > 0 || shown.players !== null)
-      ? shown
-      : null;
-  };
+function BotAgreed(
+  props: Props & { readonly onArrange: () => void }
+): JSX.Element {
   return (
-    <Show
-      when={
-        rules() !== null ||
-        options()?.clock != null ||
-        props.setup.privateSetup !== null
-      }
-    >
-      <MenuSection title={<Trans>Game</Trans>}>
-        <Show when={rules()}>
-          {(shown) => (
-            <MenuRow
-              leading={<SlidersHorizontalIcon size="md" />}
-              iconTone="info"
-              title={<Trans>Options</Trans>}
-              value={optionsSummary(shown())}
-              onClick={() => props.onOpen({ screen: 'options' })}
-              dataSet={{ testid: 'play-bots-rules' }}
-            />
-          )}
-        </Show>
-        <ClockRow {...props} />
-        <PrivateSetupRow {...props} />
-      </MenuSection>
-    </Show>
-  );
-}
-
-function ClockRow(props: Props): JSX.Element {
-  return (
-    <Show when={props.setup.options?.clock}>
-      {(clock) => (
-        <MenuRow
-          leading={<ClockIcon size="md" />}
-          iconTone="warning"
-          title={<Trans>Clock and sides</Trans>}
-          value={
-            <FrameClockWords
-              minutes={clock().minutes}
-              increment={clock().increment}
-            />
-          }
-          onClick={() => props.onOpen({ screen: 'clock' })}
-          dataSet={{ testid: 'play-bots-options' }}
-        />
-      )}
-    </Show>
+    <>
+      <FrameAgreedSections
+        options={props.setup.options}
+        onChoose={props.onChoose}
+      />
+      <PrivateSetupRow {...props} />
+    </>
   );
 }
 
@@ -304,18 +244,22 @@ function PrivateSetupStatus(props: {
   );
 }
 
-function PrivateSetupRow(props: Props): JSX.Element {
+function PrivateSetupRow(
+  props: Props & { readonly onArrange: () => void }
+): JSX.Element {
   return (
     <Show when={props.setup.privateSetup}>
       {(own) => (
-        <MenuRow
-          leading={<LockIcon size="md" />}
-          title={<Trans>Your private setup</Trans>}
-          caption={<Trans>Only you see it</Trans>}
-          value={<PrivateSetupStatus complete={own().complete} />}
-          onClick={() => props.onOpen({ screen: 'private-setup' })}
-          dataSet={{ testid: 'play-bots-setup-open' }}
-        />
+        <MenuSection>
+          <MenuRow
+            leading={<LockIcon size="md" />}
+            title={<Trans>Your private setup</Trans>}
+            caption={<Trans>Only you see it</Trans>}
+            value={<PrivateSetupStatus complete={own().complete} />}
+            onClick={() => props.onArrange()}
+            dataSet={{ testid: 'play-bots-setup-open' }}
+          />
+        </MenuSection>
       )}
     </Show>
   );
@@ -325,7 +269,9 @@ function aloneWithBots(setup: FrameSetup): boolean {
   return setup.seats.every((seat) => seat.own || seat.holder.kind === 'bot');
 }
 
-function BotStartDock(props: Props): JSX.Element {
+function BotStartDock(
+  props: Props & { readonly onArrange: () => void }
+): JSX.Element {
   return (
     <FrameStartView
       start={props.setup.start}
@@ -335,9 +281,7 @@ function BotStartDock(props: Props): JSX.Element {
       onStart={aloneWithBots(props.setup) ? props.onStartBots : undefined}
       offline={props.connection === 'needed'}
       onArrange={
-        props.setup.privateSetup === null
-          ? undefined
-          : () => props.onOpen({ screen: 'private-setup' })
+        props.setup.privateSetup === null ? undefined : props.onArrange
       }
     />
   );
@@ -363,11 +307,16 @@ function BotModeEyebrow(props: Props): JSX.Element {
 }
 
 export function PlayBotsSetupPlace(props: Props): JSX.Element {
+  const [arranging, setArranging] = createSignal(false);
   return (
     <FrameLobbyPage
       {...props}
       screenId="vs-bot-setup"
-      dock={<BotStartDock {...props} />}
+      dock={
+        <Show when={!arranging()}>
+          <BotStartDock {...props} onArrange={() => setArranging(true)} />
+        </Show>
+      }
     >
       <GameModeCard
         eyebrow={<BotModeEyebrow {...props} />}
@@ -376,7 +325,7 @@ export function PlayBotsSetupPlace(props: Props): JSX.Element {
         dataSet={{ testid: 'play-bots-mode' }}
       />
       <BotTable {...props} />
-      <AgreedRows {...props} />
+      <BotAgreed {...props} onArrange={() => setArranging(true)} />
       <Show when={props.play.canCancel}>
         <GameActions sizing="fill">
           <Button
@@ -397,6 +346,16 @@ export function PlayBotsSetupPlace(props: Props): JSX.Element {
         )}
       </Show>
       {props.otherGame}
+      <Show when={props.setup.privateSetup}>
+        {(own) => (
+          <FramePrivateSetupSheet
+            {...props}
+            own={own()}
+            open={arranging()}
+            onClose={() => setArranging(false)}
+          />
+        )}
+      </Show>
     </FrameLobbyPage>
   );
 }
