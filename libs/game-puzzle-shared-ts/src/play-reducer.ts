@@ -37,7 +37,7 @@ export const puzzlePlayEventReducer = createMessageRouter<
       ...PuzzlePlayAttr.puzzleId(p.puzzleId),
       ...PuzzlePlayAttr.position(p.fen),
       ...PuzzlePlayAttr.line(p.moves),
-      ...PuzzlePlayAttr.hostIdentity(p.hostIdentity),
+      ...PuzzlePlayAttr.driverIdentity(p.hostIdentity),
       ...PuzzlePlayAttr.displayPosition(p.displayFen),
       ...PuzzlePlayAttr.solverSide(p.orientation),
       ...PuzzlePlayAttr.status(p.status),
@@ -184,7 +184,7 @@ export const puzzlePlayEventReducer = createMessageRouter<
   }))
   .on(PuzzleHostReclaimed, (state, _ctx, ev) => ({
     ...state,
-    ...PuzzlePlayAttr.hostIdentity(ev.payload.hostIdentity),
+    ...PuzzlePlayAttr.driverIdentity(ev.payload.hostIdentity),
   }))
   .on(PuzzlePlayCleared, (state) => ({
     ...state,
@@ -192,7 +192,7 @@ export const puzzlePlayEventReducer = createMessageRouter<
     ...PuzzlePlayAttr.puzzleId(null),
     ...PuzzlePlayAttr.position(''),
     ...PuzzlePlayAttr.line(''),
-    ...PuzzlePlayAttr.hostIdentity(null),
+    ...PuzzlePlayAttr.driverIdentity(null),
     ...PuzzlePlayAttr.displayPosition(null),
     ...PuzzlePlayAttr.solverSide('white'),
     ...PuzzlePlayAttr.status(PUZZLE_PLAY_STATUS.idle),
@@ -215,7 +215,7 @@ export function puzzlePlayInitialAttrs(): RoomState {
     ...PuzzlePlayAttr.puzzleId(null),
     ...PuzzlePlayAttr.position(''),
     ...PuzzlePlayAttr.line(''),
-    ...PuzzlePlayAttr.hostIdentity(null),
+    ...PuzzlePlayAttr.driverIdentity(null),
     ...PuzzlePlayAttr.displayPosition(null),
     ...PuzzlePlayAttr.solverSide('white'),
     ...PuzzlePlayAttr.status(PUZZLE_PLAY_STATUS.idle),
