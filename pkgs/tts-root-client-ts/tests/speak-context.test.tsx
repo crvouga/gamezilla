@@ -213,6 +213,7 @@ test('preloading never starts playback and early cues cannot arrive late', async
   const audio = createInMemoryAudioPlaybackPort();
   const store = new ObjectStoreImplInMemory();
   const pending = Promise.withResolvers<void>();
+  const firstBatch = Promise.withResolvers<void>();
   const loaded = Promise.withResolvers<void>();
   const count = Object.values(coachScript).flat().length;
   let requests = 0;
@@ -229,6 +230,7 @@ test('preloading never starts playback and early cues cannot arrive late', async
       value={{
         fetch: async () => {
           requests++;
+          if (requests === 4) firstBatch.resolve();
           await pending.promise;
           return new Response('audio', {
             headers: { 'Content-Type': 'audio/mpeg' },
@@ -246,11 +248,14 @@ test('preloading never starts playback and early cues cannot arrive late', async
     </HttpClientProvider>
   ));
   setArgs({ text: coachScript.start[0], contextKey: 'early' });
+  await firstBatch.promise;
   await drain();
+  expect(requests).toBe(4);
   pending.resolve();
   await loaded.promise;
   await drain();
   expect(requests).toBe(count);
+
   expect(audio.players()).toHaveLength(0);
   setArgs({ text: coachScript.start[0], contextKey: 'new game' });
   await drain();
