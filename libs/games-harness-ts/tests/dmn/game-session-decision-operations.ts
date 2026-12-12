@@ -266,31 +266,77 @@ async function performFor(game: HarnessGame, c: ServerCase): Promise<void> {
   }
 }
 
-export function performGameSessionDecision(
-  games: readonly HarnessGame[]
+type GamePerformer = (game: HarnessGame, c: ServerCase) => Promise<void>;
+
+async function answerOf(
+  game: HarnessGame,
+  c: ServerCase,
+  perform: GamePerformer
+): Promise<{ game: HarnessGame; refusal: OperationRefused | null }> {
+  try {
+    await perform(game, c);
+    return { game, refusal: null };
+  } catch (cause) {
+    if (!(cause instanceof OperationRefused)) throw cause;
+    return { game, refusal: cause };
+  }
+}
+
+function sameAnswerForEveryGame(
+  games: readonly HarnessGame[],
+  perform: GamePerformer
 ): ServerOperation {
   return async (c) => {
-    const answers: {
-      game: HarnessGame;
-      refusal: OperationRefused | null;
-    }[] = [];
     const capability = capabilityOf(c.input);
-    for (const game of games.filter((each) => offers(each, capability))) {
-      try {
-        await performFor(game, c);
-        answers.push({ game, refusal: null });
-      } catch (cause) {
-        if (!(cause instanceof OperationRefused)) throw cause;
-        answers.push({ game, refusal: cause });
-      }
-    }
+    const answers = [];
+    for (const game of games.filter((each) => offers(each, capability)))
+      answers.push(await answerOf(game, c, perform));
     const [first, ...others] = answers;
     if (first === undefined) throw new Error('No game offers game sessions');
     for (const other of others)
       if (other.refusal?.message !== first.refusal?.message)
         throw new Error(
-          `${first.game.label} answers "${first.refusal?.message ?? 'yes'}" but ${other.game.label} answers "${other.refusal?.message ?? 'yes'}" to ${capabilityOf(c.input)}`
+          `${first.game.label} answers "${first.refusal?.message ?? 'yes'}" but ${other.game.label} answers "${other.refusal?.message ?? 'yes'}" to ${capability}`
         );
     if (first.refusal !== null) throw first.refusal;
   };
+}
+
+export function performGameSessionDecision(
+  games: readonly HarnessGame[]
+): ServerOperation {
+  return sameAnswerForEveryGame(games, performFor);
+}
+
+async function callOffAsParticipant(
+  game: HarnessGame,
+  c: ServerCase
+): Promise<void> {
+  if (isTurnHarnessGame(game)) await game.shared.turnGame.rules.prepare?.();
+  const w = createDecisionRoom(game, c);
+  try {
+    await decisionConnection(w, w.host).connect();
+    const actor = memberIdOf(c);
+    await joinParticipants(w, actor);
+    await choice(w, w.host, {
+      operation: 'create',
+      mode: 'vs-human',
+      game: w.game.shared.id,
+    });
+    await choice(w, actor, { operation: 'claim', side: 'black' });
+    await fillExtraSides(w);
+    await choice(w, actor, readyFor(w, 'black'));
+    await readyWhiteHost(w);
+    await choice(w, w.host, { operation: 'start' });
+    await choice(w, actor, { operation: 'cancel' });
+  } finally {
+    for (const transport of w.connections.values()) transport.destroy();
+    w.node.dispose();
+  }
+}
+
+export function performParticipantCallOff(
+  games: readonly HarnessGame[]
+): ServerOperation {
+  return sameAnswerForEveryGame(games, callOffAsParticipant);
 }
