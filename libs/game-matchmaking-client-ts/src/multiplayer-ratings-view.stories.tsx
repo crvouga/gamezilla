@@ -25,7 +25,9 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 /** A game with one rating, still provisional: the quiet "?" and what it means. */
-export const GameRating: Story = {};
+export const GameRating: Story = {
+  args: { ratings: [{ pool: 'game', rating: 1512, games: 7 }] },
+};
 
 /** A game with clock choices: one rating per speed. */
 export const PerSpeed: Story = {

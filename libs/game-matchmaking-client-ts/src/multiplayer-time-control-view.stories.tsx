@@ -14,10 +14,11 @@ const meta = {
   component: MatchmakingScreenView,
   tags: ['autodocs'],
   parameters: STORY_PARAMETERS,
-  render: (args) => renderStory()(args),
+  render: (args) => renderStory({ motif: 'checkered' })(args),
   args: {
     ...storyArgs(),
     title: 'Chess',
+    goal: 'Checkmate the other king to win.',
     stage: 'idle',
     place: { screen: 'time-control' },
     find: { players: 2, timed: true, timeControl: '5+0' },
