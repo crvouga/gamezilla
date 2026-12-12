@@ -130,8 +130,8 @@ const SILENT: Readonly<Record<string, string>> = {
     'the game cues each drop when the player releases the column',
   'game-board-ui-client-ts/paddle-court-input.ts':
     'steering is continuous input to the game, which cues each hit and point',
-  'game-board-ui-client-ts/paddle-court/inspection.tsx':
-    'pan and pinch only move the view, and its zoom buttons are design-system buttons that cue themselves',
+  'game-board-ui-client-ts/paddle-court/index.tsx':
+    'the click filter discards duplicate pointer clicks. The game cues a serve once when the ball launches',
   'game-board-ui-client-ts/path-grid-board/index.tsx':
     'a stroke is the game move that its own cue answers when it lands, so the trace itself stays silent',
   'game-board-ui-client-ts/path-grid-board/viewport.ts':

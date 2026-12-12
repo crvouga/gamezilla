@@ -6,11 +6,36 @@ import { BREAKPOINT_MIN_TABLET } from '@pkgs/ui-root-shared-ts/breakpoints';
 import { spacing } from '@pkgs/ui-root-shared-ts/scale';
 import { maxWidth } from '@pkgs/ui-root-shared-ts/sizes';
 import { type Accessor, createEffect, createSignal } from 'solid-js';
-import {
-  ancestorsOf,
-  followingSiblingsOf,
-  previousSiblingsOf,
-} from './dom-chain';
+
+const MAX_DOM_DEPTH = 4096;
+
+function ancestorsOf(element: HTMLElement): readonly HTMLElement[] {
+  const found: HTMLElement[] = [];
+  let parent = element.parentElement;
+  for (let depth = 0; parent !== null && depth < MAX_DOM_DEPTH; depth++) {
+    found.push(parent);
+    parent = parent.parentElement;
+  }
+  return found;
+}
+
+function previousSiblingsOf(
+  element: Element | null | undefined
+): readonly Element[] {
+  const parent = element?.parentElement;
+  if (!element || !parent) return [];
+  const siblings = Array.from(parent.children);
+  return siblings.slice(0, siblings.indexOf(element));
+}
+
+function followingSiblingsOf(
+  element: Element | null | undefined
+): readonly Element[] {
+  const parent = element?.parentElement;
+  if (!element || !parent) return [];
+  const siblings = Array.from(parent.children);
+  return siblings.slice(siblings.indexOf(element) + 1);
+}
 
 export function contentTop(stage: HTMLElement): number {
   let top = stage.getBoundingClientRect().top;
