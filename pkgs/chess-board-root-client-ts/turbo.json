@@ -12,10 +12,13 @@
         "@pkgs/clock-shared-ts#src",
         "@pkgs/device-client-ts#src",
         "@pkgs/device-shared-ts#src",
+        "@pkgs/game-board-ui-client-ts#src",
+        "@pkgs/game-ui-client-ts#src",
         "@pkgs/lingui-solid-client-ts#src",
         "@pkgs/solid-context-client-ts#src",
         "@pkgs/sounds-client-ts#src",
         "@pkgs/sounds-shared-ts#src",
+        "@pkgs/turn-game-client-ts#src",
         "@pkgs/ui-root-client-ts#src",
         "@pkgs/ui-root-shared-ts#src"
       ]

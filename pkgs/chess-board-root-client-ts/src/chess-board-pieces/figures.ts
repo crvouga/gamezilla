@@ -10,7 +10,7 @@ import {
   figurePaper,
   figureStroke,
   figureViewBox,
-} from '@pkgs/game-ui-client-ts/checkered-art';
+} from '@pkgs/game-ui-client-ts/game-tile/board-art';
 
 const figures: Record<PieceType, Figure> = {
   k: crownedKing,
