@@ -1,3 +1,4 @@
+import { createSignal } from 'solid-js';
 export function nextColumn(
   key: string,
   column: number,
@@ -17,4 +18,19 @@ export function focusVisible(element: Element): boolean {
   } catch {
     return false;
   }
+}
+
+export function createColumnFocus(clearPreview: () => void) {
+  const [focused, setFocused] = createSignal<number | null>(null);
+  const [tabStop, setTabStop] = createSignal(0);
+  const [keyboard, setKeyboard] = createSignal(false);
+  const focus = (column: number | null, fromKeyboard = false): void => {
+    setFocused(column);
+    setKeyboard(column !== null && fromKeyboard);
+    if (column !== null) {
+      clearPreview();
+      setTabStop(column);
+    }
+  };
+  return { focused, focus, tabStop, keyboard };
 }

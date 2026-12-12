@@ -4,7 +4,6 @@ import {
 } from '@libs/game-menu-client-ts/game-preferences';
 import type { GameSettings } from '@libs/game-menu-client-ts/game-settings';
 import { t } from '@lingui/core/macro';
-import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 
 const preferences = gamePreferences('connect-four');
 
@@ -28,18 +27,18 @@ export const animateDrops = preferences.toggle('animate-drops', {
 });
 
 export const connectFourSettings: GameSettings = {
-  caption: () => <Trans>Confirm drops, last disc and animation</Trans>,
+  caption: () => t`Confirm drops, last disc and animation`,
   rows: [
     {
       key: 'gameplay',
-      title: () => <Trans>Gameplay</Trans>,
-      caption: () => <Trans>How a disc is dropped.</Trans>,
+      title: () => t`Gameplay`,
+      caption: () => t`How a disc is dropped.`,
       opens: preferencesGroup([confirmDrop]),
     },
     {
       key: 'board',
-      title: () => <Trans>Board</Trans>,
-      caption: () => <Trans>What the board shows and how it moves.</Trans>,
+      title: () => t`Board`,
+      caption: () => t`What the board shows and how it moves.`,
       opens: preferencesGroup([markLastDisc, animateDrops]),
     },
   ],
