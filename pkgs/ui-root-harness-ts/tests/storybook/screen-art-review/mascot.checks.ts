@@ -30,7 +30,7 @@ for (const id of screens) {
           width,
           height: width === 390 ? 844 : 800,
           suffix: '',
-          globals: { spaceRole: 'host' },
+          globals: { spaceViewpoint: 'host' },
         });
       } finally {
         await page.screenshot({ path: info.outputPath(`${id}--${width}.png`) });
