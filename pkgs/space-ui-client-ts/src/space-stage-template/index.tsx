@@ -1,10 +1,8 @@
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
 import { type SpaceScreenChrome, SpaceShell } from '../space-shell/index';
-import type { SpaceRole } from '../space-types';
 
 export type SpaceStageTemplateProps = SpaceScreenChrome & {
-  role: SpaceRole;
   /** `scroll` (default) for a page; `fixed` when the content owns the room. */
   stage?: 'scroll' | 'fixed' | undefined;
   /** The page. */
@@ -25,7 +23,6 @@ export function SpaceStageTemplate(
     <SpaceShell
       spaceName={props.spaceName}
       title={props.title}
-      role={props.role}
       onBack={props.onBack}
       backLabel={props.backLabel}
       backDisabled={props.backDisabled}

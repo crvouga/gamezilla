@@ -13,17 +13,17 @@ import type {
   SpaceGameAction,
   SpaceGameSeat,
   SpacePerson,
-  SpaceRole,
 } from '@pkgs/space-ui-client-ts/space-types';
 import type { AvatarSeatColor } from '@pkgs/ui-root-client-ts/avatar';
 import { P } from '@pkgs/ui-root-client-ts/text';
 import type { JSX } from '@solidjs/web';
+import type { SpaceStoryViewpoint } from './space-story-viewpoint';
 
 export type SpaceExampleWordTilesMoment = 'tilesPlaced' | 'waiting';
 
 export type SpaceExampleWordTilesOptions = {
   moment?: SpaceExampleWordTilesMoment | undefined;
-  role?: SpaceRole | undefined;
+  role?: SpaceStoryViewpoint | undefined;
   onAction?: ((id: string) => void) | undefined;
 };
 
@@ -218,7 +218,7 @@ function WordTilesExampleBoard(props: {
 
 type Cast = { viewer: string; opponent: string; opponentName: string };
 
-function castFor(role: SpaceRole): Cast {
+function castFor(role: SpaceStoryViewpoint): Cast {
   return role === 'host'
     ? { viewer: 'bob', opponent: 'you', opponentName: 'ana' }
     : { viewer: 'you', opponent: 'bob', opponentName: 'bob' };

@@ -1,9 +1,15 @@
-import { spaceRolesApplicationLayer } from '@libs/permissions-harness-ts/application';
+import { useGameSessionCan } from '@libs/game-session-client-ts/use-game-session-can';
+import { resourceRolesApplicationLayer } from '@libs/permissions-harness-ts/application';
 import { clientGatingLayer } from '@libs/permissions-harness-ts/client';
 import { grantKeyOf } from '@libs/permissions-shared-ts/capabilities';
-import { capabilityOf } from '@libs/permissions-shared-ts/people';
+import type { CaseInput } from '@libs/permissions-shared-ts/people';
+import {
+  capabilityOf,
+  identityFor,
+  personOf,
+  spacePresenceOf,
+} from '@libs/permissions-shared-ts/people';
 import { serverEnforcementLayer } from '@libs/permissions-shared-ts/server';
-import { useSpaceCan } from '@libs/spaces-client-ts/use-space-can';
 import {
   SPACE_ID,
   SPACE_TABLES,
@@ -18,10 +24,22 @@ import {
 
 const GAMES = gamesHeldTo('specs/games/game-session-access.dmn');
 
+function creatorOf(input: CaseInput, actorId: string): string {
+  return spacePresenceOf(input) === 'host' ? actorId : 'someone-else';
+}
+
+function memberOf(input: CaseInput): string {
+  const identity = identityFor(personOf(input));
+  return identity.accountId ?? identity.actorId;
+}
+
 bindDecisions({
   spec: 'game-session-access',
   layers: {
-    'application decision': spaceRolesApplicationLayer(),
+    'application decision': resourceRolesApplicationLayer((input, actorId) => ({
+      spacePresence: spacePresenceOf(input),
+      gameSessionCreatorId: creatorOf(input, actorId),
+    })),
     'server enforcement': serverEnforcementLayer({
       tables: SPACE_TABLES,
       seed: seedGameSessionDecision,
@@ -31,7 +49,11 @@ bindDecisions({
       tables: SPACE_TABLES,
       seed: seedPlaceInSpaceOnDevice,
       probe: (input) => {
-        const can = useSpaceCan(SPACE_ID, grantKeyOf(capabilityOf(input)));
+        const can = useGameSessionCan(
+          () => SPACE_ID,
+          () => ({ creator: creatorOf(input, memberOf(input)) }),
+          grantKeyOf(capabilityOf(input))
+        );
         return () => ({ answer: can() ? 'yes' : 'no' });
       },
     }),

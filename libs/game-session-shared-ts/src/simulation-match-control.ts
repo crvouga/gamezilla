@@ -1,3 +1,6 @@
+import { decideResourceGrant } from '@libs/permissions-shared-ts/decide-resource-grant';
+import type { SpacePresenceRole } from '@libs/permissions-shared-ts/permission-catalog';
+import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
 import { SpaceDeviceControlAttr } from '@libs/spaces-device-shared-ts/space-device-state';
 import { isViewingSpaceClient } from '@libs/spaces-device-shared-ts/space-presence-client-id';
 import { SpaceMembersRoomAttr } from '@libs/spaces-shared-ts/space-members-messages';
@@ -8,6 +11,25 @@ import type { MatchSimulationControl as ControlProof } from './simulation-match-
 
 export const MATCH_CONTROL_REFRESH_MS = 250;
 
+function roomPresence(
+  state: RoomState,
+  identity: string
+): SpacePresenceRole | null {
+  if (!Object.hasOwn(SpaceMembersRoomAttr.seats.from(state), identity))
+    return null;
+  return SpaceMembersRoomAttr.hostMemberId.from(state) === identity
+    ? 'host'
+    : 'guest';
+}
+
+function mayControl(state: RoomState, identity: string): boolean {
+  return decideResourceGrant({
+    actorId: identity,
+    key: PERMISSION.gameMultiplayerControl,
+    scope: { spacePresence: roomPresence(state, identity) },
+  }).allowed;
+}
+
 function owns(
   state: RoomState,
   identity: string,
@@ -16,9 +38,8 @@ function owns(
   const control = SpaceDeviceControlAttr.controls.from(state)[identity];
   return (
     !SpaceMembersRoomAttr.stopped.from(state) &&
-    SpaceMembersRoomAttr.hostMemberId.from(state) === identity &&
+    mayControl(state, identity) &&
     isViewingSpaceClient(proof.clientId) &&
-    Object.hasOwn(SpaceMembersRoomAttr.seats.from(state), identity) &&
     control?.clientId === proof.clientId &&
     control.token === proof.token &&
     SpaceDeviceControlAttr.roster

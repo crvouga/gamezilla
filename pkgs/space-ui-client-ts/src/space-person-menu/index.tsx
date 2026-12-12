@@ -42,7 +42,7 @@ import type {
   SpacePersonData,
   SpacePersonStatus,
   SpacePhase,
-  SpaceRole,
+  SpaceViewerCan,
 } from '../space-types';
 
 const SPACE_PERSON_MENU_WIDTH = 280;
@@ -52,7 +52,7 @@ export type SpacePersonMenuProps = {
   person: SpacePerson | undefined;
   /** The pressed entry's avatar: the menu opens against it. */
   anchor: HTMLElement | null;
-  viewer: SpaceRole;
+  can: SpaceViewerCan;
   phase: SpacePhase;
   /** The entry's status now (in game, `turn` for whoever plays). */
   status?: SpacePersonStatus | undefined;
@@ -164,7 +164,7 @@ export function SpacePersonMenu(props: SpacePersonMenuProps): JSX.Element {
       },
       rows: spacePersonActions({
         pressed: person,
-        viewer: props.viewer,
+        can: props.can,
         phase: props.phase,
         game: props.gameActions,
         capabilities: props.capabilities,

@@ -5,7 +5,15 @@ import {
   type SpacePersonActionsInput,
   spacePersonActions as spacePersonActionsBare,
 } from '@pkgs/space-ui-client-ts/space-person-actions';
-import { action, BOT, ME, OTHER, SEAT } from './space-test-fixtures';
+import {
+  action,
+  BOT,
+  GUEST,
+  HOST_CAN,
+  ME,
+  OTHER,
+  SEAT,
+} from './space-test-fixtures';
 
 function spacePersonActions(
   input: SpacePersonActionsInput
@@ -24,15 +32,13 @@ function ids(entries: readonly SpacePersonActionEntry[]): string[] {
 
 function hoistedAGuestSeesOnlyWhatAnyoneMay() {
   expect(
-    ids(
-      spacePersonActions({ pressed: OTHER, viewer: 'guest', phase: 'inGame' })
-    )
+    ids(spacePersonActions({ pressed: OTHER, can: GUEST, phase: 'inGame' }))
   ).toEqual(['sendMessage', 'mute', 'seeDetails']);
 }
 
 function hoistedTheHostAlsoGetsHostOnlyActions() {
   expect(
-    ids(spacePersonActions({ pressed: OTHER, viewer: 'host', phase: 'inGame' }))
+    ids(spacePersonActions({ pressed: OTHER, can: HOST_CAN, phase: 'inGame' }))
   ).toEqual([
     'sendMessage',
     'mute',
@@ -41,9 +47,7 @@ function hoistedTheHostAlsoGetsHostOnlyActions() {
     'removeFromSpace',
   ]);
   expect(
-    ids(
-      spacePersonActions({ pressed: BOT, viewer: 'host', phase: 'settingUp' })
-    )
+    ids(spacePersonActions({ pressed: BOT, can: HOST_CAN, phase: 'settingUp' }))
   ).toEqual([
     'seeDetails',
     'changeDifficulty',
@@ -55,7 +59,7 @@ function hoistedTheHostAlsoGetsHostOnlyActions() {
     ids(
       spacePersonActions({
         pressed: SEAT,
-        viewer: 'host',
+        can: HOST_CAN,
         phase: 'settingUp',
       })
     )
@@ -64,7 +68,7 @@ function hoistedTheHostAlsoGetsHostOnlyActions() {
     ids(
       spacePersonActions({
         pressed: SEAT,
-        viewer: 'guest',
+        can: GUEST,
         phase: 'settingUp',
       })
     )
@@ -73,21 +77,19 @@ function hoistedTheHostAlsoGetsHostOnlyActions() {
 
 function hoistedYourselfReadyUpOnlyWhileSettingUp() {
   expect(
-    ids(
-      spacePersonActions({ pressed: ME, viewer: 'guest', phase: 'settingUp' })
-    )
+    ids(spacePersonActions({ pressed: ME, can: GUEST, phase: 'settingUp' }))
   ).toEqual(['readyUp', 'muteMic', 'seeMyDetails', 'leaveSeat']);
   expect(
     ids(
       spacePersonActions({
         pressed: { ...ME, status: 'ready' },
-        viewer: 'guest',
+        can: GUEST,
         phase: 'settingUp',
       })
     )[0]
   ).toBe('notReady');
   expect(
-    ids(spacePersonActions({ pressed: ME, viewer: 'guest', phase: 'choosing' }))
+    ids(spacePersonActions({ pressed: ME, can: GUEST, phase: 'choosing' }))
   ).toEqual(['muteMic', 'seeMyDetails']);
 }
 
@@ -96,7 +98,7 @@ function hoistedActionsTheProductCannotCarryOutYet() {
     ids(
       spacePersonActionsBare({
         pressed: OTHER,
-        viewer: 'host',
+        can: HOST_CAN,
         phase: 'inGame',
       })
     )
@@ -105,7 +107,7 @@ function hoistedActionsTheProductCannotCarryOutYet() {
     ids(
       spacePersonActionsBare({
         pressed: ME,
-        viewer: 'guest',
+        can: GUEST,
         phase: 'choosing',
       })
     )
@@ -117,7 +119,7 @@ function hoistedARemotePlayerGetsNoSpaceOr() {
     ids(
       spacePersonActions({
         pressed: { id: 'far', kind: 'remote', name: 'cy' },
-        viewer: 'host',
+        can: HOST_CAN,
         phase: 'inGame',
       })
     )
@@ -127,7 +129,7 @@ function hoistedARemotePlayerGetsNoSpaceOr() {
 function hoistedAMuteToggleCarriesItsState() {
   const [mute] = spacePersonActions({
     pressed: { ...OTHER, muted: true },
-    viewer: 'guest',
+    can: GUEST,
     phase: 'inGame',
   }).filter((entry) => entry.source === 'space' && entry.id === 'mute');
   expect(mute?.source === 'space' ? mute.on : undefined).toBe(true);
@@ -152,7 +154,7 @@ describe('spacePersonActions', () => {
   test("the game's actions come first; every destructive one goes last", () => {
     const entries = spacePersonActions({
       pressed: ME,
-      viewer: 'guest',
+      can: GUEST,
       phase: 'inGame',
       game: [action('offer-draw'), action('resign', 'destructive')],
     });
