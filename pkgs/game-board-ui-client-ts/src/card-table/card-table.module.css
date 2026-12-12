@@ -217,7 +217,6 @@
   grid-area: pass;
 }
 .card {
-  --pip: "";
   position: relative;
   display: block;
   flex-shrink: 0;
@@ -227,8 +226,8 @@
   overflow: hidden;
   border-radius: var(--ui-radius-sm);
   border: 1px solid var(--ui-color-outline);
-  background: var(--ui-finish-piece) var(--ui-color-board-card-face);
-  color: var(--ui-color-board-card-ink);
+  background: var(--deck-paper);
+  color: var(--deck-black);
   box-shadow: var(--ui-elev-piece);
   font: inherit;
   line-height: 1;
@@ -238,21 +237,9 @@
     transform var(--ui-duration-fast) var(--ui-easing-standard),
     box-shadow var(--ui-duration-fast) var(--ui-easing-standard);
 }
-.card[data-suit="clubs"] {
-  --pip: "♣";
-}
-.card[data-suit="diamonds"] {
-  --pip: "♦";
-}
-.card[data-suit="spades"] {
-  --pip: "♠";
-}
-.card[data-suit="hearts"] {
-  --pip: "♥";
-}
 .card[data-suit="hearts"],
 .card[data-suit="diamonds"] {
-  color: var(--ui-color-board-card-ink-red);
+  color: var(--deck-red);
 }
 .index {
   position: absolute;
@@ -262,28 +249,32 @@
   flex-direction: column;
   align-items: center;
   min-width: 1.25rem;
-  font-size: var(--ui-font-size-base);
+  font-size: clamp(
+    var(--ui-font-size-base),
+    calc(var(--card-w) * 0.34),
+    var(--ui-font-size-2xl)
+  );
   font-weight: var(--ui-font-weight-bold);
   letter-spacing: -0.04em;
 }
-.index::after {
-  content: var(--pip);
-  margin-top: var(--ui-space-hairline);
-  font-size: var(--ui-font-size-xs);
-  line-height: 1;
-}
-.trick .index::after {
-  display: none;
-}
+
 .suit {
   position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  padding-top: var(--ui-space-2);
-  font-size: calc(var(--card-w) * 0.52);
-  line-height: 1;
+  inset: auto 8% 9% auto;
+  width: 50%;
+  pointer-events: none;
 }
+.suit svg {
+  display: block;
+  width: 100%;
+}
+.hand > .card .suit {
+  width: 46%;
+}
+.hand > .card:has([data-hearts-points]) .suit {
+  bottom: 24%;
+}
+
 .hand {
   --hand-gap: var(--ui-space-1);
   --hand-row-gap: var(--ui-space-3);
@@ -340,18 +331,16 @@
     translate: calc(var(--hand-narrow-step) * var(--step))
       calc(var(--hand-narrow-row) * (var(--card-w) + var(--hand-row-gap)));
   }
-  .hand > .card .index::after {
-    display: none;
+  .hand > .card .suit,
+  .hand > .card:has([data-hearts-points]) .suit {
+    width: 38%;
+    bottom: 10%;
+    right: 4%;
   }
 }
 @container (max-width: 32rem) {
   .hand > .card .index {
     font-size: var(--ui-font-size-lg);
-  }
-  .hand > .card .suit {
-    place-items: end;
-    padding: 0 var(--ui-space-1) var(--ui-space-1) 0;
-    font-size: calc(var(--card-w) * 0.44);
   }
 }
 button.card {

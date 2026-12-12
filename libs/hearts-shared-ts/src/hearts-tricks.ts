@@ -2,16 +2,17 @@ import { present } from '@pkgs/assert-root-shared-ts/present';
 import {
   type Card,
   cardPoints,
-  DEAL_POINTS,
+  dealPoints,
   QUEEN_OF_SPADES,
   rankOf,
   suitOf,
 } from './hearts-cards';
 import {
+  type HeartsFormat,
   type HeartsPosition,
-  MATCH_TARGET,
   type Seat,
   seatAfter,
+  targetScore,
 } from './hearts-position';
 
 export type Trick = {
@@ -107,7 +108,7 @@ export function takenPoints(position: HeartsPosition): number[] {
     if (trick.cards.length === 4) {
       const winner = trickWinner(trick);
       const points = trick.cards.reduce(
-        (sum, card) => sum + cardPoints(card),
+        (sum, card) => sum + cardPoints(card, position.format),
         0
       );
       taken[winner] = present(taken[winner], 'taken[winner]') + points;
@@ -115,15 +116,24 @@ export function takenPoints(position: HeartsPosition): number[] {
   return taken;
 }
 
-export function dealScores(taken: readonly number[]): number[] {
-  const shooter = taken.indexOf(DEAL_POINTS);
+export function dealScores(
+  taken: readonly number[],
+  format?: HeartsFormat
+): number[] {
+  const total = dealPoints(format);
+  const shooter = taken.indexOf(total);
   return shooter < 0
     ? [...taken]
-    : taken.map((_, seat) => (seat === shooter ? 0 : DEAL_POINTS));
+    : taken.map((_, seat) => (seat === shooter ? 0 : total));
 }
 
-export function matchOver(scores: readonly number[]): boolean {
-  return scores.some((score) => score >= MATCH_TARGET);
+export function matchOver(
+  scores: readonly number[],
+  format?: HeartsFormat
+): boolean {
+  return (
+    format === 'single' || scores.some((score) => score >= targetScore(format))
+  );
 }
 
 export function lowestSeats(scores: readonly number[]): readonly Seat[] {
