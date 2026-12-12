@@ -42,6 +42,7 @@ jobs:
       actions: read # read the workflow deadline
       pull-requests: read # list changed files to size the shard matrix
     outputs:
+      started: ${{ steps.budget.outputs.started }}
       docs: ${{ steps.scope.outputs.docs }}
       infra: ${{ steps.scope.outputs.infra }}
       shards: ${{ steps.scope.outputs.shards }}
@@ -55,12 +56,18 @@ jobs:
           STAGE_SECONDS: '116'
         run: |
           set -euo pipefail
-          read_created() { timeout 10 gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT" --jq ".run_started_at // .created_at"; }
-          created=$(read_created) || {
-            status=$?
-            (( status == 124 )) || exit "$status"
-            created=$(read_created)
-          }
+          if [[ "${SHARED_STARTED:-}" == "$GITHUB_RUN_ATTEMPT/"* ]]; then
+            created=${SHARED_STARTED#*/}
+          else
+            read_created() { timeout 10 gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT" --jq ".run_started_at // .created_at"; }
+            created=$(read_created) || {
+              status=$?
+              (( status == 124 )) || exit "$status"
+              created=$(read_created)
+            }
+          fi
+          [[ "$created" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$ ]]
+          echo "started=$GITHUB_RUN_ATTEMPT/$created" >> "$GITHUB_OUTPUT"
           created_epoch=$(date -d "$created" +%s)
           deadline=$(( created_epoch + STAGE_SECONDS ))
           remaining=$(( deadline - $(date +%s) ))
@@ -90,10 +97,22 @@ jobs:
         id: scope
         env:
           GH_TOKEN: ${{ github.token }}
+          FILE_COUNT: ${{ github.event.pull_request.changed_files }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
           set -euo pipefail
-          mapfile -t changed < <(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/files?per_page=100" --jq '.[] | .filename, (.previous_filename // empty)' | sort -u)
+          if (( FILE_COUNT > 3000 )); then
+            echo "docs=false" >> "$GITHUB_OUTPUT"
+            echo "infra=true" >> "$GITHUB_OUTPUT"
+            echo "shards=$(jq -cn '[range(1; 33)]')" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/files?per_page=100" |
+            jq --raw-output0 --argjson expected "$FILE_COUNT" '
+              add | if length != $expected then error("Incomplete PR file list")
+              else .[] | .filename, (.previous_filename // empty) end
+            ' > "$RUNNER_TEMP/changed"
+          mapfile -d '' -t changed < "$RUNNER_TEMP/changed"
           count=${#changed[@]}
           docs=true
           infra=false
@@ -147,6 +166,8 @@ jobs:
       fail-fast: true
       matrix:
         shard: ${{ fromJSON(needs.verify-plan.outputs.shards) }}
+    env:
+      SHARED_STARTED: ${{ needs.verify-plan.outputs.started }}
     steps:
       - *pr-budget
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -162,6 +183,7 @@ jobs:
           generate: runtime
           tools: ${{ needs.verify-plan.outputs.docs == 'true' && 'bun gitleaks' || (needs.verify-plan.outputs.infra == 'true' && 'bun node gitleaks actionlint zizmor opentofu conftest' || 'bun node gitleaks actionlint zizmor') }}
       - name: Run pull request preflight checks
+        if: matrix.shard == 1
         env:
           DOCS_ONLY: ${{ needs.verify-plan.outputs.docs }}
           PRODUCT_IDENTITY_JSON: ${{ vars.PRODUCT_IDENTITY_JSON }}
@@ -170,6 +192,9 @@ jobs:
           PR_TITLE: ${{ github.event.pull_request.title }}
           PR_BODY: ${{ github.event.pull_request.body }}
         run: bun libs/tools-harness-ts/scripts/verify-pr-preflight.ts
+      - name: Enforce CI contracts
+        if: matrix.shard == 1 && needs.verify-plan.outputs.docs != 'true'
+        run: bash mise-tasks/ci-contracts
       - name: Run the pull request gate
         env:
           VERIFY_DEADLINE_SECONDS: '120'
@@ -191,6 +216,8 @@ jobs:
     timeout-minutes: 1
     permissions:
       actions: read # read the workflow deadline
+    env:
+      SHARED_STARTED: ${{ needs.verify-plan.outputs.started }}
     steps:
       - *pr-budget
       - name: Require pull request gate verdict
