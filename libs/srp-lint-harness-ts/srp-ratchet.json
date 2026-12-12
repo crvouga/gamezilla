@@ -12,7 +12,7 @@
     "SRP-PKG-FILES": 1
   },
   "apps/product-client-ts": {
-    "SRP-MOD-EXPORTS": 1,
+    "SRP-MOD-EXPORTS": 0,
     "SRP-MOD-IO-CAPS": 1,
     "SRP-PKG-COHESION": 1,
     "SRP-PKG-DEPS": 1
