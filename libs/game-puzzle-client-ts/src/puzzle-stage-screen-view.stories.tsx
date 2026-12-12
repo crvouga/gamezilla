@@ -10,6 +10,7 @@ import {
 import { PuzzleStageScreenView } from './puzzle-stage-screen-view';
 
 const meta = {
+  id: 'screens-space-puzzles-grid-stage',
   title: 'Screens/Space/Puzzles/Grid Stage',
   component: PuzzleStageScreenView,
   tags: ['autodocs'],

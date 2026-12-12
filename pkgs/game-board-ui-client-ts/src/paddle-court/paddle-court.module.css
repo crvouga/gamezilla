@@ -217,7 +217,7 @@
   text-wrap: balance;
   line-height: var(--ui-line-height-tight);
   position: absolute;
-  bottom: calc(3% + var(--ui-space-2));
+  bottom: var(--ui-space-3);
   color: var(--ui-color-game-pong-ink);
   font-size: var(--ui-font-size-sm);
   font-weight: var(--ui-font-weight-semibold);
