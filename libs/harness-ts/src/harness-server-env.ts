@@ -62,7 +62,6 @@ export function buildServerEnv(args: ServerEnvDeps): ServerEnv {
     kv: shared.kv,
     blob: shared.blob,
     billing: args.billing,
-    tts: shared.tts,
     llm: shared.llm,
     secrets: shared.secrets,
     auth: shared.auth,

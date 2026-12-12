@@ -26,7 +26,6 @@ import { useSpaceRoomSelector } from '@libs/spaces-client-ts/use-space-room-sele
 import { GamesRoomAttr } from '@libs/spaces-shared-ts/games';
 import { GameMotifContext } from '@pkgs/game-ui-client-ts/game-motif';
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
-import { createSpeak } from '@pkgs/tts-root-client-ts/solid';
 import { useScreenPlace } from '@pkgs/turn-game-client-ts/use-screen-place';
 import {
   useLocalSearchParams,
@@ -134,7 +133,6 @@ function GameChoices(props: {
       <GameHomeScreenView
         title={props.game.title}
         gameId={props.game.shared.id}
-        speaker={createSpeak}
         tile={props.game.tile}
         subtitle={<Subtitle />}
         lesson={props.game.lesson}

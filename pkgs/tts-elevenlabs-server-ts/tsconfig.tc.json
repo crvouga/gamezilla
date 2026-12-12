@@ -7,6 +7,7 @@
   "include": [
     "../ts-reset-shared-ts/src/ts-reset.ts",
     "./src/**/*.ts",
+    "./tests/**/*.ts",
     "./src/**/*.tsx"
   ],
   "exclude": ["node_modules"]

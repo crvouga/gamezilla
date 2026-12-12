@@ -25,9 +25,8 @@ export type SpeechBubbleProps = {
   /**
    * The bubble never grows past `numberOfLines`, so what sits under it (a
    * board) never moves when the words change. Longer words are cut short
-   * on screen (a listener still hears them whole), and the bubble then
-   * opens: pressing it shows every word over what is under it, pressing
-   * again or new words put it back.
+   * on screen. The expand control shows the full text over the board.
+   * A second press or a new message collapses it.
    */
   fixedHeight?: boolean | undefined;
   /** When `true` and no text is available, renders the typing dots. Defaults to `false`. */
@@ -122,7 +121,7 @@ function SpeechBubbleText(props: {
         <div
           class={
             props.open
-              ? 'box absolute -inset-x-4 top-0 z-1 flex-row items-start gap-2 rounded-b-card px-4 pb-3 shadow-float'
+              ? 'box absolute -inset-x-3 top-0 z-1 flex-row items-start gap-2 rounded-b-card px-3 pb-3 shadow-float'
               : 'box flex-row items-center gap-2'
           }
           style={props.open ? PAPER : undefined}
@@ -198,7 +197,7 @@ export function SpeechBubble(props: SpeechBubbleProps): JSX.Element {
         style={PAPER}
         aria-hidden="true"
       />
-      <div class="box flex-1 min-w-0 rounded-card px-4 py-3" style={PAPER}>
+      <div class="box flex-1 min-w-0 rounded-card px-3 py-2" style={PAPER}>
         <Show when={props.header !== undefined}>
           <div class="box min-h-9 justify-center">{props.header}</div>
         </Show>

@@ -1,8 +1,11 @@
 import { useHaptics } from '@pkgs/device-client-ts/solid';
 import { useGameCuePort } from '@pkgs/turn-game-client-ts/game-cue-port';
+import { useCoachCue } from '@pkgs/ui-root-client-ts/coach-voice';
+import type { Accessor } from 'solid-js';
 import type { PuzzleFeedback } from './puzzle-client';
 
-export function usePuzzleFeedback(): PuzzleFeedback {
+export function usePuzzleFeedback(puzzleId?: Accessor<string>): PuzzleFeedback {
+  const say = useCoachCue(puzzleId);
   const haptics = useHaptics();
   const cues = useGameCuePort();
   return {
@@ -12,6 +15,7 @@ export function usePuzzleFeedback(): PuzzleFeedback {
       haptics.error();
     },
     onSolved: () => {
+      say('puzzle');
       cues.play('puzzle-solved');
       haptics.success();
     },

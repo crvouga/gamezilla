@@ -11,7 +11,6 @@ import type { EventContract } from '@pkgs/observability-root-shared-ts/event-con
 import type { PendingTelemetryEvent } from '@pkgs/observability-root-shared-ts/event-outbox';
 import type { PubSub } from '@pkgs/pubsub-root-shared-ts/interface';
 import type { SecretStore } from '@pkgs/secret-store-shared-ts/interface';
-import type { TtsProvider } from '@pkgs/tts-root-shared-ts/tts-provider';
 import type { DeploymentProtection } from './env';
 
 export type ServerEnv = {
@@ -30,7 +29,6 @@ export type ServerEnv = {
   readonly kv: Kv | null;
   readonly blob: ObjectStore;
   readonly billing: MembershipProviders | null;
-  readonly tts: TtsProvider | null;
   readonly llm: LlmProvider | null;
   readonly secrets: SecretStore;
   readonly auth: AuthProviderModule;

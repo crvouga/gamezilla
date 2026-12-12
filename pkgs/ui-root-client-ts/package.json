@@ -41,6 +41,7 @@
     "@pkgs/lingui-solid-client-ts": "workspace:*",
     "@pkgs/os-shared-ts": "workspace:*",
     "@pkgs/solid-context-client-ts": "workspace:*",
+    "@pkgs/tts-root-shared-ts": "workspace:*",
     "@pkgs/ui-root-shared-ts": "workspace:*",
     "@solidjs/router": "catalog:",
     "@solidjs/web": "catalog:",

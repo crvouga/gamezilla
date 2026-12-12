@@ -1,7 +1,6 @@
 export const ApiSecretName = {
   dbUrl: 'DATABASE_URL',
   apiUrl: 'API_URL',
-  elevenLabsApiKey: 'ELEVEN_LABS_API_KEY',
   openAiApiKey: 'OPENAI_API_KEY',
   openAiBaseUrl: 'OPENAI_BASE_URL',
   s3AccessKeyId: 'S3_ACCESS_KEY_ID',

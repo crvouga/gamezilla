@@ -1,4 +1,5 @@
 import type { GameCue, GameCues } from '@pkgs/turn-game-shared-ts/game-cue';
+import { useCoachCue } from '@pkgs/ui-root-client-ts/coach-voice';
 import { type Accessor, createEffect, untrack } from 'solid-js';
 
 export type LessonCueSnapshot = {
@@ -47,14 +48,24 @@ function transitionCues(
   return emitted;
 }
 
+function spokenCue(before: LessonCueSnapshot, now: LessonCueSnapshot) {
+  if (now.watching || now.run !== before.run) return null;
+  if (now.moveCount > before.moveCount && !before.complete && now.complete)
+    return now.courseComplete ? 'course' : 'lesson';
+  return before.retries === 0 && now.retries === 1 ? 'retry' : null;
+}
+
 export function useLessonCues(args: {
   readonly snapshot: Accessor<LessonCueSnapshot>;
   readonly cues: Accessor<GameCues | undefined>;
   readonly onCue: Accessor<((cue: GameCue) => void) | undefined>;
 }): void {
+  const say = useCoachCue(() => args.snapshot().run);
   createEffect(args.snapshot, (now, before) => {
     if (before === undefined) return;
     untrack(() => {
+      const voice = spokenCue(before, now);
+      if (voice) say(voice);
       const play = args.onCue();
       if (play === undefined) return;
       for (const cue of transitionCues(before, now, args.cues())) play(cue);

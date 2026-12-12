@@ -11,15 +11,14 @@
   },
   "scripts": {
     "lint": "bun run ../../libs/tools-harness-ts/scripts/lint-package.ts",
+    "test": "bun test tests",
     "tc": "tsc --noEmit --incremental --tsBuildInfoFile .cache/tc.tsbuildinfo -p ./tsconfig.tc.json"
   },
   "dependencies": {
     "@pkgs/object-store-root-shared-ts": "workspace:*",
-    "@pkgs/secret-store-shared-ts": "workspace:*",
     "@pkgs/tts-elevenlabs-shared-ts": "workspace:*",
     "@pkgs/tts-root-server-ts": "workspace:*",
-    "@pkgs/tts-root-shared-ts": "workspace:*",
-    "hono": "catalog:"
+    "@pkgs/tts-root-shared-ts": "workspace:*"
   },
   "devDependencies": {
     "@types/bun": "catalog:",

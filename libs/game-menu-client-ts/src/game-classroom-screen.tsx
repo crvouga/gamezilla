@@ -25,7 +25,6 @@ import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import { createQuery } from '@pkgs/sync-engine-client-ts/create-query';
 import { useMutationClient } from '@pkgs/sync-engine-client-ts/mutation-client-context';
-import { createSpeak } from '@pkgs/tts-root-client-ts/solid';
 import { useGameCuePort } from '@pkgs/turn-game-client-ts/game-cue-port';
 import type { GameCues } from '@pkgs/turn-game-shared-ts/game-cue';
 import type { JSX } from '@solidjs/web';
@@ -172,7 +171,6 @@ export function GameClassroomScreen(props: {
       <ClassroomView
         title={props.title}
         lesson={props.lesson}
-        speaker={createSpeak}
         cues={props.cues}
         onCue={cuePort.play}
         room={room}

@@ -9,7 +9,7 @@ export function usePuzzlePlayerEffects(args: {
   solveIdx: Accessor<number>;
   status: Accessor<PuzzlePlayStatus | 'loading'>;
 }): void {
-  const feedback = usePuzzleFeedback();
+  const feedback = usePuzzleFeedback(args.puzzleId);
   let seenSolveIdx: number | null = null;
 
   usePuzzleStatusFeedback({

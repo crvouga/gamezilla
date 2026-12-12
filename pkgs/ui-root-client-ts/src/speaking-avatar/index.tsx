@@ -1,14 +1,10 @@
 import { useOptionalTimers } from '@pkgs/clock-client-ts/solid';
-import { asKeyword } from '@pkgs/keyword-shared-ts/keyword';
-import { createKvState } from '@pkgs/kv-root-client-ts/solid';
-import { booleanKvCodec } from '@pkgs/kv-root-shared-ts/kv-state-codec';
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
 import { Button as SdkButton } from '@ui-sdk/solid/button';
 import {
-  type Accessor,
   createEffect,
   createMemo,
   createSignal,
@@ -22,15 +18,20 @@ import robotImage from '../../assets/fluent-emoji/robot.webp?inline';
 import {
   type SpeakingAvatarSpeaker,
   type SpeakingAvatarSpeech,
-  type SpeakingAvatarSpeechArgs,
+  useCoachMuted,
   useCoachVoice,
 } from '../coach-voice';
 import { iconPixels } from '../create-icon/index';
 import { AutomationArt } from '../illustration/index';
+import { ResponsiveSurface } from '../responsive-surface/index';
 import type { SoundIndicatorState } from '../sound-indicator/index';
 import { SoundIndicator } from '../sound-indicator/index';
 import { SpeechBubble } from '../speech-bubble/index';
-import { useUiCue } from '../theme-context/index';
+import { Switch } from '../switch/index';
+import { P } from '../text/index';
+
+export { useCoachMuted } from '../coach-voice';
+
 import styles from './coach-face.module.css';
 
 export type {
@@ -118,10 +119,6 @@ function CoachFace(props: CoachFaceProps): JSX.Element {
   );
 }
 
-const MUTED_ROW_KEY = asKeyword('ui/speaking-avatar-muted');
-const MUTED_VALUE_ATTR = asKeyword('ui/value');
-const MUTED_CODEC = booleanKvCodec(MUTED_VALUE_ATTR);
-
 const DEFAULT_AVATAR_SIZE = 64;
 const SOUND_BADGE_SIZE = 10;
 
@@ -130,20 +127,13 @@ export type SpeakingAvatarProps = Omit<
   'children' | 'class' | 'style'
 > & {
   message: string;
-  /** Cancels old speech when the described position changes, even for identical text. */
+  /** Identifies the displayed position independently of its text. */
   contextKey?: string | undefined;
   /** Rendered above the bubble text (see `SpeechBubble`). */
   header?: JSX.Element | undefined;
-  /**
-   * When true, the speech bubble shows the typing indicator (e.g. while an
-   * LLM-backed coach line is loading). TTS stays off until this is false and
-   * `message` is non-empty.
-   */
+  /** Show typing dots while waiting for the first words. */
   bubbleResolving?: boolean | undefined;
-  /**
-   * Injected TTS binding (see module docs). Read once at mount. Defaults to
-   * the ambient `CoachVoiceProvider`'s.
-   */
+  /** Optional presentation binding for standalone previews without a coach provider. */
   speaker?: SpeakingAvatarSpeaker | undefined;
   avatarSize?: number | undefined;
   /** The face the coach makes while it says this. Defaults to `calm`. */
@@ -153,14 +143,8 @@ export type SpeakingAvatarProps = Omit<
    * spoken aloud nor nodded at.
    */
   hushed?: boolean | undefined;
-  /**
-   * When `true` (default), audio playback is permitted (given a `speaker`).
-   * `'tap'` keeps the coach quiet until its portrait is pressed, for a
-   * greeting on a screen the player only passes through.
-   * When `false`, audio is permanently off and the mute toggle / indicator
-   * are hidden. Read once at mount.
-   */
-  speak?: boolean | 'tap' | undefined;
+  /** Set false to show a purely decorative portrait. */
+  speak?: boolean | undefined;
   /** Lines reserved inside the speech bubble. Defaults to `2`. */
   numberOfLines?: number | undefined;
   /** The bubble keeps exactly `numberOfLines` of height (`SpeechBubble`). */
@@ -185,7 +169,6 @@ function resolveIndicatorState(
 
 type AvatarHeadProps = CoachFaceProps & {
   readonly indicator: SoundIndicatorState;
-  readonly pressed: boolean;
   readonly label: string;
   readonly onPress: () => void;
   readonly testId: string | undefined;
@@ -197,7 +180,6 @@ function AvatarHead(props: AvatarHeadProps): JSX.Element {
       class="clickable clickableTint relative self-center rounded-full"
       type="button"
       onClick={() => props.onPress()}
-      aria-pressed={props.pressed ? 'true' : 'false'}
       aria-label={props.label}
       data-testid={props.testId}
     >
@@ -233,15 +215,18 @@ function speakingAvatarRest(props: SpeakingAvatarProps) {
   );
 }
 
-function muteTestId(dataSet: ComponentDataSet | undefined): string | undefined {
+function settingsTestId(
+  dataSet: ComponentDataSet | undefined
+): string | undefined {
   return dataSet?.['testid'] === undefined
     ? undefined
-    : `${dataSet['testid']}-mute`;
+    : `${dataSet['testid']}-settings`;
 }
 
 function SpeakingAvatarColumn(
   props: AvatarHeadProps & { readonly hasSpeech: boolean }
 ): JSX.Element {
+  const { t } = useLingui();
   return (
     <div class="box items-center shrink-0">
       <Show
@@ -254,106 +239,85 @@ function SpeakingAvatarColumn(
       >
         <AvatarHead {...props} />
       </Show>
+      <P variant="caption">{t`Coach`}</P>
     </div>
   );
 }
 
-const MUTED_STATE = {
-  key: MUTED_ROW_KEY,
-  default: false,
-  codec: MUTED_CODEC,
-};
-
-export function useCoachMuted() {
-  return createKvState<boolean>(MUTED_STATE);
-}
-
-function createSpeechSwitch(onTap: Accessor<boolean>) {
+function CoachSettings(props: {
+  close: () => void;
+  muted: boolean;
+  setMuted: (value: boolean) => void;
+}) {
   const { t } = useLingui();
-  const cue = useUiCue();
-  const [muted, setMuted] = useCoachMuted();
-  const [asked, setAsked] = createSignal(false);
-  const silent = () => (onTap() ? !asked() : muted());
-  return {
-    silent,
-    label: () => {
-      if (onTap()) return asked() ? t`Stop coach` : t`Hear coach`;
-      return muted() ? t`Unmute coach` : t`Mute coach`;
-    },
-    press: () => {
-      cue(silent() ? 'toggle-on' : 'toggle-off');
-      if (onTap()) setAsked((now) => !now);
-      else setMuted((now) => !now);
-    },
-  };
+  return (
+    <ResponsiveSurface
+      visible
+      closeDataSet={{ testid: 'coach-settings-close' }}
+      onClose={props.close}
+      title={t`Coach settings`}
+      size="small"
+      presentation="modal"
+    >
+      <Switch
+        dataSet={{ testid: 'coach-mute' }}
+        label={t`Mute coach`}
+        value={props.muted}
+        onValueChange={props.setMuted}
+      />
+      <P
+        variant="caption"
+        tone="secondary"
+      >{t`Tips stay on screen when the voice is off.`}</P>
+    </ResponsiveSurface>
+  );
 }
 
-/**
- * `SpeakingAvatar` -- the coach's portrait, paired with the speech bubble that
- * holds what it is saying, in sync with TTS playback. The portrait is the one
- * robot drawing; a mood only moves, stretches and trims that drawing's own eyes
- * and mouth.
- *
- * Purely presentational: the message comes in as a plain string. Callers
- * resolve any i18n upstream before passing it in.
- *
- * Audio is injected: pass `speaker` -- structurally `createSpeak` from
- * `@pkgs/tts/solid` -- or mount a `CoachVoiceProvider` above. Without either,
- * or with `speak={false}`, audio is permanently off and the mute toggle /
- * indicator are hidden.
- *
- * Mute affordance: when audio is possible, clicking the portrait toggles a
- * `muted` flag persisted via `createKvState` (survives reloads when an ambient
- * `<KvProvider>` is mounted; in-memory otherwise). A `SoundIndicator` in the
- * bottom-right of the head shows `'idle'` / `'playing'` / `'muted'`.
- *
- * @example
- * ```tsx
- * <SpeakingAvatar message="Your move" speaker={createSpeak} />
- * <SpeakingAvatar message="That wins the queen!" />
- * ```
- */
 export function SpeakingAvatar(props: SpeakingAvatarProps): JSX.Element {
   const rest = speakingAvatarRest(props);
+  const { t } = useLingui();
   const ambient = useCoachVoice();
-  const createSpeech = untrack(() =>
-    props.speak === false ? undefined : (props.speaker ?? ambient)
-  );
-  const toggle = createSpeechSwitch(() => props.speak === 'tap');
-  const speechArgs = createMemo<SpeakingAvatarSpeechArgs>(() => ({
+  const [muted, setMuted] = useCoachMuted();
+  const [settings, setSettings] = createSignal(false);
+  const preview = createMemo(() => ({
     text: props.message,
     contextKey: props.contextKey,
-    enabled:
-      !toggle.silent() &&
-      props.bubbleResolving !== true &&
-      props.hushed !== true &&
-      props.message.trim().length > 0,
+    enabled: false,
   }));
-  const speech = createSpeech === undefined ? SILENT : createSpeech(speechArgs);
-
+  const speech = untrack(() =>
+    props.speak === false
+      ? SILENT
+      : (ambient?.speech ?? props.speaker?.(preview) ?? SILENT)
+  );
   return (
     <div
-      class="box flex-row items-center px-3 py-2 gap-2 min-w-0"
+      class="box flex-row items-center px-1 py-2 gap-1 min-w-0"
       {...rest}
-      data-muted={String(toggle.silent())}
+      data-muted={String(muted())}
       data-speaking={String(speech.isSpeaking())}
       data-loading={String(speech.isLoading())}
       {...dataAttrs({ component: 'SpeakingAvatar', ...props.dataSet })}
     >
       <SpeakingAvatarColumn
-        hasSpeech={createSpeech !== undefined}
+        hasSpeech={speech !== SILENT}
         size={props.avatarSize ?? DEFAULT_AVATAR_SIZE}
         mood={
           props.bubbleResolving === true ? 'thinking' : (props.mood ?? 'calm')
         }
         speaking={speech.isSpeaking()}
         saying={props.hushed === true ? '' : props.message}
-        indicator={resolveIndicatorState(toggle.silent(), speech.isSpeaking())}
-        pressed={toggle.silent()}
-        label={toggle.label()}
-        onPress={toggle.press}
-        testId={muteTestId(props.dataSet)}
+        indicator={resolveIndicatorState(muted(), speech.isSpeaking())}
+        label={t`Coach settings`}
+        onPress={() => setSettings(true)}
+        testId={settingsTestId(props.dataSet)}
       />
+      <Show when={settings()}>
+        <CoachSettings
+          close={() => setSettings(false)}
+          muted={muted()}
+          setMuted={setMuted}
+        />
+      </Show>
       <SpeechBubble
         text={props.message}
         loading={speech.isLoading() || props.bubbleResolving === true}

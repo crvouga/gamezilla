@@ -11,6 +11,7 @@ import type {
 } from '@pkgs/sounds-shared-ts/ports';
 import type { SpeakArgs, SpeakResult } from '@pkgs/tts-root-client-ts/solid';
 import { createSpeak, TtsProvider } from '@pkgs/tts-root-client-ts/solid';
+import { coachScript } from '@pkgs/tts-root-shared-ts/coach-script';
 import { ttsCacheKey } from '@pkgs/tts-root-shared-ts/tts-cache-key';
 import {
   DEFAULT_TTS_VOICE,
@@ -205,5 +206,55 @@ test('speech keeps loading until playback starts, then reports its length', asyn
   await drain();
   expect(speech().durationMs()).toBe(1000);
   expect(speech().isLoading()).toBe(false);
+  mounted.unmount();
+});
+
+test('preloading never starts playback and early cues cannot arrive late', async () => {
+  const audio = createInMemoryAudioPlaybackPort();
+  const store = new ObjectStoreImplInMemory();
+  const pending = Promise.withResolvers<void>();
+  const loaded = Promise.withResolvers<void>();
+  const count = Object.values(coachScript).length;
+  let requests = 0;
+  let cached = 0;
+  const getUri = store.getUri.bind(store);
+  store.getUri = async (key) => {
+    const uri = await getUri(key);
+    if (++cached === count) loaded.resolve();
+    return uri;
+  };
+  const [args, setArgs] = createSignal<SpeakArgs>({ text: '', enabled: false });
+  const mounted = render(() => (
+    <HttpClientProvider
+      value={{
+        fetch: async () => {
+          requests++;
+          await pending.promise;
+          return new Response('audio', {
+            headers: { 'Content-Type': 'audio/mpeg' },
+          });
+        },
+      }}
+    >
+      <ObjectStoreProvider value={store}>
+        <AudioPlaybackProvider value={audio}>
+          <TtsProvider apiUrl="https://example.test" preloadCoach>
+            <Coach args={args} />
+          </TtsProvider>
+        </AudioPlaybackProvider>
+      </ObjectStoreProvider>
+    </HttpClientProvider>
+  ));
+  setArgs({ text: coachScript.start, contextKey: 'early' });
+  await drain();
+  pending.resolve();
+  await loaded.promise;
+  await drain();
+  expect(requests).toBe(count);
+  expect(audio.players()).toHaveLength(0);
+  setArgs({ text: coachScript.start, contextKey: 'new game' });
+  await drain();
+  expect(firstPlayerIsPlaying(audio)).toBe(true);
+  expect(requests).toBe(count);
   mounted.unmount();
 });

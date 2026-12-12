@@ -33,6 +33,12 @@ function frameResultTone(
   return own.place === 1 ? 'won' : 'lost';
 }
 
+function resultTip(tone: GameResultCardProps['tone']) {
+  if (tone === 'won') return t`Well played.`;
+  if (tone === 'lost') return t`Take a moment to look back at the game.`;
+  return t`Good game.`;
+}
+
 function drawn(result: Props['result']): boolean {
   const standings = result?.standings ?? [];
   return (
@@ -127,7 +133,19 @@ export function FrameOutcomeCard(props: Props): JSX.Element {
       titleDataSet={{ testid: 'game-session-result-headline' }}
       dataSet={{ testid: 'game-session-outcome' }}
     >
-      <Show when={props.coachReview}>
+      <Show
+        when={props.coachReview}
+        fallback={
+          <Show when={props.result}>
+            <CoachLine
+              message={resultTip(tone())}
+              hushed
+              fixedHeight={false}
+              numberOfLines={1}
+            />
+          </Show>
+        }
+      >
         {(review) => (
           <CoachLine
             message={review().summary.message}

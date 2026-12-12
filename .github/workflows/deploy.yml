@@ -59,7 +59,6 @@ jobs:
       SYNTHETIC_MONITOR_TOKEN: ${{ secrets.SYNTHETIC_MONITOR_TOKEN }}
       WEB_CLIENT_GOOGLE_CLIENT_ID: ${{ vars.WEB_CLIENT_GOOGLE_CLIENT_ID }}
       WEB_CLIENT_GOOGLE_CLIENT_SECRET: ${{ secrets.WEB_CLIENT_GOOGLE_CLIENT_SECRET }}
-      ELEVEN_LABS_API_KEY: ${{ secrets.ELEVEN_LABS_API_KEY }}
       GITHUB_ADMIN_TOKEN: ${{ secrets.GH_ADMIN_TOKEN }}
       ADSENSE_CLIENT_ID: ${{ vars.ADSENSE_CLIENT_ID }}
       OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
@@ -368,6 +367,12 @@ jobs:
             echo "::error::Release incomplete. ${remaining}s remain and ${RELEASE_MINIMUM_BEFORE_PRODUCTION}s are needed after setup."
             exit 1
           fi
+      # The release-data job serializes blob checks across builds before promotion.
+      - if: steps.order.outputs.superseded != 'true'
+        name: Pre-generate missing coach audio
+        env:
+          ELEVEN_LABS_API_KEY: ${{ secrets.ELEVEN_LABS_API_KEY }}
+        run: bun run coach:generate
       - if: steps.order.outputs.superseded != 'true'
         name: Publish the schema and data this commit owns, unless a newer commit already did
         id: data

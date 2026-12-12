@@ -94,7 +94,7 @@
         "@pkgs/sync-engine-client-ts#src",
         "@pkgs/sync-engine-server-ts#src",
         "@pkgs/sync-engine-shared-ts#src",
-        "@pkgs/tts-root-server-ts#src",
+        "@pkgs/tts-root-shared-ts#src",
         "@pkgs/ui-root-client-ts#src",
         "@pkgs/ui-testing-bun-webview-server-ts#src",
         "@pkgs/ui-testing-root-shared-ts#src",
