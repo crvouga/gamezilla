@@ -15,6 +15,7 @@ import {
   LIGHT_CYCLES_SEATS,
   lightCyclesConfig,
 } from './light-cycles-config';
+import { courseChoice, courseOf, validCourse } from './light-cycles-course';
 import { parseLightCyclesInput } from './light-cycles-input';
 import {
   type LightCyclesMode,
@@ -54,14 +55,22 @@ function positionRules(mode: LightCyclesMode): GamePositionRules {
     recognizes: (position) => codec.decode(position) !== null,
     configuration: {
       apply: (position, choice) => {
-        if (!/^[1-9]$/.test(choice)) return null;
-        decodeOrThrow(position);
-        return codec.encode(lightCyclesStart(mode, Number(choice)));
+        const state = decodeOrThrow(position);
+        const course = courseChoice(state, choice);
+        if (course === null) return null;
+        const target = /^[1-9]$/.test(choice)
+          ? Number(choice)
+          : state.targetScore;
+        const start = { ...lightCyclesStart(mode, target), ...course };
+        return validCourse(start) ? codec.encode(start) : null;
       },
-      restart: (position) =>
-        codec.encode(
-          lightCyclesStart(mode, decodeOrThrow(position).targetScore)
-        ),
+      restart: (position) => {
+        const state = decodeOrThrow(position);
+        return codec.encode({
+          ...lightCyclesStart(mode, state.targetScore),
+          ...courseOf(state),
+        });
+      },
     },
   };
 }
@@ -126,6 +135,7 @@ function record(mode: LightCyclesMode) {
     const state = codec.decode(position);
     return JSON.stringify({
       game: mode.id,
+      ...courseOf(state ?? {}),
       participants: metadata.participants,
       outcome: metadata.outcome,
       reason: metadata.reason,

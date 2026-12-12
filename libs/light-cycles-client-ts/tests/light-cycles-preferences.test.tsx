@@ -10,7 +10,6 @@ import {
 import {
   lightCyclesCameraPreference,
   lightCyclesRiderSizePreference,
-  lightCyclesTouchPadsPreference,
   lightCyclesTurnPreviewPreference,
 } from '@libs/light-cycles-client-ts/light-cycles-preferences';
 import { lightCyclesSettings } from '@libs/light-cycles-client-ts/light-cycles-settings';
@@ -106,7 +105,7 @@ describe('the settings of every Light Cycles mode', () => {
     );
     expect(lightCyclesCameraPreference.default).toBe('follow');
     expect(lightCyclesRiderSizePreference.default).toBe('automatic');
-    expect(lightCyclesTouchPadsPreference.default).toBe(true);
+
     expect(lightCyclesTurnPreviewPreference.default).toBe(true);
   });
 });
@@ -120,7 +119,7 @@ describe('the arena', () => {
     expect(view.getByTestId('arena-arena-rider-0').dataset['scale']).toBe(
       '1.4'
     );
-    expect(view.getByTestId('arena-white-pad')).toBeTruthy();
+    expect(view.queryByTestId('arena-white-pad')).toBeNull();
     expect(
       view
         .getByTestId('arena-arena-rider-0')
@@ -153,12 +152,6 @@ describe('the arena riders and steering aids', () => {
     expect(large.getByTestId('arena-arena-rider-0').dataset['scale']).toBe(
       '1.4'
     );
-  });
-
-  test('hides the steering pads, and keeps steering by swipe and keys', async () => {
-    const view = await arena([[lightCyclesTouchPadsPreference, false]], 390);
-    expect(view.queryByTestId('arena-white-pad')).toBeNull();
-    expect(view.getByTestId('arena-arena')).toBeTruthy();
   });
 
   test('leaves out the queued-turn arrow when turned off', async () => {
