@@ -198,6 +198,16 @@ test("the frame's turn line announces the latest shot and whose turn it is", () 
   );
 });
 
+test("the frame's turn line names the player whose turn it is, like other boards", () => {
+  const names = (side: string) => (side === 'white' ? 'avery' : 'jordan');
+  expect(battleshipFrame.turnStatus(POSITION, 'black', [], names)).toBe(
+    'Hit at C3. avery to fire.'
+  );
+  expect(battleshipFrame.turnStatus(POSITION, null, [], names)).toBe(
+    'Hit at C3. avery to fire.'
+  );
+});
+
 test('the other side sees its own fleet and shots from its orientation', () => {
   board({
     setup:

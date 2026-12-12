@@ -52,7 +52,8 @@ export const battleshipFrame: GameFrame<JSX.Element> = {
     out: () => false,
   },
   createBoard: boardOnly(BattleshipBoard),
-  turnStatus: (position, viewer) => statusText(battle(position), viewer),
+  turnStatus: (position, viewer, _committed, nameOf) =>
+    statusText(battle(position), viewer, nameOf),
   result: (_position, winner) => ({
     scoreLabel: null,
     standings: standingsFromWinner(winner, TWO_PLAYER_SIDES),
