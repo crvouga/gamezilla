@@ -1,5 +1,3 @@
-@import "@pkgs/game-ui-client-ts/quoridor-art.css";
-
 .board[data-board-theme="quoridor"] {
   --quoridor-gap: calc(var(--ui-space-1) * 1.5);
   gap: var(--quoridor-gap);

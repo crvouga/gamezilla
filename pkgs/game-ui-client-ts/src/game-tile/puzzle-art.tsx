@@ -2,8 +2,6 @@ import type { JSX } from '@solidjs/web';
 import { createUniqueId, For } from 'solid-js';
 import { gameColor, IconFrame, IconRim, IconWell, SCRIM } from './board-art';
 
-import '../quoridor-art.css';
-
 const TRACK = [0, 1, 2] as const;
 
 function Seal(props: {

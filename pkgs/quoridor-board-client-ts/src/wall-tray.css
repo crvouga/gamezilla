@@ -91,3 +91,13 @@
 [data-wall-face][data-snapped="true"] {
   opacity: 0.4;
 }
+
+@container quoridor-room (max-width: 21rem) {
+  [data-quoridor-tray-row] {
+    column-gap: 0;
+  }
+  [data-quoridor-wall-tray] {
+    gap: 0;
+    padding-inline: var(--ui-space-1);
+  }
+}

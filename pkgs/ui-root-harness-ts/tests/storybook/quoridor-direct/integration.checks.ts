@@ -91,3 +91,29 @@ test.describe('mouse', () => {
     await playFromBoard(page, false);
   });
 });
+
+test('Hill keeps both wall handles and confirmation reachable at 320px', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await expectQuoridorStoryPasses(
+    page,
+    'screens-games-quoridor-hill--direct-manipulation'
+  );
+  const board = page.getByTestId('game-session-board');
+  const d4 = await center(board.locator('[data-cell="d4"]'));
+  const e5 = await center(board.locator('[data-cell="e5"]'));
+  await page.touchscreen.tap(d4.x + (e5.x - d4.x) / 4, (d4.y + e5.y) / 2);
+  for (const id of [
+    'wall-piece-h',
+    'wall-piece-v',
+    'wall-cancel',
+    'wall-commit',
+  ]) {
+    const control = page.getByTestId('game-session-board-' + id);
+    await expect(control).toBeInViewport({ ratio: 1 });
+    const bounds = await control.boundingBox();
+    expect(bounds?.width).toBeGreaterThanOrEqual(44);
+    expect(bounds?.height).toBeGreaterThanOrEqual(44);
+  }
+});
