@@ -14,18 +14,23 @@ function globalsParamOf(globals: Scenario['globals']): string {
 }
 
 async function waitForStoryReady(page: Page): Promise<void> {
-  await expect
-    .poll(async () =>
-      page.locator('#storybook-root').evaluate((root) => {
-        const status = root.getAttribute('data-story-status');
-        if (status === 'error')
-          return `error: ${root.getAttribute('data-story-error') ?? 'Storybook reported a failure'}`;
-        return root.getAttribute('data-story-ready') === 'true'
-          ? 'success'
-          : 'pending';
-      })
-    )
-    .toBe('success');
+  const outcome = await page.waitForFunction(
+    () => {
+      const root = document.getElementById('storybook-root');
+      if (root?.getAttribute('data-story-status') === 'error')
+        return {
+          error:
+            root.getAttribute('data-story-error') ??
+            'Storybook reported a failure',
+        };
+      return (
+        root?.getAttribute('data-story-ready') === 'true' && { error: null }
+      );
+    },
+    undefined,
+    { timeout: 5000 }
+  );
+  expect(await outcome.jsonValue()).toEqual({ error: null });
 }
 
 async function expectOneIconFamilyPerList(page: Page): Promise<void> {
