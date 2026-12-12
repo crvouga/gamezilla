@@ -17,7 +17,7 @@ const meta = {
   render: (args) =>
     renderStory({
       shown: 0,
-      announcement: { title: 'Game in progress.' },
+      announcement: { title: 'Choose your private setup.' },
       setup: { status: 'Your private setup is incomplete.', choosing: true },
     })(args),
   args: {
@@ -39,7 +39,7 @@ export const Waiting: Story = {
   render: (args) =>
     renderStory({
       shown: 0,
-      announcement: { title: 'Game in progress.' },
+      announcement: { title: "Waiting for the other player's setup." },
       setup: { status: 'You are ready. Waiting for the other player.' },
     })(args),
 };
@@ -49,7 +49,8 @@ export const Watching: Story = {
   render: (args) =>
     renderStory({
       shown: 0,
-      announcement: { title: 'Game in progress.' },
+      watching: true,
+      announcement: { title: 'Watching multiplayer Battleship.' },
       setup: { status: 'The players are choosing their private setups.' },
     })(args),
   args: {

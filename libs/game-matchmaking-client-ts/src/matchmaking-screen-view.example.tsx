@@ -163,7 +163,7 @@ function StoryOwnSeat(props: {
   const live = () => props.active && props.offline !== true;
   return (
     <GamePlayerChip
-      name={props.ownName ?? 'alice'}
+      name={`${props.ownName ?? 'alice'} (1500)`}
       avatar={<StoryAvatar who="alice" size={GAME_PLAYER_CHIP_AVATAR_SIZE} />}
       swatch={{ color: 'disc-one', mark: '●' }}
       swatchLabel="Red"

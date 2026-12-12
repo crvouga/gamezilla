@@ -222,6 +222,7 @@ export const KingOfTheHill: Story = {
     title: 'Quoridor: King of the Hill',
     goal: 'Reach the central hill first. Walls slow the others down.',
     find: { players: 4, timed: true, timeControl: '5+0' },
+    ratings: SPEED_RATINGS,
   },
   render: (args) => (
     <GameSetupModeContext
