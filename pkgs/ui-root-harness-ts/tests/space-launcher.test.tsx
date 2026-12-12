@@ -5,12 +5,12 @@ import {
 } from '@pkgs/space-ui-client-ts/space-launcher';
 import { fireEvent, screen } from '@solidjs/testing-library';
 import { renderUi } from './render';
-import { GUEST, HOST_ROLE } from './space-test-fixtures';
+import { GUEST, HOST_CAN } from './space-test-fixtures';
 
 function hoistedAWatchingGuestSeesOnePlayerIn() {
   renderUi(() => (
     <SpaceLauncher
-      role={GUEST}
+      can={GUEST}
       hostName="bob"
       present={1}
       games={[
@@ -37,7 +37,7 @@ function hoistedAGuestSuggestsAGameThatFits() {
   const onSuggest = mock();
   renderUi(() => (
     <SpaceLauncher
-      role={GUEST}
+      can={GUEST}
       hostName="bob"
       present={2}
       lookingAt="b"
@@ -70,7 +70,7 @@ function hoistedTheHostPicksAnyGameMorePeople() {
   const onChoose = mock();
   renderUi(() => (
     <SpaceLauncher
-      role={HOST_ROLE}
+      can={HOST_CAN}
       hostName="bob"
       present={3}
       games={[
@@ -114,7 +114,7 @@ function hoistedTheHostPicksAnyGameMorePeople() {
 function hoistedWhereGuestsCannotSuggestTheirTilesOnly() {
   const view = renderUi(() => (
     <SpaceLauncher
-      role={GUEST}
+      can={GUEST}
       hostName=""
       present={2}
       testIds={{ status: 'status' }}
@@ -141,7 +141,7 @@ function hoistedHostSeesQuickAndRecentActionsAndLaunchesThem() {
   const onAction = mock<(action: SpaceLauncherAction) => void>();
   renderUi(() => (
     <SpaceLauncher
-      role={HOST_ROLE}
+      can={HOST_CAN}
       hostName="bob"
       present={1}
       games={[
@@ -190,7 +190,7 @@ function hoistedHostSeesQuickAndRecentActionsAndLaunchesThem() {
 function hoistedGuestDoesNotSeeQuickOrRecentActions() {
   renderUi(() => (
     <SpaceLauncher
-      role={GUEST}
+      can={GUEST}
       hostName="bob"
       present={2}
       games={[

@@ -24,12 +24,15 @@ export function FindOpponentOffer(props: {
   const myId = useMyId();
   const { game, isLoading } = useUnfinishedGame();
   const spaceId = useSpaceRoomSessionId();
-  const hosts = useSpaceCan(() => spaceId() ?? '', PERMISSION.spacesSelectGame);
+  const seeks = useSpaceCan(
+    () => spaceId() ?? '',
+    PERMISSION.matchmakingSeekForSpace
+  );
   const scope = useMultiplayerScopeQueries(myId, spaceId);
   const searching = () => scope.searches.rows()[0]?.standing === 'waiting';
   const offer = (): string => {
     if (game() !== null) return 'return';
-    return hosts() ? 'seek' : 'watch';
+    return seeks() ? 'seek' : 'watch';
   };
   return (
     <Show

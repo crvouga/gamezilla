@@ -22,7 +22,6 @@ test.each([
         <SpaceShell
           spaceName="Friday game night with the whole family"
           title={game}
-          role={role}
           onBack={mock()}
           onMembers={mock()}
           onSettings={role === 'host' ? mock() : undefined}
@@ -71,11 +70,9 @@ test('permission changes update the bar; Minimize stays, before any destructive 
     leave: false,
     stop: false,
   });
-  const role = 'guest' as const;
   const { container } = renderUi(() => (
     <SpaceShell
       spaceName="Game night"
-      role={role}
       onBack={press}
       onMembers={press}
       onMinimize={press}

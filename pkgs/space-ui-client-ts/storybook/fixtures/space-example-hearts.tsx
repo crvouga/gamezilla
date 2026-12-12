@@ -12,15 +12,15 @@ import type {
   SpaceGamePlay,
   SpaceGameSeat,
   SpacePerson,
-  SpaceRole,
 } from '@pkgs/space-ui-client-ts/space-types';
 import type { AvatarSeatColor } from '@pkgs/ui-root-client-ts/avatar';
 import type { JSX } from '@solidjs/web';
+import type { SpaceStoryViewpoint } from './space-story-viewpoint';
 
 export type HeartsExampleMoment = 'picked' | 'taking';
 
 export type HeartsExampleOptions = {
-  viewer?: SpaceRole | undefined;
+  viewer?: SpaceStoryViewpoint | undefined;
   moment?: HeartsExampleMoment | undefined;
   onAction?: ((id: string) => void) | undefined;
 };
@@ -62,11 +62,11 @@ export const HEARTS_EXAMPLE_PEOPLE: readonly SpacePerson[] = [
   { id: 'bot-2', kind: 'bot', name: 'Bot 2' },
 ];
 
-function viewerId(viewer: SpaceRole): string {
+function viewerId(viewer: SpaceStoryViewpoint): string {
   return viewer === 'host' ? 'bob' : 'you';
 }
 
-function sideOfId(viewer: SpaceRole): Readonly<Record<string, Side>> {
+function sideOfId(viewer: SpaceStoryViewpoint): Readonly<Record<string, Side>> {
   const other = viewer === 'host' ? 'you' : 'bob';
   return {
     [viewerId(viewer)]: 'south',
@@ -76,7 +76,7 @@ function sideOfId(viewer: SpaceRole): Readonly<Record<string, Side>> {
   };
 }
 
-function northName(viewer: SpaceRole): string {
+function northName(viewer: SpaceStoryViewpoint): string {
   return viewer === 'host' ? 'ana' : 'bob';
 }
 
@@ -120,7 +120,10 @@ const TRICK: Readonly<Record<Side, CardTableCard | null>> = {
 
 const PLAY_LABEL = `Play ${THREE_OF_SPADES.rank}${SUIT_SYMBOL[THREE_OF_SPADES.suit]}`;
 
-function sideOf(person: SpacePerson, viewer: SpaceRole): Side | undefined {
+function sideOf(
+  person: SpacePerson,
+  viewer: SpaceStoryViewpoint
+): Side | undefined {
   return sideOfId(viewer)[person.id];
 }
 
@@ -130,7 +133,7 @@ function points(side: Side): string {
 
 function tableSeats(
   moment: HeartsExampleMoment,
-  viewer: SpaceRole
+  viewer: SpaceStoryViewpoint
 ): readonly CardTableSeat[] {
   const sides: readonly Side[] = ['south', 'west', 'north', 'east'];
   return sides.map((side) => {
@@ -149,7 +152,7 @@ function tableSeats(
   });
 }
 
-function seatName(side: Side, viewer: SpaceRole): string {
+function seatName(side: Side, viewer: SpaceStoryViewpoint): string {
   if (side === 'north') return northName(viewer);
   return SIDES[side].name;
 }
@@ -175,7 +178,7 @@ function handCards(moment: HeartsExampleMoment): readonly CardTableHandCard[] {
 
 function HeartsBoard(props: {
   moment: HeartsExampleMoment;
-  viewer: SpaceRole;
+  viewer: SpaceStoryViewpoint;
   status: string;
   onCard: (id: string) => void;
 }): JSX.Element {
@@ -217,7 +220,7 @@ function playActions(
 function seat(
   person: SpacePerson,
   moment: HeartsExampleMoment,
-  viewer: SpaceRole
+  viewer: SpaceStoryViewpoint
 ): SpaceGameSeat | undefined {
   const side = sideOf(person, viewer);
   if (side === undefined) return undefined;
@@ -234,7 +237,7 @@ function seat(
 
 function heartsPlay(
   moment: HeartsExampleMoment,
-  viewer: SpaceRole,
+  viewer: SpaceStoryViewpoint,
   press: (id: string) => void
 ): SpaceGamePlay {
   const status = moment === 'taking' ? 'Trick is in' : 'Your turn';
@@ -256,7 +259,7 @@ function heartsPlay(
 }
 
 function heartsSettings(
-  viewer: SpaceRole,
+  viewer: SpaceStoryViewpoint,
   press: (id: string) => void
 ): readonly GameOptionFieldProps[] {
   const readOnly = viewer === 'guest';

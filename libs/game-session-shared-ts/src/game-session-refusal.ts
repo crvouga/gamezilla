@@ -1,7 +1,13 @@
+import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
 import type {
   GameSessionChoice,
   GameSessionOperation,
 } from './game-session-choice';
+import {
+  gameSessionCreatorCan,
+  gameSessionCreatorScoped,
+} from './game-session-creator-permission';
+import { gameSessionPermission } from './game-session-permissions';
 import type {
   GameSession,
   GameSessionParticipant,
@@ -22,24 +28,6 @@ export type GameSessionRoom = {
   readonly now: number;
 };
 
-export const GAME_SESSION_CREATOR_OPERATIONS: readonly GameSessionOperation[] =
-  [
-    'create',
-    'rematch',
-    'take',
-    'difficulty',
-    'local',
-    'rules',
-    'open',
-    'close',
-    'invite',
-    'revoke',
-    'swap',
-    'clock',
-    'untimed',
-    'start',
-    'cancel',
-  ];
 export const GAME_SESSION_SETTING_OPERATIONS: readonly GameSessionOperation[] =
   [
     'local',
@@ -243,8 +231,10 @@ export function gameSessionCancelRefusal(
   game: GameSession,
   actor: string
 ): string {
-  if (game.creator === actor) return '';
+  if (gameSessionCreatorCan(game, actor, PERMISSION.gameSessionCancel))
+    return '';
   if (
+    gameSessionPersonSide(game, actor) === null ||
     game.status !== 'active' ||
     game.sides.length !== 2 ||
     !game.sides.every((side) => game[side].kind === 'person')
@@ -397,17 +387,16 @@ export function gameSessionCreatorRefusal(
   choice: GameSessionChoice,
   actor: string
 ): string {
+  const key = gameSessionPermission(choice.operation);
   if (
-    game !== null &&
-    GAME_SESSION_CREATOR_OPERATIONS.includes(choice.operation) &&
-    game.creator !== actor &&
-    !(
-      choice.operation === 'cancel' &&
-      gameSessionPersonSide(game, actor) !== null
-    )
+    game === null ||
+    (key === PERMISSION.gameSessionCancel &&
+      gameSessionPersonSide(game, actor) !== null) ||
+    !gameSessionCreatorScoped(key) ||
+    gameSessionCreatorCan(game, actor, key)
   )
-    return 'only the creator';
-  return '';
+    return '';
+  return 'only the creator';
 }
 
 function gameIdentityRefusal(

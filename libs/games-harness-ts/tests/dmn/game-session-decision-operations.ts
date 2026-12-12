@@ -4,6 +4,8 @@ import {
   isTurnHarnessGame,
 } from '@libs/game-session-harness-ts/harness-game';
 import type { GameSessionInput } from '@libs/game-session-shared-ts/game-session-choice';
+import { EndLocalGameSessionOnTime } from '@libs/game-session-shared-ts/game-session-commands';
+import { GameSessionsAttr } from '@libs/game-session-shared-ts/game-session-state';
 import {
   capabilityOf,
   spacePresenceOf,
@@ -34,11 +36,14 @@ import {
   decisionClientId,
   decisionConnection,
   type RoomWorld,
+  sendDecisionMessage,
+  settleDecisionConnection,
   watchDecisionRoom,
 } from './game-session-decision-room';
 import { performSimulationControlDecision } from './game-session-decision-simulation';
 
 const PEER = 'another-participant';
+const RUN_ON_DEVICE = 'run a game session on their device';
 
 function readyFor(w: RoomWorld, side: GameSide): GameSessionInput {
   const setup = isTurnHarnessGame(w.game)
@@ -94,14 +99,6 @@ async function readyWhiteHost(w: RoomWorld): Promise<void> {
   await choice(w, w.host, readyFor(w, 'white'));
 }
 
-async function cancelAsGuest(w: RoomWorld, actor: string): Promise<void> {
-  await choice(w, actor, { operation: 'claim', side: 'black' });
-  await fillExtraSides(w);
-  await choice(w, actor, readyFor(w, 'black'));
-  await readyWhiteHost(w);
-  await choice(w, w.host, { operation: 'start' });
-}
-
 async function playOpponents(w: RoomWorld, actor: string): Promise<void> {
   const guest = spacePresenceOf(w.c.input) === 'guest';
   if (guest) {
@@ -131,13 +128,6 @@ async function prepare(w: RoomWorld, capability: string): Promise<void> {
     await readyWhiteHost(w);
     return;
   }
-  if (
-    capability === 'cancel a game session' &&
-    spacePresenceOf(w.c.input) === 'guest'
-  ) {
-    await cancelAsGuest(w, actor);
-    return;
-  }
   if (capability !== 'play a game session') return;
   await playOpponents(w, actor);
 }
@@ -150,9 +140,28 @@ function botDifficultiesOf(game: HarnessGame): readonly BotDifficulty[] {
 }
 
 function offers(game: HarnessGame, capability: string): boolean {
+  if (capability === RUN_ON_DEVICE)
+    return game.shared.registration.rules.setup === undefined;
   return (
     capability !== 'configure a game session bot' ||
     botDifficultiesOf(game).length > 0
+  );
+}
+
+async function runOnDevice(w: RoomWorld, actor: string): Promise<void> {
+  await settleDecisionConnection(w, actor);
+  const state = w.node.inspect(`space:${SPACE_ID}`)?.committedState;
+  const game =
+    state === undefined ? null : GameSessionsAttr.from(state).current;
+  await sendDecisionMessage(
+    w,
+    actor,
+    EndLocalGameSessionOnTime({
+      gameId: present(game?.id, 'game?.id'),
+      ply: 0,
+      side: 'white',
+      at: w.c.nowMs,
+    })
   );
 }
 
@@ -190,6 +199,7 @@ const INPUT_BUILDERS = new Map<string, InputBuilder>([
   ['join a game session', () => ({ operation: 'claim', side: 'black' })],
   ['play a game session', (game) => firstMoveInput(game)],
   ['watch a game session', () => null],
+  [RUN_ON_DEVICE, () => null],
 ]);
 
 function firstMoveInput(game: HarnessGame): GameSessionInput | null {
@@ -243,6 +253,10 @@ async function performFor(game: HarnessGame, c: ServerCase): Promise<void> {
       });
       return;
     }
+    if (capability === RUN_ON_DEVICE) {
+      await runOnDevice(w, memberIdOf(c));
+      return;
+    }
     const input = inputFor(game, capability);
     if (input !== null) await choice(w, memberIdOf(c), input);
     else await watchDecisionRoom(w);
@@ -252,31 +266,77 @@ async function performFor(game: HarnessGame, c: ServerCase): Promise<void> {
   }
 }
 
-export function performGameSessionDecision(
-  games: readonly HarnessGame[]
+type GamePerformer = (game: HarnessGame, c: ServerCase) => Promise<void>;
+
+async function answerOf(
+  game: HarnessGame,
+  c: ServerCase,
+  perform: GamePerformer
+): Promise<{ game: HarnessGame; refusal: OperationRefused | null }> {
+  try {
+    await perform(game, c);
+    return { game, refusal: null };
+  } catch (cause) {
+    if (!(cause instanceof OperationRefused)) throw cause;
+    return { game, refusal: cause };
+  }
+}
+
+function sameAnswerForEveryGame(
+  games: readonly HarnessGame[],
+  perform: GamePerformer
 ): ServerOperation {
   return async (c) => {
-    const answers: {
-      game: HarnessGame;
-      refusal: OperationRefused | null;
-    }[] = [];
     const capability = capabilityOf(c.input);
-    for (const game of games.filter((each) => offers(each, capability))) {
-      try {
-        await performFor(game, c);
-        answers.push({ game, refusal: null });
-      } catch (cause) {
-        if (!(cause instanceof OperationRefused)) throw cause;
-        answers.push({ game, refusal: cause });
-      }
-    }
+    const answers = [];
+    for (const game of games.filter((each) => offers(each, capability)))
+      answers.push(await answerOf(game, c, perform));
     const [first, ...others] = answers;
     if (first === undefined) throw new Error('No game offers game sessions');
     for (const other of others)
       if (other.refusal?.message !== first.refusal?.message)
         throw new Error(
-          `${first.game.label} answers "${first.refusal?.message ?? 'yes'}" but ${other.game.label} answers "${other.refusal?.message ?? 'yes'}" to ${capabilityOf(c.input)}`
+          `${first.game.label} answers "${first.refusal?.message ?? 'yes'}" but ${other.game.label} answers "${other.refusal?.message ?? 'yes'}" to ${capability}`
         );
     if (first.refusal !== null) throw first.refusal;
   };
+}
+
+export function performGameSessionDecision(
+  games: readonly HarnessGame[]
+): ServerOperation {
+  return sameAnswerForEveryGame(games, performFor);
+}
+
+async function callOffAsParticipant(
+  game: HarnessGame,
+  c: ServerCase
+): Promise<void> {
+  if (isTurnHarnessGame(game)) await game.shared.turnGame.rules.prepare?.();
+  const w = createDecisionRoom(game, c);
+  try {
+    await decisionConnection(w, w.host).connect();
+    const actor = memberIdOf(c);
+    await joinParticipants(w, actor);
+    await choice(w, w.host, {
+      operation: 'create',
+      mode: 'vs-human',
+      game: w.game.shared.id,
+    });
+    await choice(w, actor, { operation: 'claim', side: 'black' });
+    await fillExtraSides(w);
+    await choice(w, actor, readyFor(w, 'black'));
+    await readyWhiteHost(w);
+    await choice(w, w.host, { operation: 'start' });
+    await choice(w, actor, { operation: 'cancel' });
+  } finally {
+    for (const transport of w.connections.values()) transport.destroy();
+    w.node.dispose();
+  }
+}
+
+export function performParticipantCallOff(
+  games: readonly HarnessGame[]
+): ServerOperation {
+  return sameAnswerForEveryGame(games, callOffAsParticipant);
 }

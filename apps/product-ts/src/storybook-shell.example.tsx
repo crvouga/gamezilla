@@ -93,7 +93,7 @@ function StoryDevice(props: {
     props.device === 'mirror' || props.device === 'guestMirror';
   return (
     <SpaceControlSession
-      role={guestDevice(props.device) ? 'guest' : 'host'}
+      runsRoom={!guestDevice(props.device)}
       hostName={guestDevice(props.device) ? 'jordan_plays' : 'avery'}
       online
       following={mirror() && !claimed()}
