@@ -56,26 +56,15 @@ function dragRackTile(releaseOver: () => Element | null): {
           swap: (tile, other) => placed.push(`${tile}<->${other}`),
           place: (tile, square) => placed.push(`${tile}@${square}`),
         }}
-        tiles={[
-          {
-            id: '0',
-            letter: 'S',
-            points: 1,
-            selected: false,
-            placed: false,
-            label: 'S, 1 point',
-            enabled: true,
-          },
-          {
-            id: '1',
-            letter: 'A',
-            points: 1,
-            selected: false,
-            placed: false,
-            label: 'A, 1 point',
-            enabled: true,
-          },
-        ]}
+        tiles={['S', 'A'].map((letter, index) => ({
+          id: String(index),
+          letter,
+          points: 1,
+          selected: false,
+          placed: false,
+          label: `${letter}, 1 point`,
+          enabled: true,
+        }))}
         onActivate={noop}
       />
       <div data-drop-board="table">
