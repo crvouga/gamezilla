@@ -147,6 +147,13 @@ function isSettled(status: FriendshipStatus): boolean {
   return status === 'friends' || status === 'blocked_by_them';
 }
 
+function showsShareInRow(
+  status: FriendshipStatus,
+  mode: ReturnType<typeof useLayoutMode>
+): boolean {
+  return status !== 'pending_incoming' || mode() === 'wide';
+}
+
 function FriendUserActionsRow(props: FriendUserScreenViewProps): JSX.Element {
   const mode = useLayoutMode();
   return (
@@ -163,7 +170,7 @@ function FriendUserActionsRow(props: FriendUserScreenViewProps): JSX.Element {
           />
         </StackVertical>
       </Show>
-      <Show when={props.onShareProfile}>
+      <Show when={showsShareInRow(props.status, mode) && props.onShareProfile}>
         {(share) => (
           <ShareProfileButton
             grow={isSettled(props.status) && mode() !== 'wide'}
