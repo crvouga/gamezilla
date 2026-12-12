@@ -1,9 +1,11 @@
 import { describe, expect, test } from 'bun:test';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { removeTree } from '@pkgs/fs-server-ts/remove-tree';
+import { KNOWN_BUGS_DIR } from '../goal/known-bugs';
+import { changedRegressionErrors } from './changed-regressions';
 import {
   findSkipCiDirective,
   isDocsOnly,
@@ -115,4 +117,35 @@ test('the documentation shortcut requires a nonempty, exclusively root documenta
   expect(isDocsOnly([])).toBe(false);
   expect(isDocsOnly(['README.md', 'libs/a/code.ts'])).toBe(false);
   expect(isDocsOnly(['README.md\nSECURITY.md'])).toBe(false);
+});
+
+test('preflight checks deleted and rewritten regression tests and new registrations', () => {
+  const root = mkdtempSync(join(tmpdir(), 'regression-check-'));
+  const registration = join(KNOWN_BUGS_DIR, 'lost-move.json');
+  const proof = 'move.test.ts';
+  try {
+    mkdirSync(join(root, KNOWN_BUGS_DIR), { recursive: true });
+    writeFileSync(
+      join(root, registration),
+      JSON.stringify({ summary: 'Lost move', regressionTest: proof })
+    );
+    expect(changedRegressionErrors(root, ['other.test.ts'])).toEqual([]);
+    expect(changedRegressionErrors(root, [proof]).join()).toContain(
+      'test not found'
+    );
+    writeFileSync(join(root, proof), 'test("other", () => {});');
+    expect(changedRegressionErrors(root, [registration]).join()).toContain(
+      'does not contain marker'
+    );
+    expect(changedRegressionErrors(root, [proof]).join()).toContain(
+      'does not contain marker'
+    );
+    writeFileSync(
+      join(root, proof),
+      '// regression: lost-move\ntest("move", () => {});'
+    );
+    expect(changedRegressionErrors(root, [proof])).toEqual([]);
+  } finally {
+    removeTree(root, { whenLocked: 'leave' });
+  }
 });
