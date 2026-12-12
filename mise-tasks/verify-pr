@@ -3,6 +3,7 @@
 set -euo pipefail
 cd "${MISE_PROJECT_ROOT:-$PWD}"
 bun libs/tools-harness-ts/scripts/verify-pr-preflight.ts
+bash mise-tasks/ci-contracts
 TURBO_UI="${TURBO_UI:-stream}" VERIFY_CI_STAGE=pr VERIFY_PROFILE=release VERIFY_DEADLINE_SECONDS=120 \
   exec bun run libs/secrets-server-ts/scripts/secrets-run.ts --fixture -- \
   bun run libs/tools-harness-ts/scripts/turbo-ci-run.ts verify:ci "$@"
