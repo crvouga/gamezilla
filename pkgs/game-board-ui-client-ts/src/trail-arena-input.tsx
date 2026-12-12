@@ -263,7 +263,11 @@ export function trailArenaInput(props: TrailArenaProps, nav: Navigation) {
     updateTap(contact, event);
     if (event.type !== 'pointerup' || !contact.tap) return;
     if (contact.rider !== undefined) toggle(contact.rider);
-    else if (props.enabled && contact.direction)
+    else if (
+      props.enabled &&
+      contact.direction &&
+      event.pointerType !== 'mouse'
+    )
       props.onDirection(contact.direction, contact.slot);
   }
   return {

@@ -1,0 +1,4 @@
+{
+  "summary": "On a computer, clicking the Light Cycles arena to focus it also turned the rider toward the pointer, although the hint says to click the arena and then steer with keys. The turn could be a wall and made the following arrow key a refused reversal. Only a touch or pen tap turns now; a mouse steers by dragging.",
+  "regressionTest": "pkgs/game-board-ui-client-ts/tests/trail-arena.test.tsx"
+}

@@ -126,6 +126,7 @@ function Drawing(props: {
       <svg
         class={styles['drawing']}
         data-testid={`${props.board.testId}-drawing`}
+        data-pannable={props.origin() ? '' : undefined}
         viewBox={arenaBox(props.board)}
         preserveAspectRatio="xMidYMid meet"
         aria-hidden={props.board.round === undefined ? 'true' : undefined}

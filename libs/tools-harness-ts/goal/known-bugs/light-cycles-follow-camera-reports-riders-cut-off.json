@@ -1,0 +1,4 @@
+{
+  "summary": "The Light Cycles follow camera did not declare its drawing as a panned view, so every rider outside it was reported as a control cut off with no way to reach it. A following camera now declares the drawing pannable; showing the whole arena does not.",
+  "regressionTest": "pkgs/game-board-ui-client-ts/tests/trail-arena.test.tsx"
+}

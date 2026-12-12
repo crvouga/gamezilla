@@ -41,6 +41,8 @@ function arena(options: {
   enabled?: boolean;
   overlay?: TrailOverlay | undefined;
   heads?: 'regular' | 'large';
+  round?: number;
+  camera?: 'follow' | 'arena';
 }) {
   const directions: unknown[] = [];
   const view = render(() => (
@@ -52,6 +54,8 @@ function arena(options: {
       crashes={[{ index: 1, x: 2, y: 2 }]}
       overlay={options.overlay}
       heads={options.heads}
+      round={options.round}
+      camera={options.camera}
       enabled={options.enabled ?? true}
       label="Light cycles arena"
       instructionsId="arena-help"
@@ -190,6 +194,31 @@ test('a swipe steers the rider on its side once it travels far enough', () => {
     ['down', 1],
     ['left', 0],
   ]);
+});
+
+// regression: light-cycles-mouse-click-to-focus-steers
+test('a mouse click only takes focus, while a finger tap turns toward itself', () => {
+  const view = arena({ riders: [rider(0, 0)], round: 1, camera: 'arena' });
+  const head = view.getByTestId('arena-rider-0');
+  head.getBoundingClientRect = () => new DOMRect(100, 100, 20, 20);
+  const below = { pointerId: 1, button: 0, clientX: 110, clientY: 260 };
+  fireEvent.pointerDown(view.element, { ...below, pointerType: 'mouse' });
+  fireEvent.pointerUp(view.element, { ...below, pointerType: 'mouse' });
+  expect(view.directions).toEqual([]);
+  fireEvent.pointerDown(view.element, { ...below, pointerType: 'touch' });
+  fireEvent.pointerUp(view.element, { ...below, pointerType: 'touch' });
+  expect(view.directions).toEqual([['down', 0]]);
+});
+
+// regression: light-cycles-follow-camera-reports-riders-cut-off
+test('only a following camera declares the drawing as panned', () => {
+  for (const camera of ['follow', 'arena'] as const) {
+    const view = arena({ riders: [rider(0, 0)], round: 1, camera });
+    expect(
+      view.getByTestId('arena-drawing').hasAttribute('data-pannable')
+    ).toBe(camera === 'follow');
+    cleanup();
+  }
 });
 
 test('a watched or disabled arena cannot be focused, steered or capture scrolling', () => {
