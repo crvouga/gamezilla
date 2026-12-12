@@ -27,7 +27,6 @@ import styles from './trail-arena.module.css';
 import {
   TRAIL_RIDER_INDICES,
   type TrailArenaProps,
-  type TrailRider,
   type TrailRiderIndex,
 } from './types';
 
@@ -102,6 +101,7 @@ export function TrailArena(props: TrailArenaProps): JSX.Element {
       onPointerUp={input.pointerUp}
       onPointerCancel={input.pointerUp}
       onLostPointerCapture={input.pointerUp}
+      onBlur={input.clear}
     >
       <ArenaBody
         board={props}
@@ -300,8 +300,9 @@ function FollowingField(props: {
 
 function ArenaField(props: { board: TrailArenaProps; arenaId: string }) {
   const ground = () => groundRoom(props.board);
+  const cells = createMemo(() => props.board.cells);
   const shapes = createMemo(() =>
-    trailShapes(props.board.cells, props.board.width, props.board.height)
+    trailShapes(cells(), props.board.width, props.board.height)
   );
   return (
     <>

@@ -14,7 +14,25 @@ export function trailShapes(
   width: number,
   height: number
 ): readonly TrailShape[] {
-  const parts: string[][] = [[], [], [], []];
+  type Run = {
+    x: number;
+    y: number;
+    end: number;
+    bottom: number;
+    rider: number;
+  };
+  const parts: Run[][] = [[], [], [], []];
+  const columns: Run[] = [];
+  function appendSpan(rider: number, x: number, end: number, y: number) {
+    const prior = columns[x];
+    if (prior?.bottom === y && prior.end === end && prior.rider === rider) {
+      prior.bottom++;
+      return;
+    }
+    const run = { x, y, end, bottom: y + 1, rider };
+    columns[x] = run;
+    parts[rider]?.push(run);
+  }
   const counts = [0, 0, 0, 0];
   for (let y = 0; y < height; y++) {
     let start = 0;
@@ -23,14 +41,18 @@ export function trailShapes(
       const next = x < width ? owner(cells.charCodeAt(y * width + x)) : -1;
       if (next >= 0) counts[next] = (counts[next] ?? 0) + 1;
       if (next === current) continue;
-      if (current >= 0)
-        parts[current]?.push(`M${start} ${y}h${x - start}v1h${start - x}z`);
+      if (current >= 0) appendSpan(current, start, x, y);
       start = x;
       current = next;
     }
   }
   return parts.map((part, index) => ({
-    d: part.join(''),
+    d: part
+      .map(
+        ({ x, y, end, bottom }) =>
+          `M${x} ${y}h${end - x}v${bottom - y}h${x - end}z`
+      )
+      .join(''),
     count: counts[index] ?? 0,
   }));
 }

@@ -1,5 +1,8 @@
 .arena {
-  --arena-size: min(100%, calc(100cqh * var(--arena-fit, 1)));
+  --arena-size: min(
+    100%,
+    calc((100cqh - var(--camera-room, 0px)) * var(--arena-fit, 1))
+  );
   position: relative;
   width: var(--arena-size);
   margin-inline: auto;
@@ -11,6 +14,9 @@
   touch-action: pan-y;
   user-select: none;
   -webkit-user-select: none;
+}
+.arena[data-round] {
+  --camera-room: calc(var(--ui-control-size-md) + var(--ui-space-1));
 }
 .arena[data-interactive="true"] {
   touch-action: none;
@@ -103,6 +109,12 @@
   fill: var(--rider-color);
 }
 
+.impact {
+  fill: none;
+  opacity: 0;
+  stroke: var(--ui-color-destructive-surface);
+  stroke-width: 0.12;
+}
 .crashBadge {
   fill: var(--ui-color-destructive-surface);
   stroke: var(--ui-color-background);
@@ -117,7 +129,7 @@
 
 .overlay {
   position: absolute;
-  inset: 0;
+  inset: 0 0 var(--camera-room, 0px);
   display: grid;
   place-items: center;
   padding: var(--ui-space-4);
@@ -180,9 +192,21 @@
   overflow: hidden;
 }
 @media (prefers-reduced-motion: no-preference) {
+  .impact {
+    animation: impact var(--ui-duration-normal) var(--ui-easing-standard);
+  }
   .next,
   .crashBadge {
     animation: signal-arrival var(--ui-duration-fast) var(--ui-easing-standard);
+  }
+}
+@keyframes impact {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: scale(2);
   }
 }
 @keyframes signal-arrival {
@@ -196,7 +220,7 @@
 
 .inspectionViewport {
   position: absolute;
-  inset: 0 0 calc(var(--ui-control-size-md) + var(--ui-space-1));
+  inset: 0 0 var(--camera-room, 0px);
   touch-action: none;
   cursor: grab;
 }
@@ -207,7 +231,6 @@
   outline: var(--ui-space-hairline) solid var(--ui-color-focus-ring);
 }
 .cameraPicker {
-  z-index: 1;
   max-width: calc(100% - 2 * var(--ui-space-2));
   min-height: var(--ui-control-size-md);
   padding-block: 0;

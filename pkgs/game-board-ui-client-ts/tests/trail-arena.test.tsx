@@ -5,6 +5,7 @@ import {
   type TrailOverlay,
   type TrailRider,
 } from '@pkgs/game-board-ui-client-ts/trail-arena';
+import { trailShapes } from '@pkgs/game-board-ui-client-ts/trail-arena/geometry';
 import { cleanup, fireEvent, render } from '@solidjs/testing-library';
 import { createAgent } from '@ui-sdk/solid/agent';
 import { createSignal, flush } from 'solid-js';
@@ -307,11 +308,35 @@ test('short chained turns reject jitter and end on cancellation', () => {
   fireEvent.pointerMove(view.element, pointer(105, 86));
   expect(view.directions).toEqual([]);
   fireEvent.pointerMove(view.element, pointer(100, 84));
-  fireEvent.pointerMove(view.element, pointer(84, 84));
-  fireEvent.pointerCancel(view.element, pointer(84, 84));
+  fireEvent.pointerMove(view.element, pointer(100, 68));
+  fireEvent.pointerMove(view.element, pointer(84, 68));
+  fireEvent.pointerCancel(view.element, pointer(84, 68));
   fireEvent.pointerMove(view.element, pointer(84, 104));
   expect(view.directions).toEqual([
     ['up', 0],
     ['left', 0],
+  ]);
+});
+
+test('blur abandons the current steering drag', () => {
+  const view = arena({ riders: [rider(0, 0)] });
+  const down = {
+    pointerType: 'mouse',
+    pointerId: 3,
+    clientX: 20,
+    clientY: 40,
+    button: 0,
+  };
+  fireEvent.pointerDown(view.element, down);
+  fireEvent.blur(view.element);
+  fireEvent.pointerMove(view.element, { ...down, clientX: 70 });
+  expect(view.directions).toEqual([]);
+});
+
+test('vertical runs stop at gaps, width changes and rider boundaries', () => {
+  const rows = ['0.1', '0.1', '001', '..0', '0.0'];
+  expect(trailShapes(rows.join(''), 3, rows.length).slice(0, 2)).toEqual([
+    { count: 7, d: 'M0 0h1v2h-1zM0 2h2v1h-2zM2 3h1v2h-1zM0 4h1v1h-1z' },
+    { count: 3, d: 'M2 0h1v3h-1z' },
   ]);
 });

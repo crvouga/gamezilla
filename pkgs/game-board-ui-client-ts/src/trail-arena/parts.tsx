@@ -1,10 +1,8 @@
 import {
   CycleHull,
-  TRAIL_DECK,
-  TRAIL_PAINTS,
-  TRAIL_RIM,
+  TRAIL_PALETTE,
   TrailPattern,
-} from '@pkgs/game-ui-client-ts/trail-art';
+} from '@pkgs/game-ui-client-ts/game-tile/puzzle-art';
 import { SvgFinish } from '@pkgs/ui-root-client-ts/create-icon';
 import type { JSX } from '@solidjs/web';
 import { createMemo, For, Show } from 'solid-js';
@@ -102,7 +100,7 @@ export function RiderHead(props: {
   return (
     <g
       class={styles['head']}
-      style={{ '--rider-color': TRAIL_PAINTS[props.rider.index] }}
+      style={{ '--rider-color': TRAIL_PALETTE.riders[props.rider.index] }}
       data-rider={props.rider.index}
       data-testid={`${props.testId}-rider-${props.rider.index}`}
       data-x={props.rider.x}
@@ -165,6 +163,7 @@ export function CrashMarker(props: {
       data-offset={offset()}
       transform={`translate(${props.crash.x + 0.5 + offset()} ${props.crash.y + 0.5 - offset()}) scale(${scale()})`}
     >
+      <circle class={styles['impact']} r="0.85" />
       <path class={styles['crashBadge']} d="M0 -0.74L0.74 0L0 0.74L-0.74 0Z" />
       <path
         class={styles['crashCross']}
@@ -209,13 +208,13 @@ export function TrailMaterial(props: { id: string }): JSX.Element {
     <>
       <SvgFinish
         id={`${props.id}-deck`}
-        tone={TRAIL_DECK}
+        tone={TRAIL_PALETTE.deck}
         shape={FLAT}
         stops={[{ at: 0, role: 'tone' }]}
       />
       <SvgFinish
         id={`${props.id}-rim`}
-        tone={TRAIL_RIM}
+        tone={TRAIL_PALETTE.rim}
         shape={FLAT}
         stops={[{ at: 0, role: 'tone' }]}
       />

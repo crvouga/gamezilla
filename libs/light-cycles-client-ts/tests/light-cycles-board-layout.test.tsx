@@ -7,7 +7,7 @@ import { lightCyclesPositionCodec } from '@libs/light-cycles-shared-ts/light-cyc
 import { initialLightCyclesState } from '@libs/light-cycles-shared-ts/light-cycles-state';
 import { GameSeatSwatch } from '@pkgs/game-ui-client-ts/game-seat-swatch';
 import { GameTile } from '@pkgs/game-ui-client-ts/game-tile';
-import { TRAIL_PAINTS } from '@pkgs/game-ui-client-ts/trail-art';
+import { TRAIL_PALETTE } from '@pkgs/game-ui-client-ts/game-tile/puzzle-art';
 import type { GameSide } from '@pkgs/turn-game-shared-ts/game-rules';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
 import { cleanup, screen } from '@solidjs/testing-library';
@@ -196,7 +196,7 @@ test("a trail paint's swatch matches its rider's trail token", () => {
       .getByTestId('arena-arena')
       .querySelector(`pattern[data-rider="${rider}"] rect`)
       ?.getAttribute('fill');
-    expect(fill).toBe(TRAIL_PAINTS[rider]);
+    expect(fill).toBe(TRAIL_PALETTE.riders[rider]);
     const token = fill?.match(/light-cycles-([a-z]+)\)/)?.[1];
     expect(token).toBeDefined();
     expect(screen.getByTestId(paint).className).toContain(
@@ -209,7 +209,7 @@ test('picker and arena share both pilot hulls and the striped trail', () => {
   mount(390);
   const tile = renderInDevice(() => <GameTile motif="trails" />).container;
   const arena = screen.getByTestId('arena-arena');
-  for (const paint of TRAIL_PAINTS.slice(0, 2)) {
+  for (const paint of TRAIL_PALETTE.riders.slice(0, 2)) {
     const hull = (root: Element) =>
       root.querySelector(`g[fill="${paint}"] path`)?.getAttribute('d');
     expect(hull(tile)).toBeTruthy();

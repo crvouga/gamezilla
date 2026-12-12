@@ -57,7 +57,7 @@ function swipeHeading(dx: number, dy: number): TrailHeading | undefined {
   return dy > 0 ? 'down' : 'up';
 }
 
-type Swipe = { slot: TrailSlot; x: number; y: number };
+type Swipe = { slot: TrailSlot; x: number; y: number; last?: TrailHeading };
 
 function sessionKey(enabled: boolean, riders: TrailControls['riders']): string {
   const controlled = riders
@@ -141,6 +141,8 @@ function moveSwipe(
   if (heading === undefined) return;
   swipe.x = event.clientX;
   swipe.y = event.clientY;
+  if (swipe.last === heading) return;
+  swipe.last = heading;
   props.onDirection(heading, swipe.slot);
 }
 
@@ -148,6 +150,7 @@ export function trailArenaInput(props: TrailControls) {
   const swipes = new Map<number, Swipe>();
   clearSwipesOnNewSession(props, swipes);
   return {
+    clear: () => swipes.clear(),
     keyDown: (event: KeyboardEvent) => steerFromKey(props, event),
     pointerDown: (event: PointerEvent & { currentTarget: HTMLDivElement }) =>
       startSwipe(props, swipes, event),
