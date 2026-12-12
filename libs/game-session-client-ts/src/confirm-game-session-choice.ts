@@ -32,7 +32,7 @@ type ConfirmationArgs = {
   room: GameSessionRoom | undefined;
   timers: Timers;
   clock: Clock;
-  canHost: boolean;
+  mayRunLocally: (operation: GameSessionChoice['operation']) => boolean;
   pending: Set<() => void>;
   rules: TurnGames;
   actor: string;
@@ -51,7 +51,7 @@ function confirmLocalChoice(
   const room = args.room;
   if (
     room !== undefined &&
-    args.canHost &&
+    args.mayRunLocally(choice.operation) &&
     localGameSessionChoiceAllowed(
       GameSessionsAttr.from(room.getSnapshot()).current,
       choice,

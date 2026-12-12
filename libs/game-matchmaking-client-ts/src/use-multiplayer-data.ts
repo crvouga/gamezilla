@@ -64,7 +64,6 @@ export function useMultiplayerScopeQueries(
         host_member_id: string;
       }>`SELECT host_member_id FROM spaces WHERE id = ${spaceId() ?? ''} AND deleted_at IS NULL AND (stopped_at IS NULL AND ended_at IS NULL)`
   );
-  const hostId = () => spaces.rows()[0]?.host_member_id ?? '';
   const games = createQuery(
     () => sql<MultiplayerGame>`SELECT ${GAME_COLUMNS} FROM chess_multiplayer_games AS g
     JOIN chess_multiplayer_players AS p ON p.game_id = g.id
@@ -84,7 +83,7 @@ export function useMultiplayerScopeQueries(
     () => sql<MultiplayerRatingRow>`SELECT speed, rating, games FROM chess_multiplayer_ratings
     WHERE owner_id = ${myId()} AND deleted_at IS NULL`
   );
-  return { spaces, games, searches, ratings, hostId };
+  return { spaces, games, searches, ratings };
 }
 
 export function useMultiplayerSpaceWarming(): void {
@@ -173,7 +172,11 @@ export function useMultiplayerData(
   const sync = useSyncEngineInstance();
   const rules = useTurnGames();
   const scope = useMultiplayerScopeQueries(myId, spaceId);
-  const { searches, ratings, hostId, spaces, games } = scope;
+  const { searches, ratings, spaces, games } = scope;
+  const seeksForSpace = useSpaceCan(
+    () => spaceId() ?? '',
+    PERMISSION.matchmakingSeekForSpace
+  );
   useSpaceSubscription(spaceId, sync);
   const ownGame = useOwnGame(games, gameId);
   const roomGame = useMatchRoom(() => ownGame()?.id);
@@ -194,7 +197,7 @@ export function useMultiplayerData(
     gameId,
     myId,
     spaceId,
-    hostId,
+    seeksForSpace,
     game,
     rawGame,
     stored: ownGame,

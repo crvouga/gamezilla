@@ -13,10 +13,10 @@ import {
   type PlayMode,
 } from '@libs/game-session-shared-ts/game-session-state';
 import { gameSessionChoiceWaits } from '@libs/game-session-shared-ts/game-session-waiting-move';
+import type { AppPermission } from '@libs/permissions-shared-ts/permission-catalog';
 import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
 import { useSyncedProfiles } from '@libs/profile-client-ts/use-synced-profiles';
 import { useSpaceRoomSessionId } from '@libs/spaces-client-ts/space-room-context';
-import { useSpaceCan } from '@libs/spaces-client-ts/use-space-can';
 import { useSpaceDecision } from '@libs/spaces-client-ts/use-space-decision';
 import { useSpaceRoomSelector } from '@libs/spaces-client-ts/use-space-room-selector';
 import {
@@ -27,6 +27,7 @@ import { RoomMetaAttr } from '@pkgs/room-root-client-ts/room-meta';
 import { useTurnGames } from '@pkgs/turn-game-client-ts/turn-games-context';
 import { gameSides } from '@pkgs/turn-game-shared-ts/game-rules';
 import { type Accessor, createMemo } from 'solid-js';
+import { useGameSessionCan } from './use-game-session-can';
 import { useGameSessionChoices } from './use-game-session-choices';
 import { useGameSessionCommand } from './use-game-session-command';
 import { useGameSessionCommitment } from './use-game-session-commitment';
@@ -96,17 +97,14 @@ function useGameSessionSelection(gameId: Accessor<string>, mode: PlayMode) {
 
 function useCanSubmit(
   connected: Accessor<boolean>,
-  permissions: Pick<GameSessionPermissions, 'canCreate'>,
-  current: Accessor<GameSession | null>,
-  myId: Accessor<string>
+  permissions: Pick<GameSessionPermissions, 'canRunLocal'>,
+  current: Accessor<GameSession | null>
 ): Accessor<boolean> {
   const rules = useTurnGames();
   return createMemo(
     () =>
       connected() ||
-      (permissions.canCreate() &&
-        current()?.creator === myId() &&
-        soloGameSession(current(), rules))
+      (permissions.canRunLocal() && soloGameSession(current(), rules))
   );
 }
 
@@ -194,33 +192,33 @@ export type GameSessionFrameModel = Pick<
 
 type GameSessionPermissions = ReturnType<typeof useGameSessionPermissions>;
 
-function useGameSessionPermissions(scope: Accessor<string>) {
+function useGameSessionPermissions(
+  scope: Accessor<string>,
+  current: Accessor<GameSession | null>
+) {
+  const can = (permission: AppPermission) =>
+    useGameSessionCan(scope, current, permission);
   return {
-    canCreate: useSpaceCan(scope, PERMISSION.gameSessionCreate),
-    canConfigure: useSpaceCan(scope, PERMISSION.gameSessionConfigure),
-    canInvite: useSpaceCan(scope, PERMISSION.gameSessionInvite),
-    canBot: useSpaceCan(scope, PERMISSION.gameSessionBot),
-    canStart: useSpaceCan(scope, PERMISSION.gameSessionStart),
-    canCancel: useSpaceCan(scope, PERMISSION.gameSessionCancel),
-    canJoin: useSpaceCan(scope, PERMISSION.gameSessionJoin),
-    canPlay: useSpaceCan(scope, PERMISSION.gameSessionPlay),
+    canCreate: can(PERMISSION.gameSessionCreate),
+    canConfigure: can(PERMISSION.gameSessionConfigure),
+    canInvite: can(PERMISSION.gameSessionInvite),
+    canBot: can(PERMISSION.gameSessionBot),
+    canStart: can(PERMISSION.gameSessionStart),
+    canCancel: can(PERMISSION.gameSessionCancel),
+    canRunLocal: can(PERMISSION.gameSessionRunLocal),
+    canJoin: can(PERMISSION.gameSessionJoin),
+    canPlay: can(PERMISSION.gameSessionPlay),
   };
 }
 
 function leavingSetup(leaving: {
   readonly current: Accessor<GameSession | null>;
-  readonly myId: Accessor<string>;
   readonly canCancel: Accessor<boolean>;
   readonly cancel: () => Promise<void>;
   readonly back: () => void;
 }) {
   return async (): Promise<void> => {
-    const game = leaving.current();
-    if (
-      game?.status === 'configuring' &&
-      game.creator === leaving.myId() &&
-      leaving.canCancel()
-    )
+    if (leaving.current()?.status === 'configuring' && leaving.canCancel())
       await leaving.cancel().catch(() => undefined);
     leaving.back();
   };
@@ -301,8 +299,8 @@ export function useGameSessionScreen(
   );
   const { members, away, sharedAvailable, connected } =
     useGameSessionPresence(current);
-  const permissions = useGameSessionPermissions(scope);
-  const canSubmit = useCanSubmit(connected, permissions, current, myId);
+  const permissions = useGameSessionPermissions(scope, current);
+  const canSubmit = useCanSubmit(connected, permissions, current);
   const { simulation, command, privateSetup, choices } = useGameSessionWorkflow(
     {
       current,
@@ -339,7 +337,6 @@ export function useGameSessionScreen(
     back,
     leaveSetup: leavingSetup({
       current,
-      myId,
       canCancel: permissions.canCancel,
       cancel: () => choices.choose({ operation: 'cancel' }),
       back,

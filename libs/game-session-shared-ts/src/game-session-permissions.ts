@@ -2,6 +2,7 @@ import type { AppGrantKey } from '@libs/permissions-shared-ts/permission-catalog
 import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
 import type { Message } from '@pkgs/message-shared-ts/message';
 import type { GameSessionOperation } from './game-session-choice';
+import { gameSessionCreatorScoped } from './game-session-creator-permission';
 import {
   ChangeGameSession,
   ChangeLocalGameSession,
@@ -11,11 +12,6 @@ import {
 
 export const GAME_SESSION_GRANT_KEYS = [
   PERMISSION.gameSessionCreate,
-  PERMISSION.gameSessionConfigure,
-  PERMISSION.gameSessionInvite,
-  PERMISSION.gameSessionBot,
-  PERMISSION.gameSessionStart,
-  PERMISSION.gameSessionCancel,
   PERMISSION.gameSessionJoin,
   PERMISSION.gameSessionWatch,
   PERMISSION.gameSessionPlay,
@@ -64,36 +60,27 @@ export function gameSessionPermission(
 
 const CHANGE_REASONS: Partial<Record<AppGrantKey, string>> = {
   [PERMISSION.gameSessionCreate]: 'only the host creates a Game Session',
-  [PERMISSION.gameSessionStart]: 'only the creator starts the Game Session',
-  [PERMISSION.gameSessionCancel]: 'only the creator cancels the Game Session',
   [PERMISSION.gameSessionJoin]: 'not in the space',
   [PERMISSION.gameSessionPlay]: 'not in the space',
 };
 
-function changeReason(key: AppGrantKey): string {
-  return CHANGE_REASONS[key] ?? 'only the creator configures the Game Session';
+function spaceGrant(
+  key: AppGrantKey
+): { readonly key: AppGrantKey; readonly reason: string } | null {
+  if (gameSessionCreatorScoped(key)) return null;
+  return { key, reason: CHANGE_REASONS[key] ?? 'not in the space' };
 }
 
 export function gameSessionCommandPermission(
   command: Message
 ): { readonly key: AppGrantKey; readonly reason: string } | null {
-  if (PlayGameSessionBot.is(command) && 'move' in command.payload)
-    return {
-      key: PERMISSION.gameSessionBot,
-      reason: 'only the creator moves a bot',
-    };
-  if (EndLocalGameSessionOnTime.is(command))
-    return {
-      key: PERMISSION.gameSessionCreate,
-      reason: 'only the creator runs a solo clock',
-    };
+  if (PlayGameSessionBot.is(command) || EndLocalGameSessionOnTime.is(command))
+    return null;
   const choice = ChangeLocalGameSession.is(command)
     ? command.payload.choice
     : ChangeGameSession.is(command)
       ? command.payload
       : null;
   if (choice === null) return null;
-  const key = gameSessionPermission(choice.operation);
-  const reason = changeReason(key);
-  return { key, reason };
+  return spaceGrant(gameSessionPermission(choice.operation));
 }

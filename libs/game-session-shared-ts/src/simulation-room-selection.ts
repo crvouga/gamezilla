@@ -1,3 +1,5 @@
+import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
+import { gameSessionCreatorCan } from './game-session-creator-permission';
 import type { RoomState } from '@pkgs/room-root-shared-ts/types';
 import type { GameSide, TurnGames } from '@pkgs/turn-game-shared-ts/game-rules';
 import type { SimulationExecution } from '@pkgs/turn-game-shared-ts/simulation-execution';
@@ -59,7 +61,12 @@ export function selectRoomSimulation(
   if (
     simulation === undefined ||
     local !== (owner !== null) ||
-    (local && current.creator !== owner)
+    (local &&
+      !gameSessionCreatorCan(
+        current,
+        owner ?? '',
+        PERMISSION.gameSessionRunLocal
+      ))
   )
     return null;
   return {

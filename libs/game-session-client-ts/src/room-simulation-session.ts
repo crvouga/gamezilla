@@ -1,3 +1,5 @@
+import { gameSessionCreatorCan } from '@libs/game-session-shared-ts/game-session-creator-permission';
+import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
 import type { GameSessionChoice } from '@libs/game-session-shared-ts/game-session-choice';
 import { soloGameSession } from '@libs/game-session-shared-ts/game-session-local';
 import {
@@ -75,7 +77,11 @@ function startLocalSimulation(
   if (
     !ownsControl() ||
     !soloGameSession(game, rules) ||
-    game.creator !== options.owner
+    !gameSessionCreatorCan(
+      game,
+      options.owner,
+      PERMISSION.gameSessionRunLocal
+    )
   )
     return null;
   return new LocalSimulationSession({

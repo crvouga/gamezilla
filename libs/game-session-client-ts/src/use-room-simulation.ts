@@ -1,3 +1,5 @@
+import { gameSessionCreatorCan } from '@libs/game-session-shared-ts/game-session-creator-permission';
+import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
 import type { GameSessionChoice } from '@libs/game-session-shared-ts/game-session-choice';
 import { soloGameSession } from '@libs/game-session-shared-ts/game-session-local';
 import type { GameSession } from '@libs/game-session-shared-ts/game-session-state';
@@ -226,7 +228,12 @@ function useSteeredSides(
       : game.sides.filter((side) =>
           game[side].kind === 'person'
             ? game[side].person === myId()
-            : game[side].kind === 'local' && game.creator === myId()
+            : game[side].kind === 'local' &&
+              gameSessionCreatorCan(
+                game,
+                myId(),
+                PERMISSION.gameSessionRunLocal
+              )
         );
   });
   const here = createMemo(() =>

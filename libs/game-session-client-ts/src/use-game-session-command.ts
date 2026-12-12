@@ -6,7 +6,6 @@ import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
 import { useOptionalSpaceModule } from '@libs/spaces-client-ts/space-module-context';
 import { useSpaceOpenRooms } from '@libs/spaces-client-ts/space-open-rooms-store';
 import { useSpaceRoomSessionId } from '@libs/spaces-client-ts/space-room-context';
-import { useSpaceCan } from '@libs/spaces-client-ts/use-space-can';
 import {
   SpaceField,
   useSpaceColumn,
@@ -28,6 +27,7 @@ import { useTurnGames } from '@pkgs/turn-game-client-ts/turn-games-context';
 import { createSignal, onCleanup } from 'solid-js';
 import { confirmGameSessionChoice } from './confirm-game-session-choice';
 import { gameSessionHostKnownAbsent } from './game-session-host-absence';
+import { useGameSessionCan } from './use-game-session-can';
 
 function useHostRefusal(): (choice: GameSessionChoice) => string {
   const rooms = useSpaceOpenRooms();
@@ -94,9 +94,15 @@ export function useGameSessionCommand(
   const clock = useClock();
   const rules = useTurnGames();
   const myId = useMyId();
-  const canHost = useSpaceCan(
-    () => spaceId() ?? '',
-    PERMISSION.gameSessionCreate
+  const scope = () => spaceId() ?? '';
+  const game = useSpaceRoomSelector(
+    (state) => GameSessionsAttr.from(state).current
+  );
+  const canCreate = useGameSessionCan(scope, game, PERMISSION.gameSessionCreate);
+  const canRunLocal = useGameSessionCan(
+    scope,
+    game,
+    PERMISSION.gameSessionRunLocal
   );
   const hostRefusal = useHostRefusal();
   const preparing = preparingCommands(useOptionalSpaceModule(), clock);
@@ -123,7 +129,10 @@ export function useGameSessionCommand(
           room: rooms.getEntry(spaceId() ?? '')?.room,
           timers,
           clock,
-          canHost: canHost(),
+          mayRunLocally: (operation) =>
+            operation === 'create' || operation === 'rematch'
+              ? canCreate()
+              : canRunLocal(),
           pending,
           rules,
           actor: myId(),

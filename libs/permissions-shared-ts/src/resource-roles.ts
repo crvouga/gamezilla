@@ -14,5 +14,8 @@ export function resolveResourceRoles(
     ...(actorId.length > 0 && scope?.puzzlePlayerId === actorId
       ? [ROLE.puzzlePlayer]
       : []),
+    ...(actorId.length > 0 && scope?.gameSessionCreatorId === actorId
+      ? [ROLE.gameSessionCreator]
+      : []),
   ];
 }

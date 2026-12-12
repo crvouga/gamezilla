@@ -1,3 +1,5 @@
+import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
+import { gameSessionCreatorCan } from './game-session-creator-permission';
 import {
   RequestSimulationSnapshot,
   type SimulationSnapshotPayload,
@@ -61,7 +63,7 @@ function isGettingReadyEcho(
 ): boolean {
   return (
     game?.execution === undefined &&
-    identity === game?.creator &&
+    gameSessionCreatorCan(game, identity, PERMISSION.gameSessionRunLocal) &&
     SimulationStateChanged.is(command.payload)
   );
 }
@@ -140,7 +142,7 @@ export class LocalSimulationRelay {
     actor: RoomActor
   ): RoomError | null {
     if (
-      identity !== game.creator ||
+      !gameSessionCreatorCan(game, identity, PERMISSION.gameSessionRunLocal) ||
       !this.controls(actor) ||
       !SimulationStateChanged.is(command.payload)
     )
@@ -193,7 +195,11 @@ export class LocalSimulationRelay {
   private present(): boolean {
     return this.actors.some(
       (actor) =>
-        actor.id === this.game?.creator &&
+        gameSessionCreatorCan(
+          this.game,
+          actor.id,
+          PERMISSION.gameSessionRunLocal
+        ) &&
         this.controls(actor) &&
         (this.source === null || actor.clientId === this.source)
     );
