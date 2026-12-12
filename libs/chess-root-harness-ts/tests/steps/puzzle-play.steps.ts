@@ -29,7 +29,7 @@ import {
 import {
   leavePuzzleForGameChoices,
   moveOnToNextPuzzle,
-  openGamePuzzlesNoWait,
+  openGamePuzzles,
   retryGamePuzzle,
   showPuzzleSolution,
   skipGamePuzzle,
@@ -89,7 +89,7 @@ Given('{actor} is playing puzzles in their space', async (w, actor: Actor) => {
 });
 
 When('{actor} opens puzzles in their space', async (w, actor: Actor) => {
-  await w.s.apply(openGamePuzzlesNoWait, actor, CHESS_GAME_ID);
+  await w.s.apply(openGamePuzzles, actor, CHESS_GAME_ID);
 });
 
 Given(

@@ -4,6 +4,7 @@ import {
   parseRoomLiveState,
   type RoomLiveState,
   roomLiveState,
+  supersededLiveState,
 } from '@pkgs/room-root-shared-ts/live-state';
 import type { RoomIdentityErasure } from '@pkgs/room-root-shared-ts/room-service';
 import { eraseRoomIdentity } from '@pkgs/room-root-shared-ts/room-service';
@@ -141,12 +142,15 @@ export class InMemoryRoomStorage implements RoomStorage {
   async replaceLiveState(
     topic: string,
     expectedSeq: number,
-    payload: Message | null
+    payload: Message | null,
+    revision?: number
   ): Promise<boolean> {
     const current = this.getOrCreate(topic);
     if ((current.entries.at(-1)?.seq ?? 0) !== expectedSeq) return false;
+    if (supersededLiveState(current.liveState, expectedSeq, revision))
+      return false;
     current.liveState =
-      payload === null ? null : roomLiveState(expectedSeq, payload);
+      payload === null ? null : roomLiveState(expectedSeq, payload, revision);
     return true;
   }
 

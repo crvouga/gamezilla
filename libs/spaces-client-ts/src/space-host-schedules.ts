@@ -24,8 +24,8 @@ export function startSpaceHostSchedules(
   const stack = createTimerScheduleStack(ports);
   stack.bindInject(({ payload }) => {
     if (ports.canControl?.() === false) return;
-    room.dispatch(
-      module.prepareLocalCommand(room.getSnapshot(), payload, ports.clock.now())
+    room.command(
+      module.prepareLocalCommand(room.state.read(), payload, ports.clock.now())
     );
   });
   const recover = (): void => {
@@ -33,13 +33,13 @@ export function startSpaceHostSchedules(
       ports.canControl?.() === false
         ? []
         : module
-            .recoverLocalEffects(room.getSnapshot())
+            .recoverLocalEffects(room.state.read())
             .flatMap((effect) =>
               ScheduleEffect.is(effect) ? [effect.payload] : []
             );
     void stack.runtime.replaceAll(entries);
   };
-  const unsubscribe = room.subscribe(recover);
+  const unsubscribe = room.state.watch(recover);
   recover();
   return () => {
     unsubscribe();

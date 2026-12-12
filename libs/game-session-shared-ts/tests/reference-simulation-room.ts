@@ -144,7 +144,7 @@ async function startRaceServer(parts: {
     effectHandlers: [schedules.handler],
   });
   schedules.bindInject((command) => server.injectCommand(command));
-  await server.hydrateFromStorage();
+  await server.ready;
   return { server, schedules };
 }
 
@@ -178,7 +178,7 @@ function raceConnector(parts: {
       createId: () => `input-${nextId()}`,
       onError: (error) => errors.push(error),
     });
-    await room.untilSynced();
+    await room.whenReady();
     clients.set(identity, room);
     transports.set(identity, transport);
     return room;
@@ -226,7 +226,7 @@ export async function simulationRoom(simulation = raceSimulation()) {
     processingMs,
     connect,
     dispose: () => {
-      for (const client of clients.values()) client.destroy();
+      for (const client of clients.values()) client.close();
       authority.dispose();
       schedules.dispose();
     },
@@ -239,14 +239,14 @@ export function requestState(
   return new Promise((resolve, reject) => {
     let unsubscribeState = () => {};
     let requestId: string | null = null;
-    const unsubscribe = room.subscribeSignal((message) => {
+    const unsubscribe = room.live.watch((message) => {
       if (!SimulationStateChanged.is(message)) return;
       unsubscribe();
       unsubscribeState();
       resolve(message.payload);
     });
-    unsubscribeState = room.subscribeCommandResult((result) => {
-      if (result.ok || result.commandId !== requestId) return;
+    unsubscribeState = room.live.onError((result) => {
+      if (result.id !== requestId) return;
       unsubscribe();
       unsubscribeState();
       reject(
@@ -257,7 +257,7 @@ export function requestState(
         )
       );
     });
-    requestId = room.sendSignal(RequestSimulationSnapshot({ version: 1 }));
+    requestId = room.live.send(RequestSimulationSnapshot({ version: 1 }));
     if (requestId === null) {
       unsubscribe();
       unsubscribeState();

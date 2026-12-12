@@ -1,6 +1,5 @@
 import { expect, test } from 'bun:test';
 import { RoomClient } from '@pkgs/room-root-client-ts/room-client';
-import { RoomMetaAttr } from '@pkgs/room-root-client-ts/room-meta';
 import { gameRoomModule } from '@pkgs/room-root-harness-ts/game-room';
 import { ROOM_WIRE_KIND, WIRE_VERSION } from '@pkgs/room-root-shared-ts/wire';
 import { FakeTransport } from './fake-transport';
@@ -21,8 +20,8 @@ test('roster readiness accepts an empty answer and resets for each connection', 
     createId: ports.createId,
   });
   try {
-    expect(RoomMetaAttr.isConnected.from(room.getSnapshot())).toBe(true);
-    expect(RoomMetaAttr.hasRoster.from(room.getSnapshot())).toBe(false);
+    expect(room.status.read().isConnected).toBe(true);
+    expect(room.status.read().hasRoster).toBe(false);
     transport.deliver({
       v: WIRE_VERSION,
       kind: ROOM_WIRE_KIND.welcome,
@@ -30,8 +29,8 @@ test('roster readiness accepts an empty answer and resets for each connection', 
       lastSeq: 0,
       entries: [],
     });
-    expect(RoomMetaAttr.isSynced.from(room.getSnapshot())).toBe(true);
-    expect(RoomMetaAttr.hasRoster.from(room.getSnapshot())).toBe(false);
+    expect(room.status.read().isSynced).toBe(true);
+    expect(room.status.read().hasRoster).toBe(false);
     transport.close();
     transport.connect();
     transport.deliver({
@@ -39,22 +38,22 @@ test('roster readiness accepts an empty answer and resets for each connection', 
       kind: ROOM_WIRE_KIND.roster,
       clients: [],
     });
-    expect(RoomMetaAttr.hasRoster.from(room.getSnapshot())).toBe(true);
-    expect(RoomMetaAttr.isSynced.from(room.getSnapshot())).toBe(false);
-    expect(room.getRoster()).toEqual([]);
+    expect(room.status.read().hasRoster).toBe(true);
+    expect(room.status.read().isSynced).toBe(false);
+    expect(room.roster.read()).toEqual([]);
     transport.close();
-    expect(RoomMetaAttr.hasRoster.from(room.getSnapshot())).toBe(false);
+    expect(room.status.read().hasRoster).toBe(false);
     transport.connect();
-    expect(RoomMetaAttr.hasRoster.from(room.getSnapshot())).toBe(false);
+    expect(room.status.read().hasRoster).toBe(false);
     transport.deliver({
       v: WIRE_VERSION,
       kind: ROOM_WIRE_KIND.roster,
       clients: [{ id: 'bob', clientId: 'bob-phone' }],
     });
-    expect(RoomMetaAttr.hasRoster.from(room.getSnapshot())).toBe(true);
-    expect(room.getRoster()).toEqual([{ id: 'bob', clientId: 'bob-phone' }]);
+    expect(room.status.read().hasRoster).toBe(true);
+    expect(room.roster.read()).toEqual([{ id: 'bob', clientId: 'bob-phone' }]);
   } finally {
-    room.destroy();
+    room.close();
     transport.destroy();
   }
 });

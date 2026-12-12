@@ -66,7 +66,7 @@ function addPeer(profile: LightCyclesProfile, id: string): ProfilePeer {
       const room = kit.clients.get(id)?.room();
       return room == null
         ? null
-        : simulationDeviceRoom(room, id).sendSignal(message);
+        : simulationDeviceRoom(room, id).live.send(message);
     },
     measure: () => {},
   });
@@ -75,7 +75,7 @@ function addPeer(profile: LightCyclesProfile, id: string): ProfilePeer {
     present(kit.clients.get(id), 'kit.clients.get(id)').room(),
     'kit.clients.get(id)!.room()'
   );
-  const unsubscribe = room.subscribeSignal((message) => {
+  const unsubscribe = room.live.watch((message) => {
     const epoch = deviceGeneration(kit, id);
     if (!SimulationStateChanged.is(message) || epoch === null) return;
     if (!replica.receive(message, epoch)) return;
@@ -89,7 +89,7 @@ function addPeer(profile: LightCyclesProfile, id: string): ProfilePeer {
     unsubscribe();
     replica.reset();
   });
-  room.sendSignal(RequestSimulationSnapshot({ version: 1 }));
+  room.live.send(RequestSimulationSnapshot({ version: 1 }));
   return peer;
 }
 
@@ -158,7 +158,7 @@ async function rejoin(profile: LightCyclesProfile): Promise<void> {
   profile.kit.clients
     .get(AWAY)
     ?.room()
-    ?.sendSignal(RequestSimulationSnapshot({ version: 1 }));
+    ?.live.send(RequestSimulationSnapshot({ version: 1 }));
 }
 
 async function fireWorkloadEvents(

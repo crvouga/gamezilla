@@ -25,8 +25,8 @@ export const competitorScreens: readonly CompetitorScreen[] = [
   {
     screenshot: 'chess-com-choose-time-1.png',
     label: 'Chess.com choose time',
-    story: 'screens-matchmaking-time-control--choices',
-    storyTitle: 'Screens/Space/Matchmaking/Time control · Choices',
+    story: 'screens-matchmaking-home--choose-time-control',
+    storyTitle: 'Screens/Space/Matchmaking/Home · Choose time control',
   },
   {
     screenshot: 'chess-com-game-session-setup-1.png',
@@ -43,8 +43,8 @@ export const competitorScreens: readonly CompetitorScreen[] = [
   {
     screenshot: 'chess-com-game-session-choose-bot-1.png',
     label: 'Chess.com choose a bot',
-    story: 'screens-game-sessions-setup-seat--choose-bot',
-    storyTitle: 'Screens/Space/Game sessions/Setup seat · Choose bot',
+    story: 'screens-game-sessions-setup--bot-table-many-bots',
+    storyTitle: 'Screens/Space/Game sessions/Setup · Bot table many bots',
   },
   {
     screenshot: 'chess-com-game-session-bot-1.png',
@@ -139,8 +139,8 @@ export const competitorScreens: readonly CompetitorScreen[] = [
   {
     screenshot: 'chess-com-stats-1.png',
     label: 'Chess.com ratings list',
-    story: 'screens-matchmaking-ratings--per-speed',
-    storyTitle: 'Screens/Space/Matchmaking/Your ratings · Per speed',
+    story: 'screens-matchmaking-home--ratings',
+    storyTitle: 'Screens/Space/Matchmaking/Home · Ratings',
   },
   {
     screenshot: 'flow-free-choose-pack-1.png',

@@ -67,8 +67,6 @@ async function retryWithKeyboard(
   s: ProductHarness,
   actorId: string
 ): Promise<void> {
-  if (await visible(s, actorId, Handles.chessPuzzleSummary))
-    await pressWithKeyboard(s, actorId, Handles.chessPuzzleSummaryClose);
   await pressWithKeyboard(s, actorId, Handles.chessPuzzleActionRetry);
   await waitStatus(s, actorId, 'solving');
 }

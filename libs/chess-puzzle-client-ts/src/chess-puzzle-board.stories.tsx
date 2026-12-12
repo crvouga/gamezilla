@@ -123,8 +123,6 @@ export const SolutionShown: Story = {
   },
   parameters: {
     view: {
-      stage: 'finished',
-      place: { screen: 'line' },
       statusKind: 'failed',
       status: 'revealed',
       hintStage: 'solution',

@@ -28,7 +28,7 @@ test('room-hosted execution applies authorized inputs without journaling every t
     await rig.connect('bob');
     const epoch = (await requestState(alice)).epoch;
     const before = (await rig.storage.loadEventsAfter('space:race', 0)).length;
-    alice.sendSignal(
+    alice.live.send(
       SubmitSimulationInput({
         version: 1,
         epoch,
@@ -78,7 +78,7 @@ test('disconnect suspends the owned timer, reconnect resumes the same authoritat
       'rig.current().execution'
     ).epoch;
     const inputEpoch = (await requestState(alice)).epoch;
-    alice.sendSignal(
+    alice.live.send(
       SubmitSimulationInput({
         version: 1,
         epoch: inputEpoch,
@@ -105,7 +105,7 @@ test('disconnect suspends the owned timer, reconnect resumes the same authoritat
       rig.transports.get('bob'),
       "rig.transports.get('bob')"
     ).connect();
-    await bob.untilSynced();
+    await bob.whenReady();
     await rig.settle();
     expect(
       present(rig.current().execution, 'rig.current().execution').phase
@@ -166,11 +166,11 @@ test('a delayed tick-five control from before reconnect cannot enter the resumed
       rig.transports.get('bob'),
       "rig.transports.get('bob')"
     ).connect();
-    await bob.untilSynced();
+    await bob.whenReady();
     await rig.settle();
     const resumed = await requestState(alice);
     expect(resumed.epoch).not.toBe(before.epoch);
-    alice.sendSignal(stale);
+    alice.live.send(stale);
     await requestState(alice);
     await rig.advance(6);
     expect((await requestState(alice)).acknowledged).toEqual({});
@@ -193,7 +193,7 @@ test('untrusted room commands cannot forge a simulation checkpoint', async () =>
         .epoch,
       execution: present(rig.current().execution, 'rig.current().execution'),
     });
-    await rig.server.handleClientMessage('alice', 'alice', {
+    await rig.server.peer('alice', 'alice').receive({
       v: WIRE_VERSION,
       kind: 'command',
       id: 'forged',

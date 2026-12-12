@@ -53,15 +53,15 @@ const MUTANTS: readonly Mutant[] = [
     id: 'keep-service-grant',
     package: 'room-root-server-ts',
     file: 'room-server.ts',
-    search: 'withoutServiceGrant(options?.grants ?? NO_GRANTS)',
-    replace: '(options?.grants ?? NO_GRANTS)',
+    search: 'withoutServiceGrant(requested ?? NO_GRANTS)',
+    replace: '(requested ?? NO_GRANTS)',
     killedBy: hardening,
   },
   {
     id: 'trust-frame-identity',
     package: 'room-root-server-ts',
     file: 'room-server.ts',
-    search: '      String(identity) === conn.actor.id,',
+    search: '      identity === connection.actor.id,',
     replace: '      true,',
     killedBy: hardening,
   },
@@ -94,9 +94,9 @@ const MUTANTS: readonly Mutant[] = [
     package: 'room-root-server-ts',
     file: 'room-server-command.ts',
     search:
-      "  const prior = await args.storage.getDedupOutcome(args.topic, commandId);\n  if (prior !== null && conn.view.mode !== 'presence') {",
+      "  const prior = await args.storage.getDedupOutcome(args.topic, commandId);\n  if (args.connections.get(conn.id) !== conn) return;\n  if (prior !== null && conn.view.mode !== 'presence') {",
     replace:
-      '  if (refuseConnectionCommand(conn, args.connections, commandId)) return;\n  const prior = await args.storage.getDedupOutcome(args.topic, commandId);\n  if (prior !== null) {',
+      '  if (refuseConnectionCommand(conn, args.connections, commandId)) return;\n  const prior = await args.storage.getDedupOutcome(args.topic, commandId);\n  if (args.connections.get(conn.id) !== conn) return;\n  if (prior !== null) {',
     killedBy: hardening,
   },
   {

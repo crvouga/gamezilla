@@ -15,7 +15,7 @@ test('private frames are recoverable only under the ownership token that saved t
   const rig = await liveSessionRoom('players');
   const room = await rig.connect('alice');
   const token = present(
-    SpaceDeviceControlAttr.controls.from(room.getSnapshot())['alice']?.token,
+    SpaceDeviceControlAttr.controls.from(room.state.read())['alice']?.token,
     'controller token'
   );
   const local = new LocalSimulationSession({
@@ -35,7 +35,7 @@ test('private frames are recoverable only under the ownership token that saved t
     rig.clock.advance(50);
     await local.flush();
     const saved = present(
-      await room.loadLiveState(),
+      await room.persistence.load(),
       'private checkpoint'
     ).payload;
     expect(LocalSimulationRecovery.is(saved)).toBe(true);

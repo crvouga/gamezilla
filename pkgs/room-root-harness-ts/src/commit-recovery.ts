@@ -16,7 +16,7 @@ export function pendingRoomChangeIds(
   const room = s.kit.clients.get(person)?.room();
   if (room === undefined || room === null)
     throw new Error(`No app for ${person}`);
-  return room.getPendingQueueIds();
+  return room.diagnostics.pendingIds();
 }
 
 export const holdRoomChanges = defineAction<RoomHarness, [readonly string[]]>({
@@ -94,7 +94,7 @@ export const hearRoomChangeCounted = defineAction<
       commandId: change.id,
       entries: outcome.entries,
     });
-    await device.room()?.flushIo();
+    await device.room()?.persistence.flush();
   },
 });
 
