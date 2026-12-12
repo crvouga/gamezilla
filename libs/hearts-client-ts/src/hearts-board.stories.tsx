@@ -152,7 +152,11 @@ export const YourTurnToPlay: Story = {
       (card) => card.getAttribute('data-refused') === 'true'
     );
     if (!legal || !refused) throw new Error('Expected legal and refused cards');
-    await expect(getComputedStyle(refused).filter).toContain('brightness');
+    await expect(getComputedStyle(refused).backgroundColor).not.toBe(
+      getComputedStyle(legal).backgroundColor
+    );
+    await expect(getComputedStyle(refused).boxShadow).toBe('none');
+    await expect(getComputedStyle(legal).boxShadow).not.toBe('none');
     await expect(getComputedStyle(legal).filter).toBe('none');
     await expect(legal).not.toHaveAttribute('aria-pressed', 'true');
     await expect(getComputedStyle(refused).borderStyle).toBe('solid');
@@ -160,7 +164,8 @@ export const YourTurnToPlay: Story = {
     const trickCard = canvasElement.querySelector('[data-testid$="-played"]');
     const rank = trickCard?.firstElementChild;
     if (!rank) throw new Error('Expected a card on the trick');
-    await expect(getComputedStyle(rank, '::after').display).toBe('none');
+    await expect(trickCard.querySelectorAll('svg')).toHaveLength(1);
+    await expect(getComputedStyle(rank, '::after').content).toBe('none');
   },
 };
 
