@@ -5,6 +5,7 @@ import {
   CourtPaddle,
 } from '@pkgs/game-ui-client-ts/game-tile/puzzle-art';
 import type { AvatarSeatColor } from '@pkgs/ui-root-client-ts/avatar';
+import { Pressable } from '@pkgs/ui-root-client-ts/pressable';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
 import { For, Show } from 'solid-js';
@@ -15,6 +16,7 @@ import {
   paddleCourtInput,
   useCourtInputLifecycle,
 } from '../paddle-court-input';
+import { suppressPointerClick } from './contact';
 import { CourtInspection } from './inspection';
 import styles from './paddle-court.module.css';
 
@@ -173,9 +175,35 @@ function HalfControls(props: PaddleCourtProps): JSX.Element {
   );
 }
 
+function ServeBall(props: PaddleCourtProps): JSX.Element {
+  return (
+    <Show when={props.onServe}>
+      {(serve) => (
+        <div
+          ref={(element) =>
+            element.addEventListener('click', suppressPointerClick, true)
+          }
+          data-serve=""
+          class={styles['serve']}
+        >
+          <Pressable
+            tint={false}
+            cue="none"
+            aria-label={t`Serve now`}
+            onPress={() => serve()()}
+          >
+            <span>{t`Tap to serve`}</span>
+          </Pressable>
+        </div>
+      )}
+    </Show>
+  );
+}
+
 function CourtFeedback(props: PaddleCourtProps): JSX.Element {
   return (
     <>
+      <ServeBall {...props} />
       <Show when={props.status}>
         <div
           class={styles['status']}
@@ -184,7 +212,7 @@ function CourtFeedback(props: PaddleCourtProps): JSX.Element {
           data-stage={props.statusData?.stage}
           data-winner={props.statusData?.winner}
         >
-          {props.status}
+          {props.onServe ? props.status?.replaceAll('\n', ' · ') : props.status}
         </div>
       </Show>
       <Show
@@ -204,7 +232,7 @@ function CourtFeedback(props: PaddleCourtProps): JSX.Element {
             >
               <Show when={props.statusData?.stage === 'countdown'}>
                 {side === 'first' ? t`Left paddle` : t`Right paddle`}
-                {' · '}
+                <br />
               </Show>
               {props.touchHint
                 ? `↕ ${props.touchHint}`
@@ -274,6 +302,23 @@ function CourtDrawing(props: PaddleCourtProps): JSX.Element {
   );
 }
 
+function CourtPlay(props: PaddleCourtProps): JSX.Element {
+  return (
+    <Show
+      when={props.controlled.length === 0 || !props.enabled}
+      fallback={<CourtDrawing {...props} />}
+    >
+      <CourtInspection
+        paddles={props.paddles}
+        width={props.width}
+        height={props.height}
+      >
+        <CourtDrawing {...props} />
+      </CourtInspection>
+    </Show>
+  );
+}
+
 /**
  * Geometric play surface under its scoreboard (each side's points large
  * at its own end, `score`, with who plays it beside them, `sideLabels`):
@@ -327,14 +372,7 @@ export function PaddleCourt(props: PaddleCourtProps): JSX.Element {
           onPointerCancel={input.pointerUp}
           onLostPointerCapture={input.pointerUp}
         >
-          <Show
-            when={props.controlled.length === 0}
-            fallback={<CourtDrawing {...props} />}
-          >
-            <CourtInspection>
-              <CourtDrawing {...props} />
-            </CourtInspection>
-          </Show>
+          <CourtPlay {...props} />
           <CourtFeedback {...props} />
         </CourtSurface>
         <HalfControls {...props} />

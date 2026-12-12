@@ -45,6 +45,7 @@ function movePaddles(
   for (const input of inputs) {
     if (input.playerId !== 'left' && input.playerId !== 'right')
       throw new Error('unknown Pong side');
+    if (input.value.kind === 'serve') continue;
     paddles[input.playerId] = {
       ...paddles[input.playerId],
       input: input.value,
@@ -102,6 +103,21 @@ function scorePoint(
   };
 }
 
+function requestedServe(
+  state: PongState,
+  inputs: readonly SimulationInput<PongInput>[]
+) {
+  return (
+    state.variant?.spin &&
+    inputs.some(
+      ({ playerId, value }) =>
+        playerId === otherPongSide(state.servingToward) &&
+        value.kind === 'serve' &&
+        value.point === state.feedback.points
+    )
+  );
+}
+
 export function createPongStep(
   config: PongConfig
 ): SimulationStep<PongState, PongInput> {
@@ -116,7 +132,7 @@ export function createPongStep(
         paddles,
         countdown: Math.max(0, state.countdown - 1),
       };
-      return waiting.countdown === 0
+      return waiting.countdown === 0 || requestedServe(state, inputs)
         ? serve(waiting, config, context)
         : waiting;
     }

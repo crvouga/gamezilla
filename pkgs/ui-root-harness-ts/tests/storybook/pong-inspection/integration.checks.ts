@@ -68,7 +68,19 @@ async function inspect(page: Page, info: TestInfo, phone: boolean) {
   const drawing = court.locator('svg[data-testid$="-drawing"]');
   const fit = await bounds(drawing);
   await recordBoard(court, info, 'fit');
-  await court.getByRole('button', { name: 'Inspect court' }).click();
+  await expect(
+    court.getByRole('button', { name: 'Inspect court' })
+  ).toHaveCount(0);
+  const player = court.getByRole('button', { name: 'Follow left paddle' });
+  for (const pressed of ['true', 'false']) {
+    if (phone) await player.tap();
+    else await player.click();
+    await expect(player).toHaveAttribute('aria-pressed', pressed);
+    expect((await bounds(drawing)).width).toBeCloseTo(
+      fit.width * (pressed === 'true' ? 2 : 1),
+      0
+    );
+  }
   const anchor = phone ? await pinch(page, court) : await wheel(page, court);
   await expect
     .poll(async () => (await bounds(drawing)).width / fit.width)
@@ -92,9 +104,7 @@ async function inspect(page: Page, info: TestInfo, phone: boolean) {
   await page.keyboard.press('ArrowRight');
   expect((await bounds(drawing)).x).toBeLessThan(fit.x);
   await page.keyboard.press('Escape');
-  await expect(
-    court.getByRole('button', { name: 'Inspect court' })
-  ).toBeVisible();
+  await expect(court.getByRole('button', { name: 'Zoom in' })).toBeVisible();
   expect((await bounds(drawing)).width).toBeCloseTo(fit.width, 0);
   await expect(court.locator('[data-controlled="true"]')).toHaveCount(0);
 }

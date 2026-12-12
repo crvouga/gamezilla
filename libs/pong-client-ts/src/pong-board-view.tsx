@@ -105,7 +105,7 @@ function PaddleSlider(props: {
       ? t`Left paddle`
       : t`Right paddle`
   );
-  const [thumb, setThumb] = createSignal(() => paddle());
+
   return (
     <Show
       when={
@@ -123,10 +123,9 @@ function PaddleSlider(props: {
           min={0}
           max={1000}
           step={20}
-          value={thumb()}
+          value={paddle()}
           disabled={!props.enabled}
           onInput={(target) => {
-            setThumb(target);
             controls().onInput(props.side, {
               kind: 'target',
               target: target / 1000,
@@ -398,10 +397,10 @@ function courtInput(
   return {
     onDirection: (side, direction) =>
       board.simulation?.onInput(seat(side), { kind: 'direction', direction }),
-    onTarget: (side, target) =>
+    onTarget: (side, target, anchor) =>
       board.simulation?.onInput(seat(side), {
         kind: 'target',
-        target: reachedTarget(target, sensitivity()),
+        target: reachedTarget(target, sensitivity(), anchor),
       }),
     onRelease: () => board.simulation?.onRelease(),
   };
@@ -449,6 +448,28 @@ function useCourtSides(props: PongSceneProps) {
   return { controlled, labels };
 }
 
+function useServe(props: PongSceneProps, enabled: () => boolean) {
+  const server = createMemo(() => {
+    if (
+      !props.state.variant?.spin ||
+      props.state.phase !== 'countdown' ||
+      !enabled()
+    )
+      return undefined;
+    const side = props.state.servingToward === 'left' ? 'black' : 'white';
+    return props.board.simulation?.sides.includes(side) ? side : undefined;
+  });
+  const serve = () => {
+    const side = server();
+    if (side)
+      props.board.simulation?.onInput(side, {
+        kind: 'serve',
+        point: props.state.feedback.points,
+      });
+  };
+  return () => (server() ? serve : undefined);
+}
+
 function PongScene(props: PongSceneProps): JSX.Element {
   const instructionsId = createUniqueId();
   const mode = useLayoutMode();
@@ -462,6 +483,7 @@ function PongScene(props: PongSceneProps): JSX.Element {
   const ball = courtBall(props);
   const portrait = createMediaQuery('(orientation: portrait)');
   const sensitivity = dragSensitivity.use();
+  const serve = useServe(props, enabled);
   return (
     <>
       <CourtSummary
@@ -473,6 +495,7 @@ function PongScene(props: PongSceneProps): JSX.Element {
         <Scoreline score={props.state.score} testId={props.board.testId} />
       </Show>
       <PaddleCourt
+        onServe={serve()}
         activity={display()}
         status={status()}
         statusData={

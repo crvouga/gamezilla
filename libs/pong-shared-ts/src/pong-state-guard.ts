@@ -50,6 +50,15 @@ function isSide(value: unknown): value is 'left' | 'right' {
   return value === 'left' || value === 'right';
 }
 
+function serveInput(value: unknown): PongInput | null {
+  if (hasExactly(value, ['kind', 'point']) && value['kind'] === 'serve') {
+    const point = value['point'];
+    return typeof point === 'number' && count(point)
+      ? { kind: 'serve', point }
+      : null;
+  }
+  return null;
+}
 export function pongInputOf(value: unknown): PongInput | null {
   if (hasExactly(value, DIRECTION_KEYS)) {
     const direction = value['direction'];
@@ -58,17 +67,19 @@ export function pongInputOf(value: unknown): PongInput | null {
     return { kind: 'direction', direction };
   }
   if (!hasExactly(value, TARGET_KEYS) || value['kind'] !== 'target')
-    return null;
+    return serveInput(value);
   const target = value['target'];
   return finiteIn(target, 0, 1) ? { kind: 'target', target } : null;
 }
 
 function isPaddle(value: unknown, config: PongConfig): value is PongPaddle {
   if (!hasExactly(value, PADDLE_KEYS)) return false;
+  const input = pongInputOf(value['input']);
   const half = config.paddleHeight / 2;
   return (
     finiteIn(value['y'], half, config.height - half) &&
-    pongInputOf(value['input']) !== null &&
+    input !== null &&
+    input.kind !== 'serve' &&
     count(value['inputTick'])
   );
 }

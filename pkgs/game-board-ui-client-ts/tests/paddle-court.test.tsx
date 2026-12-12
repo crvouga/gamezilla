@@ -203,3 +203,40 @@ test('a modifier pressed during movement cannot strand a held key', () => {
     ['first', 0],
   ]);
 });
+
+test('grabbing the bottom of the paddle keeps the finger offset when moving', () => {
+  const view = court();
+  view.element.getBoundingClientRect = () => new DOMRect(0, 0, 600, 400);
+  const pointer = {
+    pointerId: 4,
+    pointerType: 'touch',
+    clientX: 46,
+    clientY: 233,
+  };
+  fireEvent.pointerDown(view.element, pointer);
+  fireEvent.pointerMove(view.element, { ...pointer, clientY: 273 });
+  expect(view.targets).toEqual([
+    ['first', 0.5],
+    ['first', 0.6],
+  ]);
+  fireEvent.pointerUp(view.element, { ...pointer, clientY: 273 });
+  expect(view.directions).toEqual([['first', 0]]);
+});
+
+test('a court tap leaves a target to reach, cancellation stops it', () => {
+  const view = court(['first']);
+  view.element.getBoundingClientRect = () => new DOMRect(0, 0, 600, 400);
+  const point = {
+    pointerId: 2,
+    pointerType: 'touch',
+    clientX: 240,
+    clientY: 40,
+  };
+  fireEvent.pointerDown(view.element, point);
+  fireEvent.pointerUp(view.element, point);
+  expect(view.targets).toEqual([['first', 0.1]]);
+  expect(view.directions).toEqual([]);
+  fireEvent.pointerDown(view.element, point);
+  fireEvent.pointerCancel(view.element, point);
+  expect(view.directions).toEqual([['first', 0]]);
+});

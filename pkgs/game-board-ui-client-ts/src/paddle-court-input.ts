@@ -3,16 +3,26 @@ import { createParts } from '@ui-sdk/solid/primitive';
 
 import { createRenderEffect, onSettled, untrack } from 'solid-js';
 
+import {
+  type CourtGeometry,
+  type Grip,
+  gripAt,
+  moved,
+} from './paddle-court/contact';
 export type CourtSide = 'first' | 'second';
 export type CourtControls = {
   readonly controlled: readonly CourtSide[];
   readonly enabled: boolean;
   readonly onDirection: (side: CourtSide, direction: -1 | 0 | 1) => void;
-  readonly onTarget: (side: CourtSide, target: number) => void;
+  readonly onServe?: (() => void) | undefined;
+  readonly onTarget: (side: CourtSide, target: number, anchor?: number) => void;
   readonly onRelease: () => void;
 };
 
-type CourtHold = { court: HTMLElement | undefined };
+type CourtHold = {
+  court: HTMLElement | undefined;
+  serve?: { id: number; x: number; y: number; valid: boolean } | undefined;
+};
 
 type CourtPointer = PointerEvent & { currentTarget: HTMLDivElement };
 
@@ -20,12 +30,19 @@ function reportTarget(
   props: CourtControls,
   event: PointerEvent,
   rect: DOMRect,
-  side: CourtSide
+  grip: Grip
 ): void {
   if (rect.height > 0)
     props.onTarget(
-      side,
-      Math.max(0, Math.min(1, (event.clientY - rect.top) / rect.height))
+      grip.side,
+      Math.max(
+        0,
+        Math.min(
+          1,
+          (event.clientY - rect.top - (grip.grabbed?.offset ?? 0)) / rect.height
+        )
+      ),
+      grip.grabbed?.anchor
     );
 }
 
@@ -38,9 +55,36 @@ function pointerSide(
   return event.clientX - rect.left < rect.width / 2 ? 'first' : 'second';
 }
 
+function beginServe(
+  event: CourtPointer,
+  hold: CourtHold,
+  count: number,
+  props: CourtControls
+) {
+  const element = event.currentTarget;
+  if (hold.serve) hold.serve.valid = false;
+  if (event.target instanceof Element && event.target.closest('[data-serve]')) {
+    if (!count && !hold.serve && props.onServe) {
+      element.setAttribute('data-serving', 'true');
+      hold.court = element;
+      hold.serve = {
+        id: event.pointerId,
+        x: event.clientX,
+        y: event.clientY,
+        valid: true,
+      };
+      element.setPointerCapture(event.pointerId);
+      element.focus({ preventScroll: true });
+      event.preventDefault();
+    }
+    return true;
+  }
+  return false;
+}
+
 function pointerDown(
-  props: CourtControls,
-  pointers: Map<number, CourtSide>,
+  props: CourtControls & CourtGeometry,
+  pointers: Map<number, Grip>,
   hold: CourtHold,
   event: CourtPointer
 ): void {
@@ -51,40 +95,68 @@ function pointerDown(
   )
     return;
   const element = event.currentTarget;
+  if (beginServe(event, hold, pointers.size, props)) return;
   const rect = element.getBoundingClientRect();
   const side = pointerSide(props.controlled, event, rect);
-  if ([...pointers.values()].includes(side)) return;
-  pointers.set(event.pointerId, side);
+  if ([...pointers.values()].some((p) => p.side === side)) return;
+  const grip = gripAt(props, side, event, rect);
+  pointers.set(event.pointerId, grip);
   hold.court = element;
   element.setAttribute(`data-held-${side}`, 'true');
   element.setPointerCapture(event.pointerId);
   element.focus({ preventScroll: true });
-  reportTarget(props, event, rect, side);
+  reportTarget(props, event, rect, grip);
 }
 
+function endServe(hold: CourtHold, event: PointerEvent, props: CourtControls) {
+  const tap = hold.serve;
+  if (tap?.id === event.pointerId) {
+    hold.serve = undefined;
+    hold.court?.removeAttribute('data-serving');
+    if (
+      event.type === 'pointerup' &&
+      tap.valid &&
+      !moved(tap, event) &&
+      props.enabled
+    )
+      props.onServe?.();
+    return true;
+  }
+  return false;
+}
 function pointerUp(
   props: CourtControls,
-  pointers: Map<number, CourtSide>,
+  pointers: Map<number, Grip>,
   hold: CourtHold,
   event: PointerEvent
 ): void {
-  const side = pointers.get(event.pointerId);
+  if (endServe(hold, event, props)) return;
+  const grip = pointers.get(event.pointerId);
   pointers.delete(event.pointerId);
-  if (side === undefined) return;
+  if (!grip) return;
+  const { side } = grip;
   hold.court?.setAttribute(`data-held-${side}`, 'false');
   if (pointers.size === 0) hold.court = undefined;
-  props.onDirection(side, 0);
+  if (
+    event.type !== 'pointerup' ||
+    grip.dragged ||
+    grip.grabbed ||
+    moved(grip, event)
+  )
+    props.onDirection(side, 0);
 }
 
-export function paddleCourtInput(props: CourtControls) {
-  const pointers = new Map<number, CourtSide>();
+export function paddleCourtInput(props: CourtControls & CourtGeometry) {
+  const pointers = new Map<number, Grip>();
   const hold: CourtHold = { court: undefined };
   const keyboard = paddleCourtKeyboard(props);
   const release = (sides: readonly CourtSide[] = props.controlled) => {
     for (const side of sides) props.onDirection(side, 0);
-    for (const side of pointers.values())
+    for (const { side } of pointers.values())
       hold.court?.setAttribute(`data-held-${side}`, 'false');
     pointers.clear();
+    hold.court?.removeAttribute('data-serving');
+    hold.serve = undefined;
     hold.court = undefined;
     keyboard.release();
     props.onRelease();
@@ -97,13 +169,16 @@ export function paddleCourtInput(props: CourtControls) {
     pointerDown: (event: CourtPointer) =>
       pointerDown(props, pointers, hold, event),
     pointerMove: (event: CourtPointer) => {
-      const side = pointers.get(event.pointerId);
-      if (side !== undefined && props.enabled)
+      if (hold.serve?.id === event.pointerId && moved(hold.serve, event))
+        hold.serve.valid = false;
+      const grip = pointers.get(event.pointerId);
+      if (grip) grip.dragged ||= moved(grip, event);
+      if (grip && props.enabled)
         reportTarget(
           props,
           event,
           event.currentTarget.getBoundingClientRect(),
-          side
+          grip
         );
     },
     pointerUp: (event: PointerEvent) => pointerUp(props, pointers, hold, event),
@@ -137,10 +212,17 @@ function keyDirection(
 
 function paddleCourtKeyboard(props: CourtControls) {
   const pressed = new Set<string>();
+  const serveKey = (event: KeyboardEvent) => {
+    if (event.key !== ' ' || !props.onServe) return false;
+    event.preventDefault();
+    if (!event.repeat) props.onServe();
+    return true;
+  };
   const key = (event: KeyboardEvent, down: boolean) => {
     const name = event.key.toLowerCase();
     if (!props.enabled || (!isPlainKey(event) && (down || !pressed.has(name))))
       return;
+    if (down && serveKey(event)) return;
     const side = keySide(name, props.controlled);
     if (side === undefined || !props.controlled.includes(side)) return;
     event.preventDefault();

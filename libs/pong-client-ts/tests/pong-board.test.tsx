@@ -200,3 +200,44 @@ test('the multiplayer court retains one readable status through the live rally a
       .contains(view.getByTestId('multiplayer-board-status'))
   ).toBe(true);
 });
+
+test('the serving player taps the ball or uses space, without launching on drag, multitouch or cancel', () => {
+  const view = board(['black']);
+  const initial = initialPongState(pongConfig(), () => 0);
+  view.setPosition(
+    pongPositionCodec.encode({
+      ...initial,
+      variant: { spin: true, curve: 0, rally: 0, best: 0, scoring: 'classic' },
+    })
+  );
+  flush();
+  const court = view.getByRole('application');
+  court.setPointerCapture = () => undefined;
+  const ball = view.getByRole('button', { name: 'Serve now' });
+  const point = {
+    pointerId: 1,
+    pointerType: 'touch',
+    clientX: 200,
+    clientY: 200,
+  };
+  fireEvent.pointerDown(ball, point);
+  fireEvent.pointerCancel(court, point);
+  fireEvent.pointerDown(ball, point);
+  fireEvent.pointerMove(court, { ...point, clientY: 230 });
+  fireEvent.pointerUp(court, point);
+  fireEvent.pointerDown(ball, point);
+  fireEvent.pointerDown(ball, { ...point, pointerId: 2 });
+  fireEvent.pointerUp(court, point);
+  expect(view.inputs).toEqual([]);
+  fireEvent.pointerDown(ball, point);
+  fireEvent.pointerUp(court, point);
+  fireEvent.click(ball, { detail: 1 });
+  fireEvent.keyDown(court, { key: ' ' });
+  expect(view.inputs).toEqual([
+    ['black', { kind: 'serve', point: 0 }],
+    ['black', { kind: 'serve', point: 0 }],
+  ]);
+  view.setPaused(true);
+  flush();
+  expect(view.queryByRole('button', { name: 'Serve now' })).toBeNull();
+});

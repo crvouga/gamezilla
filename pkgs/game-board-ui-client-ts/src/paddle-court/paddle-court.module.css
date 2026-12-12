@@ -223,24 +223,77 @@
 }
 
 .inspectSurface {
+  touch-action: none;
   overflow: hidden;
 }
-.inspectSurface[data-inspecting="true"] {
-  touch-action: none;
-  cursor: grab;
-}
-.inspectSurface[data-inspecting="true"]:active {
-  cursor: grabbing;
+.inspectSurface:focus-visible {
+  outline: 3px solid var(--ui-color-focus-ring);
+  outline-offset: -3px;
 }
 .projection {
+  position: relative;
   transform-origin: top left;
 }
-.inspectTools {
+.inspectField {
   position: absolute;
-  inset-inline-end: var(--ui-space-2);
-  inset-block-end: var(--ui-space-2);
-  display: flex;
-  gap: var(--ui-space-1);
+  inset: 0;
+}
+.inspectPlayer,
+.serve {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: var(--ui-space-12);
+  min-height: var(--ui-space-12);
+}
+.inspectField > button,
+.inspectPlayer > button,
+.serve > button {
+  width: 100%;
+  height: 100%;
+  cursor: zoom-in;
+}
+.inspectPlayer > button,
+.serve > button {
+  min-height: var(--ui-space-12);
+  border-radius: var(--ui-radius-full);
+}
+.inspectPlayer > button:hover,
+.inspectPlayer > button[aria-pressed="true"] {
+  outline: 2px solid var(--ui-color-game-pong-accent);
+}
+.inspectSurface[data-inspecting="true"] button {
+  cursor: zoom-out;
+}
+.serve {
+  left: 50%;
+  top: 50%;
+  height: var(--ui-space-12);
+}
+.serve > button {
+  cursor: pointer;
+  border: 2px dashed var(--ui-color-game-pong-accent);
+}
+.serve > button:active,
+.court[data-serving="true"] .serve > button {
+  border-style: solid;
+  outline: 3px solid var(--ui-color-game-pong-ink);
+}
+.serve span {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  color: var(--ui-color-game-pong-ink);
+  font-size: var(--ui-font-size-sm);
+  font-weight: var(--ui-font-weight-semibold);
+  pointer-events: none;
+}
+.serve + .status {
+  inset: var(--ui-space-1) 6% auto;
+  padding: var(--ui-space-1);
+  font-size: var(--ui-font-size-sm);
+  white-space: normal;
 }
 .court[data-held-first="true"] .paddle[data-side="first"],
 .court[data-held-second="true"] .paddle[data-side="second"] {

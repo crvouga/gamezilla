@@ -179,3 +179,24 @@ test('reject malformed variant checkpoints and impossible totals', () => {
     codec.encode({ ...start, score: { left: 3, right: 0 } })
   ).toThrow();
 });
+
+test('only the current spin server can launch once, without steering either paddle', () => {
+  const state = configured('returns=spin');
+  const server = state.servingToward === 'left' ? 'right' : 'left';
+  const tap = (playerId: string, point = 0) => ({
+    playerId,
+    tick: 1,
+    sequence: 1,
+    value: { kind: 'serve' as const, point },
+  });
+  for (const input of [tap(state.servingToward), tap(server, 1)])
+    expect(step(state, [input], context(1)).phase).toBe('countdown');
+  const launched = step(state, [tap(server), tap(server)], context(1));
+  expect(launched.phase).toBe('playing');
+  expect(launched.feedback.serves).toBe(1);
+  expect(launched.paddles).toEqual(state.paddles);
+  expect(codec.decode(codec.encode(launched))).toEqual(launched);
+  const next = goal(launched, server);
+  expect(step(next, [tap(server)], context(2)).phase).toBe('countdown');
+  expect(step(configured(), [tap(server)], context(1)).phase).toBe('countdown');
+});

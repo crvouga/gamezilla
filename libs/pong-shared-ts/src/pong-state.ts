@@ -7,6 +7,7 @@ export const PONG_SIDES = ['left', 'right'] as const;
 export type PongSide = (typeof PONG_SIDES)[number];
 
 export type PongInput =
+  | { readonly kind: 'serve'; readonly point: number }
   | { readonly kind: 'direction'; readonly direction: -1 | 0 | 1 }
   | { readonly kind: 'target'; readonly target: number };
 export const PONG_NEUTRAL_INPUT: PongInput = Object.freeze({
