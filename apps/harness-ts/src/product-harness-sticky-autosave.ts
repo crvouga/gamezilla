@@ -6,7 +6,7 @@ import { saveProductHarnessStickySnapshot } from './product-harness-snapshots';
 
 const AUTOSAVE_DEBOUNCE_MS = 1500;
 
-export type StickyAutosaveArgs = {
+type StickyAutosaveArgs = {
   readonly session: ProductHarnessSession;
   readonly timers: Timers;
   readonly snapshotCtx: () => SnapshotSessionCtx;
