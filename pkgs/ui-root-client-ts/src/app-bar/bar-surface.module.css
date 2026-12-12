@@ -237,17 +237,19 @@
 }
 
 .livePill[data-placement="dock"] {
-  position: absolute;
-  inset-inline-end: var(--ui-space-sm);
-  bottom: calc(100% + var(--ui-space-xs));
+  margin-inline-start: auto;
   justify-content: flex-start;
-  max-width: calc(100% - var(--ui-space-lg));
+  max-width: 100%;
   background-color: var(--ui-color-surface);
   background-image: var(--ui-finish-surface);
   box-shadow: var(--ui-elev-bar);
 }
 .livePill[data-placement="dock"] .pillExpand {
   margin-inline-start: auto;
+}
+.tabBarDock > :has(> .livePill[data-placement="dock"]) {
+  align-self: flex-end;
+  max-width: 100%;
 }
 
 .tabBarDock {
