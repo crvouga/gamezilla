@@ -37,6 +37,8 @@ const STORY_THEME_LABELS: Readonly<Record<string, string>> = {
   discoveredAttack: 'Discovered attack',
   endgame: 'Endgame',
   middlegame: 'Middlegame',
+  kingsideAttack: 'Kingside attack',
+  veryLong: 'Very long',
 };
 
 export const STORY_FEED: PuzzleFeedSettingsModel = {
