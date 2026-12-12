@@ -1,4 +1,4 @@
-import { Freight, Porter } from '@pkgs/game-ui-client-ts/game-tile/puzzle-art';
+import { sokobanSymbols } from '@pkgs/game-ui-client-ts/game-tile/puzzle-art';
 import { symbol, warehouseArt } from './piece';
 
 const mint = 'var(--ui-color-game-sokoban-two)';
@@ -9,7 +9,7 @@ const amber = 'var(--ui-color-game-sokoban-one)';
 function robot(second: boolean, active: boolean) {
   return symbol(() => (
     <g data-partner={second ? 'two' : 'one'} data-pilot={String(active)}>
-      <Porter />
+      <sokobanSymbols.Porter />
       <path
         fill={second ? mint : amber}
         stroke={slate}
@@ -28,7 +28,7 @@ function robot(second: boolean, active: boolean) {
 function cargo(ice: boolean) {
   return symbol(() => (
     <g data-load={ice ? 'ice' : 'heavy'}>
-      <Freight />
+      <sokobanSymbols.Freight />
       <path
         data-brace=""
         fill="none"

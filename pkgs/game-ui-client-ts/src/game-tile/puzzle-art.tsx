@@ -88,8 +88,7 @@ const mint = 'var(--ui-color-game-sokoban-two)';
 const amber = 'var(--ui-color-game-sokoban-one)';
 const pine = 'var(--ui-color-game-sokoban-accent)';
 
-/** All warehouse symbols share a 40-unit square, including the menu miniature. */
-export function Porter(): JSX.Element {
+function Porter(): JSX.Element {
   return (
     <g data-warehouse="porter" fill={porcelain}>
       <path d="M18 4h4v8h-4z" />
@@ -108,7 +107,7 @@ export function Porter(): JSX.Element {
   );
 }
 
-export function Freight(): JSX.Element {
+function Freight(): JSX.Element {
   return (
     <g data-warehouse="freight">
       <rect
@@ -152,7 +151,7 @@ export function Freight(): JSX.Element {
   );
 }
 
-export function Dock(): JSX.Element {
+function Dock(): JSX.Element {
   return (
     <g data-warehouse="dock" fill={mint}>
       <circle
@@ -169,6 +168,8 @@ export function Dock(): JSX.Element {
     </g>
   );
 }
+
+export const sokobanSymbols = { Dock, Freight, Porter } as const;
 
 export function Crates(): JSX.Element {
   return (
