@@ -1,4 +1,4 @@
-import { afterEach, expect, mock, test } from 'bun:test';
+import { expect, mock, test } from 'bun:test';
 import { createRatedStartGate } from '@libs/game-puzzle-client-ts/use-rated-start-gate';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
 import type { Decision } from '@pkgs/permissions-shared-ts/decision';
@@ -11,29 +11,24 @@ const DENIED: Decision = {
   policyVersion: 'test',
 };
 
-let disposeGate: (() => void) | undefined;
-afterEach(() => {
-  disposeGate?.();
-  disposeGate = undefined;
-});
-
 function mountGate(permission: Decision, loading = false) {
   const [can, setPermission] = createSignal(permission);
   const [isLoading, setLoading] = createSignal(loading);
   const consume = mock(async () => DENIED);
-  const gate = createRoot((dispose) => {
-    disposeGate = dispose;
-    return createRatedStartGate(
-      { can, isLoading, consume },
-      createHarnessClock()
-    );
-  });
+  const fixture = createRoot((dispose) => ({
+    gate: createRatedStartGate({ can, isLoading, consume }, createHarnessClock()),
+    setPermission,
+    setLoading,
+    consume,
+    [Symbol.dispose]: dispose,
+  }));
   flush();
-  return { gate, setPermission, setLoading, consume };
+  return fixture;
 }
 
 test('clears a guest denial after permissions finish loading and allow a fresh start', async () => {
-  const { gate, setPermission, setLoading, consume } = mountGate(DENIED);
+  using fixture = mountGate(DENIED);
+  const { gate, setPermission, setLoading, consume } = fixture;
   expect(await gate.start('puzzle-1')).toBe(false);
   flush();
   expect(gate.denial()).toBe(DENIED);
@@ -51,7 +46,8 @@ test('clears a guest denial after permissions finish loading and allow a fresh s
 });
 
 test('clears a denial recorded while an allowed permission sample is still loading', async () => {
-  const { gate, setLoading } = mountGate(ALLOWED, true);
+  using fixture = mountGate(ALLOWED, true);
+  const { gate, setLoading } = fixture;
   expect(await gate.start('puzzle-1')).toBe(false);
   flush();
   expect(gate.denial()).toBe(DENIED);
@@ -62,7 +58,8 @@ test('clears a denial recorded while an allowed permission sample is still loadi
 });
 
 test('clears a denial when a known permission changes from denied to allowed', async () => {
-  const { gate, setPermission } = mountGate(DENIED);
+  using fixture = mountGate(DENIED);
+  const { gate, setPermission } = fixture;
   expect(await gate.start('puzzle-1')).toBe(false);
   flush();
   expect(gate.denial()).toBe(DENIED);
@@ -73,7 +70,8 @@ test('clears a denial when a known permission changes from denied to allowed', a
 });
 
 test('keeps a consume denial while permissions remain known and allowed', async () => {
-  const { gate, setPermission } = mountGate(ALLOWED);
+  using fixture = mountGate(ALLOWED);
+  const { gate, setPermission } = fixture;
   expect(await gate.start('puzzle-1')).toBe(false);
   flush();
   expect(gate.denial()).toBe(DENIED);
@@ -84,7 +82,8 @@ test('keeps a consume denial while permissions remain known and allowed', async 
 });
 
 test('keeps a consume denial through a loading cycle when the permission stays allowed', async () => {
-  const { gate, setLoading } = mountGate(ALLOWED);
+  using fixture = mountGate(ALLOWED);
+  const { gate, setLoading } = fixture;
   expect(await gate.start('puzzle-1')).toBe(false);
   flush();
   expect(gate.denial()).toBe(DENIED);
