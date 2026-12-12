@@ -32,6 +32,7 @@ import {
   within,
 } from '@solidjs/testing-library';
 import type { JSX } from '@solidjs/web';
+import userEvent from '@testing-library/user-event';
 import { flush } from 'solid-js';
 import { StageProviders } from './puzzle-stage-providers';
 import { syncEngineDouble } from './sync-engine-double';
@@ -230,7 +231,11 @@ test.each([
       expect(within(dialog).getByRole('button', { name: 'Retry' })).toBe(
         retryButton
       );
-      expect(retryButton.tabIndex).toBe(0);
+      expect(dialog.contains(button)).toBe(true);
+      button.focus();
+      expect(document.activeElement === button).toBe(true);
+      await userEvent.tab();
+      expect(document.activeElement === retryButton).toBe(true);
     }
     fireEvent.click(retryButton);
     flush();

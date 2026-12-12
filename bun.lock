@@ -1963,6 +1963,7 @@
         "@pkgs/secure-storage-root-shared-ts": "workspace:*",
         "@pkgs/sql-client-sqlite-root-shared-ts": "workspace:*",
         "@solidjs/testing-library": "catalog:",
+        "@testing-library/user-event": "catalog:",
         "@types/bun": "catalog:",
         "@typescript/native": "catalog:",
         "fast-check": "catalog:",
