@@ -192,6 +192,56 @@ function decidedTests(game: TurnHarnessGame): void {
   });
 }
 
+function retryTests(game: TurnHarnessGame): void {
+  const { long, layout, first, wronged } = completionCase(game);
+  describe('a retry after the attempt was decided', () => {
+    test('a retry after a failed finish begins a new attempt that can be solved cleanly', () => {
+      // regression: puzzle-retry-after-failed-finish-still-failed
+      let failed = apply(wronged(), ResetPuzzlePlay({}));
+      for (const action of long.solution.slice(
+        (long.wrongMove.at - layout.start) / layout.solverStep
+      ))
+        failed = apply(failed, move(action));
+      expect(resultOf(failed).outcome).toBe('failed');
+      const firstAttempt = PuzzleResultAttr.attempt.from(failed);
+      const retried = apply(failed, ResetPuzzlePlay({}));
+      expect(PuzzlePlayAttr.status.from(retried)).not.toBe(
+        PUZZLE_PLAY_STATUS.solved
+      );
+      expect(resultOf(retried)).toEqual({
+        owner: HOST,
+        outcome: null,
+        score: null,
+      });
+      expect(PuzzleResultAttr.attempt.from(retried)).not.toBe(firstAttempt);
+      expect(PuzzleResultAttr.attempt.from(retried)).not.toBeNull();
+      const clean = long.solution.reduce(
+        (state, action) => apply(state, move(action)),
+        retried
+      );
+      expect(resultOf(clean)).toEqual({
+        owner: HOST,
+        outcome: 'solved',
+        score: 1000,
+      });
+    });
+
+    test('a retry mid-attempt keeps the attempt, and a retry after a skip begins a new one', () => {
+      const live = started(long);
+      const restarted = apply(apply(live, move(first)), ResetPuzzlePlay({}));
+      expect(PuzzleResultAttr.attempt.from(restarted)).toBe(
+        PuzzleResultAttr.attempt.from(live)
+      );
+      const skipped = apply(live, SkipPuzzlePlay({}));
+      const again = apply(skipped, ResetPuzzlePlay({}));
+      expect(PuzzleResultAttr.attempt.from(again)).not.toBe(
+        PuzzleResultAttr.attempt.from(skipped)
+      );
+      expect(resultOf(again).outcome).toBeNull();
+    });
+  });
+}
+
 function attemptsTests(game: TurnHarnessGame): void {
   const { long } = completionCase(game);
   describe('attempts', () => {
@@ -295,6 +345,7 @@ forEveryTurnGame(import.meta.path, (game) => {
   clockTests(game);
   endingTests(game);
   decidedTests(game);
+  retryTests(game);
   attemptsTests(game);
   transposingTests(game);
   winningTests(game);
