@@ -53,7 +53,15 @@ async function edit(device: ContentJourneyDevice): Promise<void> {
   await draftSaved(device);
   await contentTap(device, 'numberlink-board-cell-1');
   await contentTap(device, 'numberlink-board-cell-0');
-  await contentInput(device, 'numberlink-pair-label', 'A');
+  const restored = await labelBecomes(
+    device,
+    'numberlink-board-cell-0',
+    'endpoint 1'
+  );
+  if (!restored.ok) throw new Error('Failed to move the endpoint back to A1');
+  await draftSaved(device);
+  await contentInput(device, 'numberlink-pair-label', '17');
+  await draftSaved(device);
 }
 
 async function preview(device: ContentJourneyDevice): Promise<void> {
@@ -64,9 +72,10 @@ async function preview(device: ContentJourneyDevice): Promise<void> {
   const last = await device.ui
     .get('numberlink-board-cell-2')
     .attribute('aria-label');
-  if (!first?.includes('endpoint A') || !last?.includes('endpoint A'))
+  if (!first?.includes('endpoint 17') || !last?.includes('endpoint 17'))
     throw new Error(
-      'The preview did not keep the visually edited endpoint label'
+      'Expected endpoint 17 in the preview, received ' +
+        JSON.stringify([first, last])
     );
 }
 
