@@ -4,15 +4,15 @@ import {
   AUTH_EMAIL_LINK_TTL_MS,
   AUTH_EMAIL_LINK_WINDOW_MS,
 } from '@pkgs/auth-inhouse-shared-ts/auth-constants';
+import type {
+  AuthModel,
+  ModelEmailLink,
+} from '@pkgs/auth-root-harness-ts/model';
 import {
   admitEmailLinkRequest,
   createAuthModel,
   issueEmailLink,
   spendEmailLink,
-} from '@pkgs/auth-root-harness-ts/model';
-import type {
-  AuthModel,
-  ModelEmailLink,
 } from '@pkgs/auth-root-harness-ts/model';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import fc from 'fast-check';
