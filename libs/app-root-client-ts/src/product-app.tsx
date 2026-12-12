@@ -50,12 +50,7 @@ export type ProductAppProps = {
   readonly children: JSX.Element;
 };
 
-const DEV_PERF_GUARDS = deferredModule(() =>
-  Promise.all([
-    import('./long-frame-assertion'),
-    import('./dom-size-assertion'),
-  ])
-);
+const DEV_PERF_GUARDS = deferredModule(() => import('./long-frame-assertion'));
 
 const ENGLISH_MESSAGES = deferredModule(
   () => import('@libs/app-root-shared-ts/en-messages')
@@ -79,21 +74,14 @@ function PrefetchAfterOpening(props: {
   const opening = useOpening();
   const env = useClientEnv();
   let disposed = false;
-  let disposeGuards: (() => void) | null = null;
+  let disposeGuards: (() => void) | undefined;
   onCleanup(() => {
     disposed = true;
     disposeGuards?.();
-    disposeGuards = null;
   });
   const installGuards = (): void => {
-    void DEV_PERF_GUARDS.load().then(([frames, dom]) => {
-      if (disposed || disposeGuards !== null) return;
-      const stopFrames = frames.installLongTaskPerfAssertion();
-      const stopDom = dom.installDomSizeAssertion(env.timers);
-      disposeGuards = () => {
-        stopFrames();
-        stopDom();
-      };
+    void DEV_PERF_GUARDS.load().then((guards) => {
+      if (!disposed) disposeGuards ??= guards.installDevPerfGuards(env.timers);
     });
   };
   onSettled(() => {

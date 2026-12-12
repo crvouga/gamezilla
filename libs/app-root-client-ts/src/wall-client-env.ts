@@ -77,9 +77,9 @@ export {
 const OBJECT_STORE_BASE_DIR = 'object-store';
 
 function pageHasBeenActivated(): boolean {
-  const activation: unknown = Reflect.get(navigator, 'userActivation');
-  if (typeof activation !== 'object' || activation === null) return true;
-  return Reflect.get(activation, 'hasBeenActive') !== false;
+  return (
+    !('userActivation' in navigator) || navigator.userActivation.hasBeenActive
+  );
 }
 
 function wallWebAudioPort(
