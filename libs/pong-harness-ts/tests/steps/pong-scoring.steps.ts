@@ -135,7 +135,7 @@ When(
   }
 );
 Then(
-  '{actor} sees the final Pong score of {int} to {int} without paddle controls',
+  '{actor} sees the final Pong score of {int} to {int} with no paddle buttons',
   async (w, actor: string, left: number, right: number) => {
     expect(await w.s.read(pongHistoryResult, actor)).toMatchObject({
       score: { left, right },
