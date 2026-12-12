@@ -17,3 +17,9 @@
   border: 1px solid var(--ui-color-border);
   border-radius: var(--ui-radius-card);
 }
+:global(#storybook-root)
+  .bounded:not(:global([data-component="ExampleRoot"]) .bounded) {
+  height: 100dvh;
+  border: 0;
+  border-radius: 0;
+}
