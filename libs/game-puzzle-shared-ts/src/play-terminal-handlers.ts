@@ -7,11 +7,6 @@ import type { PuzzleGame } from './puzzle-setup';
 import { positionAt } from './puzzle-setup';
 import { lineActions } from './step';
 
-function isHostOf(state: RoomState, identity: string): boolean {
-  const host = PuzzlePlayAttr.hostIdentity.from(state);
-  return host !== null && host === identity;
-}
-
 function isLiveAttempt(state: RoomState): boolean {
   const status = PuzzlePlayAttr.status.from(state);
   return (
@@ -24,15 +19,6 @@ export function handleShowSolution(
   ctx: GameCommandContext,
   game: PuzzleGame
 ): HandleResult {
-  if (!isHostOf(state, ctx.identity)) {
-    return {
-      ok: false,
-      error: {
-        type: ROOM_ERROR_TYPE.unauthorized,
-        reason: 'only the puzzle host may show the solution',
-      },
-    };
-  }
   if (!isLiveAttempt(state)) {
     return {
       ok: false,
@@ -81,15 +67,6 @@ export function handleSkip(
   state: RoomState,
   ctx: GameCommandContext
 ): HandleResult {
-  if (!isHostOf(state, ctx.identity)) {
-    return {
-      ok: false,
-      error: {
-        type: ROOM_ERROR_TYPE.unauthorized,
-        reason: 'only the puzzle host may skip',
-      },
-    };
-  }
   if (!isLiveAttempt(state)) {
     return {
       ok: false,
