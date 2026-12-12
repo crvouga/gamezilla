@@ -15,5 +15,26 @@ test('bound page limits remain read statements in both supported dialects', () =
       hasDeletedAtColumn: true,
       hasDeletedAtPredicate: false,
       hasLimit: true,
+      hasOrderBy: true,
     });
+});
+
+test('a trailing union order is the order of the combined read', () => {
+  const unordered = sql`SELECT id, deleted_at FROM a UNION SELECT id, deleted_at FROM b`;
+  const ordered = sql`SELECT id, deleted_at FROM a UNION SELECT id, deleted_at FROM b ORDER BY id`;
+  const plain = classify(unordered);
+  const combined = classify(ordered);
+  expect(plain.kind).toBe('read');
+  expect(combined.kind).toBe('read');
+  if (plain.kind !== 'read' || combined.kind !== 'read') return;
+  expect(plain.hasOrderBy).toBe(false);
+  expect(combined.hasOrderBy).toBe(true);
+});
+
+test('an order on the first union arm does not order the combined read', () => {
+  const firstOnly = sql`SELECT id, deleted_at FROM a ORDER BY id UNION SELECT id, deleted_at FROM b`;
+  const classified = classify(firstOnly);
+  expect(classified.kind).toBe('read');
+  if (classified.kind !== 'read') return;
+  expect(classified.hasOrderBy).toBe(false);
 });

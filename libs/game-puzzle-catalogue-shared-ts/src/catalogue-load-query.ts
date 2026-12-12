@@ -19,7 +19,7 @@ export const catalogueLoadQuery = defineQuery({
   async run(ctx, { namespace }) {
     return {
       chess_puzzle_load: await ctx.db.query(
-        sql`SELECT * FROM chess_puzzle_load WHERE id = ${catalogueLoadId(namespace)}`
+        sql`SELECT * FROM chess_puzzle_load WHERE id = ${catalogueLoadId(namespace)} ORDER BY id`
       ),
     };
   },
