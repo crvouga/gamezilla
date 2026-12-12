@@ -4286,8 +4286,10 @@
       "version": "0.0.0",
       "dependencies": {
         "@libs/billing-shared-ts": "workspace:*",
+        "@libs/friends-shared-ts": "workspace:*",
         "@libs/harness-ts": "workspace:*",
         "@libs/permissions-shared-ts": "workspace:*",
+        "@libs/profile-shared-ts": "workspace:*",
         "@libs/spaces-client-ts": "workspace:*",
         "@libs/spaces-server-ts": "workspace:*",
         "@libs/spaces-shared-ts": "workspace:*",
@@ -4326,6 +4328,7 @@
         "@pkgs/attribute-shared-ts": "workspace:*",
         "@pkgs/message-shared-ts": "workspace:*",
         "@pkgs/outbox-shared-ts": "workspace:*",
+        "@pkgs/permissions-shared-ts": "workspace:*",
         "@pkgs/room-root-shared-ts": "workspace:*",
         "@pkgs/sql-client-root-shared-ts": "workspace:*",
         "@pkgs/sql-root-shared-ts": "workspace:*",
