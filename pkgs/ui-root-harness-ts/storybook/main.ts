@@ -45,7 +45,7 @@ const realPlayInput = {
 };
 const config: StorybookConfig = {
   framework: 'storybook-solidjs-vite',
-  stories: storyDirectories.map((directory) => ({
+  stories: storyDirectories.filter(dir=>dir.endsWith('/spaces-client-ts/src')||dir.endsWith('/game-ui-client-ts/src')).map((directory) => ({
     directory,
     files: '**/*.stories.tsx',
   })),
@@ -56,7 +56,7 @@ const config: StorybookConfig = {
     '@storybook/addon-mcp',
   ],
   features: {
-    componentsManifest: true,
+    componentsManifest: false,
     sidebarOnboardingChecklist: false,
     menuOnboardingChecklist: false,
   },
@@ -68,7 +68,8 @@ const config: StorybookConfig = {
     }
     config.plugins = [
       realPlayInput,
-      ...(config.plugins ?? []),
+      { name: 'local-invalidate', configureServer(server){ server.middlewares.use('/wt-refresh', (req,res)=>{server.moduleGraph.invalidateAll();res.end('ok')}) } },
+      ...(config.plugins ?? []).filter(p=>p?.name !== 'storybook:solid-component-meta'),
       workspaceExportsResolver({
         repoRoot: root,
         scopes: DEFAULT_WORKSPACE_SCOPES,
@@ -85,7 +86,7 @@ const config: StorybookConfig = {
     };
     config.server = {
       ...config.server,
-      watch: workspaceWatchOptions(),
+      watch: null,
     };
     config.define = {
       ...config.define,
