@@ -23,10 +23,13 @@ import {
   useContentPlace,
 } from '@libs/puzzle-draft-client-ts/game-context';
 import { useContentLibraryState } from '@libs/puzzle-draft-client-ts/library-context';
-import { byContentId } from '@libs/puzzle-draft-client-ts/use-content-pages';
+import {
+  byContentId,
+  type ContentPages,
+} from '@libs/puzzle-draft-client-ts/use-content-pages';
 import { useDeniedView } from '@libs/puzzle-draft-client-ts/use-denied-view';
 import { dynamic, type JSX } from '@solidjs/web';
-import { createMemo } from 'solid-js';
+import { type Accessor, createMemo } from 'solid-js';
 import { shippedPacks } from './content-packs';
 import {
   type ContentLibraryAttempt,
@@ -191,30 +194,56 @@ function useLibraryDenials() {
   return { personalDenial, createDenial };
 }
 
-function libraryAttempts(
-  data: ReturnType<typeof useContentLibraryState>,
-  mode: 'ordinary' | 'playtest',
-  text: ContentText
-) {
-  return savedAttempts({
-    content: data.content(),
-    play: data.play(),
-    limit: data.pages.attempts.limit(),
-    mode,
-    text,
-  });
-}
+type LibraryListSource = Pick<
+  ReturnType<typeof useContentLibraryState>,
+  'content' | 'play'
+> & {
+  readonly pages: {
+    readonly published: Pick<ContentPages['published'], 'documents'>;
+    readonly owned: Pick<ContentPages['owned'], 'limit'>;
+    readonly attempts: Pick<ContentPages['attempts'], 'limit'>;
+  };
+};
 
-function useBundledPacks(
-  data: ReturnType<typeof useContentLibraryState>,
-  gameId: string,
-  text: ContentText
+export function useLibraryLists(
+  data: LibraryListSource,
+  input: {
+    readonly gameId: string;
+    readonly myId: Accessor<string>;
+    readonly text: ContentText;
+  }
 ) {
-  return createMemo(() =>
+  const { gameId, myId, text } = input;
+  const attemptList = (mode: 'ordinary' | 'playtest') => {
+    const list = createMemo(() =>
+      savedAttempts({
+        content: data.content(),
+        play: data.play(),
+        limit: data.pages.attempts.limit(),
+        mode,
+        text,
+      })
+    );
+    return list;
+  };
+  const bundled = createMemo(() =>
     shippedPacks(data.content(), gameId).map((pack) =>
       withPreview(data.content(), data.play(), pack, text)
     )
   );
+  const drafts = createMemo(() =>
+    ownedDrafts(data.content(), myId(), data.pages.owned.limit(), text)
+  );
+  const published = createMemo(() =>
+    publishedEditions(data.content(), data.play(), {
+      gameId,
+      documents: data.pages.published.documents(),
+      text,
+    })
+  );
+  const attempts = attemptList('ordinary');
+  const playtests = attemptList('playtest');
+  return { bundled, drafts, attempts, playtests, published };
 }
 
 export function ContentLibraryScreen(): JSX.Element {
@@ -225,8 +254,11 @@ export function ContentLibraryScreen(): JSX.Element {
   const { personalDenial, createDenial } = useLibraryDenials();
   const creation = useContentCreate();
   const pages = data.pages;
-  const text = useContentText();
-  const bundled = useBundledPacks(data, game.id, text);
+  const lists = useLibraryLists(data, {
+    gameId: game.id,
+    myId,
+    text: useContentText(),
+  });
   const preview = game.client.Preview;
   const Preview = dynamic(() => preview);
   const openEdition = (revisionId: string): void =>
@@ -243,16 +275,12 @@ export function ContentLibraryScreen(): JSX.Element {
       createDenial={createDenial()}
       canCreatePuzzle={game.client.authoring !== undefined}
       onCreate={creation.create}
-      bundledPacks={bundled()}
+      bundledPacks={lists.bundled()}
       personalDenial={personalDenial()}
-      drafts={ownedDrafts(data.content(), myId(), pages.owned.limit(), text)}
-      attempts={libraryAttempts(data, 'ordinary', text)}
-      playtests={libraryAttempts(data, 'playtest', text)}
-      published={publishedEditions(data.content(), data.play(), {
-        gameId: game.id,
-        documents: pages.published.documents(),
-        text,
-      })}
+      drafts={lists.drafts()}
+      attempts={lists.attempts()}
+      playtests={lists.playtests()}
+      published={lists.published()}
       syncing={data.isFetching()}
       more={{
         owned: pages.owned.hasMore(),
