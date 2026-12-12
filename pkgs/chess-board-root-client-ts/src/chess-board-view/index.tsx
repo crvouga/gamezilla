@@ -356,7 +356,7 @@ export function ChessBoardView(args: {
       <span id={helpId} hidden>
         Arrow keys move the cursor. Enter or Space selects. Escape cancels.
         {args.props.onBrowse
-          ? 'Swipe sideways or use Page Up, Page Down, Home and End to review moves. Press F to flip.'
+          ? ' Swipe sideways or use Page Up, Page Down, Home and End to review moves. Press F to flip.'
           : ''}
       </span>
       <BoardVisuals

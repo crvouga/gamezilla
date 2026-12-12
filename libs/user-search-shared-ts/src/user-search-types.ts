@@ -1,6 +1,8 @@
+import type { Written } from '@pkgs/moderation-shared-ts/written';
+
 export type UserSearchResult = {
   readonly userId: string;
-  readonly username: string;
+  readonly username: Written<'username'>;
   readonly avatarConfig: string | null;
 };
 

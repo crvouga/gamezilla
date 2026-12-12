@@ -1,11 +1,29 @@
+import { userTextArg } from '@libs/moderation-shared-ts/moderated-args';
+import {
+  storedText,
+  type UserWritten,
+} from '@libs/moderation-shared-ts/user-written';
 import { z } from 'zod';
 
 export const contentId = z.string().min(1).max(160);
+export const CONTENT_DIFFICULTIES = [
+  'Beginner',
+  'Easy',
+  'Medium',
+  'Hard',
+  'Expert',
+  'Master',
+] as const;
+
+export function listedDifficulty(value: string): string {
+  return CONTENT_DIFFICULTIES.find((listed) => listed === value) ?? '';
+}
+
 export const contentBodySchema = z
   .object({
-    title: z.string().max(160),
-    description: z.string().max(4_000),
-    difficulty: z.string().max(80),
+    title: userTextArg('puzzleTitle', z.string().max(160)),
+    description: userTextArg('puzzleDescription', z.string().max(4_000)),
+    difficulty: z.string().max(80).transform(listedDifficulty),
     definition: z.string().max(65_536),
   })
   .strict();
@@ -42,8 +60,8 @@ export type ContentDraft = {
   readonly document_id: string;
   readonly owner_id: string;
   readonly parent_id: string | null;
-  readonly title: string;
-  readonly description: string;
+  readonly title: UserWritten<'puzzleTitle'>;
+  readonly description: UserWritten<'puzzleDescription'>;
   readonly difficulty: string;
   readonly definition: string;
   readonly conflicted: boolean;
@@ -71,8 +89,8 @@ export type ContentRevision = {
   readonly game_id: string;
   readonly kind: ContentKind;
   readonly edition: number;
-  readonly title: string;
-  readonly description: string;
+  readonly title: UserWritten<'puzzleTitle'>;
+  readonly description: UserWritten<'puzzleDescription'>;
   readonly difficulty: string;
   readonly definition: string;
   readonly rules_version: number;
@@ -95,10 +113,14 @@ export const packDefinitionSchema = z
   .strict();
 export type PackDefinition = z.infer<typeof packDefinitionSchema>;
 
-export function contentBody(draft: ContentBody): ContentBody {
+export function contentBody(
+  draft:
+    | ContentBody
+    | Pick<ContentDraft, 'title' | 'description' | 'difficulty' | 'definition'>
+): ContentBody {
   return {
-    title: draft.title,
-    description: draft.description,
+    title: storedText(draft.title),
+    description: storedText(draft.description),
     difficulty: draft.difficulty,
     definition: draft.definition,
   };

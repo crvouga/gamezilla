@@ -11,6 +11,10 @@ import type {
   ContentRevision,
 } from '@libs/game-puzzle-shared-ts/content-types';
 import { packProgress } from '@libs/game-puzzle-shared-ts/pack-progress';
+import {
+  type ContentText,
+  useContentText,
+} from '@libs/moderation-client-ts/use-content-text';
 import { useDecision } from '@libs/permissions-client-ts/use-can';
 import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
 import { contentPlaceOf } from '@libs/puzzle-draft-client-ts/content-places';
@@ -65,20 +69,27 @@ function progressOf(
 function withPreview(
   content: ContentLibrary,
   play: AttemptLibrary,
-  edition: ContentRevision
+  edition: ContentRevision,
+  text: ContentText
 ) {
   return {
     ...edition,
+    title: text.title(edition),
+    description: text.description(edition),
     preview: previewOf(content, edition.kind, edition.definition),
     progress: progressOf(content, play, edition),
   };
 }
 
 function packOf(
-  content: ContentLibrary,
-  play: AttemptLibrary,
+  args: {
+    readonly content: ContentLibrary;
+    readonly play: AttemptLibrary;
+    readonly text: ContentText;
+  },
   packRevisionId: string | null
 ) {
+  const { content, play } = args;
   const pack =
     packRevisionId === null
       ? undefined
@@ -87,7 +98,7 @@ function packOf(
     pack === undefined ? undefined : progressOf(content, play, pack);
   return pack === undefined || progress === undefined
     ? undefined
-    : { title: pack.title, ...progress };
+    : { title: args.text.title(pack), ...progress };
 }
 
 function savedAttempts(args: {
@@ -95,6 +106,7 @@ function savedAttempts(args: {
   play: AttemptLibrary;
   limit: number;
   mode: 'ordinary' | 'playtest';
+  text: ContentText;
 }): readonly ContentLibraryAttempt[] {
   return args.play.attempts
     .slice(0, args.limit)
@@ -108,10 +120,10 @@ function savedAttempts(args: {
           : args.content.drafts.find((entry) => entry.id === attempt.source_id);
       return {
         id: attempt.id,
-        title: source?.title ?? '',
+        title: args.text.title(source),
         preview: source?.definition,
         difficulty: source?.difficulty,
-        pack: packOf(args.content, args.play, attempt.pack_revision_id),
+        pack: packOf(args, attempt.pack_revision_id),
         completed:
           args.mode === 'ordinary' &&
           args.play.completions.some(
@@ -124,7 +136,8 @@ function savedAttempts(args: {
 function ownedDrafts(
   content: ContentLibrary,
   ownerId: string,
-  limit: number
+  limit: number,
+  text: ContentText
 ): readonly ContentLibraryDraft[] {
   return content.documents
     .filter((doc) => doc.owner_id === ownerId)
@@ -136,7 +149,7 @@ function ownedDrafts(
       return {
         id: doc.id,
         kind: doc.kind,
-        title: draft?.title ?? '',
+        title: text.title(draft ?? undefined),
         status: doc.status,
         preview: previewOf(content, doc.kind, draft?.definition ?? ''),
       };
@@ -149,6 +162,7 @@ function publishedEditions(
   page: {
     readonly gameId: string;
     readonly documents: ContentLibrary['documents'];
+    readonly text: ContentText;
   }
 ) {
   const documents = page.documents;
@@ -158,7 +172,7 @@ function publishedEditions(
   );
   return editions
     .toSorted((a, b) => (rank.get(a.id) ?? 0) - (rank.get(b.id) ?? 0))
-    .map((edition) => withPreview(content, play, edition));
+    .map((edition) => withPreview(content, play, edition, page.text));
 }
 
 function useLibraryDenials() {
@@ -179,23 +193,26 @@ function useLibraryDenials() {
 
 function libraryAttempts(
   data: ReturnType<typeof useContentLibraryState>,
-  mode: 'ordinary' | 'playtest'
+  mode: 'ordinary' | 'playtest',
+  text: ContentText
 ) {
   return savedAttempts({
     content: data.content(),
     play: data.play(),
     limit: data.pages.attempts.limit(),
     mode,
+    text,
   });
 }
 
 function useBundledPacks(
   data: ReturnType<typeof useContentLibraryState>,
-  gameId: string
+  gameId: string,
+  text: ContentText
 ) {
   return createMemo(() =>
     shippedPacks(data.content(), gameId).map((pack) =>
-      withPreview(data.content(), data.play(), pack)
+      withPreview(data.content(), data.play(), pack, text)
     )
   );
 }
@@ -208,7 +225,8 @@ export function ContentLibraryScreen(): JSX.Element {
   const { personalDenial, createDenial } = useLibraryDenials();
   const creation = useContentCreate();
   const pages = data.pages;
-  const bundled = useBundledPacks(data, game.id);
+  const text = useContentText();
+  const bundled = useBundledPacks(data, game.id, text);
   const preview = game.client.Preview;
   const Preview = dynamic(() => preview);
   const openEdition = (revisionId: string): void =>
@@ -227,12 +245,13 @@ export function ContentLibraryScreen(): JSX.Element {
       onCreate={creation.create}
       bundledPacks={bundled()}
       personalDenial={personalDenial()}
-      drafts={ownedDrafts(data.content(), myId(), pages.owned.limit())}
-      attempts={libraryAttempts(data, 'ordinary')}
-      playtests={libraryAttempts(data, 'playtest')}
+      drafts={ownedDrafts(data.content(), myId(), pages.owned.limit(), text)}
+      attempts={libraryAttempts(data, 'ordinary', text)}
+      playtests={libraryAttempts(data, 'playtest', text)}
       published={publishedEditions(data.content(), data.play(), {
         gameId: game.id,
         documents: pages.published.documents(),
+        text,
       })}
       syncing={data.isFetching()}
       more={{

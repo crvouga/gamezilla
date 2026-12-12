@@ -1,3 +1,4 @@
+import { userTextArg } from '@libs/moderation-shared-ts/moderated-args';
 import { contentRulesIn } from '@libs/moderation-shared-ts/mutation-content';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import { defineMutation } from '@pkgs/sync-engine-shared-ts/define-mutation';
@@ -72,7 +73,7 @@ async function getUsernameRow(
 
 export const claimUsernameMutation = defineMutation({
   name: 'claimUsername',
-  args: z.object({ username: z.string() }),
+  args: z.object({ username: userTextArg('username') }),
   pendingUx: 'local',
   contentRulesTime: 'replayed',
   constraintErrors: {

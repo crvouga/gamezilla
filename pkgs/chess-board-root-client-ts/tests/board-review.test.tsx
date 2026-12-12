@@ -122,3 +122,31 @@ test('live play leaves wheel and review shortcuts to the browser and ignores emp
     board.unmount();
   }
 });
+
+test('one flick steps once, however far it travels, and a tap steps once', () => {
+  const events: string[] = [];
+  const board = mountBoard({
+    interactive: false,
+    onBrowse: (dir) => events.push(dir),
+  });
+  try {
+    for (const [from, to] of [
+      ['h4', 'a4'],
+      ['a4', 'h4'],
+    ] as const) {
+      board.down({ square: from });
+      board.move({ square: to });
+      board.up({ square: to });
+    }
+    expect(events).toEqual(['forward', 'back']);
+    board.down({ square: 'g5' });
+    board.up({ square: 'g5' });
+    const tapped = board.host.querySelector('[data-square="g5"]');
+    tapped?.dispatchEvent(
+      new MouseEvent('click', { detail: 1, bubbles: true })
+    );
+    expect(events).toEqual(['forward', 'back', 'forward']);
+  } finally {
+    board.unmount();
+  }
+});

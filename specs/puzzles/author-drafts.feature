@@ -21,9 +21,9 @@ Feature: Author private puzzle drafts
 
     Scenario: A saved description and difficulty remain after reopening
       Given Alice owns the puzzle draft "River"
-      And Alice has changed its description to "Connect the riverbanks" and difficulty to "Gentle"
+      And Alice has changed its description to "Connect the riverbanks" and difficulty to "Hard"
       When Alice saves the puzzle draft
-      Then Alice's reopened draft describes "Connect the riverbanks" with difficulty "Gentle"
+      Then Alice's reopened draft describes "Connect the riverbanks" with difficulty "Hard"
 
     Scenario: An incomplete puzzle is still saved as a draft
       Given Alice owns a puzzle draft "River" with missing required details

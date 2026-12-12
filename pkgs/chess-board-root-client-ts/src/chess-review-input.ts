@@ -25,7 +25,6 @@ function swipe(
     y = Math.abs(dy);
   if (y >= threshold && y > x * 1.5) return 'flip';
   if (x < threshold || x <= y * 1.5) return undefined;
-  if (x > width * 0.65) return dx < 0 ? 'end' : 'start';
   return dx < 0 ? 'forward' : 'back';
 }
 

@@ -7,7 +7,7 @@ import type {
   RecordingHaptics,
 } from '@pkgs/device-shared-ts/haptics';
 import { ElementNotFoundError } from '@pkgs/ui-testing-root-shared-ts/element-not-found-error';
-import { readPuzzlePlace } from './puzzle-places';
+import { isPuzzleSetupShown } from './puzzle-places';
 import { readPuzzleBoardPosition } from './puzzle-probe';
 import { stripProbe } from './puzzle-screen-shared';
 
@@ -90,7 +90,6 @@ export async function isPuzzleLimitSignInOffered(
 }
 
 export async function readPuzzleControls(s: ProductHarness, actorId: string) {
-  const place = await readPuzzlePlace(s, actorId);
   return {
     retryOffered: await visible(s, actorId, [Handles.chessPuzzleActionRetry]),
     moveOnOffered:
@@ -100,9 +99,7 @@ export async function readPuzzleControls(s: ProductHarness, actorId: string) {
       Handles.chessPuzzleSummaryNext,
     ]),
     resultShown: await visible(s, actorId, [Handles.chessPuzzleSummary]),
-    feedSettingsOpen:
-      place !== null &&
-      (place.place === 'feed' || place.place.startsWith('feed-')),
+    feedSettingsOpen: await isPuzzleSetupShown(s, actorId),
   };
 }
 

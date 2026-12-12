@@ -28,10 +28,10 @@ import {
   FrameFacts,
   GameSessionBoardLayout,
 } from './game-session-board-layout';
-import type { FramePlaceProps } from './game-session-screen-view';
+import type { FramePlayProps } from './game-session-screen-view';
 import { createRailCommands } from './use-rail-commands';
 
-type Props = FramePlaceProps;
+type Props = FramePlayProps;
 
 function moverName(props: Props): string | null {
   const seats = [props.table.near, ...props.table.others].filter(
@@ -232,17 +232,12 @@ function LiveActions(props: Props): JSX.Element {
       <HeldActions {...props} />
       <Show
         when={commandsOffered(props)}
-        fallback={
-          <BoardViewActions
-            canFlip={props.canFlip}
-            focus={!props.directBoard}
-          />
-        }
+        fallback={<BoardViewActions canFlip={props.canFlip} focus />}
       >
         <FrameGameMenu {...props} rail={rail} />
       </Show>
       <Show when={props.viewerSide === null && commandsOffered(props)}>
-        <BoardViewActions focus={!props.directBoard} />
+        <BoardViewActions focus />
       </Show>
       <MatchActions {...props} rail={rail} />
     </GameActionBar>

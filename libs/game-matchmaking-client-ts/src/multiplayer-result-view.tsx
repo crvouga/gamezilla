@@ -6,16 +6,12 @@ import { FixedGameSession } from '@pkgs/game-ui-client-ts/game-session-layout';
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import {
-  ArrowLeftIcon,
   CheckIcon,
-  CrownIcon,
   HistoryIcon,
   RefreshCwIcon,
-  SlidersHorizontalIcon,
   UsersIcon,
   XIcon,
 } from '@pkgs/ui-root-client-ts/icons';
-import { StackHorizontal } from '@pkgs/ui-root-client-ts/stack';
 import { VisuallyHidden } from '@pkgs/ui-root-client-ts/visually-hidden';
 import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
@@ -29,7 +25,6 @@ import {
   type MultiplayerPlaceFrame,
   MultiplayerStagePlace,
 } from './multiplayer-place-frame';
-import type { MultiplayerPlace } from './multiplayer-places';
 import {
   MultiplayerResultCard,
   type MultiplayerResultShown,
@@ -45,9 +40,9 @@ type ResultProps = MultiplayerPlaceFrame & {
   readonly commands: MultiplayerGameCommands;
   /** Rematch commands need a connection. */
   readonly online: boolean;
-  readonly onOpen: (place: MultiplayerPlace) => void;
-  /** Leaves the matched game (someone who watched it goes back). */
-  readonly onLeave?: (() => void) | undefined;
+  readonly onMoves: () => void;
+  /** The moves sheet is open over the board, with its own list. */
+  readonly movesOpen?: boolean | undefined;
 };
 
 function AcceptRematchButton(props: ResultProps): JSX.Element {
@@ -193,40 +188,27 @@ function Review(props: ResultProps): JSX.Element {
         icon={HistoryIcon}
         variant="outline"
         intent="neutral"
-        onClick={() => props.onOpen({ screen: 'moves' })}
+        onClick={() => props.onMoves()}
         dataSet={{ testid: 'multiplayer-open-moves' }}
       />
     </Show>
   );
 }
 
-function Onward(props: ResultProps): JSX.Element {
+function Flip(props: ResultProps): JSX.Element {
   return (
-    <Show when={props.game.newOpponent || props.game.rematch !== 'none'}>
-      <StackHorizontal gap="sm" testId="multiplayer-onward">
-        <Show when={props.game.newOpponent}>
-          <Button
-            title={<Trans>Game options</Trans>}
-            icon={SlidersHorizontalIcon}
-            variant="ghost"
-            intent="neutral"
-            size="sm"
-            flex={1}
-            onClick={() => props.onOpen({ screen: 'home' })}
-            dataSet={{ testid: 'multiplayer-open-find' }}
-          />
-        </Show>
+    <Show when={props.game.flip}>
+      {(flip) => (
         <Button
-          title={<Trans>Your ratings</Trans>}
-          icon={CrownIcon}
-          variant="ghost"
+          title={<Trans>Flip board</Trans>}
+          icon={RefreshCwIcon}
+          variant="outline"
           intent="neutral"
-          size="sm"
-          flex={1}
-          onClick={() => props.onOpen({ screen: 'ratings', from: 'result' })}
-          dataSet={{ testid: 'multiplayer-open-ratings' }}
+          aria-pressed={flip().flipped}
+          onClick={props.commands.flip}
+          dataSet={{ testid: 'multiplayer-flip-board' }}
         />
-      </StackHorizontal>
+      )}
     </Show>
   );
 }
@@ -235,26 +217,7 @@ function ResultPrimaryAction(props: ResultProps): JSX.Element {
   return (
     <Show
       when={props.game.rematch === 'answer'}
-      fallback={
-        <Show
-          when={props.game.newOpponent}
-          fallback={
-            <Show when={props.game.rematch === 'none' && props.onLeave}>
-              {(leave) => (
-                <Button
-                  title={<Trans>Back to the space</Trans>}
-                  icon={ArrowLeftIcon}
-                  variant="solid"
-                  onClick={() => leave()()}
-                  dataSet={{ testid: 'multiplayer-back' }}
-                />
-              )}
-            </Show>
-          }
-        >
-          <NewOpponent {...props} variant="solid" />
-        </Show>
-      }
+      fallback={<NewOpponent {...props} variant="solid" />}
     >
       <AcceptRematchButton {...props} />
     </Show>
@@ -264,8 +227,7 @@ function ResultPrimaryAction(props: ResultProps): JSX.Element {
 /**
  * The matched game is over: the whole final position, held still, and
  * beside it (under it on a phone) a card that says how it ended and what
- * it did to the person's rating, with a new game at another clock and
- * their ratings one press away. Then one bar: a new opponent at the same
+ * it did to the person's rating. Then one bar: a new opponent at the same
  * clock, a rematch, and the moves, which also sit beside a wide board.
  */
 export function MultiplayerResultView(props: ResultProps): JSX.Element {
@@ -276,7 +238,6 @@ export function MultiplayerResultView(props: ResultProps): JSX.Element {
         notices={props.notices}
         status={null}
         sheet={<MultiplayerResultCard result={props.result} />}
-        sheetFooter={<Onward {...props} />}
         primaryAction={<ResultPrimaryAction {...props} />}
         actions={
           <GameActionBar aria-label={t`What next`} items={[]} width="content">
@@ -285,10 +246,11 @@ export function MultiplayerResultView(props: ResultProps): JSX.Element {
             </Show>
             <RematchSecondary {...props} />
             <Review {...props} />
+            <Flip {...props} />
           </GameActionBar>
         }
         history={
-          <Show when={props.game.moves}>
+          <Show when={!props.movesOpen && props.game.moves}>
             {(moves) => (
               <GameSection title={<Trans>Moves</Trans>}>
                 <MultiplayerMoveList
@@ -296,7 +258,7 @@ export function MultiplayerResultView(props: ResultProps): JSX.Element {
                   perTurn={props.game.players}
                   onChoose={(ply) => {
                     props.commands.chooseMove(ply);
-                    props.onOpen({ screen: 'moves' });
+                    props.onMoves();
                   }}
                 />
               </GameSection>

@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test';
+import { useGameSessionReview } from '@libs/game-session-client-ts/use-game-session-review';
 import {
   sessionEnding,
   sessionMoment,
@@ -140,6 +141,50 @@ function presentationWith(cues: GameCues): GamePresentation<JSX.Element> {
     },
   };
 }
+
+test('the last move stays in review until returning to live play', () => {
+  const game = { ...started, moves: [{ uci: 'a', san: 'A' }] };
+  const mounted: ReturnType<typeof useGameSessionReview>[] = [];
+  function Review(): JSX.Element {
+    const [current] = createSignal(game);
+    const [games] = createSignal({
+      current: game,
+      history: [],
+      elsewhere: null,
+    });
+    mounted.push(useGameSessionReview({ current, games }));
+    return null;
+  }
+  render(() => (
+    <TurnGamesProvider
+      rules={turns}
+      presentations={[presentationWith(() => [])]}
+    >
+      <Review />
+    </TurnGamesProvider>
+  ));
+  const review = mounted[0];
+  if (!review) throw new Error('Review did not mount');
+  expect(review.live()).toBe(true);
+  review.setReviewing(true);
+  flush();
+  expect(review.live()).toBe(false);
+  review.seek(1);
+  flush();
+  expect(review.live()).toBe(false);
+  review.seek(0);
+  flush();
+  expect(review.live()).toBe(false);
+  review.seek(1);
+  flush();
+  expect(review.live()).toBe(false);
+  review.returnLive();
+  flush();
+  expect(review.live()).toBe(false);
+  review.setReviewing(false);
+  flush();
+  expect(review.live()).toBe(true);
+});
 
 function listening(cues: GameCues) {
   const heard: GameCue[] = [];

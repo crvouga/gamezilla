@@ -2,6 +2,8 @@ import {
   LAST_LOCAL_ACCOUNT_ID_KEY,
   SESSION_TOKEN_KEY,
 } from '@libs/auth-shared-ts/auth-storage-keys';
+import { ModerationProvider } from '@libs/moderation-client-ts/moderation-context';
+import { shippedModerationRules } from '@libs/moderation-shared-ts/moderation-rules';
 import { renderWithI18n } from '@pkgs/bun-test-solid-client-ts/render';
 import { ClockProvider } from '@pkgs/clock-client-ts/solid';
 import { SecureStorageStoreProvider } from '@pkgs/secure-storage-root-client-ts/solid';
@@ -46,18 +48,20 @@ export async function mountContentExample(
           <SyncEngineProvider value={engine ?? client.engine}>
             <MutationClientContext value={mutations}>
               <ThemeProvider fixedLayout={{ width: 390, height: 844 }}>
-                <SurfaceStackProvider>
-                  <ToastProvider>
-                    <ContentExampleHost>
-                      <ContentExampleClient
-                        gameId={s.game.id}
-                        title={s.game.title}
-                        content={s.content}
-                        client={s.game.client}
-                      />
-                    </ContentExampleHost>
-                  </ToastProvider>
-                </SurfaceStackProvider>
+                <ModerationProvider rules={shippedModerationRules()}>
+                  <SurfaceStackProvider>
+                    <ToastProvider>
+                      <ContentExampleHost>
+                        <ContentExampleClient
+                          gameId={s.game.id}
+                          title={s.game.title}
+                          content={s.content}
+                          client={s.game.client}
+                        />
+                      </ContentExampleHost>
+                    </ToastProvider>
+                  </SurfaceStackProvider>
+                </ModerationProvider>
               </ThemeProvider>
             </MutationClientContext>
           </SyncEngineProvider>

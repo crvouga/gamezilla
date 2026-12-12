@@ -256,7 +256,7 @@ export function useFrameBoard(
   model: GameSessionScreenModel,
   review: GameSessionReview,
   arrival: Accessor<GameArrival | null>,
-  options: { suggested: Accessor<string | null>; reviewing: Accessor<boolean> }
+  suggested: Accessor<string | null>
 ): FrameBoard {
   const presentation = useGamePresentation();
   const cues = useGameCuePort();
@@ -280,7 +280,7 @@ export function useFrameBoard(
         orientation,
         syncKey: reset,
         arrival,
-        suggested: options.suggested,
+        suggested,
         onAction: (action) => {
           void model.choose(gestureChoice(model, action)).catch(() => {
             cues.play('refused');
@@ -291,7 +291,7 @@ export function useFrameBoard(
       reviewNavigation(
         review,
         () =>
-          options.reviewing() && presentation(position()).directBoard === true
+          review.reviewing() && presentation(position()).directBoard === true
       )
     ),
     () => presentation(position()).canFlip

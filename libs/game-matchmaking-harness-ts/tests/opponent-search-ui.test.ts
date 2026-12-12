@@ -26,10 +26,6 @@ test('an immediate assignment completes the ordinary search without requiring a 
     })
   );
   await run[Symbol.asyncDispose]();
-  expect(pressed).toEqual([
-    'multiplayer-open-time-control',
-    'multiplayer-time-control-2-1',
-    'multiplayer-find',
-  ]);
+  expect(pressed).toEqual(['multiplayer-time-control-2-1', 'multiplayer-find']);
   expect(disposed).toBe(1);
 });

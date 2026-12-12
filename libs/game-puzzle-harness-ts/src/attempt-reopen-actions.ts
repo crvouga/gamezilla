@@ -3,6 +3,7 @@ import {
   readAttemptLibrary,
 } from '@libs/game-puzzle-shared-ts/attempt-library';
 import { readContentLibrary } from '@libs/game-puzzle-shared-ts/content-library';
+import { storedText } from '@libs/moderation-shared-ts/user-written';
 import { defineAction } from '@pkgs/harness-root-shared-ts/define-action';
 import { startAttemptFor } from './attempt-actions';
 import { contentClient } from './content-actions';
@@ -18,7 +19,8 @@ export async function startPuzzleAgainFor(
   const content = await readContentLibrary(db);
   const play = await readAttemptLibrary(db);
   const revision = content.revisions.find(
-    (edition) => edition.kind === 'puzzle' && edition.title === title
+    (edition) =>
+      edition.kind === 'puzzle' && storedText(edition.title) === title
   );
   const game =
     revision === undefined

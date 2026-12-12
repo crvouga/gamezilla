@@ -34,7 +34,6 @@ export function usePuzzlePlayerControls(args: ControlsArgs): {
   onRetry: () => void;
   onSkip: () => void;
   onNext: () => void;
-  backToRoot: () => void;
 } {
   const firstSolveIdx = usePlayFeedback(args);
   const hintStage = createMemo(() =>
@@ -72,7 +71,6 @@ export function usePuzzlePlayerControls(args: ControlsArgs): {
     onRetry: handlers.onRetry,
     onSkip: handlers.onSkip,
     onNext: handlers.onNext,
-    backToRoot: handlers.backToRoot,
   };
 }
 

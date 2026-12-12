@@ -79,7 +79,7 @@ const TASK_COST_FLOORS: Readonly<Record<string, number>> = {
   '@libs/chess-root-harness-ts#test': 47,
   '@libs/connect-four-harness-ts#test': 40,
   '@libs/pong-harness-ts#test': 30,
-  '@libs/battleship-client-ts#test': 45,
+  '@libs/battleship-client-ts#test': 65,
   '@apps/product-ts#verify:bundle-budget': 25,
   '@apps/product-ts#verify:worker-bundle': 25,
   '@apps/product-ts#verify:worker-retirement': 25,
@@ -93,7 +93,8 @@ function largeTypeCheck(taskId: string): boolean {
 }
 
 function typeCostFloor(taskId: string): number {
-  if (largeTypeCheck(taskId)) return 30;
+  if (largeTypeCheck(taskId)) return 40;
+  if (taskId.endsWith('-harness-ts#test')) return 30;
   if (taskId.endsWith('#tc')) return 20;
   if (taskId.includes('#test')) return 18;
   if (taskId.endsWith('#lint')) return 6;
@@ -120,7 +121,9 @@ function runnerForTask(loads: readonly number[]) {
 }
 
 function uiOrHarness(taskId: string): boolean {
-  return taskId.startsWith('@apps/') || /-(client|harness)-ts#/.test(taskId);
+  return (
+    taskId.startsWith('@apps/') || /[-\/](client|harness)-ts#/.test(taskId)
+  );
 }
 
 export function partitionPrTasks(

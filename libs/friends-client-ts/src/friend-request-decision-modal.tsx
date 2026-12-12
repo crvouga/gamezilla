@@ -1,4 +1,5 @@
 import { useModeration } from '@libs/moderation-client-ts/moderation-context';
+import { storedText } from '@libs/moderation-shared-ts/user-written';
 import { notificationActionCue } from '@libs/notifications-client-ts/notification-action-cue';
 import { displayNotification } from '@libs/notifications-client-ts/notification-display';
 import type { Notification } from '@libs/notifications-shared-ts/notification';
@@ -241,7 +242,7 @@ export function FriendRequestDecisionModal(
         />
         <ViewProfileButton
           interaction={props.interaction}
-          username={profile().username}
+          username={storedText(profile().username)}
           decision={decision}
           onClose={props.onClose}
         />

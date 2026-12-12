@@ -145,6 +145,7 @@
         "@pkgs/room-root-server-ts": "workspace:*",
         "@pkgs/secrets-config-server-ts": "workspace:*",
         "@pkgs/sql-client-postgres-server-ts": "workspace:*",
+        "@pkgs/sync-engine-shared-ts": "workspace:*",
         "@types/better-sqlite3": "catalog:",
         "@types/bun": "catalog:",
         "@types/pg": "catalog:",
@@ -1610,6 +1611,7 @@
       "dependencies": {
         "@libs/auth-shared-ts": "workspace:*",
         "@libs/friends-shared-ts": "workspace:*",
+        "@libs/moderation-shared-ts": "workspace:*",
         "@libs/notifications-server-ts": "workspace:*",
         "@libs/notifications-shared-ts": "workspace:*",
         "@libs/profile-shared-ts": "workspace:*",
@@ -1640,6 +1642,7 @@
       "name": "@libs/friends-shared-ts",
       "version": "0.0.0",
       "dependencies": {
+        "@libs/moderation-shared-ts": "workspace:*",
         "@libs/permissions-shared-ts": "workspace:*",
         "@libs/profile-shared-ts": "workspace:*",
         "@libs/sub-shared-ts": "workspace:*",
@@ -1908,6 +1911,8 @@
         "@libs/auth-client-ts": "workspace:*",
         "@libs/game-puzzle-catalogue-shared-ts": "workspace:*",
         "@libs/game-puzzle-shared-ts": "workspace:*",
+        "@libs/moderation-client-ts": "workspace:*",
+        "@libs/moderation-shared-ts": "workspace:*",
         "@libs/permissions-client-ts": "workspace:*",
         "@libs/permissions-shared-ts": "workspace:*",
         "@libs/profile-client-ts": "workspace:*",
@@ -1978,6 +1983,8 @@
         "@libs/game-puzzle-client-ts": "workspace:*",
         "@libs/game-puzzle-server-ts": "workspace:*",
         "@libs/game-puzzle-shared-ts": "workspace:*",
+        "@libs/moderation-client-ts": "workspace:*",
+        "@libs/moderation-shared-ts": "workspace:*",
         "@libs/permissions-client-ts": "workspace:*",
         "@libs/permissions-harness-ts": "workspace:*",
         "@libs/permissions-shared-ts": "workspace:*",
@@ -2042,6 +2049,7 @@
       },
       "devDependencies": {
         "@libs/app-config-shared-ts": "workspace:*",
+        "@libs/moderation-shared-ts": "workspace:*",
         "@pkgs/db-schema-root-shared-ts": "workspace:*",
         "@pkgs/db-schema-sqlite-shared-ts": "workspace:*",
         "@pkgs/sql-client-sqlite-root-shared-ts": "workspace:*",
@@ -2057,6 +2065,7 @@
       "version": "0.0.0",
       "dependencies": {
         "@libs/game-matchmaking-shared-ts": "workspace:*",
+        "@libs/moderation-shared-ts": "workspace:*",
         "@libs/observability-shared-ts": "workspace:*",
         "@libs/permissions-shared-ts": "workspace:*",
         "@libs/spaces-shared-ts": "workspace:*",
@@ -2872,6 +2881,7 @@
         "@pkgs/sync-engine-shared-ts": "workspace:*",
         "@pkgs/word-filter-shared-ts": "workspace:*",
         "unique-names-generator": "catalog:",
+        "zod": "catalog:",
       },
       "devDependencies": {
         "@pkgs/property-shared-ts": "workspace:*",
@@ -3482,8 +3492,6 @@
         "@libs/auth-shared-ts": "workspace:*",
         "@libs/moderation-client-ts": "workspace:*",
         "@libs/moderation-shared-ts": "workspace:*",
-        "@libs/permissions-client-ts": "workspace:*",
-        "@libs/permissions-shared-ts": "workspace:*",
         "@libs/profile-shared-ts": "workspace:*",
         "@libs/sub-client-ts": "workspace:*",
         "@libs/test-ids-shared-ts": "workspace:*",
@@ -3561,7 +3569,6 @@
         "@dicebear/core": "catalog:",
         "@libs/auth-shared-ts": "workspace:*",
         "@libs/moderation-shared-ts": "workspace:*",
-        "@libs/permissions-shared-ts": "workspace:*",
         "@libs/sub-shared-ts": "workspace:*",
         "@pkgs/assert-root-shared-ts": "workspace:*",
         "@pkgs/attribute-shared-ts": "workspace:*",
@@ -3625,6 +3632,7 @@
       "dependencies": {
         "@libs/auth-client-ts": "workspace:*",
         "@libs/game-puzzle-shared-ts": "workspace:*",
+        "@libs/moderation-client-ts": "workspace:*",
         "@libs/permissions-client-ts": "workspace:*",
         "@pkgs/async-root-shared-ts": "workspace:*",
         "@pkgs/lingui-solid-client-ts": "workspace:*",
@@ -3649,6 +3657,7 @@
       "version": "0.0.0",
       "dependencies": {
         "@libs/game-puzzle-shared-ts": "workspace:*",
+        "@libs/moderation-client-ts": "workspace:*",
         "@libs/permissions-client-ts": "workspace:*",
         "@libs/permissions-shared-ts": "workspace:*",
         "@libs/puzzle-draft-client-ts": "workspace:*",
@@ -3698,6 +3707,7 @@
       "version": "0.0.0",
       "dependencies": {
         "@libs/game-puzzle-shared-ts": "workspace:*",
+        "@libs/moderation-client-ts": "workspace:*",
         "@libs/permissions-client-ts": "workspace:*",
         "@libs/puzzle-draft-client-ts": "workspace:*",
         "@libs/puzzle-publication-client-ts": "workspace:*",
@@ -4024,6 +4034,7 @@
       "name": "@libs/search-client-ts",
       "version": "0.0.0",
       "dependencies": {
+        "@libs/moderation-shared-ts": "workspace:*",
         "@libs/permissions-client-ts": "workspace:*",
         "@libs/search-shared-ts": "workspace:*",
         "@libs/sub-client-ts": "workspace:*",
@@ -4041,6 +4052,7 @@
         "solid-js": "catalog:",
       },
       "devDependencies": {
+        "@libs/moderation-client-ts": "workspace:*",
         "@libs/profile-client-ts": "workspace:*",
         "@libs/profile-shared-ts": "workspace:*",
         "@typescript/native": "catalog:",
@@ -4318,6 +4330,7 @@
       "version": "0.0.0",
       "dependencies": {
         "@libs/auth-shared-ts": "workspace:*",
+        "@libs/moderation-shared-ts": "workspace:*",
         "@libs/permissions-server-ts": "workspace:*",
         "@libs/permissions-shared-ts": "workspace:*",
         "@libs/profile-shared-ts": "workspace:*",
@@ -4681,6 +4694,9 @@
     "libs/user-search-shared-ts": {
       "name": "@libs/user-search-shared-ts",
       "version": "0.0.0",
+      "dependencies": {
+        "@pkgs/moderation-shared-ts": "workspace:*",
+      },
       "devDependencies": {
         "@typescript/native": "catalog:",
         "typescript": "catalog:",

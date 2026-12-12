@@ -8,13 +8,13 @@ export const friendRequests = defineQuery({
     const actor = ctx.env.actorId;
     const rows = await ctx.db.query(sql`
       SELECT
-        id, from_user_id, to_user_id, status, message,
+        id, from_user_id, to_user_id, status,
         created_at, updated_at, responded_at, deleted_at
       FROM friends_requests
       WHERE from_user_id = ${actor}
       UNION
       SELECT
-        id, from_user_id, to_user_id, status, message,
+        id, from_user_id, to_user_id, status,
         created_at, updated_at, responded_at, deleted_at
       FROM friends_requests
       WHERE to_user_id = ${actor}

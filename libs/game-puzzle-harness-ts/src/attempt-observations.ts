@@ -6,6 +6,7 @@ import {
 } from '@libs/game-puzzle-shared-ts/attempt-library';
 import { decodeAttemptHistory } from '@libs/game-puzzle-shared-ts/attempt-types';
 import { readContentLibrary } from '@libs/game-puzzle-shared-ts/content-library';
+import { storedText } from '@libs/moderation-shared-ts/user-written';
 import { contentClient } from './content-actions';
 import type { ContentHarness } from './content-system';
 import { exampleContentCatalog } from './example-app';
@@ -54,7 +55,7 @@ export async function ordinaryCompletionTitles(
   return play.completions.flatMap((completion) =>
     content.revisions
       .filter((edition) => edition.id === completion.puzzle_revision_id)
-      .map((edition) => edition.title)
+      .map((edition) => storedText(edition.title))
   );
 }
 
@@ -69,7 +70,7 @@ export async function ordinaryAttemptTitles(
     .flatMap((attempt) =>
       content.revisions
         .filter((edition) => edition.id === attempt.source_id)
-        .map((edition) => edition.title)
+        .map((edition) => storedText(edition.title))
     );
 }
 

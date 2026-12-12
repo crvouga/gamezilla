@@ -13,12 +13,8 @@ import { fn } from 'storybook/test';
 import { createJSXDecorator } from 'storybook-solidjs-vite';
 import type { PuzzleBoardMarks } from './puzzle-client';
 import { PuzzleMoveHistory } from './puzzle-move-history';
-import {
-  STORY_FEED,
-  useStoryFeedSettings,
-  useStoryPuzzlePlaces,
-} from './puzzle-places-story.example';
 import type {
+  PuzzleFeedSettingsModel,
   PuzzleLineModel,
   PuzzleResultModel,
   PuzzleStageScreenViewProps,
@@ -28,7 +24,35 @@ import type { PuzzleMoveWriting } from './use-puzzle-notation';
 
 export const STORY_FEED_CONFIG = DEFAULT_PUZZLE_FEED_CONFIG;
 
-export { STORY_FEED };
+const STORY_THEME_LABELS: Readonly<Record<string, string>> = {
+  mate: 'Checkmate',
+  mateIn2: 'Mate in 2',
+  opening: 'Opening',
+  sacrifice: 'Sacrifice',
+  fork: 'Fork',
+  pin: 'Pin',
+  skewer: 'Skewer',
+  discoveredAttack: 'Discovered attack',
+  endgame: 'Endgame',
+  middlegame: 'Middlegame',
+};
+
+const storyThemeLabel = (theme: string): string =>
+  STORY_THEME_LABELS[theme] ?? theme;
+
+export const STORY_FEED: PuzzleFeedSettingsModel = {
+  status: 'ready',
+  config: DEFAULT_PUZZLE_FEED_CONFIG,
+  target: 1500,
+  profileRating: 1500,
+  matched: 1240,
+  total: 3000,
+  themes: {
+    choices: Object.keys(STORY_THEME_LABELS),
+    label: storyThemeLabel,
+  },
+  onChange: fn(),
+};
 
 const WRITING: PuzzleMoveWriting = {
   notation: () => 'san',
@@ -296,11 +320,8 @@ export const PUZZLE_PLAY_STORY_CONTROLS_EXCLUDE = [
   'legend',
   'board',
   'line',
-  'feed',
   'result',
   'share',
-  'denial',
-  'notices',
   'probe',
   'overlay',
 ] as const;
@@ -310,10 +331,6 @@ export type PuzzlePlayStoryArgs = PuzzleStageScreenViewProps;
 export { PuzzleStageScreenView, type PuzzleStageScreenViewProps };
 
 export const PUZZLE_PLAY_STORY_ARGS: PuzzleStageScreenViewProps = {
-  stage: 'playing',
-  place: { screen: 'play' },
-  onOpen: fn(),
-  onBack: fn(),
   statusKind: 'started',
   solverSide: 'White',
   coach: {
@@ -333,8 +350,7 @@ export const PUZZLE_PLAY_STORY_ARGS: PuzzleStageScreenViewProps = {
   onRetry: fn(),
   onSkip: fn(),
   onNext: fn(),
-  onIncludeAllPuzzles: fn(),
-  feed: STORY_FEED,
+  themeLabel: storyThemeLabel,
   result: STORY_NO_RESULT,
   share: { onShare: fn() },
 };
@@ -344,21 +360,10 @@ function StoryPuzzlePlay(props: {
   readonly scene: PuzzleScene;
   readonly Board: (props: StoryPuzzleBoardProps) => JSX.Element;
 }): JSX.Element {
-  const places = useStoryPuzzlePlaces({
-    stage: () => props.args.stage,
-    place: () => props.args.place,
-    onOpen: (place) => props.args.onOpen(place),
-    onBack: () => props.args.onBack(),
-  });
-  const feed = useStoryFeedSettings(() => props.args.feed, places.home);
   const Board = props.Board;
   return (
     <PuzzleStageScreenView
       {...props.args}
-      place={places.place()}
-      onOpen={places.onOpen}
-      onBack={places.onBack}
-      feed={feed()}
       line={storyLine({
         count: props.scene.plies,
         selected: props.scene.selected,

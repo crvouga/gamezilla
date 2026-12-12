@@ -24,7 +24,7 @@ import { present } from '@pkgs/assert-root-shared-ts/present';
 import { type GameSide, gameSides } from '@pkgs/turn-game-shared-ts/game-rules';
 import { showGameSessions } from './game-navigation';
 import { playGameSessionHistory } from './game-session-history';
-import { showGameSessionHome } from './game-session-places';
+import { closeGameSessionSheets } from './game-session-places';
 import { readGameSessionProbe } from './game-session-probe';
 import {
   configureGameSession,
@@ -233,7 +233,7 @@ async function startGameSession(
   const before = await readGameSessionProbe(s, host);
   if (before === null) throw new Error(`${host} sees no game session`);
   queueRoomDraws(s, draws);
-  await showGameSessionHome(s, host);
+  await closeGameSessionSheets(s, host);
   await (await actorUi(s, host)).get('game-session-start').tap();
   const refused = await waitGameSessionSettled(s, host, before.settled);
   if (refused !== '') throw new Error(`could not establish start: ${refused}`);

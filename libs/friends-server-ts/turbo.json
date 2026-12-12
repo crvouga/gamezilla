@@ -6,6 +6,7 @@
       "dependsOn": [
         "@libs/auth-shared-ts#src",
         "@libs/friends-shared-ts#src",
+        "@libs/moderation-shared-ts#src",
         "@libs/notifications-server-ts#src",
         "@libs/notifications-shared-ts#src",
         "@libs/permissions-shared-ts#src",

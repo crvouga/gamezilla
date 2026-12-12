@@ -1,4 +1,5 @@
 import { afterEach, beforeAll, expect, test } from 'bun:test';
+import { markWritten } from '@libs/moderation-shared-ts/user-written';
 import { SearchScreenView } from '@libs/search-client-ts/search-screen-view';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { prefetchDeferred } from '@pkgs/async-root-shared-ts/deferred';
@@ -39,8 +40,16 @@ test('the people found by a search are listed once the list has been prefetched'
                 needsConnection: false,
                 failed: false,
                 results: [
-                  { userId: 'u1', username: 'jordan', avatarConfig: null },
-                  { userId: 'u2', username: 'jordyn', avatarConfig: null },
+                  {
+                    userId: 'u1',
+                    username: markWritten('username', 'jordan'),
+                    avatarConfig: null,
+                  },
+                  {
+                    userId: 'u2',
+                    username: markWritten('username', 'jordyn'),
+                    avatarConfig: null,
+                  },
                 ],
               }}
               renderUserRow={(user) => <span>{user.username}</span>}

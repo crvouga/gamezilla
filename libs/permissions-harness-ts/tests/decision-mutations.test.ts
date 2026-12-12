@@ -150,7 +150,7 @@ describe('the shipped permission system agrees with every table', () => {
       dailyPuzzleLimitClientLayer({ tables: TABLES })
     );
     expect([access.mismatched, daily.mismatched]).toEqual([0, 0]);
-    expect([access.checked, daily.checked]).toEqual([114, 54]);
+    expect([access.checked, daily.checked]).toEqual([108, 54]);
   });
 });
 

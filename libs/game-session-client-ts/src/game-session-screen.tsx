@@ -2,37 +2,33 @@ import type { PlayMode } from '@libs/game-session-shared-ts/game-session-state';
 import { DecisionGate } from '@libs/permissions-client-ts/decision-gate';
 import { UserProfileAvatar } from '@libs/profile-client-ts/user-profile-avatar';
 import { UserUsername } from '@libs/profile-client-ts/user-username';
+import { ModeScreens } from '@libs/spaces-client-ts/mode-screens';
 import { useSpaceRoomSessionId } from '@libs/spaces-client-ts/space-room-context';
 import {
   DefineBackButton,
   useGameChoicesName,
 } from '@libs/spaces-client-ts/spaces-nav-context';
+import { useModeVisit } from '@libs/spaces-client-ts/use-mode-visit';
 import { useGamePresentation } from '@pkgs/turn-game-client-ts/turn-games-context';
-import { useScreenPlace } from '@pkgs/turn-game-client-ts/use-screen-place';
 import { dynamic, type JSX } from '@solidjs/web';
-import { createEffect, Show } from 'solid-js';
+import { Show } from 'solid-js';
 import {
   FrameBoardMount,
   useBoardLineStatus,
   useFrameBoard,
 } from './game-frame-play';
 import { useFrameResult } from './game-frame-result';
-import type {
-  FrameConnection,
-  FramePeople,
-  FramePhase,
-} from './game-frame-view-types';
+import { createFrameConfirm, FrameConfirmDialog } from './game-frame-shell';
+import type { FrameConnection, FramePeople } from './game-frame-view-types';
 import { useFrameWatcherCount } from './game-frame-watchers';
-import { GameSessionBack } from './game-session-back';
 import { useRefusalText } from './game-session-error';
 import { useOtherGame } from './game-session-other-game';
-import { GAME_SESSION_PLACES } from './game-session-places';
 import { GameSessionSetupBoard } from './game-session-private-setup';
 import { frameConnection, useFrameStatus } from './game-session-status';
 import { GameSessionTest } from './game-session-test';
 import { PlayBotsScreenView } from './play-bots-screen-view';
 import { PlayFriendScreenView } from './play-friend-screen-view';
-import { SessionDenial } from './session-screen-view';
+import { framePlays, SessionDenial } from './session-screen-view';
 import { createLossAfterFirstConnection } from './settled-connection-loss';
 import {
   useFrameBoardState,
@@ -74,21 +70,6 @@ type FrameProps = {
   mode: PlayMode;
 };
 
-function useGameSessionPlace(
-  model: GameSessionScreenModel,
-  review: ReturnType<typeof useGameSessionReview>
-) {
-  const phase = (): FramePhase => model.current()?.status ?? 'none';
-  const navigation = useScreenPlace(GAME_SESSION_PLACES, phase);
-  createEffect(
-    () => navigation.place().screen !== 'moves',
-    (away) => {
-      if (away) review.returnLive();
-    }
-  );
-  return { phase, ...navigation };
-}
-
 function useFramePresentationFacts(model: FrameProps['model']) {
   const presentation = useGamePresentation();
   const shown = () => {
@@ -118,16 +99,29 @@ function useStageStatus(
   );
 }
 
-function returnFromGameSession(
+function useLeavePlay(
   model: GameSessionScreenModel,
+  canResign: () => boolean,
   backFromBoard: FrameProps['onBackFromBoard']
 ) {
-  return (): void => {
+  const visit = useModeVisit();
+  const confirm = createFrameConfirm();
+  const leave = (): void => {
     const game = model.current();
-    if (game === null) model.back();
-    else if (game.status === 'configuring') void model.leaveSetup();
-    else backFromBoard(model.underWay() || !model.connected());
+    if (game === null) return;
+    const away = (): void => visit.dismiss(game.id);
+    if (game.status !== 'active') return away();
+    if (canResign()) return confirm.ask('resign', away);
+    backFromBoard(true);
   };
+  return { confirm, leave };
+}
+
+function useShownConnection(model: GameSessionScreenModel) {
+  const lost = createLossAfterFirstConnection(
+    () => frameConnection(model) !== 'online'
+  );
+  return (): FrameConnection => (lost() ? frameConnection(model) : 'online');
 }
 
 function useHeardTable(model: GameSessionScreenModel) {
@@ -139,16 +133,17 @@ function useHeardTable(model: GameSessionScreenModel) {
 function useFrameState(props: FrameProps) {
   const model = props.model;
   const review = useGameSessionReview(model);
-  const place = useGameSessionPlace(model, review);
   const heard = useHeardTable(model);
   const live = useLiveCoach(model);
-  const reviewed = useFrameReview(model, review, place.place);
-  const board = useFrameBoard(model, review, heard.arrival, {
-    suggested: () =>
+  const reviewed = useFrameReview(model, review);
+  const board = useFrameBoard(
+    model,
+    review,
+    heard.arrival,
+    () =>
       (review.live() ? live.pointed() : null) ??
-      reviewed.pointed(review.displayedPly()),
-    reviewing: () => place.place().screen === 'moves',
-  });
+      reviewed.pointed(review.displayedPly())
+  );
   const refusal = useRefusalText();
   const status = useStageStatus(model, board);
   const setup = useFrameSetup(model);
@@ -162,16 +157,15 @@ function useFrameState(props: FrameProps) {
   const shown = useFramePresentationFacts(model);
   const other = useOtherGame(model, shown.name);
   const Screen = dynamic(() => views[model.current()?.mode ?? props.mode]);
-  const leave = returnFromGameSession(model, props.onBackFromBoard);
-  const connectionLost = createLossAfterFirstConnection(
-    () => frameConnection(model) !== 'online'
+  const leave = useLeavePlay(
+    model,
+    () => play().canResign || play().heldResign,
+    props.onBackFromBoard
   );
-  const connection = (): FrameConnection =>
-    connectionLost() ? frameConnection(model) : 'online';
+  const connection = useShownConnection(model);
   return {
     model,
     review,
-    place,
     heard,
     live,
     reviewed,
@@ -210,12 +204,8 @@ function FrameScreenView(props: FrameScreenViewProps): JSX.Element {
       goal={frame.shown.goal()}
       ruleReminder={frame.shown.ruleReminder()}
       otherGame={frame.other.notice()}
-      phase={frame.place.phase()}
-      place={frame.place.place()}
-      onOpen={frame.place.open}
-      onClose={() => {
-        frame.place.back();
-      }}
+      phase={model.current()?.status ?? 'none'}
+      confirm={frame.leave.confirm}
       viewerSide={model.mySide()}
       watchers={frame.heard.watchers()}
       connection={frame.connection()}
@@ -251,9 +241,10 @@ function FrameScreenView(props: FrameScreenViewProps): JSX.Element {
       onRandomSetup={async () => {
         model.privateSetup.random();
       }}
-      onBack={frame.leave}
+      onBack={frame.leave.leave}
       onSeek={frame.reviewed.seek}
       onReturnLive={frame.review.returnLive}
+      onReviewing={frame.review.setReviewing}
       onSelectRecord={frame.review.select}
       onOpenHistory={() => model.openHistory?.()}
     />
@@ -262,17 +253,23 @@ function FrameScreenView(props: FrameScreenViewProps): JSX.Element {
 
 function GameSessionFrame(props: FrameProps): JSX.Element {
   const frame = useFrameState(props);
+  const screen = () => <FrameScreenView frame={frame} title={props.title} />;
   return (
     <>
-      <GameSessionBack
-        game={frame.model.current()}
-        canResign={frame.play().canResign || frame.play().heldResign}
-        backWithinGame={frame.place.back}
-        leave={frame.leave}
-        resign={() => frame.model.choose({ operation: 'resign' })}
-      />
       {frame.other.title()}
-      <FrameScreenView frame={frame} title={props.title} />
+      <ModeScreens
+        playing={framePlays(frame.model.current()?.status ?? 'none')}
+        setup={screen}
+        play={screen}
+        leavePlay={frame.leave.leave}
+        leaveSetup={() => void frame.model.leaveSetup()}
+      />
+      <FrameConfirmDialog
+        confirm={frame.leave.confirm}
+        onChoose={frame.model.choose}
+        beforeGame={frame.model.current()?.status === 'configuring'}
+        drawnByResigning={frame.model.sides().length > 2}
+      />
       <GameSessionTest model={frame.model} review={frame.review} />
     </>
   );
