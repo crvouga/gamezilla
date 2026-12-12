@@ -39,10 +39,14 @@ const IDLE_SNAPSHOT: TtsPlayerSnapshot = {
   durationMs: null,
 };
 
+type OpenRecording = () => Promise<TtsSynthesizeResponse>;
+
 type TtsRuntime = {
+  readonly preloadRecording: (args: TtsArgs) => Promise<OpenRecording>;
   readonly loadRecording: (args: TtsArgs) => Promise<TtsSynthesizeResponse>;
   readonly player: TtsPlayerController;
   readonly runPlay: typeof playSynthesized;
+  readonly dispose: () => void;
 };
 
 type LazyTtsOptions = {
@@ -74,27 +78,23 @@ async function buildTtsRuntime(options: {
     objectStore: options.objectStore,
     fetch: options.fetch,
   });
+  const player = playerMod.createTtsPlayerController({ audio: options.audio });
   return {
-    loadRecording: (args) =>
-      client.loadRecording({
-        text: args.text,
-        voice: args.voice,
-        format: args.format,
-        signal: args.signal,
-      }),
-    player: playerMod.createTtsPlayerController({ audio: options.audio }),
+    preloadRecording: (args) => client.preloadRecording(args),
+    loadRecording: (args) => client.loadRecording(args),
+    player,
     runPlay: playMod.playSynthesized,
+    dispose: () => {
+      player.dispose();
+      client.dispose();
+    },
   };
-}
-
-function release(recording: TtsSynthesizeResponse) {
-  if (recording.url.startsWith('blob:')) URL.revokeObjectURL(recording.url);
 }
 
 function preloadRecordings(
   load: () => Promise<TtsRuntime>,
   signal: AbortSignal,
-  recordings: Map<string, TtsSynthesizeResponse>
+  recordings: Map<string, OpenRecording>
 ) {
   const lines = coachRecordings().values();
   async function worker() {
@@ -102,7 +102,7 @@ function preloadRecordings(
       if (signal.aborted) return;
       await load()
         .then((rt) =>
-          rt.loadRecording({
+          rt.preloadRecording({
             text,
             voice: DEFAULT_TTS_VOICE,
             format: 'mp3',
@@ -110,8 +110,7 @@ function preloadRecordings(
           })
         )
         .then((result) => {
-          if (signal.aborted) release(result);
-          else recordings.set(text, result);
+          if (!signal.aborted) recordings.set(text, result);
         })
         .catch(() => undefined);
     }
@@ -131,7 +130,7 @@ function createRuntimeLoader(options: LazyTtsOptions) {
       (built) => {
         if (disposed) {
           pending = null;
-          built.player.dispose();
+          built.dispose();
           throw new Error('TtsProvider disposed');
         }
         unsubscribe = built.player.subscribe(() => {
@@ -156,7 +155,8 @@ function createRuntimeLoader(options: LazyTtsOptions) {
     dispose: () => {
       disposed = true;
       unsubscribe?.();
-      runtime?.player.dispose();
+      unsubscribe = null;
+      runtime?.dispose();
       runtime = null;
       pending = null;
     },
@@ -164,7 +164,7 @@ function createRuntimeLoader(options: LazyTtsOptions) {
 }
 
 function createLazyTtsController(options: LazyTtsOptions) {
-  const recordings = new Map<string, TtsSynthesizeResponse>();
+  const recordings = new Map<string, OpenRecording>();
   let preloadOnly = false;
   let active: AbortSignal | undefined;
   const runtime = createRuntimeLoader(options);
@@ -182,16 +182,12 @@ function createLazyTtsController(options: LazyTtsOptions) {
       active = args.signal;
       const rt = await loadRuntime();
       if (active !== args.signal || args.signal.aborted) return;
-      await rt.runPlay(
-        args,
-        ready ? () => Promise.resolve(ready) : rt.loadRecording,
-        async (result) => {
-          if (active !== args.signal) return;
-          options.setCurrentText(args.text);
-          await rt.player.play(result.url);
-          await rt.player.settledStart();
-        }
-      );
+      await rt.runPlay(args, ready ?? rt.loadRecording, async (result) => {
+        if (active !== args.signal) return;
+        options.setCurrentText(args.text);
+        await rt.player.play(result.url);
+        await rt.player.settledStart();
+      });
     },
     stop: (owner?: AbortSignal): void => {
       if (owner && owner !== active) return;
@@ -201,7 +197,6 @@ function createLazyTtsController(options: LazyTtsOptions) {
     dispose: (): void => {
       active = undefined;
       runtime.dispose();
-      for (const recording of recordings.values()) release(recording);
       recordings.clear();
     },
   };

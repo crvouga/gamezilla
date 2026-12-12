@@ -3,6 +3,7 @@ import { present } from '@pkgs/assert-root-shared-ts/present';
 import { HttpClientProvider } from '@pkgs/http-client-client-ts/solid';
 import { ObjectStoreProvider } from '@pkgs/object-store-root-client-ts/solid';
 import { ObjectStoreImplInMemory } from '@pkgs/object-store-root-shared-ts/impl-in-memory';
+import { ObjectStorePrefix } from '@pkgs/object-store-root-shared-ts/prefixes';
 import { AudioPlaybackProvider } from '@pkgs/sounds-client-ts/solid';
 import { createInMemoryAudioPlaybackPort } from '@pkgs/sounds-shared-ts/in-memory-audio-playback-port';
 import type {
@@ -72,7 +73,11 @@ test('an unchanged observation keeps its pending speech, while a new context can
     text,
     format: 'mp3',
   });
-  await store.put(key, new Uint8Array([1]), 'audio/mpeg');
+  await store.put(
+    `${ObjectStorePrefix.ttsAudio}${key}`,
+    new Uint8Array([1]),
+    'audio/mpeg'
+  );
   const pending = Promise.withResolvers<string>();
   const started = Promise.withResolvers<void>();
   store.getUri = () => {
@@ -117,7 +122,11 @@ async function cacheSpoken(store: ObjectStoreImplInMemory): Promise<void> {
     text: SPOKEN,
     format: 'mp3',
   });
-  await store.put(key, new Uint8Array([1]), 'audio/mpeg');
+  await store.put(
+    `${ObjectStorePrefix.ttsAudio}${key}`,
+    new Uint8Array([1]),
+    'audio/mpeg'
+  );
 }
 
 function withPlayers(
@@ -218,11 +227,16 @@ test('preloading never starts playback and early cues cannot arrive late', async
   const count = Object.values(coachScript).flat().length;
   let requests = 0;
   let cached = 0;
+  const put = store.put.bind(store);
+  store.put = async (key, bytes, type) => {
+    await put(key, bytes, type);
+    if (type === 'audio/mpeg' && ++cached === count) loaded.resolve();
+  };
+  let opened = 0;
   const getUri = store.getUri.bind(store);
-  store.getUri = async (key) => {
-    const uri = await getUri(key);
-    if (++cached === count) loaded.resolve();
-    return uri;
+  store.getUri = (key) => {
+    opened++;
+    return getUri(key);
   };
   const [args, setArgs] = createSignal<SpeakArgs>({ text: '', enabled: false });
   const mounted = render(() => (
@@ -255,11 +269,12 @@ test('preloading never starts playback and early cues cannot arrive late', async
   await loaded.promise;
   await drain();
   expect(requests).toBe(count);
-
+  expect(opened).toBe(0);
   expect(audio.players()).toHaveLength(0);
   setArgs({ text: coachScript.start[0], contextKey: 'new game' });
   await drain();
   expect(firstPlayerIsPlaying(audio)).toBe(true);
   expect(requests).toBe(count);
+  expect(opened).toBe(1);
   mounted.unmount();
 });

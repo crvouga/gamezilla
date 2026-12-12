@@ -1,4 +1,6 @@
 import type { ObjectStore } from '@pkgs/object-store-root-shared-ts/interface';
+import { ObjectStorePrefix } from '@pkgs/object-store-root-shared-ts/prefixes';
+
 import { normalizeTextForTts } from '@pkgs/tts-root-shared-ts/normalize-text-for-tts';
 import { ttsCacheKey } from '@pkgs/tts-root-shared-ts/tts-cache-key';
 import type {
@@ -7,6 +9,7 @@ import type {
 } from '@pkgs/tts-root-shared-ts/tts-types';
 import { ttsContentTypeFor } from '@pkgs/tts-root-shared-ts/tts-types';
 import { ttsProviderIdForVoice } from '@pkgs/tts-root-shared-ts/tts-voice';
+import { TtsAudioCache, type TtsAudioCacheLimits } from './tts-audio-cache';
 import { TtsClientError } from './tts-client-error';
 
 type FetchFn = (
@@ -18,6 +21,7 @@ export type TtsClientOptions = {
   readonly apiUrl: string;
   readonly objectStore: ObjectStore;
   readonly fetch: FetchFn;
+  readonly cacheLimits?: TtsAudioCacheLimits;
 };
 
 export type RecordingRequest = TtsSynthesizeRequest & {
@@ -28,37 +32,82 @@ function trimBaseUrl(url: string): string {
   return url.replace(/\/+$/, '');
 }
 
+export const TTS_LIVE_OBJECT_URLS = 16;
+
+function revokeObjectUrl(url: string): void {
+  if (!url.startsWith('blob:')) return;
+  if (typeof URL === 'undefined' || typeof URL.revokeObjectURL !== 'function')
+    return;
+  URL.revokeObjectURL(url);
+}
+
 export class TtsClient {
   private readonly base: string;
   private readonly fetchFn: FetchFn;
-  private readonly objectStore: ObjectStore;
+  private readonly cache: TtsAudioCache;
+  private readonly liveUrls: string[] = [];
+  private disposed = false;
 
   constructor(options: TtsClientOptions) {
     this.base = trimBaseUrl(options.apiUrl);
     this.fetchFn = options.fetch;
-    this.objectStore = options.objectStore;
+    this.cache = new TtsAudioCache(
+      options.objectStore.withPrefix(ObjectStorePrefix.ttsAudio),
+      options.cacheLimits
+    );
+  }
+
+  get audioCache(): TtsAudioCache {
+    return this.cache;
+  }
+
+  dispose(): void {
+    this.disposed = true;
+    for (const url of this.liveUrls.splice(0)) revokeObjectUrl(url);
+  }
+
+  private async issueUri(key: string): Promise<string | null> {
+    const url = await this.cache.store.getUri(key);
+    if (url === null) return null;
+    if (this.disposed) {
+      revokeObjectUrl(url);
+      throw new TtsClientError('Audio client disposed', 0);
+    }
+    this.liveUrls.push(url);
+    const expired = this.liveUrls.splice(
+      0,
+      Math.max(0, this.liveUrls.length - TTS_LIVE_OBJECT_URLS)
+    );
+    for (const old of expired) revokeObjectUrl(old);
+    return url;
   }
 
   async loadRecording(req: RecordingRequest): Promise<TtsSynthesizeResponse> {
-    const key = await ttsCacheKey({
+    const open = await this.preloadRecording(req);
+    return open();
+  }
+
+  async preloadRecording(req: RecordingRequest) {
+    const hash = await ttsCacheKey({
       providerId: ttsProviderIdForVoice(req.voice),
       voice: req.voice,
       text: normalizeTextForTts(req.text),
       format: req.format,
     });
-
-    if (await this.objectStore.head(key)) {
-      const cached = await this.objectStore.getUri(key);
-      if (cached !== null) {
-        return {
-          url: cached,
-          hash: key,
-          contentType: ttsContentTypeFor(req.format),
-          cached: true,
-        };
+    const contentType = ttsContentTypeFor(req.format);
+    const cached = await this.cache.contains(hash);
+    if (!cached) await this.download(hash, req);
+    return async (): Promise<TtsSynthesizeResponse> => {
+      const url = await this.issueUri(hash);
+      if (!url) {
+        this.cache.forget(hash);
+        throw new TtsClientError('Recording unavailable locally', 0);
       }
-    }
+      return { url, hash, contentType, cached };
+    };
+  }
 
+  private async download(key: string, req: RecordingRequest) {
     const url = `${this.base}/api/tts/audio/${key}.${req.format}`;
     const response = await this.fetchFn(
       url,
@@ -73,14 +122,6 @@ export class TtsClient {
     const bytes = new Uint8Array(await response.arrayBuffer());
     if (!bytes.length)
       throw new TtsClientError('Empty recording', response.status);
-    await this.objectStore.put(key, bytes, contentType);
-    const local = await this.objectStore.getUri(key);
-    if (!local) throw new TtsClientError('Recording unavailable locally', 0);
-    return {
-      url: local,
-      hash: key,
-      contentType,
-      cached: false,
-    };
+    await this.cache.write(key, bytes, contentType);
   }
 }
