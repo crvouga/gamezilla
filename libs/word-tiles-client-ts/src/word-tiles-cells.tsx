@@ -105,7 +105,7 @@ function cellDetail(
 
 export function boardCells(
   position: WordTilesPosition,
-  candidate: Candidate,
+  candidate: Pick<Candidate, 'placed'>,
   editable: boolean,
   lastAction?: string | null
 ): readonly WordTileBoardCell[] {
@@ -119,7 +119,7 @@ export function boardCells(
 
 type BoardView = {
   readonly position: WordTilesPosition;
-  readonly candidate: Candidate;
+  readonly candidate: Pick<Candidate, 'placed'>;
   readonly editable: boolean;
   readonly recent: ReadonlySet<number>;
 };

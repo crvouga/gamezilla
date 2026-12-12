@@ -1,3 +1,4 @@
+import paint from '@pkgs/game-ui-client-ts/word-tile-surface.module.css';
 import {
   type UiCuePort,
   useUiCue,
@@ -50,7 +51,7 @@ export function TileRack(props: TileRackProps): JSX.Element {
       <div
         ref={rack}
         data-drag-enabled={String(props.placement !== undefined)}
-        class={styles['rack']}
+        class={`${styles['rack']} ${paint['surface']}`}
         role="group"
         aria-label={props.label}
         data-testid={props.testId}
@@ -94,6 +95,7 @@ export function TileRack(props: TileRackProps): JSX.Element {
 
 type RackPlacement = {
   readonly boardId: string;
+  readonly swap?: (tile: string, other: string) => void;
   readonly place: (tile: string, square: string) => void;
 };
 
@@ -145,17 +147,26 @@ function mountRackFace(
   return face;
 }
 
-function dropCellAt(
-  doc: Document,
-  boardId: string,
+function dropTarget(
+  rack: HTMLElement,
+  tile: HTMLElement,
+  binding: RackPlacement,
   p: Contact
 ): HTMLElement | undefined {
-  const hit = doc
-    .elementFromPoint(p.x, p.y)
-    ?.closest<HTMLElement>('[data-cell]');
+  const element = rack.ownerDocument.elementFromPoint(p.x, p.y);
+  const other = rackTileAt(element);
+  if (
+    binding.swap &&
+    other &&
+    other !== tile &&
+    rack.contains(other) &&
+    other.getAttribute('aria-disabled') === 'false'
+  )
+    return other;
+  const hit = element?.closest<HTMLElement>('[data-cell]');
   if (
     hit?.closest('[data-drop-board]')?.getAttribute('data-drop-board') ===
-      boardId &&
+      binding.boardId &&
     hit.dataset['state'] === 'empty' &&
     hit.getAttribute('aria-disabled') === 'false'
   )
@@ -188,8 +199,8 @@ function startRackDrag(
     move(_previous, current) {
       const p = current.get(event.pointerId);
       if (!p) return;
+      const next = dropTarget(rack, tile, binding, p);
       face.follow(p);
-      const next = dropCellAt(doc, binding.boardId, p);
       if (target !== next) {
         target?.removeAttribute('data-drop-target');
         next?.setAttribute('data-drop-target', 'true');
@@ -197,15 +208,23 @@ function startRackDrag(
       }
     },
     release(p) {
-      const square = dropCellAt(doc, binding.boardId, p)?.dataset['cell'];
-      clear();
-      if (
-        square &&
+      const current = placement();
+      const hit =
+        current &&
+        current.boardId === binding.boardId &&
         tile.isConnected &&
         tile.getAttribute('aria-disabled') === 'false'
-      ) {
+          ? dropTarget(rack, tile, current, p)
+          : undefined;
+      clear();
+      const square = hit?.dataset['cell'];
+      const other = hit?.dataset['rackTile'];
+      if (square && current) {
         cue('pick');
-        placement()?.place(id, square);
+        current.place(id, square);
+      } else if (other && current?.swap) {
+        cue('choose');
+        current.swap(id, other);
       } else cue('cancel');
     },
     cancel: clear,

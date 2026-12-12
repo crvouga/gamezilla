@@ -1,0 +1,44 @@
+/* Same face, corner ratio and premium inks at board, rack and icon scale. */
+.surface {
+  --word-tray: var(--ui-color-game-word-tiles-canvas);
+  --word-slot: color-mix(
+    in srgb,
+    var(--word-tray) 84%,
+    var(--ui-color-game-word-tiles-muted)
+  );
+  --word-face: var(--ui-color-game-word-tiles-tile);
+  --word-ink: var(--ui-color-board-card-ink);
+  --word-gold: var(--ui-color-game-word-tiles-accent);
+  --word-radius: 14%;
+}
+.square {
+  --word-paint: var(--word-slot);
+  fill: var(--word-paint);
+  background-color: var(--word-paint);
+  border-radius: var(--word-radius);
+}
+.square[data-square="DL"] {
+  --word-paint: var(--ui-color-game-word-tiles-surface);
+}
+.square[data-square="TL"] {
+  --word-paint: var(--ui-color-game-word-tiles-two);
+}
+.square[data-square="DW"],
+.square[data-square="start"] {
+  --word-paint: var(--ui-color-game-word-tiles-bonus-dw);
+}
+.square[data-square="TW"] {
+  --word-paint: var(--ui-color-game-word-tiles-one);
+}
+.square[data-state="committed"] {
+  --word-paint: var(--word-face);
+}
+.square[data-state="recent"] {
+  --word-paint: var(--word-gold);
+}
+.square[data-state="tentative"] {
+  --word-paint: var(--word-ink);
+}
+rect.square {
+  rx: var(--word-radius);
+}

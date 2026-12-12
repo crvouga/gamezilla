@@ -25,36 +25,13 @@
   overflow: hidden;
 }
 .square {
-  fill: var(--ui-color-game-word-tiles-canvas);
-  stroke: var(--ui-color-game-word-tiles-muted);
-  stroke-width: 0.04;
+  stroke: var(--word-tray);
+  stroke-width: 0.06;
 }
-.square[data-square="DL"] {
-  fill: var(--ui-color-game-word-tiles-surface);
-}
-.square[data-square="TL"] {
-  fill: var(--ui-color-game-word-tiles-two);
-}
-.square[data-square="DW"],
-.square[data-square="start"] {
-  fill: var(--ui-color-game-word-tiles-bonus-dw);
-}
-.square[data-square="TW"] {
-  fill: var(--ui-color-game-word-tiles-one);
-}
-.square[data-state="committed"],
-.square[data-state="recent"] {
-  fill: var(--ui-color-game-word-tiles-accent);
-}
-.square[data-state="recent"] {
-  stroke: var(--ui-color-board-card-ink);
-  stroke-width: 0.2;
-}
+.square[data-state="recent"],
 .square[data-state="tentative"] {
-  fill: var(--ui-color-game-word-tiles-accent);
-  stroke: var(--ui-color-board-card-ink);
-  stroke-dasharray: 0.2;
-  stroke-width: 0.2;
+  stroke: var(--word-gold);
+  stroke-width: 0.16;
 }
 .window {
   fill: none;

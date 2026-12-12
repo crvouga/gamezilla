@@ -18,8 +18,7 @@
   z-index: -1;
   pointer-events: none;
   border-radius: var(--ui-radius-sm);
-  background: var(--ui-finish-slot) var(--ui-color-game-word-tiles-canvas);
-  box-shadow: var(--ui-elev-inset);
+  background: var(--word-tray);
 }
 @container (max-width: 20rem) {
   .rack {
@@ -39,7 +38,7 @@
   padding: 0;
   border: none;
   background: transparent;
-  color: var(--ui-color-board-card-ink);
+  color: var(--word-ink);
   cursor: pointer;
   touch-action: manipulation;
   --tile-lift: 0;
@@ -52,10 +51,9 @@
 }
 .tile::before,
 .floating {
-  border: var(--ui-space-hairline) solid var(--ui-color-board-card-ink);
-  border-radius: var(--ui-radius-sm);
-  background: var(--ui-finish-piece) var(--ui-color-game-word-tiles-tile);
-  box-shadow: var(--ui-elev-bevel);
+  border: 0;
+  border-radius: var(--word-radius);
+  background: var(--word-face);
 }
 .tile[aria-disabled="true"] {
   cursor: default;
@@ -68,11 +66,16 @@
   --tile-lift: calc(-1 * var(--ui-space-1));
 }
 .tile[data-selected="true"]::before {
-  outline: 2px solid var(--ui-color-focus-ring);
+  background: var(--word-gold);
+  outline: 2px solid var(--word-ink);
+}
+.tile[data-drop-target]::before {
+  background: var(--word-gold);
+  outline: 2px dashed var(--word-ink);
+  outline-offset: -2px;
 }
 .tile[data-placed="true"]::before {
-  background: transparent;
-  box-shadow: var(--ui-elev-inset);
+  background: var(--word-slot);
   border: 1px dashed var(--ui-color-game-word-tiles-muted);
 }
 .letter {
@@ -83,9 +86,10 @@
 .points {
   position: absolute;
   right: calc(var(--ui-space-1) * 1.5);
-  top: var(--ui-space-1);
+  bottom: var(--ui-space-1);
+  line-height: 1;
   font-size: var(--ui-font-size-xs);
-  color: var(--ui-color-board-card-ink);
+  color: var(--word-ink);
   font-variant-numeric: tabular-nums;
 }
 .tile::before,
@@ -121,7 +125,7 @@
   height: var(--ui-control-size-md);
   margin: 0;
   padding: 0;
-  color: var(--ui-color-board-card-ink);
+  color: var(--word-ink);
   font-size: var(--ui-font-size-xl);
   font-weight: var(--ui-font-weight-bold);
   pointer-events: none;

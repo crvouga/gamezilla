@@ -1,4 +1,5 @@
 import { createBoardArrival } from '@pkgs/game-ui-client-ts/game-board-stage/board-presentation';
+import paint from '@pkgs/game-ui-client-ts/word-tile-surface.module.css';
 import {
   type UiCuePort,
   useUiCue,
@@ -111,7 +112,7 @@ function BoardCell(props: BoardCellProps): JSX.Element {
     <span class={styles['tile']}>
       <SdkButton
         type="button"
-        class={styles['cell']}
+        class={`${styles['cell']} ${paint['square']}`}
         data-index={props.index}
         data-cell={cell()?.id}
         data-testid={`${props.board.testId}-cell-${cell()?.id ?? ''}`}

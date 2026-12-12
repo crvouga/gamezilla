@@ -1,4 +1,5 @@
 import { t } from '@lingui/core/macro';
+import paint from '@pkgs/game-ui-client-ts/word-tile-surface.module.css';
 import { useUiCue } from '@pkgs/ui-root-client-ts/theme-context';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
@@ -36,7 +37,7 @@ function OverviewMap(props: {
   const rows = () => props.board.rowLabels.length;
   return (
     <svg
-      class={styles['overview']}
+      class={`${styles['overview']} ${paint['surface']}`}
       viewBox={`0 0 ${columns()} ${rows()}`}
       role="img"
       aria-label={t`Whole board overview; outline shows the enlarged area`}
@@ -49,7 +50,7 @@ function OverviewMap(props: {
             y={Math.floor(index / columns())}
             width="1"
             height="1"
-            class={styles['square']}
+            class={`${styles['square']} ${paint['square']}`}
             data-state={cell().state}
             data-square={cell().square ?? 'none'}
           />

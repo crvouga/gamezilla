@@ -130,6 +130,24 @@ export function pressTile(candidate: Candidate, tile: number): Candidate {
   const selected = candidate.selected;
   if (selected === tile) return { ...candidate, selected: null };
   if (selected === null) return { ...candidate, selected: tile };
+  return swapRackTiles(candidate, selected, tile);
+}
+
+export function swapRackTiles(
+  candidate: Candidate,
+  selected: number,
+  tile: number
+): Candidate {
+  if (
+    candidate.exchange !== null ||
+    candidate.blankAt !== null ||
+    selected === tile ||
+    !candidate.order.includes(selected) ||
+    !candidate.order.includes(tile) ||
+    isPlaced(candidate, selected) ||
+    isPlaced(candidate, tile)
+  )
+    return candidate;
   const order = candidate.order.map((id) =>
     id === tile ? selected : id === selected ? tile : id
   );

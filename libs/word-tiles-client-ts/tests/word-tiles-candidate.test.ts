@@ -10,6 +10,7 @@ import {
   recallAll,
   redoEdit,
   shuffleRack,
+  swapRackTiles,
   toggleExchange,
   undoEdit,
 } from '@libs/word-tiles-client-ts/word-tiles-candidate';
@@ -70,6 +71,22 @@ describe('the candidate', () => {
     expect(c.order.slice(0, 1)).toEqual([69]);
     expect(c.order.at(-1)).toBe(11);
     expect(c.placed).toEqual([]);
+  });
+  test('a rack drop swaps only held tiles and leaves the draft and its history intact', () => {
+    const c = pressTile(placeOn([h8], [11]), 25);
+    const swapped = swapRackTiles(c, 0, 69);
+    expect(swapped.order).toEqual([11, 69, 82, 98, 25, 77, 0]);
+    expect(swapped.selected).toBeNull();
+    expect(swapped.placed).toBe(c.placed);
+    expect(swapped.undo).toBe(c.undo);
+    expect(swapRackTiles(c, 11, 69)).toBe(c);
+    expect(swapRackTiles(c, 69, 11)).toBe(c);
+    expect(swapRackTiles(c, 69, 69)).toBe(c);
+    expect(swapRackTiles(c, 69, 999)).toBe(c);
+    const exchange = toggleExchange(c);
+    expect(swapRackTiles(exchange, 0, 69)).toBe(exchange);
+    const blank = placeOn([h8], [98]);
+    expect(swapRackTiles(blank, 0, 69)).toBe(blank);
   });
   test('shuffling only reorders the rack', () => {
     const c = shuffleRack(placeOn([h8], [11]), () => 0);

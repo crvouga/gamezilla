@@ -42,6 +42,7 @@ import {
   pressTile,
   rebase,
   recallAll,
+  swapRackTiles,
 } from './word-tiles-candidate';
 import {
   boardCells,
@@ -126,8 +127,9 @@ function createPuzzleBoard(props: PuzzleBoardProps) {
     },
     { defer: true }
   );
+  const placed = createMemo(() => candidate().placed);
   const cells = createMemo(() =>
-    boardCells(shownPosition(), candidate(), editable())
+    boardCells(shownPosition(), { placed: placed() }, editable())
   );
   const tiles = createMemo(() => rackTiles(candidate(), editable()));
   const submit = () => {
@@ -189,6 +191,10 @@ function PuzzleRack(props: {
         props.state.editable()
           ? {
               boardId: props.boardId,
+              swap: (id, other) =>
+                props.state.setCandidate((c) =>
+                  swapRackTiles(c, Number(id), Number(other))
+                ),
               place: (id, square) =>
                 props.state.setCandidate((c) => dropTile(c, id, square)),
             }

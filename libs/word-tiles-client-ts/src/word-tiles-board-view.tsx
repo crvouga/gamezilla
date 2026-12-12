@@ -27,6 +27,7 @@ import {
   pressCell,
   pressChangesCandidate,
   pressTile,
+  swapRackTiles,
 } from './word-tiles-candidate';
 import {
   boardCells,
@@ -52,10 +53,11 @@ function SeatBoard(props: {
 }): JSX.Element {
   const boardId = createUniqueId();
   const look = useWordTilesLook();
+  const placed = createMemo(() => props.draft.candidate().placed);
   const cells = createMemo(() =>
     boardCells(
       props.position,
-      props.draft.candidate(),
+      { placed: placed() },
       props.draft.editable(),
       look.showLastMove() ? props.draft.props.lastAction : null
     )
@@ -114,6 +116,10 @@ function OwnRack(props: {
         props.draft.editable() && props.draft.candidate().exchange === null
           ? {
               boardId: props.boardId,
+              swap: (id, other) =>
+                props.draft.update((c) =>
+                  swapRackTiles(c, Number(id), Number(other))
+                ),
               place: (id, square) =>
                 props.draft.update((c) => dropTile(c, id, square)),
             }
