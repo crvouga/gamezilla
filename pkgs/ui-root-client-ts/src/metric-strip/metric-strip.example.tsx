@@ -1,5 +1,5 @@
+import { formatCompactNumber } from '@pkgs/intl-format-client-ts/compact-number';
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
-import { formatCompactNumber } from '@pkgs/ui-root-client-ts/compact-number';
 import { EyeIcon, UsersIcon } from '@pkgs/ui-root-client-ts/icons';
 import { MetricStrip } from '@pkgs/ui-root-client-ts/metric-strip';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';

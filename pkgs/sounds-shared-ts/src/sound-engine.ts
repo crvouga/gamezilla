@@ -217,7 +217,7 @@ export function createSoundEngine(options: SoundEngineOptions): SoundEngine {
   }
 
   function play(id: SoundId, playOptions?: PlaySoundOptions): void {
-    if (isMuted()) return;
+    if (isMuted() || audio.canPlayCues?.() === false) return;
     if (respectReducedMotion && reducedMotion()) return;
 
     const manifestVolume = getManifestVolume(id);

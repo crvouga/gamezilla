@@ -7,7 +7,8 @@ export const PERF_BUDGET_MS = {
   tabSwitchSync: 50,
   tabSwitchFrame: 100,
   routeTransition: 150,
-  longTask: 250,
+  frozenFrame: 100,
+  laggingFrame: 50,
 } as const;
 
 export const RENDER_STORM_LIMIT = {
@@ -22,7 +23,7 @@ function wallNow(): number {
     : Date.now();
 }
 
-function isDocumentVisible(): boolean {
+export function isDocumentVisible(): boolean {
   return (
     typeof document === 'undefined' || document.visibilityState === 'visible'
   );
@@ -138,37 +139,6 @@ export function createRenderStormGuard(
       }
     );
   };
-}
-
-export function installLongTaskPerfAssertion(
-  isVisible: () => boolean = isDocumentVisible
-): () => void {
-  const check: Assert = hotAssert();
-  if (
-    !check.isEnabled() ||
-    typeof PerformanceObserver === 'undefined' ||
-    !Array.isArray(PerformanceObserver.supportedEntryTypes) ||
-    !PerformanceObserver.supportedEntryTypes.includes('longtask')
-  ) {
-    return () => undefined;
-  }
-  const observer = new PerformanceObserver((list) => {
-    if (!isVisible()) return;
-    const assertActive: Assert = hotAssert();
-    for (const entry of list.getEntries()) {
-      assertActive.ok(
-        entry.duration <= PERF_BUDGET_MS.longTask,
-        'Main-thread long task exceeded rendering performance budget',
-        {
-          name: entry.name,
-          durationMs: entry.duration,
-          budgetMs: PERF_BUDGET_MS.longTask,
-        }
-      );
-    }
-  });
-  observer.observe({ type: 'longtask', buffered: false });
-  return () => observer.disconnect();
 }
 
 export function scheduleTabSwitchFrameCheck(
