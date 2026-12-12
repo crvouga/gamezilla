@@ -21,7 +21,7 @@ import sql, { join } from '@pkgs/sql-root-shared-ts/sql';
 import { wireInstant } from '@pkgs/sync-engine-results-shared-ts/result-values';
 import { implementQuery } from '@pkgs/sync-engine-server-ts/implement-query';
 import type { QueryCtx } from '@pkgs/sync-engine-shared-ts/queries-types';
-import { rowsOrEmpty } from './missing-relation';
+import { isMissingRelation, rowsOrEmpty } from './missing-relation';
 import {
   coreSocialActivitySql,
   emptyItem,
@@ -117,6 +117,28 @@ function mapMatchesToFeed(
   }));
 }
 
+async function fetchSoloActivity(db: QueryDb, userId: string) {
+  const lessons = userLessonsSql(userId);
+  const puzzles = userPuzzlesSql(userId);
+  try {
+    const rows = await db.query(sql`
+      SELECT 'lesson' AS src, id, created_at, game_id, lesson_id, NULL AS title
+      FROM (${lessons}) AS lessons
+      UNION ALL
+      SELECT src, id, created_at, game_id, NULL AS lesson_id, title
+      FROM (${puzzles}) AS puzzles
+    `);
+    return [
+      rows.filter((row) => row['src'] === 'lesson'),
+      rows.filter((row) => row['src'] !== 'lesson'),
+    ] as const;
+  } catch (err) {
+    if (!isMissingRelation(err)) throw err;
+    // Read each source separately so a missing table only hides its own source.
+    return Promise.all([rowsOrEmpty(db, lessons), rowsOrEmpty(db, puzzles)]);
+  }
+}
+
 async function fetchActivitySources(
   db: QueryDb,
   userId: string,
@@ -131,8 +153,7 @@ async function fetchActivitySources(
     flags.canMatches
       ? rowsOrEmpty(db, userMatchesSql(userId))
       : Promise.resolve([]),
-    rowsOrEmpty(db, userLessonsSql(userId)),
-    rowsOrEmpty(db, userPuzzlesSql(userId)),
+    fetchSoloActivity(db, userId),
   ]);
 }
 
@@ -169,7 +190,7 @@ export const userActivityFeedRunner = implementQuery(userActivityFeed, {
     if (!access.can(PERMISSION.profileViewActivity)) {
       return { restricted: true, items: [] };
     }
-    const [coreRows, matches, lessons, puzzles] = await fetchActivitySources(
+    const [coreRows, matches, [lessons, puzzles]] = await fetchActivitySources(
       db,
       userId,
       {
