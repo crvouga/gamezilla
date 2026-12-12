@@ -8,6 +8,9 @@ const source = (file: string): string =>
 const FIXED_STAGE = source(
   'game-ui-client-ts/src/game-session-layout/fixed-stage.module.css'
 );
+const SIDE_RAIL = source(
+  'game-ui-client-ts/src/game-session-layout/side-rail.module.css'
+);
 const COMMAND_BAR = source(
   'game-ui-client-ts/src/game-session-layout/command-bar.module.css'
 );
@@ -20,7 +23,7 @@ test('wide app-frame command bar horizontal centering applies to puzzle attempts
     /:global\(\[data-component="AppFrame"\]\[data-mode="wide"\]\)\s*\[data-game-fixed="true"\]:not\(\[data-puzzle-attempt\]\)\s*\.commandBar\[data-layout="bar"\]/
   );
   expect(COMMAND_BAR).toMatch(
-    /:global\(\[data-component="AppFrame"\]\[data-mode="wide"\]\)\s*\[data-game-fixed="true"\]\s+\.commandBar\[data-layout="bar"\]\s*\{[^}]*flex-direction:\s*row;[^}]*justify-content:\s*safe center;/
+    /:global\(\[data-component="AppFrame"\]\[data-mode="wide"\]\)\s*\[data-game-fixed="true"\]:not\(\[data-space-session\] \[data-bottom-actions\]\)\s*\.commandBar\[data-layout="bar"\]\s*\{[^}]*flex-direction:\s*row;[^}]*justify-content:\s*safe center;/
   );
 });
 
@@ -30,6 +33,12 @@ test('wide puzzle stages frame the board with clean inset spacing and filled til
   );
   expect(TILE_BOARD).toMatch(
     /\.board\[data-size="fill"\]\s*\{[^}]*box-shadow:\s*var\(--ui-elev-inset\),\s*var\(--ui-elev-card\);/
+  );
+});
+
+test('wide puzzle boards shrink to their own room instead of scrolling', () => {
+  expect(SIDE_RAIL).toMatch(
+    /\.railed\[data-puzzle-attempt\]\s+\[data-board-workspace="true"\]\s*>\s*\[data-game-board\]:not\([^{]*\)\s*\{[^}]*container:\s*puzzle-board-room\s*\/\s*size;[^}]*--board-fit-block-size:\s*max\(10rem,\s*100cqb - var\(--ui-space-3\) \* 2\);/
   );
 });
 
