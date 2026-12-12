@@ -28,14 +28,14 @@ function checkTooltip(input: {
     layer.getBoundingClientRect = () =>
       DOMRect.fromRect({ width: 160, height: 30 });
     fireEvent.mouseEnter(anchor);
-    expect(Number.parseFloat(layer.style.left)).toBeGreaterThanOrEqual(8);
-    expect(Number.parseFloat(layer.style.left) + 160).toBeLessThanOrEqual(
-      window.innerWidth - 8
-    );
-    expect(Number.parseFloat(layer.style.top)).toBeGreaterThanOrEqual(8);
-    expect(Number.parseFloat(layer.style.top) + 30).toBeLessThanOrEqual(
-      window.innerHeight - 8
-    );
+    const [left = Number.NaN, top = Number.NaN] = layer.style
+      .getPropertyValue('translate')
+      .split(' ')
+      .map((part) => Number.parseFloat(part));
+    expect(left).toBeGreaterThanOrEqual(8);
+    expect(left + 160).toBeLessThanOrEqual(window.innerWidth - 8);
+    expect(top).toBeGreaterThanOrEqual(8);
+    expect(top + 30).toBeLessThanOrEqual(window.innerHeight - 8);
   } finally {
     mounted.unmount();
   }

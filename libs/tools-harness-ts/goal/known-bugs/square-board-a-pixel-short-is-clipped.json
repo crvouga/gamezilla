@@ -1,0 +1,4 @@
+{
+  "summary": "A fixed stage left a square board one pixel short of its room. Centring split the pixel, and the half pixel was clipped off the board's bottom edge. The board now takes it.",
+  "regressionTest": "pkgs/game-ui-client-ts/tests/game-board-room-fit.test.ts"
+}
