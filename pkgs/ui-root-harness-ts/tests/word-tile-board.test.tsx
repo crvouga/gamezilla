@@ -61,6 +61,20 @@ test('a rack tile placed on a square becomes tentative there and an empty rack s
   expect(tile.getAttribute('data-placed')).toBe('true');
 });
 
+// regression: word-tiles-map-stale-harness-name
+test('the named board and c3 are directly reachable while a rack tile is selected', () => {
+  const view = example();
+  const tile = view.getByRole('button', { name: 'S, 1 point' });
+  fireEvent.click(tile);
+  const board = view.getByRole('region', { name: 'Scrollable word board' });
+  const square = view.getByRole('button', { name: 'A 1, c3' });
+  expect(board.contains(square)).toBe(true);
+  expect(square.textContent).toContain('A');
+  square.focus();
+  expect(document.activeElement).toBe(square);
+  expect(tile.getAttribute('aria-pressed')).toBe('true');
+});
+
 test('arrow keys move focus across squares', () => {
   const view = example();
   const first = view.getByRole('button', { name: 'A 1, c3' });
@@ -237,16 +251,19 @@ test('square details show the center value, inspect committed tiles, and preserv
   expect(actions).toEqual(['cell-1']);
 });
 
+// regression: word-tile-overview-rebuilds-squares
 test('a placement updates the changed square in place instead of rebuilding the board', () => {
   const [letter, setLetter] = createSignal('');
   const cells = (shown: string): readonly WordTileBoardCell[] =>
-    Array.from({ length: 9 }, (_, at) => ({
+    Array.from({ length: 225 }, (_, at) => ({
       id: `c${String(at)}`,
       label: `square ${String(at)}`,
       state:
-        at === 4 && shown !== '' ? ('tentative' as const) : ('empty' as const),
-      letter: at === 4 ? shown : '',
-      points: at === 4 && shown !== '' ? 1 : null,
+        at === 112 && shown !== ''
+          ? ('tentative' as const)
+          : ('empty' as const),
+      letter: at === 112 ? shown : '',
+      points: at === 112 && shown !== '' ? 1 : null,
       square: null,
       enabled: true,
     }));
@@ -257,8 +274,8 @@ test('a placement updates the changed square in place instead of rebuilding the 
         <WordTileBoard
           label="Stable board"
           testId="stable"
-          columnLabels={['a', 'b', 'c']}
-          rowLabels={['1', '2', '3']}
+          columnLabels={'abcdefghijklmno'.split('')}
+          rowLabels={Array.from({ length: 15 }, (_, i) => String(i + 1))}
           cells={cells(letter())}
           squareText={(square) => square}
         />
@@ -278,12 +295,12 @@ test('a placement updates the changed square in place instead of rebuilding the 
   setLetter('S');
   flush();
   const squaresAfter = squares();
-  expect(squaresAfter).toHaveLength(9);
+  expect(squaresAfter).toHaveLength(225);
   expect(squaresAfter.every((square, at) => square === squaresBefore[at])).toBe(
     true
   );
-  expect(squaresAfter[4]?.getAttribute('data-state')).toBe('tentative');
-  expect(view.getByTestId('stable-cell-c4').getAttribute('data-state')).toBe(
+  expect(squaresAfter[112]?.getAttribute('data-state')).toBe('tentative');
+  expect(view.getByTestId('stable-cell-c112').getAttribute('data-state')).toBe(
     'tentative'
   );
   expect(labelWrites).toBe(0);
