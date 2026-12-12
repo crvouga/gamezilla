@@ -133,3 +133,8 @@ export async function pongStageShown(s: ProductHarness): Promise<string> {
       ? 'in play'
       : stage;
 }
+
+export async function pongActivity(s: ProductHarness, actor = 'alice') {
+  const ui = await actorUi(s, actor);
+  return ui.get(`${PONG_BOARD}-activity`).text();
+}

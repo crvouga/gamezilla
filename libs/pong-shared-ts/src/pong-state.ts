@@ -1,11 +1,13 @@
 import type { Random } from '@pkgs/uuid-shared-ts/create-id';
 import type { PongConfig } from './pong-config';
 import { pongInputOf } from './pong-state-guard';
+import type { PongVariant } from './pong-variant';
 
 export const PONG_SIDES = ['left', 'right'] as const;
 export type PongSide = (typeof PONG_SIDES)[number];
 
 export type PongInput =
+  | { readonly kind: 'serve'; readonly point: number }
   | { readonly kind: 'direction'; readonly direction: -1 | 0 | 1 }
   | { readonly kind: 'target'; readonly target: number };
 export const PONG_NEUTRAL_INPUT: PongInput = Object.freeze({
@@ -30,6 +32,7 @@ export type PongBall = {
   readonly vy: number;
 };
 export type PongState = {
+  readonly variant?: PongVariant | undefined;
   readonly targetScore: number;
   readonly phase: 'countdown' | 'playing' | 'completed';
   readonly countdown: number;

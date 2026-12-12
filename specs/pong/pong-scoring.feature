@@ -58,4 +58,10 @@ Feature: Score points and finish Pong
         | stage         | left | right |
         | counting down | 0    | 0     |
         | in play       | 1    | 0     |
-        | finished      | 2    | 0     |
+
+    Scenario: Reopening a finished Pong game keeps its result in history
+      Given Pong is finished with a score of 2 to 0 and a target score of 2
+      When Alice closes and reopens the app
+      And Alice opens the finished Pong game in history
+      Then Alice sees the final Pong score of 2 to 0 without paddle controls
+      And Alice is not offered a move list in Pong because both paddles can be guided at once

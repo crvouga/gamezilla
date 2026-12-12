@@ -1,11 +1,13 @@
 import { expect, test } from 'bun:test';
 import { readGameSessionScreen } from '@libs/game-session-harness-ts/game-session-screen';
+import { configureGameSessionChoice } from '@libs/game-session-harness-ts/game-session-ui';
 import {
   partition,
   restartApp,
   restoreActorConnection,
 } from '@libs/harness-ts/actions';
 import {
+  beginLocalPong,
   establishLocalPong,
   finishPongCountdown,
   winPongPoint,
@@ -17,7 +19,11 @@ import {
 } from '@libs/pong-harness-ts/pong-local-actions';
 import { prepareLocalPongViewer } from '@libs/pong-harness-ts/pong-local-courts';
 import { joinSharedPong } from '@libs/pong-harness-ts/pong-shared-actions';
-import { pongScoreboard, pongView } from '@libs/pong-harness-ts/pong-view';
+import {
+  pongActivity,
+  pongScoreboard,
+  pongView,
+} from '@libs/pong-harness-ts/pong-view';
 import { openHarness } from './open-pong-harness';
 
 test('a simulation-only registration reaches the shared game-session choices', async () => {
@@ -80,3 +86,21 @@ test('reopening immediately after the serve preserves a one-point match', async 
     winner: 'right',
   });
 }, 60_000);
+
+test('a configured spin match keeps its rules and target after the app reopens', async () => {
+  await using s = await openHarness();
+  await s.apply(establishLocalPong, false, 3);
+  for (const choice of ['returns=spin', 'scoring=deuce']) {
+    await s.apply(configureGameSessionChoice, 'alice', {
+      operation: 'rules',
+      choice,
+    });
+  }
+  await s.apply(beginLocalPong, 3);
+  await s.apply(finishPongCountdown);
+  await s.apply(restartApp, 'alice');
+  expect((await s.read(pongScoreboard)).targetScore).toBe(3);
+  const display = await s.read(pongActivity);
+  expect(display).toContain('Spin');
+  expect(display).toContain('Cap 8');
+}, 60000);

@@ -7,6 +7,7 @@ export function advancePongPaddle(
   config: PongConfig,
   deltaMs: number
 ): PongPaddle {
+  if (input.kind === 'serve') return paddle;
   const maximum = (config.paddleSpeed * deltaMs) / 1000;
   const delta =
     input.kind === 'direction'

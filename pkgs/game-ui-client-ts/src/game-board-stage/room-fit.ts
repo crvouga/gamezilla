@@ -211,16 +211,16 @@ function createRoomFitRead(
   const fit = createBoardRoomFitter();
   return () => {
     const cell = stage.parentElement;
-    if (cell === null) {
+    if (
+      cell === null ||
+      surface.querySelector('[data-board-fits="itself"]') !== null
+    ) {
       report(undefined);
       return undefined;
     }
     const style = view.getComputedStyle(cell);
     const fixed = style.getPropertyValue('--game-stage-room');
-    if (
-      fixed.trim() !== '1' ||
-      surface.querySelector('[data-board-fits="itself"]') !== null
-    ) {
+    if (fixed.trim() !== '1') {
       report(undefined);
       return undefined;
     }
