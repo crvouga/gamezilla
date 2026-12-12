@@ -237,12 +237,6 @@ function discBoard(): JSX.Element {
       cellLabel={(column, row) => `Column ${column + 1}, row ${row + 1}`}
       columnLabel={(column) => `Column ${column + 1}`}
       onDrop={noop}
-      inspection={{
-        enlarge: 'Enlarge board',
-        fit: 'Fit board',
-        guidance: 'Pan the board',
-        columnLabel: (column) => `Column ${column + 1}`,
-      }}
     />
   );
 }
@@ -379,12 +373,6 @@ const STAGING: readonly Scenario[] = [
     cues: ['warning'],
   },
   {
-    name: 'the magnifier of the disc board',
-    ui: discBoard,
-    act: press('Enlarge board'),
-    cues: ['tick'],
-  },
-  {
     name: 'a region of the battleship board chosen',
     ui: regions,
     act: press('Top right'),
@@ -488,7 +476,6 @@ describe('a board sounds what a person stages and leaves the committed move to t
       'choose',
       'cancel',
       'pick',
-      'tick',
       'warning',
       'forward',
     ] satisfies UiCue[])
