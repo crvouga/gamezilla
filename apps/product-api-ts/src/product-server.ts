@@ -180,8 +180,14 @@ async function createMembershipBilling(
         resolveCheckoutProvider(readBillingProviderBinding(env), configured),
     });
   } catch (error) {
-    if (error instanceof MembershipProviderConfigError) {
-      throw new ConfigurationError(error.message);
+    if (
+      error instanceof MembershipProviderConfigError ||
+      error instanceof ConfigurationError
+    ) {
+      log.error('Invalid billing configuration. Purchases are disabled.', {
+        kind: error.name,
+      });
+      return null;
     }
     throw error;
   }
