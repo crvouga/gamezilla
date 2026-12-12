@@ -116,6 +116,10 @@ const SILENT: Readonly<Record<string, string>> = {
     'a drag through the game would sound every move it passes, so scrubbing is silent',
   'game-board-ui-client-ts/direction-pad/index.tsx':
     'a press steers the game, which plays the cue of the move it makes',
+  'game-board-ui-client-ts/trail-arena/index.tsx':
+    'Light Cycles plays steer when the requested direction changes the rider’s heading',
+  'game-board-ui-client-ts/trail-arena/parts.tsx':
+    'rider activation delegates to the trail arena input toggle, which plays choose',
   'game-board-ui-client-ts/tile-board/index.tsx':
     'a step or a swipe is a committed move that the game cues from its position',
   'game-board-ui-client-ts/disc-drop-board/rack-gestures.tsx':
