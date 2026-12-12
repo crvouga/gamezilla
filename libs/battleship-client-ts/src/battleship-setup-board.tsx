@@ -147,7 +147,7 @@ function SetupFeedback(props: {
         when={props.setup.refusal()}
         fallback={
           <P variant="caption" holds={3} testId={`${props.testId}-guidance`}>
-            {props.setup.instruction().text}{' '}
+            {`${props.setup.instruction().text} `}
             <VisuallyHidden>{props.setup.instruction().hint}</VisuallyHidden>
           </P>
         }
@@ -160,7 +160,7 @@ function SetupFeedback(props: {
             holds={3}
             testId={`${props.testId}-refusal`}
           >
-            {reason()}{' '}
+            {`${reason()} `}
             <VisuallyHidden>
               {t`Choose another bow cell or rotate, then try again.`}
             </VisuallyHidden>
