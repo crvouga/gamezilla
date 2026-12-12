@@ -134,7 +134,6 @@ async function fetchSoloActivity(db: QueryDb, userId: string) {
     ] as const;
   } catch (err) {
     if (!isMissingRelation(err)) throw err;
-    // Read each source separately so a missing table only hides its own source.
     return Promise.all([rowsOrEmpty(db, lessons), rowsOrEmpty(db, puzzles)]);
   }
 }
