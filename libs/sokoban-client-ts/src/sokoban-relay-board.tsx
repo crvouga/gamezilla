@@ -246,6 +246,7 @@ export function RelayBoard(props: RelayProps) {
         boardTheme="warehouse"
         label={t`Co-op warehouse`}
         testId="relay-board"
+        disabled={props.disabled}
         columns={board().width}
         rows={board().floor.length / board().width}
         tiles={cells()}
@@ -261,7 +262,11 @@ export function RelayBoard(props: RelayProps) {
             tap={tap}
           />
         }
-        inputDescription={t`Tap an available robot to join. Tap a floor square to walk or an adjacent crate to push. Swipe, use arrows or WASD.`}
+        inputDescription={
+          props.disabled
+            ? t`Read-only warehouse`
+            : t`Tap an available robot to join. Tap a floor square to walk or an adjacent crate to push. Swipe, use arrows or WASD.`
+        }
       />
       <P role="status" variant="label">
         {solved()

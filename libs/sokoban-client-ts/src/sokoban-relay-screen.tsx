@@ -4,7 +4,7 @@ import {
   roomRelay,
 } from '@libs/sokoban-shared-ts/relay-room';
 import { shifts } from '@libs/sokoban-shared-ts/relay-rules';
-import { DefineBackButton } from '@libs/spaces-client-ts/spaces-nav-context';
+import { ModeScreens } from '@libs/spaces-client-ts/mode-screens';
 import {
   useSpaceRoomDispatch,
   useSpaceRoomSelector,
@@ -129,58 +129,44 @@ function ShiftPicker(props: RelayProps & { edit: () => void }) {
 }
 function Play(props: RelayProps & { edit: () => void }) {
   const { t } = useLingui();
-  const seated = () =>
-    !props.disabled && props.run.players.includes(props.identity);
+
   const next = () => props.run.level + 1;
   return (
     <StackVertical gap="sm">
       <Seats {...props} />
       <RelayBoard {...props} />
-      <Show
-        when={seated()}
-        fallback={
-          <P variant="caption">
-            <Trans>
-              Take a free seat to play. Invite a partner to this space or switch
-              robots between moves.
-            </Trans>
-          </P>
-        }
-      >
-        <StackHorizontal gap="sm" justify="center" wrap>
+      <StackHorizontal gap="sm" justify="center" wrap>
+        <Button
+          title={t`Undo`}
+          disabled={!props.run.history.length}
+          variant="outline"
+          onClick={() => props.send({ type: 'undo' })}
+        />
+        <Button
+          title={t`Restart`}
+          disabled={!props.run.frame.moves}
+          variant="outline"
+          onClick={() => props.send({ type: 'reset' })}
+        />
+        <Show
+          when={
+            next() > 0 &&
+            next() < shifts.length &&
+            props.run.solved.includes(props.run.level)
+          }
+        >
           <Button
-            title={t`Undo`}
-            disabled={!props.run.history.length}
-            variant="outline"
-            onClick={() => props.send({ type: 'undo' })}
+            title={t`Next shift`}
+            onClick={() => props.send({ type: 'select', level: next() })}
           />
-          <Button
-            title={t`Restart`}
-            disabled={!props.run.frame.moves}
-            variant="outline"
-            onClick={() => props.send({ type: 'reset' })}
-          />
-          <Show
-            when={
-              next() > 0 &&
-              next() < shifts.length &&
-              props.run.solved.includes(props.run.level)
-            }
-          >
-            <Button
-              title={t`Next shift`}
-              onClick={() => props.send({ type: 'select', level: next() })}
-            />
-          </Show>
-        </StackHorizontal>
-        <ShiftPicker {...props} />
-      </Show>
+        </Show>
+      </StackHorizontal>
+      <ShiftPicker {...props} />
     </StackVertical>
   );
 }
 
-/** Coordinate two robots in a shared warehouse, move cargo onto docks and build custom shifts together. */
-export function RelayView(props: RelayProps) {
+function RelayPlay(props: RelayProps) {
   const { t } = useLingui();
   const names = useShifts();
   const [draft, setDraft] = createSignal<string[] | null>(null);
@@ -221,25 +207,74 @@ export function RelayView(props: RelayProps) {
     </EmbeddedScreen>
   );
 }
-export function RelayScreen(props: { identity: string; onBack: () => void }) {
+function RelaySetup(props: RelayProps) {
+  const { t } = useLingui();
+  const watching = () => props.disabled || props.run.players.every(Boolean);
+  return (
+    <EmbeddedScreen
+      screenId="sokoban-relay-setup"
+      title={watching() ? t`Watching the shift` : t`Choose a robot`}
+      subtitle={
+        watching()
+          ? t`Follow the shared warehouse.`
+          : t`Tap a free robot to start. Invite a partner to this space or switch robots between moves.`
+      }
+    >
+      <RelayBoard {...props} />
+    </EmbeddedScreen>
+  );
+}
+
+function usePlaying(props: RelayProps) {
+  return () => !props.disabled && props.run.players.includes(props.identity);
+}
+
+/** Coordinate two robots in a shared warehouse, move cargo onto docks and build custom shifts together. */
+export function RelayView(props: RelayProps) {
+  const playing = usePlaying(props);
+  return (
+    <Show when={playing()} fallback={<RelaySetup {...props} />}>
+      <RelayPlay {...props} />
+    </Show>
+  );
+}
+
+export function RelayScreen(props: { identity: string }) {
+  const { t } = useLingui();
   const hold = holdToRepeat.use();
   const tap = tapToStep.use();
   const run = useSpaceRoomSelector(roomRelay);
   const dispatch = useSpaceRoomDispatch();
   const device = useSpaceSessionStatus();
+  const controls: RelayProps = {
+    get identity() {
+      return props.identity;
+    },
+    get run() {
+      return run();
+    },
+    get repeat() {
+      return hold();
+    },
+    get tap() {
+      return tap();
+    },
+    get disabled() {
+      return !!device?.readOnly;
+    },
+    send(action) {
+      if (!device?.readOnly)
+        dispatch(ChangeRelay({ revision: run().revision, action }));
+    },
+  };
+  const playing = usePlaying(controls);
   return (
-    <>
-      <DefineBackButton onPress={props.onBack} label="Sokoban" />
-      <RelayView
-        {...props}
-        run={run()}
-        repeat={hold()}
-        tap={tap()}
-        disabled={!!device?.readOnly}
-        send={(action) =>
-          dispatch(ChangeRelay({ revision: run().revision, action }))
-        }
-      />
-    </>
+    <ModeScreens
+      playing={playing()}
+      leavePlay={() => controls.send({ type: 'leave' })}
+      playBackLabel={t`Choose a robot`}
+      setup={() => <RelaySetup {...controls} />}
+      play={() => <RelayPlay {...controls} />}
+    />
   );
 }

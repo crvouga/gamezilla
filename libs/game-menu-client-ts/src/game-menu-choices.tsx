@@ -65,7 +65,7 @@ export function sharedScreens(
             screen: SHARED_GAME_SCREEN.cooperative,
             Screen: () => {
               const id = useMyId();
-              return <Cooperative identity={id()} onBack={back} />;
+              return <Cooperative identity={id()} />;
             },
           },
         ]

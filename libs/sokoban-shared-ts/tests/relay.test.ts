@@ -106,6 +106,7 @@ function clients() {
   const devices = [fixture(), fixture()];
   const copies: RoomState[] = devices.map((device) => device.initial);
   let server: RoomState = room.initial;
+  const events: Parameters<typeof room.reduce>[1][] = [];
   let serial = 0;
   const read = () => roomRelay(server);
   function send(id: string, action: RelayAction, revision = read().revision) {
@@ -117,6 +118,7 @@ function clients() {
     );
     if (!result.ok) return false;
     for (const event of result.events) {
+      events.push(structuredClone(event));
       server = room.reduce(server, event);
       devices.forEach((device, i) => {
         copies[i] = device.reduce(copies[i] ?? {}, structuredClone(event));
@@ -128,6 +130,10 @@ function clients() {
   return {
     send,
     read,
+    replay: () => {
+      const viewer = fixture();
+      return roomRelay(events.reduce(viewer.reduce, viewer.initial));
+    },
     rejoin: () => {
       copies[1] = structuredClone(server);
       devices[1] = fixture();
@@ -179,4 +185,23 @@ test('a routed walk is one shared undo and cannot cross a crate or reuse a stale
   expect(send('b', { type: 'walk', target: 13 }, initial.revision)).toBe(false);
   expect(send('b', { type: 'undo' })).toBe(true);
   expect(read().frame).toEqual(initial.frame);
+});
+
+test('replaying shared pushes and reset cannot edit the live room or earlier frames', () => {
+  const { send, read, replay } = clients();
+  expect(send('a', { type: 'join', seat: 0 })).toBe(true);
+  expect(send('b', { type: 'join', seat: 1 })).toBe(true);
+  const move = { type: 'move', direction: 'right' } as const;
+  expect(send('a', move)).toBe(true);
+  expect(send('a', move)).toBe(true);
+  const pushed = structuredClone(read());
+  const recorded = replay();
+  expect(recorded).toEqual(pushed);
+  expect(read()).toEqual(pushed);
+  expect(send('b', { type: 'undo' })).toBe(true);
+  expect(replay()).toEqual(read());
+  expect(send('a', { type: 'reset' })).toBe(true);
+  expect(replay()).toEqual(read());
+  expect(read().frame.moves).toBe(0);
+  expect(recorded).toEqual(pushed);
 });
