@@ -272,7 +272,7 @@ function searchingHere(data: ScreenProps['data']): boolean {
   return (
     data.search()?.standing === 'waiting' &&
     data.game()?.outcome !== 'ongoing' &&
-    data.hostId() === data.myId()
+    data.seeksForSpace()
   );
 }
 
