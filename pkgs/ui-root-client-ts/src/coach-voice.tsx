@@ -39,51 +39,45 @@ function createPreference(onHydrated?: () => void) {
   });
 }
 
-type CoachCue =
-  | 'start'
-  | 'puzzle'
-  | 'sequence'
-  | 'persistence'
-  | 'retry'
-  | 'lesson'
-  | 'guided'
-  | 'course'
-  | 'finish'
-  | 'win'
-  | 'draw'
-  | 'lose'
-  | 'timeout'
-  | 'strong'
-  | 'fork'
-  | 'pin'
-  | 'promotion'
-  | 'doubleCheck'
-  | 'recovery'
-  | 'foundHint'
-  | 'mateThreat'
-  | 'threat'
-  | 'mateChance'
-  | 'loose'
-  | 'review'
-  | 'reviewStrong'
-  | 'reviewAlternative'
-  | 'reviewCapture'
-  | 'reviewMate'
-  | 'reviewOpponent';
+export type CoachQuery =
+  | { concept: 'gameStarted' }
+  | { concept: 'gameEnded'; outcome: string | null }
+  | { concept: 'puzzleSolved'; retried?: boolean; multipleMoves?: boolean }
+  | { concept: 'lessonAttempt'; firstMiss: boolean }
+  | {
+      concept: 'lessonCompleted';
+      courseComplete: boolean;
+      usedHint: boolean;
+      retried: boolean;
+    }
+  | {
+      concept: 'movePlayed';
+      topic: string;
+      viewerToMove: boolean;
+      ownMove: boolean;
+      strong: boolean;
+    }
+  | {
+      concept: 'moveReviewed';
+      perspective: 'player' | 'opponent' | 'spectator';
+      mistake: boolean;
+      missedMate: boolean;
+      missedCapture: boolean;
+    };
 
 const CoachVoiceContext = defineContext<{
   preference: ReturnType<typeof createPreference>;
   speech: SpeakingAvatarSpeech;
-  say: (owner: object, cue: CoachCue) => void;
+  say: (owner: object, query: CoachQuery) => void;
   cancel: (owner: object) => void;
 }>('CoachVoice');
 
 type CoachVoiceProps = ParentProps<{
   value: SpeakingAvatarSpeaker;
   createDialogue: () => (
-    cue: CoachCue,
+    query: CoachQuery,
     now: number
-  ) => string | null | undefined;
+  ) => { text: string | null };
 }>;
 
 export function CoachVoiceProvider(props: CoachVoiceProps) {
@@ -115,7 +109,7 @@ export function CoachVoiceProvider(props: CoachVoiceProps) {
       },
     ],
     speech,
-    say: (source: object, cue: CoachCue) => {
+    say: (source: object, query: CoachQuery) => {
       if (
         !ready ||
         untrack(muted) ||
@@ -123,7 +117,7 @@ export function CoachVoiceProvider(props: CoachVoiceProps) {
         untrack(speech.isSpeaking)
       )
         return;
-      const text = choose(cue, clock.now());
+      const { text } = choose(query, clock.now());
       if (!text) return;
       owner = source;
       setLine({
@@ -160,5 +154,5 @@ export function useCoachCue(scope?: Accessor<string>) {
     createEffect(scope, (now, before) => {
       if (before !== undefined && now !== before) cancel();
     });
-  return (cue: CoachCue) => voice?.say(owner, cue);
+  return (query: CoachQuery) => voice?.say(owner, query);
 }

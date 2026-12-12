@@ -48,18 +48,19 @@ function transitionCues(
   return emitted;
 }
 
-function completionCue(before: LessonCueSnapshot, now: LessonCueSnapshot) {
-  if (now.courseComplete) return 'course';
-  if (before.hint) return 'guided';
-  return before.retries > 0 ? 'persistence' : 'lesson';
-}
-
-function spokenCue(before: LessonCueSnapshot, now: LessonCueSnapshot) {
+function lessonQuery(before: LessonCueSnapshot, now: LessonCueSnapshot) {
   if (before.watching || now.watching || now.run !== before.run) return null;
   if (now.moveCount > before.moveCount && !before.complete && now.complete) {
-    return completionCue(before, now);
+    return {
+      concept: 'lessonCompleted',
+      courseComplete: now.courseComplete,
+      usedHint: before.hint,
+      retried: before.retries > 0,
+    } as const;
   }
-  return before.retries === 0 && now.retries === 1 ? 'retry' : null;
+  if (before.retries === 0 && now.retries === 1)
+    return { concept: 'lessonAttempt', firstMiss: true } as const;
+  return null;
 }
 
 export function useLessonCues(args: {
@@ -71,8 +72,8 @@ export function useLessonCues(args: {
   createEffect(args.snapshot, (now, before) => {
     if (before === undefined) return;
     untrack(() => {
-      const voice = spokenCue(before, now);
-      if (voice) say(voice);
+      const query = lessonQuery(before, now);
+      if (query) say(query);
       const play = args.onCue();
       if (play === undefined) return;
       for (const cue of transitionCues(before, now, args.cues())) play(cue);

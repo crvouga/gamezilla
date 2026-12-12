@@ -28,7 +28,7 @@ function missedMate(): CoachRemark {
   return {
     ...CRITIQUE,
     topic: SLIP.missedMate,
-    patience: 0,
+    minimumTurns: 0,
     lines: [
       t`There was a checkmate there. Look at every check before you move.`,
       t`Checkmate slipped by. When their king looks stuck, try your checks first.`,
@@ -42,7 +42,7 @@ function allowedMate(moves: number): CoachRemark {
     ...CRITIQUE,
     topic: SLIP.mated,
     mood: 'alarmed',
-    patience: 0,
+    minimumTurns: 0,
     lines:
       moves === 1
         ? [
@@ -56,7 +56,9 @@ function allowedMate(moves: number): CoachRemark {
   };
 }
 
-function looseLines(fact: PieceFact): Pick<CoachRemark, 'lines' | 'again'> {
+function looseLines(
+  fact: PieceFact
+): Pick<CoachRemark, 'lines' | 'repeatLines'> {
   const piece = pieceName(fact.piece);
   const { square } = fact;
   return {
@@ -70,14 +72,14 @@ function looseLines(fact: PieceFact): Pick<CoachRemark, 'lines' | 'again'> {
           t`Your ${piece} on ${square} can be taken by something smaller.`,
           t`Your ${piece} on ${square} is worth more than what's attacking it.`,
         ],
-    again: [
+    repeatLines: [
       t`Now the ${piece} on ${square} is loose. Before you let go, ask what you stop guarding.`,
       t`Your ${piece} on ${square} needs support. Which piece could cover it?`,
     ],
   };
 }
 
-function patienceFor({ piece }: PieceFact): CoachRemark['patience'] {
+function minimumTurnsFor({ piece }: PieceFact): CoachRemark['minimumTurns'] {
   if (piece === 'p') return 4;
   return piece === 'q' || piece === 'r' ? 0 : 1;
 }
@@ -87,7 +89,7 @@ function losesPiece(fact: PieceFact): CoachRemark {
     ...CRITIQUE,
     ...looseLines(fact),
     topic: SLIP.loose,
-    patience: patienceFor(fact),
+    minimumTurns: minimumTurnsFor(fact),
   };
 }
 
@@ -98,7 +100,7 @@ function missedCapture(fact: PieceFact): CoachRemark {
     ...CRITIQUE,
     topic: SLIP.unclaimed,
     mood: 'curious',
-    patience: fact.piece === 'p' ? 4 : 1,
+    minimumTurns: fact.piece === 'p' ? 4 : 1,
     lines: fact.unguarded
       ? [
           t`Their ${piece} on ${square} was free to take.`,
@@ -109,7 +111,7 @@ function missedCapture(fact: PieceFact): CoachRemark {
           t`You could have won their ${piece} on ${square} for something smaller.`,
           t`Their ${piece} on ${square} was worth more than the piece attacking it.`,
         ],
-    again: [
+    repeatLines: [
       t`Their ${piece} on ${square} was free too. Scan for loose pieces before you move.`,
       t`The ${piece} on ${square} was loose. Try checking captures first.`,
     ],
@@ -121,7 +123,7 @@ function missedFork(): CoachRemark {
     ...CRITIQUE,
     topic: SLIP.fork,
     mood: 'curious',
-    patience: 2,
+    minimumTurns: 2,
     lines: [
       t`There was a fork there: one move hitting two pieces.`,
       t`A fork went by. Look for a move that makes two threats at once.`,
@@ -130,11 +132,17 @@ function missedFork(): CoachRemark {
 }
 
 function openingSlip(lines: Lines): CoachRemark {
-  return { ...CRITIQUE, topic: SLIP.opening, mood: 'kind', patience: 2, lines };
+  return {
+    ...CRITIQUE,
+    topic: SLIP.opening,
+    mood: 'kind',
+    minimumTurns: 2,
+    lines,
+  };
 }
 
 function kingSlip(lines: Lines): CoachRemark {
-  return { ...CRITIQUE, topic: SLIP.king, patience: 2, lines };
+  return { ...CRITIQUE, topic: SLIP.king, minimumTurns: 2, lines };
 }
 
 function lapseRemark(fact: MoveFact): CoachRemark | null {
@@ -189,7 +197,7 @@ function slipRemark(fact: MoveFact): CoachRemark | null {
 function swing(verdict: ChessVerdict): CoachRemark | null {
   if (verdict.grade === 'inaccuracy') return null;
   const { shareBefore, shareAfter } = verdict;
-  const remark = { ...CRITIQUE, topic: SLIP.swing, patience: 1 } as const;
+  const remark = { ...CRITIQUE, topic: SLIP.swing, minimumTurns: 1 } as const;
   if (shareBefore >= 0.7 && shareAfter < 0.55)
     return {
       ...remark,
@@ -216,7 +224,7 @@ function offered(fact: MoveFact): CoachRemark | null {
     ...CRITIQUE,
     topic: SLIP.sacrifice,
     mood: 'curious',
-    patience: 1,
+    minimumTurns: 1,
     lines: [
       t`After giving up the ${piece}, what can you get in return?`,
       t`A ${piece} is a lot to give. Make every move count now.`,

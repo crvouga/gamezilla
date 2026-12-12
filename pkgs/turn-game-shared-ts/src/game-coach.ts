@@ -61,11 +61,11 @@ export type CoachWords = {
 export type CoachRemark = {
   readonly topic: string;
   readonly subject?: string;
-  readonly patience: 0 | 1 | 2 | 4;
+  readonly minimumTurns: 0 | 1 | 2 | 4;
   readonly tone: 'praise' | 'critique' | 'guide';
   readonly mood: CoachMood;
   readonly lines: readonly string[];
-  readonly again?: readonly string[];
+  readonly repeatLines?: readonly string[];
   readonly once?: boolean;
 };
 

@@ -1,11 +1,15 @@
 import type { GameSession } from '@libs/game-session-shared-ts/game-session-state';
 import { t } from '@lingui/core/macro';
 import { useTimers } from '@pkgs/clock-client-ts/solid';
+import { standingWords } from '@pkgs/game-coach-shared-ts/coach-conversation';
+import {
+  type CoachResponse,
+  CoachSession,
+} from '@pkgs/game-coach-shared-ts/coach-session';
 import {
   useGamePresentation,
   useTurnGames,
 } from '@pkgs/turn-game-client-ts/turn-games-context';
-import { standingWords } from '@pkgs/turn-game-shared-ts/coach-conversation';
 import type {
   CoachMood,
   CoachSuggestion,
@@ -21,7 +25,7 @@ import {
   createSignal,
   untrack,
 } from 'solid-js';
-import { type CoachSaid, CoachTalk } from './coach-talk';
+import { encouragement } from './coach-encouragement';
 import type { FrameCoach } from './game-frame-view-types';
 import { useCoachMemory } from './use-coach-memory';
 import { readAfter, readInTurns } from './use-coach-reading';
@@ -92,6 +96,8 @@ function useLoadedCoach(
 function samePosition(a: Guided | null, b: Guided | null): boolean {
   return (
     a?.game.id === b?.game.id &&
+    a?.game.fen === b?.game.fen &&
+    a?.side === b?.side &&
     a?.game.moves.length === b?.game.moves.length &&
     a?.guide === b?.guide
   );
@@ -103,42 +109,6 @@ function tookHint(found: Coached, hint: Hint | null): boolean {
     !fullyShown(hint) &&
     found.game.moves[lastOwnPly(found) - 1]?.uci === hint.suggestion.action
   );
-}
-
-const opportunities = new Map<
-  string,
-  'mateThreat' | 'threat' | 'mateChance' | 'loose'
->([
-  ['threat mate', 'mateThreat'],
-  ['threat', 'threat'],
-  ['gift mate', 'mateChance'],
-  ['gift piece', 'loose'],
-] as const);
-
-const achievements = new Map<
-  string,
-  'fork' | 'pin' | 'promotion' | 'doubleCheck' | 'recovery' | 'foundHint'
->([
-  ['forks', 'fork'],
-  ['pins', 'pin'],
-  ['promotes', 'promotion'],
-  ['double check', 'doubleCheck'],
-  ['recovered', 'recovery'],
-  ['found hint', 'foundHint'],
-] as const);
-
-function moveCue(found: Guided, heard: CoachSaid) {
-  const move = heard.verdict;
-  if (myTurn(found)) {
-    const cue = opportunities.get(heard.topic);
-    if (cue && (!move || move.ply === found.game.moves.length)) return cue;
-  }
-  if (move && move.side !== found.side) return null;
-  const achievement = achievements.get(heard.topic);
-  if (achievement) return achievement;
-  return move?.grade === 'great' || move?.grade === 'brilliant'
-    ? 'strong'
-    : null;
 }
 
 function reviewMove(
@@ -166,15 +136,15 @@ function reviewMove(
   });
 }
 
-function useCoachTalk(
+function useCoachSession(
   guided: Accessor<Guided | null>,
   hint: Accessor<Hint | null>,
-  store: ConstructorParameters<typeof CoachTalk>[0]
-): Accessor<CoachSaid | null> {
+  store: ConstructorParameters<typeof CoachSession>[0]
+): Accessor<CoachResponse | null> {
   const timers = useTimers();
   const rules = useTurnGames();
-  const [said, setSaid] = createSignal<CoachSaid | null>(null);
-  const talk = new CoachTalk(store);
+  const [said, setSaid] = createSignal<CoachResponse | null>(null);
+  const session = new CoachSession(store, encouragement);
   const say = useCoachCue(() => {
     const position = guided();
     return position ? positionKey(position) : '';
@@ -185,14 +155,17 @@ function useCoachTalk(
     talkingOf = found.game.id;
     const greeting =
       lastOwnPly(found) === 0 ? found.guide.greet(store.read().habits) : null;
-    setSaid(talk.begin(found.game.id, greeting));
+    setSaid(session.begin(found.game.id, greeting));
   };
   const judge = (
     found: Guided,
     verdicts: readonly MoveVerdict[],
     moved: boolean
   ): void => {
-    const heard = talk.judged({
+    if (!samePosition(found, untrack(guided))) return;
+    const heard = session.onMove({
+      ply: found.game.moves.length,
+      viewerToMove: myTurn(found),
       side: found.side,
       turn: ownTurns(found),
       verdicts,
@@ -202,8 +175,7 @@ function useCoachTalk(
     if (heard === 'nothing new') return;
     setSaid(heard === 'nothing to say' ? null : heard);
     if (!moved || heard === 'nothing to say') return;
-    const cue = moveCue(found, heard);
-    if (cue) say(cue);
+    if (heard.speech) say(heard.speech);
   };
   createEffect(guided, (found, before) => {
     if (found === null) return undefined;
@@ -231,7 +203,7 @@ function hintLine(hint: Hint): Line {
   };
 }
 
-function saidLine(found: Coached, said: CoachSaid): Line {
+function saidLine(found: Coached, said: CoachResponse): Line {
   const { message, mood, topic, verdict } = said;
   return {
     message,
@@ -322,7 +294,7 @@ export function useLiveCoach(model: CoachedModel) {
     { equals: samePosition }
   );
   const { asked, hint, ask } = useHinting(guided);
-  const said = useCoachTalk(guided, asked, memory);
+  const said = useCoachSession(guided, asked, memory);
   const line = (found: Guided): Line => {
     const given = hint();
     if (given !== null) return hintLine(given);

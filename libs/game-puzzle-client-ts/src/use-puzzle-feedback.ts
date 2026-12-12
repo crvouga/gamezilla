@@ -25,9 +25,11 @@ export function usePuzzleFeedback(
     onSolved: () => {
       const id = puzzleId?.();
       if (id && canCoach?.()) {
-        if (missed === id) say('persistence');
-        else if (sequence?.()) say('sequence');
-        else say('puzzle');
+        say({
+          concept: 'puzzleSolved',
+          retried: missed === id,
+          multipleMoves: sequence?.() ?? false,
+        });
       }
       missed = undefined;
       cues.play('puzzle-solved');

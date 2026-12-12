@@ -1,7 +1,7 @@
 import { useClientEnv } from '@libs/app-env-client-ts/client-env-context';
+import { createCoachDialogue } from '@pkgs/game-coach-shared-ts/coach-dialogue';
 import { ObjectStoreProvider } from '@pkgs/object-store-root-client-ts/solid';
 import { createSpeak, TtsProvider } from '@pkgs/tts-root-client-ts/solid';
-import { createCoachDialogue } from '@pkgs/tts-root-shared-ts/coach-dialogue';
 import { CoachVoiceProvider } from '@pkgs/ui-root-client-ts/coach-voice';
 import type { JSX } from '@solidjs/web';
 

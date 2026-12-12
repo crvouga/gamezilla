@@ -24,7 +24,7 @@ function praise(
     topic,
     tone: 'praise',
     mood: 'pleased',
-    patience: 2,
+    minimumTurns: 2,
     lines,
     ...over,
   };
@@ -42,7 +42,7 @@ function brilliant(verdict: ChessVerdict): CoachRemark {
           t`Brilliant. You gave up the ${given}, and it works.`,
           t`A ${given} for something better. That's brilliant.`,
         ],
-    { mood: 'delighted', patience: 0 }
+    { mood: 'delighted', minimumTurns: 0 }
   );
 }
 
@@ -76,7 +76,7 @@ function gainRemark(fact: MoveFact): CoachRemark | null {
     case 'mates':
       return praise('mates', [t`Checkmate. Beautifully done.`], {
         mood: 'delighted',
-        patience: 0,
+        minimumTurns: 0,
       });
     case 'promotes':
       return praise(
@@ -85,7 +85,7 @@ function gainRemark(fact: MoveFact): CoachRemark | null {
           t`All the way. A new piece on the board.`,
           t`That pawn earned its promotion.`,
         ],
-        { mood: 'delighted', patience: 1 }
+        { mood: 'delighted', minimumTurns: 1 }
       );
     case 'forks': {
       const targets = forkedNames(fact);
@@ -134,7 +134,7 @@ function lineRemark(fact: MoveFact): CoachRemark | null {
 }
 
 function once(topic: string, lines: Lines): CoachRemark {
-  return praise(topic, lines, { patience: 4, once: true });
+  return praise(topic, lines, { minimumTurns: 4, once: true });
 }
 
 function ideaRemark(fact: MoveFact): CoachRemark | null {
@@ -194,7 +194,7 @@ export function openingRemarks(verdict: ChessVerdict): readonly CoachRemark[] {
           topic: `opening ${verdict.opening}`,
           tone: 'guide',
           mood: 'calm',
-          patience: 2,
+          minimumTurns: 2,
           once: true,
           lines: [idea],
         },

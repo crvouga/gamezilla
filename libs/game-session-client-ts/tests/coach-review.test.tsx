@@ -5,7 +5,8 @@ import {
   reviewRead,
 } from '@libs/game-session-client-ts/coach-review-view';
 import {
-  reviewCue,
+  currentReviewQuery,
+  reviewQuery,
   useCoachReview,
 } from '@libs/game-session-client-ts/use-coach-review';
 import type {
@@ -103,27 +104,33 @@ describe('the coach on a finished game', () => {
   });
 });
 
-test('review questions respect perspective and need evidence for a missed capture', () => {
+test('review facts distinguish the player, opponent and spectator', () => {
   const { sides } = review();
   const move = verdict(1, 'mistake');
-  expect(reviewCue(move, [])).toBe('review');
-  expect(reviewCue(move, sides)).toBe('reviewAlternative');
-  expect(reviewCue(verdict(2, 'blunder'), sides)).toBe('reviewOpponent');
-  expect(reviewCue(verdict(1, 'great'), sides)).toBe('reviewStrong');
+  expect(reviewQuery(move, []).perspective).toBe('spectator');
+  expect(reviewQuery(move, sides).perspective).toBe('player');
+  expect(reviewQuery(verdict(2, 'blunder'), sides).perspective).toBe(
+    'opponent'
+  );
+  expect(reviewQuery(verdict(1, 'great'), sides).mistake).toBe(false);
+});
+
+test('delayed review rechecks the current game, position, grade and tactical evidence', () => {
   const remark = {
     topic: 'slip free piece',
     tone: 'critique',
-    patience: 1,
+    minimumTurns: 1,
     mood: 'kind',
     lines: ['Look again.'],
   } as const;
-  expect(reviewCue({ ...move, remarks: [remark] }, sides)).toBe(
-    'reviewCapture'
-  );
-  expect(
-    reviewCue(
-      { ...move, remarks: [{ ...remark, topic: 'slip missed mate' }] },
-      sides
-    )
-  ).toBe('reviewMate');
+  const current = review({
+    verdicts: [verdict(1, 'mistake', { remarks: [remark] })],
+  });
+  expect(currentReviewQuery('old', 1, current)).toBeNull();
+  expect(currentReviewQuery('g', 2, current)).toBeNull();
+  expect(currentReviewQuery('g', 1, review())).toBeNull();
+  expect(currentReviewQuery('g', 1, current)).toMatchObject({
+    missedCapture: true,
+    missedMate: false,
+  });
 });

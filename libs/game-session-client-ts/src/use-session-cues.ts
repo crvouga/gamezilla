@@ -80,13 +80,6 @@ export function sessionMoment(facts: SessionFacts): GameCueMoment {
   };
 }
 
-function outcomeCue(ending: GameCueEnding | null) {
-  if (ending === 'time-expired') return 'timeout';
-  if (ending === 'resign') return 'lose';
-  if (ending === 'game-end' || !ending) return 'finish';
-  return ending;
-}
-
 export function useSessionCues(
   model: GameSessionScreenModel,
   watchers: Accessor<number>
@@ -96,9 +89,12 @@ export function useSessionCues(
     if (!game || game.id !== before?.id || untrack(model.mySide) === null)
       return;
     if (before.status === 'configuring' && game.status === 'active')
-      say('start');
+      say({ concept: 'gameStarted' });
     if (before.status === 'active' && game.status === 'completed') {
-      say(outcomeCue(sessionEnding(game, untrack(model.mySide))));
+      say({
+        concept: 'gameEnded',
+        outcome: sessionEnding(game, untrack(model.mySide)),
+      });
     }
   });
   return useGameCues(

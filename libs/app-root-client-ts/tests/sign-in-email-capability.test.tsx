@@ -15,6 +15,7 @@ import { KvImplInMemory } from '@pkgs/kv-root-shared-ts/impl-in-memory';
 import { I18nProvider } from '@pkgs/lingui-solid-client-ts/runtime';
 import { cleanup, screen } from '@solidjs/testing-library';
 import type { JSX } from '@solidjs/web';
+import { createSignal, flush } from 'solid-js';
 import { silentOfflineLogger } from './offline-test-logger';
 import { renderChrome } from './render-chrome';
 
@@ -76,6 +77,32 @@ function connectAccounts(): JSX.Element {
 }
 
 describe('a person choosing how to sign in', () => {
+  test('holds the provider space while sign-in methods load', () => {
+    const [loading, setLoading] = createSignal(true);
+    renderWith(PERSON, () => (
+      <SignInModalBody
+        methodsLoading={loading()}
+        providers={['google', 'apple']}
+        signInUnavailableReason={null}
+        onPress={() => undefined}
+        onContinueWithEmail={() => undefined}
+      />
+    ));
+    const room = screen
+      .getByText('Loading sign-in methods…')
+      .closest('[data-component="SocialSignInRoom"]');
+    expect(room).toBeTruthy();
+    expect(screen.queryByTestId(Handles.authMethodGoogle)).toBeNull();
+    setLoading(false);
+    flush();
+    expect(room?.contains(screen.getByTestId(Handles.authMethodGoogle))).toBe(
+      true
+    );
+    expect(room?.contains(screen.getByTestId(Handles.authMethodApple))).toBe(
+      true
+    );
+  });
+
   test('sees the caption, Google and Apple, and no email', () => {
     renderWith(PERSON, signInBody(['google', 'apple']));
     expect(screen.getByText('Choose a sign-in method')).toBeTruthy();

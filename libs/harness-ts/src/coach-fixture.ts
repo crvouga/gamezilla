@@ -7,7 +7,7 @@ export async function seedCoachAudio(blob: ObjectStore) {
   for (const text of [
     coachScript.puzzle[0],
     coachScript.sequence[0],
-    coachScript.persistence[0],
+    coachScript.solvedAfterRetry[0],
   ]) {
     const hash = await ttsCacheKey({
       text,

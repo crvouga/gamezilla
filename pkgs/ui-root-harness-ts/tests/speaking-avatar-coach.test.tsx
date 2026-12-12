@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { createCoachDialogue } from '@pkgs/tts-root-shared-ts/coach-dialogue';
+import { createCoachDialogue } from '@pkgs/game-coach-shared-ts/coach-dialogue';
 import {
   CoachVoiceProvider,
   useCoachCue,
@@ -18,7 +18,7 @@ test('only game events speak and the settings switch never replays a line', asyn
     return (
       <>
         <SpeakingAvatar message={text()} />
-        <button type="button" onClick={() => say('start')}>
+        <button type="button" onClick={() => say({ concept: 'gameStarted' })}>
           Play
         </button>
       </>
