@@ -5,7 +5,7 @@ import type { TurnHarnessGame } from './harness-game';
 import { turnHarnessGameOf } from './harness-game-of';
 import type { PuzzleFixture, PuzzleFixtureMove } from './known-puzzles';
 import { readPuzzleOnBoard, readPuzzleProbe } from './puzzle-probe';
-import { showPuzzleBoard, waitSolverMayMove } from './puzzle-screen';
+import { waitSolverMayMove } from './puzzle-screen';
 import { PUZZLE_BOARD } from './puzzle-screen-shared';
 
 const WAIT_MS = 15_000;
@@ -60,7 +60,6 @@ async function perform(
   game: TurnHarnessGame,
   action: string
 ): Promise<void> {
-  await showPuzzleBoard(s, actorId);
   await game.shared.automation.turns.perform(
     await actorUi(s, actorId),
     PUZZLE_BOARD,

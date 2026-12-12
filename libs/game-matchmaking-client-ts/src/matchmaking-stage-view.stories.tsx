@@ -20,7 +20,6 @@ const meta = {
   args: {
     ...storyArgs(),
     stage: 'playing',
-    place: { screen: 'stage' },
     game: STORY_GAME,
   },
 } satisfies Meta<typeof MatchmakingScreenView>;

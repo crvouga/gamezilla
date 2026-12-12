@@ -33,13 +33,12 @@ type DeviceControlProps = {
   readonly onTakeControl: () => void;
 };
 
+function liveReadOnly(props: DeviceControlProps): boolean {
+  return props.following || (props.runsRoom !== true && !props.online);
+}
+
 function spaceReadOnly(props: DeviceControlProps): boolean {
-  return (
-    props.following ||
-    !!props.checking ||
-    !!props.hostOffline ||
-    (props.runsRoom !== true && !props.online)
-  );
+  return liveReadOnly(props) || !!props.checking || !!props.hostOffline;
 }
 
 function useControlChange(props: DeviceControlProps) {
@@ -249,6 +248,7 @@ export function SpaceControlSession(
       following={props.following}
       paused={readOnly() && !!waiting(props)}
       readOnly={readOnly()}
+      liveReadOnly={liveReadOnly(props)}
       toolbar={<SpaceDeviceControlBar {...props} />}
       content={<DeviceNotice {...props} />}
     >

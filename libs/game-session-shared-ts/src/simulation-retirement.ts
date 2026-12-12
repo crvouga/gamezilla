@@ -4,6 +4,7 @@ import type { SimulationStep } from '@pkgs/turn-game-shared-ts/simulation';
 
 export class SimulationRetirement {
   private readonly from = new Map<GameSide, number>();
+  private ordered: readonly [GameSide, number][] = [];
   private readonly graceTicks: number;
   private readonly retire: (state: unknown, side: GameSide) => unknown;
 
@@ -23,19 +24,24 @@ export class SimulationRetirement {
     for (const side of sides)
       if (!this.from.has(side))
         this.from.set(side, committedTick + 1 + this.graceTicks);
+    this.ordered = [...this.from].sort(([a], [b]) =>
+      a < b ? -1 : a > b ? 1 : 0
+    );
+  }
+
+  private retired(state: unknown, tick: number) {
+    for (const [side, from] of this.ordered)
+      if (tick >= from) state = this.retire(state, side);
+    return state;
   }
 
   wrap(
     step: SimulationStep<unknown, unknown>
   ): SimulationStep<unknown, unknown> {
     return (state, inputs, context) => {
-      const due = [...this.from]
-        .filter(([, from]) => context.tick >= from)
-        .map(([side]) => side)
-        .sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
-      const retired = (current: unknown) =>
-        due.reduce((next, side) => this.retire(next, side), current);
-      return retired(step(retired(state), inputs, context));
+      if (this.ordered.length === 0) return step(state, inputs, context);
+      const before = this.retired(state, context.tick);
+      return this.retired(step(before, inputs, context), context.tick);
     };
   }
 }

@@ -12,9 +12,11 @@ import {
   PART_REPLAYS,
   partLoad,
   partOf,
+  partsOf,
   plannedModelFiles,
   plannedModelUnits,
   SLICE_SCENARIOS,
+  specOwner,
   specUnits,
   specWeight,
   TRACE_WEIGHT,
@@ -393,4 +395,26 @@ test('preparation retains every draw and bounds the workers for the combined che
   expect(
     Math.max(...batches.map((batch) => cost([...batch])))
   ).toBeLessThanOrEqual(cost(draws) / 2 + 128);
+});
+
+test('a whole-feature swap fits a final five cases into fragmented capacity', () => {
+  const units = [10, 10, 7, 9, 9, 8, 5].map((weight, index) => {
+    const owner = index < 3 ? 0 : 1;
+    const path = present(
+      ['a', 'b']
+        .map((name) => `${index}-${name}.feature`)
+        .find((name) => specOwner(name, 2) === owner),
+      'feature owner'
+    );
+    return { path, variants: weight, weight };
+  });
+  const parts = partsOf(units, 2);
+  expect(parts.map((part) => partLoad(part).load)).toEqual([29, 29]);
+  expect(
+    parts
+      .flat()
+      .map((unit) => unit.path)
+      .sort()
+  ).toEqual(units.map((unit) => unit.path).sort());
+  expect(partsOf([...units].reverse(), 2)).toEqual(parts);
 });

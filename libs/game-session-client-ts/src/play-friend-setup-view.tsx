@@ -5,8 +5,7 @@ import { GameActions } from '@pkgs/game-ui-client-ts/game-section';
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { Badge, HostBadge } from '@pkgs/ui-root-client-ts/badge';
 import { Button } from '@pkgs/ui-root-client-ts/button';
-import { LockIcon, SlidersHorizontalIcon } from '@pkgs/ui-root-client-ts/icons';
-import { TimeControlArt } from '@pkgs/ui-root-client-ts/illustration';
+import { LockIcon } from '@pkgs/ui-root-client-ts/icons';
 import { MenuRow } from '@pkgs/ui-root-client-ts/menu-row';
 import { MenuSection } from '@pkgs/ui-root-client-ts/menu-section';
 import { Notice } from '@pkgs/ui-root-client-ts/notice';
@@ -14,24 +13,22 @@ import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { P, Text } from '@pkgs/ui-root-client-ts/text';
 import { VisuallyHidden } from '@pkgs/ui-root-client-ts/visually-hidden';
 import type { JSX } from '@solidjs/web';
-import { For, Match, Show, Switch } from 'solid-js';
+import { createSignal, For, Match, Show, Switch } from 'solid-js';
+import {
+  FrameAgreedSections,
+  FramePrivateSetupSheet,
+} from './game-frame-agreed-view';
 import {
   FrameHolderAvatar,
   FrameHolderName,
   FramePersonName,
 } from './game-frame-people';
 import { FrameLobbyPage } from './game-frame-shell';
-import {
-  type FrameFillSeat,
-  FrameStartView,
-} from './game-frame-start-line-view';
+import { FrameStartView } from './game-frame-start-line-view';
 import { FrameClockWords } from './game-frame-status-view';
-import type {
-  FrameOptions,
-  FrameSetup,
-  FrameSetupSeat,
-} from './game-frame-view-types';
+import type { FrameSetup, FrameSetupSeat } from './game-frame-view-types';
 import type { FramePlaceProps } from './game-session-screen-view';
+import { FrameSeatSection } from './play-friend-seat-view';
 
 type Props = FramePlaceProps;
 
@@ -113,7 +110,7 @@ function SeatState(props: { readonly seat: FrameSetupSeat }): JSX.Element {
   );
 }
 
-export function seatOpens(seat: FrameSetupSeat): boolean {
+function seatOpens(seat: FrameSetupSeat): boolean {
   return (
     seat.choices !== null ||
     seat.canSit ||
@@ -166,11 +163,6 @@ function SeatRow(
       }
       caption={<SeatFacts seat={props.seat} />}
       value={<SeatState seat={props.seat} />}
-      onClick={
-        seatOpens(props.seat)
-          ? () => props.onOpen({ screen: 'seat', side: side() })
-          : undefined
-      }
       dataSet={{
         testid: seatOpens(props.seat)
           ? `game-session-${side()}-choices`
@@ -240,18 +232,6 @@ function InvitationAnswer(
   );
 }
 
-function optionsSummary(options: FrameOptions): string {
-  return options.groups
-    .map((group) => {
-      if (group.kind === 'count') return String(group.read(options.position));
-      const value = group.read(options.position);
-      return (
-        group.options.find((choice) => choice.value === value)?.label() ?? value
-      );
-    })
-    .join(' · ');
-}
-
 type FriendSetupProps = Props & { readonly setup: FrameSetup };
 
 function PrivateSetupStatus(props: {
@@ -281,79 +261,29 @@ function PrivateSetupStatus(props: {
   );
 }
 
-function PrivateSetupRow(props: FriendSetupProps): JSX.Element {
+function PrivateSetupRow(
+  props: FriendSetupProps & { readonly onArrange: () => void }
+): JSX.Element {
   return (
     <Show when={props.setup.privateSetup}>
       {(own) => (
-        <MenuRow
-          leading={<LockIcon size="md" />}
-          title={<Trans>Your private setup</Trans>}
-          caption={<Trans>Only you see it</Trans>}
-          value={<PrivateSetupStatus complete={own().complete} />}
-          onClick={() => props.onOpen({ screen: 'private-setup' })}
-          dataSet={{ testid: 'game-session-setup-open' }}
-        />
+        <MenuSection>
+          <MenuRow
+            leading={<LockIcon size="md" />}
+            title={<Trans>Your private setup</Trans>}
+            caption={<Trans>Only you see it</Trans>}
+            value={<PrivateSetupStatus complete={own().complete} />}
+            onClick={() => props.onArrange()}
+            dataSet={{ testid: 'game-session-setup-open' }}
+          />
+        </MenuSection>
       )}
-    </Show>
-  );
-}
-
-function AgreedRows(
-  props: Props & { readonly setup: FrameSetup }
-): JSX.Element {
-  const options = () => props.setup.options;
-  const rules = (): FrameOptions | null => {
-    const shown = options();
-    return shown !== null && (shown.groups.length > 0 || shown.players !== null)
-      ? shown
-      : null;
-  };
-  return (
-    <Show when={rules() !== null || props.setup.privateSetup !== null}>
-      <MenuSection title={<Trans>Game</Trans>}>
-        <Show when={rules()}>
-          {(shown) => (
-            <MenuRow
-              leading={<SlidersHorizontalIcon size="md" />}
-              iconTone="info"
-              title={<Trans>Options</Trans>}
-              value={optionsSummary(shown())}
-              onClick={() => props.onOpen({ screen: 'options' })}
-              dataSet={{ testid: 'game-session-rules' }}
-            />
-          )}
-        </Show>
-        <PrivateSetupRow {...props} />
-      </MenuSection>
     </Show>
   );
 }
 
 function seated(seats: readonly FrameSetupSeat[]): boolean {
   return seats.some((seat) => seat.own);
-}
-
-function ClockRow(props: Props & { readonly setup: FrameSetup }): JSX.Element {
-  return (
-    <Show when={props.setup.options?.clock}>
-      {(clock) => (
-        <MenuSection>
-          <MenuRow
-            leading={<TimeControlArt />}
-            title={
-              <FrameClockWords
-                minutes={clock().minutes}
-                increment={clock().increment}
-              />
-            }
-            caption={<Trans>Clock and sides</Trans>}
-            onClick={() => props.onOpen({ screen: 'clock' })}
-            dataSet={{ testid: 'game-session-options' }}
-          />
-        </MenuSection>
-      )}
-    </Show>
-  );
 }
 
 function seatedCount(seats: readonly FrameSetupSeat[]): number {
@@ -389,24 +319,6 @@ function LobbyMode(props: Props & { readonly setup: FrameSetup }): JSX.Element {
   );
 }
 
-function fillSeatOf(
-  props: Props & { readonly setup: FrameSetup }
-): FrameFillSeat | undefined {
-  const reason = props.setup.start.reason?.kind;
-  if (reason !== 'open-seats' && reason !== 'incomplete') return undefined;
-  const seat = props.setup.seats.find(
-    (each) =>
-      each.choices !== null &&
-      (each.holder.kind === 'open' || each.holder.kind === 'closed')
-  );
-  const choices = seat?.choices;
-  if (seat === undefined || choices == null) return undefined;
-  return {
-    invite: choices.invitees !== null,
-    onOpen: () => props.onOpen({ screen: 'seat', side: seat.side }),
-  };
-}
-
 function FriendTakeSeat(props: FriendSetupProps): JSX.Element {
   return (
     <>
@@ -428,7 +340,9 @@ function FriendTakeSeat(props: FriendSetupProps): JSX.Element {
   );
 }
 
-function FriendStartDock(props: FriendSetupProps): JSX.Element {
+function FriendStartDock(
+  props: FriendSetupProps & { readonly onArrange: () => void }
+): JSX.Element {
   return (
     <FrameStartView
       start={props.setup.start}
@@ -443,12 +357,9 @@ function FriendStartDock(props: FriendSetupProps): JSX.Element {
       }
       onChoose={props.onChoose}
       onReady={props.onReady}
-      fillSeat={fillSeatOf(props)}
       offline={props.connection === 'needed'}
       onArrange={
-        props.setup.privateSetup === null
-          ? undefined
-          : () => props.onOpen({ screen: 'private-setup' })
+        props.setup.privateSetup === null ? undefined : props.onArrange
       }
       seat={<FriendTakeSeat {...props} />}
     />
@@ -479,18 +390,39 @@ function FriendSeatsSection(props: FriendSetupProps): JSX.Element {
   );
 }
 
+function FriendAgreed(
+  props: FriendSetupProps & { readonly onArrange: () => void }
+): JSX.Element {
+  return (
+    <>
+      <For each={props.setup.seats.filter(seatOpens)}>
+        {(seat) => <FrameSeatSection {...props} seat={seat} />}
+      </For>
+      <FrameAgreedSections
+        options={props.setup.options}
+        onChoose={props.onChoose}
+      />
+      <PrivateSetupRow {...props} />
+    </>
+  );
+}
+
 export function PlayFriendSetupPlace(props: FriendSetupProps): JSX.Element {
+  const [arranging, setArranging] = createSignal(false);
   return (
     <FrameLobbyPage
       {...props}
       screenId="vs-human-setup"
-      dock={<FriendStartDock {...props} />}
+      dock={
+        <Show when={!arranging()}>
+          <FriendStartDock {...props} onArrange={() => setArranging(true)} />
+        </Show>
+      }
     >
       {props.otherGame}
       <LobbyMode {...props} />
-      <ClockRow {...props} />
       <FriendSeatsSection {...props} />
-      <AgreedRows {...props} />
+      <FriendAgreed {...props} onArrange={() => setArranging(true)} />
       <Show when={props.play.canCancel}>
         <GameActions sizing="fill">
           <Button
@@ -517,6 +449,16 @@ export function PlayFriendSetupPlace(props: FriendSetupProps): JSX.Element {
           <P tone="secondary" testId="game-session-viewer">
             {text()}
           </P>
+        )}
+      </Show>
+      <Show when={props.setup.privateSetup}>
+        {(own) => (
+          <FramePrivateSetupSheet
+            {...props}
+            own={own()}
+            open={arranging()}
+            onClose={() => setArranging(false)}
+          />
         )}
       </Show>
     </FrameLobbyPage>

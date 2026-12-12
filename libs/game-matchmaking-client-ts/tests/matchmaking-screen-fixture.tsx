@@ -7,12 +7,7 @@ import type {
   MultiplayerGameCommands,
   MultiplayerGameView,
 } from '@libs/game-matchmaking-client-ts/multiplayer-game-view';
-import {
-  MULTIPLAYER_PLACES,
-  type MultiplayerPlace,
-  type MultiplayerStage,
-} from '@libs/game-matchmaking-client-ts/multiplayer-places';
-import { useMultiplayerPlaces } from '@libs/game-matchmaking-client-ts/use-multiplayer-places';
+import type { MultiplayerStage } from '@libs/game-matchmaking-client-ts/use-multiplayer-stage';
 import { renderWithI18n } from '@pkgs/bun-test-solid-client-ts/render';
 import { ClockProvider } from '@pkgs/clock-client-ts/solid';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
@@ -20,7 +15,7 @@ import { GameBoardStage } from '@pkgs/game-ui-client-ts/game-board-stage';
 import { SurfaceStackProvider } from '@pkgs/ui-root-client-ts/surface-stack';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
 import type { JSX } from '@solidjs/web';
-import { createEffect, createSignal, flush } from 'solid-js';
+import { createSignal, flush } from 'solid-js';
 
 const accepted = () => mock(() => Promise.resolve());
 
@@ -71,14 +66,9 @@ function commands(): MultiplayerGameCommands {
   };
 }
 
-type Overrides = Partial<
-  Omit<MatchmakingScreenViewProps, 'stage' | 'place' | 'onOpen' | 'onBack'>
->;
+type Overrides = Partial<Omit<MatchmakingScreenViewProps, 'stage'>>;
 
-function base(): Omit<
-  MatchmakingScreenViewProps,
-  'stage' | 'place' | 'onOpen' | 'onBack'
-> {
+function base(): Omit<MatchmakingScreenViewProps, 'stage'> {
   return {
     title: 'Connect Four',
     onLeave: mock(() => undefined),
@@ -110,15 +100,9 @@ function base(): Omit<
   };
 }
 
-type PlacesNav = ReturnType<typeof useMultiplayerPlaces>;
-
-function PlacesScreen(props: {
-  readonly screen: Omit<
-    MatchmakingScreenViewProps,
-    'stage' | 'place' | 'onOpen' | 'onBack'
-  >;
+function Screen(props: {
+  readonly screen: Omit<MatchmakingScreenViewProps, 'stage'>;
   readonly stage: MultiplayerStage;
-  readonly nav: PlacesNav;
   readonly chosen: string | null;
   readonly setChosen: (value: string) => void;
 }): JSX.Element {
@@ -126,14 +110,11 @@ function PlacesScreen(props: {
     <MatchmakingScreenView
       {...props.screen}
       stage={props.stage}
-      place={props.nav.place()}
       find={{
         ...props.screen.find,
         timeControl: props.chosen ?? props.screen.find.timeControl,
       }}
       onChooseTimeControl={props.setChosen}
-      onOpen={props.nav.open}
-      onBack={() => props.nav.back()}
       board={(slots) => (
         <GameBoardStage
           information={slots.information}
@@ -149,9 +130,8 @@ function PlacesScreen(props: {
   );
 }
 
-export function mountPlaces(options: {
+export function mountScreen(options: {
   readonly stage: MultiplayerStage;
-  readonly open?: Exclude<MultiplayerPlace['screen'], 'ratings'>;
   readonly width?: number;
   readonly props?: Overrides;
 }) {
@@ -159,35 +139,16 @@ export function mountPlaces(options: {
   const [stage, setStage] = createSignal(options.stage);
   const [props, setProps] = createSignal({ ...base(), ...options.props });
   const [chosen, setChosen] = createSignal<string | null>(null);
-  let place: () => MultiplayerPlace = () => MULTIPLAYER_PLACES.home.idle;
-  let back: () => boolean = () => false;
-  function Places(): JSX.Element {
-    const nav = useMultiplayerPlaces(stage, () =>
-      props().commands.returnToCurrent()
-    );
-    createEffect(
-      () => options.open,
-      (open) => {
-        if (open !== undefined) nav.open({ screen: open });
-      }
-    );
-    place = nav.place;
-    back = nav.back;
-    return (
-      <PlacesScreen
-        screen={props()}
-        stage={stage()}
-        nav={nav}
-        chosen={chosen()}
-        setChosen={setChosen}
-      />
-    );
-  }
   const view = renderWithI18n(() => (
     <ClockProvider clock={time.clock} timers={time.timers}>
       <ThemeProvider fixedLayout={{ width: options.width ?? 390, height: 900 }}>
         <SurfaceStackProvider>
-          <Places />
+          <Screen
+            screen={props()}
+            stage={stage()}
+            chosen={chosen()}
+            setChosen={setChosen}
+          />
         </SurfaceStackProvider>
       </ThemeProvider>
     </ClockProvider>
@@ -196,8 +157,6 @@ export function mountPlaces(options: {
   return {
     ...view,
     props,
-    place: () => place().screen,
-    back: () => settled(back),
     setStage: (next: MultiplayerStage) => settled(() => setStage(next)),
     set: (next: Overrides) =>
       settled(() => setProps((current) => ({ ...current, ...next }))),

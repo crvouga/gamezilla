@@ -24,7 +24,7 @@ import { StackHorizontal } from '@pkgs/ui-root-client-ts/stack';
 import { P } from '@pkgs/ui-root-client-ts/text';
 import { VisuallyHidden } from '@pkgs/ui-root-client-ts/visually-hidden';
 import type { JSX } from '@solidjs/web';
-import { createEffect, createSignal, Show } from 'solid-js';
+import { createSignal, Show } from 'solid-js';
 import { fn } from 'storybook/test';
 import {
   MatchmakingScreenView,
@@ -37,7 +37,6 @@ import type {
   MultiplayerMovesShown,
 } from './multiplayer-game-view';
 import type { MultiplayerResultShown } from './multiplayer-result-card';
-import { useMultiplayerPlaces } from './use-multiplayer-places';
 
 const resolved = () => fn(() => Promise.resolve());
 
@@ -276,7 +275,6 @@ export const STORY_PARAMETERS = {
   appRouter: true,
   controls: {
     exclude: [
-      'place',
       'denial',
       'commandDenial',
       'gamesLeft',
@@ -300,9 +298,6 @@ export function storyArgs(): MatchmakingScreenViewProps {
     title: 'Connect Four',
     goal: 'Drop discs in turn. Four of yours in a row wins.',
     stage: 'idle',
-    place: { screen: 'home' },
-    onOpen: fn(),
-    onBack: fn(),
     onLeave: fn(),
     error: null,
     online: true,
@@ -350,22 +345,11 @@ function StorySetup(props: {
 }
 
 export function StoryPlaces(props: MatchmakingScreenViewProps): JSX.Element {
-  const nav = useMultiplayerPlaces(
-    () => props.stage,
-    () => props.commands.returnToCurrent()
-  );
   const [chosen, setChosen] = createSignal<string | null>(null);
   const [asked, setAsked] = createSignal<MultiplayerConfirm | null>(null);
-  createEffect(
-    () => props.place,
-    (place) => {
-      nav.open(place);
-    }
-  );
   return (
     <MatchmakingScreenView
       {...props}
-      place={nav.place()}
       commands={{
         ...props.commands,
         ask: (kind) => {
@@ -385,14 +369,6 @@ export function StoryPlaces(props: MatchmakingScreenViewProps): JSX.Element {
       onChooseTimeControl={(timeControl) => {
         props.onChooseTimeControl(timeControl);
         setChosen(timeControl);
-      }}
-      onOpen={(place) => {
-        props.onOpen(place);
-        nav.open(place);
-      }}
-      onBack={() => {
-        props.onBack();
-        nav.back();
       }}
     />
   );

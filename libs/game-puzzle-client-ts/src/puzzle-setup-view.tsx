@@ -1,22 +1,22 @@
 import type { PuzzleFeedConfig } from '@libs/game-puzzle-shared-ts/feed-config';
 import { puzzleFeedHasNarrowingFilters } from '@libs/game-puzzle-shared-ts/feed-config';
 import { DenialSurfaceView } from '@libs/permissions-client-ts/denial-surface-view';
+import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
+import { Button } from '@pkgs/ui-root-client-ts/button';
 import { EmbeddedScreen } from '@pkgs/ui-root-client-ts/embedded-screen';
 import { EmptyState } from '@pkgs/ui-root-client-ts/empty-state';
-import { WifiOffIcon } from '@pkgs/ui-root-client-ts/icons';
+import { PlayIcon, WifiOffIcon } from '@pkgs/ui-root-client-ts/icons';
 import {
   SearchArt,
   TimeControlArt,
 } from '@pkgs/ui-root-client-ts/illustration';
-import { LoadingState } from '@pkgs/ui-root-client-ts/loading-state';
-import { MenuSection } from '@pkgs/ui-root-client-ts/menu-section';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
-import { Text } from '@pkgs/ui-root-client-ts/text';
+import { P, Text } from '@pkgs/ui-root-client-ts/text';
 import type { JSX } from '@solidjs/web';
 import { Match, Show, Switch } from 'solid-js';
-import type { PuzzleStageScreenViewProps } from './puzzle-play-screen-model';
-import { PuzzleSettingsRow } from './puzzle-settings-row';
+import { PuzzleFeedSettingsView } from './puzzle-feed-settings-view';
+import type { PuzzleSetupViewProps } from './puzzle-play-screen-model';
 
 function isEmptyForNoFailedAttempts(config: PuzzleFeedConfig): boolean {
   return config.historyFilter === 'failed' && config.themes.length === 0;
@@ -50,36 +50,28 @@ function ExhaustedBody(props: { config: PuzzleFeedConfig }): JSX.Element {
   );
 }
 
-function ExhaustedState(props: PuzzleStageScreenViewProps): JSX.Element {
-  const canWiden = (): boolean =>
-    puzzleFeedHasNarrowingFilters(props.feed.saved);
+function ExhaustedState(props: PuzzleSetupViewProps): JSX.Element {
   return (
     <EmptyState
       icon={SearchArt}
       title={<Trans>No puzzles match your feed</Trans>}
-      body={<ExhaustedBody config={props.feed.saved} />}
+      body={<ExhaustedBody config={props.feed.config} />}
       action={
-        canWiden()
+        puzzleFeedHasNarrowingFilters(props.feed.config)
           ? {
               label: <Trans>Include played puzzles</Trans>,
               onClick: props.onIncludeAllPuzzles,
             }
-          : {
-              label: <Trans>Change puzzle settings</Trans>,
-              onClick: () => props.onOpen({ screen: 'feed' }),
-            }
+          : undefined
       }
       dataSet={{ testid: 'chess-puzzle-empty-pool' }}
     />
   );
 }
 
-function StatusState(props: PuzzleStageScreenViewProps): JSX.Element {
+function StatusState(props: PuzzleSetupViewProps): JSX.Element {
   return (
     <Switch>
-      <Match when={props.stage === 'loading'}>
-        <LoadingState caption={<Trans>Finding your next puzzle…</Trans>} />
-      </Match>
       <Match when={props.stage === 'offline'}>
         <EmptyState
           icon={WifiOffIcon}
@@ -99,44 +91,70 @@ function StatusState(props: PuzzleStageScreenViewProps): JSX.Element {
       <Match when={props.stage === 'empty'}>
         <ExhaustedState {...props} />
       </Match>
-      <Match when={props.stage === 'waiting'}>
-        <EmptyState
-          icon={TimeControlArt}
-          title={<Trans>Waiting for the host</Trans>}
-          body={<Trans>The host hasn't started a puzzle yet.</Trans>}
-          dataSet={{ testid: 'chess-puzzle-waiting-for-host' }}
-        />
-      </Match>
     </Switch>
   );
 }
 
-/**
- * The `status` place: why there is no puzzle on the board (a pick is
- * pending, the device is offline, the rated limit, an exhausted feed, a
- * host who has started none) and the one thing to do about it. A solver
- * also gets the row to the puzzle settings; a watcher has none to set.
- */
-export function PuzzlePlayStatusView(
-  props: PuzzleStageScreenViewProps
-): JSX.Element {
+function StartButton(props: PuzzleSetupViewProps): JSX.Element {
   return (
-    <EmbeddedScreen
-      screenId="puzzle-stage-status"
-      title={<Trans>Puzzles</Trans>}
+    <StackVertical gap="sm">
+      <Button
+        title={<Trans>Solve puzzles</Trans>}
+        icon={PlayIcon}
+        fullWidth
+        loading={props.stage === 'loading'}
+        disabled={props.stage !== 'ready'}
+        onClick={() => props.onStart()}
+        dataSet={{ testid: Handles.chessPuzzleStart }}
+      />
+      <Show when={props.allowanceLabel.length > 0}>
+        <P
+          variant="caption"
+          tone="secondary"
+          align="center"
+          testId="chess-puzzle-remaining-today"
+        >
+          {props.allowanceLabel}
+        </P>
+      </Show>
+    </StackVertical>
+  );
+}
+
+/**
+ * The puzzle feed's Setup screen: what the feed serves, why there may be
+ * no puzzle to start (offline, the rated limit, an exhausted feed), and
+ * the one button that starts solving. A watcher waits for the host.
+ */
+export function PuzzleSetupView(props: PuzzleSetupViewProps): JSX.Element {
+  return (
+    <StackVertical
+      grow
+      self="stretch"
+      testId={Handles.chessPuzzleSetup}
+      dataSet={{ stage: props.stage }}
     >
-      <StackVertical gap="xl">
-        <StatusState {...props} />
-        <Show when={props.stage !== 'waiting' && props.stage !== 'loading'}>
-          <MenuSection>
-            <PuzzleSettingsRow
-              feed={props.feed}
-              allowanceLabel={props.allowanceLabel}
-              onOpen={() => props.onOpen({ screen: 'feed' })}
+      {props.probe}
+      {props.notices}
+      <EmbeddedScreen screenId="puzzle-setup" title={<Trans>Puzzles</Trans>}>
+        <Show
+          when={props.stage !== 'waiting'}
+          fallback={
+            <EmptyState
+              icon={TimeControlArt}
+              title={<Trans>Waiting for the host</Trans>}
+              body={<Trans>The host hasn't started a puzzle yet.</Trans>}
+              dataSet={{ testid: 'chess-puzzle-waiting-for-host' }}
             />
-          </MenuSection>
+          }
+        >
+          <StackVertical gap="xl">
+            <StatusState {...props} />
+            <StartButton {...props} />
+            <PuzzleFeedSettingsView feed={props.feed} />
+          </StackVertical>
         </Show>
-      </StackVertical>
-    </EmbeddedScreen>
+      </EmbeddedScreen>
+    </StackVertical>
   );
 }

@@ -34,7 +34,7 @@ test('an interrupted timeout can finish without a player reconnecting', async ()
     effectHandlers: [schedule.handler],
   });
   schedule.bindInject((args) => server.injectCommand(args));
-  await server.hydrateFromStorage();
+  await server.ready;
   await server.injectCommand({
     id: 'start',
     identity: 'white',

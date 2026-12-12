@@ -7,15 +7,10 @@ import {
   waitActiveSpace,
 } from '@libs/spaces-harness-ts/space-ui';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
-import {
-  openFeedSetting,
-  openPuzzleFeed,
-  openPuzzleLine,
-  readPuzzlePlace,
-  showPuzzleHome,
-  waitPuzzleFeedClosed,
-  waitPuzzleFeedHub,
-} from './puzzle-places';
+import { showPuzzleSetup, startPuzzles } from './puzzle-places';
+
+export { startPuzzles };
+
 import {
   type PuzzleProbe,
   readPickField,
@@ -149,6 +144,7 @@ async function openPuzzleChoice(
 ): Promise<void> {
   const ui = await actorUi(s, actorId);
   if (await ui.get(Handles.chessPuzzlePlayScreen).isVisible()) return;
+  if (await ui.get(Handles.chessPuzzleSetup).isVisible()) return;
   if (!(await ui.get(Handles.gameChoice('puzzle')).isVisible())) {
     await ui.get(Handles.gameMenu(gameId)).tap({ timeoutMs: WAIT_MS });
     await ui
@@ -163,13 +159,25 @@ export const openGamePuzzles = scenarioAction({
   act: async (s, actorId: string, gameId: string) => {
     await waitActiveSpace(s, actorId);
     await openPuzzleChoice(s, actorId, gameId);
-    const ui = await actorUi(s, actorId);
-    await ui
-      .get(Handles.chessPuzzlePlayScreen)
-      .expect.visible({ timeoutMs: WAIT_MS });
+    await pollUntil(s, () => puzzleModeShown(s, actorId), {
+      maxMs: WAIT_MS,
+      description: 'the puzzles',
+    });
+    await startPuzzles(s, actorId);
     await waitBoardSettled(s, actorId);
   },
 });
+
+async function puzzleModeShown(
+  s: ProductHarness,
+  actorId: string
+): Promise<true | null> {
+  const ui = await actorUi(s, actorId);
+  return (await ui.get(Handles.chessPuzzlePlayScreen).isVisible()) ||
+    (await ui.get(Handles.chessPuzzleSetup).isVisible())
+    ? true
+    : null;
+}
 
 export const openGamePuzzlesNoWait = scenarioAction({
   name: 'openGamePuzzlesNoWait',
@@ -181,7 +189,7 @@ export const leavePuzzleForGameChoices = scenarioAction({
   name: 'leavePuzzleForGameChoices',
   act: async (s, actorId: string) => {
     const ui = await actorUi(s, actorId);
-    await showPuzzleHome(s, actorId);
+    await showPuzzleSetup(s, actorId);
     await ui.get(Handles.navBack).tap({ timeoutMs: WAIT_MS });
     await ui
       .get(Handles.gameChoice('puzzle'))
@@ -194,7 +202,7 @@ async function stepTowardPuzzles(
   actorId: string
 ): Promise<true | null> {
   const ui = await actorUi(s, actorId);
-  if (await ui.get(Handles.chessPuzzlePlayScreen).isVisible()) return true;
+  if ((await puzzleModeShown(s, actorId)) !== null) return true;
   const puzzle = ui.get(Handles.gameChoice('puzzle'));
   if (await puzzle.isVisible()) {
     await puzzle.tap({ timeoutMs: WAIT_MS });
@@ -221,13 +229,27 @@ export const goBackToGamePuzzles = scenarioAction({
         if (await isPuzzleLimitShown(s, actorId)) return 'notice';
         if (await isPuzzleOfflineNoticeShown(s, actorId)) return 'notice';
         if (await resultShownNow(s, actorId)) return 'board';
+        if (await startOffered(s, actorId)) return 'setup';
         return (await boardReadyNow(s, actorId)) ? 'board' : null;
       },
       { maxMs: WAIT_MS, description: 'the puzzles, or why not' }
     );
-    if (shown === 'board') await waitBoardSettled(s, actorId);
+    if (shown === 'notice') return;
+    if (shown === 'setup') await startPuzzles(s, actorId);
+    await waitBoardSettled(s, actorId);
   },
 });
+
+async function startOffered(
+  s: ProductHarness,
+  actorId: string
+): Promise<boolean> {
+  const ui = await actorUi(s, actorId);
+  const start = ui.get(Handles.chessPuzzleStart);
+  return (
+    (await start.isVisible()) && (await start.attribute('disabled')) === null
+  );
+}
 
 export type PuzzleView = 'Board' | 'GameChoices' | 'GameChoice' | 'Elsewhere';
 
@@ -237,7 +259,10 @@ export async function readPuzzleView(
   gameId: string
 ): Promise<PuzzleView> {
   await bringToFront(s, actorId);
-  if (await visible(s, actorId, [Handles.chessPuzzlePlayScreen]))
+  if (
+    (await visible(s, actorId, [Handles.chessPuzzlePlayScreen])) ||
+    (await visible(s, actorId, [Handles.chessPuzzleSetup]))
+  )
     return 'Board';
   if (await visible(s, actorId, [Handles.gameChoice('puzzle')]))
     return 'GameChoices';
@@ -252,21 +277,8 @@ async function tapControl(
   handle: string
 ): Promise<void> {
   const ui = await actorUi(s, actorId);
-  if (!(await ui.get(handle).isVisible())) await showPuzzleHome(s, actorId);
   await ui.get(handle).expect.visible({ timeoutMs: WAIT_MS });
   await ui.get(handle).tap({ timeoutMs: WAIT_MS });
-}
-
-export async function closeResultPanel(
-  s: ProductHarness,
-  actorId: string
-): Promise<void> {
-  const ui = await actorUi(s, actorId);
-  if (!(await ui.get(Handles.chessPuzzleSummary).isVisible())) return;
-  await ui.get(Handles.chessPuzzleSummaryClose).tap({ timeoutMs: WAIT_MS });
-  await ui
-    .get(Handles.chessPuzzleSummary)
-    .expect.hidden({ timeoutMs: WAIT_MS });
 }
 
 async function nextPuzzleControl(
@@ -277,16 +289,6 @@ async function nextPuzzleControl(
   return (await ui.get(Handles.chessPuzzleSummaryNext).isVisible())
     ? Handles.chessPuzzleSummaryNext
     : Handles.chessPuzzleActionNext;
-}
-
-export async function showPuzzleBoard(
-  s: ProductHarness,
-  actorId: string
-): Promise<void> {
-  const here = await readPuzzlePlace(s, actorId);
-  if (here === null || here.stage !== 'playing' || here.place === 'play')
-    return;
-  await showPuzzleHome(s, actorId);
 }
 
 export const takePuzzleHint = scenarioAction({
@@ -309,7 +311,6 @@ export const showPuzzleSolution = scenarioAction({
   name: 'showPuzzleSolution',
   act: async (s, actorId: string) => {
     const ui = await actorUi(s, actorId);
-    await showPuzzleBoard(s, actorId);
     const solution = ui.get(Handles.chessPuzzleActionSolution);
     if (await solution.isVisible()) {
       await solution.tap({ timeoutMs: WAIT_MS });
@@ -335,7 +336,6 @@ export const skipGamePuzzle = scenarioAction({
 export const retryGamePuzzle = scenarioAction({
   name: 'retryGamePuzzle',
   act: async (s, actorId: string) => {
-    await closeResultPanel(s, actorId);
     await tapControl(s, actorId, Handles.chessPuzzleActionRetry);
     await waitPuzzleState(s, actorId, 'solving');
     await waitBoardSettled(s, actorId);
@@ -424,7 +424,6 @@ export const askForNextPuzzleTwice = scenarioAction({
 export const stepThroughPuzzleLine = scenarioAction({
   name: 'stepThroughPuzzleLine',
   act: async (s, actorId: string, direction: 'back' | 'forward') => {
-    await openPuzzleLine(s, actorId);
     const ui = await actorUi(s, actorId);
     await ui.get(Handles.chessPuzzleMoveNav(direction)).tap();
     await s.session.waitForIdle();
@@ -435,7 +434,6 @@ export const choosePuzzleLineMove = scenarioAction({
   name: 'choosePuzzleLineMove',
   act: async (s, actorId: string, move: number) => {
     if ((await readPuzzleProbe(s, actorId))?.solveIdx === move) return;
-    await openPuzzleLine(s, actorId);
     const ui = await actorUi(s, actorId);
     const target =
       move === 0
@@ -452,32 +450,16 @@ export const advancePuzzlesAfterASecond = scenarioAction({
   name: 'advancePuzzlesAfterASecond',
   act: async (s, actorId: string) => {
     const ui = await actorUi(s, actorId);
-    await openPuzzleFeed(s, actorId);
-    await openFeedSetting(s, actorId, 'feed-advance');
+    await showPuzzleSetup(s, actorId);
     await ui
       .get(Handles.chessPuzzleFeedAutoAdvanceSegment('after1s'))
       .tap({ timeoutMs: WAIT_MS });
-    await waitPuzzleFeedHub(s, actorId);
-    await ui.get(Handles.chessPuzzleFeedDone).tap({ timeoutMs: WAIT_MS });
-    await waitPuzzleFeedClosed(s, actorId);
-  },
-});
-
-export const showPuzzleLine = scenarioAction({
-  name: 'showPuzzleLine',
-  act: openPuzzleLine,
-});
-
-export const showPuzzleStageHome = scenarioAction({
-  name: 'showPuzzleStageHome',
-  act: async (s, actorId: string) => {
-    await showPuzzleHome(s, actorId);
+    await startPuzzles(s, actorId);
+    await waitNextPuzzle(s, actorId);
   },
 });
 
 export const PUZZLE_SCREEN_ACTIONS = [
-  showPuzzleLine,
-  showPuzzleStageHome,
   openGamePuzzles,
   openGamePuzzlesNoWait,
   moveOnWithoutWaiting,

@@ -217,7 +217,7 @@ export const RematchRetry: Story = {
   },
 };
 
-/** Review moves opens the moves place at the start of the game. */
+/** Review moves opens the moves over the result, at the start of the game. */
 export const OpenMoves: Story = {
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement);
@@ -225,7 +225,9 @@ export const OpenMoves: Story = {
       await canvas.findByTestId('game-session-review-start')
     );
     await expect(args.onSeek).toHaveBeenCalledWith(0);
-    await expect(args.onOpen).toHaveBeenCalledWith({ screen: 'moves' });
+    await expect(
+      await canvas.findByTestId('game-session-back-to-live')
+    ).toBeVisible();
   },
 };
 
@@ -235,7 +237,7 @@ export const OpenMoves: Story = {
  * dialog, and dismissing it leaves the result.
  */
 export const FinishFromGameMenu: Story = {
-  args: { ...PLAYING, place: { screen: 'commands' }, result: null },
+  args: { ...PLAYING, result: null },
   render: (args) => {
     const [finished, setFinished] = createSignal(false);
     return (

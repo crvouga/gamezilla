@@ -120,11 +120,9 @@ export class HarnessLoopbackRoomTransport<
         .catch(() => undefined)
         .then(() =>
           this.serverQueue.enqueue(() =>
-            this.getServer().handleClientMessage(
-              this.connectionId,
-              this.identity,
-              payload
-            )
+            this.getServer()
+              .peer(this.connectionId, this.identity)
+              .receive(payload)
           )
         );
       return;

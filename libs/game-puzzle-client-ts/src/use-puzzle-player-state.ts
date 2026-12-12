@@ -14,9 +14,9 @@ import {
 import {
   useSpaceRoomDispatch,
   useSpaceRoomSelector,
+  useSpaceRoomStatusField,
 } from '@libs/spaces-client-ts/use-space-room-selector';
 import { registerFeedbackContext } from '@pkgs/feedback-shared-ts/context';
-import { RoomMetaAttr } from '@pkgs/room-root-client-ts/room-meta';
 import {
   type Accessor,
   createEffect,
@@ -52,7 +52,7 @@ function useReclaimPuzzleDrive(canDrive: Accessor<boolean>): void {
   const driverIdentity = useSpaceRoomSelector(
     PuzzlePlayAttr.driverIdentity.from
   );
-  const roomSynced = useSpaceRoomSelector(RoomMetaAttr.isSynced.from);
+  const roomSynced = useSpaceRoomStatusField('isSynced');
   createEffect(
     () =>
       shouldReclaimPuzzleDrive({
@@ -346,7 +346,6 @@ function frozenPlayerModel(args: {
     puzzleId: m.puzzleId,
     rating: m.rating,
     themes: m.themes,
-    backToRoot: controls.backToRoot,
     statusKind: visual.statusKind,
     displayPosition: m.displayPosition,
     boardPosition: m.boardPosition,
