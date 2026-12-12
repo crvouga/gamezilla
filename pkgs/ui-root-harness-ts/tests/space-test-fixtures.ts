@@ -1,11 +1,19 @@
 import type {
   SpaceGameAction,
   SpacePerson,
-  SpaceRole,
+  SpaceViewerCan,
 } from '@pkgs/space-ui-client-ts/space-types';
 
-export const GUEST: SpaceRole = 'guest';
-export const HOST_ROLE: SpaceRole = 'host';
+export const GUEST: SpaceViewerCan = {
+  chooseGame: false,
+  setUpGame: false,
+  managePeople: false,
+};
+export const HOST_CAN: SpaceViewerCan = {
+  chooseGame: true,
+  setUpGame: true,
+  managePeople: true,
+};
 export const ME: SpacePerson = {
   id: 'me',
   kind: 'person',

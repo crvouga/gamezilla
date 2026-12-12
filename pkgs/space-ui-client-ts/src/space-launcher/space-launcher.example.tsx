@@ -4,7 +4,6 @@ import {
   type SpaceLauncherGame,
 } from '@pkgs/space-ui-client-ts/space-launcher';
 import { SpaceStageTemplate } from '@pkgs/space-ui-client-ts/space-stage-template';
-import type { SpaceRole } from '@pkgs/space-ui-client-ts/space-types';
 import type { JSX } from '@solidjs/web';
 import {
   SpaceExampleFrame,
@@ -15,6 +14,10 @@ import {
   SPACE_EXAMPLE_HOST_NAME,
   spaceExamplePeople,
 } from '../../storybook/fixtures/space-example-people';
+import {
+  type SpaceStoryViewpoint,
+  spaceStoryCan,
+} from '../../storybook/fixtures/space-story-viewpoint';
 
 export const SPACE_EXAMPLE_LAUNCHER_GAMES: readonly SpaceLauncherGame[] = [
   {
@@ -79,7 +82,9 @@ export const SPACE_EXAMPLE_LAUNCHER_GAMES: readonly SpaceLauncherGame[] = [
   },
 ];
 
-function withSuggestion(role: SpaceRole): readonly SpaceLauncherGame[] {
+function withSuggestion(
+  role: SpaceStoryViewpoint
+): readonly SpaceLauncherGame[] {
   if (role === 'guest') return SPACE_EXAMPLE_LAUNCHER_GAMES;
   return SPACE_EXAMPLE_LAUNCHER_GAMES.map((game) =>
     game.key === 'pong'
@@ -127,7 +132,7 @@ export const SPACE_EXAMPLE_RECENT_ACTIONS: readonly SpaceLauncherAction[] = [
 ];
 
 export type SpaceLauncherExampleProps = SpaceExampleSpies & {
-  role: SpaceRole;
+  role: SpaceStoryViewpoint;
   onChoose: (key: string) => void;
   onAction?: ((action: SpaceLauncherAction) => void) | undefined;
   onSuggest?: ((key: string) => void) | undefined;
@@ -140,9 +145,9 @@ export default function SpaceLauncherExample(
     spaceExamplePeople({ role: props.role, phase: 'choosing' });
   return (
     <SpaceExampleFrame>
-      <SpaceStageTemplate {...spaceExampleChrome(props)} role={props.role}>
+      <SpaceStageTemplate {...spaceExampleChrome(props)}>
         <SpaceLauncher
-          role={props.role}
+          can={spaceStoryCan(props.role)}
           hostName={SPACE_EXAMPLE_HOST_NAME}
           present={people().length}
           games={withSuggestion(props.role)}
