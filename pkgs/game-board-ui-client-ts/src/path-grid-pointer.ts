@@ -131,18 +131,22 @@ export function pathGridClamp(point: Point, grid: Grid): Point {
   };
 }
 
-function settleAxis(from: number, to: number): number {
+function settleAxis(from: number, to: number, margin: number): number {
   const cell = Math.floor(from);
-  const withinMargin =
-    to >= cell - SETTLE_MARGIN && to < cell + 1 + SETTLE_MARGIN;
+  const withinMargin = to >= cell - margin && to < cell + 1 + margin;
   return withinMargin ? clamp(to, cell, cell + 1 - EDGE) : to;
 }
 
-export function pathGridSettle(from: Point, to: Point, grid: Grid): Point {
+export function pathGridSettle(
+  from: Point,
+  to: Point,
+  grid: Grid,
+  margin = SETTLE_MARGIN
+): Point {
   const inside = pathGridClamp(to, grid);
   return {
-    x: settleAxis(from.x, inside.x),
-    y: settleAxis(from.y, inside.y),
+    x: settleAxis(from.x, inside.x, margin),
+    y: settleAxis(from.y, inside.y, margin),
   };
 }
 
@@ -250,6 +254,7 @@ type PathGridSession = {
   previous: Point | null;
   origin: Point | null;
   traced: boolean;
+  lastCell: number;
   stopListening: () => void;
 };
 
@@ -276,33 +281,50 @@ function cancelTrace(
   props.onTraceCancel?.(reason);
 }
 
+function cellAt(props: PathGridBoardProps, point: Point) {
+  return props.terrain?.hex
+    ? hexAt(props, point)
+    : Math.floor(point.y) * props.columns + Math.floor(point.x);
+}
+
+function updateTap(ctx: PointerContext, sample: PointerEvent, raw: Point) {
+  const { session, props } = ctx;
+  if (!session.origin || session.traced) return;
+  const distance = Math.hypot(
+    sample.clientX - session.origin.x,
+    sample.clientY - session.origin.y
+  );
+  if (distance > PATH_TAP_SLOP || cellAt(props, raw) !== session.lastCell)
+    session.origin = null;
+}
+
 function traceSample(
   ctx: PointerContext,
   sample: PointerEvent,
   box: DOMRect
 ): void {
   const { props, session } = ctx;
-  if (
-    session.origin &&
-    Math.hypot(
-      sample.clientX - session.origin.x,
-      sample.clientY - session.origin.y
-    ) > PATH_TAP_SLOP
-  )
-    session.origin = null;
   const raw = rawGridPoint(sample, box, props);
   const previous = session.previous;
   if (raw === null || previous === null) return;
+  updateTap(ctx, sample, raw);
   if (props.terrain?.hex) {
     const next = pathGridClamp(raw, props);
     session.previous = next;
-    for (const cell of hexSegment(props, previous, next)) {
+    for (const cell of hexSegment(props, previous, next, session.lastCell)) {
+      session.lastCell = cell;
       session.traced = true;
       props.onTraceMove?.(cell);
     }
     return;
   }
-  const next = pathGridSettle(previous, raw, props);
+  const pitch = box.width / props.columns;
+  const next = pathGridSettle(
+    previous,
+    raw,
+    props,
+    pitch < 24 ? 0.1 : SETTLE_MARGIN
+  );
   session.previous = next;
   if (
     Math.floor(previous.x) === Math.floor(next.x) &&
@@ -339,15 +361,14 @@ function beginTrace(ctx: PointerContext, event: PointerEvent): void {
   const clip = element()?.getBoundingClientRect();
   const start = gridPoint(event, clip, props);
   if (start === null) return;
-  const cell = props.terrain?.hex
-    ? hexAt(props, start)
-    : Math.floor(start.y) * props.columns + Math.floor(start.x);
+  const cell = cellAt(props, start);
   if (cell === null || (!props.editing && props.terrain?.holes.has(cell)))
     return;
   event.preventDefault();
   session.active = event.pointerId;
   session.origin = { x: event.clientX, y: event.clientY };
   session.previous = start;
+  session.lastCell = cell;
   session.traced = false;
   session.stopListening = listenDuringTrace(ctx);
   capturePointer(element(), event.pointerId);
@@ -383,6 +404,7 @@ export function createPathGridPointer(
       origin: null,
       previous: null,
       traced: false,
+      lastCell: -1,
       stopListening: () => undefined,
     },
   };

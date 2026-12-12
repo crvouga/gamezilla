@@ -65,20 +65,32 @@ export function hexAt(grid: Grid, p: Point): number | null {
   }
   return null;
 }
-export function hexSegment(grid: Grid, from: Point, to: Point): number[] {
+const TRACE_RADIUS = PITCH / 2;
+
+export function hexSegment(
+  grid: Grid,
+  from: Point,
+  to: Point,
+  last: number
+): number[] {
+  const { width, height } = extent(grid);
   const delta = { x: to.x - from.x, y: to.y - from.y };
   const count = Math.ceil(Math.hypot(delta.x, delta.y) * 6);
   const cells: number[] = [];
-  let last = hexAt(grid, from);
+  let accepted = last;
   for (let i = 1; i <= count; i++) {
-    const next = hexAt(grid, {
+    const sample = {
       x: from.x + (delta.x * i) / count,
       y: from.y + (delta.y * i) / count,
-    });
-    if (next !== null && next !== last) {
-      cells.push(next);
-      last = next;
-    }
+    };
+    const next = hexAt(grid, sample);
+    if (next === null || next === accepted) continue;
+    const c = center(grid, next);
+    const dx = (sample.x * width) / grid.columns - c.x / 100;
+    const dy = (sample.y * height) / grid.rows - c.y / 100;
+    if (dx * dx + dy * dy > TRACE_RADIUS * TRACE_RADIUS) continue;
+    cells.push(next);
+    accepted = next;
   }
   return cells;
 }
