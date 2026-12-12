@@ -8,7 +8,7 @@ import {
 import type { SpaceActivityPill } from '@pkgs/space-ui-client-ts/space-types';
 import { advanceStoryTime } from '@pkgs/ui-root-client-ts/story-time';
 import { createEffect, createSignal } from 'solid-js';
-import { expect, fn, userEvent, within } from 'storybook/test';
+import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
 import {
   SpaceControlSession,
@@ -220,7 +220,9 @@ export const TakeControl: Story = {
     const notice = within(canvasElement.ownerDocument.body);
     await expect(await notice.findByText('Control moved here.')).toBeVisible();
     advanceStoryTime(canvasElement, 5000);
-    await expect(notice.queryByText('Control moved here.')).toBeNull();
+    await waitFor(() =>
+      expect(notice.queryByText('Control moved here.')).toBeNull()
+    );
   },
 };
 
