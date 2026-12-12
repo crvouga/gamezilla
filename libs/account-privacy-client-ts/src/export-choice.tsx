@@ -4,6 +4,7 @@ import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { useLingui as useLinguiRuntime } from '@pkgs/lingui-solid-client-ts/runtime';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { MutationModal } from '@pkgs/ui-root-client-ts/mutation-modal';
+import { Notice } from '@pkgs/ui-root-client-ts/notice';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { P } from '@pkgs/ui-root-client-ts/text';
 import { useMutationButton } from '@pkgs/ui-root-client-ts/use-mutation-button';
@@ -38,17 +39,17 @@ function ExportStatus(props: {
         </P>
       </Show>
       <Show when={props.phase === 'overdue'}>
-        <P tone="destructive" testId="privacy-export-overdue">
+        <Notice tone="warning" dataSet={{ testid: 'privacy-export-overdue' }}>
           {t`Your export is late: it was due by ${readyBy()}. You can ask again, which starts a new export.`}
-        </P>
+        </Notice>
       </Show>
       <Show when={props.row?.export_status === 'ExportFailed'}>
-        <P tone="destructive" testId="privacy-export-failed">
+        <Notice tone="error" dataSet={{ testid: 'privacy-export-failed' }}>
           <Trans>
             The export failed. You can ask again. No incomplete export is
             available.
           </Trans>
-        </P>
+        </Notice>
       </Show>
     </>
   );
