@@ -18,7 +18,6 @@ import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
 import { useSyncedProfiles } from '@libs/profile-client-ts/use-synced-profiles';
 import { useSpaceRoomSessionId } from '@libs/spaces-client-ts/space-room-context';
 import { useShownInMode } from '@libs/spaces-client-ts/use-mode-visit';
-import { useSpaceCan } from '@libs/spaces-client-ts/use-space-can';
 import { useSpaceDecision } from '@libs/spaces-client-ts/use-space-decision';
 import { useSpaceRoomSelector } from '@libs/spaces-client-ts/use-space-room-selector';
 import {

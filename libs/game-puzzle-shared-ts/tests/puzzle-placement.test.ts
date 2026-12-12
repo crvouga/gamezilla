@@ -28,6 +28,14 @@ describe('placing a linked puzzle', () => {
     );
   });
 
+  test('a watcher never places a linked puzzle', () => {
+    expect(
+      decidePuzzlePlacement(args({ linked: 'linked1', canPick: false }))
+    ).toEqual({ kind: 'none' });
+  });
+});
+
+describe('starting puzzles from setup', () => {
   test('nothing is placed on an empty board until a start is asked for', () => {
     expect(
       decidePuzzlePlacement(
@@ -76,12 +84,6 @@ describe('placing a linked puzzle', () => {
           nextLoading: true,
         })
       )
-    ).toEqual({ kind: 'none' });
-  });
-
-  test('a watcher never places a linked puzzle', () => {
-    expect(
-      decidePuzzlePlacement(args({ linked: 'linked1', canPick: false }))
     ).toEqual({ kind: 'none' });
   });
 });
