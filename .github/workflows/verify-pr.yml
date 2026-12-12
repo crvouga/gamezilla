@@ -33,22 +33,17 @@ defaults:
     shell: ci-budget-shell {0}  # zizmor: ignore[misfeature]
 
 jobs:
-  verify-shards:
-    if: github.event.pull_request.changed_files > 6
-    env:
-      VERIFY_PR_SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
-    name: verify:shards (${{ matrix.shard }}/${{ strategy.job-total }})
+  verify-size:
+    name: verify:size
     runs-on: ubuntu-24.04
-    timeout-minutes: 2
+    timeout-minutes: 1
     permissions:
-      contents: read
       actions: read # read the workflow deadline
-    strategy:
-      fail-fast: true
-      matrix:
-        shard: ${{ fromJSON(github.event.pull_request.changed_files > 40 && '[1,2,3,4,5,6,7,8,9,10,11,12]' || github.event.pull_request.changed_files > 20 && '[1,2,3,4,5,6,7,8]' || github.event.pull_request.changed_files > 10 && '[1,2,3,4]' || '[1,2]') }}
+      pull-requests: read # size the matrix from changed paths
+      contents: read
     outputs:
       started: ${{ steps.budget.outputs.started }}
+      shards: ${{ steps.size.outputs.shards }}
     steps:
       - &pr-budget
         name: Check remaining workflow time
@@ -102,6 +97,109 @@ jobs:
           SH
           chmod +x "$RUNNER_TEMP/ci-budget/ci-budget-shell"
           echo "$RUNNER_TEMP/ci-budget" >> "$GITHUB_PATH"
+      - name: Size the matrix from the changed paths
+        id: size
+        env:
+          NUMBER: ${{ github.event.pull_request.number }}
+          COUNT: ${{ github.event.pull_request.changed_files }}
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'JS'
+          import { execFile } from 'node:child_process';
+          import { appendFileSync } from 'node:fs';
+          import { promisify } from 'node:util';
+
+          const { COUNT, NUMBER, PR_HEAD, GITHUB_REPOSITORY, GITHUB_OUTPUT } = process.env;
+          const count = Number(COUNT);
+          async function read(path, timeout = 6000) {
+            const args = ['api', 'repos/' + GITHUB_REPOSITORY + '/' + path, '-H', 'Accept: application/vnd.github.raw+json'];
+            const { stdout } = await promisify(execFile)('gh', args, { timeout, maxBuffer: 4 * 1024 ** 2 });
+            return stdout;
+          }
+
+          function expand(sources, workspaces) {
+            const reverse = new Map();
+            for (const [dir, pkg] of Object.entries(workspaces)) {
+              for (const group of ['dependencies', 'devDependencies', 'peerDependencies', 'optionalDependencies']) {
+                for (const dep of Object.keys(pkg[group] ?? {})) {
+                  if (!reverse.has(dep)) reverse.set(dep, new Set());
+                  reverse.get(dep).add(dir);
+                }
+              }
+            }
+            for (const dir of sources) {
+              for (const dependent of reverse.get(workspaces[dir].name) ?? []) sources.add(dependent);
+            }
+          }
+
+          async function size() {
+            if (count > 100) return 12;
+            const files = JSON.parse(await read('pulls/' + NUMBER + '/files?per_page=100'));
+            if (files.length !== count) return 12;
+            const direct = new Set(), sources = new Set();
+            for (const { filename, previous_filename } of files) {
+              for (const path of [filename, previous_filename].filter(Boolean)) {
+                if (/^(package\.json|bun\.lock|turbo\.json|tsconfig[^/]*\.json)$/.test(path)) return 12;
+                const match = /^((?:apps|libs|pkgs)\/[^/]+)\/(.*)$/.exec(path);
+                if (!match) continue;
+                direct.add(match[1]);
+                if (/^(src\/|package\.json$)/.test(match[2])) sources.add(match[1]);
+              }
+            }
+            if (!sources.size) return direct.size <= 3 ? 1 : Math.min(12, direct.size);
+            const lock = await read('contents/bun.lock?ref=' + PR_HEAD);
+            expand(sources, JSON.parse(lock.replace(/,(?=\s*[}\]])/g, '')).workspaces);
+            const reach = new Set([...direct, ...sources]).size;
+            console.log(count, 'changed files reach', reach, 'workspaces');
+            return reach > 64 ? 12 : reach > 32 ? 8 : reach > 12 ? 4 : reach > 5 || count > 6 ? 2 : 1;
+          }
+
+          async function availableWidth(width) {
+            if (width !== 12) return width;
+            // Leave four hosted slots for release and verdict jobs. Only expand
+            // when the API confirms only this PR and its companion scope check are active.
+            const since = encodeURIComponent('>=' + new Date(Date.now() - 3600000).toISOString().slice(0, 19) + 'Z');
+            const pages = await Promise.all(['queued', 'in_progress'].map(async status => {
+              const path = 'actions/runs?status=' + status + '&created=' + since + '&per_page=20';
+              const page = JSON.parse(await read(path, 2000));
+              if (page.total_count !== page.workflow_runs.length) throw new Error('Incomplete demand data');
+              return page.workflow_runs;
+            }));
+            const runs = pages.flat().filter(run =>
+              run.path !== '.github/workflows/factory-scope.yml' || run.head_sha !== PR_HEAD
+            );
+            const own = run => String(run.id) === process.env.GITHUB_RUN_ID;
+            return runs.some(own) && runs.every(own) ? 16 : width;
+          }
+
+          const width = await size().catch(() => {
+            console.log('::warning::Workspace estimate unavailable, sizing by file count');
+            return count > 40 ? 12 : count > 20 ? 8 : count > 10 ? 4 : count > 6 ? 2 : 1;
+          });
+          const runners = await availableWidth(width).catch(() => width);
+          console.log('PR verification runners:', runners);
+          const shards = Array.from({ length: runners }, (_, i) => i + 1);
+          appendFileSync(GITHUB_OUTPUT, 'shards=' + JSON.stringify(shards) + '\n');
+          JS
+
+  verify-shards:
+    needs: [verify-size]
+    if: needs.verify-size.outputs.shards != '[1]'
+    env:
+      SHARED_STARTED: ${{ needs.verify-size.outputs.started }}
+      VERIFY_PR_SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
+    name: verify:shards (${{ matrix.shard }}/${{ strategy.job-total }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    permissions:
+      contents: read
+      actions: read # read the workflow deadline
+    strategy:
+      fail-fast: true
+      matrix:
+        shard: ${{ fromJSON(needs.verify-size.outputs.shards) }}
+    steps:
+      - *pr-budget
       - &checkout
         if: env.VERIFY_PR_SHARD != ''
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -144,7 +242,7 @@ jobs:
           product-identity-json: ${{ vars.PRODUCT_IDENTITY_JSON }}
           workspace: ${{ steps.scope.outputs.docs != 'true' }}
           generate: runtime
-          tools: ${{ steps.scope.outputs.docs == 'true' && 'bun gitleaks' || (steps.scope.outputs.infra == 'true' && 'bun node gitleaks actionlint zizmor opentofu conftest' || 'bun node gitleaks actionlint zizmor') }}
+          tools: ${{ steps.scope.outputs.docs == 'true' && 'bun gitleaks' || (steps.scope.outputs.infra == 'true' && 'bun node gitleaks actionlint zizmor ast-grep opentofu conftest' || 'bun node gitleaks actionlint zizmor ast-grep') }}
       - &preflight
         name: Run pull request preflight checks
         if: startsWith(env.VERIFY_PR_SHARD, '1/')
@@ -176,7 +274,7 @@ jobs:
 
   verify-end:
     name: verify:end
-    needs: [verify-shards]
+    needs: [verify-size, verify-shards]
     if: always() && !cancelled()
     runs-on: ubuntu-24.04
     timeout-minutes: 2
@@ -184,14 +282,16 @@ jobs:
       contents: read
       actions: read # read the workflow deadline
     env:
-      SHARED_STARTED: ${{ needs.verify-shards.outputs.started }}
-      VERIFY_PR_SHARD: ${{ github.event.pull_request.changed_files <= 6 && '1/1' || '' }}
+      SHARED_STARTED: ${{ needs.verify-size.outputs.started }}
+      VERIFY_PR_SHARD: ${{ needs.verify-size.outputs.shards == '[1]' && '1/1' || '' }}
     steps:
       - *pr-budget
       - name: Require pull request gate verdict
         env:
+          SIZE_RESULT: ${{ needs.verify-size.result }}
           SHARDS_RESULT: ${{ needs.verify-shards.result }}
         run: |
+          [[ "$SIZE_RESULT" == success ]] || exit 1
           expected=success
           if [[ "$VERIFY_PR_SHARD" == 1/1 ]]; then expected=skipped; fi
           if [[ "$SHARDS_RESULT" != "$expected" ]]; then

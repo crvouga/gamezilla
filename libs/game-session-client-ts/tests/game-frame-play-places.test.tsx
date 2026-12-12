@@ -269,6 +269,14 @@ function thePlacePart6(): void {
     }
   );
 
+  // regression: pong-phone-players-named-thrice
+  test('the phone frame names each real-time player once around the court', () => {
+    mountFrame(() => frameProps({ record: REAL_TIME }), 390);
+    for (const player of ['avery', 'jordan']) {
+      expect(screen.getAllByText(player)).toHaveLength(1);
+    }
+  });
+
   // regression: pong-panel-repeats-hint
   test("a real-time game's default line is for a listener only", () => {
     mountFrame(() =>

@@ -160,6 +160,7 @@ function DeviceNotice(props: DeviceControlProps): JSX.Element {
   );
 }
 
+/** Shows which device controls play and lets a spectator take control when the space permits it. */
 export function SpaceDeviceControlBar(props: DeviceControlProps): JSX.Element {
   const copy = useControlCopy(props);
   const { t } = useLingui();

@@ -317,6 +317,14 @@ terms:
   - term: recently proven account
     from: profile
 
+  - term: game
+    from: games
+  - term: board
+    from: chess
+  - term: keyboard
+    from: runtime
+  - term: avatar
+    from: profile
   - term: guest
     from: profile
   - term: account

@@ -212,6 +212,7 @@ function publishAndVerdictSkipACancelledRun(): void {
 function expectPullRequestGate(workflow: unknown): void {
   const prWorkflow = loadWorkflow(join(WORKFLOW, '..', 'verify-pr.yml'));
   expect(Object.keys(recordAt(prWorkflow, 'jobs'))).toEqual([
+    'verify-size',
     'verify-shards',
     'verify-end',
   ]);

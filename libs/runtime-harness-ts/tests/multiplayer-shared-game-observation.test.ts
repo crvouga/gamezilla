@@ -15,20 +15,6 @@ test('the same completed board on both devices is not a newly matched game', asy
   const { ui } = loadingScreen();
   ui.snapshotHtml = async () =>
     '<div data-testid="multiplayer-game" data-game-id="last-match" data-outcome="white"></div>';
-  const get = ui.get.bind(ui);
-  ui.get = (id) => {
-    const node = get(id);
-    return {
-      ...node,
-      expect: {
-        ...node.expect,
-        visible: async () => {
-          if (id === 'multiplayer-open-commands')
-            throw new Error('there is no ongoing game');
-        },
-      },
-    };
-  };
   const act = async (_name: string, gestures: (ui: Driver) => Promise<void>) =>
     gestures(ui);
   await expect(

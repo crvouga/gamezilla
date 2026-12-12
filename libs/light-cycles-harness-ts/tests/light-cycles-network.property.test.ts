@@ -33,3 +33,25 @@ test('a recorded scenario replays to the same publications, inputs and refusals'
     { numRuns: 8 }
   );
 }, 240_000);
+
+test('a disconnected rider never rewinds from round over to running on reconnect', async () => {
+  await verifyLightCyclesRecording(
+    lightCyclesRecording(1, [
+      { action: 'dropConnection', args: ['erin'] },
+      { action: 'joinLateSpectator', args: [] },
+      { action: 'steerRider', args: ['red', 'valid'] },
+      { action: 'steerRider', args: ['red', 'valid'] },
+      { action: 'steerRider', args: ['blue', 'valid'] },
+      { action: 'steerRider', args: ['red', 'valid'] },
+      { action: 'steerRider', args: ['red', 'valid'] },
+      { action: 'steerRider', args: ['red', 'valid'] },
+      { action: 'steerRider', args: ['black', 'valid'] },
+      { action: 'holdSnapshots', args: ['alice', 300] },
+      { action: 'advanceArena', args: [384] },
+      { action: 'impairLink', args: ['alice', 0, 0] },
+      { action: 'dropConnection', args: ['dave'] },
+      { action: 'steerRider', args: ['black', 'reversed'] },
+      { action: 'steerRider', args: ['white', 'valid'] },
+    ])
+  );
+});

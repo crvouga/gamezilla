@@ -14,6 +14,7 @@ import { writeHostKey } from './package-hosts';
 import { SECRETS_RANGE_ENV } from './secrets-scan-range';
 import { turboChildEnv } from './turbo-ci-run';
 import { writePlatformCacheKey } from './turbo-platform-key';
+import { configureBatches } from './unit-batch';
 import { readLatestRunSummary, SLOW_RUNNER_MULTIPLIER } from './verify-budget';
 import { packShardEvidence } from './verify-evidence-pack';
 import { preserveInterruptedModels } from './verify-interrupted-models';
@@ -352,6 +353,7 @@ export function applyPlanContext(env: NodeJS.ProcessEnv, root: string): void {
   const context = readPlanContext(
     readFileSync(join(root, '.cache/verify-ci/context.json'), 'utf8')
   );
+  configureBatches(context.unitBatches ?? [], env);
   env[SECRETS_RANGE_ENV] = context.secretsRange;
   const platform = readPlatformKey(context.platformKey);
   if (
