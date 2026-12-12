@@ -10,6 +10,7 @@ import {
   applyNumberlinkAction,
   previewNumberlinkAction,
 } from '@libs/numberlink-shared-ts/numberlink-state';
+import { hasCell } from '@libs/numberlink-shared-ts/numberlink-terrain';
 import type {
   Cell,
   NumberlinkAction,
@@ -102,19 +103,63 @@ function commitIfChanged(ports: DrawingPorts, action: NumberlinkAction): void {
     ports.onAction(action);
 }
 
-function createOvershoot(ports: DrawingPorts) {
+function createDrawingStroke(
+  ports: DrawingPorts,
+  drawing: Gesture,
+  rejection: Rejection
+) {
   let overshot = false;
-  return {
-    reset(): void {
-      overshot = false;
-    },
-    holds(drawing: NumberlinkAction, at: Cell): boolean {
-      const place = reachedEndPlace(ports.definition(), drawing, at);
-      if (place === 'beyond') overshot = true;
-      else if (place !== 'stroke') overshot = false;
-      return overshot;
-    },
+  let releaseBlocked = false;
+  const reset = (action: NumberlinkAction | null): void => {
+    overshot = false;
+    releaseBlocked = false;
+    drawing.set(action);
   };
+  const advanceStroke = (
+    definition: NumberlinkDefinition,
+    current: NumberlinkAction,
+    at: Cell,
+    index: number
+  ): void => {
+    const move = extendNumberlinkDrawing(definition, current, at);
+    if (
+      move.drawing !== current &&
+      ports.finishAtEnd() &&
+      drawingReachedMatch(definition, move.drawing)
+    ) {
+      reset(null);
+      commitIfChanged(ports, move.drawing);
+      return;
+    }
+    if (move.outcome === 'blocked') {
+      releaseBlocked = true;
+      rejection.reject(index);
+    } else if (releaseBlocked && hasCell(move.drawing.cells, at)) {
+      releaseBlocked = false;
+    }
+    if (move.drawing === current) return;
+    drawing.set(move.drawing);
+    const destination = reachedEndPlace(definition, move.drawing, at);
+    if (destination === 'beyond') {
+      overshot = true;
+      releaseBlocked = true;
+    }
+  };
+  const extend = (index: number): void => {
+    const current = drawing.current();
+    if (current === null || ports.disabled()) return;
+    const definition = ports.definition();
+    const at = cellAt(index, definition.width);
+    const place = reachedEndPlace(definition, current, at);
+    if (place === 'beyond' || (overshot && place === 'stroke')) {
+      overshot = true;
+      releaseBlocked = place === 'beyond';
+      return;
+    }
+    overshot = false;
+    advanceStroke(definition, current, at, index);
+  };
+  return { reset, extend, releaseBlocked: () => releaseBlocked };
 }
 
 function createDrawingCommands(
@@ -123,24 +168,16 @@ function createDrawingCommands(
   rejection: Rejection
 ) {
   const cell = (index: number): Cell => cellAt(index, ports.definition().width);
-  const overshoot = createOvershoot(ports);
-  const cancel = (): void => {
-    overshoot.reset();
-    drawing.set(null);
-  };
+  const stroke = createDrawingStroke(ports, drawing, rejection);
+  const cancel = (): void => stroke.reset(null);
   const begin = (index: number): void => {
-    overshoot.reset();
     if (ports.disabled()) return;
-    const action = startNumberlinkDrawing(
-      ports.definition(),
-      ports.state(),
-      cell(index)
+    stroke.reset(
+      startNumberlinkDrawing(ports.definition(), ports.state(), cell(index))
     );
-
-    drawing.set(action);
   };
   const finish = (): void => {
-    const action = drawing.current();
+    const action = stroke.releaseBlocked() ? null : drawing.current();
     cancel();
     if (action !== null && action.cells.length >= 2)
       commitIfChanged(ports, action);
@@ -154,25 +191,7 @@ function createDrawingCommands(
       action.cells.length < 2 ? { pairId: action.pairId, cells: [] } : action
     );
   };
-  const extend = (index: number): void => {
-    const current = drawing.current();
-    if (current === null || ports.disabled()) return;
-    if (overshoot.holds(current, cell(index))) return;
-    const move = extendNumberlinkDrawing(
-      ports.definition(),
-      current,
-      cell(index)
-    );
-    if (move.outcome === 'blocked') rejection.reject(index);
-    if (move.drawing === current) return;
-    drawing.set(move.drawing);
-    if (
-      ports.finishAtEnd() &&
-      drawingReachedMatch(ports.definition(), move.drawing)
-    )
-      finish();
-  };
-  return { cell, cancel, begin, extend, finish, tap };
+  return { cell, cancel, begin, extend: stroke.extend, finish, tap };
 }
 
 type DrawingCommands = ReturnType<typeof createDrawingCommands>;
