@@ -22,6 +22,7 @@ function WholeWaters(props: {
   roster?: JSX.Element;
   confirmation?: JSX.Element;
   aim: boolean;
+  cancelAim?: (() => void) | undefined;
   onAim: (cell: string) => void;
   legend?: JSX.Element;
   finished?: boolean | undefined;
@@ -48,6 +49,7 @@ function WholeWaters(props: {
           coordinates={aids().coordinates}
           guides={aids().guides}
           cells={props.cells}
+          cancelAim={props.cancelAim}
           onActivate={props.aim ? props.onAim : undefined}
         />
         {props.roster}
@@ -64,6 +66,7 @@ export type BattleshipTargetGridProps = {
   ships?: readonly BattleshipShipOverlayItem[] | undefined;
   activeCell?: string | null | undefined;
   roster?: JSX.Element;
+  cancelAim?: (() => void) | undefined;
   onAim: (cell: string) => void;
   /**
    * The viewer only looks: a watcher, or a player whose turn it is not.
@@ -114,6 +117,7 @@ export function BattleshipTargetGrid(
           </Show>
         }
         aim={canAim()}
+        cancelAim={props.cancelAim}
         onAim={props.onAim}
         legend={props.legend}
         finished={props.finished}

@@ -1,6 +1,6 @@
 import { GameSetupPlace } from '@libs/game-session-client-ts/game-frame-table.example';
 import { ScrollView } from '@pkgs/ui-root-client-ts/scroll-view';
-import { createSignal, Show } from 'solid-js';
+import { createSignal, Show, untrack } from 'solid-js';
 import { expect, fn, userEvent, within } from 'storybook/test';
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
 import { BattleshipSetupBoard } from './battleship-setup-board';
@@ -22,7 +22,7 @@ const meta = {
   component: BattleshipSetupBoard,
   tags: ['autodocs'],
   render: (args) => {
-    const [fleet, setFleet] = createSignal(args.setup);
+    const [fleet, setFleet] = createSignal(() => untrack(() => args.setup));
     return (
       <ScrollView grow paddingX="lg" paddingY="sm">
         <Show when={args.initialPlacement} keyed>
@@ -88,18 +88,16 @@ export const Complete: Story = { args: { setup: FULL_FLEET } };
 export const Locked: Story = { args: { setup: FULL_FLEET, locked: true } };
 
 /**
- * A placed ship chosen again: the Destroyer, already at G3 down, offers
- * Rotate and Remove, and the guidance says how to move it.
+ * A placed ship chosen again: the Destroyer, already at G3 down, can be moved by tapping water.
  */
 export const PlacedShipChosen: Story = {
   args: { initialPlacement: 'full', setup: FULL_FLEET },
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement);
-    await userEvent.click(
-      await canvas.findByTestId('game-session-setup-ship-destroyer')
-    );
+    canvas.getByTestId('game-session-setup-cell-g3').focus();
+    await userEvent.keyboard(' ');
     await expect(
-      await canvas.findByTestId('game-session-setup-remove')
+      await canvas.findByTestId('game-session-setup-guidance')
     ).toBeVisible();
     await expect(args.onChange).not.toHaveBeenCalled();
   },
@@ -149,7 +147,7 @@ export const ArrangeFullFleet: Story = {
     const progress = await canvas.findByTestId('game-session-setup-progress');
     await click('cell-a1');
     await expect(progress).toHaveTextContent('1 of 5 ships placed');
-    await click('cell-a1');
+    await click('cell-j1');
     await expect(
       await canvas.findByTestId('game-session-setup-refusal')
     ).toBeVisible();
@@ -157,7 +155,7 @@ export const ArrangeFullFleet: Story = {
     await expect(
       await canvas.findByTestId('game-session-setup-cell-a1')
     ).toHaveAccessibleName('A1: Carrier');
-    await click('rotate');
+    await click('ship-battleship');
     await click('cell-a3');
     await expect(
       canvas.queryByTestId('game-session-setup-refusal')
@@ -169,8 +167,8 @@ export const ArrangeFullFleet: Story = {
     await expect(
       await canvas.findByTestId('game-session-setup-cell-g4')
     ).toHaveAccessibleName('G4: Destroyer');
-    await click('ship-destroyer');
-    await click('remove');
+    canvas.getByTestId('game-session-setup-cell-g3').focus();
+    await userEvent.keyboard('{Delete}');
     await expect(progress).toHaveTextContent('4 of 5 ships placed');
     await expect(
       await canvas.findByTestId('game-session-setup-cell-g4')
@@ -189,7 +187,7 @@ async function openEnlargedPicker(canvasElement: HTMLElement): Promise<void> {
     await userEvent.click(canvas.getByTestId('game-session-setup-enlarge'));
 
   await expect(
-    canvas.getByRole('button', { name: /^Ship to place:/ })
+    canvas.getByTestId('game-session-setup-ship-carrier')
   ).toBeVisible();
   await expect(
     canvas.getByText('Choose region', { exact: true })
@@ -201,7 +199,7 @@ async function placeFirstEnlargedShips(
   canvasElement: HTMLElement
 ): Promise<void> {
   const canvas = within(canvasElement);
-  const bow = await canvas.findByTestId('game-session-setup-precision-cell-a1');
+  const bow = await canvas.findByTestId('game-session-setup-precision-cell-b1');
   await checkSetupPlacementBounds(bow);
   await userEvent.click(bow);
   await expect(
@@ -214,7 +212,7 @@ async function placeFirstEnlargedShips(
   const previousTop = canvas
     .getByTestId('game-session-setup-precision')
     .getBoundingClientRect().top;
-  await userEvent.keyboard('{Enter}');
+  await userEvent.keyboard('{ArrowLeft}{Enter}');
   await checkSetupRecovery(canvasElement, previousTop);
   await expect(
     await canvas.findByTestId('game-session-setup-refusal')
@@ -240,7 +238,9 @@ async function placeRemainingEnlargedShips(
   await checkSetupPlacementBounds(cruiser);
   await userEvent.click(cruiser);
   await chooseSetupRegion(canvasElement, 'A–E / 6–10');
-  await userEvent.click(canvas.getByTestId('game-session-setup-rotate'));
+  await userEvent.click(
+    canvas.getByTestId('game-session-setup-ship-submarine')
+  );
   const submarine = canvas.getByTestId('game-session-setup-precision-cell-b8');
   await checkSetupPlacementBounds(submarine);
   await userEvent.click(submarine);
@@ -266,8 +266,8 @@ export const EnlargedPlacement: Story = {
     await placeFirstEnlargedShips(canvasElement);
     await placeRemainingEnlargedShips(canvasElement);
     await expect(
-      within(canvasElement).getByRole('button', { name: /^Ship to place:/ })
-    ).toHaveTextContent('Choose a ship to reposition');
+      within(canvasElement).getByTestId('game-session-setup-guidance')
+    ).toHaveTextContent('Drag to move');
     await checkSetupWorkspace(canvasElement);
     await repositionEnlargedShip(canvasElement);
   },
@@ -296,7 +296,7 @@ export const SpatialRegionSelection: Story = {
  */
 export const OnTheSetupScreen: Story = {
   render: (args) => {
-    const [fleet, setFleet] = createSignal(args.setup);
+    const [fleet, setFleet] = createSignal(() => untrack(() => args.setup));
     return (
       <GameSetupPlace
         title="Battleship"

@@ -94,11 +94,16 @@ export function sunkTargetShipOverlays(
 
 export function draftShipOverlays(
   draft: Draft,
-  selected: ShipId | null
+  selected: ShipId | null,
+  testId?: string
 ): readonly BattleshipShipOverlayItem[] {
   const placed: BattleshipShipOverlayItem[] = [];
   for (const ship of draft.values()) {
-    placed.push(shipOverlayFromPlaced(ship, 'afloat', ship.ship === selected));
+    placed.push({
+      ...shipOverlayFromPlaced(ship, 'afloat', ship.ship === selected),
+      bow: ship.bow,
+      testId: testId ? `${testId}-ship-${ship.ship}` : undefined,
+    });
   }
   return placed;
 }

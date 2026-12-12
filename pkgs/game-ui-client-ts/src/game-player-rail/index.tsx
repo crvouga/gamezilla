@@ -89,6 +89,7 @@ export type GamePlayerChipProps = {
   /** This player is to move. */
   active?: boolean | undefined;
   /** Makes the chip a button (open the player). */
+  pressed?: boolean | undefined;
   onPress?: (() => void) | undefined;
   /**
    * Rendered as `data-testid` on the chip's place in the rail, around the
@@ -206,6 +207,14 @@ export function GamePlayerChip(props: GamePlayerChipProps): JSX.Element {
         {(press) => (
           <SdkButton
             type="button"
+            aria-pressed={
+              props.pressed === undefined
+                ? undefined
+                : props.pressed
+                  ? 'true'
+                  : 'false'
+            }
+            data-player-focus={props.pressed ? 'true' : undefined}
             class={[
               `clickable clickableTint ${CHIP_FRAME} ${styles['chipFrame']}`,
               look(),

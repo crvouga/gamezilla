@@ -14,6 +14,8 @@ export type PairedPanelsProps<K extends string> = {
   readonly labels: Readonly<Record<K, string>>;
   /** The panel shown when only one fits. */
   readonly selected: K;
+  readonly externalSwitch?: boolean | undefined;
+  readonly focused?: boolean | undefined;
   readonly onSelect: (key: K) => void;
   readonly first: JSX.Element;
   readonly second: JSX.Element;
@@ -71,20 +73,11 @@ export function PairedPanels<K extends string>(
       <div
         class={styles['pair']}
         data-switch-placement={props.switchPlacement ?? 'above'}
-        data-side-by-side={props.sideBySide ?? 'default'}
+        data-side-by-side={
+          props.focused ? 'solo' : (props.sideBySide ?? 'default')
+        }
       >
-        <div class={styles['switch']}>
-          <SegmentedControl
-            segments={props.keys.map((key) => ({
-              key,
-              label: props.labels[key],
-            }))}
-            selected={props.selected}
-            onSelect={props.onSelect}
-            aria-label={props.label}
-            dataSet={{ testid: props.testId }}
-          />
-        </div>
+        <PanelSwitch {...props} />
         <section
           class={styles['panel']}
           aria-label={props.labels[props.keys[0]]}
@@ -111,5 +104,26 @@ export function PairedPanels<K extends string>(
         </section>
       </div>
     </div>
+  );
+}
+
+function PanelSwitch<K extends string>(
+  props: PairedPanelsProps<K>
+): JSX.Element {
+  return (
+    <Show when={!props.externalSwitch}>
+      <div class={styles['switch']}>
+        <SegmentedControl
+          segments={props.keys.map((key) => ({
+            key,
+            label: props.labels[key],
+          }))}
+          selected={props.selected}
+          onSelect={props.onSelect}
+          aria-label={props.label}
+          dataSet={{ testid: props.testId }}
+        />
+      </div>
+    </Show>
   );
 }

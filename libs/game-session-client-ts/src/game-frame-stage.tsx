@@ -1,9 +1,13 @@
 import { GameActionBar } from '@pkgs/game-ui-client-ts/game-action-bar';
-import { GameBoardStage } from '@pkgs/game-ui-client-ts/game-board-stage';
+import {
+  BoardPlayerContext,
+  type BoardPlayerFocus,
+  GameBoardStage,
+} from '@pkgs/game-ui-client-ts/game-board-stage';
 import { GameTableSeats } from '@pkgs/game-ui-client-ts/game-table-seat';
 import { useSpaceSessionStatus } from '@pkgs/space-ui-client-ts/space-shell';
 import type { JSX } from '@solidjs/web';
-import { Show } from 'solid-js';
+import { createSignal, Show } from 'solid-js';
 import { FrameErrorView } from './game-frame-status-view';
 import { FrameBoardSeatView, FramePlayersView } from './game-frame-table-view';
 import type { FramePlaySeat, FrameTable } from './game-frame-view-types';
@@ -55,40 +59,45 @@ export function FrameStage(
   props: Props & { information: JSX.Element }
 ): JSX.Element {
   const session = useSpaceSessionStatus();
+  const [current, register] = createSignal<BoardPlayerFocus | null>(null);
   return (
-    <GameBoardStage
-      seatCount={props.table.others.length + Number(props.table.near !== null)}
-      information={props.information}
-      viewportFit={props.boardFit}
-      align={props.boardAlign}
-      workspace={props.boardWorkspace}
-      dataSet={{
-        ...props.boardState,
-        testid: 'game-session-public',
-      }}
-      players={
-        <FramePlayersView
-          table={stageTable(props)}
-          people={props.people}
-          onChoose={props.onChoose}
-          viewerSide={props.viewerSide}
-        />
-      }
-      feedback={
-        <Show when={props.place.screen === 'stage' ? props.error : ''}>
-          {(reason) => <FrameErrorView text={reason()} line />}
-        </Show>
-      }
-      tools={
-        <Show when={!session?.readOnly && props.place.screen === 'stage'}>
-          <GameActionBar items={props.play.leadingBoardActions} />
-          <Show when={!(props.stopped && props.onReopen !== undefined)}>
-            <GameActionBar items={props.play.boardActions} />
+    <BoardPlayerContext value={{ current, register }}>
+      <GameBoardStage
+        seatCount={
+          props.table.others.length + Number(props.table.near !== null)
+        }
+        information={props.information}
+        viewportFit={props.boardFit}
+        align={props.boardAlign}
+        workspace={props.boardWorkspace}
+        dataSet={{
+          ...props.boardState,
+          testid: 'game-session-public',
+        }}
+        players={
+          <FramePlayersView
+            table={stageTable(props)}
+            people={props.people}
+            onChoose={props.onChoose}
+            viewerSide={props.viewerSide}
+          />
+        }
+        feedback={
+          <Show when={props.place.screen === 'stage' ? props.error : ''}>
+            {(reason) => <FrameErrorView text={reason()} line />}
           </Show>
-        </Show>
-      }
-    >
-      <FrameBoard {...props} />
-    </GameBoardStage>
+        }
+        tools={
+          <Show when={!session?.readOnly && props.place.screen === 'stage'}>
+            <GameActionBar items={props.play.leadingBoardActions} />
+            <Show when={!(props.stopped && props.onReopen !== undefined)}>
+              <GameActionBar items={props.play.boardActions} />
+            </Show>
+          </Show>
+        }
+      >
+        <FrameBoard {...props} />
+      </GameBoardStage>
+    </BoardPlayerContext>
   );
 }

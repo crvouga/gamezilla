@@ -10,22 +10,37 @@ export async function chooseSetupShip(
   ship: ShipId,
   keyboard = false
 ): Promise<void> {
-  const picker = ui.get(`${board}-ship-picker`);
-  if (await picker.isVisible()) {
-    if (keyboard) await picker.key('enter');
-    else await picker.tap();
-  }
   const choice = ui.get(`${board}-ship-${ship}`);
+  const at = await choice.attribute('data-bow');
+  if (at) {
+    if ((await choice.attribute('data-selected')) !== 'true')
+      await (await setupCell(ui, board, at, keyboard)).key('space');
+    return;
+  }
+  if (await choice.attribute('data-orientation')) return;
   if (keyboard) await choice.key('space');
   else await choice.tap();
 }
 
-export async function placeSetupBow(
+export async function turnSetupShip(
+  ui: Driver,
+  board: string,
+  ship: ShipId,
+  keyboard = false
+) {
+  const choice = ui.get(`${board}-ship-${ship}`);
+  const bow = await choice.attribute('data-bow');
+  if (bow) await placeSetupBow(ui, board, bow, keyboard);
+  else if (keyboard) await choice.key('space');
+  else await choice.tap();
+}
+
+async function setupCell(
   ui: Driver,
   board: string,
   cell: string,
   keyboard = false
-): Promise<void> {
+) {
   const region = ui.get(`${board}-region`);
   const precise = await region.isVisible();
   if (precise) {
@@ -37,7 +52,15 @@ export async function placeSetupBow(
       else await choice.tap();
     }
   }
-  const bow = ui.get(`${board}-${precise ? 'precision-cell' : 'cell'}-${cell}`);
+  return ui.get(`${board}-${precise ? 'precision-cell' : 'cell'}-${cell}`);
+}
+export async function placeSetupBow(
+  ui: Driver,
+  board: string,
+  cell: string,
+  keyboard = false
+) {
+  const bow = await setupCell(ui, board, cell, keyboard);
   if (keyboard) await bow.key('enter');
   else await bow.tap();
 }
@@ -64,15 +87,15 @@ export async function placeShipOnSetupBoard(
 ): Promise<void> {
   if (!(await setupBoardIsEditable(ui, board))) return;
   await chooseSetupShip(ui, board, placement.ship, keyboard);
-  const rotate = ui.get(`${board}-rotate`);
+  const rotate = ui.get(`${board}-ship-${placement.ship}`);
   const refusal = ui.get(`${board}-refusal`);
-  const turn = () => (keyboard ? rotate.key('enter') : rotate.tap());
+  const turn = () => turnSetupShip(ui, board, placement.ship, keyboard);
   let rotatedPlacedShip = false;
   if (
     (await rotate.attribute('data-orientation')) !== placement.orientation &&
     (await rotate.attribute('disabled')) === null
   ) {
-    const placed = await ui.get(`${board}-remove`).isVisible();
+    const placed = !!(await rotate.attribute('data-bow'));
     await turn();
     rotatedPlacedShip = placed && !(await refusal.isVisible());
   }

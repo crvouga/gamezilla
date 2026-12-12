@@ -24,10 +24,9 @@ test('a ready fleet can be repositioned in another enlarged region', async () =>
   ));
   const user = userEvent.setup();
   await user.click(byTestId('setup-enlarge'));
-  await user.click(screen.getByRole('button', { name: /^Ship to place:/ }));
-  await user.click(
-    screen.getByRole('option', { name: 'Destroyer · G3, down' })
-  );
+  await user.click(screen.getByRole('button', { name: 'F–J / 1–5' }));
+  byTestId('setup-precision-cell-g3').focus();
+  await user.keyboard(' ');
   await user.click(screen.getByRole('button', { name: 'F–J / 6–10' }));
   await user.click(byTestId('setup-precision-cell-i7'));
   expect(fleet()).toContain('destroyer@i7v');
@@ -41,7 +40,7 @@ test('a ready fleet can be repositioned in another enlarged region', async () =>
 
 test('overlap recovery stays in the placement workspace with ship, direction and region', async () => {
   // regression: battleship-placement-recovery-travel
-  const [fleet, setFleet] = createSignal('fleet:carrier@a1h');
+  const [fleet, setFleet] = createSignal('fleet:carrier@b1h');
   renderBoard(() => (
     <SurfaceStackProvider>
       <BattleshipSetupBoard
@@ -56,24 +55,21 @@ test('overlap recovery stays in the placement workspace with ship, direction and
   const user = userEvent.setup();
   await user.click(byTestId('setup-enlarge'));
   await user.click(byTestId('setup-precision-cell-a1'));
-  expect(fleet()).toBe('fleet:carrier@a1h');
+  expect(fleet()).toBe('fleet:carrier@b1h');
   const workspace = byTestId('setup-precision').closest(
     '[data-component="BattleshipPlacementLayout"]'
   );
   const refusal = byTestId('setup-refusal');
   expect(workspace?.contains(refusal)).toBe(true);
-  expect(workspace?.contains(byTestId('setup-rotate'))).toBe(true);
-  expect(
-    workspace?.contains(screen.getByRole('button', { name: /^Ship to place:/ }))
-  ).toBe(true);
+  expect(workspace?.contains(byTestId('setup-ship-battleship'))).toBe(true);
   expect(
     workspace?.contains(screen.getByRole('button', { name: 'A–E / 1–5' }))
   ).toBe(true);
   expect(refusal.getAttribute('role')).toBe('alert');
   expect(refusal.textContent).toContain('overlap the Carrier');
-  await user.click(byTestId('setup-rotate'));
+  await user.click(byTestId('setup-ship-battleship'));
   await user.click(byTestId('setup-precision-cell-a3'));
-  expect(fleet()).toBe('fleet:carrier@a1h;battleship@a3v');
+  expect(fleet()).toBe('fleet:carrier@b1h;battleship@a3v');
   expect(screen.queryByTestId('setup-refusal')).toBeNull();
 });
 
@@ -128,20 +124,20 @@ test('comfortable placement validates a complete fleet across four regions with 
     await user.click(screen.getByRole('button', { name }));
   };
   byTestId('setup-precision-cell-a1').focus();
-  await user.keyboard('{Enter}{Enter}');
-  expect(fleet()).toBe('fleet:carrier@a1h');
+  await user.keyboard('{ArrowRight}{Enter}{ArrowLeft}{Enter}');
+  expect(fleet()).toBe('fleet:carrier@b1h');
   expect(byTestId('setup-refusal').textContent).toContain('overlap');
   await user.keyboard('r{ArrowDown}{ArrowDown}{Enter}');
   expect(fleet()).toContain('battleship@a3v');
   await region('F–J / 1–5');
   await user.click(byTestId('setup-precision-cell-g2'));
   await region('A–E / 6–10');
-  await user.click(byTestId('setup-rotate'));
+  await user.click(byTestId('setup-ship-submarine'));
   await user.click(byTestId('setup-precision-cell-b8'));
   await region('F–J / 6–10');
   await user.click(byTestId('setup-precision-cell-i7'));
   expect(fleet()).toBe(
-    'fleet:carrier@a1h;battleship@a3v;cruiser@g2v;submarine@b8h;destroyer@i7h'
+    'fleet:carrier@b1h;battleship@a3v;cruiser@g2v;submarine@b8h;destroyer@i7h'
   );
   expect(acceptFleet(fleet())).toBe(fleet());
   expect(byTestId('setup-progress').textContent).toContain(
@@ -211,9 +207,7 @@ test('one spatial region press reveals F6 for the full named Battleship', async 
       />
     </SurfaceStackProvider>
   ));
-  expect(
-    screen.getByRole('button', { name: /^Ship to place:/ }).textContent
-  ).toContain('Battleship');
+  expect(byTestId('setup-ship-battleship')).toHaveAccessibleName(/Battleship/);
   const user = userEvent.setup();
   await user.click(screen.getByRole('button', { name: 'F–J / 6–10' }));
   expect(byTestId('setup-area-3').getAttribute('aria-pressed')).toBe('true');

@@ -23,16 +23,16 @@ const removeShown = () =>
   document.querySelector('[data-testid="polish-remove"]') !== null;
 
 // regression: battleship-remove-offered-with-nothing-placed
-test('Remove is offered only for a placed ship', () => {
+test('the chosen miniature lifts a placed ship without a separate Remove command', () => {
   const setup = setupBoard();
   expect(removeShown()).toBe(false);
-  fireEvent.click(byTestId('polish-ship-carrier'));
+  fireEvent.focus(byTestId('polish-ship-carrier'));
   expect(removeShown()).toBe(false);
   fireEvent.click(byTestId('polish-cell-a1'));
   expect(setup()).toContain('carrier@a1');
-  fireEvent.click(byTestId('polish-ship-carrier'));
-  expect(removeShown()).toBe(true);
-  fireEvent.click(byTestId('polish-remove'));
+  fireEvent.keyDown(byTestId('polish-cell-a1'), { key: ' ' });
+  expect(removeShown()).toBe(false);
+  fireEvent.keyDown(byTestId('polish-cell-a1'), { key: ' ' });
   expect(setup()).not.toContain('carrier');
 });
 

@@ -11,7 +11,6 @@ import { useUiCue } from '../theme-context/index';
 export type Segment<K extends string = string> = {
   key: K;
   label: string;
-  disabled?: boolean;
 };
 
 export type SegmentedControlProps<K extends string = string> = {
@@ -57,8 +56,7 @@ function SegmentButton<K extends string>(props: {
       class={[
         'clickable segment hitTarget rounded-sm flex-1 items-center justify-center min-h-9 px-3 bg-transparent relative z-1',
         {
-          clickableTint: !props.isActive && !props.disabled,
-          'opacity-disabled': props.segment.disabled === true,
+          clickableTint: !props.isActive,
         },
       ]}
       data-component="Segment"
@@ -155,7 +153,7 @@ export function SegmentedControl<K extends string = string>(
           <SegmentButton
             segment={seg}
             isActive={seg.key === props.selected}
-            disabled={props.disabled === true || seg.disabled === true}
+            disabled={props.disabled === true}
             groupTestId={props.dataSet?.['testid']}
           />
         )}

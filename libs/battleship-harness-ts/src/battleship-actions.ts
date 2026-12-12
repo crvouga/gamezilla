@@ -1,13 +1,11 @@
 import { LOCK_ON_MS } from '@libs/battleship-client-ts/battleship-board';
 import { battleshipAutomation } from '@libs/battleship-shared-ts/battleship-automation';
-import {
-  SHIP_IDS,
-  type ShipId,
-} from '@libs/battleship-shared-ts/battleship-board';
+import type { ShipId } from '@libs/battleship-shared-ts/battleship-board';
 import {
   chooseSetupShip,
   placeShipOnSetupBoard,
   setupBoardIsEditable,
+  turnSetupShip,
 } from '@libs/battleship-shared-ts/battleship-setup-gestures';
 import { operateGameSessionControls } from '@libs/game-session-harness-ts/game-session-controls';
 import type { GameSessionSeat } from '@libs/game-session-harness-ts/game-session-lineup';
@@ -105,16 +103,6 @@ async function chooseShip(
   await s.session.waitForIdle();
 }
 
-async function rotateChosen(
-  s: ProductHarness,
-  actor: string,
-  keyboard: boolean | undefined
-): Promise<void> {
-  const ui = await actorUi(s, actor);
-  await press(ui.get(`${BATTLESHIP_SETUP_BOARD}-rotate`), keyboard);
-  await s.session.waitForIdle();
-}
-
 export type ShipPlacement = Parameters<typeof placeShipOnSetupBoard>[2];
 
 export const placeBattleshipShip = scenarioAction<
@@ -146,7 +134,13 @@ export const rotateBattleshipShip = scenarioAction<
   act: async (s, actor: string, ship: ShipId, keyboard?: boolean) => {
     if ((await setupBoard(s, actor)) === null) return;
     await chooseShip(s, actor, ship, keyboard);
-    await rotateChosen(s, actor, keyboard);
+    await turnSetupShip(
+      await actorUi(s, actor),
+      BATTLESHIP_SETUP_BOARD,
+      ship,
+      keyboard
+    );
+    await s.session.waitForIdle();
   },
 });
 
@@ -155,12 +149,6 @@ export const arrangeBattleshipFleet = scenarioAction({
   act: async (s, actor: string, fleet: string) => {
     const ui = await setupBoard(s, actor);
     if (ui === null) return;
-    for (const ship of SHIP_IDS) {
-      await chooseShip(s, actor, ship, false);
-      const remove = ui.get(`${BATTLESHIP_SETUP_BOARD}-remove`);
-      if (await pressable(remove)) await remove.tap();
-      await s.session.waitForIdle();
-    }
     await battleshipAutomation.arrange?.(ui, BATTLESHIP_SETUP_BOARD, fleet);
     await s.session.waitForIdle();
   },

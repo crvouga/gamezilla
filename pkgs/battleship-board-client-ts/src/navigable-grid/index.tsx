@@ -1,8 +1,8 @@
+import { useTimers } from '@pkgs/clock-client-ts/solid';
 import {
   CellGridBoard,
   type CellGridBoardProps,
 } from '@pkgs/game-board-ui-client-ts/cell-grid-board';
-import { Button } from '@pkgs/ui-root-client-ts/button';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import { createMemo, createSignal, onSettled, Show } from 'solid-js';
 import { bindGrid } from './bind';
@@ -12,6 +12,8 @@ import styles from './surface.module.css';
 
 type GridProps = CellGridBoardProps & {
   fitLabel: string;
+  onHold?: ((cell: string) => boolean) | undefined;
+  cancelAim?: (() => void) | undefined;
   passive?: boolean;
   pickup?: ((cell: string) => ShipDrag | undefined) | undefined;
 };
@@ -29,6 +31,7 @@ export function BattleshipNavigableGrid(props: GridProps) {
 }
 function InteractiveGrid(props: GridProps) {
   let root: HTMLElement | undefined;
+  const timers = useTimers();
   const [view, setView] = createSignal(FIT);
   const preview = createMemo(() =>
     view().scale === 1 ? props.onPreview : undefined
@@ -38,6 +41,9 @@ function InteractiveGrid(props: GridProps) {
       root &&
       bindGrid(root, {
         view,
+        timers,
+        hold: (cell) => props.onHold?.(cell) ?? false,
+        cancelAim: () => props.cancelAim?.(),
         setView: (next) => {
           if (view().scale === 1 && next.scale > 1) props.onPreview?.(null);
           setView(next);
@@ -72,16 +78,6 @@ function InteractiveGrid(props: GridProps) {
           <CellGridBoard {...props} onPreview={preview()} />
         </div>
       </div>
-      <Show when={view().scale > 1}>
-        <div class={styles['fitControl']}>
-          <Button
-            title={props.fitLabel}
-            size="sm"
-            variant="outline"
-            onClick={() => setView(FIT)}
-          />
-        </div>
-      </Show>
     </div>
   );
 }

@@ -1,4 +1,3 @@
-import { isShipId, SHIPS } from '@libs/battleship-shared-ts/battleship-board';
 import { t } from '@lingui/core/macro';
 import { BattleshipNavigableGrid } from '@pkgs/battleship-board-client-ts/navigable-grid';
 import { BattleshipPlacementLayout } from '@pkgs/game-board-ui-client-ts/battleship-placement-layout';
@@ -8,65 +7,12 @@ import {
 } from '@pkgs/game-board-ui-client-ts/battleship-target-layout';
 import { IconButton } from '@pkgs/ui-root-client-ts/icon-button';
 import { Maximize2Icon, Minimize2Icon } from '@pkgs/ui-root-client-ts/icons';
-import { Select } from '@pkgs/ui-root-client-ts/select';
-import {
-  Stack,
-  StackHorizontal,
-  StackVertical,
-} from '@pkgs/ui-root-client-ts/stack';
+import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { VisuallyHidden } from '@pkgs/ui-root-client-ts/visually-hidden';
 import type { JSX } from '@solidjs/web';
 import { createMemo, createSignal, Show } from 'solid-js';
-import {
-  COLUMN_LABELS,
-  orientationName,
-  ROW_LABELS,
-  shipName,
-} from './battleship-copy';
+import { COLUMN_LABELS, ROW_LABELS } from './battleship-copy';
 import type { SetupController } from './battleship-setup-controller';
-
-function shipOptions(setup: SetupController, testId: string) {
-  return SHIPS.map(({ id, length }) => {
-    const placed = setup.draft().get(id);
-    return {
-      value: id,
-      dataSet: { testid: `${testId}-ship-${id}` },
-      label:
-        placed === undefined
-          ? `${shipName(id)} · ${length}`
-          : `${shipName(id)} · ${placed.bow.toUpperCase()}, ${orientationName(placed.orientation)}`,
-    };
-  });
-}
-
-function SetupShipPicker(props: {
-  setup: SetupController;
-  locked: boolean;
-  testId: string;
-}): JSX.Element {
-  const options = () => shipOptions(props.setup, props.testId);
-  const placeholder = () => t`Choose a ship to reposition`;
-  const pickerName = () => {
-    const visibleLabel =
-      options().find((option) => option.value === props.setup.selected())
-        ?.label ?? placeholder();
-    return `${t`Ship to place`}: ${visibleLabel}`;
-  };
-  return (
-    <Show when={!props.locked}>
-      <Select
-        aria-label={pickerName()}
-        placeholder={placeholder()}
-        value={props.setup.selected() ?? ''}
-        onValueChange={(value) => {
-          if (isShipId(value)) props.setup.choose(value);
-        }}
-        triggerDataSet={{ testid: `${props.testId}-ship-picker` }}
-        options={options()}
-      />
-    </Show>
-  );
-}
 
 function regionOptions() {
   return [
@@ -122,7 +68,7 @@ type PrecisionProps = {
   progress: JSX.Element;
   /** The ship choices, shown only beside the full board. */
   choices: JSX.Element;
-  commands: JSX.Element;
+
   feedback: JSX.Element;
 };
 
@@ -149,26 +95,14 @@ function SetupHeader(props: PrecisionProps): JSX.Element {
 
 function FullBoard(props: PrecisionProps): JSX.Element {
   return (
-    <Stack
-      direction={{ base: 'vertical', lg: 'horizontal' }}
-      gap={{ base: 'md', lg: 'xl' }}
-      justify="center"
-      width="full"
-    >
-      <StackVertical gap="sm" width="full" shrink>
-        <BattleshipWholeBoard scrolls>
-          <SetupHeader {...props} />
-          {props.overview}
-        </BattleshipWholeBoard>
-      </StackVertical>
+    <BattleshipWholeBoard scrolls>
+      <SetupHeader {...props} />
+      {props.overview}
       <Show when={!props.locked}>
-        <StackVertical gap="sm" width="full" maxWidth="form" self="center">
-          {props.choices}
-          {props.commands}
-          {props.feedback}
-        </StackVertical>
+        {props.choices}
+        {props.feedback}
       </Show>
-    </Stack>
+    </BattleshipWholeBoard>
   );
 }
 
@@ -184,6 +118,7 @@ function EnlargedGrid(props: {
     <BattleshipNavigableGrid
       fitLabel={t`Fit board`}
       pickup={props.setup.pickup}
+      onHold={props.setup.hold}
       battleshipSurface="fleet"
       battleshipShips={props.setup.ships()}
       gridOrigin={{ col: props.region.left(), row: props.region.top() }}
@@ -198,7 +133,7 @@ function EnlargedGrid(props: {
       rowLabels={ROW_LABELS.slice(props.region.top(), props.region.top() + 5)}
       cells={props.region.cells()}
       cue="pick"
-      onActivate={props.setup.place}
+      onActivate={props.setup.activate}
       onPreview={props.setup.preview}
       onCellKey={props.setup.rotateKey}
     />
@@ -227,14 +162,7 @@ function EnlargedBoard(
         />
       }
       feedback={props.feedback}
-      commands={props.commands}
-      controls={
-        <SetupShipPicker
-          setup={props.setup}
-          locked={props.locked}
-          testId={props.testId}
-        />
-      }
+      controls={<Show when={!props.locked}>{props.choices}</Show>}
       region={
         <VisuallyHidden testId={`${props.testId}-region-heading`}>
           {props.locked

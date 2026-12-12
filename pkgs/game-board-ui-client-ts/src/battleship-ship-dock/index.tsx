@@ -11,11 +11,14 @@ export type BattleshipDockShip = {
   readonly name: string;
   readonly detail: string;
   readonly placed: boolean;
+
   readonly testId?: string | undefined;
 };
 
 type DockInput = {
   readonly value: string;
+  readonly orientation?: string;
+  readonly onRepeat?: () => void;
   readonly onChange: (ship: string) => void;
   readonly disabled?: boolean | undefined;
 };
@@ -60,6 +63,14 @@ export function BattleshipShipDock(
           >
             <input
               {...dock.slot('root', () => ({ value: ship.id }))}
+              data-orientation={
+                props.value === ship.id ? props.orientation : undefined
+              }
+              onClick={() => {
+                if (props.disabled) return;
+                if (props.value !== ship.id) props.onChange(ship.id);
+                else props.onRepeat?.();
+              }}
               class={styles['input']}
               type="radio"
               name={name}

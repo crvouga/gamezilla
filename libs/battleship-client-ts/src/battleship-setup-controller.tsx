@@ -61,9 +61,11 @@ export type SetupController = {
   readonly status: Accessor<string>;
   readonly instruction: Accessor<SetupGuidance>;
   readonly choose: (ship: ShipId) => void;
+  readonly hold: (cell: string) => boolean;
+  readonly activate: (cell: string) => void;
   readonly place: (cell: string) => void;
   readonly rotate: () => void;
-  readonly rotateKey: (key: string) => boolean;
+  readonly rotateKey: (key: string, cell: string) => boolean;
   readonly remove: () => void;
   readonly preview: (cell: string | null) => void;
 };
@@ -115,7 +117,7 @@ function setupCell(cell: string, view: SetupView): CellGridCell {
     tone: occupant === null ? 'open' : 'occupied',
     edges: occupant ? hullEdges(occupant.cells, cell) : undefined,
     outlined: occupant !== null && occupant.ship === view.selected,
-    enabled: view.enabled,
+    enabled: view.enabled && (view.selected !== null || occupant !== null),
     label: occupant === null ? t`${label}: open water` : t`${label}: ${name}`,
   };
 }
@@ -139,14 +141,14 @@ function placementInstruction(
   if (selected === null)
     return {
       text: '',
-      hint: t`Drag a ship to move it, or choose it to rotate or remove it.`,
+      hint: t`Tap a ship to rotate. Drag to move, or hold it and tap water. Hold water to zoom.`,
     };
   const name = shipName(selected);
   const length = shipLength(selected);
   const direction = orientationName(orientation);
   return {
     text: t`${name}: ${length} cells ${direction}.`,
-    hint: t`Tap its first cell to place it or drag to preview placement.`,
+    hint: t`Tap water to place. Tap the selected ship to rotate.`,
   };
 }
 
@@ -205,15 +207,23 @@ function setupActions(state: SetupState, gameCues: GameCuePort): SetupActions {
       const ship = editable();
       if (ship === null) return;
       const next: Orientation = state.orientation() === 'h' ? 'v' : 'h';
+
+      const placed = state.draft().get(ship);
+      if (
+        placed &&
+        !commit(
+          state,
+          ship,
+          placeInDraft(state.draft(), ship, {
+            bow: placed.bow,
+            orientation: next,
+          })
+        )
+      )
+        return;
+      state.setRefusal(null);
       state.setOrientation(next);
       gameCues.play('ship-rotate');
-      const placed = state.draft().get(ship);
-      if (placed === undefined) {
-        state.setRefusal(null);
-        return;
-      }
-      const placement = { bow: placed.bow, orientation: next };
-      commit(state, ship, placeInDraft(state.draft(), ship, placement));
     },
     remove: () => {
       const ship = editable();
@@ -241,12 +251,65 @@ function placeDragged(
   };
 }
 
+function hullActions(
+  state: SetupState,
+  actions: SetupActions,
+  cues: GameCuePort,
+  cue: UiCuePort
+) {
+  function turn(cell: string) {
+    const hull = draftShipAt(state.draft(), cell);
+    if (!hull || state.props.locked) return false;
+    state.setHovered(null);
+    const orientation = hull.orientation === 'h' ? 'v' : 'h';
+    const result = placeInDraft(state.draft(), hull.ship, {
+      bow: hull.bow,
+      orientation,
+    });
+    if (commit(state, hull.ship, result)) {
+      if (state.selected() === hull.ship) state.setOrientation(orientation);
+      cues.play('ship-rotate');
+    } else cue('warning');
+    return true;
+  }
+  function hold(cell: string) {
+    const hull = draftShipAt(state.draft(), cell);
+    if (!hull || state.props.locked) return false;
+    state.setHovered(null);
+    if (state.selected() === hull.ship) actions.remove();
+    else actions.choose(hull.ship);
+    cue('pick');
+    return true;
+  }
+  const rotateKey = rotateKeyAction(state, actions.rotate, cue);
+  return {
+    hold,
+    activate(cell: string) {
+      if (!turn(cell)) actions.place(cell);
+    },
+    rotateKey(key: string, cell: string) {
+      if (state.props.locked) return false;
+      if (key === ' ' && hold(cell)) return true;
+      if (key.toLowerCase() === 'r' && turn(cell)) return true;
+      const hull = draftShipAt(state.draft(), cell);
+      if (key === 'Delete' && hull) {
+        actions.choose(hull.ship);
+        state.props.onChange(
+          encodeDraft(removeFromDraft(state.draft(), hull.ship))
+        );
+        return true;
+      }
+      return rotateKey(key);
+    },
+  };
+}
+
 function rotateKeyAction(
   state: SetupState,
   rotate: () => void,
   cue: UiCuePort
-): SetupController['rotateKey'] {
-  return (key) => {
+) {
+  return (key: string) => {
     if (key.toLowerCase() !== 'r') return false;
     if (!state.props.locked && state.selected() !== null) cue('tick');
     rotate();
@@ -287,13 +350,48 @@ function createSetupCells(
       setupCell(cell, {
         draft: draft(),
         selected: selected(),
-        enabled: !props.locked && selected() !== null,
+        enabled: !props.locked,
       })
     )
   );
   return createMemo(() => previewCells(chart(), preview()));
 }
 
+function createPlacementAt(
+  { props, selected, draft, orientation }: SetupState,
+  hovered: Accessor<string | null>
+) {
+  return createMemo(() => {
+    const ship = selected();
+    const bow = hovered();
+    if (
+      props.locked ||
+      ship === null ||
+      bow === null ||
+      draftShipAt(draft(), bow)
+    )
+      return null;
+    return previewPlacement(draft(), ship, { bow, orientation: orientation() });
+  });
+}
+function guidance(
+  { selected, draft, orientation }: SetupState,
+  drag: PlacementPreview | null,
+  placing: PlacementPreview | null,
+  hovered: string | null
+) {
+  const ship = selected();
+  if (ship && draft().has(ship))
+    return {
+      text: t`${shipName(ship)} selected.`,
+      hint: t`Tap water to move. Hold the ship again to return it to port.`,
+    };
+  return (
+    (!drag && placing?.valid === false
+      ? previewRefusal(draft(), selected(), hovered, orientation())
+      : null) ?? placementInstruction(selected(), orientation())
+  );
+}
 export function createSetupController(
   props: GameSetupBoardProps
 ): SetupController {
@@ -308,12 +406,6 @@ export function createSetupController(
   const selected = createMemo(
     () => chosen() ?? unplacedShips(draft())[0] ?? null
   );
-  const placing = createMemo(() => {
-    const ship = selected();
-    const bow = hovered();
-    if (props.locked || ship === null || bow === null) return null;
-    return previewPlacement(draft(), ship, { bow, orientation: orientation() });
-  });
   const state: SetupState = {
     props,
     draft,
@@ -325,10 +417,13 @@ export function createSetupController(
     setDrag,
     setHovered,
   };
+  const placing = createPlacementAt(state, hovered);
   const actions = setupActions(state, gameCues);
   const activePreview = () => drag() ?? placing();
   const cells = createSetupCells(props, draft, selected, activePreview);
-  const placed = createMemo(() => draftShipOverlays(draft(), selected()));
+  const placed = createMemo(() =>
+    draftShipOverlays(draft(), selected(), props.testId)
+  );
   const ships = createMemo(() =>
     withPlacementPreview(placed(), activePreview())
   );
@@ -337,7 +432,7 @@ export function createSetupController(
   );
   return {
     ...actions,
-    rotateKey: rotateKeyAction(state, actions.rotate, cue),
+    ...hullActions(state, actions, gameCues, cue),
     pickup: pickupAction(state, cue),
     draft,
     selected,
@@ -346,10 +441,7 @@ export function createSetupController(
     cells,
     ships,
     status,
-    instruction: () =>
-      (!drag() && placing()?.valid === false
-        ? previewRefusal(draft(), selected(), hovered(), orientation())
-        : null) ?? placementInstruction(selected(), orientation()),
+    instruction: () => guidance(state, drag(), placing(), hovered()),
     preview: setHovered,
   };
 }

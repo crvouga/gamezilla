@@ -25,7 +25,7 @@ function boardDriver(played: string[], width = 390): SolidDomDriver {
   return createSolidDomDriver({
     clock: time.clock,
     pump: async () => {
-      time.clock.advance(1);
+      time.clock.advance(150);
       await Promise.resolve();
     },
     harness: {

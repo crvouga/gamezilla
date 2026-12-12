@@ -17,3 +17,12 @@ export function createBoardArrival(
   });
   return () => phase() === 'arrived';
 }
+
+export type BoardPlayerFocus = {
+  selected: () => string | null;
+  toggle: (side: string) => void;
+};
+export const BoardPlayerContext = createContext<{
+  register: (focus: BoardPlayerFocus | null) => void;
+  current: Accessor<BoardPlayerFocus | null>;
+} | null>(null);

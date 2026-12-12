@@ -80,7 +80,7 @@ test('a ship dragged where it cannot lie is refused with warning and nothing is 
 test('the R key turns the next ship with tick', () => {
   const { heard } = setupBoard({ listen: true });
   fireEvent.keyDown(cell('b2'), { key: 'r' });
-  expect(byTestId('setup-rotate').textContent).toBe('Rotate across');
+  expect(byTestId('setup-guidance').textContent).toContain('down');
   expect(heard).toEqual(['tick']);
 });
 
@@ -102,4 +102,45 @@ test('without a sound theme the drag still places and the key still turns', () =
   dragShip('a1', 'c3');
   expect(setup()).toBe('fleet:carrier@c3v');
   expect(heard).toEqual([]);
+});
+
+test('a cancelling second contact discards a hull drag and both clicks', () => {
+  const { setup } = setupBoard({ listen: false });
+  fireEvent.click(cell('a1'));
+  spyOn(document, 'elementFromPoint').mockImplementation(() => cell('c3'));
+  fireEvent.pointerDown(cell('b1'), {
+    pointerId: 1,
+    button: 0,
+    clientX: 0,
+    clientY: 0,
+  });
+  windowPointer('pointermove', 40);
+  fireEvent.pointerDown(cell('g7'), {
+    pointerId: 2,
+    button: 0,
+    clientX: 80,
+    clientY: 80,
+  });
+  windowPointer('pointercancel', 40);
+  fireEvent.click(cell('b1'), { detail: 1 });
+  expect(setup()).toBe('fleet:carrier@a1h');
+  expect(document.querySelector('[data-ship-state="preview"]')).toBeNull();
+});
+
+test('a drag preserves the grabbed segment and suppresses release rotation even when magnified', () => {
+  const { setup } = setupBoard({ listen: false });
+  fireEvent.click(cell('a1'));
+  fireEvent.keyDown(cell('b1'), { key: '+' });
+  expect(cell('b1').closest('[data-battle-viewport]')).toHaveAttribute(
+    'data-scale',
+    '1.5'
+  );
+  dragShip('b1', 'e5');
+  fireEvent.click(cell('e5'), { detail: 1 });
+  expect(setup()).toBe('fleet:carrier@d5h');
+  fireEvent.keyDown(cell('e5'), { key: '0' });
+  expect(cell('e5').closest('[data-battle-viewport]')).toHaveAttribute(
+    'data-scale',
+    '1'
+  );
 });

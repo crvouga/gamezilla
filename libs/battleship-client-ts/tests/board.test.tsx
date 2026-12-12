@@ -325,25 +325,22 @@ test('arcade previews an entire round and cancels the prior lock when switching 
     interactive: true,
     position: 'bs:2:combo:',
   });
-  fireEvent.click(byTestId('board-round-pulse'));
   fireEvent.click(target('e5'));
+  expect(target('f6')).toHaveAccessibleName('Pulse at E5');
+  fireEvent.click(target('f6'));
   for (const id of ['e5', 'e4', 'e6', 'd5', 'f5'])
     expect(target(id)).toHaveAttribute('data-emphasis', 'preview');
-  fireEvent.click(byTestId('board-round-row'));
+  fireEvent.click(target('e5'));
   view.clock.advance(LOCK_ON_MS);
   expect(view.actions).toEqual([]);
   fireEvent.click(target('a1'));
+  fireEvent.click(target('b1'));
   expect(target('b1')).toHaveAttribute('data-emphasis', 'preview');
   expect(target('a2')).toHaveAttribute('data-emphasis', 'none');
   view.clock.advance(LOCK_ON_MS);
   expect(view.actions).toEqual(['row/a1']);
   view.setPosition('bs:2:combo:combo/row/a1:hit+b1:miss');
   flush();
-  expect(byTestId('board-round-row')).toBeDisabled();
-  expect(byTestId('board-round-single')).toHaveAttribute(
-    'aria-checked',
-    'true'
-  );
   expect(target('a1')).toHaveAttribute('data-emphasis', 'recent');
   expect(target('b1')).toHaveAttribute('data-emphasis', 'recent');
   expect(
@@ -351,6 +348,8 @@ test('arcade previews an entire round and cancels the prior lock when switching 
       '[data-battleship-surface="target"] [data-ship-class]'
     )
   ).toHaveLength(0);
+  fireEvent.click(target('c3'));
+  expect(target('d3')).not.toHaveAccessibleName('Row at C3');
   fireEvent.click(target('c3'));
   view.clock.advance(LOCK_ON_MS);
   expect(view.actions).toEqual(['row/a1', 'c3']);
@@ -362,7 +361,7 @@ test('a synced position invalidates an outstanding round before its timer fires'
     interactive: true,
     position: 'bs:2:combo:',
   });
-  fireEvent.click(byTestId('board-round-column'));
+  fireEvent.click(target('b3'));
   fireEvent.click(target('b2'));
   view.setPosition('bs:2:combo:combo/single/e5:hit');
   flush();
@@ -372,6 +371,29 @@ test('a synced position invalidates an outstanding round before its timer fires'
 
 test('watchers see the public effects but cannot choose power-ups or see intact ships', () => {
   board({ setup: null, position: 'bs:2:combo:combo/row/a1:hit+b1:miss' });
-  expect(document.querySelector('[data-battleship-rounds]')).toBeNull();
+  expect(document.querySelector('[data-testid=board-patterns]')).toBeNull();
   expect(document.querySelector('[data-ship-class]')).toBeNull();
+});
+
+test('wheel navigation cancels an arcade lock without firing and leaves browser shortcuts alone', () => {
+  const view = board({
+    setup: FLEET,
+    interactive: true,
+    position: 'bs:2:combo:',
+  });
+  aim('j10');
+  expect(target('i9')).toHaveAccessibleName('Pulse at J10');
+  aim('i9');
+  const viewport = target('j10').closest('[data-battle-viewport]');
+  expect(fireEvent.keyDown(target('j10'), { ctrlKey: true, key: '+' })).toBe(
+    true
+  );
+  expect(viewport).toHaveAttribute('data-scale', '1');
+  fireEvent.wheel(target('j10'), { deltaY: -210, clientX: 50, clientY: 50 });
+  flush();
+  expect(viewport).not.toHaveAttribute('data-scale', '1');
+  view.clock.advance(LOCK_ON_MS);
+  expect(view.actions).toEqual([]);
+  fireEvent.keyDown(target('j10'), { key: 'Escape' });
+  expect(viewport).toHaveAttribute('data-scale', '1');
 });

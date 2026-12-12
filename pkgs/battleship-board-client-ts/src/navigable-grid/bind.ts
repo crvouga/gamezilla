@@ -1,8 +1,12 @@
+import type { useTimers } from '@pkgs/clock-client-ts/solid';
 import { observeElementResize } from '@pkgs/ui-root-client-ts/observe-element-resize';
 import { type Camera, FIT, moveCamera, type Point } from './camera';
 import { contactGesture, type ShipDrag } from './contact';
 
 type GridPorts = {
+  timers: ReturnType<typeof useTimers>;
+  hold: (cell: string) => boolean;
+  cancelAim: () => void;
   view: () => Camera;
   setView: (c: Camera) => void;
   pickup: (cell: string) => ShipDrag | undefined;
@@ -43,11 +47,27 @@ function bindOutsidePress({ root, gesture, opts }: Grid) {
   );
 }
 
-function bindRootPress({ root, gesture, opts }: Grid) {
+function bindRootPress({ root, gesture, opts, ports }: Grid) {
+  let timer: unknown;
+  const clear = () => {
+    if (timer !== undefined) ports.timers.clearTimeout(timer);
+  };
+  opts.signal.addEventListener('abort', clear);
+  root.addEventListener(
+    'contextmenu',
+    (e) => {
+      if (gesture.suppressClick()) e.preventDefault();
+    },
+    opts
+  );
   root.addEventListener(
     'pointerdown',
     (e) => {
-      if (e.button === 0) gesture.down(e.pointerId, point(e), cellOf(e.target));
+      if (e.button !== 0) return;
+      clear();
+      if (gesture.active(e.pointerId)) gesture.cancel();
+      gesture.down(e.pointerId, point(e), cellOf(e.target));
+      timer = ports.timers.setTimeout(() => gesture.hold(e.pointerId), 500);
     },
     opts
   );
@@ -126,12 +146,18 @@ function bindWheel({ root, ports, gesture, navigate, opts }: Grid) {
   root.addEventListener(
     'wheel',
     (e) => {
-      if (!e.ctrlKey && ports.view().scale === 1) return;
+      if (
+        e.metaKey ||
+        (ports.view().scale === 1 && e.deltaY >= 0 && !e.ctrlKey)
+      )
+        return;
+      ports.cancelAim();
       e.preventDefault();
       gesture.cancel();
       const p = point(e);
       const unit = wheelUnit(e, root);
-      if (e.ctrlKey) navigate(p, p, Math.exp((-e.deltaY * unit) / 300));
+      if (!e.shiftKey && e.deltaY)
+        navigate(p, p, Math.exp((-e.deltaY * unit) / 300));
       else
         navigate(p, { x: p.x - e.deltaX * unit, y: p.y - e.deltaY * unit }, 1);
     },
@@ -143,12 +169,16 @@ function bindKeys({ root, ports, gesture, navigate, opts }: Grid) {
   root.addEventListener(
     'keydown',
     (e) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
       if (e.key === 'Escape' || e.key === '0') {
+        ports.cancelAim();
         gesture.cancel();
         ports.setView(FIT);
         return;
       }
-      if (!['+', '=', '-'].includes(e.key) || e.ctrlKey || e.metaKey) return;
+      if (!['+', '=', '-'].includes(e.key)) return;
+      ports.cancelAim();
+      gesture.cancel();
       e.preventDefault();
       const target = e.target instanceof Element ? e.target : root;
       const box = target.getBoundingClientRect();
@@ -172,6 +202,8 @@ export function bindGrid(root: HTMLElement, ports: GridPorts) {
     );
   const gesture = contactGesture({
     pickup: ports.pickup,
+    cancelAim: ports.cancelAim,
+    hold: ports.hold,
     navigate,
     magnified: () => ports.view().scale > 1,
     cellAt: (p) => cellAtPoint(root.ownerDocument, root, p),
@@ -180,6 +212,23 @@ export function bindGrid(root: HTMLElement, ports: GridPorts) {
   bindContacts(grid);
   bindWheel(grid);
   bindKeys(grid);
+  root.addEventListener(
+    'focusin',
+    (event) => {
+      if (ports.view().scale === 1 || !(event.target instanceof HTMLElement))
+        return;
+      const rect = event.target.getBoundingClientRect();
+      const box = root.getBoundingClientRect();
+      if (
+        rect.left < box.left ||
+        rect.right > box.right ||
+        rect.top < box.top ||
+        rect.bottom > box.bottom
+      )
+        ports.setView(FIT);
+    },
+    opts
+  );
   const stopResize = observeElementResize(root, () => {
     const at = { x: 0, y: 0 };
     navigate(at, at, 1);

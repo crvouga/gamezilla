@@ -21,28 +21,6 @@ function setupElementBounds(root: HTMLElement, id: string): DOMRect {
   return element.getBoundingClientRect();
 }
 
-async function checkShipPicker(
-  root: HTMLElement,
-  label: string
-): Promise<void> {
-  const control = root.querySelector<HTMLElement>(
-    `button[aria-label^="${label}:"]`
-  );
-  if (!control) throw new Error(`Missing ${label}`);
-  const bounds = control.getBoundingClientRect();
-  const text = control.querySelector<HTMLElement>('p');
-  if (!text) throw new Error('Missing selected ship text');
-  await expect(control).toHaveAccessibleName(
-    `Ship to place: ${text.textContent}`
-  );
-  await expect(text.scrollWidth).toBeLessThanOrEqual(text.clientWidth);
-  await expect(text.scrollHeight).toBeLessThanOrEqual(text.clientHeight);
-  await expect(bounds.left).toBeGreaterThanOrEqual(0);
-  await expect(bounds.right).toBeLessThanOrEqual(window.innerWidth);
-  await expect(bounds.top).toBeGreaterThanOrEqual(0);
-  await expect(bounds.bottom).toBeLessThanOrEqual(window.innerHeight);
-}
-
 async function checkOverviewSize(
   overview: DOMRect,
   working: DOMRect
@@ -96,7 +74,9 @@ async function checkOverviewPlacement(
 }
 
 export async function checkSetupWorkspace(root: HTMLElement): Promise<void> {
-  await checkShipPicker(root, 'Ship to place');
+  await expect(
+    within(root).getByTestId('game-session-setup-progress')
+  ).toBeVisible();
   const working = setupElementBounds(root, 'precision');
   const overview = setupElementBounds(root, 'grid');
   await checkOverviewSize(overview, working);
@@ -147,13 +127,8 @@ export async function repositionEnlargedShip(
   canvasElement: HTMLElement
 ): Promise<void> {
   const canvas = within(canvasElement);
-  const page = within(canvasElement.ownerDocument.body);
-  await userEvent.click(
-    canvas.getByRole('button', { name: /^Ship to place:/ })
-  );
-  await userEvent.click(
-    await page.findByRole('option', { name: 'Destroyer · B2, across' })
-  );
+  canvas.getByTestId('game-session-setup-precision-cell-b2').focus();
+  await userEvent.keyboard(' ');
   await chooseSetupRegion(canvasElement, 'F–J / 6–10');
   const movedBow = await canvas.findByTestId(
     'game-session-setup-precision-cell-i7'
@@ -181,7 +156,7 @@ export async function checkSetupRecovery(
     .getByTestId('game-session-setup-refusal')
     .getBoundingClientRect();
   const rotate = canvas
-    .getByTestId('game-session-setup-rotate')
+    .getByTestId('game-session-setup-ship-battleship')
     .getBoundingClientRect();
   const grid = canvas
     .getByTestId('game-session-setup-precision')
@@ -218,22 +193,19 @@ export async function checkSetupScreenOnPhone(
     return element;
   };
   const at = (id: string) => find(`[data-testid="game-session-${id}"]`);
-  for (const id of ['setup-rotate', 'setup-random', 'place-back']) {
+  for (const id of ['setup-random', 'place-back']) {
     const label = at(id).firstElementChild;
     if (!label) throw new Error(`Missing the label of ${id}`);
     await expect(label.scrollWidth).toBeLessThanOrEqual(label.clientWidth);
   }
-  const rotate = at('setup-rotate').getBoundingClientRect();
-  await expect(rotate.top).toBeGreaterThanOrEqual(
-    at('setup-grid').getBoundingClientRect().bottom
-  );
+
   const dock = find('[data-component="GameLobbyDock"]');
   await expect(dock.querySelectorAll('button')).toHaveLength(2);
   const screenTop = find(
     '[data-component="GameLobbyScreen"]'
   ).getBoundingClientRect().top;
   const dockTop = dock.getBoundingClientRect().top + 1;
-  for (const id of ['setup-grid', 'setup-rotate']) {
+  for (const id of ['setup-grid', 'setup-guidance']) {
     const bounds = at(id).getBoundingClientRect();
     await expect(bounds.top).toBeGreaterThanOrEqual(screenTop);
     await expect(bounds.bottom).toBeLessThanOrEqual(dockTop);

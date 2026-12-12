@@ -9,7 +9,6 @@ import {
 import {
   hasPowers,
   type Round,
-  roundCells,
   roundProposal,
 } from '@libs/battleship-shared-ts/battleship-rounds';
 import { t } from '@lingui/core/macro';
@@ -19,10 +18,7 @@ import {
   useTimers,
 } from '@pkgs/clock-client-ts/solid';
 import type { FleetRosterShip } from '@pkgs/game-board-ui-client-ts/battleship-fleet-roster';
-import {
-  CellGridBoard,
-  type CellGridCell,
-} from '@pkgs/game-board-ui-client-ts/cell-grid-board';
+import { CellGridBoard } from '@pkgs/game-board-ui-client-ts/cell-grid-board';
 import { useGameBoardPreview } from '@pkgs/game-ui-client-ts/game-board-stage';
 import {
   useGameAmbience,
@@ -46,9 +42,11 @@ import {
 import {
   BattlePanels,
   type BoardView,
+  createPlayerFocus,
+  createView,
   LockOnStatus,
 } from './battleship-board-panels';
-import { COLUMN_LABELS, GLYPHS, ROW_LABELS, sideName } from './battleship-copy';
+import { COLUMN_LABELS, ROW_LABELS, sideName } from './battleship-copy';
 import {
   enemyFleetRoster,
   ownFleetRoster,
@@ -61,7 +59,7 @@ import {
   shotGridCells,
 } from './battleship-grid-cells';
 import { shotAnimation, useBoardAids } from './battleship-preferences';
-import { RoundPicker } from './battleship-round-picker';
+import { createRoundAim, markAim, RoundHint } from './battleship-round-picker';
 
 function createAim(props: GameBoardProps, round: () => Round) {
   const [pending, setPending] = createSignal<{
@@ -140,24 +138,6 @@ export function BattleshipBoard(props: GameBoardProps): JSX.Element {
     <Show when={preview()} fallback={<BattleshipPlayBoard {...props} />}>
       <BattleshipPreviewWaters {...props} />
     </Show>
-  );
-}
-
-function markAim(
-  cells: readonly CellGridCell[],
-  target: string | null,
-  round: Round
-): readonly CellGridCell[] {
-  if (target === null) return cells;
-  const footprint = roundCells(
-    round,
-    target,
-    new Set(cells.filter((c) => c.tone !== 'open').map((c) => c.id))
-  );
-  return cells.map((cell) =>
-    footprint.includes(cell.id)
-      ? { ...cell, emphasis: 'preview', glyph: GLYPHS.aiming }
-      : cell
   );
 }
 
@@ -323,19 +303,27 @@ function createPlayTargeting(
     aim.fire
   );
   const queue = createShotQueue(props, battle, interactive, lock);
-  const [view, setViewRaw] = createSignal<BoardView>('own');
-  const setView = (next: BoardView): void => {
-    if (next !== 'target') {
+  const patterns = createRoundAim({
+    enabled: () => hasPowers(battle().mode),
+    spent,
+    sync: () => {
+      return [props.position, props.syncKey, props.orientation, interactive()];
+    },
+    reset: () => {
       lock.release();
       queue.clear();
-    }
-    setViewRaw(next);
-  };
-  createEffect(
-    () => interactive() || battle().winner === props.orientation,
-    (targeting) => {
-      if (targeting) setViewRaw('target');
-    }
+    },
+    start: (cell, next) => {
+      setSelected(next);
+      if (queue.queueable()) queue.toggle(cell);
+      else lock.toggle(cell);
+    },
+  });
+  const { view, setView } = createView(
+    props,
+    battle,
+    interactive,
+    patterns.cancel
   );
   const confirming = () =>
     (interactive() || queue.queueable() || aim.aiming() !== null) &&
@@ -344,18 +332,14 @@ function createPlayTargeting(
     aim,
     round,
     spent,
-    selectRound: (next: Round) => {
-      lock.release();
-      queue.clear();
-      setSelected(next);
-    },
+    patterns,
     locked: lock.locked,
     remaining: lock.remaining,
     queueable: queue.queueable,
     queued: queue.queued,
     aimAt: (cell: string): void => {
-      if (queue.queueable()) queue.toggle(cell);
-      else lock.toggle(cell);
+      if (lock.locked() === cell || queue.queued() === cell) patterns.cancel();
+      else patterns.aim(cell);
     },
     view,
     setView,
@@ -422,12 +406,14 @@ function createPlayGrids(
     animate
   );
   const aimCells = createMemo(() =>
-    markAim(
-      targetCells(),
-      targeting.aim.aiming() === null
-        ? (targeting.locked() ?? targeting.queued())
-        : null,
-      targeting.round()
+    targeting.patterns.decorate(
+      markAim(
+        targetCells(),
+        targeting.aim.aiming() === null
+          ? (targeting.locked() ?? targeting.queued())
+          : null,
+        targeting.round()
+      )
     )
   );
   return {
@@ -457,10 +443,33 @@ function PlayConfirmation(props: {
   );
 }
 
+function PatternStatus(props: {
+  targeting: PlayTargeting;
+  testId: string;
+  enabled: boolean;
+}): JSX.Element {
+  return (
+    <Show
+      when={
+        props.targeting.patterns.available() &&
+        props.enabled &&
+        props.targeting.view() === 'target'
+      }
+    >
+      <RoundHint
+        testId={props.testId}
+        anchor={props.targeting.patterns.anchor()}
+        spent={props.targeting.spent()}
+      />
+    </Show>
+  );
+}
+
 function BattleshipPlayBoard(props: GameBoardProps): JSX.Element {
   const battle = createMemo(() => playBattle(props.position));
   const interactive = () => props.interactive && battle().winner === null;
   const targeting = createPlayTargeting(props, battle, interactive);
+  const focus = createPlayerFocus(props, targeting);
   const grids = createPlayGrids(props, battle, interactive, targeting);
   const seated = createMemo<boolean>(
     (was) => was === true || props.setup !== null || props.interactive
@@ -472,22 +481,17 @@ function BattleshipPlayBoard(props: GameBoardProps): JSX.Element {
   );
   return (
     <StackVertical gap="xs" testId={props.testId}>
-      <Show when={hasPowers(battle().mode) && seated() && !battle().winner}>
-        <RoundPicker
-          testId={props.testId}
-          round={targeting.round()}
-          spent={targeting.spent()}
-          select={targeting.selectRound}
-          disabled={
-            targeting.aim.aiming() !== null ||
-            (!interactive() && !targeting.queueable())
-          }
-        />
-      </Show>
+      <PatternStatus
+        targeting={targeting}
+        testId={props.testId}
+        enabled={seated() && !battle().winner}
+      />
       <BattlePanels
         testId={props.testId}
         labels={grids.labels()}
         view={targeting.view()}
+        externalSwitch={focus.external}
+        focused={focus.selected() !== null}
         onView={targeting.setView}
         own={grids.own()}
         ownShips={grids.ownShips()}
@@ -498,6 +502,7 @@ function BattleshipPlayBoard(props: GameBoardProps): JSX.Element {
         activeTarget={
           targeting.aim.aiming() ?? targeting.locked() ?? targeting.queued()
         }
+        cancelAim={targeting.patterns.cancel}
         onAim={targeting.aimAt}
         ships={props.setup !== null}
         seated={seated()}

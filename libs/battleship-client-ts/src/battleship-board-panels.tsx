@@ -1,3 +1,4 @@
+import type { BattleshipPosition } from '@libs/battleship-shared-ts/battleship-position';
 import { t } from '@lingui/core/macro';
 import { BattleshipNavigableGrid } from '@pkgs/battleship-board-client-ts/navigable-grid';
 import {
@@ -14,13 +15,21 @@ import {
   CellGridLegend,
   type CellGridLegendItem,
 } from '@pkgs/game-board-ui-client-ts/cell-grid-board';
+import { BoardPlayerContext } from '@pkgs/game-ui-client-ts/game-board-stage';
+import type { GameBoardProps } from '@pkgs/turn-game-shared-ts/game-presentation';
 import { PairedPanels } from '@pkgs/ui-root-client-ts/paired-panels';
 import { ProgressBar } from '@pkgs/ui-root-client-ts/progress-bar';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { P, SwapText } from '@pkgs/ui-root-client-ts/text';
 import { VisuallyHidden } from '@pkgs/ui-root-client-ts/visually-hidden';
 import type { JSX } from '@solidjs/web';
-import { Show } from 'solid-js';
+import {
+  createEffect,
+  createSignal,
+  onSettled,
+  Show,
+  useContext,
+} from 'solid-js';
 import { COLUMN_LABELS, GLYPHS, ROW_LABELS } from './battleship-copy';
 import { fleetSummaryLabel } from './battleship-fleet-art';
 import { useBoardAids } from './battleship-preferences';
@@ -215,6 +224,7 @@ function TargetBoardPanel(props: {
   ships: readonly BattleshipShipOverlayItem[];
   roster: readonly FleetRosterShip[];
   activeTarget: string | null;
+  cancelAim?: (() => void) | undefined;
   onAim: (cell: string) => void;
   inspect: boolean;
   finished: boolean;
@@ -236,6 +246,7 @@ function TargetBoardPanel(props: {
           testId={`${props.testId}-target-roster`}
         />
       }
+      cancelAim={props.cancelAim}
       onAim={props.onAim}
       inspect={props.inspect}
       finished={props.finished}
@@ -252,11 +263,12 @@ function TargetBoardPanel(props: {
   );
 }
 
-/** Pairs the player's own fleet chart with the opposing targeting radar across viewports. */
-export function BattlePanels(props: {
+type PanelProps = {
   testId: string;
   labels: Record<BoardView, string>;
   view: BoardView;
+  externalSwitch: boolean;
+  focused: boolean;
   onView: (view: BoardView) => void;
   own: readonly CellGridCell[];
   ownShips: readonly BattleshipShipOverlayItem[];
@@ -265,13 +277,15 @@ export function BattlePanels(props: {
   targetShips: readonly BattleshipShipOverlayItem[];
   targetRoster: readonly FleetRosterShip[];
   activeTarget: string | null;
+  cancelAim?: (() => void) | undefined;
   onAim: (cell: string) => void;
   ships: boolean;
   seated: boolean;
   inspect: boolean;
   finished: boolean;
   confirmation: (region: () => string) => JSX.Element;
-}): JSX.Element {
+};
+export function BattlePanels(props: PanelProps): JSX.Element {
   return (
     <PairedPanels
       label={t`Boards`}
@@ -279,6 +293,8 @@ export function BattlePanels(props: {
       keys={['own', 'target']}
       labels={props.labels}
       selected={props.view}
+      externalSwitch={props.externalSwitch}
+      focused={props.focused}
       onSelect={props.onView}
       titled
       sideBySide="wide"
@@ -302,6 +318,7 @@ export function BattlePanels(props: {
           ships={props.targetShips}
           roster={props.targetRoster}
           activeTarget={props.activeTarget}
+          cancelAim={props.cancelAim}
           onAim={props.onAim}
           inspect={props.inspect}
           finished={props.finished}
@@ -311,4 +328,56 @@ export function BattlePanels(props: {
       }
     />
   );
+}
+
+export function createView(
+  props: GameBoardProps,
+  battle: () => BattleshipPosition,
+  interactive: () => boolean,
+  cancel: () => void
+) {
+  const [view, setViewRaw] = createSignal<BoardView>('own');
+  const setView = (next: BoardView): void => {
+    if (next !== 'target') {
+      cancel();
+    }
+    setViewRaw(next);
+  };
+  createEffect(
+    () => interactive() || battle().winner === props.orientation,
+    (targeting) => {
+      if (targeting) setViewRaw('target');
+    }
+  );
+  return { view, setView };
+}
+
+export function createPlayerFocus(
+  props: GameBoardProps,
+  targeting: ReturnType<typeof createView>
+) {
+  const host = useContext(BoardPlayerContext);
+  const [selected, setSelected] = createSignal<string | null>(() => {
+    void props.orientation;
+    void props.interactive;
+    return null;
+  });
+  const toggle = (side: string) => {
+    const next = side === selected() ? null : side;
+    setSelected(next);
+    targeting.setView(
+      next === null
+        ? props.interactive
+          ? 'target'
+          : 'own'
+        : next === props.orientation
+          ? 'own'
+          : 'target'
+    );
+  };
+  onSettled(() => {
+    host?.register({ selected, toggle });
+    return () => host?.register(null);
+  });
+  return { external: !!host, selected };
 }
