@@ -2,6 +2,7 @@ import {
   type LightCyclesSeat,
   lightCyclesSeatIndex,
 } from './light-cycles-config';
+import { type Course, courseLayout, gateExit } from './light-cycles-course';
 import {
   EMPTY_CELL,
   type LightCyclesCrashCause,
@@ -25,7 +26,8 @@ export type LightCyclesMovement = {
   readonly outcomes: readonly LightCyclesMoveOutcome[];
 };
 
-export type LightCyclesArena = {
+export type LightCyclesArena = Course & {
+  readonly round?: number;
   readonly trails: string;
   readonly width: number;
   readonly height: number;
@@ -43,6 +45,7 @@ function crashOf(
   const { x, y } = proposal;
   if (x < 0 || y < 0 || x >= arena.width || y >= arena.height) return 'wall';
   const index = y * arena.width + x;
+  if (courseLayout(arena)?.solid.has(index)) return 'wall';
   if (arena.trails[index] !== EMPTY_CELL) return 'trail';
   return (claims.get(index) ?? 0) >= 2 ? 'contested' : null;
 }
@@ -77,7 +80,11 @@ export function resolveMovement(
 ): LightCyclesMovement {
   if (arena.trails.length !== arena.width * arena.height)
     throw new Error('Light Cycles trails do not match the arena');
-  const sorted = [...proposals].sort(bySeat);
+  const sorted = proposals
+    .map((proposal) =>
+      arena.gates ? { ...proposal, ...gateExit(arena, proposal) } : proposal
+    )
+    .sort(bySeat);
   if (new Set(sorted.map((proposal) => proposal.seat)).size !== sorted.length)
     throw new Error('one Light Cycles rider proposed twice');
   const claims = claimCounts(arena, sorted);

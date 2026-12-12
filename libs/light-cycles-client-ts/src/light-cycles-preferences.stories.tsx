@@ -22,7 +22,6 @@ import { lightCyclesTrioClient } from './light-cycles-game-client';
 import {
   lightCyclesCameraPreference,
   lightCyclesRiderSizePreference,
-  lightCyclesTouchPadsPreference,
   lightCyclesTurnPreviewPreference,
 } from './light-cycles-preferences';
 
@@ -93,11 +92,6 @@ export const RegularRiders: Story = {
 export const LargeRiders: Story = {
   render: (args, context) =>
     preferenceTable([[lightCyclesRiderSizePreference, 'large']], args, context),
-};
-
-export const WithoutSteeringPads: Story = {
-  render: (args, context) =>
-    preferenceTable([[lightCyclesTouchPadsPreference, false]], args, context),
 };
 
 export const WithoutQueuedTurns: Story = {

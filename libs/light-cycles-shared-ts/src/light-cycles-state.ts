@@ -4,6 +4,7 @@ import {
   lightCyclesSeatIndex,
   lightCyclesSeatLayout,
 } from './light-cycles-config';
+import type { Course } from './light-cycles-course';
 import type { LightCyclesHeading } from './light-cycles-heading';
 import { lightCyclesSpawn } from './light-cycles-spawns';
 
@@ -34,7 +35,7 @@ export type LightCyclesResult = {
   readonly reason: LightCyclesResultReason;
 };
 
-export type LightCyclesState = {
+export type LightCyclesState = Course & {
   readonly seats: readonly LightCyclesSeat[];
   readonly width: number;
   readonly height: number;

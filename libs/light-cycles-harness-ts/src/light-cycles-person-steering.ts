@@ -1,6 +1,6 @@
 import { actorUi, pollUntil, scenarioAction } from '@libs/harness-ts/actor-ui';
 import type { ProductHarness } from '@libs/harness-ts/harness';
-import { present } from '@pkgs/assert-root-shared-ts/present';
+
 import type { DriverKey } from '@pkgs/ui-testing-root-shared-ts/keys';
 import {
   LIGHT_CYCLES_RIDER_NAMES,
@@ -10,7 +10,6 @@ import {
 } from './light-cycles-board-view';
 import { personOf } from './light-cycles-lineup';
 
-const SEATS = ['white', 'black', 'red', 'blue'] as const;
 const STEERING_OFFERED_MS = 1000;
 const ARROWS: Readonly<Record<string, DriverKey>> = {
   up: 'arrowUp',
@@ -26,7 +25,7 @@ const LETTERS: Readonly<Record<string, DriverKey>> = {
 };
 
 export type LightCyclesSteeringWay =
-  | 'pad'
+  | 'turn'
   | { readonly arrow: string }
   | { readonly letter: string };
 
@@ -46,14 +45,11 @@ export async function steerRider(
   const board = await lightCyclesBoardId(s, device);
   if (board === null) return false;
   const ui = await actorUi(s, device);
-  const way = steer.way ?? 'pad';
+  const way = steer.way ?? 'turn';
   let steered = false;
-  if (way === 'pad') {
-    const seat = present(
-      SEATS[LIGHT_CYCLES_RIDER_NAMES.indexOf(steer.rider)],
-      'SEATS[LIGHT_CYCLES_RIDER_NAMES.indexOf(steer.rider)]'
-    );
-    const button = ui.get(`${board}-${seat}-pad-${steer.heading}`);
+  if (way === 'turn') {
+    const index = LIGHT_CYCLES_RIDER_NAMES.indexOf(steer.rider);
+    const button = ui.get(`${board}-arena-steer-${index}-${steer.heading}`);
     steered =
       (await button.isVisible()) &&
       (await button.attribute('disabled')) === null;
