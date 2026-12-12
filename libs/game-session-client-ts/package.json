@@ -35,6 +35,7 @@
     "@pkgs/clock-shared-ts": "workspace:*",
     "@pkgs/game-board-ui-client-ts": "workspace:*",
     "@pkgs/game-coach-client-ts": "workspace:*",
+    "@pkgs/game-coach-shared-ts": "workspace:*",
     "@pkgs/game-ui-client-ts": "workspace:*",
     "@pkgs/keyword-shared-ts": "workspace:*",
     "@pkgs/kv-root-client-ts": "workspace:*",

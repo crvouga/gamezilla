@@ -242,6 +242,7 @@
         "@pkgs/sql-client-postgres-server-ts#src",
         "@pkgs/sql-client-root-shared-ts#src",
         "@pkgs/sql-root-shared-ts#src",
+        "@pkgs/tts-elevenlabs-server-ts#src",
         "@pkgs/ui-root-client-ts#src",
         "@pkgs/ui-testing-bun-webview-server-ts#src",
         "@pkgs/ui-testing-bun-webview-shared-ts#src",
@@ -257,7 +258,6 @@
       "dependsOn": ["dev:prepare"],
       "with": [
         "dev:postgres",
-        "dev:openai",
         "dev:s3",
         "dev:observability",
         "dev:idp",
@@ -271,11 +271,6 @@
       "cache": false
     },
     "dev:postgres": {
-      "dependsOn": ["dev:prepare"],
-      "persistent": true,
-      "cache": false
-    },
-    "dev:openai": {
       "dependsOn": ["dev:prepare"],
       "persistent": true,
       "cache": false

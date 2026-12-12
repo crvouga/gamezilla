@@ -47,7 +47,6 @@ describe('stack plan', () => {
       ports.billing,
       ports.web,
       ports.postgres,
-      ports.openAi,
       ports.s3,
       ...Object.values(ports.observability),
       ...ports.apiNodes,

@@ -131,7 +131,9 @@ function DeviceNotice(props: DeviceControlProps): JSX.Element {
               variant="caption"
               tone={props.failed ? 'destructive' : 'secondary'}
               dataSet={
-                props.hostOffline ? { testid: Handles.spaceHostOffline } : {}
+                props.hostOffline
+                  ? { testid: Handles.spaceHostOffline }
+                  : { testid: 'space-device-notice' }
               }
             >
               {copy.detail()}
@@ -168,11 +170,12 @@ export function SpaceDeviceControlBar(props: DeviceControlProps): JSX.Element {
       gap="xs"
       dataSet={{
         testid: 'space-device-control-status',
-        control: props.following
-          ? props.online
-            ? 'following'
-            : 'offline'
-          : 'controlling',
+        control:
+          !props.online && spaceReadOnly(props)
+            ? 'offline'
+            : props.following
+              ? 'following'
+              : 'controlling',
       }}
     >
       <Show when={copy.title()}>

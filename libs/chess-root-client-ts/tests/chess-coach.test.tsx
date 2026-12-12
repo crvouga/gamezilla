@@ -97,7 +97,7 @@ describe('what is worth saying during a game', () => {
         chessCoach.outlook(position, 'white'),
         chessCoach.outlook(position, 'black'),
       ]),
-    ].flatMap(({ lines, again }) => [...lines, ...(again ?? [])]);
+    ].flatMap(({ lines, repeatLines }) => [...lines, ...(repeatLines ?? [])]);
     expect(said.length).toBeGreaterThan(20);
     for (const line of said)
       expect(line.length).toBeLessThanOrEqual(LIVE_WORDS);

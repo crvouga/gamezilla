@@ -1,5 +1,6 @@
 import { useGameCuePort } from '@pkgs/turn-game-client-ts/game-cue-port';
 import type { GameCues } from '@pkgs/turn-game-shared-ts/game-cue';
+import { useCoachCue } from '@pkgs/ui-root-client-ts/coach-voice';
 import { type Accessor, createEffect, untrack } from 'solid-js';
 
 type AttemptShown = {
@@ -39,6 +40,7 @@ export function useContentAttemptCues(args: {
   readonly played: PlayedAction;
   readonly cues: GameCues | undefined;
 }): void {
+  const say = useCoachCue();
   const port = useGameCuePort();
   createEffect(args.shown, (now, before) => {
     if (before === undefined || !before.read || !now.read) return;
@@ -61,6 +63,10 @@ export function useContentAttemptCues(args: {
             port.play(cue);
       }
       if (!before.complete && now.complete) {
+        say({
+          concept: 'puzzleSolved',
+          packComplete: now.packComplete === true,
+        });
         port.play(completionCue(now.packComplete));
       }
     });
