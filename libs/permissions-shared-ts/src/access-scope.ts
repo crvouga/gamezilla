@@ -36,4 +36,5 @@ export type AccessScope = {
   readonly activityAuthorId?: string;
   readonly friendRequest?: FriendRequestScope;
   readonly person?: PersonScope;
+  readonly gameSessionCreatorId?: string;
 };

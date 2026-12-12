@@ -37,6 +37,8 @@ export const PERMISSION = defineCatalog({
   gameMultiplayerWatch: 'chess:multiplayer-watch',
   gameMultiplayerPlay: 'chess:multiplayer-play',
   gameMultiplayerResign: 'chess:multiplayer-resign',
+  gameMultiplayerControl: 'chess:multiplayer-control',
+  matchmakingSeekForSpace: 'matchmaking:seek-for-space',
   puzzlesPlay: 'puzzles:play',
   puzzlesCustomizeFeed: 'puzzles:customize-feed',
   puzzlesManage: 'puzzles:manage',
@@ -55,6 +57,7 @@ export const PERMISSION = defineCatalog({
   gameSessionJoin: 'chess:custom-join',
   gameSessionWatch: 'chess:custom-watch',
   gameSessionPlay: 'chess:custom-play',
+  gameSessionRunLocal: 'chess:custom-run-local',
   spacesStart: 'spaces:start',
   spacesCreate: 'spaces:create',
   spacesJoin: 'spaces:join',
@@ -130,6 +133,7 @@ export const ROLE = defineCatalog({
   statsFriendAudience: 'audience:stats:friend',
   presenceAudience: 'audience:presence',
   presenceFriendAudience: 'audience:presence:friend',
+  gameSessionCreator: 'game-session:creator',
 });
 export type AppRole = (typeof ROLE)[keyof typeof ROLE];
 export type PlanRole =

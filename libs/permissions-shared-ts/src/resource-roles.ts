@@ -25,6 +25,9 @@ export function resolveResourceRoles(
     ...(heldBy(actorId, request?.toUserId)
       ? [ROLE.friendRequestRecipient]
       : []),
+    ...(actorId.length > 0 && scope?.gameSessionCreatorId === actorId
+      ? [ROLE.gameSessionCreator]
+      : []),
   ];
 }
 

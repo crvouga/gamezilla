@@ -5,6 +5,7 @@ import { useDecisionRead } from '@libs/permissions-client-ts/use-can';
 import type { MatchedGamesLeft } from '@libs/permissions-shared-ts/matched-game-allowance';
 import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
 import { GameStageBack } from '@libs/spaces-client-ts/game-stage-back';
+import { useSpacePresence } from '@libs/spaces-client-ts/public-use-space-presence';
 import { useGameChoicesName } from '@libs/spaces-client-ts/spaces-nav-context';
 import type { GameTileMotif } from '@pkgs/game-ui-client-ts/game-tile';
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
@@ -100,22 +101,23 @@ function useMultiplayerAccess(
   data: ScreenProps['data'],
   unfinishedLoading: () => boolean
 ) {
-  const presence = () => {
-    if (!data.hostId() || !data.myId()) return null;
-    return data.hostId() === data.myId() ? 'host' : 'guest';
-  };
-  const watch = useDecisionRead(PERMISSION.gameMultiplayerWatch, () => ({
-    spacePresence: presence(),
-  }));
+  const presence = useSpacePresence(() => data.spaceId() ?? '');
+  const watch = useDecisionRead(PERMISSION.gameMultiplayerWatch, () => {
+    const current = presence();
+    return {
+      spacePresence: current.status === 'loading' ? null : current.role,
+    };
+  });
   const search = useDecisionRead(PERMISSION.matchmakingView);
   const read = () =>
-    data.stored() !== null || presence() !== 'host' ? watch : search;
+    data.stored() !== null || !data.seeksForSpace() ? watch : search;
   const needsUnfinished = () =>
     data.stored() === null &&
     data.search()?.standing !== 'waiting' &&
-    presence() === 'host';
+    data.seeksForSpace();
   const pending = () =>
     data.scopeLoading() ||
+    presence().status === 'loading' ||
     read().isLoading() ||
     (needsUnfinished() && unfinishedLoading());
   const denial = useDenial(
@@ -270,7 +272,7 @@ function searchingHere(data: ScreenProps['data']): boolean {
   return (
     data.search()?.standing === 'waiting' &&
     data.game()?.outcome !== 'ongoing' &&
-    data.hostId() === data.myId()
+    data.seeksForSpace()
   );
 }
 
@@ -451,7 +453,7 @@ export default function MultiplayerScreen(props: {
   useMatchedGameReady(() => {
     const gameId = data.stored()?.id ?? null;
     return {
-      seeking: data.myId() !== '' && data.myId() === data.hostId(),
+      seeking: data.seeksForSpace(),
       waiting: data.search()?.standing === 'waiting',
       settled: !data.scopeLoading() && !data.loading(),
       gameId,
