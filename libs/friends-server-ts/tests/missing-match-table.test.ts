@@ -193,3 +193,44 @@ test('a recorded match still counts when the match table exists', async () => {
     )
   ).toBe(true);
 });
+
+test('recommendations rank by shared match seats across all four colors', async () => {
+  const db = await openConformanceDb(SOCIAL_TABLES);
+  for (const id of ['alice', 'bob', 'charlie', 'dana']) {
+    await insertProfile(db, id);
+  }
+  await insertFinishedGame(db);
+  await db.run(sql`
+    INSERT INTO chess_multiplayer_games (
+      id, white_id, black_id, red_id, blue_id, created_at, deleted_at
+    ) VALUES
+      (${'game-2'}, ${'bob'}, ${'alice'}, ${'charlie'}, ${'charlie'}, ${STAMP}, NULL),
+      (${'game-3'}, ${'charlie'}, ${'alice'}, ${'alice'}, ${'bob'}, ${STAMP}, NULL),
+      (${'game-4'}, ${'charlie'}, NULL, NULL, ${'alice'}, ${STAMP}, NULL),
+      (${'deleted'}, ${'alice'}, ${'bob'}, NULL, NULL, ${STAMP}, ${STAMP}),
+      (${'unrelated'}, ${'bob'}, ${'dana'}, NULL, NULL, ${STAMP}, NULL)
+  `);
+
+  const { recommendations } = plain(
+    await recommendedFriendsRunner.run(ctx(db, 'alice'), { limit: 8 })
+  );
+  expect(
+    recommendations.map(({ userId, score, reasons }) => ({
+      userId,
+      score,
+      reasons,
+    }))
+  ).toEqual([
+    {
+      userId: 'charlie',
+      score: 100,
+      reasons: [{ code: 'played_together', count: 4 }],
+    },
+    {
+      userId: 'bob',
+      score: 75,
+      reasons: [{ code: 'played_together', count: 3 }],
+    },
+    { userId: 'dana', score: 1, reasons: [] },
+  ]);
+});

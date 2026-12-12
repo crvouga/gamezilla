@@ -11,7 +11,7 @@ import type { LocationVisibilityLevel } from '@libs/profile-shared-ts/social-typ
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import { implementQuery } from '@pkgs/sync-engine-server-ts/implement-query';
 import type { QueryCtx } from '@pkgs/sync-engine-shared-ts/queries-types';
-import { rowsOrEmpty } from './missing-relation';
+import { isMissingRelation } from './missing-relation';
 import { haversineKm } from './social-privacy-db';
 
 type ViewerSignal = {
@@ -43,7 +43,6 @@ function numOrNull(v: unknown): number | null {
 
 function scoreSocialSignals(
   row: Record<string, unknown>,
-  sharedMatches: number,
   acc: ScoreAccum
 ): void {
   const mutual = Number(row['mutual_count'] ?? 0);
@@ -51,6 +50,7 @@ function scoreSocialSignals(
     acc.score += Math.min(mutual, 5) * 30;
     acc.reasons.push({ code: 'mutual_friends', count: mutual });
   }
+  const sharedMatches = Number(row['shared_matches'] ?? 0);
   if (sharedMatches > 0) {
     acc.score += Math.min(sharedMatches, 4) * 25;
     acc.reasons.push({ code: 'played_together', count: sharedMatches });
@@ -129,8 +129,7 @@ function candidateScope(row: Record<string, unknown>): AccessScope {
 
 function scoreCandidate(
   row: Record<string, unknown>,
-  viewer: ViewerSignal,
-  sharedMatches: number
+  viewer: ViewerSignal
 ): RecommendedFriend {
   const mutual = Number(row['mutual_count'] ?? 0);
   const locVis = asLocVis(strOrNull(row['location_visibility']));
@@ -144,7 +143,7 @@ function scoreCandidate(
           numOrNull(row['longitude_micros'])
         );
   const acc: ScoreAccum = { score: 0, reasons: [] };
-  scoreSocialSignals(row, sharedMatches, acc);
+  scoreSocialSignals(row, acc);
   scoreLocationSignals(row, viewer, distanceKm, acc);
   scorePlayStyle(row, viewer, acc);
   return {
@@ -235,32 +234,9 @@ function candidateSignalCtes(viewerId: string) {
   `;
 }
 
-function queryCandidates(db: QueryCtx['db'], viewerId: string) {
-  return db.query(sql`
-    WITH ${candidatePoolCtes(viewerId)},
-    ${candidateSignalCtes(viewerId)}
-    SELECT
-      cp.id, cp.username, cp.avatar_config,
-      d.city, d.region, d.country,
-      d.latitude_micros, d.longitude_micros, d.play_style,
-      cp.location_visibility, cp.friend_requests_policy,
-      COALESCE(mc.mutual_count, 0) AS mutual_count,
-      COALESCE(sc.shared_spaces, 0) AS shared_spaces,
-      vd.city AS viewer_city, vd.region AS viewer_region, vd.country AS viewer_country,
-      vd.latitude_micros AS viewer_latitude_micros, vd.longitude_micros AS viewer_longitude_micros,
-      vd.play_style AS viewer_play_style
-    FROM candidate_profiles AS cp
-    LEFT JOIN profile_details AS d ON d.owner_id = cp.id AND d.deleted_at IS NULL
-    LEFT JOIN mutual_counts AS mc ON mc.candidate_id = cp.id
-    LEFT JOIN shared_space_counts AS sc ON sc.candidate_id = cp.id
-    LEFT JOIN profile_details AS vd ON vd.owner_id = ${viewerId} AND vd.deleted_at IS NULL
-  `);
-}
-
-function queryViewerGames(db: QueryCtx['db'], viewerId: string) {
-  return rowsOrEmpty(
-    db,
-    sql`
+function sharedMatchCtes(viewerId: string) {
+  return sql`
+    viewer_games AS (
       SELECT id, white_id, black_id, red_id, blue_id FROM chess_multiplayer_games WHERE deleted_at IS NULL AND white_id = ${viewerId}
       UNION
       SELECT id, white_id, black_id, red_id, blue_id FROM chess_multiplayer_games WHERE deleted_at IS NULL AND black_id = ${viewerId}
@@ -268,24 +244,69 @@ function queryViewerGames(db: QueryCtx['db'], viewerId: string) {
       SELECT id, white_id, black_id, red_id, blue_id FROM chess_multiplayer_games WHERE deleted_at IS NULL AND red_id = ${viewerId}
       UNION
       SELECT id, white_id, black_id, red_id, blue_id FROM chess_multiplayer_games WHERE deleted_at IS NULL AND blue_id = ${viewerId}
-    `
-  );
+    ),
+    shared_match_counts AS (
+      SELECT participants.user_id AS candidate_id, COUNT(*) AS shared_matches
+      FROM (
+        SELECT white_id AS user_id FROM viewer_games
+        UNION ALL SELECT black_id FROM viewer_games
+        UNION ALL SELECT red_id FROM viewer_games
+        UNION ALL SELECT blue_id FROM viewer_games
+      ) AS participants
+      WHERE participants.user_id <> ''
+        AND participants.user_id IN (SELECT id FROM candidate_profiles)
+      GROUP BY participants.user_id
+    )
+  `;
 }
 
-function countSharedMatches(
-  games: readonly Record<string, unknown>[],
-  viewerId: string
-): ReadonlyMap<string, number> {
-  const counts = new Map<string, number>();
-  for (const game of games) {
-    for (const col of ['white_id', 'black_id', 'red_id', 'blue_id'] as const) {
-      const id = strOrNull(game[col]);
-      if (id !== null && id !== viewerId) {
-        counts.set(id, (counts.get(id) ?? 0) + 1);
-      }
+function queryCandidates(
+  db: QueryCtx['db'],
+  viewerId: string,
+  includeSharedMatches: boolean
+) {
+  const matchCtes = includeSharedMatches
+    ? sharedMatchCtes(viewerId)
+    : sql`shared_match_counts AS (
+        SELECT id AS candidate_id, 0 AS shared_matches
+        FROM candidate_profiles WHERE FALSE
+      )`;
+  return db.query(sql`
+    WITH ${candidatePoolCtes(viewerId)},
+    ${candidateSignalCtes(viewerId)},
+    ${matchCtes}
+    SELECT
+      cp.id, cp.username, cp.avatar_config,
+      d.city, d.region, d.country,
+      d.latitude_micros, d.longitude_micros, d.play_style,
+      cp.location_visibility, cp.friend_requests_policy,
+      COALESCE(mc.mutual_count, 0) AS mutual_count,
+      COALESCE(sc.shared_spaces, 0) AS shared_spaces,
+      COALESCE(sm.shared_matches, 0) AS shared_matches,
+      vd.city AS viewer_city, vd.region AS viewer_region, vd.country AS viewer_country,
+      vd.latitude_micros AS viewer_latitude_micros, vd.longitude_micros AS viewer_longitude_micros,
+      vd.play_style AS viewer_play_style
+    FROM candidate_profiles AS cp
+    LEFT JOIN profile_details AS d ON d.owner_id = cp.id AND d.deleted_at IS NULL
+    LEFT JOIN mutual_counts AS mc ON mc.candidate_id = cp.id
+    LEFT JOIN shared_space_counts AS sc ON sc.candidate_id = cp.id
+    LEFT JOIN shared_match_counts AS sm ON sm.candidate_id = cp.id
+    LEFT JOIN profile_details AS vd ON vd.owner_id = ${viewerId} AND vd.deleted_at IS NULL
+  `);
+}
+
+async function readCandidates(db: QueryCtx['db'], viewerId: string) {
+  try {
+    return await queryCandidates(db, viewerId, true);
+  } catch (error: unknown) {
+    if (
+      isMissingRelation(error) &&
+      String(error).includes('chess_multiplayer_games')
+    ) {
+      return queryCandidates(db, viewerId, false);
     }
+    throw error;
   }
-  return counts;
 }
 
 function buildViewerSignal(
@@ -304,25 +325,17 @@ function buildViewerSignal(
 export const recommendedFriendsRunner = implementQuery(recommendedFriends, {
   async run({ db, env }, { limit }) {
     const nowMs = env.now().getTime();
-    const [candidates, games, decide] = await Promise.all([
-      queryCandidates(db, env.actorId),
-      queryViewerGames(db, env.actorId),
+    const [candidates, decide] = await Promise.all([
+      readCandidates(db, env.actorId),
       scopedDeciderForActor(db, { identity: env, nowMs, clientAtMs: nowMs }),
     ]);
-    const sharedMatches = countSharedMatches(games, env.actorId);
     const viewer = buildViewerSignal(candidates[0]);
     const scored = candidates
       .filter(
         (row) =>
           decide(PERMISSION.friendsSendRequest, candidateScope(row)).allowed
       )
-      .map((row) =>
-        scoreCandidate(
-          row,
-          viewer,
-          sharedMatches.get(String(row['id'] ?? '')) ?? 0
-        )
-      )
+      .map((row) => scoreCandidate(row, viewer))
       .sort(
         (a, b) =>
           b.score - a.score || b.mutualFriendsCount - a.mutualFriendsCount
