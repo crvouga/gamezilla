@@ -67,7 +67,7 @@ function resultPlacePart2(): void {
     mountFrame(() => ({ ...over(), error: '' }));
     expect(shown('game-session-rematch')).toBe(true);
     cleanup();
-    mountFrame(() => ({ ...over(), error: '' }), 390, 'vs-human', true, true);
+    mountFrame(() => ({ ...over(), error: '' }), 390, 'vs-human', 'mirror');
     expect(shown('game-session-rematch')).toBe(false);
     expect(shown('game-session-new')).toBe(false);
     expect(shown('game-session-back')).toBe(true);
