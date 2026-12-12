@@ -5,10 +5,10 @@ import { ProfileScreenSlotsProvider } from '@libs/profile-client-ts/profile-scre
 import { SearchResultSlotsProvider } from '@libs/search-client-ts/search-result-slots';
 import type { UserSearchResult } from '@libs/user-search-shared-ts/user-search-types';
 import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
-import { Text } from '@pkgs/ui-root-client-ts/text';
 import type { JSX } from '@solidjs/web';
 import { createMemo } from 'solid-js';
 
+import { DeferredFriendsCount } from './deferred-friends-count';
 import { FriendRequestDecisionProvider } from './friend-request-decision-state';
 import { createFriendsNotificationProvider } from './friends-notification-provider';
 import { FriendsProfileRoute } from './friends-profile-routes';
@@ -40,11 +40,6 @@ const ProfileFriendsPlaying = deferredComponent(
   'ProfileFriendsPlaying',
   SILENT_FALLBACK
 );
-const ProfileFriendsCount = deferredComponent(
-  () => import('./profile-friends-stats-view'),
-  'ProfileFriendsCount',
-  { fallback: () => <Text variant="stat">–</Text> }
-);
 const ProfileFriendsStats = deferredComponent(
   () => import('./profile-friends-stats-view'),
   'ProfileFriendsStats',
@@ -64,7 +59,7 @@ const SearchFriendResultRow = deferredComponent(
 
 const PROFILE_SLOTS = {
   stats: () => <ProfileFriendsStats />,
-  count: () => <ProfileFriendsCount />,
+  count: () => <DeferredFriendsCount />,
   actions: () => <ProfileFriendsActions />,
   playing: () => <ProfileFriendsPlaying />,
   recommendedFriends: () => <RecommendedFriendsSection />,

@@ -1,0 +1,4 @@
+{
+  "summary": "Starting or reopening your own space flashed a loading stage: the game choice waits until it knows whether you host, and the device that started the space only learned that from a query still being read (Verify Nightly). That device now counts as the host while the query loads, the same way the space stage already skips its own loading there.",
+  "regressionTest": "libs/games-harness-ts/tests/host-space-opens-without-loading.test.ts"
+}
