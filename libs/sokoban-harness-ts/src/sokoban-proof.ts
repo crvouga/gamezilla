@@ -1,6 +1,6 @@
 import { closeBuilders } from '@libs/game-puzzle-harness-ts/builder-session';
 import { discoveredOnDevice } from '@libs/game-puzzle-harness-ts/content-game-reads';
-import { storedText } from '@libs/moderation-shared-ts/user-written';
+import { titleText } from '@libs/game-puzzle-harness-ts/title-text';
 import { defineAction } from '@pkgs/harness-root-shared-ts/define-action';
 import { fireEvent } from '@solidjs/testing-library';
 import { builtDefinition, openSokobanBuilder } from './sokoban-building';
@@ -146,7 +146,7 @@ export async function playableBy(
 ): Promise<string | null> {
   const edition = (await discoveredOnDevice(s, clientId))
     .filter(
-      (entry) => entry.kind === 'puzzle' && storedText(entry.title) === title
+      (entry) => entry.kind === 'puzzle' && titleText(entry.title) === title
     )
     .find((entry) => entry.rules_version === s.content.rulesVersion);
   return edition?.definition ?? null;

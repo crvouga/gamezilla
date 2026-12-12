@@ -8,6 +8,7 @@
         "@libs/auth-client-ts#src",
         "@libs/game-puzzle-catalogue-shared-ts#src",
         "@libs/game-puzzle-shared-ts#src",
+        "@libs/moderation-client-ts#src",
         "@libs/permissions-client-ts#src",
         "@libs/permissions-shared-ts#src",
         "@libs/profile-client-ts#src",

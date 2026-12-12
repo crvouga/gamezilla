@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { APP } from '@libs/runtime-shared-ts/app-subs';
-import { textSlots } from '@pkgs/sync-engine-shared-ts/moderated-text';
+import { textSlots } from '@pkgs/sync-engine-shared-ts/define-mutation';
 import {
   type ContentRules,
   type MutationCtx,

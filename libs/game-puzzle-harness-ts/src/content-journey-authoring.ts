@@ -39,7 +39,6 @@ export async function editJourneyMetadata(
   await contentInput(device, 'content-title', title);
   await contentInput(device, 'content-description', 'A gentle beginning');
   if (kind === 'puzzle') {
-    await contentTap(device, 'content-difficulty');
     await contentTap(device, 'content-difficulty-Easy');
   }
   await device.ui

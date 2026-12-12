@@ -1,6 +1,8 @@
+// @io-wall-ok filesystem
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import ts from 'typescript';
+import { boundedTreeWalk, firstResult, walkSyntax } from './bounded-walk';
 
 export type SourceText = { readonly path: string; readonly text: string };
 
@@ -56,8 +58,11 @@ export function inUserTextScope(path: string): boolean {
 }
 
 function isRawStringType(type: ts.TypeNode): boolean {
-  if (type.kind === ts.SyntaxKind.StringKeyword) return true;
-  return ts.isUnionTypeNode(type) && type.types.some(isRawStringType);
+  const found = firstResult([type], (node: ts.TypeNode) => ({
+    result: node.kind === ts.SyntaxKind.StringKeyword ? true : null,
+    children: ts.isUnionTypeNode(node) ? node.types : [],
+  }));
+  return found === true;
 }
 
 function memberName(name: ts.PropertyName): string {
@@ -66,25 +71,27 @@ function memberName(name: ts.PropertyName): string {
 
 function declaredTypes(file: ts.SourceFile): Map<string, ts.TypeNode> {
   const found = new Map<string, ts.TypeNode>();
-  const visit = (node: ts.Node): void => {
+  walkSyntax(file, (node) => {
     if (ts.isTypeAliasDeclaration(node)) found.set(node.name.text, node.type);
-    ts.forEachChild(node, visit);
-  };
-  visit(file);
+  });
   return found;
 }
 
-function rawMembers(
+function typeParts(
   type: ts.TypeNode,
-  aliases: Map<string, ts.TypeNode>,
+  aliases: Map<string, ts.TypeNode>
+): readonly ts.TypeNode[] {
+  if (ts.isIntersectionTypeNode(type)) return type.types;
+  if (!ts.isTypeReferenceNode(type) || !ts.isIdentifier(type.typeName))
+    return [];
+  const aliased = aliases.get(type.typeName.text);
+  return aliased === undefined ? [] : [aliased];
+}
+
+function rawLiteralMembers(
+  type: ts.TypeNode,
   prose: boolean
 ): readonly string[] {
-  if (ts.isTypeReferenceNode(type) && ts.isIdentifier(type.typeName)) {
-    const aliased = aliases.get(type.typeName.text);
-    return aliased === undefined ? [] : rawMembers(aliased, aliases, prose);
-  }
-  if (ts.isIntersectionTypeNode(type))
-    return type.types.flatMap((part) => rawMembers(part, aliases, prose));
   if (!ts.isTypeLiteralNode(type)) return [];
   return type.members.flatMap((member) => {
     if (!ts.isPropertySignature(member) || member.type === undefined) return [];
@@ -92,6 +99,20 @@ function rawMembers(
     const userText = NAME.test(name) || (prose && PROSE.test(name));
     return userText && isRawStringType(member.type) ? [name] : [];
   });
+}
+
+function rawMembers(
+  type: ts.TypeNode,
+  aliases: Map<string, ts.TypeNode>,
+  prose: boolean
+): readonly string[] {
+  const found: string[] = [];
+  boundedTreeWalk(
+    [type],
+    (node: ts.TypeNode) => typeParts(node, aliases),
+    (node) => found.push(...rawLiteralMembers(node, prose))
+  );
+  return found;
 }
 
 function rawRowColumns(
@@ -127,11 +148,9 @@ export function rawUserTextFields(source: SourceText): readonly string[] {
   const file = parsed(source);
   const aliases = declaredTypes(file);
   const found: string[] = [];
-  const visit = (node: ts.Node): void => {
+  walkSyntax(file, (node) => {
     found.push(...rawRowColumns(node, aliases), ...rawSchemaField(node));
-    ts.forEachChild(node, visit);
-  };
-  visit(file);
+  });
   return found;
 }
 

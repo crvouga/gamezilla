@@ -63,37 +63,39 @@ function sameText(a: string | null, b: string | null): boolean {
   return a !== null && b !== null && a.toLowerCase() === b.toLowerCase();
 }
 
+const PLACE_MATCHES = [
+  { field: 'city', score: 28, code: 'same_city' },
+  { field: 'region', score: 14, code: 'same_region' },
+  { field: 'country', score: 6, code: 'same_country' },
+] as const;
+
+function scorePlaceMatch(
+  row: Record<string, unknown>,
+  viewer: ViewerSignal,
+  acc: ScoreAccum
+): void {
+  for (const { field, score, code } of PLACE_MATCHES) {
+    const place = strOrNull(row[field]);
+    if (place === null || !sameText(viewer[field], place)) continue;
+    acc.score += score;
+    const label = writtenText('placeName', place) ?? undefined;
+    acc.reasons.push({ code, label });
+    return;
+  }
+}
+
 function scoreLocationSignals(
   row: Record<string, unknown>,
   viewer: ViewerSignal,
   distanceKm: number | null,
   acc: ScoreAccum
 ): void {
-  const city = strOrNull(row['city']);
-  const region = strOrNull(row['region']);
-  const country = strOrNull(row['country']);
   if (distanceKm !== null && distanceKm <= 50) {
     acc.score += distanceKm <= 15 ? 35 : 22;
     acc.reasons.push({ code: 'nearby', count: distanceKm });
     return;
   }
-  if (sameText(viewer.city, city) && city !== null) {
-    acc.score += 28;
-    const label = writtenText('placeName', city) ?? undefined;
-    acc.reasons.push({ code: 'same_city', label });
-    return;
-  }
-  if (sameText(viewer.region, region) && region !== null) {
-    acc.score += 14;
-    const label = writtenText('placeName', region) ?? undefined;
-    acc.reasons.push({ code: 'same_region', label });
-    return;
-  }
-  if (sameText(viewer.country, country) && country !== null) {
-    acc.score += 6;
-    const label = writtenText('placeName', country) ?? undefined;
-    acc.reasons.push({ code: 'same_country', label });
-  }
+  scorePlaceMatch(row, viewer, acc);
 }
 
 function scorePlayStyle(

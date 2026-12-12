@@ -18,7 +18,6 @@
   },
   "dependencies": {
     "@libs/game-puzzle-harness-ts": "workspace:*",
-    "@libs/moderation-shared-ts": "workspace:*",
     "@libs/sokoban-client-ts": "workspace:*",
     "@libs/sokoban-shared-ts": "workspace:*",
     "@pkgs/assert-root-shared-ts": "workspace:*",

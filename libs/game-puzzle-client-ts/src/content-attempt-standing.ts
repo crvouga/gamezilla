@@ -5,7 +5,10 @@ import type {
   ContentRevision,
 } from '@libs/game-puzzle-shared-ts/content-types';
 import { packProgress } from '@libs/game-puzzle-shared-ts/pack-progress';
-import type { ContentText } from '@libs/moderation-client-ts/use-content-text';
+import {
+  type ContentText,
+  useContentText,
+} from '@libs/moderation-client-ts/use-content-text';
 import type { ContentGame } from '@libs/puzzle-draft-client-ts/game-context';
 import type { useContentLibraryState } from '@libs/puzzle-draft-client-ts/library-context';
 import type {
@@ -51,6 +54,24 @@ export function packPlace(
     title: text.title(pack),
     position: index + 1,
     total: progress.total,
+  };
+}
+
+export function useAttemptHeading(
+  props: {
+    attempt: ContentAttempt;
+    source: ContentDraft | ContentRevision;
+  },
+  data: ReturnType<typeof useContentLibraryState>
+) {
+  const text = useContentText();
+  return {
+    get attempt() {
+      return summaryOf(props.attempt, props.source, text);
+    },
+    get pack() {
+      return packPlace(props.attempt, data, text);
+    },
   };
 }
 

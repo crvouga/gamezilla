@@ -4,8 +4,8 @@ import {
   listedDifficulty,
 } from '@libs/game-puzzle-shared-ts/content-types';
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
+import { ChipGroup } from '@pkgs/ui-root-client-ts/chip-group';
 import { FormField } from '@pkgs/ui-root-client-ts/form-field';
-import { Select } from '@pkgs/ui-root-client-ts/select';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { TextInput } from '@pkgs/ui-root-client-ts/text-input';
 import { Textarea } from '@pkgs/ui-root-client-ts/textarea';
@@ -13,9 +13,9 @@ import type { JSX } from '@solidjs/web';
 
 function difficultyOptions(labels: Readonly<Record<string, string>>) {
   return ['', ...CONTENT_DIFFICULTIES].map((value) => ({
-    value,
+    key: value,
     label: labels[value] ?? value,
-    dataSet: { testid: `content-difficulty-${value}` },
+    testid: `content-difficulty-${value}`,
   }));
 }
 
@@ -50,20 +50,21 @@ export function ContentDraftMetadata(props: {
           />
         )}
       </FormField>
-      <Select
+      <ChipGroup
         label={t`Difficulty (optional)`}
-        value={listedDifficulty(props.body.difficulty)}
+        selected={listedDifficulty(props.body.difficulty)}
         options={difficultyOptions({
           '': t`Not specified`,
+          Beginner: t`Beginner`,
           Easy: t`Easy`,
           Medium: t`Medium`,
           Hard: t`Hard`,
+          Expert: t`Expert`,
+          Master: t`Master`,
         })}
         disabled={props.disabled}
-        onValueChange={(difficulty) =>
-          props.onChange({ ...props.body, difficulty })
-        }
-        triggerDataSet={{ testid: 'content-difficulty' }}
+        onSelect={(difficulty) => props.onChange({ ...props.body, difficulty })}
+        dataSet={{ testid: 'content-difficulty' }}
       />
     </StackVertical>
   );

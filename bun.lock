@@ -1984,6 +1984,7 @@
         "@libs/game-puzzle-client-ts": "workspace:*",
         "@libs/game-puzzle-server-ts": "workspace:*",
         "@libs/game-puzzle-shared-ts": "workspace:*",
+        "@libs/moderation-client-ts": "workspace:*",
         "@libs/moderation-shared-ts": "workspace:*",
         "@libs/permissions-client-ts": "workspace:*",
         "@libs/permissions-harness-ts": "workspace:*",
@@ -3025,7 +3026,6 @@
       "version": "0.0.0",
       "dependencies": {
         "@libs/game-puzzle-harness-ts": "workspace:*",
-        "@libs/moderation-shared-ts": "workspace:*",
         "@libs/numberlink-shared-ts": "workspace:*",
         "@pkgs/assert-root-shared-ts": "workspace:*",
         "@pkgs/gherkin-shared-ts": "workspace:*",
@@ -3631,7 +3631,6 @@
         "@libs/auth-client-ts": "workspace:*",
         "@libs/game-puzzle-shared-ts": "workspace:*",
         "@libs/moderation-client-ts": "workspace:*",
-        "@libs/moderation-shared-ts": "workspace:*",
         "@libs/permissions-client-ts": "workspace:*",
         "@pkgs/async-root-shared-ts": "workspace:*",
         "@pkgs/lingui-solid-client-ts": "workspace:*",
@@ -3657,7 +3656,6 @@
       "dependencies": {
         "@libs/game-puzzle-shared-ts": "workspace:*",
         "@libs/moderation-client-ts": "workspace:*",
-        "@libs/moderation-shared-ts": "workspace:*",
         "@libs/permissions-client-ts": "workspace:*",
         "@libs/permissions-shared-ts": "workspace:*",
         "@libs/puzzle-draft-client-ts": "workspace:*",
@@ -3708,7 +3706,6 @@
       "dependencies": {
         "@libs/game-puzzle-shared-ts": "workspace:*",
         "@libs/moderation-client-ts": "workspace:*",
-        "@libs/moderation-shared-ts": "workspace:*",
         "@libs/permissions-client-ts": "workspace:*",
         "@libs/puzzle-draft-client-ts": "workspace:*",
         "@libs/puzzle-publication-client-ts": "workspace:*",
@@ -4164,7 +4161,6 @@
       "version": "0.0.0",
       "dependencies": {
         "@libs/game-puzzle-harness-ts": "workspace:*",
-        "@libs/moderation-shared-ts": "workspace:*",
         "@libs/sokoban-client-ts": "workspace:*",
         "@libs/sokoban-shared-ts": "workspace:*",
         "@pkgs/assert-root-shared-ts": "workspace:*",
@@ -4693,7 +4689,7 @@
       "name": "@libs/user-search-shared-ts",
       "version": "0.0.0",
       "dependencies": {
-        "@libs/moderation-shared-ts": "workspace:*",
+        "@pkgs/moderation-shared-ts": "workspace:*",
       },
       "devDependencies": {
         "@typescript/native": "catalog:",

@@ -1,8 +1,8 @@
-import type { UserWritten } from '@libs/moderation-shared-ts/user-written';
+import type { Written } from '@pkgs/moderation-shared-ts/written';
 
 export type UserSearchResult = {
   readonly userId: string;
-  readonly username: UserWritten<'username'>;
+  readonly username: Written<'username'>;
   readonly avatarConfig: string | null;
 };
 

@@ -26,6 +26,7 @@
     "@libs/game-puzzle-client-ts": "workspace:*",
     "@libs/game-puzzle-server-ts": "workspace:*",
     "@libs/game-puzzle-shared-ts": "workspace:*",
+    "@libs/moderation-client-ts": "workspace:*",
     "@libs/moderation-shared-ts": "workspace:*",
     "@libs/permissions-client-ts": "workspace:*",
     "@libs/permissions-harness-ts": "workspace:*",

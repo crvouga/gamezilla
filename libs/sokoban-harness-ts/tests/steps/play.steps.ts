@@ -1,6 +1,6 @@
 import { expect } from 'bun:test';
 import { packProgressOnDevice } from '@libs/game-puzzle-harness-ts/content-game-reads';
-import { storedText } from '@libs/moderation-shared-ts/user-written';
+import { titleText } from '@libs/game-puzzle-harness-ts/title-text';
 import type { LayoutTable } from '@libs/sokoban-harness-ts/sokoban-layout';
 import {
   completeSokobanPuzzle,
@@ -220,7 +220,7 @@ Then(
     const library = await w.run.read(deviceLibrary, BOB);
     const play = await w.run.read(devicePlay, BOB);
     const edition = library.revisions.find(
-      (entry) => entry.kind === 'puzzle' && storedText(entry.title) === title
+      (entry) => entry.kind === 'puzzle' && titleText(entry.title) === title
     );
     expect(
       play.completions.some((entry) => entry.puzzle_revision_id === edition?.id)

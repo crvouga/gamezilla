@@ -1,11 +1,8 @@
+import type { Written } from '@pkgs/moderation-shared-ts/written';
 import { z } from 'zod';
 import type { ContentKind } from './policy';
 
-declare const writtenAs: unique symbol;
-
-export type UserWritten<K extends ContentKind = ContentKind> = {
-  readonly [writtenAs]: K;
-};
+export type UserWritten<K extends ContentKind = ContentKind> = Written<K>;
 
 function isWritten<K extends ContentKind>(
   value: unknown

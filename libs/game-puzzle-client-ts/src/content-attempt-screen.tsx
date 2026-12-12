@@ -37,10 +37,10 @@ import {
 } from './content-attempt-restart';
 import {
   attemptFigures,
-  packPlace,
   readable,
   savedCompletion,
   summaryOf,
+  useAttemptHeading,
 } from './content-attempt-standing';
 import { contentAttemptStatus } from './content-attempt-status';
 import {
@@ -362,12 +362,12 @@ function AttemptBody(props: {
   attempt: ContentAttempt;
   source: AttemptSource;
 }): JSX.Element {
-  const text = useContentText();
   const game = useContentGame();
   const nav = useContentPlace();
   const data = useContentLibraryState();
   const restart = useContentAttemptRestart(() => props.attempt);
   const position = useContentPositionChoice(() => props.attempt);
+  const heading = useAttemptHeading(props, data);
   const standing = useAttemptStanding(props);
   const play = useAttemptPlay(props, standing);
   const hint = useContentAttemptHint({
@@ -395,8 +395,7 @@ function AttemptBody(props: {
       onOpen={nav.open}
       figures={standing.figures()}
       figuresPlacement={game.client.frame.figuresPlacement}
-      attempt={summaryOf(props.attempt, props.source, text)}
-      pack={packPlace(props.attempt, data, text)}
+      {...heading}
       playtest={props.attempt.mode === 'playtest'}
       saving={standing.writer.pending()}
       changeError={standing.writer.error()}

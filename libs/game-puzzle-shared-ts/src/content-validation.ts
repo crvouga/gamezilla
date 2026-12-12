@@ -48,6 +48,30 @@ async function referencedEvidence(
   });
 }
 
+function textProblem(
+  ctx: ContentMutationCtx,
+  draft: ContentDraft
+): readonly [string, string] | null {
+  const title = storedText(draft.title).trim();
+  if (title.length === 0)
+    return [
+      'PUZZLE_TITLE_REQUIRED',
+      'Name the puzzle or pack before publication.',
+    ];
+  if (!allowedInMutation(ctx.env, 'puzzleTitle', title))
+    return [
+      'PUZZLE_TITLE_NOT_ALLOWED',
+      'That title isn’t allowed. Rename it before publication.',
+    ];
+  const description = storedText(draft.description).trim();
+  if (!allowedInMutation(ctx.env, 'puzzleDescription', description))
+    return [
+      'PUZZLE_DESCRIPTION_NOT_ALLOWED',
+      'That description isn’t allowed. Rewrite it before publication.',
+    ];
+  return null;
+}
+
 export async function validateContentDraft(
   ctx: ContentMutationCtx,
   doc: ContentDocument,
@@ -58,23 +82,8 @@ export async function validateContentDraft(
     validation: { valid: false, issues: [{ code, message }] },
     evidence: null,
   });
-  const title = storedText(draft.title).trim();
-  if (title.length === 0)
-    return refused(
-      'PUZZLE_TITLE_REQUIRED',
-      'Name the puzzle or pack before publication.'
-    );
-  if (!allowedInMutation(ctx.env, 'puzzleTitle', title))
-    return refused(
-      'PUZZLE_TITLE_NOT_ALLOWED',
-      'That title isn’t allowed. Rename it before publication.'
-    );
-  const description = storedText(draft.description).trim();
-  if (!allowedInMutation(ctx.env, 'puzzleDescription', description))
-    return refused(
-      'PUZZLE_DESCRIPTION_NOT_ALLOWED',
-      'That description isn’t allowed. Rewrite it before publication.'
-    );
+  const problem = textProblem(ctx, draft);
+  if (problem !== null) return refused(...problem);
   const game = contentGame(ctx.puzzleContents, doc.game_id);
   if (doc.kind === 'pack')
     return {

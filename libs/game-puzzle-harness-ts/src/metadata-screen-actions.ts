@@ -27,7 +27,6 @@ export const saveMetadataThroughScreen = defineAction({
     fireEvent.input(builderField(view, 'Description'), {
       target: { value: editor.body.description },
     });
-    fireEvent.click(view.getByTestId('content-difficulty'));
     fireEvent.click(
       await view.findByTestId(`content-difficulty-${editor.body.difficulty}`)
     );

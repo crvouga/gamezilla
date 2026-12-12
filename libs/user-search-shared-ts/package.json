@@ -20,6 +20,6 @@
   "category": "isomorphic",
   "language": "typescript",
   "dependencies": {
-    "@libs/moderation-shared-ts": "workspace:*"
+    "@pkgs/moderation-shared-ts": "workspace:*"
   }
 }
