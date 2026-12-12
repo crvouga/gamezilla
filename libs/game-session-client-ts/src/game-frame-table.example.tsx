@@ -362,7 +362,11 @@ export function renderGameTable(
 export function GameSetupPlace(props: {
   readonly title: string;
   readonly setupBoard: JSX.Element;
+  readonly complete?: boolean | undefined;
+  readonly locked?: boolean | undefined;
 }): JSX.Element {
+  const complete = (): boolean => props.complete === true;
+  const locked = (): boolean => props.locked === true;
   return (
     <FrameStory
       {...frameArgs()}
@@ -370,11 +374,11 @@ export function GameSetupPlace(props: {
       title={props.title}
       place={{ screen: 'private-setup' }}
       setup={setup(FRAME_CONFIGURING.setup?.seats ?? [], {
-        privateSetup: { complete: false, locked: false },
+        privateSetup: { complete: complete(), locked: locked() },
         start: {
           reason: { kind: 'unready', count: 1 },
           hostStarts: false,
-          readiness: { ready: false, blocked: true },
+          readiness: { ready: locked(), blocked: !complete() },
           canStart: true,
         },
       })}

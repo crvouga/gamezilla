@@ -1,6 +1,7 @@
 import { GameSetupPlace } from '@libs/game-session-client-ts/game-frame-table.example';
 import { ScrollView } from '@pkgs/ui-root-client-ts/scroll-view';
-import { createSignal, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { type ComponentProps, createSignal, Show } from 'solid-js';
 import { expect, fn, userEvent, within } from 'storybook/test';
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
 import { BattleshipSetupBoard } from './battleship-setup-board';
@@ -16,6 +17,40 @@ import {
 const FULL_FLEET =
   'fleet:carrier@a1h;battleship@a3v;cruiser@c3v;submarine@e3v;destroyer@g3v';
 
+type SetupStoryArgs = ComponentProps<typeof BattleshipSetupBoard>;
+
+function SetupBoard(props: {
+  readonly args: SetupStoryArgs;
+  readonly fleet: string;
+  readonly onFleet: (fleet: string) => void;
+}): JSX.Element {
+  return (
+    <Show when={props.args.initialPlacement} keyed>
+      <BattleshipSetupBoard
+        {...props.args}
+        setup={props.fleet}
+        onChange={(value) => {
+          props.onFleet(value);
+          props.args.onChange(value);
+        }}
+      />
+    </Show>
+  );
+}
+
+function renderBareSetup(args: SetupStoryArgs): JSX.Element {
+  const [fleet, setFleet] = createSignal(args.setup);
+  return (
+    <ScrollView grow paddingX="lg" paddingY="sm">
+      <SetupBoard args={args} fleet={fleet()} onFleet={setFleet} />
+    </ScrollView>
+  );
+}
+
+function fleetComplete(fleet: string): boolean {
+  return fleet.split(';').filter((ship) => ship.includes('@')).length === 5;
+}
+
 const meta = {
   id: 'screens-games-battleship-setup',
   title: 'Screens/Space/Boards/Battleship/Fleet setup',
@@ -24,18 +59,14 @@ const meta = {
   render: (args) => {
     const [fleet, setFleet] = createSignal(args.setup);
     return (
-      <ScrollView grow paddingX="lg" paddingY="sm">
-        <Show when={args.initialPlacement} keyed>
-          <BattleshipSetupBoard
-            {...args}
-            setup={fleet()}
-            onChange={(value) => {
-              setFleet(value);
-              args.onChange(value);
-            }}
-          />
-        </Show>
-      </ScrollView>
+      <GameSetupPlace
+        title="Battleship"
+        complete={fleetComplete(fleet())}
+        locked={args.locked}
+        setupBoard={
+          <SetupBoard args={args} fleet={fleet()} onFleet={setFleet} />
+        }
+      />
     );
   },
   parameters: {
@@ -261,6 +292,7 @@ async function placeRemainingEnlargedShips(
 
 /** Enlarged cells place the real fleet and preserve it after a refused overlap. */
 export const EnlargedPlacement: Story = {
+  render: renderBareSetup,
   play: async ({ canvasElement }) => {
     await openEnlargedPicker(canvasElement);
     await placeFirstEnlargedShips(canvasElement);
@@ -275,6 +307,7 @@ export const EnlargedPlacement: Story = {
 
 /** One direct region press replaces opening a dropdown and choosing its option. */
 export const SpatialRegionSelection: Story = {
+  render: renderBareSetup,
   args: { initialPlacement: 'enlarged', setup: 'fleet:carrier@a1h' },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
@@ -295,17 +328,6 @@ export const SpatialRegionSelection: Story = {
  * command whole and keeps the map, the commands and the grid above the dock.
  */
 export const OnTheSetupScreen: Story = {
-  render: (args) => {
-    const [fleet, setFleet] = createSignal(args.setup);
-    return (
-      <GameSetupPlace
-        title="Battleship"
-        setupBoard={
-          <BattleshipSetupBoard {...args} setup={fleet()} onChange={setFleet} />
-        }
-      />
-    );
-  },
   play: async ({ canvasElement }) => {
     if (window.innerWidth >= 640) return;
     await checkSetupScreenOnPhone(canvasElement);
