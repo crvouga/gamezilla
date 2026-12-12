@@ -1,4 +1,5 @@
 import {
+  type DrawingMove,
   drawingReachedMatch,
   extendNumberlinkDrawing,
   pathAt,
@@ -103,12 +104,11 @@ function commitIfChanged(ports: DrawingPorts, action: NumberlinkAction): void {
     ports.onAction(action);
 }
 
-function createDrawingCommands(
+function createDrawingStroke(
   ports: DrawingPorts,
   drawing: Gesture,
   rejection: Rejection
 ) {
-  const cell = (index: number): Cell => cellAt(index, ports.definition().width);
   let overshot = false;
   let releaseBlocked = false;
   const reset = (action: NumberlinkAction | null): void => {
@@ -116,50 +116,13 @@ function createDrawingCommands(
     releaseBlocked = false;
     drawing.set(action);
   };
-  const cancel = (): void => reset(null);
-  const begin = (index: number): void => {
-    if (ports.disabled()) return;
-    reset(
-      startNumberlinkDrawing(ports.definition(), ports.state(), cell(index))
-    );
-  };
-  const finish = (): void => {
-    const action = releaseBlocked ? null : drawing.current();
-    cancel();
-    if (action !== null && action.cells.length >= 2)
-      commitIfChanged(ports, action);
-  };
-  const tap = (): void => {
-    const action = drawing.current();
-    cancel();
-    if (action === null) return;
-    commitIfChanged(
-      ports,
-      action.cells.length < 2 ? { pairId: action.pairId, cells: [] } : action
-    );
-  };
-  const extend = (index: number): void => {
-    const current = drawing.current();
-    if (current === null || ports.disabled()) return;
-    const definition = ports.definition();
-    const at = cell(index);
-    const place = reachedEndPlace(definition, current, at);
-    if (place === 'beyond' || (overshot && place === 'stroke')) {
-      overshot = true;
-      releaseBlocked = place === 'beyond';
-      return;
-    }
-    overshot = false;
-    const move = extendNumberlinkDrawing(definition, current, at);
-    if (
-      move.drawing !== current &&
-      ports.finishAtEnd() &&
-      drawingReachedMatch(definition, move.drawing)
-    ) {
-      cancel();
-      commitIfChanged(ports, move.drawing);
-      return;
-    }
+  const applyMove = (
+    definition: NumberlinkDefinition,
+    current: NumberlinkAction,
+    move: DrawingMove,
+    at: Cell,
+    index: number
+  ): void => {
     if (move.outcome === 'blocked') {
       releaseBlocked = true;
       rejection.reject(index);
@@ -174,7 +137,63 @@ function createDrawingCommands(
       releaseBlocked = true;
     }
   };
-  return { cell, cancel, begin, extend, finish, tap };
+  const extend = (index: number): void => {
+    const current = drawing.current();
+    if (current === null || ports.disabled()) return;
+    const definition = ports.definition();
+    const at = cellAt(index, definition.width);
+    const place = reachedEndPlace(definition, current, at);
+    if (place === 'beyond' || (overshot && place === 'stroke')) {
+      overshot = true;
+      releaseBlocked = place === 'beyond';
+      return;
+    }
+    overshot = false;
+    const move = extendNumberlinkDrawing(definition, current, at);
+    if (
+      move.drawing !== current &&
+      ports.finishAtEnd() &&
+      drawingReachedMatch(definition, move.drawing)
+    ) {
+      reset(null);
+      commitIfChanged(ports, move.drawing);
+      return;
+    }
+    applyMove(definition, current, move, at, index);
+  };
+  return { reset, extend, releaseBlocked: () => releaseBlocked };
+}
+
+function createDrawingCommands(
+  ports: DrawingPorts,
+  drawing: Gesture,
+  rejection: Rejection
+) {
+  const cell = (index: number): Cell => cellAt(index, ports.definition().width);
+  const stroke = createDrawingStroke(ports, drawing, rejection);
+  const cancel = (): void => stroke.reset(null);
+  const begin = (index: number): void => {
+    if (ports.disabled()) return;
+    stroke.reset(
+      startNumberlinkDrawing(ports.definition(), ports.state(), cell(index))
+    );
+  };
+  const finish = (): void => {
+    const action = stroke.releaseBlocked() ? null : drawing.current();
+    cancel();
+    if (action !== null && action.cells.length >= 2)
+      commitIfChanged(ports, action);
+  };
+  const tap = (): void => {
+    const action = drawing.current();
+    cancel();
+    if (action === null) return;
+    commitIfChanged(
+      ports,
+      action.cells.length < 2 ? { pairId: action.pairId, cells: [] } : action
+    );
+  };
+  return { cell, cancel, begin, extend: stroke.extend, finish, tap };
 }
 
 type DrawingCommands = ReturnType<typeof createDrawingCommands>;
