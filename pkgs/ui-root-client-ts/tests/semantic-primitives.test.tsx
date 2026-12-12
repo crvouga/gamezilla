@@ -125,7 +125,7 @@ describe('text', () => {
       'text',
       'textBody',
       'text-end',
-      'break-all',
+      'wrap-anywhere',
       'select-none',
     ]);
   });
