@@ -22,10 +22,10 @@ export async function showPuzzleSetup(
   await ui.get(Handles.chessPuzzleSetup).expect.visible({ timeoutMs: WAIT_MS });
 }
 
-export async function startPuzzles(
+export async function requestPuzzleStart(
   s: ProductHarness,
   actorId: string
-): Promise<void> {
+): Promise<boolean> {
   const ui = await actorUi(s, actorId);
   const start = ui.get(Handles.chessPuzzleStart);
   const play = ui.get(Handles.chessPuzzlePlayScreen);
@@ -45,8 +45,17 @@ export async function startPuzzles(
     },
     { maxMs: WAIT_MS, description: 'puzzles ready to start' }
   );
-  if (ready === 'done') return;
+  if (ready === 'done') return false;
   await start.tap({ timeoutMs: WAIT_MS });
+  return true;
+}
+
+export async function startPuzzles(
+  s: ProductHarness,
+  actorId: string
+): Promise<void> {
+  if (!(await requestPuzzleStart(s, actorId))) return;
+  const ui = await actorUi(s, actorId);
   await ui
     .get(Handles.chessPuzzlePlayScreen)
     .expect.visible({ timeoutMs: WAIT_MS });
