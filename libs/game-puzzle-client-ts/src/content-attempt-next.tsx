@@ -176,6 +176,25 @@ function PackOverviewButton(props: { attempt: ContentAttempt }): JSX.Element {
   );
 }
 
+function ReturnToBuilderButton(props: { documentId: string }): JSX.Element {
+  const { t } = useLingui();
+  const game = useContentGame();
+  return (
+    <Button
+      title={t`Return to builder`}
+      icon={ArrowLeftIcon}
+      variant="outline"
+      intent="neutral"
+      size="md"
+      fullWidth
+      onClick={() =>
+        game.open({ kind: 'builder', documentId: props.documentId })
+      }
+      dataSet={{ testid: 'content-return-builder' }}
+    />
+  );
+}
+
 /**
  * An attempt's way on, on its progress screen: a pack puzzle's next
  * puzzle (once this one is solved, the one filled command) or, with the
@@ -187,7 +206,6 @@ export function ContentAttemptNext(props: {
   complete: boolean;
 }): JSX.Element {
   const { t } = useLingui();
-  const game = useContentGame();
   const player = useContentPlay();
   const next = useNextPuzzle(
     () => props.attempt,
@@ -200,21 +218,7 @@ export function ContentAttemptNext(props: {
   return (
     <>
       <Show when={props.attempt.mode === 'playtest'}>
-        <Button
-          title={t`Return to builder`}
-          icon={ArrowLeftIcon}
-          variant="outline"
-          intent="neutral"
-          size="md"
-          fullWidth
-          onClick={() =>
-            game.open({
-              kind: 'builder',
-              documentId: props.attempt.puzzle_id,
-            })
-          }
-          dataSet={{ testid: 'content-return-builder' }}
-        />
+        <ReturnToBuilderButton documentId={props.attempt.puzzle_id} />
       </Show>
       <Show when={next()}>
         {(item) => (

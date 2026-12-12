@@ -4,7 +4,10 @@ import {
   ContentAttemptNextButton,
 } from '@libs/game-puzzle-client-ts/content-attempt-next';
 import { ContentPackOverviewView } from '@libs/game-puzzle-client-ts/content-pack-overview';
-import { PuzzlePackStageScreenView } from '@libs/game-puzzle-client-ts/puzzle-pack-stage-screen-view';
+import {
+  PuzzlePackStageScreenView,
+  type PuzzlePackStageScreenViewProps,
+} from '@libs/game-puzzle-client-ts/puzzle-pack-stage-screen-view';
 import type { ContentAttempt } from '@libs/game-puzzle-shared-ts/attempt-types';
 import type { ContentRevision } from '@libs/game-puzzle-shared-ts/content-types';
 import { markWritten } from '@libs/moderation-shared-ts/user-written';
@@ -164,6 +167,43 @@ function mount(
   ));
 }
 
+function mountSolvedPuzzle(
+  place: PuzzlePackStageScreenViewProps['place'],
+  mutate: MutationClient['mutate'],
+  open: ContentGame['open']
+): void {
+  mount(
+    () => (
+      <PuzzlePackStageScreenView
+        status="ready"
+        place={place}
+        onOpen={unused}
+        attempt={{
+          id: attempt.id,
+          sourceId: first.id,
+          packRevisionId: pack.id,
+          title: 'First puzzle',
+          difficulty: '',
+          description: '',
+        }}
+        pack={{ title: 'Test pack', position: 1, total: 2 }}
+        playtest={false}
+        saving={false}
+        changeError={null}
+        complete
+        rulesChanged={false}
+        unopenable={false}
+        next={<ContentAttemptNextButton attempt={attempt} complete />}
+        wayOn={<ContentAttemptNext attempt={attempt} complete />}
+        onRetryChange={unused}
+        onReturnToLibrary={unused}
+      />
+    ),
+    mutate,
+    open
+  );
+}
+
 test('the pack overview shows a retry toast only for a non-empty failure', () => {
   const [failure, setFailure] = createSignal('');
   const onRetry = mock(() => undefined);
@@ -217,36 +257,7 @@ test.each([
     const mutate = mock<MutationClient['mutate']>(() => retry.promise);
     mutate.mockImplementationOnce(() => start.promise);
     const open = mock(() => undefined);
-    mount(
-      () => (
-        <PuzzlePackStageScreenView
-          status="ready"
-          place={{ screen: place }}
-          onOpen={unused}
-          attempt={{
-            id: attempt.id,
-            sourceId: first.id,
-            packRevisionId: pack.id,
-            title: 'First puzzle',
-            difficulty: '',
-            description: '',
-          }}
-          pack={{ title: 'Test pack', position: 1, total: 2 }}
-          playtest={false}
-          saving={false}
-          changeError={null}
-          complete
-          rulesChanged={false}
-          unopenable={false}
-          next={<ContentAttemptNextButton attempt={attempt} complete />}
-          wayOn={<ContentAttemptNext attempt={attempt} complete />}
-          onRetryChange={unused}
-          onReturnToLibrary={unused}
-        />
-      ),
-      mutate,
-      open
-    );
+    mountSolvedPuzzle({ screen: place }, mutate, open);
 
     const button = screen.getByTestId(testId);
     expect(screen.queryByTestId('content-play-failed')).toBeNull();
