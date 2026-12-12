@@ -303,3 +303,31 @@ test('large harness type checks occupy separate runners before sharing one', () 
     ).toEqual(bucket);
   }
 });
+
+test('slow suites spread across runners and the longest avoids preflight', () => {
+  const tasks = [
+    '@libs/quoridor-harness-ts#test',
+    '@libs/battleship-client-ts#test',
+    '@libs/games-harness-ts#tc',
+    '@libs/light-cycles-harness-ts#tc',
+    '@libs/chess-root-harness-ts#test',
+    '@libs/connect-four-harness-ts#test',
+  ].map((taskId) => ({
+    taskId,
+    hash: taskId,
+    command: 'bun run',
+    directory: 'libs/x',
+    dependencies: [],
+  }));
+  const shards = Array.from({ length: 4 }, (_, i) =>
+    partitionPrTasks(tasks, { index: i + 1, total: 4 }, {})
+  );
+  for (const shard of shards)
+    expect(shard.filter((task) => task.taskId.endsWith('#test'))).toHaveLength(
+      1
+    );
+  expect(shards[0]?.map((task) => task.taskId)).not.toContain(
+    '@libs/quoridor-harness-ts#test'
+  );
+  expect(shards.flat()).toHaveLength(tasks.length);
+});

@@ -42,11 +42,19 @@ export function parsePrShard(spec: string | undefined): PrShard | null {
   return { index, total };
 }
 
-function lightestBucketIndex(loads: readonly number[]): number {
+function lightestBucketIndex(
+  loads: readonly number[],
+  assigned?: Set<number>
+): number {
   let best = 0;
-  for (let i = 1; i < loads.length; i += 1) {
-    if ((loads[i] ?? 0) < (loads[best] ?? 0)) best = i;
+  let minimum = Infinity;
+  for (const [index, load] of loads.entries()) {
+    if (load >= minimum || assigned?.has(index)) continue;
+    best = index;
+    minimum = load;
   }
+  assigned?.add(best);
+  if (assigned?.size === loads.length) assigned.clear();
   return best;
 }
 
@@ -64,7 +72,7 @@ const TASK_COST_FLOORS: Readonly<Record<string, number>> = {
   '@libs/chess-root-harness-ts#test': 47,
   '@libs/connect-four-harness-ts#test': 40,
   '@libs/pong-harness-ts#test': 30,
-  '@libs/battleship-client-ts#test': 24,
+  '@libs/battleship-client-ts#test': 45,
   '@apps/product-ts#verify:bundle-budget': 25,
   '@apps/product-ts#verify:worker-bundle': 25,
   '@apps/product-ts#verify:worker-retirement': 25,
@@ -102,19 +110,18 @@ export function partitionPrTasks(
   });
   const loads = Array.from({ length: shard.total }, () => 0);
   const buckets: DryRunTask[][] = Array.from({ length: shard.total }, () => []);
-  const assigned = new Set<number>();
+  const preflightSeconds = 3;
+  if (shard.total >= 4) loads[0] = preflightSeconds;
+  const typeChecks = new Set<number>();
+  const longTests = new Set<number>();
   for (const task of ordered) {
-    const heavy = harnessTypeCheck(task.taskId);
-    const target = lightestBucketIndex(
-      heavy
-        ? loads.map((load, i) => (assigned.has(i) ? Infinity : load))
-        : loads
-    );
-    if (heavy) assigned.add(target);
-    if (assigned.size === shard.total) assigned.clear();
+    const cost = estimatedTaskCost(task.taskId, costs);
+    let assigned: Set<number> | undefined;
+    if (harnessTypeCheck(task.taskId)) assigned = typeChecks;
+    if (task.taskId.endsWith('#test') && cost >= 30) assigned = longTests;
+    const target = lightestBucketIndex(loads, assigned);
     buckets[target]?.push(task);
-    loads[target] =
-      (loads[target] ?? 0) + estimatedTaskCost(task.taskId, costs);
+    loads[target] = (loads[target] ?? 0) + cost;
   }
   return buckets[shard.index - 1] ?? [];
 }
