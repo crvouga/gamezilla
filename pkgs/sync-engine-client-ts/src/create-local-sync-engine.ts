@@ -28,6 +28,7 @@ import { seedLastSyncedAt } from './last-synced';
 import { clearLocalCache, migrateLocalSchema } from './local-schema-migrate';
 import type { LocalSyncStatusStore } from './local-sync-status';
 import { createLocalSyncStatusStore } from './local-sync-status';
+import { LOCAL_WRITE_CAPTURE } from './local-write-capture';
 import { reapplyPendingAfterWipe } from './merge';
 import {
   MutationUploadQueue,
@@ -474,11 +475,10 @@ export async function createLocalSyncEngine(
   options: CreateLocalSyncEngineOptions
 ): Promise<SyncEngine> {
   const merged = withFrameworkOptions(options);
-  const needsReplay = await migrateLocalSchema(
-    merged.db,
-    merged.localSchema,
-    merged
-  );
+  const [needsReplay] = await Promise.all([
+    migrateLocalSchema(merged.db, merged.localSchema, merged),
+    LOCAL_WRITE_CAPTURE.load().catch(() => undefined),
+  ]);
   const bus = createTableChangeBus();
   if (needsReplay)
     await reapplyPendingAfterWipe(
