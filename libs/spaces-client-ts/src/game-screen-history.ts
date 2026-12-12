@@ -21,6 +21,10 @@ export class GameScreenHistory {
     return this.space(space).shows(id, over);
   }
 
+  showsPuzzle(space: string, id: string, over: boolean): boolean {
+    return this.space(space).showsPuzzle(id, over);
+  }
+
   dismiss(space: string, id: string): void {
     this.space(space).dismiss(id);
   }
