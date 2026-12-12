@@ -139,12 +139,10 @@ function decideLiveMatch(
   }
 }
 
-function simulationMatchCommands(
+function simulationMatchDecision(
   rules: TurnGames
-): typeof matchRoomModule.commands {
-  return {
-    ...matchRoomModule.commands,
-    handleCommand(state, command, identity) {
+): typeof matchRoomModule.decide {
+  return (state,command,identity)=>{
       if (CheckpointSimulation.is(command.payload))
         return checkpointMatchSimulation(
           state,
@@ -171,7 +169,7 @@ function simulationMatchCommands(
         MultiplayerGameChanged.is(command.payload)
       ) {
         const incoming = command.payload.payload;
-        return matchRoomModule.commands.handleCommand(
+        return matchRoomModule.decide(
           state,
           {
             ...command,
@@ -190,8 +188,7 @@ function simulationMatchCommands(
           identity
         );
       }
-      return matchRoomModule.commands.handleCommand(state, command, identity);
-    },
+      return matchRoomModule.decide(state, command, identity);
   };
 }
 
@@ -206,7 +203,7 @@ export function simulationMatchRoom(
       ...matchRoomModule.effects,
       recover: (state) => simulationMatchEffects(matchRoomGame(state)),
     },
-    commands: simulationMatchCommands(rules),
+    decide: simulationMatchDecision(rules),
     live: { start: (ports) => createControlledMatchSession(ports, rules) },
   };
 }

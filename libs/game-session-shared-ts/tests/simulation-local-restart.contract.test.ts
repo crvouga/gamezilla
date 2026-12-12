@@ -110,7 +110,7 @@ async function recoverPublishedCourt(mode: true | 'players'): Promise<void> {
   try {
     const checkpoint = await playUntilLoss(rig, local, bytes);
     local.dispose();
-    alice.destroy();
+    alice.close();
     const restored = await rig.connect(
       'alice',
       localByteStorage(checkpoint.savedBytes)

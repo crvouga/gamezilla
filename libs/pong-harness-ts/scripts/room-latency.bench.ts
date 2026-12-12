@@ -197,23 +197,19 @@ async function openRoom(writeMs: number) {
       processPorts.writeOutput(`room error ${String(error)}\n`),
     effectHandlers: [{ apply: async () => true }],
   });
-  await server.hydrateFromStorage();
+  await server.ready;
   const peers = new Map<string, Peer>();
   for (const [id, side] of Object.entries(SIDES)) {
     const peer = newPeer(side);
     peers.set(id, peer);
-    server.registerConnection(
-      `conn-${id}`,
-      (frame) => receiveFrame(peer, frame),
-      { id, clientId: `client-${id}` }
-    );
+    server.attach({id:`conn-${id}`,send:(frame) => receiveFrame(peer, frame),actor:{ id, clientId: `client-${id}` }});
   }
   let issued = 0;
   const send = (id: string, payload: Message) => {
     issued += 1;
     const signalId = `signal-${id}-${issued}`;
     sentAt.set(signalId, clock.now());
-    return server.handleClientMessage(`conn-${id}`, id, {
+    return server.peer(`conn-${id}`, id).receive({
       v: WIRE_VERSION,
       kind: ROOM_WIRE_KIND.signal,
       id: signalId,

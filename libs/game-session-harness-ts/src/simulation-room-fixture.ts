@@ -66,15 +66,12 @@ export function simulationRoomFixture(
       ...base.connections,
       view: () => ({ mode: 'full' as const }),
     },
-    commands: {
-      ...base.commands,
-      initialState: () => ({
-        ...base.commands.initialState(),
+    initial: () => ({
+        ...base.initial(),
         ...GamesRoomAttr.selected(options.game.id),
         ...SpaceMembersRoomAttr.seats(seats),
         ...GameSessionsAttr({ current: game, history: [] }),
       }),
-    },
   };
 }
 

@@ -5,7 +5,7 @@ import type {
   CommandFrame,
   CommitArgs,
   RoomConnection,
-  RoomConnectionOptions,
+  RoomPeer, RoomAttachment,
   RoomServerConfig,
 } from '@pkgs/room-root-shared-ts/room-server-types';
 import {
@@ -66,6 +66,8 @@ import {
 } from './room-server-welcome';
 
 const crash: Assert = Assert.crash();
+const detached:RoomPeer={receive:async()=>{},close:()=>{}};
+type Attached = RoomConnection & {readonly peer: RoomPeer};
 
 export class RoomServer<
   S extends RoomState,
@@ -74,6 +76,7 @@ export class RoomServer<
   Identity,
 > {
   readonly topic: string;
+  readonly ready:Promise<void>;
   private readonly module: RoomModule<S, C, E, Identity>;
   private readonly dispatch: RoomDispatch<S, Identity>;
   private readonly storage: RoomStorage;
@@ -82,7 +85,7 @@ export class RoomServer<
   private readonly applyCommittedEffects;
   private readonly runtime: RoomServerRuntime<S, C, E, Identity>;
   private readonly presence: RoomPresenceSync<S, Identity>;
-  private readonly connections = new Map<string, RoomConnection>();
+  private readonly connections = new Map<string, Attached>();
   private authorityAvailable = false;
   private chain: Promise<void> = Promise.resolve();
   private committedState: S;
@@ -144,7 +147,9 @@ export class RoomServer<
       enqueue: (work) => this.enqueue(work),
       inject: (args, grants) => this.injectSerial(args, grants),
     });
-    this.committedState = config.module.commands.initialState();
+    this.committedState = config.module.initial();
+    this.ready = this.restore();
+    this.chain = this.ready;
   }
 
   getCommittedState(): S {
@@ -176,7 +181,7 @@ export class RoomServer<
         now: this.clock.now(),
         tip: () => this.tip(),
         committed: async (entry) => {
-          await this.hydrateFromStorage();
+          await this.restore();
           broadcastFrame(this.connections, {
             v: WIRE_VERSION,
             kind: ROOM_WIRE_KIND.committed,
@@ -188,10 +193,14 @@ export class RoomServer<
     );
   }
 
-  async hydrateFromStorage(): Promise<void> {
+  reload():Promise<void>{
+    return this.enqueue(()=>this.restore());
+  }
+
+  private async restore(): Promise<void> {
     this.runtime.reset();
     const snapshot = await loadRoomSnapshot(
-      this.dispatch.commands,
+      this.dispatch,
       this.storage,
       this.topic
     );
@@ -237,21 +246,28 @@ export class RoomServer<
     if (change !== null) await this.commit(change);
   }
 
-  registerConnection(
-    id: string,
-    send: RoomConnection['send'],
-    actor: RoomActor,
-    options?: RoomConnectionOptions
-  ): void {
-    const grants = withoutServiceGrant(options?.grants ?? NO_GRANTS);
-    addRoomConnection(this.connections, {
-      id,
-      send,
-      actor,
-      grants,
-      view: this.dispatch.connections.view?.(grants) ?? { mode: 'full' },
-    });
-    if (options?.silent !== true) this.broadcastRoster();
+  attach({id,send,actor,silent,grants:requested}: RoomAttachment<Identity>):RoomPeer {
+    const grants=withoutServiceGrant(requested ?? NO_GRANTS);
+    const identity=actor.id;
+    const peer:RoomPeer={
+      receive:raw=>this.receive(connection,identity,raw),
+      close:()=>{if(this.connections.get(id)===connection)this.detach(id)},
+    };
+    const connection:Attached={
+      id,send,actor:{...actor},grants,peer,
+      view:this.dispatch.connections.view?.(grants)??{mode:'full'},
+    };
+    addRoomConnection(this.connections,connection);
+    if(!silent)this.broadcastRoster();
+    return peer;
+  }
+
+  // Stateless gateways restore the authenticated route for each incoming frame.
+  peer(id:string,identity:Identity):RoomPeer {
+    const connection=this.connections.get(id);
+    if(!connection)return detached;
+    crash.ok(identity===connection.actor.id,'peer identity differs from the registered actor',{id,identity});
+    return connection.peer;
   }
 
   hasConnection(id: string): boolean {
@@ -262,7 +278,7 @@ export class RoomServer<
     return connectionIdsForActor(this.connections, actorId, clientId);
   }
 
-  unregisterConnection(id: string): void {
+  detach(id: string): void {
     if (!this.connections.delete(id)) return;
     this.broadcastRoster();
   }
@@ -316,7 +332,7 @@ export class RoomServer<
     try {
       return await work();
     } catch (error) {
-      if (this.storageCommitFailed) await this.hydrateFromStorage();
+      if (this.storageCommitFailed) await this.restore();
       throw error;
     }
   }
@@ -340,7 +356,7 @@ export class RoomServer<
         topic: this.topic,
         getRoster: () => this.getRoster(),
         tip: () => this.tip(),
-        view: (conn) => viewOf(this.dispatch.commands, conn),
+        view: (conn) => viewOf(this.dispatch, conn),
       },
       connectionId,
       fromSeq
@@ -368,7 +384,7 @@ export class RoomServer<
       ts: this.clock.now(),
     });
     const state = reduceCommittedEntries(
-      this.dispatch.commands,
+      this.dispatch,
       this.committedState,
       entries
     );
@@ -384,7 +400,7 @@ export class RoomServer<
     const authority = hasAuthority(this.connections);
     sendCommitted({
       connections: this.connections,
-      module: this.dispatch.commands,
+      module: this.dispatch,
       commandId: args.commandId,
       entries,
       reads: (conn) => readsHistory(conn, authority),
@@ -432,7 +448,7 @@ export class RoomServer<
       authorize: (command) =>
         this.authorizeCommand(args.identity, command, grants),
       handle: (command) =>
-        this.dispatch.commands.handleCommand(
+        this.dispatch.decide(
           this.runtime.commandState(this.committedState),
           command,
           args.identity
@@ -454,11 +470,11 @@ export class RoomServer<
       topic: this.topic,
       parsed,
       now: this.clock.now,
-      view: (conn) => viewOf(this.dispatch.commands, conn),
+      view: (conn) => viewOf(this.dispatch, conn),
       authorize: (command, grants) =>
         this.authorizeCommand(identity, command, grants),
       handle: (command) =>
-        this.dispatch.commands.handleCommand(
+        this.dispatch.decide(
           this.runtime.commandState(this.committedState),
           command,
           identity
@@ -468,21 +484,13 @@ export class RoomServer<
     });
   }
 
-  handleClientMessage(
-    connectionId: string,
-    identity: Identity,
-    raw: unknown
-  ): Promise<void> {
-    const conn = this.connections.get(connectionId);
-    if (conn === undefined) return Promise.resolve();
-    crash.ok(
-      String(identity) === conn.actor.id,
-      'handleClientMessage identity must be the identity the connection registered with',
-      { connectionId, actor: conn.actor.id }
-    );
+  private receive(conn:RoomConnection,identity:Identity,raw:unknown):Promise<void>{
+    const connectionId=conn.id;
+    const active=()=>this.connections.get(connectionId)===conn;
+    if (!active()) return Promise.resolve();
     return routeRoomMessage(conn, raw, {
       sync: (fromSeq) =>
-        this.enqueue(() => this.sendWelcomeSerial(connectionId, fromSeq)),
+        this.enqueue(() => active()?this.sendWelcomeSerial(connectionId, fromSeq):Promise.resolve()),
       signal: (parsed) =>
         this.enqueue(() =>
           receiveRoomSignal({
@@ -503,7 +511,7 @@ export class RoomServer<
           })
         ),
       command: (parsed) =>
-        this.enqueue(() => this.commandSerial(connectionId, identity, parsed)),
+        this.enqueue(() => active()?this.commandSerial(connectionId, identity, parsed):Promise.resolve()),
     });
   }
 }

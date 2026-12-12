@@ -2,10 +2,6 @@ import type { Scheduler as VirtualScheduler } from '@pkgs/harness-root-shared-ts
 import type { InMemoryClientStorage } from '@pkgs/room-adapter-memory-shared-ts/client-storage';
 import type { InMemoryRoomStorage } from '@pkgs/room-adapter-memory-shared-ts/room-storage';
 import type { RoomClient } from '@pkgs/room-root-client-ts/room-client';
-import {
-  RoomMetaAttr,
-  roomAttrNamespace,
-} from '@pkgs/room-root-client-ts/room-meta';
 import type { RoomServer } from '@pkgs/room-root-server-ts/room-server';
 import {
   entriesFor,
@@ -39,14 +35,6 @@ export type RoomHarnessClientSlot<
   scheduleDispose?: () => void;
 };
 
-function stripRoomMeta(state: RoomState): RoomState {
-  const out: Record<string, unknown> = {};
-  for (const [k, v] of Object.entries(state)) {
-    if (!roomAttrNamespace.ownsKey(k)) out[k] = v;
-  }
-  return out;
-}
-
 function eraseEventTypes<
   S extends RoomState,
   C extends RoomCommandPayload,
@@ -67,7 +55,7 @@ export function clientDomainHash<
 ): string {
   const hashing: RoomModule<RoomState, RoomCommandPayload, RoomEvent, string> =
     module;
-  return hashing.commands.hash(stripRoomMeta(room.getSnapshot()));
+  return hashing.hash(room.state.read());
 }
 
 export async function foldServerDomainState<
@@ -81,9 +69,9 @@ export async function foldServerDomainState<
 }): Promise<S> {
   const folding = eraseEventTypes(args.module);
   const entries = await args.storage.loadEventsAfter(args.topic, 0);
-  let state = folding.commands.initialState();
+  let state = folding.initial();
   for (const e of entries) {
-    state = folding.commands.applyEvent(state, e.event);
+    state = folding.reduce(state, e.event);
   }
   return state;
 }
@@ -98,7 +86,7 @@ export async function serverDomainHash<
   readonly topic: string;
 }): Promise<string> {
   const state = await foldServerDomainState(args);
-  return args.module.commands.hash(state);
+  return args.module.hash(state);
 }
 
 export async function foldViewerDomainState<
@@ -113,10 +101,10 @@ export async function foldViewerDomainState<
 }): Promise<S> {
   const folding = eraseEventTypes(args.module);
   const entries = await args.storage.loadEventsAfter(args.topic, 0);
-  let state = folding.commands.initialState();
-  for (const e of entriesFor(folding.commands, entries, args.viewer)) {
+  let state = folding.initial();
+  for (const e of entriesFor(folding, entries, args.viewer)) {
     if (!RoomEventWithheld.is(e.event))
-      state = folding.commands.applyEvent(state, e.event);
+      state = folding.reduce(state, e.event);
   }
   return state;
 }
@@ -132,7 +120,7 @@ export async function viewerDomainHash<
   readonly viewer: string;
 }): Promise<string> {
   const state = await foldViewerDomainState(args);
-  return args.module.commands.hash(state);
+  return args.module.hash(state);
 }
 
 export type DrainCtx<
@@ -159,7 +147,7 @@ async function flushClientIoAndTransports<
       flushes.push(slot.transport.flushSendChain());
     }
     if (slot.room !== null) {
-      flushes.push(slot.room.flushIo());
+      flushes.push(slot.room.persistence.flush());
     }
   }
   await Promise.all(flushes);
@@ -171,7 +159,7 @@ async function flushClientIoOnly<
   E extends RoomEvent,
 >(clients: ReadonlyMap<string, RoomHarnessClientSlot<S, C, E>>): Promise<void> {
   for (const slot of clients.values()) {
-    if (slot.room !== null) await slot.room.flushIo();
+    if (slot.room !== null) await slot.room.persistence.flush();
   }
 }
 
@@ -231,7 +219,7 @@ function clientsAllSynced<
 >(clients: ReadonlyMap<string, RoomHarnessClientSlot<S, C, E>>): boolean {
   for (const slot of clients.values()) {
     if (slot.room === null) return false;
-    if (!RoomMetaAttr.isSynced.from(slot.room.getSnapshot())) return false;
+    if (!slot.room.status.read().isSynced) return false;
   }
   return true;
 }
@@ -274,7 +262,7 @@ export async function checkRoomConverged<
     storage: ctx.storage,
     topic: ctx.topic,
   });
-  const liveHash = ctx.module.commands.hash(
+  const liveHash = ctx.module.hash(
     ctx.getServer().getCommittedState()
   );
   if (liveHash !== serverHash) return false;
@@ -282,9 +270,9 @@ export async function checkRoomConverged<
   const serverTip = await ctx.storage.getLastSeq(ctx.topic);
   for (const slot of ctx.clients.values()) {
     if (slot.room === null) return false;
-    if (!RoomMetaAttr.isSynced.from(slot.room.getSnapshot())) return false;
+    if (!slot.room.status.read().isSynced) return false;
     const expected =
-      ctx.module.commands.audience === undefined
+      ctx.module.audience === undefined
         ? serverHash
         : await viewerDomainHash({
             module: ctx.module,
@@ -293,8 +281,8 @@ export async function checkRoomConverged<
             viewer: slot.identity,
           });
     if (clientDomainHash(ctx.module, slot.room) !== expected) return false;
-    if (slot.room.getLastSeq() !== serverTip) return false;
-    const memory = slot.room.getPendingQueueIds();
+    if (slot.room.diagnostics.sequence() !== serverTip) return false;
+    const memory = slot.room.diagnostics.pendingIds();
     const durable = await slot.clientStorage.loadQueued();
     if (memory.length > 0 || durable.length > 0) return false;
   }

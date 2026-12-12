@@ -39,7 +39,7 @@ test.each([false, true])(
       await requestState(alice);
       const seen = new Map<string, number[]>();
       const releases = Object.entries({ alice, bob }).map(([name, room]) =>
-        room.subscribeSignal((message) => {
+        room.live.watch((message) => {
           if (!SimulationStateChanged.is(message)) return;
           seen.set(name, [...(seen.get(name) ?? []), message.payload.tick]);
         })

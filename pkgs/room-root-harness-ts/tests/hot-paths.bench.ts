@@ -224,23 +224,19 @@ async function loopback(e: Engine, connections: number) {
     storage,
     clock: ports.clock,
   });
-  await server.hydrateFromStorage();
+  await server.ready;
   const transport = new FakeTransport();
   let pending: Promise<void> = Promise.resolve();
   transport.onSend = (payload) => {
-    pending = server.handleClientMessage('c0', 'alice', payload);
+    pending = server.peer('c0', 'alice').receive(payload);
   };
-  server.registerConnection('c0', (f) => transport.deliver(f), ACTOR);
+  server.attach({id:'c0',send:(f) => transport.deliver(f),actor:ACTOR});
   const sinks: string[] = [];
   for (let i = 1; i < connections; i++) {
-    server.registerConnection(
-      `c${String(i)}`,
-      (f) => sinks.push(JSON.stringify(f)),
-      {
+    server.attach({id:`c${String(i)}`,send:(f) => sinks.push(JSON.stringify(f)),actor:{
         id: `peer${String(i)}`,
         clientId: `c${String(i)}`,
-      }
-    );
+      }});
   }
   const room = await e.RoomClient.open<RoomState, Message, Message, string>({
     topic: 'bench',
@@ -286,11 +282,11 @@ await scenario(
       warmup: 400,
       run: async () => {
         if (n === 200) {
-          opened.room.destroy();
+          opened.room.close();
           opened = await openClient(e, { connected: false });
           n = 0;
         }
-        opened.room.dispatch(AddOne({}));
+        opened.room.command(AddOne({}));
         n += 1;
       },
     };
@@ -305,7 +301,7 @@ await scenario(
     return {
       iters: 4_000,
       run: async () => {
-        lb.room.dispatch(AddOne({}));
+        lb.room.command(AddOne({}));
         await lb.flush();
       },
     };
@@ -320,7 +316,7 @@ await scenario(
     return {
       iters: 4_000,
       run: async () => {
-        lb.room.dispatch(AddOne({}));
+        lb.room.command(AddOne({}));
         await lb.flush();
         lb.sinks.length = 0;
       },
@@ -333,7 +329,7 @@ await scenario(
   engines,
   async (e) => {
     const { room, transport } = await openClient(e, { connected: true });
-    for (let i = 0; i < 4; i++) room.dispatch(AddOne({}));
+    for (let i = 0; i < 4; i++) room.command(AddOne({}));
     let seq = 0;
     return {
       iters: 8_000,
@@ -344,7 +340,7 @@ await scenario(
           kind: 'committed',
           entries: [tallyEntry(seq, 'bob', seq)],
         });
-        await room.flushIo();
+        await room.persistence.flush();
       },
     };
   }
@@ -364,7 +360,7 @@ await scenario(
         entries: warm.slice(i, i + 500),
       });
     }
-    await room.flushIo();
+    await room.persistence.flush();
     let seq = 5_000;
     return {
       iters: 2_000,
@@ -376,7 +372,7 @@ await scenario(
           kind: 'committed',
           entries: [tallyEntry(seq, 'bob', seq)],
         });
-        await room.flushIo();
+        await room.persistence.flush();
       },
     };
   }
@@ -398,8 +394,8 @@ await scenario('welcome apply, 512 entries', engines, async (e) => {
         lastSeq: 512,
         entries,
       });
-      await opened.room.flushIo();
-      opened.room.destroy();
+      await opened.room.persistence.flush();
+      opened.room.close();
       opened = await openClient(e, { connected: false });
     },
   };

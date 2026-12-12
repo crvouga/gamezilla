@@ -92,12 +92,7 @@ async function attachRestoredSocket<
     traceparent: attachment.traceparent,
   });
   if (!server.hasConnection(connId)) {
-    server.registerConnection(
-      connId,
-      (msg) => deps.sendJson(ws, msg),
-      { id: identityRaw, clientId },
-      { silent: true, grants: attachment.grants }
-    );
+    server.attach({id:connId,send:(msg) => deps.sendJson(ws, msg),actor:{ id: identityRaw, clientId },...{ silent: true, grants: attachment.grants }});
   }
 }
 

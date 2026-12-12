@@ -53,10 +53,8 @@ function turnOnlyServer(
     effectHandlers: [schedules.handler],
     module: {
       ...module,
-      commands: {
-        ...module.commands,
-        initialState: () => ({
-          ...module.commands.initialState(),
+      initial: () => ({
+          ...module.initial(),
           ...GamesRoomAttr.selected(turn.id),
           ...GameSessionsAttr({ current, history: [] }),
           ...SpaceMembersRoomAttr.seats({
@@ -64,7 +62,6 @@ function turnOnlyServer(
             bob: { joinedAt: '2026-10-23' },
           }),
         }),
-      },
     },
   });
 }
@@ -74,7 +71,7 @@ async function playFirstTurn(
   time: ReturnType<typeof createHarnessClock>,
   current: ReturnType<typeof turnOnlyCurrentSession>
 ): Promise<void> {
-  await server.hydrateFromStorage();
+  await server.ready;
   await server.injectCommand({
     id: 'first-turn',
     identity: 'alice',

@@ -20,7 +20,7 @@ export type RoomClientInvariantSlot = {
   readonly key: string;
   readonly room: Pick<
     RoomClient<RoomState, RoomCommandPayload, RoomEvent, string>,
-    'getPendingQueueIds'
+    'diagnostics'
   > | null;
   readonly clientStorage: InMemoryClientStorage;
   readonly crashed: boolean;
@@ -74,7 +74,7 @@ export async function checkDurableQueueMatchesMemory(
   for (const slot of slots) {
     if (slot.crashed || slot.room === null) continue;
     const durable = await slot.clientStorage.loadQueued();
-    const memory = slot.room.getPendingQueueIds();
+    const memory = slot.room.diagnostics.pendingIds();
     const durableIds = durable.map((q) => q.id);
     if (
       durableIds.length !== memory.length ||
@@ -119,7 +119,7 @@ export async function checkRoomInvariants<
       storage: args.storage,
       topic: args.topic,
     });
-    const liveHash = args.module.commands.hash(args.server.getCommittedState());
+    const liveHash = args.module.hash(args.server.getCommittedState());
     if (liveHash !== logHash) {
       return {
         invariant: 'live-vs-log',

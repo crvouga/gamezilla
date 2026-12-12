@@ -6,7 +6,7 @@ import {
 } from '@libs/spaces-shared-ts/space-device-control';
 import { SpaceMembersRoomAttr } from '@libs/spaces-shared-ts/space-members-messages';
 import { useNamedRoomRoster } from '@pkgs/room-root-client-ts/room-clients-context';
-import { RoomMetaAttr } from '@pkgs/room-root-client-ts/room-meta';
+import {useSpaceRoomStatusField} from './use-space-room-selector';
 import type { RoomActor } from '@pkgs/room-root-shared-ts/types';
 import { useSyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-context';
 import { createMemo } from 'solid-js';
@@ -70,13 +70,13 @@ export function useSpaceDeviceControl() {
   const memberId = useMyId();
   const clientId = useSpaceRoomClientId();
   const controls = useSpaceRoomSelector(SpaceDeviceControlAttr.controls.from);
-  const connected = useSpaceRoomSelector(RoomMetaAttr.isConnected.from);
-  const synced = useSpaceRoomSelector(RoomMetaAttr.isSynced.from);
+  const connected = useSpaceRoomStatusField('isConnected');
+  const synced = useSpaceRoomStatusField('isSynced');
   const roster = useNamedRoomRoster(SPACE_ROOM_NAME);
   const spaceId = useSpaceRoomSessionId();
   const entry = useSpaceOpenRoomEntry(() => spaceId() ?? '');
   const engine = useSyncEngine();
-  const hasRoster = useSpaceRoomSelector(RoomMetaAttr.hasRoster.from);
+  const hasRoster = useSpaceRoomStatusField('hasRoster');
   const network = () => engine.status().online;
   const online = () => network() && connected() && synced() && hasRoster();
   const takeover = useSpaceDeviceTakeover(() =>

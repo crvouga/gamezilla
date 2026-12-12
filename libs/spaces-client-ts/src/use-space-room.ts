@@ -13,8 +13,7 @@ import type { SpaceRoomConnectionBootstrap } from '@libs/spaces-device-shared-ts
 import { createLiveRead } from '@pkgs/async-root-client-ts/live-read';
 import { useKv } from '@pkgs/kv-root-client-ts/solid';
 import type { RoomClient } from '@pkgs/room-root-client-ts/room-client';
-import { RoomMetaAttr } from '@pkgs/room-root-client-ts/room-meta';
-import { createRoomSnapshot } from '@pkgs/room-root-client-ts/room-signals';
+import {createRoomStatus} from '@pkgs/room-root-client-ts/room-signals';
 import type { ClientTransport } from '@pkgs/room-root-shared-ts/transport';
 import type {
   RoomCommandPayload,
@@ -119,8 +118,8 @@ export function useSpaceRoom(
     });
   useRoomResumeLiveness(transport);
   useRoomQueryRefresh(transport);
-  const snapshot = createRoomSnapshot(room);
-  const isSynced = createMemo(() => RoomMetaAttr.isSynced.from(snapshot()));
+  const status = createRoomStatus(room);
+  const isSynced = createMemo(() => status().isSynced);
   return {
     get room() {
       return room();

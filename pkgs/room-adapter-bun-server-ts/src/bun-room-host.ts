@@ -124,7 +124,7 @@ function createEntry(
   );
   return {
     server,
-    ready: server.hydrateFromStorage(),
+    ready: server.ready,
     disposeSchedule: schedule.dispose,
   };
 }
@@ -185,7 +185,7 @@ async function routeSocketMessage(
       ?.close(WS_CLOSE.invalidFrame, 'invalid JSON frame');
     return;
   }
-  await entry.server.handleClientMessage(data.connId, data.actor.id, parsed);
+  await entry.server.peer(data.connId, data.actor.id).receive(parsed);
 }
 
 function createEntryFor(
@@ -290,14 +290,9 @@ async function openSocket(
     const staleSocket = sockets.get(stale);
     sockets.delete(stale);
     staleSocket?.close(WS_CLOSE.sessionTakenOver, 'session taken over');
-    entry.server.unregisterConnection(stale);
+    entry.server.detach(stale);
   }
-  entry.server.registerConnection(
-    data.connId,
-    (payload) => send(encodeServerFrame(payload)),
-    data.actor,
-    { grants: data.grants }
-  );
+  entry.server.attach({id:data.connId,send:(payload) => send(encodeServerFrame(payload)),actor:data.actor,...{ grants: data.grants }});
 }
 
 function closeSocket(
@@ -309,7 +304,7 @@ function closeSocket(
   const entry = entries.get(entryKey(data.topic, data.moduleName));
   if (entry === undefined) return;
   if (entry.server.hasConnection(data.connId)) {
-    entry.server.unregisterConnection(data.connId);
+    entry.server.detach(data.connId);
   }
 }
 

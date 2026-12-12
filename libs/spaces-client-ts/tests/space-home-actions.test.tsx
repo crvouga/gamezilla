@@ -46,7 +46,7 @@ import { KvProvider } from '@pkgs/kv-root-client-ts/solid';
 import { KvImplInMemory } from '@pkgs/kv-root-shared-ts/impl-in-memory';
 import { LoggerProvider } from '@pkgs/logger-client-ts/solid';
 import { createLogger } from '@pkgs/logger-shared-ts/logger';
-import { RoomMetaAttr } from '@pkgs/room-root-client-ts/room-meta';
+import { readable, OFFLINE_STATUS } from '@pkgs/room-root-client-ts/room-client';
 import { SecureStorageStoreProvider } from '@pkgs/secure-storage-root-client-ts/solid';
 import { SecureStorageStore } from '@pkgs/secure-storage-root-shared-ts/secure-storage-store';
 import { SyncEngineProvider } from '@pkgs/sync-engine-client-ts/sync-engine-context';
@@ -232,32 +232,33 @@ const SAMPLE_GAMES: readonly GameClientDefinition[] = [
 async function openHostSpaceRoom(options: { readonly synced?: boolean } = {}) {
   let synced = options.synced ?? true;
   const base = await openSpaceRoom(SPACE_ID);
-  const baseSnapshot = base.getSnapshot.bind(base);
-  const baseSubscribe = base.subscribe.bind(base);
-  const baseDispatch = base.dispatch.bind(base);
+  const baseSnapshot = base.state.read.bind(base);
+  const baseSubscribe = base.state.watch.bind(base);
+  const baseDispatch = base.command.bind(base);
   let selected: SelectedGameId = null;
   let shownScreen = GAME_HOME_SCREEN;
   const listeners = new Set<() => void>();
-  return Object.assign(base, {
-    sync: () => {
-      synced = true;
-      for (const listener of listeners) listener();
-    },
-    getSnapshot: () => ({
-      ...baseSnapshot(),
-      ...GamesRoomAttr.selected(selected),
-      ...GamesRoomAttr.screen(shownScreen),
-      ...RoomMetaAttr.isSynced(synced),
-    }),
-    subscribe: (listener: () => void) => {
+  const watch = (listener: () => void) => {
       const unsub = baseSubscribe(listener);
       listeners.add(listener);
       return () => {
         unsub();
         listeners.delete(listener);
       };
+    };
+  return Object.assign(base, {
+    sync: () => {
+      synced = true;
+      for (const listener of listeners) listener();
     },
-    dispatch: (payload: Parameters<typeof base.dispatch>[0]) => {
+    state:readable(() => ({
+      ...baseSnapshot(),
+      ...GamesRoomAttr.selected(selected),
+      ...GamesRoomAttr.screen(shownScreen),
+
+    }),watch),
+    status:readable(()=>({...OFFLINE_STATUS,isSynced:synced,isConnected:synced}),watch),
+    command: (payload: Parameters<typeof base.command>[0]) => {
       if (SelectGame.is(payload)) {
         const prev = selected;
         selected = payload.payload.game;
@@ -486,10 +487,10 @@ test('space home shows Quick actions for puzzles and matchmaking and launches th
   fireEvent.click(screen.getByText('Play Board Tactics puzzles'));
 
   await waitFor(() => {
-    expect(GamesRoomAttr.selected.from(room.getSnapshot())).toBe(
+    expect(GamesRoomAttr.selected.from(room.state.read())).toBe(
       'example-board'
     );
-    expect(GamesRoomAttr.screen.from(room.getSnapshot())).toBe('puzzle');
+    expect(GamesRoomAttr.screen.from(room.state.read())).toBe('puzzle');
   });
 });
 
@@ -529,10 +530,10 @@ test('visiting a game action records it under Recent actions and persists across
   fireEvent.click(recentButton);
 
   await waitFor(() => {
-    expect(GamesRoomAttr.selected.from(second.room.getSnapshot())).toBe(
+    expect(GamesRoomAttr.selected.from(second.room.state.read())).toBe(
       'example-puzzle'
     );
-    expect(GamesRoomAttr.screen.from(second.room.getSnapshot())).toBe(
+    expect(GamesRoomAttr.screen.from(second.room.state.read())).toBe(
       'puzzle-library'
     );
   });
@@ -546,11 +547,11 @@ test('a game tapped before the room syncs opens at once and reaches the room onc
   await waitFor(() => {
     expect(screen.getByTestId('dummy-open-puzzles')).toBeTruthy();
   });
-  expect(GamesRoomAttr.selected.from(room.getSnapshot())).toBeNull();
+  expect(GamesRoomAttr.selected.from(room.state.read())).toBeNull();
 
   room.sync();
   await waitFor(() => {
-    expect(GamesRoomAttr.selected.from(room.getSnapshot())).toBe(
+    expect(GamesRoomAttr.selected.from(room.state.read())).toBe(
       'example-puzzle'
     );
   });

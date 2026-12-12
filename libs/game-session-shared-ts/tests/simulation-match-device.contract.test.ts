@@ -49,7 +49,7 @@ async function devices() {
 test('matched arrival rejects captured old proof, resets queued inputs, accepts current controller and serves followers', async () => {
   const { rig, old, phone } = await devices();
   try {
-    old.sendSignal(await input(old, 1, 20));
+    old.live.send(await input(old, 1, 20));
     await rig.settle();
     const delayed = SubmitMatchSimulationInput({
       spaceId: 'alice',
@@ -58,17 +58,17 @@ test('matched arrival rejects captured old proof, resets queued inputs, accepts 
       input: await input(old, 2),
     });
     transfer(rig);
-    old.sendSignal(delayed);
+    old.live.send(delayed);
     await rig.settle();
-    expect(rig.refusal(old.getSnapshot())).toContain('source space');
+    expect(old.status.read().lastError).toMatchObject({reason:expect.stringContaining('source space')});
     const current = await requestState(phone);
     expect(current.epoch).not.toBe(delayed.payload.input.payload.epoch);
-    phone.sendSignal(await input(phone, 1));
+    phone.live.send(await input(phone, 1));
     await rig.settle();
     await rig.advance(1);
     expect(heldCodec.decode((await requestState(old)).state)?.held).toBe(3);
     expect((await requestState(old)).acknowledged).toEqual({ white: 1 });
-    old.sendSignal(
+    old.live.send(
       SubmitMatchSimulationInput({
         spaceId: 'alice',
         clientId: 'phone',
@@ -92,7 +92,7 @@ test('matched arrival rejects captured old proof, resets queued inputs, accepts 
 test('silent takeover clears held input by the 250ms refresh plus read latency without waiting for another packet', async () => {
   const { rig, old, phone } = await devices();
   try {
-    old.sendSignal(await input(old, 1));
+    old.live.send(await input(old, 1));
     await rig.settle();
     await rig.advance(1);
     const before = await requestState(phone);
@@ -124,7 +124,7 @@ test('guest-space ownership, missing membership and absent viewing roster never 
       { ...state, ...SpaceDeviceControlAttr.roster([]) },
     ]) {
       rig.sourceStates.set('space:alice', invalid);
-      old.sendSignal(await input(old, 1));
+      old.live.send(await input(old, 1));
       await rig.settle();
     }
     await rig.advance(1);

@@ -134,7 +134,7 @@ test('a frame saved before a queued local choice cannot publish the earlier toke
     await requestLocalState(local);
     const current = () =>
       present(
-        GameSessionsAttr.from(room.getSnapshot()).current,
+        GameSessionsAttr.from(room.state.read()).current,
         'current game session'
       );
     const { observed, unsubscribe } = observeTokens(local, current);

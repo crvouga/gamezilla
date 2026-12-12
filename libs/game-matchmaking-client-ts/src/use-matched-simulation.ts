@@ -20,7 +20,6 @@ import {
   useOptionalFramePort,
   useOptionalVisibilityPort,
 } from '@pkgs/clock-client-ts/solid';
-import { RoomMetaAttr } from '@pkgs/room-root-client-ts/room-meta';
 import { useSpaceSessionStatus } from '@pkgs/space-ui-client-ts/space-shell';
 import { useTurnGames } from '@pkgs/turn-game-client-ts/turn-games-context';
 import type { GameSimulationControls } from '@pkgs/turn-game-shared-ts/game-presentation';
@@ -86,7 +85,7 @@ function connectPresentation(wiring: PresentationWiring): () => void {
   const acceptedRoom = () =>
     matchingMultiplayerRoomGame(
       untrack(current),
-      matchRoomGame(live.getSnapshot())
+      matchRoomGame(live.state.read())
     );
   const connection = connectSimulationPresentation({
     simulation: definition,
@@ -104,10 +103,10 @@ function connectPresentation(wiring: PresentationWiring): () => void {
     isReady: () =>
       untrack(online) &&
       acceptedRoom() !== null &&
-      RoomMetaAttr.isSynced.from(live.getSnapshot()),
-    send: live.sendSignal.bind(live),
-    subscribeSignal: live.subscribeSignal.bind(live),
-    subscribeRoom: live.subscribe.bind(live),
+      live.status.read().isSynced,
+    send: live.live.send,
+    subscribeSignal: live.live.watch,
+    subscribeRoom: listener=>{const a=live.state.watch(listener);const b=live.status.watch(listener);return ()=>{a();b()}},
     changed: setShown,
     measure: simulationReplicaMeasures('matched'),
     framed: simulationFrameMeasures('matched'),

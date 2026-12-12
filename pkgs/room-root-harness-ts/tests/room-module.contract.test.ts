@@ -11,11 +11,9 @@ import { connectPerson, framesOfKind, startServer } from './server-rig';
 
 const tally = {
   name: 'game-room',
-  commands: {
-    initialState: gameRoomModule.commands.initialState,
-    handleCommand: gameRoomModule.commands.handleCommand,
-    applyEvent: gameRoomModule.commands.applyEvent,
-  },
+  initial: gameRoomModule.initial,
+    decide: gameRoomModule.decide,
+    reduce: gameRoomModule.reduce,
 };
 
 test('the shared definition supplies canonical hashing and needs no runtime for turns', async () => {
@@ -29,8 +27,8 @@ test('the shared definition supplies canonical hashing and needs no runtime for 
     });
     const state = rig.server.getCommittedState();
     expect(readTally(state)).toBe(1);
-    expect(module.commands.hash(state)).toBe(
-      gameRoomModule.commands.hash(state)
+    expect(module.hash(state)).toBe(
+      gameRoomModule.hash(state)
     );
     expect(module.effects.recover(state)).toEqual([]);
     expect(module.live?.start).toBeUndefined();
@@ -61,7 +59,7 @@ test('runtime inputs commit through the same rules and preserve custom recovery 
   const rig = await startServer({ module });
   try {
     connectPerson(rig, 'alice');
-    await rig.server.handleClientMessage('alice', 'alice', {
+    await rig.server.peer('alice', 'alice').receive({
       v: WIRE_VERSION,
       kind: 'signal',
       id: 'runtime-command',
@@ -73,7 +71,7 @@ test('runtime inputs commit through the same rules and preserve custom recovery 
     expect(rig.storage.entries).toHaveLength(1);
     expect(errors).toEqual([]);
     expect(module.effects.recover).toBe(gameRoomModule.effects.recover);
-    expect(module.commands.hash).toBe(gameRoomModule.commands.hash);
+    expect(module.hash).toBe(gameRoomModule.hash);
   } finally {
     rig.server.dispose();
   }
@@ -103,7 +101,7 @@ test('the host owns runtime replacement and disposes each instance once', async 
   });
   const alice = connectPerson(rig, 'alice');
   try {
-    await rig.server.handleClientMessage('alice', 'alice', {
+    await rig.server.peer('alice', 'alice').receive({
       v: WIRE_VERSION,
       kind: 'signal',
       id: 'unsupported',
@@ -113,7 +111,7 @@ test('the host owns runtime replacement and disposes each instance once', async 
     expect(framesOfKind(alice.frames, 'rejected')[0]).toMatchObject({
       error: { type: ROOM_ERROR_TYPE.invalidCommand },
     });
-    await rig.server.hydrateFromStorage();
+    await rig.server.reload();
   } finally {
     rig.server.dispose();
     rig.server.dispose();

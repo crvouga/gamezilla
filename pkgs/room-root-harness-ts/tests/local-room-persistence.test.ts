@@ -26,14 +26,14 @@ test('a failed local save cannot confirm durability and a later save can recover
     ...ports,
   });
   try {
-    expect(room.dispatch(AddOne({}))).not.toBeNull();
-    await expect(room.flushIo()).rejects.toThrow('device storage full');
+    expect(room.command(AddOne({})).id).not.toBeNull();
+    await expect(room.persistence.flush()).rejects.toThrow('device storage full');
     storage.saveQueued = save;
-    expect(room.dispatch(AddOne({}))).not.toBeNull();
-    await room.flushIo();
+    expect(room.command(AddOne({})).id).not.toBeNull();
+    await room.persistence.flush();
     expect(storage.queue).toHaveLength(2);
-    expect(readTally(room.getSnapshot())).toBe(2);
+    expect(readTally(room.state.read())).toBe(2);
   } finally {
-    room.destroy();
+    room.close();
   }
 });

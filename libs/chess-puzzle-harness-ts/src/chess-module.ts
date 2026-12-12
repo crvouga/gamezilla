@@ -44,15 +44,14 @@ export function createChessModule(
 ): RoomModule<RoomState, Message, Message, string> {
   return defineRoom<RoomState, Message, Message, string>({
     name: 'chess',
-    commands: {
-      initialState(): RoomState {
+    initial(): RoomState {
         const state: RoomState = {};
         for (const module of modules) {
           Object.assign(state, module.initialState?.() ?? {});
         }
         return state;
       },
-      handleCommand(state, command: RoomCommand, identity): HandleResult {
+      decide(state, command: RoomCommand, identity): HandleResult {
         const msg = isMessageEnvelope(command.payload) ? command.payload : null;
         if (msg === null) {
           return reject({
@@ -77,11 +76,10 @@ export function createChessModule(
             })
         );
       },
-      applyEvent(state, event: Message): RoomState {
+      reduce(state, event: Message): RoomState {
         const ev = isMessageEnvelope(event) ? event : null;
         if (ev === null) return state;
         return eventReducer.dispatch(state, undefined, ev, (s) => s);
       },
-    },
   });
 }

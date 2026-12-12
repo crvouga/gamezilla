@@ -114,7 +114,7 @@ type SpaceCommandRoute = {
 function composedAudience(
   games: readonly GameDefinition[]
 ): Pick<
-  RoomModule<RoomState, Message, Message, string>['commands'],
+  RoomModule<RoomState, Message, Message, string>,
   'audience'
 > {
   const deciders = games.flatMap((game) =>
@@ -341,17 +341,15 @@ export function createSpaceModule(
     ...defineRoom<RoomState, Message, Message, string>({
       name,
       ...composedRuntime(games),
-      commands: {
-        ...composedAudience(games),
-        initialState: (): RoomState => buildInitialState(games),
-        handleCommand: (state, command, identity) =>
+      ...composedAudience(games),
+        initial: (): RoomState => buildInitialState(games),
+        decide: (state, command, identity) =>
           handleSpaceCommand(route, state, command, identity),
-        applyEvent(state: RoomState, event: Message): RoomState {
+        reduce(state: RoomState, event: Message): RoomState {
           const ev = isMessageEnvelope(event) ? event : null;
           if (ev === null) return state;
           return reduce(state, ev);
         },
-      },
       connections: {
         view: spaceConnectionView,
         availabilityChange: availabilityChangeOf(games, reduce),

@@ -28,7 +28,7 @@ async function send(
   person: string,
   frame: unknown
 ): Promise<void> {
-  await rig.server.handleClientMessage(person, person, frame);
+  await rig.server.peer(person, person).receive(frame);
 }
 
 async function sendAddOne(rig: ServerRig, person: string, id: string) {
@@ -199,7 +199,7 @@ describe('room server: roster', () => {
 
   test('a closed connection leaves the roster and is sent no roster after it', async () => {
     const rig = await serverWith(['bob']);
-    rig.server.unregisterConnection('bob');
+    rig.server.detach('bob');
     expect(rig.server.getRoster()).toEqual([]);
     expect(framesOfKind(connection(rig, 'bob').frames, 'roster')).toHaveLength(
       1
@@ -224,7 +224,7 @@ describe('room server: presence', () => {
     });
     connectPerson(rig, 'bob');
     await rig.server.readCommittedState();
-    rig.server.unregisterConnection('bob');
+    rig.server.detach('bob');
     await rig.server.readCommittedState();
     expect(seen).toEqual([['bob'], []]);
     expect(tally(rig)).toBe(1);
@@ -255,20 +255,15 @@ describe('room server: who counts as present', () => {
     connectPerson(rig, 'alice');
     await rig.server.readCommittedState();
     const connectBob = async (id: string, clientId: string) => {
-      rig.server.registerConnection(
-        id,
-        () => {},
-        { id: 'bob', clientId },
-        { grants: [] }
-      );
+      rig.server.attach({id:id,send:() => {},actor:{ id: 'bob', clientId },...{ grants: [] }});
       await rig.server.readCommittedState();
     };
     await connectBob('bob-lobby', 'lobby:bob');
     await connectBob('bob-viewing', 'bob');
     await connectBob('bob-phone', 'bob-phone');
-    rig.server.unregisterConnection('bob-phone');
+    rig.server.detach('bob-phone');
     await rig.server.readCommittedState();
-    rig.server.unregisterConnection('bob-viewing');
+    rig.server.detach('bob-viewing');
     await rig.server.readCommittedState();
     expect(seen).toEqual([
       ['alice'],

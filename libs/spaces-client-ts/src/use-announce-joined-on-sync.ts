@@ -1,13 +1,12 @@
 import { useMyId } from '@libs/auth-client-ts/use-current-user';
 import { markSpaceJoinAnnouncedMutation } from '@libs/spaces-shared-ts/mark-join-announced-mutation';
 import { AnnounceMemberJoined } from '@libs/spaces-shared-ts/space-log-messages';
-import { RoomMetaAttr } from '@pkgs/room-root-client-ts/room-meta';
+import {useSpaceRoomStatusField} from './use-space-room-selector';
 import { useMutationClient } from '@pkgs/sync-engine-client-ts/mutation-client-context';
 import { type Accessor, createEffect } from 'solid-js';
 import { useSpaceOpenSession } from './use-open-space-session-ids';
 import {
   useSpaceRoomDispatch,
-  useSpaceRoomSelector,
 } from './use-space-room-selector';
 
 function dispatchJoinAnnounce(
@@ -20,7 +19,7 @@ function dispatchJoinAnnounce(
 export function useAnnounceJoinedOnSync(spaceId: Accessor<string>): void {
   const dispatch = useSpaceRoomDispatch();
   const myId = useMyId();
-  const synced = useSpaceRoomSelector(RoomMetaAttr.isSynced.from);
+  const synced = useSpaceRoomStatusField('isSynced');
   const session = useSpaceOpenSession(spaceId);
   const mutationClient = useMutationClient();
   const announcedSpaceRef: { current: string | null } = { current: null };

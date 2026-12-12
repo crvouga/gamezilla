@@ -77,14 +77,14 @@ export class SpaceRoomFactory {
       timers: this.timers,
       createId: this.createId,
       ...(params.onError === undefined ? {} : { onError: params.onError }),
-      prepareCommand: (state, payload) =>
+      prepareCommand: (state, payload,status) =>
         params.clientId === undefined
           ? payload
-          : prepareSpaceDeviceCommand(state, payload, myId, params.clientId()),
-      prepareSignal: (state, payload) =>
+          : prepareSpaceDeviceCommand(state, payload, myId, params.clientId(),status),
+      prepareSignal: (state, payload,status) =>
         params.clientId === undefined
           ? payload
-          : prepareSpaceDeviceCommand(state, payload, myId, params.clientId()),
+          : prepareSpaceDeviceCommand(state, payload, myId, params.clientId(),status),
       effectHandlers: [
         {
           apply: (effect) =>
@@ -101,7 +101,7 @@ export class SpaceRoomFactory {
         topic,
         canControl: () =>
           params.clientId === undefined ||
-          spaceDeviceCanControl(room.getSnapshot(), myId, params.clientId()),
+          spaceDeviceCanControl(room.state.read(), myId, params.clientId()),
       });
     return room;
   }
@@ -110,16 +110,14 @@ export class SpaceRoomFactory {
     const { module, hostsSpace, myId } = params;
     return {
       ...module,
-      commands: {
-        ...module.commands,
-        initialState: () =>
+      initial: () =>
           initialDeviceState(
-            module.commands.initialState(),
+            module.initial(),
             myId,
             params.clientId?.()
           ),
-        handleCommand: (state, command, identity) => {
-          const result = module.commands.handleCommand(
+        decide: (state, command, identity) => {
+          const result = module.decide(
             hostsSpace ? withHostSeat(state, myId, this.clock) : state,
             params.clientId === undefined
               ? command
@@ -130,7 +128,6 @@ export class SpaceRoomFactory {
             ? { ok: true, events: [] }
             : result;
         },
-      },
     };
   }
 }

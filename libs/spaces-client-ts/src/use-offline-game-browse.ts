@@ -2,7 +2,7 @@ import { useMyId } from '@libs/auth-client-ts/use-current-user';
 import type { SelectedGameId } from '@libs/spaces-shared-ts/games';
 import { SelectGame } from '@libs/spaces-shared-ts/games';
 import { useLogger } from '@pkgs/logger-client-ts/solid';
-import { RoomMetaAttr } from '@pkgs/room-root-client-ts/room-meta';
+import {useSpaceRoomStatusField} from './use-space-room-selector';
 import { useSecureStorageStore } from '@pkgs/secure-storage-root-client-ts/solid';
 import { useSpaceSessionStatus } from '@pkgs/space-ui-client-ts/space-shell';
 import { useSyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-context';
@@ -10,7 +10,6 @@ import { createEffect, createMemo, createSignal, untrack } from 'solid-js';
 import { useSpaceRoomSessionId } from './space-room-context';
 import {
   useSpaceRoomDispatch,
-  useSpaceRoomSelector,
 } from './use-space-room-selector';
 
 type LocalBrowse =
@@ -71,7 +70,7 @@ function usePromoteStoredBrowse(
   const dispatch = useSpaceRoomDispatch();
   const engine = useSyncEngine();
   const session = useSpaceSessionStatus();
-  const synced = useSpaceRoomSelector(RoomMetaAttr.isSynced.from);
+  const synced = useSpaceRoomStatusField('isSynced');
   const promotion = { active: false };
   createEffect(
     () => ({
@@ -117,7 +116,7 @@ export function useOfflineGameBrowse(
   const engine = useSyncEngine();
   const { local, choose } = stored;
   const session = useSpaceSessionStatus();
-  const synced = useSpaceRoomSelector(RoomMetaAttr.isSynced.from);
+  const synced = useSpaceRoomStatusField('isSynced');
   const live = (): boolean => engine.status().online && synced();
   usePromoteStoredBrowse(stored, selectedGame);
   return {

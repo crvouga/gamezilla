@@ -17,7 +17,7 @@ import {
 } from '@libs/spaces-client-ts/use-space-room-selector';
 import { useClock, useTimers } from '@pkgs/clock-client-ts/solid';
 import { useNamedRoomRoster } from '@pkgs/room-root-client-ts/room-clients-context';
-import { RoomMetaAttr } from '@pkgs/room-root-client-ts/room-meta';
+import {useSpaceRoomStatusField} from '@libs/spaces-client-ts/use-space-room-selector';
 import type {
   RoomCommandPayload,
   RoomState,
@@ -35,8 +35,8 @@ function useHostRefusal(): (choice: GameSessionChoice) => string {
   const hostConnection = useSpaceHostConnection();
   const hostId = useSpaceColumn(() => spaceId() ?? '', SpaceField.hostMemberId);
   const roster = useNamedRoomRoster(SPACE_ROOM_NAME);
-  const connected = useSpaceRoomSelector(RoomMetaAttr.isConnected.from);
-  const hasRoster = useSpaceRoomSelector(RoomMetaAttr.hasRoster.from);
+  const connected = useSpaceRoomStatusField('isConnected');
+  const hasRoster = useSpaceRoomStatusField('hasRoster');
   const myId = useMyId();
   const engine = useSyncEngine();
   return (choice: GameSessionChoice): string => {
@@ -52,7 +52,7 @@ function useHostRefusal(): (choice: GameSessionChoice) => string {
       !(hostAbsent || hostConnection() === 'host-offline')
     )
       return '';
-    const snapshot = rooms.getEntry(spaceId() ?? '')?.room.getSnapshot();
+    const snapshot = rooms.getEntry(spaceId() ?? '')?.room.state.read();
     return (
       gameSessionCreatorRefusal(
         snapshot === undefined ? null : GameSessionsAttr.from(snapshot).current,
@@ -79,7 +79,7 @@ function currentGameSession(
   rooms: ReturnType<typeof useSpaceOpenRooms>,
   spaceId: string | null | undefined
 ) {
-  const snapshot = rooms.getEntry(spaceId ?? '')?.room.getSnapshot();
+  const snapshot = rooms.getEntry(spaceId ?? '')?.room.state.read();
   return snapshot === undefined
     ? null
     : GameSessionsAttr.from(snapshot).current;

@@ -47,11 +47,11 @@ function addPeer(session: Session, kit: RoomHarnessRuntime, id: string): Peer {
   const replica = new SimulationReplica({
     simulation,
     clock: session.ports.clock,
-    send: room.sendSignal.bind(room),
+    send: room.live.send.bind(room),
     measure: () => {},
   });
   const peer: Peer = { replica, snapshot: null };
-  const unsubscribe = room.subscribeSignal((message) => {
+  const unsubscribe = room.live.watch((message) => {
     if (!SimulationStateChanged.is(message)) return;
     peer.snapshot = message.payload;
     replica.receive(message, message.payload.epoch);
@@ -60,7 +60,7 @@ function addPeer(session: Session, kit: RoomHarnessRuntime, id: string): Peer {
     unsubscribe();
     replica.reset();
   });
-  room.sendSignal(RequestSimulationSnapshot({ version: 1 }));
+  room.live.send(RequestSimulationSnapshot({ version: 1 }));
   return peer;
 }
 

@@ -10,14 +10,14 @@ const crash: Assert = Assert.crash();
 
 export async function loadRoomSnapshot<S extends RoomState, Identity>(
   module: Pick<
-    RoomDispatch<S, Identity>['commands'],
-    'initialState' | 'applyEvent'
+    RoomDispatch<S, Identity>,
+    'initial' | 'reduce'
   >,
   storage: RoomStorage,
   topic: string
 ) {
   const entries = await storage.loadEventsAfter(topic, 0);
-  let state = module.initialState();
+  let state = module.initial();
   for (const entry of entries) {
     crash.ok(
       isMessageEnvelope(entry.event),
@@ -25,7 +25,7 @@ export async function loadRoomSnapshot<S extends RoomState, Identity>(
       { event: entry.event }
     );
     if (!RoomCacheInvalidated.is(entry.event))
-      state = module.applyEvent(state, entry.event);
+      state = module.reduce(state, entry.event);
   }
   const lastSeq =
     entries.length > 0

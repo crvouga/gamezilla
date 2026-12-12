@@ -111,17 +111,15 @@ export type RoomModule<
   Identity = unknown,
 > = {
   readonly name: RoomModuleName;
-  readonly commands: {
-    initialState(): S;
-    handleCommand(
+  initial(): S;
+    decide(
       state: S,
       command: RoomCommand<C>,
       identity: Identity
     ): HandleResult<E>;
-    applyEvent(state: S, event: E): S;
+    reduce(state: S, event: E): S;
     audience?(event: E): readonly string[] | null;
     hash(state: S): string;
-  };
   readonly effects: {
     recover(state: S): readonly RoomEffect[];
     readonly handlers: readonly RoomEffectHandler[];

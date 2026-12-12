@@ -56,12 +56,8 @@ test('a queued signal from a removed connection cannot run as its replacement', 
     },
   });
   connectPerson(rig, 'alice');
-  const queued = rig.server.handleClientMessage(
-    'alice',
-    'alice',
-    signalFrame('point-1')
-  );
-  rig.server.unregisterConnection('alice');
+  const queued = rig.server.peer('alice', 'alice').receive(signalFrame('point-1'));
+  rig.server.detach('alice');
   connectPerson(rig, 'alice');
   await queued;
   expect(calls).toBe(0);
@@ -91,7 +87,7 @@ test('signals reuse room authorization and never write the event log or command 
     },
   });
   connectPerson(rig, 'alice', ['control-token']);
-  await rig.server.handleClientMessage('alice', 'alice', signalFrame());
+  await rig.server.peer('alice', 'alice').receive(signalFrame());
   expect(received).toHaveLength(1);
   expect(received[0]).toMatchObject({
     identity: 'alice',
@@ -131,9 +127,9 @@ test('denied, expired and unregistered connections cannot deliver transient cont
   });
   const bob = connectPerson(rig, 'bob');
   const alice = connectPerson(rig, 'alice', ['session-until:0']);
-  await rig.server.handleClientMessage('bob', 'bob', signalFrame());
-  await rig.server.handleClientMessage('alice', 'alice', signalFrame());
-  await rig.server.handleClientMessage('absent', 'absent', signalFrame());
+  await rig.server.peer('bob', 'bob').receive(signalFrame());
+  await rig.server.peer('alice', 'alice').receive(signalFrame());
+  await rig.server.peer('absent', 'absent').receive(signalFrame());
   expect(calls).toBe(0);
   expect(framesOfKind(bob.frames, 'rejected')).toEqual([
     {
@@ -164,7 +160,7 @@ test('a signal handler owns value validation and refuses without a durable rejec
     },
   });
   const alice = connectPerson(rig, 'alice');
-  await rig.server.handleClientMessage('alice', 'alice', signalFrame());
+  await rig.server.peer('alice', 'alice').receive(signalFrame());
   expect(framesOfKind(alice.frames, 'rejected')).toHaveLength(1);
   expect(rig.storage.dedup.size).toBe(0);
 });
@@ -192,38 +188,38 @@ test('snapshots fan out once on room transport with audience and session lifetim
 test('offline controls are refused, never queued, and never replayed after reconnect', async () => {
   const rig = await openClient();
   try {
-    expect(rig.room.sendSignal(AddOne({}))).toBeNull();
+    expect(rig.room.live.send(AddOne({}))).toBeNull();
     rig.transport.deliver(welcome([]));
-    expect(rig.room.sendSignal(AddOne({}))).toStartWith('signal:');
-    expect(rig.room.getPendingQueueIds()).toEqual([]);
-    expect(rig.room.getLog()).toEqual([]);
+    expect(rig.room.live.send(AddOne({}))).toStartWith('signal:');
+    expect(rig.room.diagnostics.pendingIds()).toEqual([]);
+    expect(rig.room.history.read()).toEqual([]);
     expect(rig.handles()).toBe(0);
     expect(rig.storage.queueSaves).toBe(0);
     rig.transport.close();
-    expect(rig.room.sendSignal(AddOne({}))).toBeNull();
+    expect(rig.room.live.send(AddOne({}))).toBeNull();
     rig.transport.connect();
-    expect(rig.room.sendSignal(AddOne({}))).toBeNull();
+    expect(rig.room.live.send(AddOne({}))).toBeNull();
     rig.transport.deliver(welcome([]));
     expect(framesOfKind(rig.transport.sent, 'signal')).toHaveLength(1);
   } finally {
-    rig.room.destroy();
+    rig.room.close();
   }
 });
 
 test('transient subscriptions receive synced frames and release listeners on teardown', async () => {
   const rig = await openClient();
   const signals: Message[] = [];
-  rig.room.subscribeSignal((payload) => signals.push(payload));
+  rig.room.live.watch((payload) => signals.push(payload));
   const frame = { v: WIRE_VERSION, kind: 'signal', payload: AddOne({}) };
   rig.transport.deliver(frame);
   expect(signals).toEqual([]);
   rig.transport.deliver(welcome([]));
   rig.transport.deliver(frame);
   expect(signals).toEqual([AddOne({})]);
-  expect(rig.room.getLog()).toEqual([]);
-  expect(readTally(rig.room.getSnapshot())).toBe(0);
-  rig.room.destroy();
+  expect(rig.room.history.read()).toEqual([]);
+  expect(readTally(rig.room.state.read())).toBe(0);
+  rig.room.close();
   rig.transport.deliver(frame);
   expect(signals).toHaveLength(1);
-  expect(rig.room.sendSignal(AddOne({}))).toBeNull();
+  expect(rig.room.live.send(AddOne({}))).toBeNull();
 });

@@ -1,3 +1,4 @@
+import {readable} from '@pkgs/room-root-client-ts/room-client';
 import { connectRoomSimulation } from '@libs/game-session-client-ts/room-simulation-session';
 import type { SimulationPresentation } from '@libs/game-session-client-ts/simulation-presentation-session';
 import { GameSessionsAttr } from '@libs/game-session-shared-ts/game-session-state';
@@ -9,7 +10,7 @@ import { raceGame } from './reference-race-game';
 import { virtualFrames } from './virtual-frames';
 
 type Options = Parameters<typeof connectRoomSimulation>[0];
-type Message = Parameters<Options['room']['sendSignal']>[0];
+type Message = Parameters<Options['room']['live']['send']>[0];
 
 import type { DeviceSimulation } from './reference-device-simulation';
 export class SimulationDevice {
@@ -28,36 +29,33 @@ export class SimulationDevice {
     private readonly rig: DeviceSimulation,
     private readonly clientId: string
   ) {
+    const watch = (listener:()=>void)=>{rig.changed.add(listener);return ()=>{rig.changed.delete(listener)};};
     this.room = {
-      getSnapshot: () => rig.state,
-      subscribe: (listener) => {
-        rig.changed.add(listener);
-        return () => {
-          rig.changed.delete(listener);
-        };
-      },
-      subscribeSignal: (listener) => {
+      state:readable(()=>rig.state,watch),
+      status:readable(()=>rig.status,watch),
+      live:{
+      watch: (listener) => {
         rig.receivers.add(listener);
         return () => {
           rig.receivers.delete(listener);
         };
       },
-      sendSignal: (message) => {
+      send: (message) => {
         this.sent.push(message);
         rig.emit(message);
         return rig.nextId();
       },
-      dispatch: (message) => this.dispatch(message),
-      flushIo: () => Promise.resolve(),
-      loadLiveState: () => {
+      },command:message=>({id:this.dispatch(message),error:null}),persistence:{
+      flush: () => Promise.resolve(),
+      load: () => {
         this.loadCount++;
         return this.load();
       },
-      saveLiveState: (message) => {
+      save: (message) => {
         this.saved.push(message);
         return Promise.resolve(true);
       },
-    };
+    }};
   }
   private dispatch(message: Message) {
     const rig = this.rig;

@@ -3,7 +3,7 @@ import { useSyncedProfiles } from '@libs/profile-client-ts/use-synced-profiles';
 import { isViewingSpaceClient } from '@libs/spaces-device-shared-ts/space-presence-client-id';
 import { SpaceMembersRoomAttr } from '@libs/spaces-shared-ts/space-members-messages';
 import { useNamedRoomRoster } from '@pkgs/room-root-client-ts/room-clients-context';
-import { RoomMetaAttr } from '@pkgs/room-root-client-ts/room-meta';
+import {useSpaceRoomStatusField} from './use-space-room-selector';
 import type { RoomActor } from '@pkgs/room-root-shared-ts/types';
 import { type Accessor, createMemo } from 'solid-js';
 import {
@@ -19,8 +19,8 @@ import {
 
 export function useConnectedSpaceRoster(): Accessor<readonly RoomActor[]> {
   const roster = useNamedRoomRoster(SPACE_ROOM_NAME);
-  const connected = useSpaceRoomSelector(RoomMetaAttr.isConnected.from);
-  const synced = useSpaceRoomSelector(RoomMetaAttr.isSynced.from);
+  const connected = useSpaceRoomStatusField('isConnected');
+  const synced = useSpaceRoomStatusField('isSynced');
   const spaceId = useSpaceRoomSessionId();
   if (!useHasSpaceRoomSession())
     return createMemo(() => (connected() && synced() ? roster() : []));

@@ -33,8 +33,8 @@ test('real room transport delivers authoritative tick/state/acks to players and 
   try {
     const alice = await rig.connect('alice');
     const bob = await rig.connect('bob');
-    alice.sendSignal(input('first', 1, 1));
-    bob.sendSignal(input('second', 1, 1, 7));
+    alice.live.send(input('first', 1, 1));
+    bob.live.send(input('second', 1, 1, 7));
     await requestState(alice);
     await requestState(bob);
     rig.clock.advance(50);
@@ -56,7 +56,7 @@ test('real room transport delivers authoritative tick/state/acks to players and 
     ).toHaveLength(0);
     expect(
       alice
-        .getLog()
+        .history.read()
         .filter(
           (entry) =>
             !SpaceDeviceControlChanged.is(entry.event) &&
@@ -75,10 +75,10 @@ test('spectators, another seat, stale rounds and malformed controls never enter 
   try {
     const alice = await rig.connect('alice');
     const eve = await rig.connect('eve');
-    eve.sendSignal(input('first', 1, 1));
-    alice.sendSignal(input('second', 1, 1));
-    alice.sendSignal(input('first', 1, 1, 100));
-    alice.sendSignal(
+    eve.live.send(input('first', 1, 1));
+    alice.live.send(input('second', 1, 1));
+    alice.live.send(input('first', 1, 1, 100));
+    alice.live.send(
       SubmitSimulationInput({
         version: 1,
         epoch: 'race-round-0',
@@ -110,9 +110,9 @@ test('duplicate and reordered input packets apply once in stable player/sequence
   const rig = await simulationRoom();
   try {
     const alice = await rig.connect('alice');
-    alice.sendSignal(input('first', 2, 1, 8));
-    alice.sendSignal(input('first', 1, 1, 3));
-    alice.sendSignal(input('first', 2, 1, 8));
+    alice.live.send(input('first', 2, 1, 8));
+    alice.live.send(input('first', 1, 1, 3));
+    alice.live.send(input('first', 2, 1, 8));
     await requestState(alice);
     rig.clock.advance(50);
     expect(rig.simulation.snapshot().state.inputs).toEqual([
@@ -130,7 +130,7 @@ test('interrupting execution clears queued controls and paused wall time never b
   const rig = await simulationRoom();
   try {
     const alice = await rig.connect('alice');
-    alice.sendSignal(input('first', 1, 1));
+    alice.live.send(input('first', 1, 1));
     await requestState(alice);
     rig.authority.setPaused(true);
     rig.clock.advance(60_000);
@@ -186,7 +186,7 @@ test('a held control its round trip made late applies at the next tick', async (
     const alice = await rig.connect('alice');
     rig.clock.advance(100);
     const committed = rig.simulation.snapshot().tick;
-    alice.sendSignal(input('first', 1, committed - 2));
+    alice.live.send(input('first', 1, committed - 2));
     await requestState(alice);
     rig.clock.advance(1000 / 60);
     expect(rig.simulation.snapshot().state.inputs).toEqual([
@@ -194,7 +194,7 @@ test('a held control its round trip made late applies at the next tick', async (
     ]);
     expect(rig.errors).toEqual([]);
     rig.clock.advance(2500);
-    alice.sendSignal(input('first', 2, committed));
+    alice.live.send(input('first', 2, committed));
     await requestState(alice);
     rig.clock.advance(1000 / 60);
     expect(rig.simulation.snapshot().state.inputs).toHaveLength(1);

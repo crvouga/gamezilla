@@ -108,9 +108,8 @@ function keepDeletedPeople(
 
 export const matchRoomModule = defineRoom<RoomState, Message, Message, string>({
   name: MATCH_ROOM_MODULE,
-  commands: {
-    initialState: () => ({}),
-    handleCommand(state, command, identity) {
+  initial: () => ({}),
+    decide(state, command, identity) {
       if (
         identity !== ROOM_SERVICE_IDENTITY ||
         !MultiplayerGameChanged.is(command.payload)
@@ -130,10 +129,9 @@ export const matchRoomModule = defineRoom<RoomState, Message, Message, string>({
         current === null ? game : keepDeletedPeople(current, game);
       return { ok: true, events: [MultiplayerGameChanged(published)] };
     },
-    applyEvent(state, event) {
+    reduce(state, event) {
       return MultiplayerGameChanged.is(event)
         ? { ...state, [MATCH_GAME_KEY]: event.payload }
         : state;
     },
-  },
 });

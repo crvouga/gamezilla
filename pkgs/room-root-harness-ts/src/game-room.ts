@@ -337,8 +337,7 @@ export const gameRoomModule = defineRoom<RoomState, Message, Message, string>({
       };
     },
   },
-  commands: {
-    initialState(): RoomState {
+  initial(): RoomState {
       return {
         ...tallyAttr(0),
         ...ownerAttr(null),
@@ -353,7 +352,7 @@ export const gameRoomModule = defineRoom<RoomState, Message, Message, string>({
         ...initialNotes(),
       };
     },
-    handleCommand(
+    decide(
       state: RoomState,
       command: RoomCommand,
       identity: string
@@ -378,7 +377,7 @@ export const gameRoomModule = defineRoom<RoomState, Message, Message, string>({
       );
     },
     audience: noteAudience,
-    applyEvent(state: RoomState, event: Message): RoomState {
+    reduce(state: RoomState, event: Message): RoomState {
       const noted = reduceNote(state, event);
       if (noted !== null) return noted;
       if (ClockAvailabilityChanged.is(event))
@@ -429,7 +428,6 @@ export const gameRoomModule = defineRoom<RoomState, Message, Message, string>({
       }
       return state;
     },
-  },
 });
 
 export function readTally(state: RoomState): number {

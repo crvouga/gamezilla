@@ -16,7 +16,7 @@ export type ScheduledCommandSink = {
 };
 
 export type ScheduledDispatchSink = {
-  dispatch(payload: Message): unknown;
+  command(payload: Message): unknown;
 };
 
 export function scheduledCommandSink<

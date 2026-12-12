@@ -14,7 +14,7 @@ import {
   SpaceDeviceControlAttr,
 } from '@libs/spaces-shared-ts/space-device-control';
 import { useTimers } from '@pkgs/clock-client-ts/solid';
-import { RoomMetaAttr } from '@pkgs/room-root-client-ts/room-meta';
+import {useSpaceRoomStatusField} from '@libs/spaces-client-ts/use-space-room-selector';
 import { createEffect, createMemo, createSignal, onCleanup } from 'solid-js';
 
 const UPDATE_INTERVAL_MS = 50;
@@ -46,7 +46,7 @@ function createPreviewSender(
     heartbeat = undefined;
     staged = undefined;
     if (sent !== undefined && sent.room === source())
-      sent.room.sendSignal(
+      sent.room.live.send(
         PreviewPuzzlePath({ ...sent.preview, action: null })
       );
     sent = undefined;
@@ -59,7 +59,7 @@ function createPreviewSender(
       sent.room === source() &&
       samePosition(sent.preview, scope())
     )
-      sent.room.sendSignal(PreviewPuzzlePath(sent.preview));
+      sent.room.live.send(PreviewPuzzlePath(sent.preview));
   }
 
   function publish(room: Room) {
@@ -73,7 +73,7 @@ function createPreviewSender(
     )
       return;
     const preview = { ...next.scope, action: next.read() };
-    room.sendSignal(PreviewPuzzlePath(preview));
+    room.live.send(PreviewPuzzlePath(preview));
     sent = { room, preview };
     heartbeat ??= timers.setInterval(keepAlive, KEEP_ALIVE_MS);
   }
@@ -99,7 +99,7 @@ function createPreviewReceiver(
     setRemote(null);
     if (current === undefined) return;
     let expiry: ReturnType<typeof timers.setTimeout> | undefined;
-    const stop = current.subscribeSignal((signal) => {
+    const stop = current.live.watch((signal) => {
       if (!PreviewPuzzlePath.is(signal)) return;
       const preview = signal.payload;
       if (preview.attemptId !== scope().attemptId) return;
@@ -131,8 +131,8 @@ export function usePuzzlePathPreview(
   const spaceId = useSpaceRoomSessionId();
   const entry = useSpaceOpenRoomEntry(() => spaceId() ?? '');
   const controls = useSpaceRoomSelector(SpaceDeviceControlAttr.controls.from);
-  const synced = useSpaceRoomSelector(RoomMetaAttr.isSynced.from);
-  const connected = useSpaceRoomSelector(RoomMetaAttr.isConnected.from);
+  const synced = useSpaceRoomStatusField('isSynced');
+  const connected = useSpaceRoomStatusField('isConnected');
   const following = createMemo(() => {
     const controller = controls()[me()];
     return controller !== undefined && controller.clientId !== clientId();

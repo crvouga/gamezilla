@@ -49,7 +49,7 @@ export async function startServer(
     ...(opts.effectHandlers && { effectHandlers: opts.effectHandlers }),
     ...(opts.authorize !== undefined ? { authorize: opts.authorize } : {}),
   });
-  await server.hydrateFromStorage();
+  await server.ready;
   return {
     server,
     storage,
@@ -64,12 +64,7 @@ export function connectPerson(
   grants: readonly string[] = []
 ): Connection {
   const connection: Connection = { id: person, frames: [] };
-  rig.server.registerConnection(
-    person,
-    (frame) => connection.frames.push(frame),
-    { id: person, clientId: person },
-    { grants }
-  );
+  rig.server.attach({id:person,send:(frame) => connection.frames.push(frame),actor:{ id: person, clientId: person },...{ grants }});
   rig.connections.set(person, connection);
   return connection;
 }

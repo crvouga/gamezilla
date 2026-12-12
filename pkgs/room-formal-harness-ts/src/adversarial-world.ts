@@ -151,21 +151,16 @@ export class AdversarialWorld {
       effectHandlers: [schedule.handler],
     });
     schedule.bindInject((command) => this.server.injectCommand(command));
-    await this.guard(() => this.server.hydrateFromStorage());
+    await this.guard(() => this.server.ready);
     for (const person of this.connected) this.register(person);
   }
 
   private register(person: Person): void {
-    this.server.registerConnection(
-      person,
-      (frame) => {
+    this.server.attach({id:person,send:(frame) => {
         const list = this.frames.get(person) ?? [];
         list.push(structuredClone(frame));
         this.frames.set(person, list);
-      },
-      { id: person, clientId: person },
-      { grants: person === 'host' ? ['lead'] : [] }
-    );
+      },actor:{ id: person, clientId: person },...{ grants: person === 'host' ? ['lead'] : [] }});
   }
 
   connect(person: Person): void {
@@ -176,7 +171,7 @@ export class AdversarialWorld {
 
   disconnect(person: Person): void {
     if (!this.connected.delete(person)) return;
-    this.server.unregisterConnection(person);
+    this.server.detach(person);
   }
 
   canWrite(person: Person): boolean {
@@ -196,7 +191,7 @@ export class AdversarialWorld {
     known.writable ||= this.canWrite(person);
     this.submissions.set(id, known);
     await this.guard(() =>
-      this.server.handleClientMessage(person, person, {
+      this.server.peer(person, person).receive({
         v: WIRE_VERSION,
         kind: ROOM_WIRE_KIND.command,
         id,
@@ -209,7 +204,7 @@ export class AdversarialWorld {
   async sync(person: Person, fromSeq: number): Promise<void> {
     if (!this.connected.has(person)) return;
     await this.guard(() =>
-      this.server.handleClientMessage(person, person, {
+      this.server.peer(person, person).receive({
         v: WIRE_VERSION,
         kind: ROOM_WIRE_KIND.sync,
         fromSeq,
@@ -244,7 +239,7 @@ export class AdversarialWorld {
   forgeIdentity(person: Person, as: Person): boolean {
     if (!this.connected.has(person) || person === as) return true;
     try {
-      void this.server.handleClientMessage(person, as, {
+      void this.server.peer(person, as).receive({
         v: WIRE_VERSION,
         kind: ROOM_WIRE_KIND.command,
         id: this.freshId(),

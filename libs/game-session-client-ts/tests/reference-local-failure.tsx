@@ -79,10 +79,8 @@ function localModule(game: GameSession, now: () => number) {
   });
   return {
     ...base,
-    commands: {
-      ...base.commands,
-      initialState: () => ({
-        ...base.commands.initialState(),
+    initial: () => ({
+        ...base.initial(),
         ...SpaceDeviceControlAttr.controls({
           alice: { clientId: 'alice-tab', token: 'initial' },
         }),
@@ -90,7 +88,6 @@ function localModule(game: GameSession, now: () => number) {
         ...SpaceMembersRoomAttr.seats({ alice: { joinedAt: '2026-10-24' } }),
         ...GameSessionsAttr({ current: game, history: [] }),
       }),
-    },
   };
 }
 

@@ -88,12 +88,12 @@ function openMatchRoom(
     prepareSignal: (_state, payload) => ports.prepareSignal(payload),
   }).then((value) => {
     opened = value;
-    if (disposed) value.destroy();
+    if (disposed) value.close();
     else ports.setRoom(value);
   });
   return () => {
     disposed = true;
-    opened?.destroy();
+    opened?.close();
     transport.destroy();
     ports.setRoom(null);
   };

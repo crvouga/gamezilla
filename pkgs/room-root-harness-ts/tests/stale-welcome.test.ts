@@ -22,13 +22,13 @@ test('a stale duplicate of a partial welcome leaves the caught-up part and the c
   const total = MAX_WELCOME_ENTRIES_PER_FRAME * 2 + 7;
   const first = batch(0, MAX_WELCOME_ENTRIES_PER_FRAME, total);
   rig.transport.deliver(first);
-  expect(rig.room.getLastSeq()).toBe(MAX_WELCOME_ENTRIES_PER_FRAME);
+  expect(rig.room.diagnostics.sequence()).toBe(MAX_WELCOME_ENTRIES_PER_FRAME);
   rig.transport.deliver(first);
-  expect(rig.room.getLastSeq()).toBe(MAX_WELCOME_ENTRIES_PER_FRAME);
+  expect(rig.room.diagnostics.sequence()).toBe(MAX_WELCOME_ENTRIES_PER_FRAME);
   rig.transport.deliver(
     batch(MAX_WELCOME_ENTRIES_PER_FRAME, MAX_WELCOME_ENTRIES_PER_FRAME, total)
   );
   rig.transport.deliver(batch(MAX_WELCOME_ENTRIES_PER_FRAME * 2, 7, total));
-  expect(rig.room.getLastSeq()).toBe(total);
+  expect(rig.room.diagnostics.sequence()).toBe(total);
   expect(rig.errors).toEqual([]);
 });

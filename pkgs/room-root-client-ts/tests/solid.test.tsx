@@ -1,3 +1,4 @@
+import { readable, OFFLINE_STATUS } from '@pkgs/room-root-client-ts/room-client';
 import { describe, expect, test } from 'bun:test';
 import { asKeyword } from '@pkgs/keyword-shared-ts/keyword';
 import type { AnyRoomClient } from '@pkgs/room-root-client-ts/room-clients-context';
@@ -43,20 +44,16 @@ function createFakeRoom(initial: RoomState): FakeRoom {
   const notify = () => {
     for (const listener of listeners) listener();
   };
+  const watch=(listener:()=>void)=>{listeners.add(listener);return ()=>{listeners.delete(listener);};};
   const room: FakeRoom = {
     dispatched: [],
-    getSnapshot: () => state,
-    getLog: () => log,
-    getRoster: () => roster,
-    subscribe: (listener) => {
-      listeners.add(listener);
-      return () => {
-        listeners.delete(listener);
-      };
-    },
-    dispatch: (payload) => {
+    state:readable(()=>state,watch),
+    history:readable(()=>log,watch),
+    status:readable(()=>OFFLINE_STATUS,watch),
+    roster:readable(()=>roster,watch),
+    command: (payload) => {
       room.dispatched.push(payload);
-      return `fake-command-${room.dispatched.length}`;
+      return {id:`fake-command-${room.dispatched.length}`,error:null,wait:async()=>({kind:'committed',entries:[],throughSeq:0})};
     },
     setState: (next) => {
       state = next;

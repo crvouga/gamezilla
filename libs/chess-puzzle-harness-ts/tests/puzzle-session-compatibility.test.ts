@@ -97,10 +97,10 @@ test('the recording covers every puzzle command the session answers', () => {
 
 test('a chess puzzle room recorded before puzzles were a capability replays unchanged', () => {
   const room = createChessModule(() => 0);
-  let state = room.commands.initialState();
+  let state = room.initial();
   expect(puzzleSlice(state)).toEqual(recording.initial);
   for (const [index, step] of recording.log.entries()) {
-    const result = room.commands.handleCommand(
+    const result = room.decide(
       state,
       step.command,
       step.identity
@@ -111,7 +111,7 @@ test('a chess puzzle room recorded before puzzles were a capability replays unch
     });
     if (result.ok)
       for (const event of result.events)
-        state = room.commands.applyEvent(state, event);
+        state = room.reduce(state, event);
     expect({ step: index + 1, state: puzzleSlice(state) }).toEqual({
       step: index + 1,
       state: step.state,

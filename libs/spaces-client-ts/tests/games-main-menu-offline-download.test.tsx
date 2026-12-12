@@ -35,7 +35,7 @@ import {
 } from '@pkgs/http-client-shared-ts/origin-availability';
 import { LoggerProvider } from '@pkgs/logger-client-ts/solid';
 import { createLogger } from '@pkgs/logger-shared-ts/logger';
-import { RoomMetaAttr } from '@pkgs/room-root-client-ts/room-meta';
+import { readable, OFFLINE_STATUS } from '@pkgs/room-root-client-ts/room-client';
 import { SecureStorageStoreProvider } from '@pkgs/secure-storage-root-client-ts/solid';
 import { SecureStorageStore } from '@pkgs/secure-storage-root-shared-ts/secure-storage-store';
 import { SyncEngineProvider } from '@pkgs/sync-engine-client-ts/sync-engine-context';
@@ -167,9 +167,9 @@ function chrome(): SpaceScreenChromeValue {
 
 async function openHostSpaceRoom() {
   const base = await openSpaceRoom(SPACE_ID);
-  const baseSnapshot = base.getSnapshot.bind(base);
-  const baseSubscribe = base.subscribe.bind(base);
-  const baseDispatch = base.dispatch.bind(base);
+  const baseSnapshot = base.state.read.bind(base);
+  const baseSubscribe = base.state.watch.bind(base);
+  const baseDispatch = base.command.bind(base);
   let selected: SelectedGameId = null;
   let synced = true;
   const selections: SelectedGameId[] = [];
@@ -177,26 +177,27 @@ async function openHostSpaceRoom() {
   const notify = (): void => {
     for (const listener of listeners) listener();
   };
-  return Object.assign(base, {
-    selections,
-    setSynced: (next: boolean) => {
-      synced = next;
-      notify();
-    },
-    getSnapshot: () => ({
-      ...baseSnapshot(),
-      ...RoomMetaAttr.isSynced(synced),
-      ...GamesRoomAttr.selected(selected),
-    }),
-    subscribe: (listener: () => void) => {
+  const watch = (listener: () => void) => {
       const unsub = baseSubscribe(listener);
       listeners.add(listener);
       return () => {
         unsub();
         listeners.delete(listener);
       };
+    };
+  return Object.assign(base, {
+    selections,
+    setSynced: (next: boolean) => {
+      synced = next;
+      notify();
     },
-    dispatch: (payload: Parameters<typeof base.dispatch>[0]) => {
+    state:readable(() => ({
+      ...baseSnapshot(),
+
+      ...GamesRoomAttr.selected(selected),
+    }),watch),
+    status:readable(()=>({...OFFLINE_STATUS,isSynced:synced,isConnected:synced}),watch),
+    command: (payload: Parameters<typeof base.command>[0]) => {
       if (SelectGame.is(payload)) {
         selected = payload.payload.game;
         selections.push(selected);

@@ -62,7 +62,7 @@ const DEVICE = spaceModule(false);
 
 function space(game: string): RoomState {
   return {
-    ...ROOM.commands.initialState(),
+    ...ROOM.initial(),
     ...GamesRoomAttr.selected(game),
     ...SpaceMembersRoomAttr.seats({
       alice: { joinedAt: '2026-10-15' },
@@ -87,7 +87,7 @@ function handle(
   as: string,
   payload: Message
 ): HandleResult {
-  return module.commands.handleCommand(
+  return module.decide(
     state,
     { id: nextCommandId(), ts: 1000, payload },
     as
@@ -102,7 +102,7 @@ function decide(
   const result = handle(ROOM, state, as, command(state, input));
   if (!result.ok)
     throw new Error(`${as} ${input.operation}: ${reason(result)}`);
-  return result.events.reduce((s, e) => ROOM.commands.applyEvent(s, e), state);
+  return result.events.reduce((s, e) => ROOM.reduce(s, e), state);
 }
 
 function current(state: RoomState): GameSession {
@@ -140,13 +140,13 @@ test('a setup travels with readiness and is read by its person alone', () => {
   if (!result.ok) throw new Error('refused');
   const [changed, chosen] = result.events;
   expect(GameSessionSetupChosen.is(present(chosen, 'chosen'))).toBe(true);
-  expect(ROOM.commands.audience?.(present(chosen, 'chosen'))).toEqual([
+  expect(ROOM.audience?.(present(chosen, 'chosen'))).toEqual([
     'alice',
   ]);
-  expect(ROOM.commands.audience?.(present(changed, 'changed'))).toBeNull();
+  expect(ROOM.audience?.(present(changed, 'changed'))).toBeNull();
   expect(JSON.stringify(changed)).not.toContain('n3');
   const after = result.events.reduce(
-    (s, e) => ROOM.commands.applyEvent(s, e),
+    (s, e) => ROOM.reduce(s, e),
     state
   );
   expect(current(after).ready).toEqual(['white']);
@@ -217,7 +217,7 @@ test("a device predicts nothing of a move's outcome; the room resolves it with b
   const decided = handle(ROOM, state, 'alice', move);
   if (!decided.ok) throw new Error('refused');
   const after = decided.events.reduce(
-    (s, e) => ROOM.commands.applyEvent(s, e),
+    (s, e) => ROOM.reduce(s, e),
     state
   );
   expect(current(after).moves).toEqual([{ uci: 'g7:found', san: '7 found' }]);
@@ -249,9 +249,9 @@ test("the room draws a bot's setup as the game starts, read by nobody; a device 
   const decided = handle(ROOM, state, 'alice', start);
   if (!decided.ok) throw new Error('refused');
   const bot = decided.events.find((e) => GameSessionSetupChosen.is(e));
-  expect(bot === undefined ? null : ROOM.commands.audience?.(bot)).toEqual([]);
+  expect(bot === undefined ? null : ROOM.audience?.(bot)).toEqual([]);
   const after = decided.events.reduce(
-    (s, e) => ROOM.commands.applyEvent(s, e),
+    (s, e) => ROOM.reduce(s, e),
     state
   );
   expect(GameSessionSetupsAttr.from(after)[current(after).id]).toEqual({
@@ -277,7 +277,7 @@ test("a bot proposes from the public position and the room resolves it against t
   );
   if (!wake.ok) throw new Error('refused');
   const after = wake.events.reduce(
-    (s, e) => ROOM.commands.applyEvent(s, e),
+    (s, e) => ROOM.reduce(s, e),
     state
   );
   expect(current(after).moves).toEqual([{ uci: 'g5:found', san: '5 found' }]);

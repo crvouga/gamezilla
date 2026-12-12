@@ -1,5 +1,5 @@
 import { isViewingSpaceClient } from '@libs/spaces-device-shared-ts/space-presence-client-id';
-import { RoomMetaAttr } from '@pkgs/room-root-client-ts/room-meta';
+import {useSpaceRoomStatusField} from './use-space-room-selector';
 import { useSyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-context';
 import type { JSX } from '@solidjs/web';
 import { createEffect, createSignal, Show } from 'solid-js';
@@ -20,7 +20,6 @@ import { useNoteSpaceActivity } from './use-note-space-activity';
 import { type StoredBrowse, useStoredBrowse } from './use-offline-game-browse';
 import { SpaceQuietHost } from './use-space-device-quiet';
 import { useSpaceHostConnection } from './use-space-host-connection';
-import { useSpaceRoomSelector } from './use-space-room-selector';
 
 export type ActiveSpaceBodyProps = {
   spaceId: string;
@@ -61,7 +60,7 @@ function useStartedHere(
   return () => {
     if (admissions?.startedHere(spaceId()) !== true) return false;
     const room = entry()?.room;
-    return room === undefined || room.getLastSeq() === 0;
+    return room === undefined || room.diagnostics.sequence() === 0;
   };
 }
 
@@ -71,8 +70,8 @@ function useSpaceStageStatus(
 ): () => 'loading' | 'ready' {
   const engine = useSyncEngine();
   const entry = useSpaceOpenRoomEntry(() => props.spaceId);
-  const hasSyncedState = useSpaceRoomSelector(RoomMetaAttr.hasSyncedState.from);
-  const isSynced = useSpaceRoomSelector(RoomMetaAttr.isSynced.from);
+  const hasSyncedState = useSpaceRoomStatusField('hasSyncedState');
+  const isSynced = useSpaceRoomStatusField('isSynced');
   const startedHere = useStartedHere(() => props.spaceId, entry);
   const [shownRoom, setShownRoom] = createSignal<
     SpaceOpenRoomEntry['room'] | null

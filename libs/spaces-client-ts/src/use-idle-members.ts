@@ -5,7 +5,7 @@ import {
 } from '@libs/spaces-shared-ts/space-activity';
 import { createTimedValue } from '@pkgs/clock-client-ts/solid';
 import { useNamedRoomRoster } from '@pkgs/room-root-client-ts/room-clients-context';
-import { RoomMetaAttr } from '@pkgs/room-root-client-ts/room-meta';
+import {useSpaceRoomStatusField} from './use-space-room-selector';
 import { useSyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-context';
 import type { Accessor } from 'solid-js';
 import {
@@ -16,7 +16,7 @@ import {
 export function useIdleMemberIds(): Accessor<ReadonlySet<string>> {
   const roster = useNamedRoomRoster(SPACE_ROOM_NAME);
   const activity = useSpaceRoomSelector(SpaceActivityAttr.activity.from);
-  const connected = useSpaceRoomSelector(RoomMetaAttr.isConnected.from);
+  const connected = useSpaceRoomStatusField('isConnected');
   const engine = useSyncEngine();
   return createTimedValue(
     (nowMs) =>

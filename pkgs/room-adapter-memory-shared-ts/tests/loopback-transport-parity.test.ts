@@ -11,11 +11,7 @@ test.each(['room:scheduler', 'room:presence', 'room-service'])(
       identity,
       clientId: 'client-1',
       server: {
-        registerConnection: () => {
-          registered += 1;
-        },
-        unregisterConnection: () => undefined,
-        handleClientMessage: async () => undefined,
+        attach(){registered++;return {close:()=>{},receive:async()=>{}}}
       },
     });
     await expect(transport.connect()).rejects.toThrow(/reserved/i);
@@ -31,11 +27,9 @@ test('LoopbackRoomTransport round-trips JSON on client send and server delivery'
     identity: 'alice',
     clientId: 'client-1',
     server: {
-      registerConnection: () => undefined,
-      unregisterConnection: () => undefined,
-      handleClientMessage: async (_id, _identity, payload) => {
+      attach:()=>({close:()=>{},receive:async (payload) => {
         receivedByServer.push(payload);
-      },
+      }}),
     },
   });
   transport.subscribe((payload) => receivedByClient.push(payload));
@@ -65,11 +59,9 @@ test('LoopbackRoomTransport closes when a client frame exceeds MAX_CLIENT_FRAME_
     identity: 'alice',
     clientId: 'client-1',
     server: {
-      registerConnection: () => undefined,
-      unregisterConnection: () => undefined,
-      handleClientMessage: async () => {
+      attach:()=>({close:()=>{},receive:async () => {
         handled += 1;
-      },
+      }}),
     },
   });
   transport.onHandlers({

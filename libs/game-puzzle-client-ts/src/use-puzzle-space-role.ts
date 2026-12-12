@@ -1,8 +1,7 @@
 import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
 import { useSpaceRoomSessionId } from '@libs/spaces-client-ts/space-room-context';
 import { useSpaceCan } from '@libs/spaces-client-ts/use-space-can';
-import { useSpaceRoomSelector } from '@libs/spaces-client-ts/use-space-room-selector';
-import { RoomMetaAttr } from '@pkgs/room-root-client-ts/room-meta';
+import {useSpaceRoomStatusField} from '@libs/spaces-client-ts/use-space-room-selector';
 import { useSpaceSessionStatus } from '@pkgs/space-ui-client-ts/space-shell';
 import { useSyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-context';
 import { type Accessor, createMemo } from 'solid-js';
@@ -16,7 +15,7 @@ export function useIsPuzzleDriver(): Accessor<boolean> {
   const spaceId = useSpaceRoomSessionId();
   const leads = useCanLeadSpacePuzzle();
   const session = useSpaceSessionStatus();
-  const synced = useSpaceRoomSelector(RoomMetaAttr.isSynced.from);
+  const synced = useSpaceRoomStatusField('isSynced');
   const engine = useSyncEngine();
   return createMemo(
     () =>

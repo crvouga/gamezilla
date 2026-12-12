@@ -24,7 +24,7 @@ import {
   SpaceMembersRoomAttr,
   spaceSeatMemberIds,
 } from '@libs/spaces-shared-ts/space-members-messages';
-import { RoomMetaAttr } from '@pkgs/room-root-client-ts/room-meta';
+import {useSpaceRoomStatusField} from '@libs/spaces-client-ts/use-space-room-selector';
 import { useTurnGames } from '@pkgs/turn-game-client-ts/turn-games-context';
 import { gameSides } from '@pkgs/turn-game-shared-ts/game-rules';
 import { type Accessor, createMemo } from 'solid-js';
@@ -241,9 +241,7 @@ function leavingSetup(leaving: {
 }
 
 function useSpaceConnected(): Accessor<boolean> {
-  return useSpaceRoomSelector(
-    (s) => RoomMetaAttr.isConnected.from(s) && RoomMetaAttr.isSynced.from(s)
-  );
+  return useSpaceRoomStatusField("isSynced");
 }
 
 function useGameSessionScope(): Accessor<string> {

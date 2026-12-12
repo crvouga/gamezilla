@@ -1,3 +1,4 @@
+import type { RoomStatus } from './room-readable';
 import type { Clock, Timers } from '@pkgs/clock-shared-ts/types';
 import type { ClientRoomStorage } from '@pkgs/room-root-shared-ts/core-storage';
 import type { RoomEffectHandler } from '@pkgs/room-root-shared-ts/handler';
@@ -28,9 +29,9 @@ export type RoomClientConfig<
   timers: Timers;
   createId: CreateId;
   effectHandlers?: readonly RoomEffectHandler[];
-  prepareCommand?: (state: S, payload: C) => C | null;
+  prepareCommand?: (state: S, payload: C, status: RoomStatus) => C | null;
   prepareSignal?: (
     state: S,
-    payload: RoomCommandPayload
+    payload: RoomCommandPayload, status: RoomStatus
   ) => RoomCommandPayload | null;
 };

@@ -4,7 +4,7 @@ import {
   spaceFeedImportant,
 } from '@libs/spaces-shared-ts/space-feed';
 import { useTimers } from '@pkgs/clock-client-ts/solid';
-import { RoomMetaAttr } from '@pkgs/room-root-client-ts/room-meta';
+import {useSpaceRoomStatusField} from './use-space-room-selector';
 import type { SpaceActivityPill } from '@pkgs/space-ui-client-ts/space-types';
 import { useUiCue } from '@pkgs/ui-root-client-ts/theme-context';
 import {
@@ -15,7 +15,6 @@ import {
   onCleanup,
 } from 'solid-js';
 import type { SpaceFeedLine } from './use-space-feed-words';
-import { useSpaceRoomSelector } from './use-space-room-selector';
 
 const SPACE_ACTIVITY_PILL_MS = 5_000;
 
@@ -80,7 +79,7 @@ export function useSpaceActivityPill(input: {
   const timers = useTimers();
   const cue = useUiCue();
   const myId = useMyId();
-  const synced = useSpaceRoomSelector(RoomMetaAttr.isSynced.from);
+  const synced = useSpaceRoomStatusField('isSynced');
   const [told, setTold] = createSignal<SpaceFeedItem | null>(null);
   const watch = createActivityWatch();
   let folding: ReturnType<typeof timers.setTimeout> | null = null;

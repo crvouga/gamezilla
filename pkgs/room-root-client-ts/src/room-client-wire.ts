@@ -30,6 +30,7 @@ export type WireEnv<
   Identity,
 > = {
   readonly core: ClientCore<S, C, E, Identity>;
+  readonly invalidate: () => void;
   readonly persist: RoomClientPersist;
   readonly sendSync: () => void;
   readonly flushOutbound: () => void;
@@ -60,6 +61,7 @@ function resetToEmpty(env: AnyWireEnv): void {
 }
 
 function invalidateCache(env: AnyWireEnv): void {
+  env.invalidate();
   env.core.queue = [];
   env.persist.queueChanged();
   resetToEmpty(env);

@@ -21,13 +21,9 @@ function createHost(frames: readonly Frame[]) {
   let active = 0;
   let maxActive = 0;
   const host: LoopbackRoomHost = {
-    registerConnection: (id, send) => {
-      registered.set(id, send);
-    },
-    unregisterConnection: (id) => {
-      registered.delete(id);
-    },
-    handleClientMessage: async (_conn, _identity, raw) => {
+    attach({id,send}) {
+      registered.set(id,send);
+      return {close:()=>{registered.delete(id)},receive:async raw=>{
       if (typeof raw !== 'number')
         throw new TypeError(`expected a frame index, got ${typeof raw}`);
       const frame = present(frames[raw], 'frames[raw]');
@@ -38,7 +34,7 @@ function createHost(frames: readonly Frame[]) {
       log.push(`end:${frame.id}`);
       active -= 1;
       if (frame.fails) throw new Error(`host:${frame.id}`);
-      registered.get('conn')?.({ echo: frame.id });
+      registered.get('conn')?.({ echo: frame.id });}};
     },
   };
   return { host, log, registered, maxActive: () => maxActive };

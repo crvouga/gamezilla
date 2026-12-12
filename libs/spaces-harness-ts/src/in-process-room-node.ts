@@ -133,7 +133,7 @@ function createTopicEntry(
       server.dispose();
       schedule.dispose();
     },
-    ready: server.hydrateFromStorage(),
+    ready: server.ready,
     connections: new Map(),
   };
 }
@@ -218,7 +218,7 @@ function closeStaleConnections(
     actor.clientId
   )) {
     entry.connections.get(stale)?.close();
-    entry.server.unregisterConnection(stale);
+    entry.server.detach(stale);
   }
 }
 
@@ -228,23 +228,14 @@ function loopbackHostFor(
   closeTransport: () => void
 ): LoopbackRoomHost {
   return {
-    registerConnection(id, send, actor, options) {
-      closeStaleConnections(entry, actor);
-      entry.server.registerConnection(id, send, actor, {
-        ...options,
-        grants: grants(),
-      });
-      entry.connections.set(id, {
-        identity: actor.id,
-        close: closeTransport,
-      });
-    },
-    unregisterConnection(id) {
-      entry.connections.delete(id);
-      entry.server.unregisterConnection(id);
-    },
-    handleClientMessage(connectionId, identity, raw) {
-      return entry.server.handleClientMessage(connectionId, identity, raw);
+    attach({id,actor,send}) {
+      closeStaleConnections(entry,actor);
+      const peer=entry.server.attach({id,actor,send,grants:grants()});
+      entry.connections.set(id,{identity:actor.id,close:closeTransport});
+      return { receive:peer.receive, close:()=>{
+        entry.connections.delete(id);
+        peer.close();
+      }};
     },
   };
 }
@@ -382,7 +373,7 @@ async function replaceRoomTopic(
   const entry = state.getOrCreate(topic);
   await entry.ready;
   entry.storage.replaceTopic(topic, next);
-  await entry.server.hydrateFromStorage();
+  await entry.server.reload();
   state.listeners.notify();
 }
 

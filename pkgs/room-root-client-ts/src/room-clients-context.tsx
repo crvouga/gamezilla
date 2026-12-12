@@ -16,6 +16,7 @@ import {
 import type { RoomReadable } from './room-signals';
 import {
   createRoomDispatch,
+  createRoomStatus,
   createRoomLog,
   createRoomRoster,
   createRoomSelector,
@@ -89,4 +90,8 @@ export function useNamedRoomRoster(
   roomName: string | Accessor<string>
 ): Accessor<readonly RoomActor[]> {
   return createRoomRoster(useRoomFromRegistry(roomName));
+}
+
+export function useRoomStatus(roomName: string | Accessor<string>) {
+  return createRoomStatus(useRoomFromRegistry(roomName));
 }

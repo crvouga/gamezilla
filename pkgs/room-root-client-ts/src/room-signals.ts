@@ -7,7 +7,7 @@ import type {
 } from '@pkgs/room-root-shared-ts/types';
 import { createSubscriptionSignal } from '@pkgs/solid-context-client-ts/subscription-signal';
 import { type Accessor, createMemo } from 'solid-js';
-import type { RoomClient } from './room-client';
+import { type RoomClient, type Readable, type RoomStatus, OFFLINE_STATUS } from './room-client';
 import { subscribeRoom } from './room-subscription';
 
 export type RoomReadable<
@@ -16,7 +16,7 @@ export type RoomReadable<
   E extends RoomEvent,
 > = Pick<
   RoomClient<S, C, E, unknown>,
-  'getSnapshot' | 'subscribe' | 'getLog' | 'getRoster' | 'dispatch'
+  'state' | 'status' | 'history' | 'roster' | 'command'
 >;
 
 const EMPTY_LOG: readonly never[] = Object.freeze([]);
@@ -30,15 +30,16 @@ function createRoomRead<
   T,
 >(
   room: Accessor<RoomReadable<S, C, E> | null>,
-  read: (room: RoomReadable<S, C, E>) => T,
+  read: (room: RoomReadable<S, C, E>) => Readable<T>,
   empty: T
 ): Accessor<T> {
   const source = createMemo<Accessor<T>>(() => {
     const current = room();
     if (current === null) return () => empty;
+    const value = read(current);
     return createSubscriptionSignal({
-      getSnapshot: () => read(current),
-      subscribe: (listener) => subscribeRoom(current, listener),
+      getSnapshot: value.read,
+      subscribe: (listener) => subscribeRoom(value, listener),
     });
   });
   return () => source()();
@@ -48,7 +49,7 @@ export function createRoomSnapshot<
   C extends RoomCommandPayload,
   E extends RoomEvent,
 >(room: Accessor<RoomReadable<RoomState, C, E> | null>): Accessor<RoomState> {
-  return createRoomRead(room, (r) => r.getSnapshot(), EMPTY_ROOM_STATE);
+  return createRoomRead(room, (r) => r.state, EMPTY_ROOM_STATE);
 }
 
 export function createRoomSelector<
@@ -70,7 +71,7 @@ export function createRoomLog<
 >(
   room: Accessor<RoomReadable<S, C, E> | null>
 ): Accessor<readonly LogEntry<E>[]> {
-  return createRoomRead(room, (r) => r.getLog(), EMPTY_LOG);
+  return createRoomRead(room, (r) => r.history, EMPTY_LOG);
 }
 
 export function createRoomRoster<
@@ -80,7 +81,7 @@ export function createRoomRoster<
 >(
   room: Accessor<RoomReadable<S, C, E> | null>
 ): Accessor<readonly RoomActor[]> {
-  return createRoomRead(room, (r) => r.getRoster(), EMPTY_ROSTER);
+  return createRoomRead(room, (r) => r.roster, EMPTY_ROSTER);
 }
 
 export function createRoomDispatch<
@@ -89,6 +90,12 @@ export function createRoomDispatch<
   E extends RoomEvent,
 >(room: Accessor<RoomReadable<S, C, E> | null>): (payload: C) => void {
   return (payload) => {
-    room()?.dispatch(payload);
+    room()?.command(payload);
   };
+}
+
+export function createRoomStatus<C extends RoomCommandPayload,E extends RoomEvent>(
+  room: Accessor<RoomReadable<RoomState,C,E> | null>
+): Accessor<RoomStatus> {
+  return createRoomRead(room, r=>r.status, OFFLINE_STATUS);
 }

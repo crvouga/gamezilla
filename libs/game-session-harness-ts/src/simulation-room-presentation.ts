@@ -14,7 +14,7 @@ export function connectSimulationRoomFixture(
     'game' | 'rules' | 'clientId'
   >
 ) {
-  const current = GameSessionsAttr.from(options.room.getSnapshot()).current;
+  const current = GameSessionsAttr.from(options.room.state.read()).current;
   if (current === null) throw new Error('The simulation room has no game');
   return connectRoomSimulation({
     ...options,
@@ -87,18 +87,17 @@ export function displayFrames(timers: Timers, now: () => number, hz: number) {
 }
 
 export function slowLiveStorage<
-  R extends { saveLiveState: (payload: never) => Promise<boolean> },
+  R extends {persistence:{save: (payload: never) => Promise<boolean>}},
 >(room: R, session: Session, storageMs: number): R {
   return new Proxy(room, {
     get(target, key) {
       const value = Reflect.get(target, key, target) as unknown;
-      if (key === 'saveLiveState')
-        return (payload: Parameters<R['saveLiveState']>[0]) =>
+      if (key === 'persistence') return {...room.persistence, save:(payload: Parameters<R['persistence']['save']>[0]) =>
           new Promise<boolean>((resolve, reject) => {
             session.ports.timers.setTimeout(() => {
-              room.saveLiveState(payload).then(resolve, reject);
+              room.persistence.save(payload).then(resolve, reject);
             }, session.ports.random() * storageMs);
-          });
+          })};
       return typeof value === 'function' ? value.bind(target) : value;
     },
   });
