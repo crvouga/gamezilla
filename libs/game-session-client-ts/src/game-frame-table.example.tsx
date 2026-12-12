@@ -330,6 +330,8 @@ function GameFrameTable(props: TableProps): JSX.Element {
       {...frameArgs()}
       place={GAME_SESSION_PLACES.home[phase()]}
       title={props.title ?? props.presentation.name()}
+      goal={props.presentation.goal?.()}
+      ruleReminder={props.presentation.ruleReminder?.()}
       error={props.error ?? ''}
       boardFit={props.presentation.frame.boardFit}
       canFlip={props.presentation.canFlip}

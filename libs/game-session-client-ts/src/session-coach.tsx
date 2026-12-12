@@ -1,13 +1,18 @@
 import { t } from '@lingui/core/macro';
 import { CoachLine } from '@pkgs/game-coach-client-ts/coach-line';
+import { useLayoutMode } from '@pkgs/ui-root-client-ts/use-layout-mode';
 import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
 import type { FramePlaceProps } from './game-session-screen-view';
 
 export function SessionCoach(props: FramePlaceProps): JSX.Element {
+  const mode = useLayoutMode();
+  const boardGuides = () =>
+    props.boardWorkspace === true && mode() === 'compact';
   const guidance = () => {
     if (props.play.canAnswerDraw)
       return t`Accept the draw to end the game, or decline to keep playing.`;
+    if (boardGuides()) return undefined;
     if (props.record?.moves.length && props.ruleReminder)
       return props.ruleReminder;
     return props.goal;
