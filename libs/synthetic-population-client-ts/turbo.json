@@ -13,6 +13,7 @@
         "@libs/synthetic-population-shared-ts#src",
         "@pkgs/clock-client-ts#src",
         "@pkgs/clock-shared-ts#src",
+        "@pkgs/intl-format-client-ts#src",
         "@pkgs/lingui-solid-client-ts#src",
         "@pkgs/sync-engine-client-ts#src",
         "@pkgs/sync-engine-results-shared-ts#src",

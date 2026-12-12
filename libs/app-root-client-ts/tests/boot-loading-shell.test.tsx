@@ -64,13 +64,18 @@ function openDocument(content: () => JSX.Element) {
     shell.remove();
     root.remove();
   };
-  return { view, shell, dispose };
+  const settle = (): void => {
+    flush();
+    time.clock.advance(0);
+    flush();
+  };
+  return { view, shell, dispose, settle };
 }
 
 test('the app stays hidden behind the canvas until its route commits, then shows without a spinner (regression: boot-spinner-size-jump)', () => {
   const [ready, setReady] = createSignal(false);
   const [working, setWorking] = createSignal(false);
-  const { view, shell, dispose } = openDocument(() => (
+  const { view, shell, dispose, settle } = openDocument(() => (
     <Show when={ready()} fallback={<BootLoadingShell />}>
       <OpeningContent>
         <button data-testid="space-start" onClick={() => setWorking(true)}>
@@ -88,6 +93,8 @@ test('the app stays hidden behind the canvas until its route commits, then shows
     expect(view.container.querySelector('svg')).toBeNull();
     setReady(true);
     flush();
+    expect(shell.isConnected).toBe(true);
+    settle();
     expect(shell.isConnected).toBe(false);
     const live = view.getByRole('button', { name: 'New space' });
     expect(view.getByRole('status').textContent).toBe('Reading your spaces');
@@ -106,7 +113,7 @@ test('the app stays hidden behind the canvas until its route commits, then shows
 
 test('a failed identity hands the opening document to recovery', () => {
   const [stuck, setStuck] = createSignal(false);
-  const { view, shell, dispose } = openDocument(() => (
+  const { view, shell, dispose, settle } = openDocument(() => (
     <IdentityBootScreenView
       status={stuck() ? 'stuck' : 'pending'}
       onReload={() => {}}
@@ -115,7 +122,7 @@ test('a failed identity hands the opening document to recovery', () => {
   try {
     expect(shell.isConnected).toBe(true);
     setStuck(true);
-    flush();
+    settle();
     expect(shell.isConnected).toBe(false);
     expect(
       view.getByRole('button', { name: 'Reload app' })
@@ -133,7 +140,7 @@ function AfterReveal(props: { readonly onReveal: () => void }): JSX.Element {
 test('work deferred out of the opening starts only once the app has replaced it', () => {
   const [ready, setReady] = createSignal(false);
   const revealed: boolean[] = [];
-  const { shell, dispose } = openDocument(() => (
+  const { shell, dispose, settle } = openDocument(() => (
     <>
       <AfterReveal onReveal={() => revealed.push(shell.isConnected)} />
       <Show when={ready()}>
@@ -148,6 +155,8 @@ test('work deferred out of the opening starts only once the app has replaced it'
     expect(revealed).toEqual([]);
     setReady(true);
     flush();
+    expect(revealed).toEqual([]);
+    settle();
     expect(revealed).toEqual([false]);
   } finally {
     dispose();
@@ -183,7 +192,7 @@ test('a wait after the opening shows the activity indicator, never bare text (re
 test('the first route stays behind the shell until its deferred module commits', async () => {
   const module = Promise.withResolvers<{ default: () => JSX.Element }>();
   const Route = deferredComponent(() => module.promise);
-  const { view, shell, dispose } = openDocument(() => (
+  const { view, shell, dispose, settle } = openDocument(() => (
     <Loading fallback={<BootLoadingShell />}>
       <OpeningContent>
         <DeferredFallback value={() => <BootLoadingShell />}>
@@ -196,7 +205,10 @@ test('the first route stays behind the shell until its deferred module commits',
     flush();
     expect(shell.isConnected).toBe(true);
     module.resolve({ default: () => <h1>Profile</h1> });
-    await waitFor(() => expect(shell.isConnected).toBe(false));
+    await waitFor(() => {
+      settle();
+      expect(shell.isConnected).toBe(false);
+    });
     expect(view.getByRole('heading').textContent).toBe('Profile');
   } finally {
     dispose();
@@ -222,7 +234,7 @@ test('Profile waits for its first query snapshot inside the tab deck', async () 
     };
     return <h1>{name()}</h1>;
   }
-  const { view, shell, dispose } = openDocument(() => (
+  const { view, shell, dispose, settle } = openDocument(() => (
     <Loading fallback={<BootLoadingShell />}>
       <OpeningContent>
         <OpeningRoute path="/profile" screen={Profile} />
@@ -234,7 +246,10 @@ test('Profile waits for its first query snapshot inside the tab deck', async () 
     expect(shell.isConnected).toBe(true);
     answered = true;
     notify();
-    await waitFor(() => expect(shell.isConnected).toBe(false));
+    await waitFor(() => {
+      settle();
+      expect(shell.isConnected).toBe(false);
+    });
     expect(view.getByRole('heading').textContent).toBe('Taylor');
   } finally {
     dispose();

@@ -14,6 +14,10 @@ import {
   SquarePenIcon,
   UserPlusIcon,
 } from '@pkgs/ui-root-client-ts/icons';
+import {
+  type BoundedCache,
+  createBoundedCache,
+} from '@pkgs/ui-root-shared-ts/bounded-cache';
 
 export type ActivityCluster = {
   readonly key: string;
@@ -45,16 +49,39 @@ const POST_ICON: Readonly<Record<ActivityPostKind, IconComponent>> = {
   milestone: FlameIcon,
 };
 
+const dayFormats = createBoundedCache<string, Intl.DateTimeFormat>(4);
+const timeFormats = createBoundedCache<string, Intl.DateTimeFormat>(4);
+
+function cachedFormat(
+  cache: BoundedCache<string, Intl.DateTimeFormat>,
+  locale: string,
+  create: (locale: string) => Intl.DateTimeFormat
+): Intl.DateTimeFormat {
+  const cached = cache.get(locale);
+  if (cached !== undefined) return cached;
+  const format = create(locale);
+  cache.set(locale, format);
+  return format;
+}
+
 function formatDayLabel(createdAt: string, locale: string): string {
   const d = new Date(createdAt);
   if (Number.isNaN(d.getTime())) return '';
-  return new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }).format(d);
+  return cachedFormat(
+    dayFormats,
+    locale,
+    (l) => new Intl.DateTimeFormat(l, { dateStyle: 'medium' })
+  ).format(d);
 }
 
 export function formatTimeLabel(createdAt: string, locale: string): string {
   const d = new Date(createdAt);
   if (Number.isNaN(d.getTime())) return '';
-  return new Intl.DateTimeFormat(locale, { timeStyle: 'short' }).format(d);
+  return cachedFormat(
+    timeFormats,
+    locale,
+    (l) => new Intl.DateTimeFormat(l, { timeStyle: 'short' })
+  ).format(d);
 }
 
 function clusterKey(item: ActivityFeedItem): string | null {

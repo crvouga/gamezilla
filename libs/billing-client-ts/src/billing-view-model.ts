@@ -10,6 +10,7 @@ import type {
   PlusMembershipOffer,
 } from '@pkgs/billing-root-shared-ts/offer';
 import { paidAccessEndsAtMs } from '@pkgs/billing-root-shared-ts/precedence';
+import { numberFormat } from '@pkgs/intl-format-client-ts/intl-format';
 
 export type BillingTier = 'free' | 'paid';
 
@@ -316,7 +317,7 @@ export function formatMinorUnits(
   currency: string,
   locale: string
 ): string {
-  const format = new Intl.NumberFormat(locale, {
+  const format = numberFormat(locale, {
     style: 'currency',
     currency: currency.toUpperCase(),
   });

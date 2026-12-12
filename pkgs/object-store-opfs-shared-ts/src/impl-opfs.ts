@@ -135,8 +135,14 @@ export class ObjectStoreImplOpfs implements ObjectStore {
   }
 
   async listKeys(prefix = ''): Promise<readonly string[]> {
-    const root = await this.ensureBase();
-    return sortKeys(await walkOpfsKeys(root, '', SUFFIXES), prefix);
+    const dirSegments = prefix.split('/').slice(0, -1);
+    if (dirSegments.some((seg) => seg.length === 0)) return [];
+    const dir = await this.resolveDir(dirSegments, false);
+    if (dir === null) return [];
+    return sortKeys(
+      await walkOpfsKeys(dir, dirSegments.join('/'), SUFFIXES),
+      prefix
+    );
   }
 
   withPrefix(prefix: string): ObjectStore {

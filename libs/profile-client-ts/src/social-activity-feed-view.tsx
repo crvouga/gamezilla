@@ -11,18 +11,25 @@ import { Card } from '@pkgs/ui-root-client-ts/card';
 import { EmptyState } from '@pkgs/ui-root-client-ts/empty-state';
 import { LockIcon, Trash2Icon } from '@pkgs/ui-root-client-ts/icons';
 import { ProfileArt } from '@pkgs/ui-root-client-ts/illustration';
+import { InlineVirtualList } from '@pkgs/ui-root-client-ts/inline-virtual-list';
 import {
   Timeline,
+  TimelineDayHeading,
   TimelineEntry,
-  TimelineGroup,
+  type TimelinePlace,
 } from '@pkgs/ui-root-client-ts/list';
 import { LoadingState } from '@pkgs/ui-root-client-ts/loading-state';
 import { Select } from '@pkgs/ui-root-client-ts/select';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { TextInput } from '@pkgs/ui-root-client-ts/text-input';
 import type { JSX } from '@solidjs/web';
-import { createMemo, createSignal, For, Match, Show, Switch } from 'solid-js';
+import { createMemo, createSignal, Match, Show, Switch } from 'solid-js';
 import { type ActivityArt, ActivityClusterBody } from './social-activity-entry';
+import {
+  type ActivityTimelineRow,
+  activityTimelineRows,
+  createRowReuse,
+} from './social-activity-rows';
 import {
   type ActivityCluster,
   formatTimeLabel,
@@ -157,6 +164,7 @@ function DeletePostButton(props: {
 
 function ActivityTimelineEntry(props: {
   readonly cluster: ActivityCluster;
+  readonly place: TimelinePlace;
   readonly art: ActivityArt;
   readonly onDeletePost?: ((id: string) => void) | undefined;
 }): JSX.Element {
@@ -171,6 +179,7 @@ function ActivityTimelineEntry(props: {
       }
       timestamp={timeLabel() || undefined}
       emphasized={lead().kind === 'post'}
+      place={props.place}
       trailing={
         lead().kind === 'post' ? (
           <DeletePostButton item={lead()} onDeletePost={props.onDeletePost} />
@@ -183,32 +192,51 @@ function ActivityTimelineEntry(props: {
   );
 }
 
+const DAY_ROW_ESTIMATE = 48;
+const LEADING_DAY_ROW_ESTIMATE = 28;
+const ENTRY_ROW_ESTIMATE = 96;
+
+function rowEstimate(row: ActivityTimelineRow | undefined): number {
+  if (row === undefined || row.kind === 'entry') return ENTRY_ROW_ESTIMATE;
+  return row.leading ? LEADING_DAY_ROW_ESTIMATE : DAY_ROW_ESTIMATE;
+}
+
 function ActivityTimelineList(props: {
   readonly items: readonly ActivityFeedItem[];
   readonly art: ActivityArt;
   readonly onDeletePost?: ((id: string) => void) | undefined;
 }): JSX.Element {
   const { t, i18n } = useLingui();
-  const groups = createMemo(() =>
-    groupActivityByDay(props.items, i18n().locale)
+  const reuse = createRowReuse();
+  const rows = createMemo(() =>
+    reuse(activityTimelineRows(groupActivityByDay(props.items, i18n().locale)))
   );
+  const rowEstimates = createMemo(() => {
+    const staticRows = rows();
+    return (index: number): number => rowEstimate(staticRows[index]);
+  });
   return (
     <Timeline label={t`Activity timeline`}>
-      <For each={groups()}>
-        {(group) => (
-          <TimelineGroup label={group.dateLabel || undefined}>
-            <For each={group.clusters}>
-              {(cluster) => (
-                <ActivityTimelineEntry
-                  cluster={cluster}
-                  art={props.art}
-                  onDeletePost={props.onDeletePost}
-                />
-              )}
-            </For>
-          </TimelineGroup>
-        )}
-      </For>
+      <InlineVirtualList
+        items={rows()}
+        keyExtractor={(row) => row.key}
+        estimateSize={rowEstimates()}
+        renderItem={(row) =>
+          row.kind === 'day' ? (
+            <TimelineDayHeading
+              label={row.dateLabel || undefined}
+              leading={row.leading}
+            />
+          ) : (
+            <ActivityTimelineEntry
+              cluster={row.cluster}
+              place={row.place}
+              art={props.art}
+              onDeletePost={props.onDeletePost}
+            />
+          )
+        }
+      />
     </Timeline>
   );
 }

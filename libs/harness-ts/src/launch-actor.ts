@@ -12,6 +12,7 @@ import {
   executeSqlStatements,
   type SqlStatement,
 } from '@pkgs/sql-client-root-shared-ts/statements';
+import { isMainThreadFreezeError } from '@pkgs/ui-testing-bun-webview-server-ts/chrome-frame-watch';
 import type { Driver } from '@pkgs/ui-testing-root-shared-ts/driver';
 import type { MultiAppSolidDomSession } from '@pkgs/ui-testing-solid-dom-client-ts/multi-app-solid-dom-session';
 import { createSolidDomDriver } from '@pkgs/ui-testing-solid-dom-client-ts/solid-dom-driver';
@@ -466,4 +467,6 @@ export async function closeActorEntry(entry: ActorEntry): Promise<void> {
   ];
   const shifted = failures.find(isLayoutStabilityError);
   if (shifted !== undefined) throw shifted;
+  const froze = failures.find(isMainThreadFreezeError);
+  if (froze !== undefined) throw froze;
 }
