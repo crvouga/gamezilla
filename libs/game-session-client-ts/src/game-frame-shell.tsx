@@ -268,8 +268,16 @@ export function FramePlacePage(
             </GameLobbyDock>
           }
         >
-          <ScreenIntro title={props.title} subtitle={props.subtitle} />
-          <PlaceContent {...props} />
+          <PlaceContent
+            connection={props.connection}
+            error={props.error}
+            status={props.status}
+            phase={props.phase}
+            place={props.place}
+          >
+            <ScreenIntro title={props.title} subtitle={props.subtitle} />
+            {props.children}
+          </PlaceContent>
         </GameLobbyScreen>
       )}
     </Show>
