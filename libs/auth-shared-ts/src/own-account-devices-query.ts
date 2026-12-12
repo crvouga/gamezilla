@@ -13,6 +13,7 @@ export const ownAccountDevices = defineQuery({
       SELECT id, user_id, device_id, created_at, updated_at, deleted_at
       FROM auth_account_devices
       WHERE device_id = ${ctx.env.deviceId}
+      ORDER BY id
 `);
     return { auth_account_devices: rows };
   },

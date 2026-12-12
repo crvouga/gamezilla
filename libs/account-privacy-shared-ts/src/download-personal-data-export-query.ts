@@ -32,6 +32,7 @@ export const downloadPersonalDataExport = defineQuery({
       profile_account_privacy: await ctx.db.query(sql`
       SELECT * FROM profile_account_privacy
       WHERE owner_id = ${accountId} AND deletion_at IS NULL AND export_status = ${'Ready'} AND ready_at > ${cutoff}
+      ORDER BY id
     `),
     };
   },
