@@ -185,9 +185,51 @@ jobs:
           overwrite: true
           retention-days: 1
 
+  release-integrity:
+    name: Check release integrity
+    if: github.ref == 'refs/heads/main' && !inputs.rollback
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    environment: production
+    concurrency:
+      group: release-integrity-${{ github.sha }}
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      actions: read # read the workflow creation time
+      issues: read # check factory-paused kill switch
+    env:
+      RELEASE_MINIMUM_BEFORE_SETUP: '20'
+      RELEASE_MINIMUM_BEFORE_PRODUCTION: '10'
+    steps:
+      - *budget
+      - *pause-guard
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          tools: bun node gitleaks actionlint zizmor ast-grep
+          generate: runtime
+          product-identity-json: ${{ vars.PRODUCT_IDENTITY_JSON }}
+          product-identity-mode: configured
+      - name: Reserve time for the integrity check
+        run: |
+          remaining=$(( RELEASE_DEADLINE - $(date +%s) ))
+          if (( remaining < RELEASE_MINIMUM_BEFORE_PRODUCTION )); then
+            echo "::error::Release integrity incomplete. ${remaining}s remain and ${RELEASE_MINIMUM_BEFORE_PRODUCTION}s are needed after setup."
+            exit 1
+          fi
+      - name: Check readiness, secrets, and schema evolution
+        run: |
+          set -euo pipefail
+          timeout --kill-after=5 "$(( RELEASE_DEADLINE - $(date +%s) ))" bun run libs/tools-harness-ts/scripts/factory-readiness.ts
+          timeout --kill-after=5 "$(( RELEASE_DEADLINE - $(date +%s) ))" bun run libs/tools-harness-ts/scripts/verify-secrets.ts
+          timeout --kill-after=5 "$(( RELEASE_DEADLINE - $(date +%s) ))" bun run libs/runtime-server-ts/scripts/verify-schema-evolution.ts
+
   release-promote:
     name: Promote release
-    needs: [release-build, release-data]
+    needs: [release-integrity, release-build, release-data]
     if: github.ref == 'refs/heads/main' && needs.release-build.outputs.mode == 'version' && needs.release-data.outputs.data == 'applied'
     runs-on: ubuntu-24.04
     timeout-minutes: 3
@@ -261,7 +303,7 @@ jobs:
 
   release-promote-migration:
     name: Promote release with Durable Object migration
-    needs: [release-build, release-data]
+    needs: [release-integrity, release-build, release-data]
     if: github.ref == 'refs/heads/main' && needs.release-build.outputs.mode == 'migration' && needs.release-data.outputs.data == 'applied'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -294,6 +336,7 @@ jobs:
 
   release-data:
     name: Publish release data
+    needs: [release-integrity]
     if: github.ref == 'refs/heads/main' && !inputs.rollback
     runs-on: ubuntu-24.04
     timeout-minutes: 5
