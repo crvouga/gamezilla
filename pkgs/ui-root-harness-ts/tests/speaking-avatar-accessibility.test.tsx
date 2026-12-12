@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test';
 import { SpeakingAvatar } from '@pkgs/ui-root-client-ts/speaking-avatar';
+import { SurfaceStackProvider } from '@pkgs/ui-root-client-ts/surface-stack';
 import { fireEvent, screen } from '@solidjs/testing-library';
 import { createSignal, flush, untrack } from 'solid-js';
 import { renderUi } from './render';
@@ -14,17 +15,19 @@ test('speech loading retains complete words in the same live region through cont
   const enabled: boolean[] = [];
   renderUi(
     () => (
-      <SpeakingAvatar
-        message={text()}
-        contextKey={context()}
-        speaker={(args) => ({
-          isLoading: loading,
-          isSpeaking: () => {
-            enabled.push(args().enabled);
-            return false;
-          },
-        })}
-      />
+      <SurfaceStackProvider>
+        <SpeakingAvatar
+          message={text()}
+          contextKey={context()}
+          speaker={(args) => ({
+            isLoading: loading,
+            isSpeaking: () => {
+              enabled.push(args().enabled);
+              return false;
+            },
+          })}
+        />
+      </SurfaceStackProvider>
     ),
     { width: 320, height: 640 }
   );
@@ -39,7 +42,7 @@ test('speech loading retains complete words in the same live region through cont
   setLoading(false);
   flush();
   expect(screen.getByText(untrack(text))).toBe(region);
-  fireEvent.click(screen.getByRole('button', { name: 'Mute coach' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Coach settings' }));
   expect(enabled.at(-1)).toBe(false);
   expect(screen.getByText(untrack(text))).toBe(region);
 });

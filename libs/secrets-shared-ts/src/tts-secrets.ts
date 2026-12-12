@@ -29,6 +29,6 @@ async function validateElevenLabsApiKey(input: SecretInput): Promise<void> {
 export const ELEVEN_LABS_API_KEY = new Secret({
   name: 'ELEVEN_LABS_API_KEY',
   hint: 'ElevenLabs API key for TTS synthesis',
-  pushToApiWorker: true,
+  pushToApiWorker: false,
   validate: validateElevenLabsApiKey,
 });

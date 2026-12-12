@@ -67,3 +67,13 @@ test('switching game or closing the space also leaves the mode', () => {
   expect(history.shows('friday', 'game-3', true)).toBe(false);
   expect(history.spent('friday').size).toBe(0);
 });
+
+test('a remembered result can be restored after restart but leaving it still advances the feed', () => {
+  const history = new GameScreenHistory();
+  history.visit('home', 'game', 'puzzles');
+  expect(history.shows('home', 'solved', true, true)).toBe(true);
+  history.visit('home', 'game', 'choices');
+  history.visit('home', 'game', 'puzzles');
+  expect(history.shows('home', 'solved', true, true)).toBe(false);
+  expect(history.shows('home', 'another', true, false)).toBe(false);
+});

@@ -21,6 +21,7 @@
         "@pkgs/clock-client-ts#src",
         "@pkgs/clock-shared-ts#src",
         "@pkgs/game-coach-client-ts#src",
+        "@pkgs/game-coach-shared-ts#src",
         "@pkgs/game-ui-client-ts#src",
         "@pkgs/keyword-shared-ts#src",
         "@pkgs/kv-root-client-ts#src",

@@ -1,6 +1,7 @@
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { SoundPreferenceRows } from '@pkgs/design-system-client-ts/sound-controls';
 import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
+import type { CoachDownload } from '@pkgs/tts-root-client-ts/coach-download';
 import {
   ActivityIcon,
   ChevronRightIcon,
@@ -27,6 +28,8 @@ import { ConnectionValue } from './connection-value';
 export type SettingsScreenViewProps = {
   readonly connectivity: StatusDotStatus;
   readonly offline: boolean;
+  readonly coach?: CoachDownload | null | undefined;
+  readonly repairCoach?: (() => void) | undefined;
   readonly canViewBilling: boolean;
   readonly version: string;
   readonly bugReportsWaiting: number;
@@ -65,7 +68,7 @@ function AccountSection(props: SettingsScreenViewProps): JSX.Element {
   );
 }
 
-function PreferencesSection(): JSX.Element {
+function PreferencesSection(props: SettingsScreenViewProps): JSX.Element {
   const { t } = useLingui();
   return (
     <MenuSection title={t`Preferences`} description={t`On this device`}>
@@ -76,6 +79,23 @@ function PreferencesSection(): JSX.Element {
         volumeDataSet={{ testid: Handles.settingsVolume }}
         volumeControlDataSet={{ testid: Handles.settingsVolumeControl }}
       />
+      <Show when={props.coach}>
+        {(progress) => (
+          <MenuRow
+            title={t`Offline coach audio`}
+            caption={
+              progress().busy
+                ? t`Checking recordings…`
+                : progress().saved === progress().total
+                  ? t`Ready offline. Tap to check again.`
+                  : t`Connect and tap to retry missing recordings.`
+            }
+            value={t`${progress().saved} of ${progress().total}`}
+            disabled={progress().busy}
+            onClick={() => props.repairCoach?.()}
+          />
+        )}
+      </Show>
     </MenuSection>
   );
 }
@@ -172,7 +192,7 @@ export function SettingsScreenView(
       ]}
     >
       <AccountSection {...props} />
-      <PreferencesSection />
+      <PreferencesSection {...props} />
       <ConnectionSection {...props} />
       <HelpSection {...props} />
     </MenuScreen>

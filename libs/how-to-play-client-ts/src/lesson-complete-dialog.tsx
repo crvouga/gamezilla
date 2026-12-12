@@ -8,6 +8,7 @@ import { Button } from '@pkgs/ui-root-client-ts/button';
 import { createFocusTarget } from '@pkgs/ui-root-client-ts/focus';
 import { ArrowRightIcon, RotateCcwIcon } from '@pkgs/ui-root-client-ts/icons';
 import { Notice } from '@pkgs/ui-root-client-ts/notice';
+import { SpeakingAvatar } from '@pkgs/ui-root-client-ts/speaking-avatar';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { P } from '@pkgs/ui-root-client-ts/text';
 import type { JSX } from '@solidjs/web';
@@ -121,7 +122,7 @@ function LessonCompleteActions(props: {
   );
 }
 
-export function LessonCompleteDialog(props: {
+type LessonCompleteProps = {
   readonly state: GameResultDialogState;
   readonly title: string;
   readonly step: LessonStep;
@@ -134,7 +135,9 @@ export function LessonCompleteDialog(props: {
   readonly onNext: () => void;
   readonly onRetry: () => void;
   readonly onLeave: () => void;
-}): JSX.Element {
+};
+
+export function LessonCompleteDialog(props: LessonCompleteProps): JSX.Element {
   const { t } = useLingui();
   const last = () => props.index + 1 === props.total;
   const heading = () =>
@@ -150,10 +153,15 @@ export function LessonCompleteDialog(props: {
           tone="won"
           eyebrow={eyebrow()}
           title={heading()}
-          caption={props.step.success()}
           live
           dataSet={{ testid: 'practice-complete-dialog' }}
-        />
+        >
+          <SpeakingAvatar
+            message={props.step.success()}
+            mood="pleased"
+            hushed
+          />
+        </GameResultCard>
       }
       alerts={
         <LessonCompleteAlerts

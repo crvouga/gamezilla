@@ -27,11 +27,10 @@ import { ForbiddenError } from '@pkgs/assert-root-shared-ts/forbidden-error';
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';
 import { ValidationError } from '@pkgs/assert-root-shared-ts/validation-error';
 import type { AuthProvider } from '@pkgs/auth-root-shared-ts/auth-provider-module';
-import { createLlmAppFromBindings } from '@pkgs/llm-openai-server-ts/create-llm-app-from-bindings';
 import { createLogger } from '@pkgs/logger-shared-ts/logger';
 import { currentCorrelation } from '@pkgs/observability-root-shared-ts/correlation';
 import { activeSpan } from '@pkgs/observability-root-shared-ts/span';
-import { createTtsAppFromBindings } from '@pkgs/tts-elevenlabs-server-ts/create-tts-app-from-bindings';
+import { createCoachAudioApp } from '@pkgs/tts-root-server-ts/tts-routes';
 import { prepareTurnGames } from '@pkgs/turn-game-shared-ts/game-rules';
 import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
@@ -153,51 +152,6 @@ function createApiErrorHandler(
   };
 }
 
-async function createTtsAppForServer(env: ServerEnv) {
-  const log = createAppLogger(env);
-  const result = await createTtsAppFromBindings({
-    secretStore: env.secrets,
-    objectStore: env.blob,
-    publicPathPrefix: '/api',
-    fetch: env.fetch,
-    requireAuth: async (req) => {
-      const s = apiRequestAsyncLocalStorage.getStore();
-      assert.defined(s, 'tts auth: request store missing');
-      await s.sessionAuth.resolveAuthContext(s.sqlClient, req);
-    },
-    ...(env.tts !== null ? { provider: env.tts } : {}),
-  });
-  if (!result.configured) {
-    log.warn('ELEVEN_LABS_API_KEY missing; TTS routes will return 503');
-  }
-  return result;
-}
-
-async function createLlmAppForServer(env: ServerEnv) {
-  const log = createAppLogger(env);
-  const result = await createLlmAppFromBindings({
-    secretStore: env.secrets,
-    http: { fetch: env.fetch },
-    getKv: () => {
-      const s = apiRequestAsyncLocalStorage.getStore();
-      assert.defined(s, 'llm kv: request store missing');
-      return s.kv;
-    },
-    requireAuth: async (req) => {
-      const s = apiRequestAsyncLocalStorage.getStore();
-      assert.defined(s, 'llm auth: request store missing');
-      await s.sessionAuth.resolveAuthContext(s.sqlClient, req);
-    },
-    ...(env.llm !== null ? { provider: env.llm } : {}),
-  });
-  if (!result.configured) {
-    log.warn(
-      'OPENAI_API_KEY / OPENAI_BASE_URL missing; LLM routes will return 503'
-    );
-  }
-  return result;
-}
-
 function pubsubUrlForClientConfig(hasPublisher: boolean): string | null {
   return hasPublisher ? `${API_PATH_PREFIX}/pubsub` : null;
 }
@@ -205,8 +159,6 @@ function pubsubUrlForClientConfig(hasPublisher: boolean): string | null {
 function buildDesiredClientConfig(args: {
   readonly auth: AuthProvider;
   readonly billingConfigured: boolean;
-  readonly ttsConfigured: boolean;
-  readonly llmConfigured: boolean;
   readonly adminAccountIds: readonly string[];
   readonly featureFlags: FeatureFlagOverrides;
   readonly hasPublisher: boolean;
@@ -217,8 +169,7 @@ function buildDesiredClientConfig(args: {
     google: auth.signInMethods.includes('google'),
     apple: auth.signInMethods.includes('apple'),
     billing: args.billingConfigured,
-    tts: args.ttsConfigured,
-    llm: args.llmConfigured,
+    tts: true,
     googleWebClientId: null,
     pubsubUrl,
     kind: 'complete',
@@ -287,17 +238,16 @@ function createServerRouter(args: {
   readonly auth: AuthProvider;
   readonly desiredClientConfig: DesiredClientConfig | null;
   readonly servers: ComposedSubServers;
-  readonly tts: Awaited<ReturnType<typeof createTtsAppForServer>>;
-  readonly llm: Awaited<ReturnType<typeof createLlmAppForServer>>;
   readonly sync: Awaited<ReturnType<typeof createSyncApp>>;
   readonly log: ReturnType<typeof createAppLogger>;
 }) {
-  const { env, auth, desiredClientConfig, servers, tts, llm, sync, log } = args;
+  const { env, auth, desiredClientConfig, servers, sync, log } = args;
   const { secrets, protection } = env;
 
   const shell = new Hono<ApiHonoEnv<AuthContext>>()
     .use('*', createRequestTelemetryMiddleware(env.clock.now))
     .use('*', apiCors)
+    .route('/', createCoachAudioApp(env.blob))
     .use(
       '*',
       createRequestDbMiddleware(secrets, {
@@ -331,8 +281,6 @@ function createServerRouter(args: {
     )
     .route('/', sync)
     .route('/', createPubSubApp(servers, env.events ?? undefined))
-    .route('/', tts.app)
-    .route('/', llm.app)
     .route('/', createRoomApp(servers.roomGrants))
     .route('/', createBugReporterTrustApp());
 
@@ -397,8 +345,6 @@ function startServerModules(
         createId: env.createId,
       }),
     }),
-    createTtsAppForServer(env),
-    createLlmAppForServer(env),
     createSyncAppMount(env, args.app, args, hosts),
     prepareTurnGames(args.app.turnGames),
   ]);
@@ -409,16 +355,12 @@ function resolveDesiredClientConfig(
   args: CreateServerArgs,
   modules: {
     readonly auth: AuthProvider;
-    readonly tts: { readonly configured: boolean };
-    readonly llm: { readonly configured: boolean };
   }
 ): DesiredClientConfig | null {
   if (args.clientConfigOwner === 'external') return null;
   return buildDesiredClientConfig({
     auth: modules.auth,
     billingConfigured: env.billing !== null,
-    ttsConfigured: modules.tts.configured,
-    llmConfigured: modules.llm.configured,
     adminAccountIds: env.adminAccountIds ?? [],
     featureFlags: env.featureFlags ?? {},
     hasPublisher: env.events !== null,
@@ -431,13 +373,11 @@ export async function createServer(env: ServerEnv, args: CreateServerArgs) {
   setOutboxConsumerRegistry(args.servers.outboxConsumers, args.app.topicMap);
 
   const hosts = installServerHosts(env, args);
-  const [auth, tts, llm, sync] = await startServerModules(env, args, hosts);
+  const [auth, sync] = await startServerModules(env, args, hosts);
 
   registerAuthConsumers(args.servers, auth);
   const desiredClientConfig = resolveDesiredClientConfig(env, args, {
     auth,
-    tts,
-    llm,
   });
 
   return new Hono().route(
@@ -447,8 +387,6 @@ export async function createServer(env: ServerEnv, args: CreateServerArgs) {
       auth,
       desiredClientConfig,
       servers: args.servers,
-      tts,
-      llm,
       sync,
       log,
     })
