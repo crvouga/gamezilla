@@ -193,25 +193,14 @@ export const userActivityFeedRunner = implementQuery(userActivityFeed, {
   },
 });
 
-function friendRelationOf(
-  fid: string,
-  viewerId: string,
-  sets: {
-    readonly friends: ReadonlySet<string>;
-    readonly outgoing: ReadonlySet<string>;
-    readonly incoming: ReadonlySet<string>;
-  }
-): UserFriendEntry['relation'] {
-  if (fid === viewerId) return 'self';
-  if (sets.friends.has(fid)) return 'friend';
-  if (sets.outgoing.has(fid)) return 'outgoing';
-  if (sets.incoming.has(fid)) return 'incoming';
-  return 'none';
-}
-
-function queryUserFriendRows(db: QueryDb, viewerId: string, userId: string) {
-  return Promise.all([
-    db.query(sql`
+export const userFriendsListRunner = implementQuery(userFriendsList, {
+  async run({ db, env }, { userId }) {
+    const viewerId = env.actorId;
+    const access = await activityAccess({ db, env }, userId);
+    if (!access.can(PERMISSION.profileViewFriends)) {
+      return { restricted: true, total: 0, friends: [] };
+    }
+    const friendRows = await db.query(sql`
       WITH target_friends AS (
         SELECT user_high AS fid
         FROM friends_friendships
@@ -229,65 +218,52 @@ function queryUserFriendRows(db: QueryDb, viewerId: string, userId: string) {
         SELECT blocker_id AS user_id
         FROM friends_blocks
         WHERE blocked_id = ${viewerId} AND deleted_at IS NULL
+      ),
+      viewer_friends AS (
+        SELECT user_high AS fid
+        FROM friends_friendships
+        WHERE user_low = ${viewerId} AND deleted_at IS NULL
+        UNION
+        SELECT user_low AS fid
+        FROM friends_friendships
+        WHERE user_high = ${viewerId} AND deleted_at IS NULL
+      ),
+      outgoing_requests AS (
+        SELECT DISTINCT to_user_id AS fid
+        FROM friends_requests
+        WHERE from_user_id = ${viewerId} AND status = 'pending' AND deleted_at IS NULL
+      ),
+      incoming_requests AS (
+        SELECT DISTINCT from_user_id AS fid
+        FROM friends_requests
+        WHERE to_user_id = ${viewerId} AND status = 'pending' AND deleted_at IS NULL
       )
-      SELECT tf.fid, p.username, p.avatar_config
+      SELECT tf.fid, p.username, p.avatar_config,
+        CASE
+          WHEN tf.fid = ${viewerId} THEN 'self'
+          WHEN vf.fid IS NOT NULL THEN 'friend'
+          WHEN outgoing.fid IS NOT NULL THEN 'outgoing'
+          WHEN incoming.fid IS NOT NULL THEN 'incoming'
+          ELSE 'none'
+        END AS relation
       FROM target_friends AS tf
       INNER JOIN profile AS p ON p.id = tf.fid AND p.deleted_at IS NULL
+      LEFT JOIN viewer_friends AS vf ON vf.fid = tf.fid
+      LEFT JOIN outgoing_requests AS outgoing ON outgoing.fid = tf.fid
+      LEFT JOIN incoming_requests AS incoming ON incoming.fid = tf.fid
       WHERE NOT EXISTS (
         SELECT 1 FROM blocked_users AS bu WHERE bu.user_id = p.id
       )
       ORDER BY p.username_norm ASC LIMIT ${USER_FRIENDS_LIST_LIMIT}
-    `),
-    db.query(sql`
-      SELECT user_high AS fid
-      FROM friends_friendships WHERE user_low = ${viewerId} AND deleted_at IS NULL
-      UNION ALL
-      SELECT user_low AS fid
-      FROM friends_friendships WHERE user_high = ${viewerId} AND deleted_at IS NULL
-    `),
-    db.query(sql`
-      SELECT from_user_id, to_user_id FROM friends_requests
-      WHERE from_user_id = ${viewerId} AND status = 'pending' AND deleted_at IS NULL
-      UNION
-      SELECT from_user_id, to_user_id FROM friends_requests
-      WHERE to_user_id = ${viewerId} AND status = 'pending' AND deleted_at IS NULL
-    `),
-  ]);
-}
-
-export const userFriendsListRunner = implementQuery(userFriendsList, {
-  async run({ db, env }, { userId }) {
-    const viewerId = env.actorId;
-    const access = await activityAccess({ db, env }, userId);
-    if (!access.can(PERMISSION.profileViewFriends)) {
-      return { restricted: true, total: 0, friends: [] };
-    }
-    const [friendRows, viewerFriends, pendingReqs] = await queryUserFriendRows(
-      db,
-      viewerId,
-      userId
-    );
-    const sets = {
-      friends: new Set(viewerFriends.map((r) => String(r['fid'] ?? ''))),
-      outgoing: new Set(
-        pendingReqs
-          .filter((r) => String(r['from_user_id'] ?? '') === viewerId)
-          .map((r) => String(r['to_user_id'] ?? ''))
-      ),
-      incoming: new Set(
-        pendingReqs
-          .filter((r) => String(r['to_user_id'] ?? '') === viewerId)
-          .map((r) => String(r['from_user_id'] ?? ''))
-      ),
-    };
+    `);
     const friends: UserFriendEntry[] = friendRows.map((row) => {
-      const fid = String(row['fid'] ?? '');
+      const relation = row['relation'] as UserFriendEntry['relation'];
       return {
-        userId: fid,
+        userId: String(row['fid'] ?? ''),
         username: writtenText('username', row['username']),
         avatarConfig: row['avatar_config'] ?? null,
-        isMutual: fid !== viewerId && sets.friends.has(fid),
-        relation: friendRelationOf(fid, viewerId, sets),
+        isMutual: relation === 'friend',
+        relation,
         liveSpaceId: null,
         liveSpaceTitle: null,
       };
