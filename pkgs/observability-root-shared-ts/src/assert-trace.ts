@@ -1,11 +1,11 @@
 import type { Trace } from './types';
 
-export type ExpectedSpan = {
+type ExpectedSpan = {
   readonly name: string;
   readonly status?: 'unset' | 'ok' | 'error';
 };
 
-export function traceHasSpan(trace: Trace, expected: ExpectedSpan): boolean {
+function traceHasSpan(trace: Trace, expected: ExpectedSpan): boolean {
   return trace.spans.some(
     (span) =>
       span.name === expected.name &&
