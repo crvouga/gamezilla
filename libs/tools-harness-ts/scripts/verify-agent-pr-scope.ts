@@ -1,7 +1,7 @@
 import {
   governanceInvariantViolations,
   isWatchedGovernanceFile,
-} from './factory-readiness';
+} from './governance-violations';
 
 export const AGENT_RESTRICTED_PATHS: readonly string[] = [
   '.github/workflows/',

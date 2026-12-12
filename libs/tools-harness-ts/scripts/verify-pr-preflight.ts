@@ -4,7 +4,7 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { findNamingViolations } from '../naming/naming-rules';
-import { isWatchedGovernanceFile } from './factory-readiness';
+import { isWatchedGovernanceFile } from './governance-violations';
 import { syncAgentCommands, trackedPaths } from './sync-agent-commands';
 import { syncAgentMcp } from './sync-agent-mcp';
 import { agentScopeViolations, parseLabelList } from './verify-agent-pr-scope';

@@ -3,19 +3,21 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { PR_TASKS } from './ci-stage';
 import {
-  catalogStageViolations,
   FACTORY_SCOPE_LITERALS,
   GOVERNANCE_FILE_CAP,
-  governanceInvariantViolations,
   NIGHTLY_CEILING_SECONDS,
   PR_DEADLINE_SECONDS,
   RELEASE_CEILING_SECONDS,
-  repositoryReadinessViolations,
-  runBodies,
-  verificationStage,
-} from './factory-readiness';
+} from './factory-limits';
+import { repositoryReadinessViolations } from './factory-readiness';
+import { governanceInvariantViolations } from './governance-violations';
 import { MAIN_VERIFY_TASKS } from './turbo-ci-catalog';
+import {
+  catalogStageViolations,
+  verificationStage,
+} from './verification-stage';
 import { NIGHTLY_SUITES } from './verify-profile';
+import { runBodies } from './workflow-run-bodies';
 
 const ROOT = join(import.meta.dirname, '../../..');
 
