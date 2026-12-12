@@ -26,19 +26,24 @@ async function playFromBoard(page: Page, phone: boolean): Promise<void> {
   const step = e5.x - d4.x;
   const horizontal = { x: d4.x + step / 4, y: (d4.y + e5.y) / 2 };
   const vertical = { x: (d4.x + e5.x) / 2, y: d4.y - step / 4 };
-  await tap(horizontal);
+  if (phone) await touch.touch('touchStart', [horizontal]);
+  else {
+    await page.mouse.move(horizontal.x, horizontal.y);
+    await page.mouse.down();
+  }
   await expect(cell('d4')).toHaveAttribute('data-preview-edge-top', 'true');
   expect(await center(cell('d4'))).toEqual(d4);
   expect(await center(cell('e5'))).toEqual(e5);
-  await tap(horizontal);
+  if (phone) await touch.touch('touchEnd', []);
+  else await page.mouse.up();
   await expect(cell('d4')).toHaveAttribute('data-edge-top', 'true');
   if (phone) await pressWithoutLifting(page, touch, vertical);
   else await tap(vertical);
   await expect(
-    page.getByTestId('game-session-board-wall-commit')
-  ).toBeDisabled();
+    page.getByTestId('game-session-board-wall-status')
+  ).toContainText('crosses');
   await touch.drag(vertical, { ...vertical, x: vertical.x + step * 2 });
-  await page.getByTestId('game-session-board-wall-commit').click();
+
   await expect(cell('f4')).toHaveAttribute('data-edge-right', 'true');
   await touch.drag(await center(cell('e1')), await center(cell('e4')));
   await expect(cell('e1')).toHaveAttribute('data-identity', 'one');
@@ -92,7 +97,7 @@ test.describe('mouse', () => {
   });
 });
 
-test('Hill keeps both wall handles and confirmation reachable at 320px', async ({
+test('Hill commits one gap tap and focuses a pawn at 320px', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 640 });
@@ -104,16 +109,18 @@ test('Hill keeps both wall handles and confirmation reachable at 320px', async (
   const d4 = await center(board.locator('[data-cell="d4"]'));
   const e5 = await center(board.locator('[data-cell="e5"]'));
   await page.touchscreen.tap(d4.x + (e5.x - d4.x) / 4, (d4.y + e5.y) / 2);
-  for (const id of [
-    'wall-piece-h',
-    'wall-piece-v',
-    'wall-cancel',
-    'wall-commit',
-  ]) {
-    const control = page.getByTestId('game-session-board-' + id);
-    await expect(control).toBeInViewport({ ratio: 1 });
-    const bounds = await control.boundingBox();
-    expect(bounds?.width).toBeGreaterThanOrEqual(44);
-    expect(bounds?.height).toBeGreaterThanOrEqual(44);
-  }
+  await expect(board.locator('[data-cell="d4"]')).toHaveAttribute(
+    'data-wall',
+    'h'
+  );
+  await expect(
+    page.locator(
+      '[data-wall-piece],[data-quoridor-confirmation],[data-quoridor-tools]'
+    )
+  ).toHaveCount(0);
+  const pawn = board.locator('[data-cell="a5"]');
+  await pawn.tap();
+  await expect(board).not.toHaveCSS('transform', 'none');
+  await pawn.tap();
+  await expect(board).toHaveCSS('transform', 'none');
 });

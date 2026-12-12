@@ -391,7 +391,8 @@ test('Quoridor Hill compares all four routes and lets South rewind a complete ro
     await ui.get('practice-lesson-7').tap();
     await ui.get('compare-routes').tap();
     await ui.get('route-2').tap();
-    await ui.get('practice-board-wall-piece-h').tap();
+    await ui.get('practice-board-coordinates').key('enter');
+    await ui.get('practice-board-mode-h').tap();
     await ui.get('practice-board-action-e5h').tap();
     expect(await ui.get('route-2').text()).toContain('2→6');
     expect(await ui.get('route-3').text()).not.toContain('→');
@@ -400,7 +401,8 @@ test('Quoridor Hill compares all four routes and lets South rewind a complete ro
     expect(await ui.get('route-2').text()).toContain('2→6');
     await ui.get('practice-board-wall-commit').tap();
     await ui.get('practice-next').tap();
-    await ui.get('practice-board-wall-piece-v').tap();
+    await ui.get('practice-board-coordinates').key('enter');
+    await ui.get('practice-board-mode-v').tap();
     await ui.get('practice-board-action-d5v').tap();
     await ui.get('practice-board-wall-commit').tap();
     await ui.get('undo-round').tap();

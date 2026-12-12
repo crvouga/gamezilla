@@ -138,8 +138,6 @@ const SILENT: Readonly<Record<string, string>> = {
     'pan, pinch, wheel and zoom keys only move the view; a ship drag is handed to the setup, which voices where it lands',
   'quoridor-board-client-ts/surface.tsx':
     'a pawn step or drop is a committed move the game cues; a wall, a refusal and the magnifier are voiced by the Quoridor board that owns them, and pan, pinch and keys only move the view',
-  'quoridor-board-client-ts/wall-tray.tsx':
-    'a carried wall is dropped onto the Quoridor board, which voices the wall it proposes or places; picking a wall up is silent',
   'hearts-board-client-ts/input.ts':
     'a dragged card is dropped by clicking it, which the card table voices; pan, pinch, wheel and zoom keys only move the view',
 };

@@ -76,3 +76,35 @@
 [data-quoridor-confirmation="true"] [data-component="Button"] {
   min-height: var(--ui-control-size-md);
 }
+
+[data-quoridor-access]:not(:focus-within) {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+[data-quoridor-surface]
+  [data-cell][data-tone="occupied"][aria-disabled="false"] {
+  cursor: zoom-in;
+}
+[data-quoridor-surface][data-zoomed="true"]
+  [data-cell][data-tone="occupied"][aria-disabled="false"] {
+  cursor: zoom-out;
+}
+
+[data-quoridor-mode]:has(> [data-quoridor-access]) {
+  position: relative;
+}
+[data-quoridor-access]:focus-within {
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline-start: var(--ui-space-1);
+  z-index: 1;
+}
+[data-quoridor-access]:focus-within + [data-quoridor-notes] {
+  visibility: hidden;
+}
+[data-quoridor-access] + [data-quoridor-notes] {
+  min-block-size: var(--ui-control-size-md);
+}

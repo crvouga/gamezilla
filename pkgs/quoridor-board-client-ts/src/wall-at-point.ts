@@ -47,25 +47,11 @@ export function wallAtPoint(board: HTMLElement, point: Point): string | null {
     0.5;
   const column = snap(x);
   const row = snap(y);
-  if (Math.min(column.gap, row.gap) > 0.2) return null;
+  const pitch = (last.left - first.left) / 8;
+  const tolerance = Math.max(
+    (pitch - first.width) / 2,
+    Math.min(8, pitch * 0.17)
+  );
+  if (Math.min(column.gap, row.gap) * pitch > tolerance) return null;
   return wallName(column, row);
-}
-
-function clampLine(coordinate: number): number {
-  return Math.max(1, Math.min(8, Math.round(coordinate)));
-}
-
-export function wallSlotAtPoint(
-  board: HTMLElement,
-  point: Point,
-  orientation: 'h' | 'v'
-): string | null {
-  const span = gridSpan(board);
-  if (!span || !insideSpan(point, span)) return null;
-  const { first, last } = span;
-  const x = (point.x - first.left) / ((last.left - first.left) / 8);
-  const y = (point.y - first.top) / ((last.top - first.top) / 8);
-  const file = clampLine(x);
-  const rank = 9 - clampLine(y);
-  return String.fromCharCode(96 + file) + rank + orientation;
 }

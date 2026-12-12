@@ -20,6 +20,16 @@ export class BoardCamera {
     };
   }
 
+  contains(p: Point): boolean {
+    const at = this.origin();
+    return (
+      p.x >= at.x &&
+      p.x <= at.x + this.board.offsetWidth &&
+      p.y >= at.y &&
+      p.y <= at.y + this.board.offsetHeight
+    );
+  }
+
   center(): Point {
     const origin = this.origin();
     return {

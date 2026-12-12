@@ -223,10 +223,6 @@
 [data-quoridor-mode] > [data-quoridor-tools]:not(:has([aria-pressed])) {
   padding-inline: var(--ui-space-2);
 }
-[data-quoridor-mode] > [data-quoridor-tray-row] {
-  min-block-size: var(--ui-control-size-md);
-  padding-inline: var(--ui-space-2);
-}
 [data-quoridor-mode] > [data-quoridor-notes] {
   min-block-size: calc(var(--ui-control-size-md) - var(--ui-space-1));
   padding-inline: var(--ui-space-2);
@@ -281,7 +277,7 @@
   [data-game-fixed="true"]
     [data-board-workspace="true"]
     [data-quoridor-surface] {
-    --under: calc((var(--ui-control-size-md) + var(--ui-space-1)) * 2);
+    --under: calc(var(--ui-control-size-md) + var(--ui-space-1));
     width: min(
       calc(100% + 2 * var(--game-board-workspace-inset, 0px)),
       max(

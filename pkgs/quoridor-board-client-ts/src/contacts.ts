@@ -100,10 +100,19 @@ export class BoardContacts {
     )
       return;
     this.suppressClick = true;
-    if (this.navigation || this.camera.scale > 1) {
+    if (this.shouldPan()) {
       this.navigation = true;
       this.camera.move(prev, next, 1);
     } else this.drag(next);
+  }
+
+  private shouldPan() {
+    return (
+      this.navigation ||
+      (this.camera.scale > 1 &&
+        !this.grip?.wall &&
+        this.grip?.cell?.dataset['cell'] !== this.input.pawn)
+    );
   }
 
   private drag(p: Point): void {
@@ -112,7 +121,10 @@ export class BoardContacts {
     grip.dragged = true;
     if (!this.input.interactive) return;
     if (grip.wall) {
-      const preview = wallAtPoint(this.camera.board, p);
+      const preview =
+        this.camera.scale > 1 && !this.camera.contains(p)
+          ? null
+          : wallAtPoint(this.camera.board, p);
       if (grip.wall.preview === preview) return;
       grip.wall.preview = preview;
       this.input.onWallPreview(preview);
@@ -120,8 +132,14 @@ export class BoardContacts {
       this.input.onPreview(this.cellAt(p)?.dataset['cell'] ?? null);
     } else if (grip.cell?.dataset['cell'] === this.input.pawn) {
       grip.cell.dataset['lifted'] = 'true';
-      grip.cell.style.setProperty('--lift-x', p.x - grip.origin.x + 'px');
-      grip.cell.style.setProperty('--lift-y', p.y - grip.origin.y + 'px');
+      grip.cell.style.setProperty(
+        '--lift-x',
+        (p.x - grip.origin.x) / this.camera.scale + 'px'
+      );
+      grip.cell.style.setProperty(
+        '--lift-y',
+        (p.y - grip.origin.y) / this.camera.scale + 'px'
+      );
     }
   }
 
@@ -160,7 +178,11 @@ export class BoardContacts {
       return;
     }
     const id = cell?.dataset['cell'];
-    if (id && cell?.getAttribute('aria-disabled') === 'false') {
+    if (
+      id &&
+      (!this.input.direct || cell?.dataset['tone'] !== 'occupied') &&
+      cell?.getAttribute('aria-disabled') === 'false'
+    ) {
       this.input.onDrop(id);
     } else if (drop && cell) {
       this.input.onIllegalPawn();

@@ -57,7 +57,7 @@ function previewMessage(
   const game = props.state.game();
   const reason = wallRefusal(game, action);
   if (reason === null && props.state.tool() === 'move')
-    return t`Tap the wall again to place it.`;
+    return t`${quoridorBoundary(action)}. Release to place.`;
   const note =
     reason === null && !confirmWalls
       ? t`Tap to place this wall.`
@@ -201,14 +201,11 @@ function createSelectionCommands(
     place(action);
   };
   const chooseWall = (wall: string) => {
-    if (placesAtOnce(wall)) place(wall);
-    else if (selected() === wall) commit();
+    const reason = wallRefusal(game(), wall);
+    if (reason === null) place(wall);
     else {
-      cue('choose');
-      props.state.setRefusal('');
-      if (tool() !== 'move')
-        props.state.setTool(wall.endsWith('h') ? 'h' : 'v');
-      record(wall);
+      cue('cancel');
+      props.state.setRefusal(quoridorWallMessage(reason, game().mode));
     }
   };
   return { activate, commit, chooseWall };
@@ -244,6 +241,10 @@ export function createBoardSelection(props: BoardViewProps) {
   return {
     cells,
     ...proposal,
+    setDirectPreview: (wall: string | null) => {
+      if (wall !== null) props.state.setRefusal('');
+      proposal.setDirectPreview(wall);
+    },
     message,
     refusal,
     activate,

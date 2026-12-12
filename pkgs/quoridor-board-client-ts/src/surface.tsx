@@ -9,18 +9,18 @@ export type { BoardMove } from './board-move';
 
 export type BoardZoom = {
   readonly zoomed: Accessor<boolean>;
-  readonly toggle: () => void;
-  readonly attach: (toggle: () => void) => () => void;
+  readonly toggle: (cell: string) => void;
+  readonly attach: (toggle: (cell: string) => void) => () => void;
   readonly report: (zoomed: boolean) => void;
 };
 
 export function createBoardZoom(): BoardZoom {
   const [zoomed, report] = createSignal(false);
-  let press: (() => void) | undefined;
+  let press: ((cell: string) => void) | undefined;
   return {
     zoomed,
     report,
-    toggle: () => press?.(),
+    toggle: (cell) => press?.(cell),
     attach(handler) {
       press = handler;
       return () => {
@@ -53,6 +53,20 @@ function bindContacts(
     options
   );
   board.addEventListener('pointercancel', () => contacts.cancel(), options);
+  board.ownerDocument.addEventListener(
+    'keydown',
+    (event) => {
+      if (event.key === 'Escape') contacts.cancel();
+    },
+    options
+  );
+  board.addEventListener(
+    'touchend',
+    (event) => {
+      if (contacts.suppressClick && event.cancelable) event.preventDefault();
+    },
+    { ...options, passive: false }
+  );
   board.addEventListener(
     'click',
     (e) => {
@@ -96,20 +110,18 @@ function bindWheel(
   board.addEventListener(
     'wheel',
     (e) => {
-      if (!e.ctrlKey && !e.metaKey && camera.scale === 1) return;
+      if (
+        e.metaKey ||
+        e.deltaY === 0 ||
+        (camera.scale === 1 && e.deltaY > 0 && !e.ctrlKey)
+      )
+        return;
       e.preventDefault();
       contacts.cancel();
       const at = { x: e.clientX, y: e.clientY };
       const unit =
         e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? board.offsetHeight : 1;
-      if (e.ctrlKey || e.metaKey)
-        camera.move(at, at, Math.exp((-e.deltaY * unit) / 240));
-      else
-        camera.move(
-          at,
-          { x: at.x - e.deltaX * unit, y: at.y - e.deltaY * unit },
-          1
-        );
+      camera.move(at, at, Math.exp((-e.deltaY * unit) / 240));
     },
     { ...options, passive: false }
   );
@@ -151,11 +163,21 @@ function connect(
   const session = { camera, contacts };
   bindWheel(board, session, options);
   bindFitKeys(host, session, options);
-  const detach = props.zoom.attach(() => {
+  const detach = props.zoom.attach((cell) => {
     props.onMagnify();
     contacts.cancel();
     if (camera.scale > 1) camera.fit();
-    else camera.move(camera.center(), camera.center(), 2);
+    else {
+      const box = board
+        .querySelector(`[data-cell="${cell}"]`)
+        ?.getBoundingClientRect();
+      if (box)
+        camera.move(
+          { x: box.left + box.width / 2, y: box.top + box.height / 2 },
+          camera.center(),
+          2
+        );
+    }
   });
   camera.resize();
   const observer =

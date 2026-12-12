@@ -138,7 +138,7 @@ function blockStep(rules: LessonRules, board: LessonBoard, hill: boolean) {
     explanation: () =>
       t`Every wall spans two squares and forces pawns to walk around it, but you may never completely seal off a pawn’s last route to its goal. With a keyboard, open Coordinates and choose Horizontal wall, d6, then Place wall.`,
     prompt: () =>
-      t`Tap the gap above the right half of d6 to preview a wall. Tap it again to place it.`,
+      t`Press the gap above the right half of d6. Slide to adjust. Release in the gap to place or over a square to cancel.`,
     success: () =>
       t`The wall blocks two crossings. Each pawn still has a route to its goal.`,
   });
@@ -221,7 +221,7 @@ function detourStep(rules: LessonRules, board: LessonBoard, hill: boolean) {
     challenge: () =>
       t`Seal the right side of North’s lane with a vertical wall at e7.`,
     prompt: () =>
-      t`Place a vertical wall at e7: tap the vertical gap beside e7 twice.`,
+      t`Press the vertical gap on the right of e7 and release to place the wall.`,
     success: () =>
       t`Vertical and horizontal walls work together to funnel opponents into longer detours.`,
   });

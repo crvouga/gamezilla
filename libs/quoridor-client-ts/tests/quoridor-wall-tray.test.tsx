@@ -48,60 +48,61 @@ function mount() {
     clientX: x,
     clientY: y,
   });
-  const carry = (orientation: 'h' | 'v', x: number, y: number) => {
-    const piece = view.getByTestId('tray-wall-piece-' + orientation);
-    fireEvent.pointerDown(piece, contact(500, 500));
-    fireEvent.pointerMove(piece, contact(x, y));
-    return () => fireEvent.pointerUp(piece, contact(x, y));
-  };
-  return { view, square, game, carry };
+  const board = view.getByTestId('tray');
+  return { view, game, square, board, contact };
 }
 
 // regression: quoridor-walls-dragged-from-a-box
-test('a wall carried out of the box snaps into the groove it is held over', () => {
-  const { view, square, game, carry } = mount();
-  expect(view.getByTestId('tray-wall-tray').textContent).toContain('10');
-  const drop = carry('h', 162, 198);
+test('the groove itself carries the wall without a tray, even when a slide changes orientation', () => {
+  const { board, contact, square, game, view } = mount();
+  expect(view.queryByTestId('tray-wall-tray')).toBeNull();
+  fireEvent.pointerDown(board, contact(148, 200));
   expect(square('d4').dataset['previewEdgeTop']).toBe('true');
-  drop();
-  expect(game().actions).toEqual([]);
-  fireEvent.click(view.getByTestId('tray-wall-commit'));
-  expect(game().actions).toEqual(['d4h']);
-  view.unmount();
-});
-
-test('the carried wall keeps its own orientation over any crossing', () => {
-  const { view, square, game, carry } = mount();
-  const drop = carry('v', 162, 198);
+  fireEvent.pointerMove(board, contact(160, 212));
   expect(square('d4').dataset['previewEdgeRight']).toBe('true');
-  expect(square('d4').dataset['previewEdgeTop']).toBe('false');
-  drop();
-  fireEvent.click(view.getByTestId('tray-wall-commit'));
-  expect(game().actions).toEqual(['d4v']);
-  view.unmount();
-});
-
-test('a wall dropped off the board goes back into the box', () => {
-  const { view, game, carry } = mount();
-  carry('h', 162, 198);
-  const piece = view.getByTestId('tray-wall-piece-h');
-  fireEvent.pointerMove(piece, { pointerId: 7, clientX: 600, clientY: 40 });
-  expect(view.container.querySelector('[data-preview-edge-top="true"]')).toBe(
-    null
-  );
-  fireEvent.pointerUp(piece, { pointerId: 7, clientX: 600, clientY: 40 });
-  expect(view.queryByTestId('tray-wall-commit')).toBeNull();
   expect(game().actions).toEqual([]);
+  fireEvent.pointerUp(board, contact(160, 212));
+  expect(game().actions).toEqual(['d4v']);
+  expect(view.queryByTestId('tray-wall-commit')).toBeNull();
   view.unmount();
 });
 
-test('pressing a wall in the box picks it up for tapping a groove', () => {
-  const { view } = mount();
-  const piece = view.getByTestId('tray-wall-piece-v');
-  fireEvent.click(piece);
-  expect(piece.getAttribute('aria-pressed')).toBe('true');
-  expect(view.getByTestId('tray-action-d4v')).toBeDefined();
-  fireEvent.click(piece);
-  expect(piece.getAttribute('aria-pressed')).toBe('false');
+test('releasing on a square or outside the grid cancels a gap gesture', () => {
+  const { board, contact, game, view } = mount();
+  for (const end of [contact(140, 220), contact(-40, 200)]) {
+    fireEvent.pointerDown(board, contact(148, 200));
+    fireEvent.pointerUp(board, end);
+    expect(game().actions).toEqual([]);
+    expect(view.container.querySelector('[data-preview-wall]')).toBeNull();
+  }
+  view.unmount();
+});
+
+test('a second contact cancels the proposal and neither finger submits', () => {
+  const { board, contact, game, view } = mount();
+  const a = contact(148, 200);
+  const b = { ...contact(210, 80), pointerId: 8 };
+  fireEvent.pointerDown(board, a);
+  fireEvent.pointerDown(board, b);
+  fireEvent.pointerUp(board, a);
+  fireEvent.pointerUp(board, b);
+  expect(game().actions).toEqual([]);
+  expect(view.container.querySelector('[data-preview-wall]')).toBeNull();
+  view.unmount();
+});
+
+test('Escape, capture loss and a wheel gesture each abandon a held wall', () => {
+  const { board, contact, game, view } = mount();
+  const gap = contact(148, 200);
+  for (const cancel of [
+    () => fireEvent.keyDown(board, { key: 'Escape' }),
+    () => fireEvent.lostPointerCapture(board, gap),
+    () => fireEvent.wheel(board, { deltaY: -100 }),
+  ]) {
+    fireEvent.pointerDown(board, gap);
+    cancel();
+    fireEvent.pointerUp(board, gap);
+    expect(game().actions).toEqual([]);
+  }
   view.unmount();
 });
