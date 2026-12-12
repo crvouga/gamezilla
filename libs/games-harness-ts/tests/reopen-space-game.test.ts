@@ -66,6 +66,7 @@ test('reopening a space whose game changed on another device shows loading until
   await otherUi.get('space-use-this-device').tap();
   await s.apply(pickGame, other, game);
   await s.apply(openGameChoice, other, 'puzzle');
+  await otherUi.get(Handles.chessPuzzleStart).tap();
   await s.apply(focusActor, phone);
   using menus = watchForGameMenus(await s.read(actorPage, phone), game);
   const ui = await s.read(actorUi, phone);
