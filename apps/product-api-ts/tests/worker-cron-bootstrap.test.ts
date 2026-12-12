@@ -65,11 +65,15 @@ function expectScheduledMetrics(payloads: readonly unknown[]) {
   });
   for (const [index, payload] of payloads.entries()) {
     const [entry] = arrayField(payload, 'resourceMetrics');
-    expect(entry).toMatchObject({resource: {attributes: [
-      attribute('service.name', SERVER_SERVICE_NAME),
-      attribute('service.instance.id', 'scheduled'),
-      attribute('deployment.environment.name', 'prd'),
-    ]}});
+    expect(entry).toMatchObject({
+      resource: {
+        attributes: [
+          attribute('service.name', SERVER_SERVICE_NAME),
+          attribute('service.instance.id', 'scheduled'),
+          attribute('deployment.environment.name', 'prd'),
+        ],
+      },
+    });
     const [scope] = arrayField(entry, 'scopeMetrics');
     const metrics = arrayField(scope, 'metrics');
     expect(metrics).toHaveLength(2);

@@ -27,7 +27,10 @@ export type LiveRoomRuntime<
 export type LiveRoomPorts<C extends RoomCommandPayload = RoomCommandPayload> = {
   readonly readRoom?: (topic: string) => Promise<RoomState>;
   /** Increasing revisions allow overlapping saves at the same log sequence. */
-  readonly saveLiveState: (payload: RoomCommandPayload, revision?: number) => Promise<boolean>;
+  readonly saveLiveState: (
+    payload: RoomCommandPayload,
+    revision?: number
+  ) => Promise<boolean>;
   readonly clock: Clock;
   readonly timers: Timers;
   readonly broadcast: (

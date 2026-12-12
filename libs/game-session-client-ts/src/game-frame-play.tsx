@@ -173,27 +173,27 @@ export function useDeviceBoardProps(
   if (!session) return board;
   const canSendLive = () => !(session.liveReadOnly ?? session.readOnly);
   const simulation = createMemo<GameSimulationControls | undefined>(() => {
-      const controls = board.simulation;
-      if (!controls) return undefined;
-      if (canSendLive())
-        return {
-          ...controls,
-          onInput: (side, input) => {
-            if (canSendLive()) controls.onInput(side, input);
-          },
-          ...(controls.claim && {
-            claim: () => {
-              if (canSendLive()) controls.claim?.();
-            },
-          }),
-        };
+    const controls = board.simulation;
+    if (!controls) return undefined;
+    if (canSendLive())
       return {
-        paused: controls.paused,
-        stale: controls.stale,
-        sides: [],
-        onInput: () => {},
-        onRelease: controls.onRelease,
+        ...controls,
+        onInput: (side, input) => {
+          if (canSendLive()) controls.onInput(side, input);
+        },
+        ...(controls.claim && {
+          claim: () => {
+            if (canSendLive()) controls.claim?.();
+          },
+        }),
       };
+    return {
+      paused: controls.paused,
+      stale: controls.stale,
+      sides: [],
+      onInput: () => {},
+      onRelease: controls.onRelease,
+    };
   });
   useLiveBoardControls(() => (simulation()?.sides.length ?? 0) > 0);
   return mergeProps(board, {

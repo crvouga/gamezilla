@@ -95,3 +95,11 @@ peer.close()
 Import `RoomServer` from `@pkgs/room-root-server-ts/room-server`. Readiness covers restoration and work queued by live startup. Use `reload()` for explicit serialized recovery. Authenticate before attaching. A stateless gateway can recover the current route through `server.peer(id, identity)`. A detached handle cannot submit work for a replacement connection. Trusted service injection stays on the host.
 
 Stop feature watchers when their owner unmounts. Only the session owner closes the room. `close()` is synchronous and idempotent. Await `room.persistence.flush()` when a local write barrier is required. The recovery adapter uses `persistence.load()` and `save(payload)`. Inspect `diagnostics.sequence()` and `pendingIds()` in tooling.
+
+### Realtime performance and recovery
+
+The shared simulation keeps at most two broadcast saves in flight and one pending frame. When storage falls behind, the newest pending frame replaces the previous one. Direct replies serialize with broadcasts. Local sessions keep one save in flight. A frame can reach a client only after its recovery write succeeds.
+
+The runtime passes the snapshot revision to `saveLiveState(payload, revision)`. Storage atomically checks the room log sequence and rejects stale or repeated revisions at that sequence. Keep revisions increasing until a durable log entry advances the sequence. Use one ordering strategy per stream. Omitting the revision serializes saves. A late completion cannot rewind the published frame.
+
+For games, use the shared simulation binding. It handles those revisions, batches inputs at fixed ticks, and lets connected players steer when the host disconnects if the game keeps running. Device ownership, permissions and the server still govern input. Use the Pong room latency benchmark for storage delay and the Light Cycles room profile for fanout under network faults.

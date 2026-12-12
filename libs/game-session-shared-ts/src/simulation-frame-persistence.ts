@@ -1,15 +1,15 @@
+import type { SimulationSnapshotPayload } from '@libs/game-simulation-shared-ts/simulation-messages';
 import type { Message } from '@pkgs/message-shared-ts/message';
 import type { SimulationExecution } from '@pkgs/turn-game-shared-ts/simulation-execution';
 import type { SimulationSessionView } from './simulation-session-view';
 
 export type SimulationFrame = {
+  readonly phase: SimulationExecution['phase'];
   readonly view: SimulationSessionView;
   readonly execution: SimulationExecution;
-  readonly message: Message;
+  readonly message: Message<SimulationSnapshotPayload>;
   readonly audience: readonly string[] | undefined;
 };
-
-const MAX_FRAMES_PER_PUMP = 2 ** 16;
 
 function mergeAudience(
   queued: readonly string[] | undefined,
@@ -20,11 +20,14 @@ function mergeAudience(
 }
 
 export class LatestFramePersistence {
-  private persisting = false;
+  private inFlight = 0;
+  private targeted = false;
   private queued: SimulationFrame | null = null;
+  private published = -1;
 
   constructor(
-    private readonly persist: (frame: SimulationFrame) => Promise<void>
+    private readonly persist: (frame: SimulationFrame) => Promise<void>,
+    private readonly capacity: 1 | 2
   ) {}
 
   offer(frame: SimulationFrame): void {
@@ -35,21 +38,37 @@ export class LatestFramePersistence {
             ...frame,
             audience: mergeAudience(this.queued.audience, frame.audience),
           };
-    if (!this.persisting) void this.pump();
+    this.pump();
+  }
+
+  superseded(frame: SimulationFrame): boolean {
+    return frame.message.payload.revision <= this.published;
+  }
+
+  accept(frame: SimulationFrame): boolean {
+    if (this.superseded(frame)) return false;
+    this.published = frame.message.payload.revision;
+    return true;
   }
 
   clear(): void {
     this.queued = null;
+    this.published = -1;
   }
 
-  private async pump(): Promise<void> {
-    this.persisting = true;
-    for (let step = 0; step < MAX_FRAMES_PER_PUMP; step++) {
-      const frame = this.queued;
-      if (frame === null) break;
-      this.queued = null;
-      await this.persist(frame);
-    }
-    this.persisting = false;
+  // Only broadcasts can supersede each other. A direct reply must reach its requester.
+  private pump(): void {
+    const frame = this.queued;
+    if (frame === null || this.inFlight >= this.capacity || this.targeted)
+      return;
+    if (frame.audience !== undefined && this.inFlight !== 0) return;
+    this.queued = null;
+    this.inFlight++;
+    this.targeted = frame.audience !== undefined;
+    void this.persist(frame).finally(() => {
+      this.inFlight--;
+      this.targeted = false;
+      this.pump();
+    });
   }
 }

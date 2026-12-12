@@ -33,10 +33,7 @@ type DeviceControlProps = {
 };
 
 function liveReadOnly(props: DeviceControlProps): boolean {
-  return (
-    props.following ||
-    (props.runsRoom !== true && !props.online)
-  );
+  return props.following || (props.runsRoom !== true && !props.online);
 }
 
 function useControlChange(props: DeviceControlProps) {
@@ -213,7 +210,9 @@ export function SpaceControlSession(
   props: DeviceControlProps & { readonly children: JSX.Element }
 ): JSX.Element {
   const liveBlocked = createMemo(() => liveReadOnly(props));
-  const readOnly = createMemo(() => liveBlocked() || !!props.checking || !!props.hostOffline);
+  const readOnly = createMemo(
+    () => liveBlocked() || !!props.checking || !!props.hostOffline
+  );
   return (
     <SpaceSessionStatusProvider
       following={props.following}

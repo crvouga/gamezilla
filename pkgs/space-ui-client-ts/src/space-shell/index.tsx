@@ -27,7 +27,13 @@ import { VisuallyHidden } from '@pkgs/ui-root-client-ts/visually-hidden';
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
-import { createContext, createEffect, createSignal, Show, useContext } from 'solid-js';
+import {
+  createContext,
+  createEffect,
+  createSignal,
+  Show,
+  useContext,
+} from 'solid-js';
 import { spaceDataSet } from '../space-data-set';
 import type { SpacePersonCapability } from '../space-person-actions';
 import type { SpaceActivityPill } from '../space-types';
@@ -52,22 +58,29 @@ function createBoardView() {
   };
 }
 
-const LiveBoards = createContext<ReturnType<typeof createLiveBoards> | null>(null);
+const LiveBoards = createContext<ReturnType<typeof createLiveBoards> | null>(
+  null
+);
 
 function createLiveBoards() {
   const [count, setCount] = createSignal(0);
   return {
     active: () => count() > 0,
     register() {
-      setCount(n => n + 1);
-      return () => { setCount(n => n - 1); };
+      setCount((n) => n + 1);
+      return () => {
+        setCount((n) => n - 1);
+      };
     },
   };
 }
 
 export function useLiveBoardControls(active: () => boolean) {
   const boards = useContext(LiveBoards);
-  if (boards) createEffect(active, enabled => enabled ? boards.register() : undefined);
+  if (boards)
+    createEffect(active, (enabled) =>
+      enabled ? boards.register() : undefined
+    );
 }
 
 const BoardView = createContext<ReturnType<typeof createBoardView> | null>(
@@ -124,7 +137,9 @@ export function SpaceSessionStatusProvider(
   const live = createLiveBoards();
   return (
     <Context value={props}>
-      <LiveBoards value={live}><BoardView value={view}>{props.children}</BoardView></LiveBoards>
+      <LiveBoards value={live}>
+        <BoardView value={view}>{props.children}</BoardView>
+      </LiveBoards>
     </Context>
   );
 }
@@ -246,7 +261,10 @@ export function SpaceShell(props: SpaceShellProps): JSX.Element {
         {...keyboardScroll()}
       >
         <fieldset
-          disabled={session?.readOnly && !(session.liveReadOnly === false && live?.active())}
+          disabled={
+            session?.readOnly &&
+            !(session.liveReadOnly === false && live?.active())
+          }
           class={styles['controls']}
         >
           {props.children}

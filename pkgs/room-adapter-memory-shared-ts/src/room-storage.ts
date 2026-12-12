@@ -147,7 +147,8 @@ export class InMemoryRoomStorage implements RoomStorage {
   ): Promise<boolean> {
     const current = this.getOrCreate(topic);
     if ((current.entries.at(-1)?.seq ?? 0) !== expectedSeq) return false;
-    if (supersededLiveState(current.liveState, expectedSeq, revision)) return false;
+    if (supersededLiveState(current.liveState, expectedSeq, revision))
+      return false;
     current.liveState =
       payload === null ? null : roomLiveState(expectedSeq, payload, revision);
     return true;

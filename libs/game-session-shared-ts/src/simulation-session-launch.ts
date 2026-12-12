@@ -1,4 +1,5 @@
 import { withSimulationBots } from '@libs/game-simulation-shared-ts/simulation-bots';
+import type { RoomActor } from '@pkgs/room-root-shared-ts/types';
 import type { GameSide } from '@pkgs/turn-game-shared-ts/game-rules';
 import type { SimulationExecution } from '@pkgs/turn-game-shared-ts/simulation-execution';
 import { continuesWhenAbsent } from './simulation-retirement';
@@ -12,6 +13,7 @@ export function decodeCheckpoint(view: SimulationSessionView) {
 
 export function simulationWithBots(view: SimulationSessionView) {
   const definition = view.simulation;
+  if (view.bots.length === 0) return definition.step;
   return withSimulationBots(
     definition.step,
     view.bots.map((bot) => ({
@@ -48,4 +50,22 @@ export function beginningSimulationExecution(
     missing: [...missing],
     expiresAt,
   };
+}
+
+export function missingSimulationSides(
+  view: SimulationSessionView,
+  actors: readonly RoomActor[]
+): GameSide[] {
+  if (!view.available)
+    return [
+      ...new Set([
+        ...view.controllers.keys(),
+        ...view.bots.map((bot) => bot.side),
+      ]),
+    ].sort();
+  const present = new Set(actors.map((actor) => actor.id));
+  return [...view.controllers]
+    .filter(([, identity]) => !present.has(identity))
+    .map(([side]) => side)
+    .sort();
 }

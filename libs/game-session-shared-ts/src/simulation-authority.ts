@@ -7,6 +7,7 @@ import {
   RequestSimulationSnapshot,
   type SimulationInputPayload,
   SimulationInputRelayed,
+  type SimulationSnapshotPayload,
   SimulationStateChanged,
   SubmitSimulationInput,
 } from '@libs/game-simulation-shared-ts/simulation-messages';
@@ -20,6 +21,7 @@ import type {
 import type {
   SimulationCodec,
   SimulationInput,
+  SimulationSnapshot,
 } from '@pkgs/turn-game-shared-ts/simulation';
 import { SimulationInputProcessing } from './simulation-input-processing';
 
@@ -36,7 +38,10 @@ export type SimulationAuthorityPorts<S> = Omit<
   SimulationDriverPorts<S>,
   'publish'
 > & {
-  readonly publish: (message: Message, audience?: readonly string[]) => void;
+  readonly publish: (
+    message: Message<SimulationSnapshotPayload>,
+    audience?: readonly string[]
+  ) => void;
   readonly relay?: (message: Message) => void;
   readonly inputProcessed: (milliseconds: readonly number[]) => void;
   readonly inputRefused?: (reason: SimulationInputRefusal) => void;
@@ -78,6 +83,7 @@ export class SimulationAuthority<S, I> {
       simulation.options.maxQueuedInputs
     );
     this.unsubscribeTicks = simulation.subscribeTicks((tick, inputs) => {
+      if (inputs.length === 0 && !this.inputProcessing.pendingSamples()) return;
       const samples = this.inputProcessing.applied(
         tick,
         inputs,
@@ -87,7 +93,7 @@ export class SimulationAuthority<S, I> {
     });
     this.driver = driveSimulation(simulation, {
       ...ports,
-      publish: () => this.publish(),
+      publish: (snapshot) => this.publishSnapshot(snapshot),
       onError: (error) => {
         this.disposed = true;
         this.inputProcessing.clear();
@@ -239,7 +245,14 @@ export class SimulationAuthority<S, I> {
 
   publish(audience?: readonly string[]): void {
     if (this.disposed) return;
-    const snapshot = this.simulation.snapshot();
+    this.publishSnapshot(this.simulation.snapshot(), audience);
+  }
+
+  private publishSnapshot(
+    snapshot: SimulationSnapshot<S>,
+    audience?: readonly string[]
+  ): void {
+    if (this.disposed) return;
     this.revision += 1;
     this.ports.publish(
       SimulationStateChanged({
