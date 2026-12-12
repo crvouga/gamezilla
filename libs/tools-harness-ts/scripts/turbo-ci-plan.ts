@@ -42,6 +42,15 @@ export function parsePrShard(spec: string | undefined): PrShard | null {
   return { index, total };
 }
 
+function reserveRunner(
+  assigned: Set<number>,
+  index: number,
+  total: number
+): void {
+  assigned.add(index);
+  if (assigned.size === total) assigned.clear();
+}
+
 function lightestBucketIndex(
   loads: readonly number[],
   assigned?: Set<number>
@@ -53,20 +62,30 @@ function lightestBucketIndex(
     best = index;
     minimum = load;
   }
-  assigned?.add(best);
-  if (assigned?.size === loads.length) assigned.clear();
+  if (assigned) reserveRunner(assigned, best, loads.length);
   return best;
 }
 
 const TASK_COST_FLOORS: Readonly<Record<string, number>> = {
   '@libs/tools-harness-ts#test': 45,
   '@libs/tools-harness-ts#lint': 45,
-  '@pkgs/chess-board-root-harness-ts#test': 55,
+  '@pkgs/chess-board-root-harness-ts#test': 65,
   '@libs/spaces-harness-ts#tc': 50,
   '@libs/spaces-client-ts#tc': 45,
   '@libs/chess-root-client-ts#tc': 43,
   '@libs/profile-harness-ts#tc': 42,
-  '@libs/friends-harness-ts#test': 39,
+  '@apps/product-ts#tc': 65,
+  '@libs/friends-harness-ts#test': 60,
+  '@libs/profile-harness-ts#test': 55,
+  '@libs/hearts-harness-ts#test': 52,
+  '@libs/game-session-client-ts#lint': 29,
+  '@libs/spaces-client-ts#lint': 27,
+  '@libs/game-matchmaking-client-ts#lint': 31,
+  '@libs/game-puzzle-client-ts#lint': 33,
+  '@libs/harness-ts#lint': 27,
+  '@libs/permissions-harness-ts#test': 40,
+  '@libs/synthetic-population-harness-ts#test': 40,
+  '@libs/spaces-client-ts#test': 24,
   '@libs/runtime-harness-ts#tc': 40,
   '@apps/synthetic-population-worker-ts#tc': 40,
   '@libs/light-cycles-harness-ts#tc': 45,
@@ -120,27 +139,47 @@ function runnerLoad(task: DryRunTask, cost: number): number {
   return cost * (1 + extraWorkers / 4);
 }
 
+function usesWebBuild(task: DryRunTask): boolean {
+  return (
+    Array.isArray(task.dependencies) &&
+    task.dependencies.includes('@apps/product-ts#build')
+  );
+}
+
 function runnerForTask(loads: readonly number[]) {
-  let buildRunner: number | undefined;
   const paired = new Map<string, number>();
   return (task: DryRunTask, assigned?: Set<number>): number => {
-    if (
-      !Array.isArray(task.dependencies) ||
-      !task.dependencies.includes('@apps/product-ts#build')
-    ) {
-      const [pkg, kind] = task.taskId.split('#');
-      if (!pkg || (kind !== 'tc' && kind !== 'test'))
-        return lightestBucketIndex(loads, assigned);
-      const sibling = paired.get(pkg);
-      const weights = loads.map((load, i) =>
-        i === sibling ? load + 30 : load
-      );
-      const runner = lightestBucketIndex(weights, assigned);
-      paired.set(pkg, runner);
-      return runner;
-    }
-    buildRunner ??= lightestBucketIndex(loads, assigned);
-    return buildRunner;
+    const [pkg, kind] = task.taskId.split('#');
+    if (!pkg || (kind !== 'tc' && kind !== 'test'))
+      return lightestBucketIndex(loads, assigned);
+    const sibling = paired.get(pkg);
+    const weights = loads.map((load, i) => (i === sibling ? load + 30 : load));
+    const runner = lightestBucketIndex(weights, assigned);
+    paired.set(pkg, runner);
+    return runner;
+  };
+}
+
+function reservesSuiteSlot(task: DryRunTask): boolean {
+  return task.taskId === '@apps/product-ts#tc' || usesWebBuild(task);
+}
+
+function balancedRunner(loads: readonly number[]) {
+  const typeChecks = new Set<number>();
+  const clientChecks = new Set<number>();
+  const longTests = new Set<number>();
+  const lints = new Set<number>();
+  const chooseRunner = runnerForTask(loads);
+  return (task: DryRunTask, cost: number): number => {
+    let assigned: Set<number> | undefined;
+    if (task.taskId.endsWith('#lint') && loads.length >= 4) assigned = lints;
+    else if (largeTypeCheck(task.taskId)) assigned = typeChecks;
+    else if (task.taskId.endsWith('-client-ts#tc')) assigned = clientChecks;
+    else if (task.taskId.endsWith('#test') && cost >= 30) assigned = longTests;
+    const target = chooseRunner(task, assigned);
+    if (loads.length >= 4 && reservesSuiteSlot(task))
+      reserveRunner(longTests, target, loads.length);
+    return target;
   };
 }
 
@@ -156,30 +195,34 @@ export function partitionPrTasks(
   costs: TaskCosts
 ): readonly DryRunTask[] {
   if (shard.total <= 1) return tasks;
-  const ordered = [...tasks].sort((a, b) => {
-    if (shard.total >= 4 && uiOrHarness(a.taskId) !== uiOrHarness(b.taskId))
-      return uiOrHarness(a.taskId) ? -1 : 1;
-    const costDiff =
-      estimatedTaskCost(b.taskId, costs) - estimatedTaskCost(a.taskId, costs);
-    if (costDiff !== 0) return costDiff;
-    return a.taskId < b.taskId ? -1 : a.taskId > b.taskId ? 1 : 0;
-  });
+  const web = tasks
+    .filter(usesWebBuild)
+    .sort((a, b) => (a.taskId < b.taskId ? -1 : a.taskId > b.taskId ? 1 : 0));
+  const buildCost = web.reduce(
+    (sum, task) => sum + estimatedTaskCost(task.taskId, costs),
+    costs['@apps/product-ts#build'] ?? 0
+  );
+  const priority = (task: DryRunTask) =>
+    usesWebBuild(task) ? buildCost : estimatedTaskCost(task.taskId, costs);
+  const ordered = tasks
+    .filter((task) => !usesWebBuild(task) || task === web[0])
+    .sort((a, b) => {
+      if (shard.total >= 4 && uiOrHarness(a.taskId) !== uiOrHarness(b.taskId))
+        return uiOrHarness(a.taskId) ? -1 : 1;
+      const costDiff = priority(b) - priority(a);
+      if (costDiff !== 0) return costDiff;
+      return a.taskId < b.taskId ? -1 : a.taskId > b.taskId ? 1 : 0;
+    });
   const loads = Array.from({ length: shard.total }, () => 0);
   const buckets: DryRunTask[][] = Array.from({ length: shard.total }, () => []);
-  const preflightSeconds = 3;
-  if (shard.total >= 4) loads[0] = preflightSeconds;
-  const typeChecks = new Set<number>();
-  const clientChecks = new Set<number>();
-  const longTests = new Set<number>();
-  const chooseRunner = runnerForTask(loads);
+  const preflightWork = Math.min(32, (2 * tasks.length) / shard.total);
+  if (shard.total >= 4) loads[0] = preflightWork;
+  const chooseRunner = balancedRunner(loads);
   for (const task of ordered) {
-    const cost = estimatedTaskCost(task.taskId, costs);
-    let assigned: Set<number> | undefined;
-    if (largeTypeCheck(task.taskId)) assigned = typeChecks;
-    else if (task.taskId.endsWith('-client-ts#tc')) assigned = clientChecks;
-    if (task.taskId.endsWith('#test') && cost >= 30) assigned = longTests;
-    const target = chooseRunner(task, assigned);
-    buckets[target]?.push(task);
+    const cost = priority(task);
+    const target = chooseRunner(task, cost);
+    if (task === web[0]) buckets[target]?.push(...web);
+    else buckets[target]?.push(task);
     loads[target] = (loads[target] ?? 0) + runnerLoad(task, cost);
   }
   return buckets[shard.index - 1] ?? [];
@@ -233,8 +276,18 @@ async function computePlan(
     changes === undefined
       ? dryRunPlan(dryRunArgs, root, env)
       : pullRequestPlan(dryRunArgs, { ...request, changes });
-  if (askRemote && plan.toExecute.length > 0)
-    plan = await resolveRemoteHits(plan, wallArtifactQuery(env));
+  if (askRemote && plan.toExecute.length > 0) {
+    const statuses = new Map<number, number>();
+    const query = wallArtifactQuery(env, (status) => {
+      statuses.set(status, (statuses.get(status) ?? 0) + 1);
+    });
+    plan = await resolveRemoteHits(plan, query);
+    process.stdout.write(
+      'turbo-ci-run: remote artifact lookup counts by status ' +
+        JSON.stringify(Object.fromEntries(statuses)) +
+        '\n'
+    );
+  }
   return plan;
 }
 
