@@ -199,6 +199,10 @@ async function shownGameId(ui: Driver, timeoutMs: number): Promise<string> {
   );
   const html = await ui.snapshotHtml();
   const tag = html?.match(/<[^>]*data-testid="multiplayer-game"[^>]*>/)?.[0];
+  check(
+    tag?.match(/\sdata-outcome="([^"]+)"/)?.[1] === 'ongoing',
+    'there is no ongoing game on the multiplayer board'
+  );
   const id = tag?.match(/data-game-id="([^"]+)"/)?.[1];
   check(
     id !== undefined && id.length > 0,

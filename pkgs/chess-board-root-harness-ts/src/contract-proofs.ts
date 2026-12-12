@@ -6,7 +6,11 @@ export const CHESSBOARD_CONTRACT_PROOFS = {
     'board-authority.feature',
     'move-emission-supplied.contract.test.tsx',
   ],
-  onMove: ['board-interaction.feature', 'move-emission.contract.test.tsx'],
+  onMove: [
+    'board-interaction.feature',
+    'move-emission.contract.test.tsx',
+    'move-no-effect.contract.test.tsx',
+  ],
   onSelectionChange: ['board-interaction.feature'],
   orientation: [
     'board-accessibility.feature',

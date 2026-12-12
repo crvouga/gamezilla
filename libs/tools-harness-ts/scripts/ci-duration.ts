@@ -209,6 +209,19 @@ function firstAttemptRate(
   return { line, violations };
 }
 
+function headroomLines(
+  stage: string,
+  target: number,
+  observed: number
+): string[] {
+  if (observed === 0) return [];
+  const goal = Math.floor(target * HEADROOM_WARNING_FRACTION);
+  const prefix = observed > goal ? '::warning::' : '';
+  return [
+    `${prefix}${stage} p95 headroom goal ≤${goal}s (20% below ${target}s target), observed ${observed}s`,
+  ];
+}
+
 function objectives(
   stage: string,
   runs: readonly WorkflowRun[],
@@ -233,15 +246,17 @@ function objectives(
   const rate = firstAttemptRate(stage, completed, now);
   lines.push(rate.line);
   violations.push(...rate.violations);
+  const p95 = rankedSeconds(successful, 95);
+  const feedbackP95 = completedP95(completed, now);
+  const observed = stage === STAGE_LABELS.pr ? Math.max(p95, feedbackP95) : p95;
+  lines.push(...headroomLines(stage, target, observed));
   if (stage === STAGE_LABELS.pr) {
-    const feedbackP95 = completedP95(completed, now);
     lines.push(`${stage} completed p95 ${feedbackP95}s (target ${target}s)`);
     if (feedbackP95 > target)
       violations.push(
         `${stage} completed p95 ${feedbackP95}s exceeds ${target}s`
       );
   }
-  const p95 = rankedSeconds(successful, 95);
   if (p95 > target)
     violations.push(`${stage} successful p95 ${p95}s exceeds ${target}s`);
   return { lines, violations };
