@@ -43,8 +43,10 @@ export function createSokobanSteering(args: {
       attempt(direction);
       return;
     }
+    // Held steps expire with the press. Only deliberate steps survive a save.
+    if (repeated) return;
     if (queued().length >= QUEUE_LIMIT) {
-      if (!repeated) setQueueOverflow(true);
+      setQueueOverflow(true);
       return;
     }
     setQueued((waiting) => [...waiting, direction]);

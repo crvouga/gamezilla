@@ -15,6 +15,7 @@
   },
   "dependencies": {
     "@pkgs/game-board-ui-client-ts": "workspace:*",
+    "@pkgs/game-ui-client-ts": "workspace:*",
     "@pkgs/ui-root-client-ts": "workspace:*",
     "@solidjs/web": "catalog:",
     "solid-js": "catalog:"

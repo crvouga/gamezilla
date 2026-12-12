@@ -89,6 +89,20 @@ test('arrow keys, W A S D and the buttons send only moves the rules accept', () 
   );
 });
 
+test('a held arrow cannot leave extra steps behind a save', () => {
+  const { actions, board, setDisabled } = player();
+  setDisabled(true);
+  flush();
+  fireEvent.keyDown(board, { key: 'ArrowRight' });
+  for (let i = 0; i < 6; i++)
+    fireEvent.keyDown(board, { key: 'ArrowRight', repeat: true });
+  fireEvent.keyUp(board, { key: 'ArrowRight' });
+  setDisabled(false);
+  flush();
+  expect(actions).toEqual(['r']);
+  expect(screen.queryByTestId('sokoban-saving')).toBeNull();
+});
+
 test('moves pressed while one is being kept are sent in order once it lands', () => {
   const { actions, board, setDisabled } = player();
   setDisabled(true);

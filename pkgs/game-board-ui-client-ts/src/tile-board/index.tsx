@@ -14,6 +14,7 @@ export type TileBoardTerrain = 'open' | 'solid' | 'none';
 export type TileBoardTile = {
   readonly terrain: TileBoardTerrain;
   readonly marked: boolean;
+  readonly markArt?: () => JSX.Element;
   readonly label: string;
 };
 export type TileBoardPiece = {
@@ -46,7 +47,9 @@ export type TileBoardProps = {
   readonly disabled?: boolean | undefined;
   readonly describedBy?: string | undefined;
   /** Arrow keys or W A S D while the board has focus, or a swipe across it. */
-  readonly onDirection?: ((direction: TileBoardDirection) => void) | undefined;
+  readonly onDirection?:
+    | ((direction: TileBoardDirection, repeated?: boolean) => void)
+    | undefined;
   /** A tap on the tile at this row-major index. */
   readonly onTile?: ((index: number) => void) | undefined;
   /**
@@ -131,7 +134,7 @@ function createTileBoardInput(props: TileBoardProps) {
     const direction = KEYS[key];
     if (direction === undefined) return;
     event.preventDefault();
-    props.onDirection(direction);
+    props.onDirection(direction, event.repeat);
   };
   const pointerDown = (event: TileBoardPointer): void => {
     if (
@@ -167,7 +170,13 @@ function TerrainLayer(props: {
             data-testid={`${props.testId}-tile-${index}`}
           >
             <Show when={tile().marked}>
-              <span class={styles['mark']} aria-hidden="true" />
+              <Show
+                when={tile().markArt}
+                keyed
+                fallback={<span class={styles['mark']} aria-hidden="true" />}
+              >
+                {(draw) => draw()}
+              </Show>
             </Show>
           </span>
         )}

@@ -14,6 +14,7 @@ import {
   type CellGridPaletteItem,
 } from '@pkgs/game-board-ui-client-ts/cell-grid-palette';
 import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
+import { warehouseArt } from '@pkgs/sokoban-board-client-ts/piece';
 import { WarehouseWorkshop } from '@pkgs/sokoban-board-client-ts/workshop';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { EditorWorkbench } from '@pkgs/ui-root-client-ts/editor-workbench';
@@ -37,16 +38,17 @@ type Editor = ReturnType<typeof useSokobanEditor>;
 function pieceOf(
   board: SokobanBoard,
   index: number
-): Pick<CellGridCell, 'glyph' | 'identity'> {
+): Pick<CellGridCell, 'art' | 'glyph' | 'identity'> {
   const cell = cellOf(board, index);
   const square = board.squares[index];
   if (board.worker !== null && sameCell(board.worker, cell))
-    return { glyph: '☻', identity: 'three' };
+    return { art: warehouseArt.actor, glyph: '☻', identity: 'three' };
   if (board.crates.some((crate) => sameCell(crate, cell)))
     return square === 'goal'
-      ? { glyph: '▣', identity: 'two' }
-      : { glyph: '▢', identity: 'one' };
-  if (square === 'goal') return { glyph: '', identity: 'four' };
+      ? { art: warehouseArt.settled, glyph: '▣', identity: 'two' }
+      : { art: warehouseArt.object, glyph: '▢', identity: 'one' };
+  if (square === 'goal')
+    return { glyph: '', art: warehouseArt.goal, identity: 'four' };
   return { glyph: square === 'outside' ? '·' : '', identity: undefined };
 }
 
@@ -55,10 +57,20 @@ const SWATCHES: Readonly<
 > = {
   wall: { tone: 'occupied' },
   floor: { tone: 'open' },
-  goal: { tone: 'open', identity: 'four' },
+  goal: { tone: 'open', art: warehouseArt.goal, identity: 'four' },
   outside: { tone: 'quiet', glyph: '·' },
-  worker: { tone: 'open', glyph: '☻', identity: 'three' },
-  crate: { tone: 'open', glyph: '▢', identity: 'one' },
+  worker: {
+    tone: 'open',
+    art: warehouseArt.actor,
+    glyph: '☻',
+    identity: 'three',
+  },
+  crate: {
+    tone: 'open',
+    art: warehouseArt.object,
+    glyph: '▢',
+    identity: 'one',
+  },
   'remove-crate': { tone: 'open', glyph: '−', identity: 'one' },
   erase: { tone: 'open', glyph: '✕' },
 };

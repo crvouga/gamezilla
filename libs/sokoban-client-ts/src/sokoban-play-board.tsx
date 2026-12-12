@@ -40,7 +40,10 @@ type Props = {
   readonly feedback?: JSX.Element;
   /** The move pad under the board, when the player has one. */
   readonly pad?: (() => JSX.Element) | undefined;
-  readonly onDirection: (direction: TileBoardDirection) => void;
+  readonly onDirection: (
+    direction: TileBoardDirection,
+    repeated?: boolean
+  ) => void;
   readonly onTile: (index: number) => void;
 };
 

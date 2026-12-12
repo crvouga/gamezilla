@@ -1,5 +1,6 @@
 import type { JSX } from '@solidjs/web';
 import { createUniqueId, For } from 'solid-js';
+import { Dock, Freight } from '../warehouse-art';
 import { gameColor, IconFrame, IconRim, IconWell, SCRIM } from './board-art';
 
 const TRACK = [0, 1, 2] as const;
@@ -82,65 +83,21 @@ export function Walls(): JSX.Element {
   );
 }
 
-const SOKOBAN_WALLS = [
-  { x: 3, y: 3, width: 10, height: 7 },
-  { x: 15, y: 3, width: 11, height: 7 },
-  { x: 28, y: 3, width: 9, height: 7 },
-  { x: 3, y: 12, width: 7, height: 10 },
-] as const;
-const CRATE_AMBER = gameColor('sokoban', 'one');
-const CRATE_STRAP = gameColor('sokoban', 'accent');
-
-function Crate(): JSX.Element {
-  return (
-    <>
-      <path
-        d="m10 18 9-7 13 7v17H10z"
-        fill={SCRIM}
-        fill-opacity=".35"
-        transform="translate(1 1)"
-      />
-      <path d="m10 18 7-7h14l-7 7z" fill={CRATE_STRAP} />
-      <path d="m24 18 7-7v17l-7 7z" fill={CRATE_AMBER} />
-      <path d="m24 18 7-7v17l-7 7z" fill={SCRIM} fill-opacity=".25" />
-      <rect x="10" y="18" width="14" height="17" rx="1" fill={CRATE_AMBER} />
-      <path d="m12 32 10-12" stroke={CRATE_STRAP} stroke-width="2.6" />
-      <path
-        d="M11 34V19h12"
-        fill="none"
-        stroke={gameColor('sokoban', 'ink')}
-        stroke-opacity=".5"
-        stroke-width=".5"
-      />
-    </>
-  );
-}
-
-/** An amber beveled crate on a slate floor beside raised masonry and a dashed mint goal. */
 export function Crates(): JSX.Element {
   return (
     <>
       <IconFrame fill={gameColor('sokoban', 'floor-deep')} />
-      <path
-        d="M0 13h40M0 26h40M13 0v40M26 0v40"
-        stroke={gameColor('sokoban', 'canvas')}
-        stroke-width=".5"
-      />
       <g fill={gameColor('sokoban', 'wall')}>
-        <For each={SOKOBAN_WALLS}>{(wall) => <rect {...wall} rx="1" />}</For>
+        <rect x="4" y="4" width="10" height="8" rx="2" />
+        <rect x="15.5" y="4" width="9" height="8" rx="2" />
+        <rect x="4" y="13.5" width="8" height="10" rx="2" />
       </g>
-      <rect
-        x="27"
-        y="27"
-        width="10"
-        height="10"
-        rx="2"
-        fill="none"
-        stroke={gameColor('sokoban', 'two')}
-        stroke-dasharray="2 1"
-      />
-      <circle cx="32" cy="32" r="2" fill={gameColor('sokoban', 'two')} />
-      <Crate />
+      <g transform="translate(24 1) scale(.38)">
+        <Dock />
+      </g>
+      <g transform="translate(13 13) scale(.6)">
+        <Freight />
+      </g>
       <IconRim />
     </>
   );
