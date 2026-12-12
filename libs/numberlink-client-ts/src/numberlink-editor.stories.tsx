@@ -77,9 +77,7 @@ export const SelectedSecondEndpoint: Story = {
   ...FiveByFive,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await userEvent.click(
-      canvas.getByRole('radio', { name: 'Second endpoint' })
-    );
+    await userEvent.click(canvas.getByTestId('numberlink-board-cell-13'));
     await expect(
       canvas.getByTestId('numberlink-board-cell-13')
     ).toHaveAttribute('aria-current', 'true');
@@ -89,7 +87,7 @@ export const SelectedSecondEndpoint: Story = {
   },
 };
 
-/** No pairs yet: only the board size, coverage and Add pair. */
+/** An empty draft accepts new pairs on the board. */
 export const NoPairs: Story = {
   args: { definition: JSON.stringify({ ...FIVE_BY_FIVE, pairs: [] }) },
 };
@@ -100,14 +98,15 @@ export const Disabled: Story = { args: { disabled: true } };
 /** A draft this app cannot read points at an earlier saved draft. */
 export const Unreadable: Story = { args: { definition: 'not a drawing' } };
 
-/** An endpoint cannot go on a cell that already holds one: the reason shows. */
-export const RefusedEndpoint: Story = {
+/** Selecting an occupied cell leaves the draft unchanged. */
+export const SelectPair: Story = {
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement);
     await userEvent.click(await canvas.findByTestId('numberlink-board-cell-3'));
-    await expect(
-      await canvas.findByText(/already has an endpoint/)
-    ).toBeVisible();
+    await expect(canvas.getByTestId('numberlink-board-cell-3')).toHaveAttribute(
+      'aria-current',
+      'true'
+    );
     await expect(args.onChange).not.toHaveBeenCalled();
   },
 };
@@ -117,8 +116,14 @@ export const ConfirmRemovePair: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await userEvent.click(
-      await canvas.findByRole('button', { name: 'Remove pair' })
+      await canvas.findByRole('button', { name: 'Board tool' })
     );
+    await userEvent.click(
+      await within(canvasElement.ownerDocument.body).findByText(
+        'Erase features'
+      )
+    );
+    await userEvent.click(canvas.getByTestId('numberlink-board-cell-0'));
     await expect(
       await within(canvasElement.ownerDocument.body).findByText(
         'Remove this pair?'
