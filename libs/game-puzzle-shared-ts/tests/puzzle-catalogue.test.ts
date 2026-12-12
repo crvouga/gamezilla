@@ -18,7 +18,10 @@ import {
   puzzleOwnerKey,
 } from '@libs/game-puzzle-shared-ts/puzzle-namespace';
 import { PUZZLE_TABLES } from '@libs/game-puzzle-shared-ts/puzzle-tables';
-import { ratePuzzleAttemptMutation } from '@libs/game-puzzle-shared-ts/rate-puzzle-attempt-mutation';
+import {
+  chessPuzzlePlayerMoves,
+  ratePuzzleAttemptMutation,
+} from '@libs/game-puzzle-shared-ts/rate-puzzle-attempt-mutation';
 import { PUZZLE_SCORE_PERMILLE } from '@libs/game-puzzle-shared-ts/rating';
 import { savePuzzleFeedSettingsMutation } from '@libs/game-puzzle-shared-ts/save-puzzle-feed-settings-mutation';
 import { uniqueTables } from '@libs/permissions-shared-ts/world';
@@ -277,32 +280,75 @@ describe("the device's next-puzzle pick", () => {
   });
 });
 
+const PROGRESS_SEEDED_AT = '2024-01-01T00:00:00.000Z';
+
+async function seedProgressLine(
+  db: SqlClient,
+  puzzleId: string,
+  moves: string
+): Promise<void> {
+  const playerMoves = chessPuzzlePlayerMoves(moves);
+  for (let index = 0; index < playerMoves.length; index += 1) {
+    const uci = playerMoves[index];
+    if (uci === undefined) continue;
+    await db.run(sql`
+      INSERT INTO chess_puzzle_interactions (
+        id, owner_id, puzzle_id, puzzle_rating, kind, solve_idx, uci,
+        at, activity_order, created_at, updated_at
+      ) VALUES (
+        ${`${OWNER}|${puzzleId}|moved|${String(index)}`}, ${OWNER},
+        ${puzzleId}, ${1500}, ${'moved'}, ${index * 2 + 1}, ${uci},
+        ${PROGRESS_SEEDED_AT}, ${index + 1}, ${PROGRESS_SEEDED_AT},
+        ${PROGRESS_SEEDED_AT}
+      )
+    `);
+  }
+}
+
+async function rateSolvedProgress(
+  db: SqlClient,
+  puzzleId: string,
+  attemptKey: string
+): Promise<void> {
+  const parsed = await ratePuzzleAttemptMutation.args['~standard'].validate({
+    attemptKey,
+    solveIdx: 1,
+    ownerId: OWNER,
+    puzzleId,
+    puzzleRating: 1500,
+    puzzleRatingDeviation: 80,
+    outcome: 'solved',
+    scorePermille: PUZZLE_SCORE_PERMILLE.win,
+  });
+  if (parsed.issues !== undefined) throw new Error('invalid rating args');
+  await ratePuzzleAttemptMutation.run({ tx: db, env: env() }, parsed.value);
+}
+
 describe("a person's progress, per game", () => {
   test("a rated attempt moves only the rating of the puzzle's game", async () => {
     const db = await openSqlite();
-    const run = async (puzzleId: string, attemptKey: string) => {
-      const parsed = await ratePuzzleAttemptMutation.args['~standard'].validate(
-        {
-          attemptKey,
-          solveIdx: 1,
-          ownerId: OWNER,
-          puzzleId,
-          puzzleRating: 1500,
-          puzzleRatingDeviation: 80,
-          outcome: 'solved',
-          scorePermille: PUZZLE_SCORE_PERMILLE.win,
-        }
-      );
-      if (parsed.issues !== undefined) throw new Error('invalid rating args');
-      await ratePuzzleAttemptMutation.run({ tx: db, env: env() }, parsed.value);
-    };
-    await run('pile/7', 'a1');
+    await insertNewCatalogueRows(
+      db,
+      [admitted(PILE_PUZZLE), admitted(DURABLE_PUZZLE)],
+      PROGRESS_SEEDED_AT
+    );
+    await seedProgressLine(
+      db,
+      PILE_PUZZLE.record.id,
+      PILE_PUZZLE.record.line.join(' ')
+    );
+    await seedProgressLine(
+      db,
+      DURABLE_PUZZLE.record.id,
+      DURABLE_PUZZLE.record.line.join(' ')
+    );
+    await rateSolvedProgress(db, 'pile/7', 'a1');
     const profiles = () =>
       db.query(sql<{ readonly id: string; readonly owner_id: string }>`
         SELECT id, owner_id FROM chess_puzzle_profiles ORDER BY id
       `);
     expect(await profiles()).toEqual([{ id: 'pile/user_1', owner_id: OWNER }]);
-    await run('AbC12', 'a2');
+    await rateSolvedProgress(db, 'AbC12', 'a2');
     expect(await profiles()).toEqual([
       { id: 'pile/user_1', owner_id: OWNER },
       { id: 'user_1', owner_id: OWNER },

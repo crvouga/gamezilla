@@ -1,7 +1,10 @@
 import { describe, expect, test } from 'bun:test';
 import { BILLING_TABLES } from '@libs/billing-shared-ts/tables';
 import { PUZZLE_TABLES } from '@libs/game-puzzle-shared-ts/puzzle-tables';
-import { ratePuzzleAttemptMutation } from '@libs/game-puzzle-shared-ts/rate-puzzle-attempt-mutation';
+import {
+  chessPuzzlePlayerMoves,
+  ratePuzzleAttemptMutation,
+} from '@libs/game-puzzle-shared-ts/rate-puzzle-attempt-mutation';
 import {
   applyPuzzleAttemptRating,
   DEFAULT_PUZZLE_RATING_STATE,
@@ -16,6 +19,70 @@ import sql from '@pkgs/sql-root-shared-ts/sql';
 import type { MutationEnv } from '@pkgs/sync-engine-shared-ts/mutations-types';
 
 const OWNER = 'user_1';
+const LINE = 'e2e4 e7e5';
+const SEEDED_AT = '2024-01-01T00:00:00.000Z';
+
+async function seedCatalogue(
+  db: SqlClient,
+  puzzleId: string,
+  rating: number,
+  ratingDeviation = 80
+): Promise<void> {
+  await db.run(sql`
+    INSERT INTO chess_puzzles (
+      id, fen, moves, rating, rating_deviation, popularity, nb_plays,
+      themes, opening_tags, position_key, created_at, updated_at
+    ) VALUES (
+      ${puzzleId}, ${'8/8/8/8/8/8/8/8 w - - 0 1'}, ${LINE},
+      ${rating}, ${ratingDeviation}, ${0}, ${0}, ${'[]'}, ${'[]'},
+      ${puzzleId}, ${SEEDED_AT}, ${SEEDED_AT}
+    )
+    ON CONFLICT (id) DO NOTHING
+  `);
+}
+
+function presentCatalogueBigints(row: Record<string, unknown>): void {
+  const rating = row['rating'];
+  const deviation = row['rating_deviation'];
+  if (typeof rating === 'number') row['rating'] = BigInt(rating);
+  if (typeof deviation === 'number')
+    row['rating_deviation'] = BigInt(deviation);
+}
+
+function withBigintCatalogue(db: SqlClient): SqlClient {
+  return {
+    connect: () => db.connect(),
+    disconnect: () => db.disconnect(),
+    prepare: (query) => db.prepare(query),
+    run: (query) => db.run(query),
+    transaction: (fn, mode) => db.transaction(fn, mode),
+    query: async (query) => {
+      const rows = await db.query(query);
+      if (!query.sql.includes('FROM chess_puzzles')) return rows;
+      for (const row of rows) presentCatalogueBigints(row);
+      return rows;
+    },
+  };
+}
+
+async function seedPlayerMoves(db: SqlClient, puzzleId: string): Promise<void> {
+  const moves = chessPuzzlePlayerMoves(LINE);
+  for (let index = 0; index < moves.length; index += 1) {
+    const uci = moves[index];
+    if (uci === undefined) continue;
+    await db.run(sql`
+      INSERT INTO chess_puzzle_interactions (
+        id, owner_id, puzzle_id, puzzle_rating, kind, solve_idx, uci,
+        at, activity_order, created_at, updated_at
+      ) VALUES (
+        ${`${OWNER}|${puzzleId}|moved|${String(index)}`}, ${OWNER},
+        ${puzzleId}, ${0}, ${'moved'}, ${index * 2 + 1}, ${uci},
+        ${SEEDED_AT}, ${index + 1}, ${SEEDED_AT}, ${SEEDED_AT}
+      )
+      ON CONFLICT (id) DO NOTHING
+    `);
+  }
+}
 
 function env(atMs: number): MutationEnv {
   return {
@@ -47,7 +114,14 @@ type Attempt = {
   readonly atMs: number;
 };
 
-async function rate(db: SqlClient, attempt: Attempt): Promise<void> {
+async function rate(
+  db: SqlClient,
+  attempt: Attempt,
+  options?: { readonly moves?: boolean }
+): Promise<void> {
+  await seedCatalogue(db, attempt.puzzleId, attempt.puzzleRating);
+  if (attempt.outcome === 'solved' && options?.moves !== false)
+    await seedPlayerMoves(db, attempt.puzzleId);
   const args = {
     attemptKey: attempt.attemptKey,
     solveIdx: 3,
@@ -285,5 +359,170 @@ describe('§8 ratePuzzleAttempt contradictions', () => {
     } finally {
       await db.disconnect();
     }
+  });
+});
+
+describe('catalogue rating, not the client claim', () => {
+  test('a solved attempt that claims a higher puzzleRating is stored at the catalogue rating', async () => {
+    const db = await openDb();
+    const catalogueRating = 1200;
+    const catalogueRd = 90;
+    await seedCatalogue(db, SOLVED_P1.puzzleId, catalogueRating, catalogueRd);
+    await rate(db, { ...SOLVED_P1, puzzleRating: 4000 });
+
+    const expected = applyPuzzleAttemptRating({
+      player: DEFAULT_PUZZLE_RATING_STATE,
+      puzzleRating: catalogueRating,
+      puzzleRatingDeviation: catalogueRd,
+      scorePermille: PUZZLE_SCORE_PERMILLE.win,
+    });
+    const claimed = applyPuzzleAttemptRating({
+      player: DEFAULT_PUZZLE_RATING_STATE,
+      puzzleRating: 4000,
+      puzzleRatingDeviation: 80,
+      scorePermille: PUZZLE_SCORE_PERMILLE.win,
+    });
+    expect(expected.rating).not.toBe(claimed.rating);
+    expect(await readProfile(db)).toEqual([
+      {
+        rating: expected.rating,
+        rating_deviation: expected.ratingDeviation,
+        volatility_micros: expected.volatilityMicros,
+      },
+    ]);
+    const stored = await db.query(sql<{
+      readonly puzzle_rating: number;
+    }>`
+      SELECT puzzle_rating FROM chess_puzzle_rating_events
+      WHERE owner_id = ${OWNER}
+    `);
+    expect(stored).toEqual([{ puzzle_rating: catalogueRating }]);
+    const outcome = await db.query(sql<{
+      readonly puzzle_rating: number;
+    }>`
+      SELECT puzzle_rating FROM chess_puzzle_interactions
+      WHERE owner_id = ${OWNER} AND kind = ${'solved'}
+    `);
+    expect(outcome).toEqual([{ puzzle_rating: catalogueRating }]);
+  });
+});
+
+describe('catalogue line, not a claimed line', () => {
+  test('a solved attempt with no matching player line is rejected', async () => {
+    const db = await openDb();
+    await expect(rate(db, SOLVED_P1, { moves: false })).rejects.toMatchObject({
+      code: 'CHESS_PUZZLE_LINE_MISMATCH',
+    });
+    await db.run(sql`
+      INSERT INTO chess_puzzle_interactions (
+        id, owner_id, puzzle_id, puzzle_rating, kind, solve_idx, uci,
+        at, activity_order, created_at, updated_at
+      ) VALUES (
+        ${`${OWNER}|p1|moved|wrong`}, ${OWNER}, ${'p1'}, ${0}, ${'moved'},
+        ${1}, ${'a2a3'}, ${SEEDED_AT}, ${1}, ${SEEDED_AT}, ${SEEDED_AT}
+      )
+    `);
+    await expect(
+      rate(db, { ...SOLVED_P1, attemptKey: 'wrong-line' }, { moves: false })
+    ).rejects.toMatchObject({ code: 'CHESS_PUZZLE_LINE_MISMATCH' });
+    expect(await readEvents(db)).toEqual([]);
+  });
+
+  test('a missing catalogue row is rejected', async () => {
+    const db = await openDb();
+    const args = {
+      attemptKey: SOLVED_P1.attemptKey,
+      solveIdx: 3,
+      ownerId: OWNER,
+      puzzleId: SOLVED_P1.puzzleId,
+      puzzleRating: SOLVED_P1.puzzleRating,
+      puzzleRatingDeviation: 80,
+      outcome: SOLVED_P1.outcome,
+      scorePermille: SOLVED_P1.scorePermille,
+    };
+    await expect(
+      ratePuzzleAttemptMutation.run({ tx: db, env: env(SOLVED_P1.atMs) }, args)
+    ).rejects.toMatchObject({ code: 'CHESS_PUZZLE_UNKNOWN' });
+    await db.run(sql`
+      INSERT INTO chess_puzzles (
+        id, fen, moves, rating, rating_deviation, position_key,
+        created_at, updated_at, deleted_at
+      ) VALUES (
+        ${'gone'}, ${'8/8/8/8/8/8/8/8 w - - 0 1'}, ${LINE}, ${1200}, ${80},
+        ${'gone'}, ${SEEDED_AT}, ${SEEDED_AT}, ${SEEDED_AT}
+      )
+    `);
+    await expect(
+      ratePuzzleAttemptMutation.run(
+        { tx: db, env: env(SOLVED_P1.atMs) },
+        { ...args, puzzleId: 'gone', attemptKey: 'gone-attempt' }
+      )
+    ).rejects.toMatchObject({ code: 'CHESS_PUZZLE_UNKNOWN' });
+    expect(await readEvents(db)).toEqual([]);
+  });
+});
+
+describe('catalogue rating for an unfinished attempt', () => {
+  test("a failed attempt that is the puzzle's full solution is rejected", async () => {
+    const db = await openDb();
+    await seedCatalogue(db, SOLVED_P1.puzzleId, 1200);
+    await seedPlayerMoves(db, SOLVED_P1.puzzleId);
+    await expect(
+      rate(db, {
+        ...SOLVED_P1,
+        puzzleRating: 4000,
+        outcome: 'failed',
+        scorePermille: PUZZLE_SCORE_PERMILLE.loss,
+      })
+    ).rejects.toMatchObject({ code: 'CHESS_PUZZLE_LINE_MISMATCH' });
+    expect(await readEvents(db)).toEqual([]);
+  });
+
+  test('an abandoned attempt stores the catalogue rating without the solution', async () => {
+    const db = await openDb();
+    await seedCatalogue(db, SOLVED_P1.puzzleId, 1200, 90);
+    await rate(db, {
+      ...SOLVED_P1,
+      puzzleRating: 4000,
+      outcome: 'abandoned',
+      scorePermille: PUZZLE_SCORE_PERMILLE.loss,
+    });
+    const stored = await db.query(sql<{
+      readonly puzzle_rating: number;
+      readonly outcome: string;
+    }>`
+      SELECT puzzle_rating, outcome FROM chess_puzzle_rating_events
+      WHERE owner_id = ${OWNER}
+    `);
+    expect(stored).toEqual([{ puzzle_rating: 1200, outcome: 'abandoned' }]);
+  });
+});
+
+describe('catalogue rating when the driver returns a bigint', () => {
+  test('a solved attempt stores the catalogue rating when postgres returns it as a bigint', async () => {
+    const db = await openDb();
+    await seedCatalogue(db, SOLVED_P1.puzzleId, 1200, 90);
+    await seedPlayerMoves(db, SOLVED_P1.puzzleId);
+    const args = {
+      attemptKey: SOLVED_P1.attemptKey,
+      solveIdx: 3,
+      ownerId: OWNER,
+      puzzleId: SOLVED_P1.puzzleId,
+      puzzleRating: 4000,
+      puzzleRatingDeviation: 350,
+      outcome: SOLVED_P1.outcome,
+      scorePermille: SOLVED_P1.scorePermille,
+    };
+    await ratePuzzleAttemptMutation.run(
+      { tx: withBigintCatalogue(db), env: env(SOLVED_P1.atMs) },
+      args
+    );
+    const stored = await db.query(sql<{
+      readonly puzzle_rating: number;
+    }>`
+      SELECT puzzle_rating FROM chess_puzzle_rating_events
+      WHERE owner_id = ${OWNER}
+    `);
+    expect(stored).toEqual([{ puzzle_rating: 1200 }]);
   });
 });
