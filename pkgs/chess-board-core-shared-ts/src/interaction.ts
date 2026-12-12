@@ -80,10 +80,18 @@ export class BoardInteraction {
   setPremovesEnabled(enabled: boolean): void {
     if (this.premovesEnabled === enabled) return;
     this.premovesEnabled = enabled;
-    if (!enabled && this.snapshot.premove !== null) {
-      this.premoveCtl.clear();
-      this.publishPremoves();
-    }
+    if (enabled) return;
+
+    const { selected, premove } = this.snapshot;
+    const clearSelection = selected !== null && !this.ownsPiece(selected);
+    if (!clearSelection && premove === null) return;
+
+    this.premoveCtl.clear();
+    this.publish({
+      selected: clearSelection ? null : selected,
+      premove: null,
+      premves: [],
+    });
   }
 
   setPremoveMax(max: number): void {

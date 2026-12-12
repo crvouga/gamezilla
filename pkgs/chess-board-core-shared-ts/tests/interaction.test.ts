@@ -193,6 +193,55 @@ describe('BoardInteraction reselect and promotion modality', () => {
 });
 
 describe('BoardInteraction premoves', () => {
+  test('disabling premoves clears a waiting selection and its targets', () => {
+    const { game, interaction, events } = setup();
+    game.tryMove({ from: 'e2', to: 'e4' });
+    interaction.setPlayerColor('w');
+    interaction.setPremovesEnabled(true);
+    interaction.tap('d2');
+    expect(interaction.getSnapshot().selected).toBe('d2');
+    expect(interaction.getSnapshot().legalTargets).toContain('d4');
+    expect(interaction.getSnapshot().premove).toBeNull();
+
+    interaction.setPremovesEnabled(false);
+    expect(interaction.getSnapshot().selected).toBeNull();
+    expect(interaction.getSnapshot().legalTargets).toEqual([]);
+    interaction.tap('d4');
+    expect(events).toEqual(['select:d2']);
+    expect(game.getSnapshot().turn).toBe('b');
+  });
+
+  test('disabling premoves clears queued moves before the opponent replies', () => {
+    const { game, interaction, events } = setup();
+    game.tryMove({ from: 'e2', to: 'e4' });
+    interaction.setPlayerColor('w');
+    interaction.setPremovesEnabled(true);
+    expect(interaction.drop('d2', 'd4').kind).toBe('premove');
+
+    interaction.setPremovesEnabled(false);
+    expect(interaction.getSnapshot().premove).toBeNull();
+    expect(interaction.getSnapshot().premves).toEqual([]);
+    game.tryMove({ from: 'e7', to: 'e5' });
+    expect(interaction.flushPremmove()).toBeNull();
+    expect(events).toEqual([]);
+  });
+
+  test('toggling premoves preserves a current-turn selection and its real targets', () => {
+    const { interaction, events } = setup();
+    interaction.setPlayerColor('w');
+    interaction.tap('d2');
+
+    for (const enabled of [true, false]) {
+      interaction.setPremovesEnabled(enabled);
+      expect(interaction.getSnapshot().selected).toBe('d2');
+      expect([...interaction.getSnapshot().legalTargets].sort()).toEqual([
+        'd3',
+        'd4',
+      ]);
+    }
+    expect(events).toEqual(['select:d2']);
+  });
+
   test('queues a premove on your piece while the opponent is to move', () => {
     const { game, interaction } = setup();
     interaction.setPremovesEnabled(true);
