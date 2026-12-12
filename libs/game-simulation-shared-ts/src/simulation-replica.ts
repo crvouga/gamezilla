@@ -413,8 +413,12 @@ export class SimulationReplica {
         timeline.confirmed(),
         state
       ) === false
-    )
-      return this.rendered === null ? timeline.confirmed() : null;
+    ) {
+      const confirmed = timeline.confirmedTick();
+      if (this.rendered !== null && confirmed < this.rendered.tick) return null;
+      this.rendered = { epoch: snapshot.epoch, tick: confirmed };
+      return timeline.confirmed();
+    }
     this.rendered = { epoch: snapshot.epoch, tick: tick - 1 + fraction };
     this.recordInputRender(now);
     return state;

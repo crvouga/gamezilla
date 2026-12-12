@@ -102,7 +102,8 @@ function simulationOf(mode: LightCyclesMode): RegisteredSimulation {
         canPresentPrediction: (confirmed, predicted) =>
           predicted.phase === 'running' ||
           predicted.phase === 'countdown' ||
-          predicted.phase === confirmed.phase,
+          (predicted.phase === confirmed.phase &&
+            predicted.phaseTick === confirmed.phaseTick),
       },
       input: { mode: 'commands', maxPendingPerPlayer: 4, maxAgeTicks: 30 },
       rounds: {
