@@ -61,6 +61,9 @@ test('reopening a space whose game changed on another device shows loading until
   await s.apply(focusActor, phone);
   await s.apply(closeSpaceScreen, phone);
   await s.apply(cutRoomConnection, phone);
+  const otherUi = await s.read(actorUi, other);
+  await s.apply(focusActor, other);
+  await otherUi.get('space-use-this-device').tap();
   await s.apply(pickGame, other, game);
   await s.apply(openGameChoice, other, 'puzzle');
   await s.apply(focusActor, phone);
