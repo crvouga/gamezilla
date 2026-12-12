@@ -8,7 +8,7 @@
   color: var(--ui-color-text);
 }
 
-.surface[data-component="AppBar"] {
+.bar[data-component="AppBar"] {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
 }
@@ -32,7 +32,7 @@
   max-width: 60cqi;
 }
 
-.surface[data-component="AppBar"]:has([data-component="ScreenBreadcrumbPills"])
+.bar[data-component="AppBar"]:has([data-component="ScreenBreadcrumbPills"])
   > * {
   grid-row: 1;
 }
@@ -44,7 +44,7 @@
   max-width: 50cqi;
   translate: -50% 0;
 }
-.surface:has([data-component="ScreenBreadcrumbPills"])
+.bar[data-component="AppBar"]:has([data-component="ScreenBreadcrumbPills"])
   > :is(.appBarBrand, .appBarEnd) {
   max-width: 25cqi;
 }
