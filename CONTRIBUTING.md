@@ -28,3 +28,12 @@ Never report a vulnerability in a public issue or pull request. Follow
 Continuous integration needs secrets that GitHub never gives a pull request
 from a fork, so such a pull request's checks stop at setup with that reason.
 This is expected, and is not a fault to report.
+
+## Changing CI
+
+Run `mise run ci-contracts` to check budgets, gates and runner capacity.
+The PR gate runs it too. Reproduce the Health report with Actions read access.
+
+```sh
+GITHUB_REPOSITORY=owner/repo bun libs/tools-harness-ts/scripts/ci-duration.ts
+```

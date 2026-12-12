@@ -2410,6 +2410,7 @@
         "@libs/game-menu-client-ts": "workspace:*",
         "@libs/game-puzzle-client-ts": "workspace:*",
         "@libs/game-puzzle-shared-ts": "workspace:*",
+        "@libs/game-session-client-ts": "workspace:*",
         "@libs/game-session-server-ts": "workspace:*",
         "@libs/game-session-shared-ts": "workspace:*",
         "@libs/game-session-sub-shared-ts": "workspace:*",

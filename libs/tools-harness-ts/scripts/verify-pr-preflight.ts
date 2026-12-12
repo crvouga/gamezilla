@@ -189,6 +189,32 @@ export async function nonDocsErrors(
   return [...brandErrors, ...comments];
 }
 
+export function isDocsOnly(paths: readonly string[]): boolean {
+  return (
+    paths.length > 0 &&
+    paths.every((path) =>
+      [
+        'README.md',
+        'CONTRIBUTING.md',
+        'SECURITY.md',
+        'THIRD_PARTY_NOTICES.md',
+      ].includes(path)
+    )
+  );
+}
+
+function scopeErrors(
+  docsOnly: boolean,
+  base: string | undefined,
+  head: string | undefined,
+  changed: ChangedFiles
+): readonly string[] {
+  if (!docsOnly || !base || !head || isDocsOnly(changed.allChanged)) return [];
+  return [
+    'verify-pr-preflight: documentation shortcut disagrees with the checked-out PR range',
+  ];
+}
+
 export async function runPrPreflight(): Promise<number> {
   const docsOnly =
     process.argv.includes('--docs-only') || process.env['DOCS_ONLY'] === 'true';
@@ -201,6 +227,7 @@ export async function runPrPreflight(): Promise<number> {
   const head = process.env['PR_HEAD']?.trim();
   const changed = readChangedFiles(base, head, ROOT);
   const allErrors = [
+    ...scopeErrors(docsOnly, base, head, changed),
     ...syncAgentCommands(true, tracked).errors,
     ...syncAgentMcp(true),
     ...formatNamingErrors(tracked),

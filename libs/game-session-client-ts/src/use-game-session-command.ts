@@ -6,7 +6,6 @@ import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
 import { useOptionalSpaceModule } from '@libs/spaces-client-ts/space-module-context';
 import { useSpaceOpenRooms } from '@libs/spaces-client-ts/space-open-rooms-store';
 import { useSpaceRoomSessionId } from '@libs/spaces-client-ts/space-room-context';
-import { useSpaceCan } from '@libs/spaces-client-ts/use-space-can';
 import {
   SpaceField,
   useSpaceColumn,
@@ -28,6 +27,7 @@ import { useTurnGames } from '@pkgs/turn-game-client-ts/turn-games-context';
 import { createSignal, onCleanup } from 'solid-js';
 import { confirmGameSessionChoice } from './confirm-game-session-choice';
 import { gameSessionHostKnownAbsent } from './game-session-host-absence';
+import { useGameSessionCan } from './use-game-session-can';
 
 function useHostRefusal(): (choice: GameSessionChoice) => string {
   const rooms = useSpaceOpenRooms();
@@ -85,6 +85,28 @@ function currentGameSession(
     : GameSessionsAttr.from(snapshot).current;
 }
 
+function useMayRunLocally(
+  scope: () => string
+): (operation: GameSessionChoice['operation']) => boolean {
+  const game = useSpaceRoomSelector(
+    (state) => GameSessionsAttr.from(state).current
+  );
+  const canCreate = useGameSessionCan(
+    scope,
+    game,
+    PERMISSION.gameSessionCreate
+  );
+  const canRunLocal = useGameSessionCan(
+    scope,
+    game,
+    PERMISSION.gameSessionRunLocal
+  );
+  return (operation) =>
+    operation === 'create' || operation === 'rematch'
+      ? canCreate()
+      : canRunLocal();
+}
+
 export function useGameSessionCommand(
   chooseLocal?: (choice: GameSessionChoice) => Promise<void> | null
 ) {
@@ -94,10 +116,7 @@ export function useGameSessionCommand(
   const clock = useClock();
   const rules = useTurnGames();
   const myId = useMyId();
-  const canHost = useSpaceCan(
-    () => spaceId() ?? '',
-    PERMISSION.gameSessionCreate
-  );
+  const mayRunLocally = useMayRunLocally(() => spaceId() ?? '');
   const hostRefusal = useHostRefusal();
   const preparing = preparingCommands(useOptionalSpaceModule(), clock);
   const [error, setError] = createSignal('');
@@ -123,7 +142,7 @@ export function useGameSessionCommand(
           room: rooms.getEntry(spaceId() ?? '')?.room,
           timers,
           clock,
-          canHost: canHost(),
+          mayRunLocally,
           pending,
           rules,
           actor: myId(),
