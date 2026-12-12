@@ -327,3 +327,43 @@ exit "$STATUS"
     removeTree(dir);
   }
 });
+
+test('a single runner executes the same PR gate and a missing matrix never passes', () => {
+  const source = parseWorkflowYaml(
+    readFileSync(
+      join(import.meta.dirname, '../../../.github/workflows/verify-pr.yml'),
+      'utf8'
+    ),
+    'verify-pr.yml'
+  );
+  const shards = fieldOf(source['jobs'], 'verify-shards');
+  const end = fieldOf(source['jobs'], 'verify-end');
+  expect(fieldOf(shards, 'if')).toBe(
+    'github.event.pull_request.changed_files > 10'
+  );
+  expect(fieldOf(fieldOf(end, 'env'), 'VERIFY_PR_SHARD')).toBe(
+    "${{ github.event.pull_request.changed_files <= 10 && '1/1' || '' }}"
+  );
+  const matrix = listItems(fieldOf(shards, 'steps'), 'steps');
+  const final = listItems(fieldOf(end, 'steps'), 'steps');
+  expect(final.slice(2, -2)).toEqual(matrix.slice(1, -2));
+  expect(fieldOf(final.at(-2), 'if')).toBe("env.VERIFY_PR_SHARD == '1/1'");
+  for (const field of ['env', 'run'])
+    expect(fieldOf(final.at(-2), field)).toEqual(fieldOf(matrix.at(-2), field));
+  const check = fieldOf(final[1], 'run');
+  if (typeof check !== 'string') throw new Error('missing verdict guard');
+  for (const SHARDS_RESULT of [
+    'success',
+    'skipped',
+    'failure',
+    'cancelled',
+    '',
+  ]) {
+    for (const VERIFY_PR_SHARD of ['1/1', '']) {
+      const expected = VERIFY_PR_SHARD ? 'skipped' : 'success';
+      expect(
+        runBudget(check, { ...process.env, SHARDS_RESULT, VERIFY_PR_SHARD })
+      ).toBe(SHARDS_RESULT === expected ? 0 : 1);
+    }
+  }
+});

@@ -34,6 +34,9 @@ defaults:
 
 jobs:
   verify-shards:
+    if: github.event.pull_request.changed_files > 10
+    env:
+      VERIFY_PR_SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
     name: verify:shards (${{ matrix.shard }}/${{ strategy.job-total }})
     runs-on: ubuntu-24.04
     timeout-minutes: 2
@@ -43,7 +46,7 @@ jobs:
     strategy:
       fail-fast: true
       matrix:
-        shard: ${{ fromJSON(github.event.pull_request.changed_files > 100 && '[1,2,3,4,5,6,7,8,9,10,11,12]' || github.event.pull_request.changed_files > 25 && '[1,2,3,4,5,6,7,8]' || '[1,2,3,4]') }}
+        shard: ${{ fromJSON(github.event.pull_request.changed_files > 100 && '[1,2,3,4,5,6,7,8]' || github.event.pull_request.changed_files > 25 && '[1,2,3,4]' || '[1,2]') }}
     outputs:
       started: ${{ steps.budget.outputs.started }}
     steps:
@@ -99,12 +102,16 @@ jobs:
           SH
           chmod +x "$RUNNER_TEMP/ci-budget/ci-budget-shell"
           echo "$RUNNER_TEMP/ci-budget" >> "$GITHUB_PATH"
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - &checkout
+        if: env.VERIFY_PR_SHARD != ''
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           fetch-depth: 0
           filter: blob:none
-      - name: Classify the checked-out pull request
+      - &scope
+        name: Classify the checked-out pull request
+        if: env.VERIFY_PR_SHARD != ''
         id: scope
         run: |
           set -euo pipefail
@@ -123,16 +130,18 @@ jobs:
           done < "$RUNNER_TEMP/changed"
           echo "docs=$docs" >> "$GITHUB_OUTPUT"
           echo "infra=$infra" >> "$GITHUB_OUTPUT"
-      - uses: ./.github/actions/setup
-        if: matrix.shard == 1 || steps.scope.outputs.docs != 'true'
+      - &setup
+        uses: ./.github/actions/setup
+        if: env.VERIFY_PR_SHARD != '' && (startsWith(env.VERIFY_PR_SHARD, '1/') || steps.scope.outputs.docs != 'true')
         timeout-minutes: ${{ fromJSON(steps.budget.outputs.minutes) }}
         with:
           product-identity-json: ${{ vars.PRODUCT_IDENTITY_JSON }}
           workspace: ${{ steps.scope.outputs.docs != 'true' }}
           generate: runtime
           tools: ${{ steps.scope.outputs.docs == 'true' && 'bun gitleaks' || (steps.scope.outputs.infra == 'true' && 'bun node gitleaks actionlint zizmor opentofu conftest' || 'bun node gitleaks actionlint zizmor') }}
-      - name: Run pull request preflight checks
-        if: matrix.shard == 1
+      - &preflight
+        name: Run pull request preflight checks
+        if: startsWith(env.VERIFY_PR_SHARD, '1/')
         env:
           DOCS_ONLY: ${{ steps.scope.outputs.docs }}
           PRODUCT_IDENTITY_JSON: ${{ vars.PRODUCT_IDENTITY_JSON }}
@@ -141,21 +150,22 @@ jobs:
           PR_TITLE: ${{ github.event.pull_request.title }}
           PR_BODY: ${{ github.event.pull_request.body }}
         run: bun libs/tools-harness-ts/scripts/verify-pr-preflight.ts
-      - name: Enforce CI contracts
-        if: matrix.shard == 1 && steps.scope.outputs.docs != 'true'
+      - &contracts
+        name: Enforce CI contracts
+        if: startsWith(env.VERIFY_PR_SHARD, '1/') && steps.scope.outputs.docs != 'true'
         run: bash mise-tasks/ci-contracts
       - name: Run the pull request gate
-        env:
+        env: &gate-env
           VERIFY_DEADLINE_SECONDS: '120'
           DOCS_ONLY: ${{ steps.scope.outputs.docs }}
-          VERIFY_PR_SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
-        run: |
+        run: &gate |
           if [[ "$DOCS_ONLY" == true ]]; then
             [[ "$VERIFY_PR_SHARD" == 1/* ]] || exit 0
             exec bun libs/tools-harness-ts/scripts/verify-secrets.ts
           fi
           exec bun run libs/secrets-server-ts/scripts/secrets-run.ts --fixture -- bun run libs/tools-harness-ts/scripts/turbo-ci-run.ts verify:ci
-      - name: Confirm completion within the workflow deadline
+      - &complete
+        name: Confirm completion within the workflow deadline
         run: 'true'
 
   verify-end:
@@ -163,18 +173,32 @@ jobs:
     needs: [verify-shards]
     if: always() && !cancelled()
     runs-on: ubuntu-24.04
-    timeout-minutes: 1
+    timeout-minutes: 2
     permissions:
+      contents: read
       actions: read # read the workflow deadline
     env:
       SHARED_STARTED: ${{ needs.verify-shards.outputs.started }}
+      VERIFY_PR_SHARD: ${{ github.event.pull_request.changed_files <= 10 && '1/1' || '' }}
     steps:
       - *pr-budget
       - name: Require pull request gate verdict
         env:
           SHARDS_RESULT: ${{ needs.verify-shards.result }}
         run: |
-          if [[ "$SHARDS_RESULT" != "success" ]]; then
+          expected=success
+          if [[ "$VERIFY_PR_SHARD" == 1/1 ]]; then expected=skipped; fi
+          if [[ "$SHARDS_RESULT" != "$expected" ]]; then
             echo "::error::Pull request gate failed (verify-shards=${SHARDS_RESULT})."
             exit 1
           fi
+      - *checkout
+      - *scope
+      - *setup
+      - *preflight
+      - *contracts
+      - name: Run the complete gate on this runner
+        if: env.VERIFY_PR_SHARD == '1/1'
+        env: *gate-env
+        run: *gate
+      - *complete
