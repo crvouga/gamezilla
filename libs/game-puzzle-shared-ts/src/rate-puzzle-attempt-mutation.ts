@@ -65,8 +65,6 @@ type RecordedMoveRow = {
   readonly uci: string | null;
 };
 
-// Lichess lines put the opponent's setup move first, then alternate.
-// The recorder stores only the solver's replies, which are the odd plies.
 export function chessPuzzlePlayerMoves(moves: string): readonly string[] {
   const tokens = lineActions(moves);
   const player: string[] = [];
@@ -78,8 +76,6 @@ export function chessPuzzlePlayerMoves(moves: string): readonly string[] {
 }
 
 function wholeNumber(value: unknown): number | null {
-  // Postgres stores logical integers as bigint. The bun driver returns that
-  // as a bigint (the pool drivers already narrow it to a number).
   if (typeof value === 'bigint') {
     if (value < 0n || value > BigInt(Number.MAX_SAFE_INTEGER)) return null;
     return Number(value);
@@ -367,8 +363,6 @@ export const ratePuzzleAttemptMutation = defineMutation({
     const catalogue = await readCatalogue(tx, args.puzzleId);
     const eventId = puzzleRatingEventId(args.ownerId, args.puzzleId);
     const rated = await alreadyRated(tx, eventId);
-    // A replay or a later attempt does not change the profile, so only the
-    // first rating has to match the catalogue line.
     if (!rated) {
       assertAttemptLine(
         args.outcome,
