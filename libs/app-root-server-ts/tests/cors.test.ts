@@ -1,6 +1,6 @@
 // regression: auth-responses-missing-cors
 import { describe, expect, test } from 'bun:test';
-import { apiCors } from '@libs/app-root-shared-ts/cors';
+import { apiCors, preflightResponse } from '@libs/app-root-shared-ts/cors';
 import { Hono } from 'hono';
 
 async function reflectsOriginOnPost(): Promise<void> {
@@ -78,6 +78,24 @@ async function answersOptionsWith204(): Promise<void> {
   );
 }
 
+async function letsBrowsersReuseThePreflight(): Promise<void> {
+  const init = {
+    method: 'OPTIONS',
+    headers: {
+      origin: 'https://www.example.app',
+      'Access-Control-Request-Method': 'POST',
+      'Access-Control-Request-Headers': 'authorization,content-type,x-anon-id',
+    },
+  };
+  const url = 'http://harness.local/api/query';
+  const app = new Hono().use('*', apiCors);
+  for (const res of [
+    await app.request(url, init),
+    preflightResponse(new Request(url, init)),
+  ])
+    expect(res.headers.get('Access-Control-Max-Age')).toBe('86400');
+}
+
 async function recreatedResponseLosesBody(): Promise<void> {
   const original = new Response(JSON.stringify({ userId: 'u1' }), {
     status: 200,
@@ -99,6 +117,10 @@ describe('apiCors', () => {
     reflectsOriginOnRawResponse
   );
   test('answers OPTIONS with 204 and CORS headers', answersOptionsWith204);
+  test(
+    'lets browsers reuse a preflight instead of repeating it per load',
+    letsBrowsersReuseThePreflight
+  );
   test(
     'document: recreating Response with undefined body empties JSON (RN/Hono)',
     recreatedResponseLosesBody

@@ -19,6 +19,7 @@ const outcomeOfLabel = (label: string): keyof typeof SHOT_CUES =>
 export const BATTLESHIP_HARNESS_GAME: TurnHarnessGame = assertHarnessGame({
   ...BATTLESHIP_PLAYABLE,
   client: battleshipGameClient,
+  configurationChoices: ['streak', 'powers-on'],
   actions: [...BATTLESHIP_ACTIONS, ...BATTLESHIP_BOT_ACTIONS],
   readRecord: readBattleshipRecord,
   cueExamples: BLUE_VICTORY_LABELS.map(

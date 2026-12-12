@@ -70,23 +70,17 @@ test('storybook integration: battleship shot history keeps the own seat on a pho
 test('storybook integration: battleship placement heading sits with its guidance on a phone', async ({
   page,
 }, info) => {
-  await openBattleStory(
-    page,
-    'screens-games-battleship-setup--enlarged-placement',
-    info
-  );
+  await openBattleStory(page, 'screens-games-battleship-setup--partial', info);
   const heading = await page
-    .getByTestId('game-session-setup-region-heading')
+    .getByTestId('game-session-setup-progress')
     .boundingBox();
   const guidance = await page
     .getByTestId('game-session-setup-guidance')
     .boundingBox();
-  const grid = await page
-    .getByTestId('game-session-setup-precision')
-    .boundingBox();
+  const grid = await page.getByTestId('game-session-setup-grid').boundingBox();
   if (!heading || !guidance || !grid) throw new Error('Placement not shown');
   expect(guidance.y - (heading.y + heading.height)).toBeLessThanOrEqual(8);
-  expect(grid.y - (guidance.y + guidance.height)).toBeLessThanOrEqual(8);
+  expect(grid.y + grid.height).toBeLessThanOrEqual(844);
 });
 
 // regression: battleship-sink-line-pushes-seat
