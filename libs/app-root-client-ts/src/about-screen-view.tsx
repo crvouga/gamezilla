@@ -7,6 +7,7 @@ import { MenuScreen } from '@pkgs/ui-root-client-ts/menu-screen';
 import { MenuSection } from '@pkgs/ui-root-client-ts/menu-section';
 import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
+import { MenuAsideContent } from './menu-aside-content';
 
 export type CommitProvenance = {
   readonly fullHash: string;
@@ -24,6 +25,29 @@ export type AboutScreenViewProps = {
   /** Clipboard sink for the full commit hash. */
   readonly copy: (text: string) => Promise<void>;
 };
+
+function FullCommitField(props: {
+  readonly provenance: CommitProvenance | null;
+  readonly copy: (text: string) => Promise<void>;
+}): JSX.Element {
+  const { t } = useLingui();
+  return (
+    <Show when={props.provenance}>
+      {(p) => (
+        <MenuAsideContent>
+          <CopyToClipboardField
+            label={<Trans>Full commit</Trans>}
+            helperText={t`Tap to copy`}
+            value={p().fullHash}
+            copy={props.copy}
+            selectable
+            dataSet={{ testid: 'about-full-commit' }}
+          />
+        </MenuAsideContent>
+      )}
+    </Show>
+  );
+}
 
 function BuildSection(props: {
   readonly provenance: CommitProvenance | null;
@@ -101,6 +125,7 @@ export function AboutScreenView(props: AboutScreenViewProps): JSX.Element {
       </MenuSection>
 
       <BuildSection provenance={props.provenance} />
+      <FullCommitField provenance={props.provenance} copy={props.copy} />
 
       <MenuSection title={<Trans>Security</Trans>}>
         <MenuRow
@@ -110,19 +135,6 @@ export function AboutScreenView(props: AboutScreenViewProps): JSX.Element {
           dataSet={{ testid: Handles.aboutSecurityContact }}
         />
       </MenuSection>
-
-      <Show when={props.provenance}>
-        {(p) => (
-          <CopyToClipboardField
-            label={<Trans>Full commit</Trans>}
-            helperText={t`Tap to copy`}
-            value={p().fullHash}
-            copy={props.copy}
-            selectable
-            dataSet={{ testid: 'about-full-commit' }}
-          />
-        )}
-      </Show>
     </MenuScreen>
   );
 }

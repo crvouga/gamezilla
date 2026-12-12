@@ -13,3 +13,12 @@
 [data-connection-explanations] > [aria-hidden="true"] {
   visibility: hidden;
 }
+
+/* Matches MenuSection's desktop label column (176px plus its gap). */
+[data-menu-aside-content] {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-space-2);
+  min-inline-size: 0;
+  padding-inline-start: calc(176px + var(--ui-space-4));
+}
