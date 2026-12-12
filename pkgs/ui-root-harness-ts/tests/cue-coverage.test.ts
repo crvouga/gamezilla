@@ -102,6 +102,8 @@ const SILENT: Readonly<Record<string, string>> = {
     'the dialog closing is cued by the ModalRoot presence (modal-close)',
   'ui-root-client-ts/modal-backdrop/index.tsx':
     'a scrim press closes the modal, which plays modal-close as it leaves',
+  'ui-root-client-ts/speaking-avatar/index.tsx':
+    'pressing the coach opens the settings dialog, whose ModalRoot plays modal-open',
   'ui-root-client-ts/tooltip/index.tsx': 'hover and focus are silent by policy',
   'ui-root-client-ts/text-input/index.tsx': 'typing is silent by policy',
   'ui-root-client-ts/textarea/index.tsx': 'typing is silent by policy',
