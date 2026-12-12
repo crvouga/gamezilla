@@ -88,7 +88,7 @@ function CatalogueLoadFrame(
         <EmbeddedScreen
           screenId="puzzles-import"
           title={placeTitle(props, Title)}
-          subtitle={props.place.screen === 'source' ? undefined : <Subtitle />}
+          subtitle={props.place.screen === 'load' ? <Subtitle /> : undefined}
         >
           {props.children}
         </EmbeddedScreen>
