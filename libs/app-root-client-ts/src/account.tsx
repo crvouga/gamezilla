@@ -1,15 +1,15 @@
 import { AccountScreen } from '@libs/auth-client-ts/account-screen';
-import { useCan } from '@libs/permissions-client-ts/use-can';
+import { useOffered } from '@libs/permissions-client-ts/use-can';
 import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
 import type { JSX } from '@solidjs/web';
 
 export default function AccountRoute(): JSX.Element {
-  const canExportData = useCan(PERMISSION.profileExportData);
-  const canDeleteAccount = useCan(PERMISSION.profileDeleteAccount);
+  const offersExport = useOffered(PERMISSION.profileExportData);
+  const offersDeletion = useOffered(PERMISSION.profileDeleteAccount);
   return (
     <AccountScreen
-      canExportData={canExportData()}
-      canDeleteAccount={canDeleteAccount()}
+      canExportData={offersExport()}
+      canDeleteAccount={offersDeletion()}
     />
   );
 }
