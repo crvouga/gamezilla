@@ -40,7 +40,7 @@ export type PersonDirectory = {
   resolvePeople(name: string): Promise<readonly ResolvedIdentity[]>;
 };
 
-export type PersonQuestion = {
+type PersonQuestion = {
   readonly all?: boolean;
   readonly at: string;
   readonly name: string;
@@ -53,7 +53,7 @@ export type PersonQuestion = {
   readonly windowMs?: number;
 };
 
-export type PersonTroubleReport = {
+type PersonTroubleReport = {
   readonly code: 0 | 1 | 2;
   readonly data?: PersonData;
   readonly range?: TimeRange;
@@ -65,7 +65,7 @@ export type PersonTroubleReport = {
   readonly userIds: readonly string[];
 };
 
-export type PersonAsk = PersonQuestion & { readonly clock: LocalClock };
+type PersonAsk = PersonQuestion & { readonly clock: LocalClock };
 
 export async function findPersonTrouble(
   store: TraceStore,

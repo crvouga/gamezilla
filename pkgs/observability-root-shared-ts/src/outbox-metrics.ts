@@ -10,7 +10,7 @@ export const OUTBOX_DELIVERIES_EXHAUSTED_METRIC: MetricContract = {
   environmentScoped: true,
 };
 
-export const OUTBOX_DRAIN_RUN_OUTCOMES = ['success', 'failure'] as const;
+const OUTBOX_DRAIN_RUN_OUTCOMES = ['success', 'failure'] as const;
 
 export const OUTBOX_DRAIN_RUNS_METRIC: MetricContract = {
   name: 'outbox.drain.runs',

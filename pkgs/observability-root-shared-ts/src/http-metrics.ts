@@ -9,12 +9,12 @@ export const HTTP_METHODS = [
   'DELETE',
   '_OTHER',
 ] as const;
-export const HTTP_STATUS_CLASSES = ['1xx', '2xx', '3xx', '4xx', '5xx'] as const;
+const HTTP_STATUS_CLASSES = ['1xx', '2xx', '3xx', '4xx', '5xx'] as const;
 
 export const HTTP_REQUESTS_METRIC = 'http.server.requests';
 export const HTTP_DURATION_METRIC = 'http.server.request.duration';
 
-export type HttpMetricContracts = {
+type HttpMetricContracts = {
   readonly requests: MetricContract;
   readonly duration: MetricContract;
 };
@@ -45,7 +45,7 @@ export function httpMetricContracts(
   };
 }
 
-export type HttpRequestFinished<Group extends string> = {
+type HttpRequestFinished<Group extends string> = {
   readonly method: string;
   readonly status: number;
   readonly durationMs: number;
