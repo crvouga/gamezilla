@@ -30,6 +30,7 @@ import {
   type MatchmakingScreenViewProps,
 } from './matchmaking-screen-view';
 import type {
+  MultiplayerConfirm,
   MultiplayerGameCommands,
   MultiplayerGameView,
   MultiplayerMovesShown,
@@ -353,6 +354,7 @@ export function StoryPlaces(props: MatchmakingScreenViewProps): JSX.Element {
     () => props.commands.returnToCurrent()
   );
   const [chosen, setChosen] = createSignal<string | null>(null);
+  const [asked, setAsked] = createSignal<MultiplayerConfirm | null>(null);
   createEffect(
     () => props.place,
     (place) => {
@@ -363,6 +365,18 @@ export function StoryPlaces(props: MatchmakingScreenViewProps): JSX.Element {
     <MatchmakingScreenView
       {...props}
       place={nav.place()}
+      commands={{
+        ...props.commands,
+        ask: (kind) => {
+          props.commands.ask(kind);
+          setAsked(kind);
+        },
+      }}
+      confirming={asked() ?? props.confirming}
+      onCloseConfirm={() => {
+        props.onCloseConfirm();
+        setAsked(null);
+      }}
       find={{
         ...props.find,
         timeControl: chosen() ?? props.find.timeControl,

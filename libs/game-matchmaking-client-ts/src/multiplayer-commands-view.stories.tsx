@@ -52,17 +52,37 @@ export const CommandRefused: Story = {
   args: { error: 'Multiplayer game could not accept that command.' },
 };
 
-/** Resigning asks first; the opponent wins. */
-export const ConfirmResign: Story = { args: { confirming: 'resign' } };
+function pressThenConfirmationShows(testId: string) {
+  return async ({
+    canvasElement,
+  }: {
+    readonly canvasElement: HTMLElement;
+  }): Promise<void> => {
+    const canvas = within(canvasElement);
+    await userEvent.click(await canvas.findByTestId(testId));
+    await expect(
+      await within(canvasElement.ownerDocument.body).findByTestId(
+        'multiplayer-confirm'
+      )
+    ).toBeVisible();
+  };
+}
+
+/** Resigning asks first, over the menu it was asked from; the opponent wins. */
+export const ConfirmResign: Story = {
+  play: pressThenConfirmationShows('multiplayer-resign'),
+};
 
 /** Resigning a bigger game draws the round for everyone. */
 export const ConfirmResignManyPlayers: Story = {
-  args: { confirming: 'resign', manyPlayers: true },
+  args: { manyPlayers: true },
+  play: pressThenConfirmationShows('multiplayer-resign'),
 };
 
 /** Aborting before the first moves ends the game with no result. */
 export const ConfirmAbort: Story = {
-  args: { game: { ...STORY_GAME, leave: 'abort' }, confirming: 'abort' },
+  args: { game: { ...STORY_GAME, leave: 'abort' } },
+  play: pressThenConfirmationShows('multiplayer-abort'),
 };
 
 /** Offering a draw sends it and returns to the game. */
