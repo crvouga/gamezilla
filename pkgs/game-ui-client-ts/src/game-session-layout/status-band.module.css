@@ -1,4 +1,26 @@
 @container game-column (max-width: 879.98px) {
+  [data-game-column]
+    [data-game-information].band:has(> [data-game-slot="history"] > *):not(
+      :has([data-record-outline])
+    ) {
+    & > [data-component="GameStageStatus"] {
+      flex-grow: 3;
+    }
+    & > [data-game-slot="history"] {
+      flex-grow: 2;
+    }
+    &
+      .line
+      > [data-component="GameTurnPill"]
+      [data-component="GameTurnPillBody"]
+      > [data-component="GameTurnPillWords"]
+      > * {
+      flex: none;
+      padding: 2px 2px 0;
+    }
+  }
+}
+@container game-column (max-width: 879.98px) {
   [data-game-information].band:has(
     .line
       > [data-component="P"]
