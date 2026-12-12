@@ -1,8 +1,4 @@
-import {
-  type PlayStyle,
-  PROFILE_BIO_MAX_LENGTH,
-  PROFILE_DISPLAY_NAME_MAX_LENGTH,
-} from '@libs/profile-shared-ts/social-types';
+import type { PlayStyle } from '@libs/profile-shared-ts/social-types';
 import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { Card } from '@pkgs/ui-root-client-ts/card';
@@ -15,7 +11,6 @@ import { Select } from '@pkgs/ui-root-client-ts/select';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { P } from '@pkgs/ui-root-client-ts/text';
 import { TextInput } from '@pkgs/ui-root-client-ts/text-input';
-import { Textarea } from '@pkgs/ui-root-client-ts/textarea';
 import {
   type UseMutationButtonResult,
   useMutationButton,
@@ -23,68 +18,10 @@ import {
 import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
 
-function AboutCard(props: {
-  readonly displayName: string;
-  readonly bio: string;
-  readonly languagesCsv: string;
-  readonly onDisplayName: (v: string) => void;
-  readonly onBio: (v: string) => void;
-  readonly onLanguages: (v: string) => void;
-}): JSX.Element {
-  const { t } = useLingui();
-  return (
-    <Card>
-      <StackVertical gap="md">
-        <H2 size="subtitle">
-          <Trans>About you</Trans>
-        </H2>
-        <FormField label={t`Display name`}>
-          {(control) => (
-            <TextInput
-              id={control.id}
-              value={props.displayName}
-              onChangeText={props.onDisplayName}
-              placeholder={t`Your name`}
-              maxlength={PROFILE_DISPLAY_NAME_MAX_LENGTH}
-              dataSet={{ testid: 'profile-display-name-input' }}
-            />
-          )}
-        </FormField>
-        <FormField label={t`Bio`}>
-          {(control) => (
-            <Textarea
-              id={control.id}
-              value={props.bio}
-              onValueChange={props.onBio}
-              placeholder={t`Tell players what you enjoy playing`}
-              maxLength={PROFILE_BIO_MAX_LENGTH}
-              autoGrow
-              testId="profile-bio-input"
-            />
-          )}
-        </FormField>
-        <FormField label={t`Languages (comma-separated)`}>
-          {(control) => (
-            <TextInput
-              id={control.id}
-              value={props.languagesCsv}
-              onChangeText={props.onLanguages}
-              placeholder={t`English, Spanish`}
-            />
-          )}
-        </FormField>
-      </StackVertical>
-    </Card>
-  );
-}
-
 type LocationFields = {
-  readonly streetAddress: string;
   readonly city: string;
   readonly region: string;
-  readonly postalCode: string;
   readonly country: string;
-  readonly timezone: string;
   readonly hasCoords: boolean;
 };
 
@@ -118,13 +55,6 @@ function AddressFieldsGroup(props: {
   const f = () => props.fields;
   return (
     <>
-      <LabeledTextInput
-        label={t`Street address`}
-        value={f().streetAddress}
-        placeholder={t`123 Main St`}
-        onChange={(streetAddress) => props.onChange({ streetAddress })}
-        testId="profile-street-input"
-      />
       <Grid columns={2} gap="sm">
         <LabeledTextInput
           label={t`City`}
@@ -141,21 +71,13 @@ function AddressFieldsGroup(props: {
           testId="profile-region-input"
         />
       </Grid>
-      <Grid columns={2} gap="sm">
-        <LabeledTextInput
-          label={t`Postal code`}
-          value={f().postalCode}
-          placeholder={t`94107`}
-          onChange={(postalCode) => props.onChange({ postalCode })}
-        />
-        <LabeledTextInput
-          label={t`Country`}
-          value={f().country}
-          placeholder={t`United States`}
-          onChange={(country) => props.onChange({ country })}
-          testId="profile-country-input"
-        />
-      </Grid>
+      <LabeledTextInput
+        label={t`Country`}
+        value={f().country}
+        placeholder={t`United States`}
+        onChange={(country) => props.onChange({ country })}
+        testId="profile-country-input"
+      />
     </>
   );
 }
@@ -171,22 +93,12 @@ function LocationCard(props: {
     <Card>
       <StackVertical gap="md">
         <H2 size="subtitle">
-          <Trans>Location & address</Trans>
+          <Trans>Location</Trans>
         </H2>
         <P variant="caption" tone="secondary">
-          <Trans>Your street, postal code and coordinates stay private.</Trans>
+          <Trans>Your coordinates stay private.</Trans>
         </P>
         <AddressFieldsGroup fields={props.fields} onChange={props.onChange} />
-        <FormField label={t`Timezone`}>
-          {(c) => (
-            <TextInput
-              id={c.id}
-              value={props.fields.timezone}
-              onChangeText={(timezone) => props.onChange({ timezone })}
-              placeholder={t`America/Los_Angeles`}
-            />
-          )}
-        </FormField>
         <StackHorizontal wrap gap="sm" align="center">
           <Button
             {...props.capture.buttonProps}
@@ -211,11 +123,7 @@ function LocationCard(props: {
 
 function GamingCard(props: {
   readonly playStyle: PlayStyle | '';
-  readonly gamesCsv: string;
-  readonly interestsCsv: string;
   readonly onPlayStyle: (v: PlayStyle | '') => void;
-  readonly onGames: (v: string) => void;
-  readonly onInterests: (v: string) => void;
 }): JSX.Element {
   const { t } = useLingui();
   return (
@@ -236,56 +144,26 @@ function GamingCard(props: {
             { value: 'learner', label: t`Learner` },
           ]}
         />
-        <FormField label={t`Favorite games (comma-separated)`}>
-          {(c) => (
-            <TextInput
-              id={c.id}
-              value={props.gamesCsv}
-              onChangeText={props.onGames}
-              placeholder={t`Strategy, puzzles, board games`}
-            />
-          )}
-        </FormField>
-        <FormField label={t`Interests (comma-separated)`}>
-          {(c) => (
-            <TextInput
-              id={c.id}
-              value={props.interestsCsv}
-              onChangeText={props.onInterests}
-              placeholder={t`blitz, puzzles, weekend tournaments`}
-            />
-          )}
-        </FormField>
       </StackVertical>
     </Card>
   );
 }
 
 export type ProfileDetailsDraft = {
-  readonly displayName: string;
-  readonly bio: string;
-  readonly streetAddress: string;
   readonly city: string;
   readonly region: string;
-  readonly postalCode: string;
   readonly country: string;
   readonly timezone: string;
   readonly latMicros: number | null;
   readonly lngMicros: number | null;
   readonly playStyle: PlayStyle | '';
-  readonly gamesCsv: string;
-  readonly interestsCsv: string;
-  readonly languagesCsv: string;
 };
 
 function toLocationFields(d: ProfileDetailsDraft): LocationFields {
   return {
-    streetAddress: d.streetAddress,
     city: d.city,
     region: d.region,
-    postalCode: d.postalCode,
     country: d.country,
-    timezone: d.timezone,
     hasCoords: d.latMicros !== null && d.lngMicros !== null,
   };
 }
@@ -336,8 +214,7 @@ function useSaveButton(
 }
 
 /**
- * `/profile/details`, presentational: the About, Location & address and
- * Gaming cards of the social profile, with Use current location and Save
+ * `/profile/details`, presentational: the Location and Gaming cards of the social profile, with Use current location and Save
  * details (each tells its outcome in a toast).
  * `ProfileDetailsScreen` wires the draft to the person's saved details.
  */
@@ -353,7 +230,7 @@ export function ProfileDetailsScreenView(
       breadcrumbs={[
         { name: <Trans>Profile</Trans>, href: '/profile' },
         { name: <Trans>Edit profile</Trans>, href: '/profile/edit' },
-        { name: <Trans>About & location</Trans> },
+        { name: <Trans>Location & play style</Trans> },
       ]}
       width="list"
       footer={
@@ -366,14 +243,6 @@ export function ProfileDetailsScreenView(
       }
     >
       <StackVertical gap="xl">
-        <AboutCard
-          displayName={d().displayName}
-          bio={d().bio}
-          languagesCsv={d().languagesCsv}
-          onDisplayName={(displayName) => props.onPatch({ displayName })}
-          onBio={(bio) => props.onPatch({ bio })}
-          onLanguages={(languagesCsv) => props.onPatch({ languagesCsv })}
-        />
         <LocationCard
           fields={toLocationFields(d())}
           onChange={props.onPatch}
@@ -382,11 +251,7 @@ export function ProfileDetailsScreenView(
         />
         <GamingCard
           playStyle={d().playStyle}
-          gamesCsv={d().gamesCsv}
-          interestsCsv={d().interestsCsv}
           onPlayStyle={(playStyle) => props.onPatch({ playStyle })}
-          onGames={(gamesCsv) => props.onPatch({ gamesCsv })}
-          onInterests={(interestsCsv) => props.onPatch({ interestsCsv })}
         />
       </StackVertical>
     </ContentScreen>

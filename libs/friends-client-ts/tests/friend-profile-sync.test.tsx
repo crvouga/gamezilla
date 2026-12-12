@@ -1,5 +1,9 @@
 import { afterEach, expect, test } from 'bun:test';
 import { useFriendUserProfile } from '@libs/friends-client-ts/use-friend-user-profile';
+import {
+  markWritten,
+  storedText,
+} from '@libs/moderation-shared-ts/user-written';
 import type { ProfileRow } from '@libs/profile-shared-ts/profile-row-sql';
 import { SecureStorageStoreProvider } from '@pkgs/secure-storage-root-client-ts/solid';
 import { SecureStorageStore } from '@pkgs/secure-storage-root-shared-ts/secure-storage-store';
@@ -193,7 +197,7 @@ test('a profile returned by the first response becomes available and survives di
   probe.setRows([
     {
       id: 'alice',
-      username: 'alice_plays',
+      username: markWritten('username', 'alice_plays'),
       avatar_config: 'avatar-alice',
       created_at: null,
       username_changed_at: null,
@@ -202,14 +206,14 @@ test('a profile returned by the first response becomes available and survives di
   ]);
   probe.subscriptions[0]?.resolve();
   await waitFor(() =>
-    expect(probe.state.profile().username).toBe('alice_plays')
+    expect(storedText(probe.state.profile().username)).toBe('alice_plays')
   );
   expect(probe.state.profile().avatarConfig).toBe('avatar-alice');
   expect(probe.state.loading()).toBe(false);
   expect(probe.state.unavailable()).toBe(false);
   probe.setStatus({ online: false, lastError: 'Connection unavailable' });
   expect(probe.state.unreachable()).toBe(false);
-  expect(probe.state.profile().username).toBe('alice_plays');
+  expect(storedText(probe.state.profile().username)).toBe('alice_plays');
 });
 
 // regression: friend-deleted-profile-explanation-lost
@@ -218,7 +222,7 @@ test('a synced tombstone identifies deletion without exposing the old identity',
   probe.setRows([
     {
       id: 'alice',
-      username: 'former_name',
+      username: markWritten('username', 'former_name'),
       avatar_config: 'former_avatar',
       created_at: null,
       username_changed_at: null,
@@ -232,7 +236,7 @@ test('a synced tombstone identifies deletion without exposing the old identity',
   await waitFor(() => expect(probe.state.deleted()).toBe(true));
   expect(probe.state.profile()).toEqual({
     userId: 'alice',
-    username: '',
+    username: markWritten('username', ''),
     avatarConfig: null,
   });
   probe.setRows([]);

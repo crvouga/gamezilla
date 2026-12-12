@@ -4,6 +4,7 @@ import {
   readContentLibrary,
   workingContentDraft,
 } from '@libs/game-puzzle-shared-ts/content-library';
+import { storedText } from '@libs/moderation-shared-ts/user-written';
 import { contentClient } from './content-actions';
 import type { ContentHarness } from './content-system';
 
@@ -14,7 +15,7 @@ export async function contentDraftAvailable(
 ): Promise<boolean> {
   const library = await readContentLibrary(contentClient(s, clientId).db);
   return [s.documents.get(title), s.editors.get(clientId)?.documentId].some(
-    (id) => workingContentDraft(library, id ?? '')?.title === title
+    (id) => storedText(workingContentDraft(library, id ?? '')?.title) === title
   );
 }
 

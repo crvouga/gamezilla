@@ -1,9 +1,13 @@
+import {
+  type UserWritten,
+  writtenText,
+} from '@libs/moderation-shared-ts/user-written';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import { createQuery } from '@pkgs/sync-engine-client-ts/create-query';
 import { type Accessor, createMemo } from 'solid-js';
 
 export type SpaceHostUsername = {
-  readonly username: Accessor<string | null>;
+  readonly username: Accessor<UserWritten<'username'> | null>;
   readonly isLoading: Accessor<boolean>;
 };
 
@@ -15,7 +19,7 @@ export function useSpaceHostUsername(
   const enabled = createMemo(() => resolveId().length > 0);
   const query = createQuery(
     () =>
-      sql<{ readonly username: string | null }>`
+      sql<{ readonly username: UserWritten<'username'> | null }>`
       SELECT p.username
       FROM spaces AS s
       INNER JOIN profile AS p
@@ -27,7 +31,7 @@ export function useSpaceHostUsername(
   const username = createMemo(() => {
     if (!enabled() || query.isLoading()) return null;
     const name = query.rows()[0]?.username ?? null;
-    return name !== null && name.length > 0 ? name : null;
+    return writtenText('username', name);
   });
   return {
     username,

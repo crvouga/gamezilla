@@ -1,3 +1,4 @@
+import { writtenText } from '@libs/moderation-shared-ts/user-written';
 import { serializeDefaultAvatarConfig } from '@libs/profile-shared-ts/avatar-config';
 import type { RecommendedSpace } from '@libs/spaces-shared-ts/recommended-spaces-query';
 import { resolveParticipantColor } from '@pkgs/collab-root-shared-ts/participant-color';
@@ -110,18 +111,25 @@ export const STOPPED_SPACES: readonly SpaceCardData[] = [
 function recommended(
   suffix: string,
   host: SpacePerson,
-  fields: Pick<RecommendedSpace, 'title' | 'reason'> & Partial<RecommendedSpace>
+  fields: {
+    readonly title: string;
+    readonly reason: RecommendedSpace['reason'];
+    readonly friendsInsideCount?: number;
+    readonly hostLocationLabel?: string;
+    readonly hostless?: boolean;
+  }
 ): RecommendedSpace {
   return {
     spaceId: `5bace000-0000-4000-8000-0000000001${suffix}`,
     hostId: host.id,
-    hostUsername: host.name,
+    hostUsername: writtenText('username', fields.hostless ? '' : host.name),
     hostAvatarConfig: host.avatarConfig,
     participantCount: 3,
-    friendsInsideCount: 0,
-    hostLocationLabel: null,
+    friendsInsideCount: fields.friendsInsideCount ?? 0,
+    title: writtenText('spaceTitle', fields.title),
+    reason: fields.reason,
+    hostLocationLabel: writtenText('placeName', fields.hostLocationLabel),
     score: 1,
-    ...fields,
   };
 }
 
@@ -143,12 +151,12 @@ export const RECOMMENDED_SPACES: readonly RecommendedSpace[] = [
   recommended('04', LONG_NAME, {
     title:
       'An evening of word tiles, numberlink and anything else people bring along',
-    reason: 'shared_games',
+    reason: 'active_now',
   }),
   recommended('05', MORGAN, {
     title: 'Open table',
     reason: 'active_now',
-    hostUsername: null,
+    hostless: true,
   }),
 ];
 

@@ -55,7 +55,6 @@ const ACCOUNT_ONLY: readonly AppPermission[] = [
   PERMISSION.billingSubscribe,
   PERMISSION.billingManage,
   PERMISSION.puzzlesCustomizeFeed,
-  PERMISSION.profilePostActivity,
   PERMISSION.profileReact,
   PERMISSION.friendsSendRequest,
   PERMISSION.friendsCancelRequest,
@@ -99,7 +98,6 @@ const ACCOUNT_PERMISSIONS: readonly AppPermission[] = [
   PERMISSION.notificationsReceive,
   PERMISSION.profileDeleteAccount,
   PERMISSION.profileExportData,
-  PERMISSION.profilePostActivity,
   PERMISSION.profileReact,
   PERMISSION.billingManage,
   ...MATCHMAKING_PERMISSIONS,
@@ -145,7 +143,6 @@ function audienceRoles(section: ProfileSection): readonly [string, Role][] {
 type Role = RoleSpec<AppPolicyKey, AppLimit>;
 
 const SOCIAL_ROLES: Readonly<Record<string, Role>> = {
-  [ROLE.activityAuthor]: { permissions: [PERMISSION.profileDeleteActivity] },
   [ROLE.friendRequestSender]: {
     permissions: [PERMISSION.friendsCancelRequest],
   },
@@ -362,7 +359,6 @@ export const DEFAULT_PERMISSION_POLICY: PermissionPolicy<
       restricted: { titleKey: 'unlock.game-session.finish.title' },
     },
     [PERMISSION.puzzlesCustomizeFeed]: SIGN_UP_UNLOCK,
-    [PERMISSION.profilePostActivity]: SIGN_UP_UNLOCK,
     [PERMISSION.profileReact]: SIGN_UP_UNLOCK,
     [PERMISSION.friendsSendRequest]: SIGN_UP_UNLOCK,
     [PERMISSION.friendsCancelRequest]: SIGN_UP_UNLOCK,
