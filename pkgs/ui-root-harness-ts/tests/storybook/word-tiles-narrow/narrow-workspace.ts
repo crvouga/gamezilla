@@ -57,20 +57,18 @@ export async function narrowWorkspace(
     contentType: 'image/png',
   });
   const view = page.getByRole('button', {
-    name: 'Board tools: zoom and find a square',
+    name: 'Board map: find a square',
     exact: true,
   });
   await reachable(view);
   await view.click();
   await reachable(
     page
-      .getByRole('dialog', { name: 'Board tools' })
+      .getByRole('dialog', { name: 'Board map' })
       .getByRole('button', { name: 'Find a square', exact: true })
   );
   await page.keyboard.press('Escape');
-  await expect(page.getByRole('dialog', { name: 'Board tools' })).toHaveCount(
-    0
-  );
+  await expect(page.getByRole('dialog', { name: 'Board map' })).toHaveCount(0);
   await reachable(page.getByTestId('game-session-board-more'));
   await rackTargets(page, info, 'initial', 7);
   await playWord(page, 'touch', () =>
@@ -93,11 +91,9 @@ async function rackTargets(
   await expect(rack.locator('button[data-placed="true"]')).toHaveCount(
     7 - count
   );
-  await expect(rack.locator('button[aria-disabled="false"]')).toHaveCount(
-    count
-  );
+  await expect(rack.locator('button[aria-disabled="false"]')).toHaveCount(7);
   await expect(
-    rack.locator('button[data-placed="true"][aria-disabled="true"]')
+    rack.locator('button[data-placed="true"][aria-disabled="false"]')
   ).toHaveCount(7 - count);
   const boxes = [];
   for (const tile of await tiles.all()) {

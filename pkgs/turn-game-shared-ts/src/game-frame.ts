@@ -127,6 +127,7 @@ export type GameFrameBoardProps = GameBoardProps & {
 };
 
 export type GameFrameBoardSession<View> = {
+  readonly onOwnSeatPress?: () => void;
   readonly Board: () => View;
   readonly actions: () => readonly GameFrameAction[];
   readonly controls?: () => View;

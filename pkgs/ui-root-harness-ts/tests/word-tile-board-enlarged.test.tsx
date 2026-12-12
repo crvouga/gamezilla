@@ -41,7 +41,7 @@ test('enlarging retains the chosen coordinate and placement through fit changes'
   fireEvent.keyDown(center, { key: 'ArrowRight' });
   const target = view.getByTestId('placement-cell-i8');
   expect(document.activeElement).toBe(target);
-  fireEvent.click(view.getByRole('button', { name: 'Enlarge board' }));
+  fireEvent.keyDown(target, { key: '+' });
   expect(document.activeElement).toBe(target);
   expect(view.getByTestId('placement').getAttribute('data-enlarged')).toBe(
     'true'
@@ -49,7 +49,7 @@ test('enlarging retains the chosen coordinate and placement through fit changes'
   fireEvent.click(target);
   expect(target.getAttribute('data-state')).toBe('tentative');
   expect(center.textContent).toBe('★');
-  fireEvent.click(view.getByRole('button', { name: 'Fit board' }));
+  fireEvent.keyDown(target, { key: '0' });
   expect(document.activeElement).toBe(target);
   expect(target.getAttribute('data-state')).toBe('tentative');
   expect(view.getByTestId('placement').getAttribute('data-enlarged')).toBe(

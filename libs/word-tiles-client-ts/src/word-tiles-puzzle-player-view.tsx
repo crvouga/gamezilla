@@ -20,8 +20,6 @@ import { TileRack } from '@pkgs/game-board-ui-client-ts/tile-rack';
 import { WordTileBoard } from '@pkgs/game-board-ui-client-ts/word-tile-board';
 import { WordTileWorkspace } from '@pkgs/game-board-ui-client-ts/word-tile-workbench';
 import { Button } from '@pkgs/ui-root-client-ts/button';
-import { IconButton } from '@pkgs/ui-root-client-ts/icon-button';
-import { XIcon } from '@pkgs/ui-root-client-ts/icons';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { useLayoutMode } from '@pkgs/ui-root-client-ts/use-layout-mode';
 import type { JSX } from '@solidjs/web';
@@ -32,11 +30,11 @@ import {
   type Candidate,
   candidateProposal,
   dropTile,
+  moveDraftTile,
   newCandidate,
   pressCell,
   pressChangesCandidate,
   pressTile,
-  recallAll,
   swapRackTiles,
 } from './word-tiles-candidate';
 import {
@@ -236,19 +234,6 @@ function PuzzleActions(props: {
 }): JSX.Element {
   return (
     <StackHorizontal gap="sm" align="center">
-      <IconButton
-        label={t`Recall tiles`}
-        size="lg"
-        background="surfaceElevated"
-        tooltipFloating
-        disabled={
-          !props.state.editable() || props.state.candidate().placed.length === 0
-        }
-        dataSet={{ testid: 'word-tiles-puzzle-recall' }}
-        onClick={() => props.state.setCandidate(recallAll)}
-      >
-        <XIcon />
-      </IconButton>
       <StackVertical grow>
         <Button
           title={t`Play word`}
@@ -317,6 +302,10 @@ function PuzzleBoardSurface(props: {
       board={
         <WordTileBoard
           dropBoardId={props.boardId}
+          onMoveTile={(source, to) => {
+            if (props.state.editable())
+              props.state.setCandidate((c) => moveDraftTile(c, source, to));
+          }}
           measure="compact"
           label={t`Puzzle board, fifteen columns and fifteen rows`}
           testId="word-tiles-puzzle"

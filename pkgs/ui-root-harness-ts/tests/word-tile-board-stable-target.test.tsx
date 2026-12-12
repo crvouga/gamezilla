@@ -25,7 +25,7 @@ test('focusing an already visible precision cell keeps it under the pointer', ()
       onActivate={(id) => activated.push(id)}
     />
   ));
-  fireEvent.click(view.getByRole('button', { name: 'Enlarge board' }));
+  fireEvent.keyDown(view.getByTestId('stable-cell-b2'), { key: '+' });
   const viewport = view.getByRole('region', { name: 'Scrollable word board' });
   const target = view.getByTestId('stable-cell-a2');
   viewport.getBoundingClientRect = () => new DOMRect(0, 0, 200, 200);

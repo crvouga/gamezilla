@@ -412,7 +412,7 @@ export const RecallAndRestore: Story = {
     await userEvent.click(cell);
     await expect(cell).toHaveAttribute('data-state', 'tentative');
     await expect(cell).toHaveAccessibleName('C 3, h8, your tentative tile');
-    await userEvent.click(canvas.getByTestId('game-session-board-recall'));
+    await userEvent.click(canvas.getByTestId('game-session-board-rack-11'));
     await expect(cell).toHaveAttribute('data-state', 'empty');
     await userEvent.click(canvas.getByTestId('game-session-board-more'));
     await userEvent.click(await canvas.findByTestId('game-session-board-undo'));

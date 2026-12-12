@@ -57,10 +57,17 @@ test.describe('desktop', () => {
     await dragCancelAndDrop(page, info);
     await assertPlacement(page);
     await saveGestures(page, info);
-    await page.getByRole('button', { name: 'Fit board', exact: true }).click();
+    await centerCell(page).press('0');
     await expect
       .poll(async () => (await centerCell(page).boundingBox())?.width)
       .toBe(before?.width);
+    const neighbor = page.getByTestId('game-session-board-cell-g8');
+    await centerCell(page).dragTo(neighbor);
+    await expect(neighbor).toHaveAttribute('data-state', 'tentative');
+    await expect(centerCell(page)).toHaveAttribute('data-state', 'empty');
+    await neighbor.dragTo(rackTile(page));
+    await expect(neighbor).toHaveAttribute('data-state', 'empty');
+    await expect(rackTile(page)).not.toHaveAttribute('data-placed', 'true');
   });
 });
 

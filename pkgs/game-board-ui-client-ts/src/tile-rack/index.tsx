@@ -12,6 +12,7 @@ import {
   type Contact,
 } from '../word-tile-board/word-tile-navigation';
 import styles from './tile-rack.module.css';
+import { createRackFace } from './word-drag-face';
 
 export type TileRackTile = {
   readonly id: string;
@@ -50,6 +51,7 @@ export function TileRack(props: TileRackProps): JSX.Element {
     <div class={styles['frame']}>
       <div
         ref={rack}
+        data-return-rack={props.placement?.boardId}
         data-drag-enabled={String(props.placement !== undefined)}
         class={`${styles['rack']} ${paint['wordSurface']}`}
         role="group"
@@ -78,7 +80,7 @@ export function TileRack(props: TileRackProps): JSX.Element {
               }}
             >
               <span class={styles['letter']} aria-hidden="true">
-                {tile().placed ? '' : tile().letter}
+                {tile().placed ? '↩' : tile().letter}
               </span>{' '}
               <Show when={props.showPoints !== false}>
                 <span class={styles['points']} aria-hidden="true">
@@ -118,35 +120,6 @@ function rackTileAt(target: EventTarget | null): HTMLElement | null {
   return target.closest<HTMLElement>('[data-rack-tile]');
 }
 
-function createRackFace(doc: Document, rack: HTMLElement, tile: HTMLElement) {
-  let face: HTMLElement | undefined;
-  return {
-    follow(p: Contact): void {
-      face ??= mountRackFace(doc, rack, tile);
-      face.style.transform = `translate(${p.x}px, ${p.y}px) translate(-50%, -100%)`;
-    },
-    remove(): void {
-      face?.remove();
-    },
-  };
-}
-
-function mountRackFace(
-  doc: Document,
-  rack: HTMLElement,
-  tile: HTMLElement
-): HTMLElement {
-  const face = doc.createElement('span');
-  face.className = styles['floating'] ?? '';
-  face.setAttribute('aria-hidden', 'true');
-  face.append(...Array.from(tile.children, (part) => part.cloneNode(true)));
-  face.popover = 'manual';
-  rack.append(face);
-  face.showPopover();
-  tile.setAttribute('data-lifted', 'true');
-  return face;
-}
-
 function dropTarget(
   rack: HTMLElement,
   tile: HTMLElement,
@@ -159,6 +132,7 @@ function dropTarget(
     binding.swap &&
     other &&
     other !== tile &&
+    other.dataset['placed'] !== 'true' &&
     rack.contains(other) &&
     other.getAttribute('aria-disabled') === 'false'
   )
@@ -180,14 +154,18 @@ function startRackDrag(
   placement: () => RackPlacement | undefined,
   cue: UiCuePort
 ): RackInteraction | undefined {
-  const doc = rack.ownerDocument;
   const tile = rackTileAt(event.target);
   const binding = placement();
-  if (!tile || !binding || tile.getAttribute('aria-disabled') === 'true')
+  if (
+    !tile ||
+    !binding ||
+    tile.dataset['placed'] === 'true' ||
+    tile.getAttribute('aria-disabled') === 'true'
+  )
     return undefined;
   const id = tile.dataset['rackTile'];
   if (!id) return undefined;
-  const face = createRackFace(doc, rack, tile);
+  const face = createRackFace(rack.ownerDocument, rack, tile);
   let target: HTMLElement | undefined;
   const clear = () => {
     target?.removeAttribute('data-drop-target');

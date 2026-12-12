@@ -227,7 +227,11 @@ export function rackTiles(
     const letter = tile.symbol === '?' ? '' : tile.symbol;
     const points = tile.points;
     const name = letter === '' ? t`Blank` : letter;
-    const state = placed ? t`on the board` : selected ? t`selected` : '';
+    const state = placed
+      ? t`return this tile from the board`
+      : selected
+        ? t`selected`
+        : '';
     return [
       {
         id: String(id),
@@ -236,7 +240,7 @@ export function rackTiles(
         selected,
         placed,
         label: `${name}, ${t`${points} points`}${state === '' ? '' : `, ${state}`}`,
-        enabled: editable && !placed,
+        enabled: editable,
       },
     ];
   });

@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import {
   assignBlank,
   candidateProposal,
+  moveDraftTile,
   newCandidate,
   pressCell,
   pressChangesCandidate,
@@ -121,4 +122,24 @@ test('a rack drop swaps only held tiles and leaves the draft and its history int
   expect(swapRackTiles(exchange, 0, 69)).toBe(exchange);
   const blank = placeOn([h8], [98]);
   expect(swapRackTiles(blank, 0, 69)).toBe(blank);
+});
+
+test('a drag moves a blank in one edit, preserving its assignment and restoring the original square on undo', () => {
+  const initial = assignBlank(placeOn([h8], [98]), 'Q');
+  const moved = moveDraftTile(initial, 'h8', 'i8');
+  expect(moved.placed).toEqual([{ cell: i8, tile: 98, assigned: 'Q' }]);
+  expect(undoEdit(moved).placed).toEqual(initial.placed);
+  expect(moveDraftTile(moved, 'i8', null).placed).toEqual([]);
+  expect(pressTile(moved, 98).placed).toEqual([]);
+});
+
+test('dragging off board, over another tile or from a stale source leaves the draft alone', () => {
+  const initial = placeOn([h8, i8], [11, 0]);
+  for (const [from, to] of [
+    ['h8', 'i8'],
+    ['h8', 'o16'],
+    ['h8', 'h8'],
+    ['j8', 'k8'],
+  ] as const)
+    expect(moveDraftTile(initial, from, to)).toBe(initial);
 });

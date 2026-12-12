@@ -268,3 +268,28 @@
     transform: translateY(0);
   }
 }
+
+.cell[data-state="tentative"][aria-disabled="false"] {
+  cursor: grab;
+}
+.cell[data-lifted] {
+  opacity: 0.5;
+  cursor: grabbing;
+}
+.viewport[data-navigable="true"] .axis,
+.viewport[data-navigable="true"] .coordinate {
+  pointer-events: auto;
+  cursor: zoom-out;
+}
+.viewport[data-navigable="true"] .coordinate {
+  cursor: zoom-in;
+}
+
+.axis-corner[data-map-trigger] {
+  pointer-events: auto;
+  cursor: pointer;
+  color: var(--word-gold);
+  border: none;
+  padding: 0;
+  font-size: var(--ui-font-size-lg);
+}

@@ -128,16 +128,13 @@ test('the board, its actions and its controls share one draft', () => {
       </IdProvider>
     </ClockProvider>
   ));
-  expect(
-    view.getByTestId('game-session-board-recall').hasAttribute('disabled')
-  ).toBe(true);
-  fireEvent.click(view.getByTestId('game-session-board-rack-11'));
+  const slot = view.getByTestId('game-session-board-rack-11');
+  expect(view.queryByTestId('game-session-board-recall')).toBeNull();
+  fireEvent.click(slot);
   fireEvent.click(view.getByTestId('game-session-board-cell-h8'));
-  expect(
-    view.getByTestId('game-session-board-recall').hasAttribute('disabled')
-  ).toBe(false);
+  expect(slot.getAttribute('data-placed')).toBe('true');
   expect(view.getByTestId('game-session-board-preview')).not.toBeNull();
-  fireEvent.click(view.getByTestId('game-session-board-recall'));
+  fireEvent.click(slot);
   expect(
     view.getByTestId('game-session-board-cell-h8').getAttribute('data-state')
   ).not.toBe('tentative');
@@ -195,7 +192,7 @@ test('literal CAT rack keeps primary exposed and secondary tools discoverable wi
   expect(view.getByTestId('wt-submit')).not.toBeNull();
   fireEvent.click(view.getByTestId('wt-rack-11'));
   fireEvent.click(view.getByTestId('wt-cell-h8'));
-  fireEvent.click(view.getByTestId('wt-recall'));
+  fireEvent.click(view.getByTestId('wt-rack-11'));
   expect(view.getByTestId('wt-cell-h8').getAttribute('data-state')).toBe(
     'empty'
   );

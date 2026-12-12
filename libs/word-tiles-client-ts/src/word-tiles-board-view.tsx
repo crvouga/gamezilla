@@ -25,6 +25,7 @@ import { wordTilesActions } from './word-tiles-actions';
 import {
   assignBlank,
   dropTile,
+  moveDraftTile,
   pressCell,
   pressChangesCandidate,
   pressTile,
@@ -66,7 +67,11 @@ function SeatBoard(props: {
   );
   const board = (): JSX.Element => (
     <WordTileBoard
+      focusRequest={props.draft.focusRequest()}
       dropBoardId={boardId}
+      onMoveTile={(source, to) =>
+        props.draft.update((c) => moveDraftTile(c, source, to))
+      }
       measure="compact"
       label={t`Word board, fifteen columns and fifteen rows`}
       testId={props.draft.props.testId}
@@ -304,6 +309,7 @@ export function createWordTilesSession(
 ): WordTilesSession {
   const draft = createWordTilesDraft(props, inputs.lexicon);
   return {
+    onOwnSeatPress: draft.toggleFocus,
     Board: () => <DraftBoard draft={draft} random={inputs.random} />,
     actions: () => [],
     controls: () => null,

@@ -129,7 +129,7 @@ test('storybook integration: word-tiles gesture phone pinch pan interrupted pick
 });
 
 // regression: word-tiles-tap-after-fast-drag
-test('storybook integration: word-tiles gesture phone opens tools immediately after a rack drop', async ({
+test('storybook integration: word-tiles gesture phone fits from a coordinate immediately after a rack drop', async ({
   page,
 }) => {
   await openStory(page, 'four-player-match');
@@ -157,16 +157,10 @@ test('storybook integration: word-tiles gesture phone opens tools immediately af
 });
 
 async function fitBoard(page: Page) {
-  await page
-    .getByRole('button', {
-      name: 'Board tools: zoom and find a square',
-      exact: true,
-    })
+  await viewport(page)
+    .locator('[data-axis="column"]')
+    .filter({ hasText: 'h' })
     .tap();
-  const tools = page.getByRole('dialog', { name: 'Board tools' });
-  await expect(tools).toBeVisible();
-  await tools.getByRole('button', { name: 'Fit board', exact: true }).tap();
-  await expect(tools).toBeHidden();
   await expect(viewport(page)).toHaveAttribute('data-enlarged', 'false');
   for (const square of ['a1', 'o15']) {
     await expect(

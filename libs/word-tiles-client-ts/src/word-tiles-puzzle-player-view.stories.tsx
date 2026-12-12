@@ -167,7 +167,7 @@ export const PlaceAWord: Story = {
       await canvas.findByTestId('word-tiles-puzzle-status')
     ).toHaveTextContent('Not in the word list');
     await expect(canvas.getByRole('alert')).toHaveTextContent('Recall tiles');
-    await expect(canvas.getByTestId('word-tiles-puzzle-recall')).toBeEnabled();
+    await expect(canvas.getByTestId('word-tiles-puzzle-rack-17')).toBeEnabled();
   },
 };
 
@@ -225,7 +225,7 @@ export const ReachTarget: Story = {
     await userEvent.click(canvas.getByTestId('word-tiles-puzzle-rack-0'));
     await userEvent.click(canvas.getByTestId('word-tiles-puzzle-cell-a1'));
     await expect(canvas.getByTestId('word-tiles-puzzle-submit')).toBeDisabled();
-    await userEvent.click(canvas.getByTestId('word-tiles-puzzle-recall'));
+    await userEvent.click(canvas.getByTestId('word-tiles-puzzle-rack-0'));
     await viewPrecisionRegion(canvasElement, 'View f6 to j10');
     await assertClear(canvas.getByTestId('word-tiles-puzzle-cell-j8'));
     await userEvent.click(

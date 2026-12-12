@@ -58,9 +58,9 @@ test('390px phone starts precise and a1–e5 navigation focuses c3 without activ
     );
     expect(view.queryByRole('button', { name: 'Fit board' })).toBeNull();
     fireEvent.click(
-      view.getByRole('button', { name: 'Board tools: zoom and find a square' })
+      view.getByRole('button', { name: 'Board map: find a square' })
     );
-    const tools = within(view.getByRole('dialog', { name: 'Board tools' }));
+    const tools = within(view.getByRole('dialog', { name: 'Board map' }));
     expect(
       tools.getAllByRole('button', { name: /^View \w+ to / })
     ).toHaveLength(9);
@@ -70,10 +70,7 @@ test('390px phone starts precise and a1–e5 navigation focuses c3 without activ
     );
     expect(activated).toEqual([]);
     expect(view.queryByRole('dialog')).toBeNull();
-    fireEvent.click(
-      view.getByRole('button', { name: 'Board tools: zoom and find a square' })
-    );
-    fireEvent.click(view.getByRole('button', { name: 'Fit board' }));
+    fireEvent.keyDown(view.getByTestId('phone-cell-c3'), { key: '0' });
     expect(view.queryByRole('dialog')).toBeNull();
     expect(view.getByTestId('phone').getAttribute('data-enlarged')).toBe(
       'false'

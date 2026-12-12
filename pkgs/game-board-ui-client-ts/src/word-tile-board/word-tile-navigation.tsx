@@ -1,8 +1,4 @@
-import { t } from '@lingui/core/macro';
-import { Button } from '@pkgs/ui-root-client-ts/button';
-import { Maximize2Icon, Minimize2Icon } from '@pkgs/ui-root-client-ts/icons';
-import { StackHorizontal } from '@pkgs/ui-root-client-ts/stack';
-import type { JSX } from '@solidjs/web';
+import { type BoardInput, startTileMove } from './word-tile-drag';
 
 function middle(a: Contact, b: Contact): Contact {
   return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
@@ -79,67 +75,69 @@ function panOrPinch(
   viewport.scrollTop += a.y - c.y;
 }
 
+function boardGesture(
+  { viewport, board }: { viewport: HTMLElement; board: HTMLElement },
+  zoom: BoardZoom['zoom'],
+  input: BoardInput,
+  event: PointerEvent
+): Interaction {
+  let drag = startTileMove(board, event, input);
+  return {
+    allowPinch: true,
+    join: () => {
+      drag?.cancel();
+      drag = undefined;
+    },
+    cancel: () => drag?.cancel(),
+    release: (p) => drag?.release(p),
+    move(previous, current) {
+      const p = current.get(event.pointerId);
+      if (drag && p) drag.move(p);
+      else panOrPinch(viewport, zoom, previous, current);
+    },
+  };
+}
+
 export function bindWordNavigation(
   viewport: HTMLElement,
   board: HTMLElement,
-  changed: (custom: boolean) => void
+  changed: (custom: boolean) => void,
+  input: BoardInput
 ) {
   const { zoom, reset } = createBoardZoom(viewport, board, changed);
-  const stop = bindWordPointers(viewport, () => ({
-    allowPinch: true,
-    move: (previous, current) => panOrPinch(viewport, zoom, previous, current),
-  }));
+  const stop = bindWordPointers(viewport, (event) =>
+    boardGesture({ viewport, board }, zoom, input, event)
+  );
   const wheel = (e: WheelEvent) => {
-    if (!e.ctrlKey) return;
+    if (
+      e.metaKey ||
+      e.shiftKey ||
+      !e.deltaY ||
+      Math.abs(e.deltaX) > Math.abs(e.deltaY)
+    )
+      return;
     e.preventDefault();
     const anchor = { x: e.clientX, y: e.clientY };
-    zoom(
-      anchor,
-      anchor,
-      Math.exp(-Math.max(-100, Math.min(100, e.deltaY)) / 200)
-    );
+    const delta = e.deltaY * (e.deltaMode === 0 ? 1 : 16);
+    zoom(anchor, anchor, Math.exp(-Math.max(-100, Math.min(100, delta)) / 200));
   };
+  const axis = (e: MouseEvent) => {
+    if (!(e.target instanceof Element) || !e.target.closest('[data-axis]'))
+      return;
+    e.preventDefault();
+    e.stopPropagation();
+    input.toggle();
+  };
+  viewport.addEventListener('click', axis, true);
   viewport.addEventListener('wheel', wheel, { passive: false });
   return {
     reset,
     dispose() {
       stop();
+      viewport.removeEventListener('click', axis, true);
       viewport.removeEventListener('wheel', wheel);
     },
   };
-}
-
-/** Switch between the whole board and precise scrollable cells, keeping navigation guidance visible. */
-export function WordTileViewControls(props: {
-  enlarged: boolean;
-  onChange: (enlarged: boolean) => void;
-}): JSX.Element {
-  return (
-    <>
-      <StackHorizontal gap="xs" wrap dataSet={{ 'view-controls': 'true' }}>
-        <Button
-          title={props.enlarged ? t`Fit` : t`Fit board`}
-          aria-label={t`Fit board`}
-          icon={Minimize2Icon}
-          size="sm"
-          intent="neutral"
-          variant={props.enlarged ? 'ghost' : 'solid'}
-          aria-pressed={!props.enlarged}
-          onClick={() => props.onChange(false)}
-        />
-        <Button
-          title={props.enlarged ? t`Enlarge` : t`Enlarge board`}
-          aria-label={t`Enlarge board`}
-          icon={Maximize2Icon}
-          size="sm"
-          intent="neutral"
-          variant={props.enlarged ? 'solid' : 'ghost'}
-          aria-pressed={props.enlarged}
-          onClick={() => props.onChange(true)}
-        />
-      </StackHorizontal>
-    </>
-  );
 }
 
 export type Contact = { x: number; y: number };
@@ -149,6 +147,7 @@ type Interaction = {
   move: (previous: Contacts, current: Contacts) => void;
   release?: (point: Contact) => void;
   cancel?: () => void;
+  join?: () => void;
   allowPinch: boolean;
 };
 
@@ -189,6 +188,7 @@ function beginGesture(
 
 function joinGesture(host: HTMLElement, state: ContactState, e: PointerEvent) {
   state.moved = true;
+  state.active?.join?.();
   if (
     !state.active?.allowPinch ||
     state.contacts.size >= 2 ||

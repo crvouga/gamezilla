@@ -184,7 +184,13 @@ export function useFrameTable(
         participant.person === model.myId() &&
         model.canPlay(),
       onPress:
-        participant.kind === 'person' ? press(participant.person) : undefined,
+        participant.kind === 'person' &&
+        participant.person === model.myId() &&
+        side === model.mySide()
+          ? board.session()?.onOwnSeatPress
+          : participant.kind === 'person'
+            ? press(participant.person)
+            : undefined,
     };
   };
   return createMemo((): FrameTable => {

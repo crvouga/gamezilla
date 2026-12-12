@@ -57,7 +57,7 @@ test('fifteen-column CAT/TOE board map locates a remote intersection without con
   expect(
     view.getByTestId('map-fixture-rack-11').getAttribute('aria-pressed')
   ).toBe('true');
-  fireEvent.click(view.getByRole('button', { name: 'Enlarge board' }));
+  fireEvent.keyDown(view.getByTestId('map-fixture-cell-h8'), { key: '+' });
   // regression: word-tiles-region-purpose-hidden
   expect(view.getByText('View an area')).toBeTruthy();
   expect(view.getByText('Find a square')).toBeTruthy();
@@ -113,7 +113,7 @@ test('fifteen-column CAT/TOE board map locates a remote intersection without con
 // regression: word-tiles-map-label-in-name
 test('CAT/TOE board locator announces its visible Find a square label', () => {
   const view = renderMap();
-  fireEvent.click(view.getByRole('button', { name: 'Enlarge board' }));
+  fireEvent.keyDown(view.getByTestId('map-fixture-cell-h8'), { key: '+' });
   const trigger = view.getByText('Find a square');
   expect(trigger).toHaveAccessibleName('Find a square');
   fireEvent.click(trigger);
@@ -141,11 +141,11 @@ function asPhone(body: () => void): void {
 }
 
 // regression: word-tiles-board-tools-focus-after-locator
-test('dismissing Board tools after its locator hands focus back to the Board tools button', () => {
+test('dismissing Board map after its locator hands focus back to the Board map button', () => {
   asPhone(() => {
     const view = renderMap();
     const button = view.getByRole('button', {
-      name: 'Board tools: zoom and find a square',
+      name: 'Board map: find a square',
     });
     button.focus();
     fireEvent.click(button);

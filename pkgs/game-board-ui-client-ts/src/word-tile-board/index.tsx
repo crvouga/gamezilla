@@ -4,6 +4,8 @@ import { createMediaQuery } from '@pkgs/ui-root-client-ts/media-query';
 import { observeElementResize } from '@pkgs/ui-root-client-ts/observe-element-resize';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { P } from '@pkgs/ui-root-client-ts/text';
+import { useUiCue } from '@pkgs/ui-root-client-ts/theme-context';
+import { VisuallyHidden } from '@pkgs/ui-root-client-ts/visually-hidden';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
 import {
@@ -18,10 +20,7 @@ import {
 import { cellGridStep } from '../cell-grid-board/index';
 import styles from './word-tile-board.module.css';
 import { BoardRows } from './word-tile-cell';
-import {
-  bindWordNavigation,
-  WordTileViewControls,
-} from './word-tile-navigation';
+import { bindWordNavigation } from './word-tile-navigation';
 import { WordTileOverview } from './word-tile-overview';
 import { WordTileSquareDetails } from './word-tile-square-details';
 import { WordTileViewMenu } from './word-tile-view-menu';
@@ -86,6 +85,8 @@ function createStableCells(
 
 export type WordTileBoardProps = {
   /** Locator mode shows the whole board; activation chooses a location, never a move. */
+  readonly onMoveTile?: (source: string, destination: string | null) => void;
+  readonly focusRequest?: number | undefined;
   readonly dropBoardId?: string | undefined;
   readonly purpose?: 'placement' | 'locator';
   /** Compact fitted board leaves room for rack and puzzle actions; enlarged cells stay full size. */
@@ -229,7 +230,7 @@ function BoardViewMenu(props: {
   board: WordTileBoardProps;
   view: BoardView;
   open: boolean;
-  onOpen: () => void;
+  trigger: () => HTMLElement | undefined;
   onClose: () => void;
 }): JSX.Element {
   return (
@@ -238,22 +239,11 @@ function BoardViewMenu(props: {
       position={props.view.label()}
       detail={props.view.detail()}
       open={props.open}
-      onOpen={props.onOpen}
+      trigger={props.trigger}
       onClose={props.onClose}
     >
       <StackVertical gap="md">
-        <WordTileViewControls
-          enlarged={props.view.zoomed()}
-          onChange={props.view.resize}
-        />
-        <Show
-          when={props.view.enlarged()}
-          fallback={
-            <P variant="caption">{t`Enlarge the board to move around it by area or find a square.`}</P>
-          }
-        >
-          <BoardOverview board={props.board} view={props.view} />
-        </Show>
+        <BoardOverview board={props.board} view={props.view} />
       </StackVertical>
     </WordTileViewMenu>
   );
@@ -276,13 +266,18 @@ function createBoardNavigation(
   props: WordTileBoardProps,
   viewport: () => HTMLDivElement | undefined,
   root: () => HTMLDivElement | undefined,
-  setCustomZoom: Setter<boolean>
+  options: { setCustomZoom: Setter<boolean>; toggle: () => void }
 ): { readonly reset: () => void } {
+  const cue = useUiCue();
   let navigation: ReturnType<typeof bindWordNavigation> | undefined;
   createEffect(viewport, (clip) => {
     const element = root();
     if (!clip || !element || props.purpose === 'locator') return undefined;
-    const bound = bindWordNavigation(clip, element, setCustomZoom);
+    const bound = bindWordNavigation(clip, element, options.setCustomZoom, {
+      board: props,
+      cue,
+      toggle: options.toggle,
+    });
     navigation = bound;
     return () => bound.dispose();
   });
@@ -307,6 +302,36 @@ function createLocate(
   };
 }
 
+function viewShortcuts(
+  props: WordTileBoardProps,
+  view: BoardView,
+  onKey: ReturnType<typeof boardKeyboard>
+) {
+  return (event: KeyboardEvent, index: number) => {
+    if (
+      props.purpose === 'locator' ||
+      event.ctrlKey ||
+      event.metaKey ||
+      !['+', '=', '-', '0'].includes(event.key)
+    ) {
+      onKey(event, index);
+      return;
+    }
+    event.preventDefault();
+    view.resize(event.key === '+' || event.key === '=');
+  };
+}
+
+function bindFocusRequest(props: WordTileBoardProps, view: BoardView) {
+  createEffect(
+    () => props.focusRequest,
+    () => {
+      untrack(() => view.resize(!view.zoomed()));
+    },
+    { defer: true }
+  );
+}
+
 function createBoardView(props: WordTileBoardProps) {
   const { focusIndex, setFocusIndex } = createFocusState(props);
   const { compact, enlarged, setEnlarged } = createSizeState(props);
@@ -319,12 +344,10 @@ function createBoardView(props: WordTileBoardProps) {
   };
   const [viewport, setViewport] = createSignal<HTMLDivElement>();
   const [customZoom, setCustomZoom] = createSignal(false);
-  const navigation = createBoardNavigation(
-    props,
-    viewport,
-    root,
-    setCustomZoom
-  );
+  const navigation = createBoardNavigation(props, viewport, root, {
+    setCustomZoom,
+    toggle: () => view.resize(!view.zoomed()),
+  });
   const center = createPrecisionCenter(viewport, root, enlarged, focusIndex);
   const show = (index: number): void => {
     setFocusIndex(index);
@@ -347,6 +370,7 @@ function createBoardView(props: WordTileBoardProps) {
     },
     locate: createLocate(cells, viewing, setViewing, show),
   };
+  bindFocusRequest(props, view);
   const onKey = boardKeyboard(props, (next) => {
     setFocusIndex(next);
     focusCell(element, next);
@@ -355,11 +379,13 @@ function createBoardView(props: WordTileBoardProps) {
     view,
     focusIndex,
     setFocusIndex,
+    mapTrigger: () =>
+      root()?.querySelector<HTMLElement>('[data-map-trigger]') ?? undefined,
     setRoot,
     setViewport,
     viewing,
     setViewing,
-    onKey,
+    onKey: viewShortcuts(props, view, onKey),
   };
 }
 
@@ -391,7 +417,14 @@ function BoardViewport(props: {
         data-enlarged={String(view().enlarged())}
         role="group"
         aria-label={props.board.label}
-        aria-describedby={props.board.describedBy}
+        aria-describedby={
+          props.placement
+            ? [props.board.describedBy, props.board.testId + '-gestures']
+                .filter(Boolean)
+                .join(' ')
+            : props.board.describedBy
+        }
+        aria-keyshortcuts={props.placement ? 'Plus Minus 0' : undefined}
         data-testid={props.board.testId}
         {...dataAttrs({ component: 'WordTileBoard' })}
         style={{ '--word-tile-columns': props.board.columnLabels.length }}
@@ -402,6 +435,9 @@ function BoardViewport(props: {
           cells={view().cells}
           focusIndex={props.state.focusIndex}
           onFocusIndex={props.state.setFocusIndex}
+          onMap={
+            view().compact() ? () => props.state.setViewing(true) : undefined
+          }
           onKey={props.state.onKey}
         />
       </div>
@@ -432,10 +468,8 @@ function WordTileLocator(props: WordTileBoardProps): JSX.Element {
  * value, a tentative tile dashed and a last-turn tile ringed (each also in
  * its label, so colour never carries a state alone). One cell is the tab
  * stop; arrow keys move, Home / End go to a row's ends, Enter or Space
- * activates. Phones start with precision cells, and keep Fit, Enlarge and a
- * whole-board region navigator behind one Board tools button under the board;
- * wider screens start fitted, with Fit and Enlarge beside the board. An
- * explicit view choice persists across resizing.
+ * activates. Phones start with precision cells. Pinch or wheel to zoom,
+ * drag to pan and tap a coordinate to toggle between fitted and precise.
  */
 export function WordTileBoard(props: WordTileBoardProps): JSX.Element {
   const state = createBoardView(props);
@@ -444,8 +478,12 @@ export function WordTileBoard(props: WordTileBoardProps): JSX.Element {
   const measure = () => props.measure ?? 'full';
   return (
     <StackVertical gap="none">
-      <Show when={placement() && !view.compact()}>
-        <WordTileViewControls enlarged={view.zoomed()} onChange={view.resize} />
+      <Show when={placement()}>
+        <VisuallyHidden>
+          <span
+            id={props.testId + '-gestures'}
+          >{t`Pinch or scroll to zoom. Drag to pan. Tap a coordinate to switch views, or use plus and zero. Drag a tentative tile to move it or tap its rack slot to return it.`}</span>
+        </VisuallyHidden>
       </Show>
       <Show when={!placement()}>
         <P role="status">{view.label()}</P>
@@ -463,17 +501,17 @@ export function WordTileBoard(props: WordTileBoardProps): JSX.Element {
         <Show when={view.enlarged() && !view.compact()}>
           <BoardOverview board={props} view={view} details />
         </Show>
-        <Show when={placement() && view.compact()}>
+        <Show when={placement() && view.compact() && view.enlarged()}>
           <BoardViewMenu
             board={props}
             view={view}
             open={state.viewing()}
-            onOpen={() => state.setViewing(true)}
+            trigger={state.mapTrigger}
             onClose={() => state.setViewing(false)}
           />
         </Show>
       </div>
-      <Show when={placement() && !view.compact() && !view.enlarged()}>
+      <Show when={placement() && !view.enlarged()}>
         <WordTileSquareDetails
           testId={props.testId}
           label={view.label()}

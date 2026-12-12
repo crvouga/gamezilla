@@ -10,6 +10,8 @@ import { previewCandidate, type WordTilesPreview } from './word-tiles-preview';
 
 export type WordTilesDraft = {
   readonly props: GameBoardProps;
+  readonly focusRequest: Accessor<number>;
+  readonly toggleFocus: () => void;
   readonly position: Accessor<WordTilesPosition | null>;
   readonly candidate: Accessor<Candidate>;
   readonly update: (change: (candidate: Candidate) => Candidate) => void;
@@ -25,6 +27,7 @@ export function createWordTilesDraft(
   props: GameBoardProps,
   lexicon: WordTilesDraft['lexicon']
 ): WordTilesDraft {
+  const [focusRequest, setFocusRequest] = createSignal(0);
   const position = createMemo(() => decodePosition(props.position));
   const syncKey = createMemo(() => props.syncKey);
   const [candidate, setCandidate] = createSignal<Candidate>((previous) => {
@@ -41,6 +44,8 @@ export function createWordTilesDraft(
   });
   return {
     props,
+    focusRequest,
+    toggleFocus: () => setFocusRequest((n) => n + 1),
     position,
     candidate,
     update: (change) => setCandidate(change),

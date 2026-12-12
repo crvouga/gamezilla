@@ -130,3 +130,13 @@
   font-weight: var(--ui-font-weight-bold);
   pointer-events: none;
 }
+
+.tile[data-placed="true"] .letter {
+  color: var(--ui-color-game-word-tiles-muted);
+}
+.tile[data-placed="true"][data-drop-target]::before {
+  background: var(--word-gold);
+}
+.rack[data-returning] .tile[data-placed="true"]::before {
+  border: 2px solid var(--word-gold);
+}

@@ -157,7 +157,9 @@ test('a 390px board centers the selected tile in the space between classic scrol
     offsetHeight: { value: 314 },
     clientHeight: { value: 299 },
   });
-  fireEvent.click(view.getByRole('button', { name: 'Enlarge board' }));
+  fireEvent.keyDown(view.getByRole('button', { name: 'A 1, c3' }), {
+    key: '+',
+  });
   expect(
     viewport.parentElement?.style.getPropertyValue('--word-tile-gutter-x')
   ).toBe('15px');
@@ -166,12 +168,13 @@ test('a 390px board centers the selected tile in the space between classic scrol
 
 test('enlargement retains all squares in an overview and announces the chosen mode', () => {
   const view = example();
-  const enlarge = view.getByRole('button', { name: 'Enlarge board' });
-  fireEvent.click(enlarge);
+  fireEvent.keyDown(view.getByRole('button', { name: 'A 1, c3' }), {
+    key: '+',
+  });
   expect(
     view
-      .getByRole('button', { name: 'Enlarge board' })
-      .getAttribute('aria-pressed')
+      .getByRole('group', { name: 'Example word board' })
+      .getAttribute('data-enlarged')
   ).toBe('true');
   const overview = view.getByRole('img', {
     name: 'Whole board overview; outline shows the enlarged area',
@@ -199,12 +202,14 @@ test('enlargement retains all squares in an overview and announces the chosen mo
   expect(indicator?.getAttribute('y')).toBe('2');
   expect(indicator?.getAttribute('width')).toBe('2');
   expect(indicator?.getAttribute('height')).toBe('1.625');
-  fireEvent.click(view.getByRole('button', { name: 'Fit board' }));
+  fireEvent.keyDown(view.getByRole('button', { name: 'A 1, c3' }), {
+    key: '0',
+  });
   expect(view.queryByRole('img')).toBeNull();
   expect(
     view
-      .getByRole('button', { name: 'Enlarge board' })
-      .getAttribute('aria-pressed')
+      .getByRole('group', { name: 'Example word board' })
+      .getAttribute('data-enlarged')
   ).toBe('false');
 });
 
@@ -212,7 +217,9 @@ test('enlargement retains all squares in an overview and announces the chosen mo
 test('board map locates a committed intersection without placing the selected rack tile', () => {
   const view = example();
   fireEvent.click(view.getByRole('button', { name: 'S, 1 point' }));
-  fireEvent.click(view.getByRole('button', { name: 'Enlarge board' }));
+  fireEvent.keyDown(view.getByRole('button', { name: 'A 1, c3' }), {
+    key: '+',
+  });
   const find = view.getByRole('button', { name: 'Find a square' });
   expect(find.textContent).toBe('Find a square');
   fireEvent.click(find);
@@ -329,7 +336,7 @@ test('a placement updates the changed square in place instead of rebuilding the 
       </ThemeProvider>
     </ClockProvider>
   ));
-  fireEvent.click(view.getByRole('button', { name: 'Enlarge board' }));
+  fireEvent.keyDown(view.getByTestId('stable-cell-c4'), { key: '+' });
   const overview = () =>
     Array.from(
       view

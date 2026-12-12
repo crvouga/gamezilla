@@ -132,13 +132,13 @@ test('storybook integration: word-tiles find a square looks like an action on th
   await page.setViewportSize({ width: 390, height: 844 });
   await openStory(page, 'opening');
   const view = page.getByRole('button', {
-    name: 'Board tools: zoom and find a square',
+    name: 'Board map: find a square',
     exact: true,
   });
   await expect(view).toHaveAttribute('aria-haspopup', 'dialog');
   await view.click();
   const find = page
-    .getByRole('dialog', { name: 'Board tools' })
+    .getByRole('dialog', { name: 'Board map' })
     .getByRole('button', { name: 'Find a square', exact: true });
   await expect(find).toHaveAttribute('aria-haspopup', 'dialog');
   const look = await find.evaluate((element) => {
@@ -431,22 +431,21 @@ test('storybook integration: word-tiles desktop keeps the own seat whole in an 8
 });
 
 // regression: word-tiles-desktop-view-controls-jump
-test('storybook integration: word-tiles desktop keeps Fit and Enlarge in one place in both views', async ({
+test('storybook integration: word-tiles desktop zooms at the keyboard without external zoom tools', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 844 });
   await openStory(page, 'opening');
-  const fit = page.getByRole('button', { name: 'Fit board', exact: true });
-  const enlarge = page.getByRole('button', {
-    name: 'Enlarge board',
-    exact: true,
-  });
-  const before = await fit.boundingBox();
-  await enlarge.click();
-  await expect(enlarge).toHaveAttribute('aria-pressed', 'true');
-  await expect(fit).toHaveCount(1);
-  const after = await fit.boundingBox();
-  expect([after?.x, after?.y]).toEqual([before?.x, before?.y]);
+  const board = page.getByTestId('game-session-board');
+  const cell = page.getByTestId('game-session-board-cell-h8');
+  await expect(
+    page.getByRole('button', { name: /^(Fit|Enlarge) board$/ })
+  ).toHaveCount(0);
+  await cell.press('=');
+  await expect(board).toHaveAttribute('data-enlarged', 'true');
+  await cell.press('0');
+  await expect(board).toHaveAttribute('data-enlarged', 'false');
+  await expect(cell).toBeFocused();
 });
 
 // regression: word-tiles-bonus-squares-one-colour

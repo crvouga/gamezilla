@@ -16,9 +16,7 @@ import {
 function underBoard(canvasElement: HTMLElement): HTMLElement {
   return (
     within(canvasElement).queryByTestId('game-session-board-overview') ??
-    within(canvasElement).getByRole('button', {
-      name: 'Board tools: zoom and find a square',
-    })
+    within(canvasElement).getByTestId('game-session-board-square-details')
   );
 }
 
@@ -78,9 +76,10 @@ export async function checkEnlargedCoordinates(canvasElement: HTMLElement) {
   await expect(overview.querySelectorAll('[data-state]')).toHaveLength(225);
   const indicator = overview.querySelector('[data-viewport-indicator]');
   await expect(indicator).not.toBeNull();
-  await expect(
-    tools.getByRole('button', { name: 'Enlarge board' })
-  ).toHaveAttribute('aria-pressed', 'true');
+  await expect(canvas.getByTestId('game-session-board')).toHaveAttribute(
+    'data-enlarged',
+    'true'
+  );
   await closeBoardView(canvasElement);
   await checkPrecisionWorkspace(canvasElement);
   canvas
