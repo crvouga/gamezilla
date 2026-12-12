@@ -17,7 +17,6 @@ const screens = [
 const stories = [
   'setup--empty',
   'setup--arrange-full-fleet',
-  'setup--enlarged-placement',
   'setup--refused-off-board',
   'setup--locked',
   'board--opening',

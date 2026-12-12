@@ -15,6 +15,7 @@ import {
   useGamePresentation,
   useTurnGames,
 } from '@pkgs/turn-game-client-ts/turn-games-context';
+import { rulesChooseTurn } from '@pkgs/turn-game-shared-ts/game-rules';
 import { dynamic, type JSX } from '@solidjs/web';
 import { createMemo, createSignal, Show, untrack } from 'solid-js';
 import { frameSwatch } from './game-frame-look';
@@ -54,7 +55,7 @@ function useReplayMoves() {
     const game = presentation(record.position);
     if (
       turns === undefined ||
-      turns.turnOrder === 'rules' ||
+      rulesChooseTurn(turns, record.position) ||
       turns.hands !== undefined
     )
       return record.moves.map((move) => ({ label: move.label }));

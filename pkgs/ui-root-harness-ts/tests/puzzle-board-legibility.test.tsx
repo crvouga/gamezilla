@@ -195,14 +195,17 @@ function registerPuzzle18Part1(): void {
   // regression: numberlink-open-path-capsules
   test('a path still open is one continuous stroke between its squares', () => {
     const cable = rule('path-grid-board/path-grid-board.module.css', '.line');
-    expect(declared(cable, 'stroke-dasharray')).toBe('none');
+    expect(cable).not.toContain('stroke-dasharray');
     const board = begun();
     const lines = board.querySelectorAll('[data-path="four"]');
     expect(lines.length).toBe(1);
     expect(lines[0]?.getAttribute('points')).toBe('50,250 150,250');
     expect(
       declared(
-        rule('path-grid-board/path-grid-board.module.css', '.line'),
+        rule(
+          'path-grid-board/path-grid-board.module.css',
+          '.line,\n.thread,\n.ghost'
+        ),
         'stroke-linecap'
       )
     ).toBe('round');

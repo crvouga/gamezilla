@@ -132,8 +132,6 @@ const SILENT: Readonly<Record<string, string>> = {
     'the click filter discards duplicate pointer clicks. The game cues a serve once when the ball launches',
   'game-board-ui-client-ts/path-grid-board/index.tsx':
     'a stroke is the game move that its own cue answers when it lands, so the trace itself stays silent',
-  'game-board-ui-client-ts/path-grid-board/viewport.ts':
-    'zooming and panning the board only move the view',
   'game-board-ui-client-ts/path-grid-pointer.ts':
     'the trace hands each cell to the game, which cues the stroke it commits; Escape only abandons it',
   'game-board-ui-client-ts/word-tile-board/word-tile-navigation.tsx':
@@ -145,7 +143,7 @@ const SILENT: Readonly<Record<string, string>> = {
   'sokoban-board-client-ts/view-tools.tsx':
     'keyboard and assistive clicks dispatch the same square action as a tap, so only the action owner plays its cue',
   'battleship-board-client-ts/navigable-grid/bind.ts':
-    'pan, pinch, wheel and zoom keys only move the view; a ship drag is handed to the setup, which voices where it lands',
+    'setup cues ship selection, drops and refusals, while the targeting grid cues a lock and cancellation discards the gesture',
   'quoridor-board-client-ts/surface.tsx':
     'the game cues committed pawn and wall moves. The Quoridor board voices refusals',
   'hearts-board-client-ts/input.ts':

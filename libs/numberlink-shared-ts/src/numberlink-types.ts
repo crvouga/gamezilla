@@ -17,7 +17,13 @@ export type EndpointPair = {
   readonly endpoints: readonly [Cell, Cell];
 };
 
+export type CellLink = readonly [Cell, Cell];
 export type NumberlinkDefinition = {
+  readonly hex?: boolean | undefined;
+  readonly holes?: readonly Cell[] | undefined;
+  readonly bridges?: readonly Cell[] | undefined;
+  readonly portals?: readonly CellLink[] | undefined;
+  readonly walls?: readonly CellLink[] | undefined;
   readonly format: 1;
   readonly width: number;
   readonly height: number;
@@ -67,7 +73,14 @@ export function inBounds(board: NumberlinkDefinition, cell: Cell): boolean {
 }
 
 export function neighbors(board: NumberlinkDefinition, cell: Cell): Cell[] {
+  const offset = cell.y % 2 ? 1 : -1;
   return [
+    ...(board.hex
+      ? [
+          { x: cell.x + offset, y: cell.y - 1 },
+          { x: cell.x + offset, y: cell.y + 1 },
+        ]
+      : []),
     { x: cell.x - 1, y: cell.y },
     { x: cell.x + 1, y: cell.y },
     { x: cell.x, y: cell.y - 1 },

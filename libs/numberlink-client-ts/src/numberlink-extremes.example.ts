@@ -21,15 +21,13 @@ export const LONG_LABEL_NUMBERLINK: NumberlinkDefinition = {
   width: 5,
   height: 5,
   coverage: 'all',
-  pairs: ['SUNRISES', 'MOONLITE', 'STARFALL', 'CLOUDTOP', 'RAINDROP'].map(
-    (label, row) => ({
-      id: `row-${row}`,
-      label,
-      color: 'blue',
-      endpoints: [
-        { x: 0, y: row },
-        { x: 4, y: row },
-      ],
-    })
-  ),
+  pairs: ['100', '108', '180', '188', '888'].map((label, row) => ({
+    id: `row-${row}`,
+    label,
+    color: 'blue',
+    endpoints: [
+      { x: 0, y: row },
+      { x: 4, y: row },
+    ],
+  })),
 };

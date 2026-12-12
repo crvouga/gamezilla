@@ -11,10 +11,7 @@ const meta = {
 } satisfies Meta;
 export default meta;
 
-type ExampleArgs = Pick<
-  PathGridBoardProps,
-  'disabled' | 'onActivate' | 'onTraceStart'
->;
+type ExampleArgs = Pick<PathGridBoardProps, 'disabled' | 'onActivate'>;
 
 /** Controls configure the board; activating cells still connects the example paths. */
 export const States: StoryObj<ExampleArgs> = {
@@ -36,22 +33,6 @@ export const Activate: StoryObj<ExampleArgs> = {
       await expect(args.onActivate).toHaveBeenCalledTimes(1);
       await expect(args.onActivate).toHaveBeenCalledWith(6);
       await expect(cell).toHaveAttribute('data-connected', 'true');
-    });
-  },
-};
-
-/** A magnified board always shows the way back to the whole board. */
-export const Magnified: StoryObj<ExampleArgs> = {
-  ...States,
-  args: { disabled: false, onActivate: fn(), onTraceStart: fn() },
-  play: async ({ canvasElement, step }) => {
-    const canvas = within(canvasElement);
-    await step('Magnify the board from a focused cell', async () => {
-      canvas.getByTestId('example-paths-cell-14').focus();
-      await userEvent.keyboard('+');
-      await expect(
-        canvas.getByRole('button', { name: 'Fit board' })
-      ).toBeVisible();
     });
   },
 };

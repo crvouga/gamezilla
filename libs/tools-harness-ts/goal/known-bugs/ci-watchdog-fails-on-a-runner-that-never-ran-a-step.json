@@ -1,0 +1,4 @@
+{
+  "summary": "GitHub assigned a Factory Scope job a runner that never ran a step. The watchdog cancelled it and also the run queued behind it in the same concurrency group, leaving the pull request with a cancelled required check, and failed on main.",
+  "regressionTest": "libs/tools-harness-ts/scripts/ci-watchdog-stall.test.ts"
+}

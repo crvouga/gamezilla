@@ -62,6 +62,51 @@ function sizingCommand() {
   return command;
 }
 
+test('large PRs can use spare runners beside bounded maintenance workflows', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'pr-bounded-demand-'));
+  try {
+    writeFileSync(
+      join(dir, 'gh'),
+      '#!/bin/sh\ncase "$2" in */actions/runs?status=queued*) echo "$QUEUED" ;; *) echo "$ACTIVE" ;; esac\n',
+      { mode: 0o755 }
+    );
+    const bounded = ['deploy', 'ci-watchdog', 'ci-failure-issues'];
+    for (const [workflows, expected] of [
+      [bounded, 16],
+      [[...bounded, 'ci-watchdog'], 12],
+      [['verify-nightly'], 12],
+      [['verify-pr'], 12],
+    ] as const) {
+      const runs = [
+        { id: 1 },
+        ...workflows.map((name, i) => ({
+          id: i + 2,
+          path: '.github/workflows/' + name + '.yml',
+        })),
+      ];
+      const env = {
+        ...sizingEnv(dir),
+        ...runnerDemand('idle'),
+        COUNT: '101',
+        ACTIVE: JSON.stringify({
+          total_count: runs.length,
+          workflow_runs: runs,
+        }),
+      };
+      writeFileSync(env.GITHUB_OUTPUT, '');
+      expect(spawnSync('bash', ['-c', sizingCommand()], { env }).status).toBe(
+        0
+      );
+      expect(readFileSync(env.GITHUB_OUTPUT, 'utf8').trim()).toBe(
+        'shards=' +
+          JSON.stringify(Array.from({ length: expected }, (_, i) => i + 1))
+      );
+    }
+  } finally {
+    removeTree(dir);
+  }
+});
+
 test('PR sizing accounts for shared sources, renames and runner demand', () => {
   const command = sizingCommand();
   const dir = mkdtempSync(join(tmpdir(), 'pr-size-'));

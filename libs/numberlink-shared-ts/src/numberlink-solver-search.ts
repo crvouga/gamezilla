@@ -1,6 +1,15 @@
 import { present } from '@pkgs/assert-root-shared-ts/present';
 import { endpointOwners } from './numberlink-path-validation';
 import {
+  allowsStep,
+  forcedExit,
+  hasCell,
+  openEdge,
+  portalExit,
+  slots,
+  track,
+} from './numberlink-terrain';
+import {
   type Cell,
   cellKey,
   type EndpointPair,
@@ -98,10 +107,7 @@ function recordSolution(
   search: Search,
   paths: readonly NumberlinkPath[]
 ): void {
-  if (
-    search.occupied.size ===
-    search.definition.width * search.definition.height
-  )
+  if (search.occupied.size === slots(search.definition))
     search.solutions.push({
       paths: paths.map((path) => ({ ...path, cells: [...path.cells] })),
     });
@@ -147,22 +153,32 @@ function expandWalk(
     const path = { pairId: task.pair.id, cells: task.cells };
     return [{ kind: 'pairs', paths: [...task.paths, path] }];
   }
-  return neighbors(search.definition, current).map(
-    (next): SearchTask => ({
-      kind: 'step',
-      paths: task.paths,
-      pair: task.pair,
-      cells: task.cells,
-      next,
-    })
-  );
+  const prev = task.cells.at(-2);
+  const exit = forcedExit(search.definition, prev, current);
+  const candidates = exit ? [exit] : neighbors(search.definition, current);
+  return candidates
+    .filter((next) => allowsStep(search.definition, prev, current, next))
+    .map(
+      (next): SearchTask => ({
+        kind: 'step',
+        paths: task.paths,
+        pair: task.pair,
+        cells: task.cells,
+        next,
+      })
+    );
 }
 
 function expandStep(
   search: Search,
   task: Extract<SearchTask, { kind: 'step' }>
 ): SearchTask[] {
-  const key = cellKey(task.next);
+  if (
+    hasCell(search.definition.bridges, task.next) &&
+    hasCell(task.cells, task.next)
+  )
+    return [];
+  const key = track(search.definition, task.next, task.cells.at(-1));
   const owner = search.endpoints.get(key);
   if (
     search.occupied.has(key) ||
@@ -188,7 +204,12 @@ function remainingReachable(search: Search, start: number): boolean {
     for (let index = 0; index < pending.length; index++) {
       const cell = present(pending[index], 'pending[index]');
       if (sameCell(cell, pair.endpoints[1])) return true;
-      for (const next of neighbors(search.definition, cell)) {
+      const exit = portalExit(search.definition, cell);
+      const adjacent = neighbors(search.definition, cell).filter((next) =>
+        openEdge(search.definition, cell, next)
+      );
+      if (exit) adjacent.push(exit);
+      for (const next of adjacent) {
         const key = cellKey(next);
         const endpoint = search.endpoints.get(key);
         if (

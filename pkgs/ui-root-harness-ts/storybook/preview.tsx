@@ -23,6 +23,7 @@ import { createJSXDecorator, type Preview } from 'storybook-solidjs-vite';
 import { applyDecorators as applySolidDecorators } from 'storybook-solidjs-vite/renderer/solid-next';
 import '@pkgs/ui-root-client-ts/fonts';
 import '@pkgs/ui-root-client-ts/application.css';
+import '@pkgs/ui-root-client-ts/social-sign-in-button/google-font.css';
 import { backgrounds, viewports } from './preview-options';
 import { loadStoryCode } from './story-code';
 import { loadStoryFonts } from './story-fonts';

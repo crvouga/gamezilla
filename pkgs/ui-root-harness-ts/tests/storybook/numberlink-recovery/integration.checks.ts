@@ -19,7 +19,7 @@ test(`storybook integration: numberlink-recovery editor selection dark`, async (
 }, info) => {
   await openBoard(page, 'screens-games-numberlink-editor--five-by-five');
   await capture(page, info, 'first-endpoint-selected');
-  await page.getByRole('radio', { name: 'Second endpoint' }).click();
+  await page.getByTestId('numberlink-board-cell-13').click();
   await capture(page, info, 'second-endpoint-selected');
   await accessibility(page, info);
   await expect(page.getByTestId('numberlink-board-cell-13')).toHaveAttribute(
