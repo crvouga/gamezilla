@@ -14,13 +14,12 @@ import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { renderWithI18n } from '@pkgs/bun-test-solid-client-ts/render';
 import { ClockProvider } from '@pkgs/clock-client-ts/solid';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
-import type {
-  SpaceRole,
-  SpacePerson as SpaceShellPerson,
-} from '@pkgs/space-ui-client-ts/space-types';
+import type { SpacePerson as SpaceShellPerson } from '@pkgs/space-ui-client-ts/space-types';
 import { SurfaceStackProvider } from '@pkgs/ui-root-client-ts/surface-stack';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
 import { cleanup, fireEvent, screen } from '@solidjs/testing-library';
+
+type Viewpoint = 'host' | 'guest';
 
 afterEach(cleanup);
 
@@ -37,7 +36,7 @@ const GUESTS: readonly SpaceShellPerson[] = ['sam', 'jo', 'kit', 'lee'].map(
 );
 
 function chrome(input: {
-  role: SpaceRole;
+  role: Viewpoint;
   people: readonly SpaceShellPerson[];
   onSettings?: () => void;
   onPeople?: () => void;
@@ -47,7 +46,7 @@ function chrome(input: {
     spaceId: 'space-1',
     spaceName: 'Friday game night',
     title: 'Friday game night',
-    role: input.role,
+    runsRoom: input.role === 'host',
     hostName: 'avery',
     people: input.people,
     hostOffline: false,
@@ -77,7 +76,7 @@ function chrome(input: {
 }
 
 function mount(input: {
-  role: SpaceRole;
+  role: Viewpoint;
   people: readonly SpaceShellPerson[];
   width?: number;
   onSelectGame?: (id: string) => void;
@@ -94,7 +93,11 @@ function mount(input: {
             <SpaceScreenFrame>
               <SpaceHomeScreenView
                 games={GAMES}
-                canSelectGame={input.role === 'host'}
+                can={{
+                  chooseGame: input.role === 'host',
+                  setUpGame: input.role === 'host',
+                  managePeople: input.role === 'host',
+                }}
                 onSelectGame={input.onSelectGame ?? noop}
               />
             </SpaceScreenFrame>
@@ -251,7 +254,7 @@ test('each tile says how many play and how many watch, once', () => {
 });
 
 test('a waiting guest reads every game\u2019s count as the host\u2019s tile says it', () => {
-  const room = (role: SpaceRole): string[] => {
+  const room = (role: Viewpoint): string[] => {
     const [guest, ...rest] = GUESTS.slice(0, 2);
     if (guest === undefined) throw new Error('a guest is needed');
     const people =

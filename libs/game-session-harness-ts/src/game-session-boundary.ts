@@ -36,7 +36,7 @@ async function disconnectedReason(
         room: undefined,
         timers,
         clock,
-        canHost: false,
+        mayRunLocally: () => false,
         pending: new Set(),
         rules: createTurnGames([]),
         actor: '',

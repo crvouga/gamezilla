@@ -100,7 +100,7 @@ export function useSpaceRoom(
 ): SpaceRoomUiState {
   const hostsSpace = useSpaceCan(
     () => resolveId(spaceId),
-    PERMISSION.spacesSelectGame
+    PERMISSION.spacesRunRoom
   );
   const configService = useConfigService();
   const kv = useKv();

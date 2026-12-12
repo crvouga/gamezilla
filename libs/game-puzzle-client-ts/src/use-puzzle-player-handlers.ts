@@ -12,6 +12,7 @@ import {
 import { useSpaceRoomDispatch } from '@libs/spaces-client-ts/use-space-room-selector';
 import { useGameCuePort } from '@pkgs/turn-game-client-ts/game-cue-port';
 import type { Accessor } from 'solid-js';
+import { useIsPuzzleDriver } from './use-puzzle-space-role';
 
 export function isUnfinishedPuzzleStatus(
   status: PuzzlePlayStatus | 'loading'

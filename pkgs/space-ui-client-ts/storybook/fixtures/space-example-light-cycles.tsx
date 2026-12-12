@@ -14,13 +14,13 @@ import type {
   SpaceGameAction,
   SpaceGamePlay,
   SpacePerson,
-  SpaceRole,
 } from '../../src/space-types';
+import type { SpaceStorySeat } from './space-story-viewpoint';
 
 export type SpaceExampleLightCyclesMoment = 'riding' | 'betweenRounds';
 
 export type SpaceExampleLightCyclesOptions = {
-  role?: SpaceRole | undefined;
+  role?: SpaceStorySeat | undefined;
   moment?: SpaceExampleLightCyclesMoment | undefined;
   onAction?: ((id: string) => void) | undefined;
 };
@@ -31,7 +31,7 @@ const PLAYER: readonly AvatarSeatColor[] = ['player1', 'player2'];
 const WINS: Readonly<Record<string, number>> = { bob: 1, you: 2 };
 
 function settings(
-  role: SpaceRole,
+  role: SpaceStorySeat,
   press: (id: string) => void
 ): readonly GameOptionFieldProps[] {
   const [mode, setMode] = createSignal('duel');
@@ -102,7 +102,7 @@ function Arena(props: { viewer: 0 | 1; riding: boolean }): JSX.Element {
 }
 
 function play(
-  role: SpaceRole,
+  role: SpaceStorySeat,
   moment: SpaceExampleLightCyclesMoment,
   press: (id: string) => void
 ): SpaceGamePlay {

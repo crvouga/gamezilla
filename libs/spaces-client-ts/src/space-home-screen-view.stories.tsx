@@ -1,17 +1,30 @@
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { ReturnToGame } from '@pkgs/game-ui-client-ts/return-to-game';
+import { SPACE_STORY_VIEWPOINT_MATRIX } from '@pkgs/space-ui-client-ts/fixtures/space-story-globals';
+import {
+  type SpaceStoryViewpoint,
+  spaceStoryViewpointOf,
+} from '@pkgs/space-ui-client-ts/fixtures/space-story-viewpoint';
 import type { SpacePerson as SpaceShellPerson } from '@pkgs/space-ui-client-ts/space-types';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
+import type { ComponentProps } from 'solid-js';
 import { expect, fn, userEvent, within } from 'storybook/test';
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
-import { SpaceControlSession } from './space-device-control-bar';
 import { encodeSpaceActionKey } from './space-home-actions';
 import { SpaceHomeScreenView } from './space-home-screen-view';
 import { SpaceOfferProvider } from './space-offer-context';
 import {
   STORY_SPACE_CHROME,
-  StorySpaceFrame,
+  StorySpaceViewpoint,
 } from './space-screen-chrome-story.example';
+
+type HomeArgs = ComponentProps<typeof SpaceHomeScreenView>;
+type HomeFrame = Omit<
+  ComponentProps<typeof StorySpaceViewpoint>,
+  'viewpoint' | 'children'
+>;
+type HomeContext = { readonly globals: Readonly<Record<string, unknown>> };
+
 import {
   AVERY,
   CASEY,
@@ -41,6 +54,24 @@ const FULL_ROOM: readonly SpaceShellPerson[] = [
   { id: PLAYBOT.id, kind: 'bot', name: PLAYBOT.name },
 ];
 
+function home(frame: HomeFrame = {}) {
+  return (args: HomeArgs, { globals }: HomeContext) => {
+    const viewpoint = spaceStoryViewpointOf(globals);
+    return (
+      <StorySpaceViewpoint {...frame} viewpoint={viewpoint}>
+        <SpaceHomeScreenView {...args} can={viewpoint.can} />
+      </StorySpaceViewpoint>
+    );
+  };
+}
+
+function homeHeading(viewpoint: SpaceStoryViewpoint): RegExp {
+  if (viewpoint.paused) return /^Waiting to reconnect$/;
+  if (viewpoint.following && viewpoint.can.chooseGame)
+    return /^Watching game selection$/;
+  return viewpoint.can.chooseGame ? /^Pick a game/ : /is choosing a game$/;
+}
+
 function ReturnToGameOffer() {
   return (
     <StackVertical
@@ -66,38 +97,58 @@ const meta = {
   title: 'Screens/Space/Space home/Home',
   component: SpaceHomeScreenView,
   tags: ['autodocs'],
-  parameters: { appRouter: true, controls: { exclude: ['games'] } },
-  args: { games: GAMES, canSelectGame: true, onSelectGame: fn() },
-  render: (args) => (
-    <StorySpaceFrame guest={!args.canSelectGame}>
-      <SpaceHomeScreenView {...args} />
-    </StorySpaceFrame>
-  ),
+  parameters: { appRouter: true, controls: { exclude: ['games', 'can'] } },
+  args: {
+    games: GAMES,
+    can: spaceStoryViewpointOf({}).can,
+    onSelectGame: fn(),
+  },
+  render: home(),
 } satisfies Meta<typeof SpaceHomeScreenView>;
 export default meta;
 type Story = StoryObj<typeof meta>;
+
+const HOST = { spaceViewpoint: 'host' } as const;
 
 /**
  * The host's space before a game is picked, as the product wires it: the
  * catalogue's `Templates/Space/SpaceLauncher` (the stage template with the launcher) over
  * the space's own chrome and the registered games.
  */
-export const HostChoosing: Story = {};
+export const HostChoosing: Story = { globals: HOST };
+
+/**
+ * The same space from the toolbar's viewpoint: the host picks, a guest
+ * waits, a device that follows another watches, and an offline host
+ * leaves everyone waiting to reconnect.
+ */
+export const Viewpoint: Story = {
+  parameters: {
+    spaceMatrix: SPACE_STORY_VIEWPOINT_MATRIX,
+  },
+  play: async ({ canvasElement, globals }) => {
+    await expect(
+      await within(canvasElement).findByRole('heading', {
+        name: homeHeading(spaceStoryViewpointOf(globals)),
+      })
+    ).toBeVisible();
+  },
+};
 
 /** A long space name truncates in the bar; the launcher is unchanged. */
 export const LongName: Story = {
-  render: (args) => (
-    <StorySpaceFrame spaceName="Friday game night with the whole family and friends from out of town">
-      <SpaceHomeScreenView {...args} />
-    </StorySpaceFrame>
-  ),
+  render: home({
+    spaceName:
+      'Friday game night with the whole family and friends from out of town',
+  }),
 };
 
 /** Someone who cannot pick sees the same games and that the host is choosing. */
-export const GuestWaiting: Story = { args: { canSelectGame: false } };
+export const GuestWaiting: Story = { globals: { spaceViewpoint: 'guest' } };
 
 /** Pressing a game as host selects it for the whole space. */
 export const SelectGame: Story = {
+  globals: HOST,
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement);
     await userEvent.click(await canvas.findByTestId('game-menu-example-cards'));
@@ -118,6 +169,7 @@ export const OpenPeople: Story = {
 
 /** The host opens the space settings from the bar. */
 export const OpenSettings: Story = {
+  globals: HOST,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await userEvent.click(await canvas.findByTestId(Handles.spaceSettings));
@@ -127,24 +179,15 @@ export const OpenSettings: Story = {
 
 /** The host alone in their space: "Pick a game", every game fitted to one person. */
 export const HostAlone: Story = {
-  render: (args) => (
-    <StorySpaceFrame people={HOST_ONLY}>
-      <SpaceHomeScreenView {...args} />
-    </StorySpaceFrame>
-  ),
+  globals: HOST,
+  render: home({ people: HOST_ONLY }),
 };
 
 /**
  * A full space (eight people and a bot): games that seat fewer than are
  * here say the rest watch, and the quick actions find opponents.
  */
-export const ManyPeople: Story = {
-  render: (args) => (
-    <StorySpaceFrame people={FULL_ROOM}>
-      <SpaceHomeScreenView {...args} />
-    </StorySpaceFrame>
-  ),
-};
+export const ManyPeople: Story = { render: home({ people: FULL_ROOM }) };
 
 /** The host's recent game actions sit under the quick actions, newest first. */
 export const WithRecentActions: Story = {
@@ -159,57 +202,32 @@ export const WithRecentActions: Story = {
 
 /** A guest whose host has dropped off: the notice says the space will reconnect. */
 export const GuestHostOffline: Story = {
-  args: { canSelectGame: false },
-  render: (args) => (
-    <SpaceControlSession
-      role="guest"
-      hostName={AVERY.name}
-      hostOffline
-      online
-      following={false}
-      onTakeControl={fn()}
-    >
-      <StorySpaceFrame guest people={[]}>
-        <SpaceHomeScreenView {...args} />
-      </StorySpaceFrame>
-    </SpaceControlSession>
-  ),
+  globals: { spaceViewpoint: 'guestHostOffline' },
+  render: home({ people: [] }),
 };
 
 /** Something just happened in the space: the activity button tells it in a few words. */
 export const WithActivity: Story = {
-  render: (args) => (
-    <StorySpaceFrame
-      activity={{
-        id: 'joined-jordan',
-        text: 'jordan_plays joined',
-        tone: 'arrival',
-      }}
-    >
-      <SpaceHomeScreenView {...args} />
-    </StorySpaceFrame>
-  ),
+  render: home({
+    activity: {
+      id: 'joined-jordan',
+      text: 'jordan_plays joined',
+      tone: 'arrival',
+    },
+  }),
 };
 
 /** The space is still being reached: its own bar over a loading stage. */
-export const Loading: Story = {
-  render: (args) => (
-    <StorySpaceFrame status="loading">
-      <SpaceHomeScreenView {...args} />
-    </StorySpaceFrame>
-  ),
-};
+export const Loading: Story = { render: home({ status: 'loading' }) };
 
 /**
  * The viewer has an unfinished game elsewhere: the way back to it sits at
  * the top of the space's home, above the games.
  */
 export const WithReturnToGame: Story = {
-  render: (args) => (
+  render: (args, context) => (
     <SpaceOfferProvider offer={ReturnToGameOffer}>
-      <StorySpaceFrame>
-        <SpaceHomeScreenView {...args} />
-      </StorySpaceFrame>
+      {home()(args, context)}
     </SpaceOfferProvider>
   ),
 };

@@ -9,6 +9,7 @@ import fc from 'fast-check';
 import {
   type Change,
   describePrSelection,
+  localPrChanges,
   PR_TASK_SECONDS,
   prChanges,
   selectPrTasks,
@@ -296,6 +297,22 @@ test('the diff names every added, modified and deleted path of the commit range'
       { path: 'libs/a/new name.ts', deleted: false },
     ]);
     expect(() => prChanges(`${base}..missing`, root)).toThrow('git diff');
+    const head = git('rev-parse', 'HEAD');
+    git('update-ref', 'refs/remotes/origin/main', head);
+    writeFileSync(join(root, 'staged.ts'), '1');
+    git('add', 'staged.ts');
+    writeFileSync(join(root, 'untracked.ts'), '1');
+    rmSync(join(root, 'libs/a/kept.ts'));
+    expect(localPrChanges(`${head}~1..${head}`, root)).toEqual([
+      { path: 'libs/a/kept.ts', deleted: true },
+      { path: 'staged.ts', deleted: false },
+      { path: 'untracked.ts', deleted: false },
+    ]);
+    git('update-ref', 'refs/remotes/origin/main', base);
+    expect(localPrChanges(`${base}..${head}`, root)).toContainEqual({
+      path: 'libs/a/new name.ts',
+      deleted: false,
+    });
   } finally {
     removeTree(root, { whenLocked: 'leave' });
   }

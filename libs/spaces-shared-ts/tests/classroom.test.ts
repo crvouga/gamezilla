@@ -5,7 +5,6 @@ import {
   ChooseLesson,
   CLASSROOM_SCREEN,
   ClassroomBoard,
-  ClassroomHost,
   classroomCommands,
   classroomEvents,
   createGamesCommandRouter,
@@ -133,7 +132,12 @@ function createClassroomRoom() {
   };
 }
 
-const HOST_GRANTS = [PERMISSION.spacesLeave, PERMISSION.spacesSelectGame];
+const HOST_GRANTS = [
+  PERMISSION.spacesLeave,
+  PERMISSION.spacesSelectGame,
+  PERMISSION.spacesShowScreen,
+  PERMISSION.spacesLeadClassroom,
+];
 const GUEST_GRANTS = [PERMISSION.spacesLeave];
 
 async function openRoom() {
@@ -156,7 +160,6 @@ async function openRoom() {
     )
   ).toMatchObject({ ok: true });
   expect(GamesRoomAttr.screen.from(room.state())).toBe(CLASSROOM_SCREEN);
-  expect(ClassroomHost.from(room.state())).toBe('host');
   expect(ClassroomBoard.from(room.state())).toBeNull();
   expect(
     await room.send(
@@ -171,7 +174,10 @@ async function openRoom() {
       GUEST_GRANTS,
       ShowGameScreen({ screen: GAME_HOME_SCREEN })
     )
-  ).toEqual({ ok: false, reason: 'the host leads the classroom' });
+  ).toEqual({
+    ok: false,
+    reason: 'only the host changes what the space shows',
+  });
   const chosen = await room.send(
     'host',
     HOST_GRANTS,
@@ -295,10 +301,9 @@ async function expectStaleMoveAndClose(
     )
   ).toMatchObject({ ok: true });
   expect(GamesRoomAttr.screen.from(room.state())).toBe(GAME_HOME_SCREEN);
-  expect(ClassroomHost.from(room.state())).toBeNull();
 }
 
-test('switching games clears classroom host and board state', async () => {
+test('switching games clears the classroom board', async () => {
   const room = createClassroomRoom();
   await room.send('host', HOST_GRANTS, SelectGame({ game: FIRST.id }));
   await room.send(
@@ -311,11 +316,59 @@ test('switching games clears classroom host and board state', async () => {
     HOST_GRANTS,
     ChooseLesson({ game: FIRST.id, lesson: 'advance-a-pawn', run: null })
   );
-  expect(ClassroomHost.from(room.state())).toBe('host');
   expect(ClassroomBoard.from(room.state())?.lesson).toBe('advance-a-pawn');
   await room.send('host', HOST_GRANTS, SelectGame({ game: SECOND.id }));
   expect(GamesRoomAttr.selected.from(room.state())).toBe(SECOND.id);
   expect(GamesRoomAttr.screen.from(room.state())).toBe(GAME_HOME_SCREEN);
-  expect(ClassroomHost.from(room.state())).toBeNull();
   expect(ClassroomBoard.from(room.state())).toBeNull();
+});
+
+// regression: classroom-stuck-after-host-transfer
+test('a new host leads and closes a classroom the previous host opened', async () => {
+  const room = await openRoom();
+  const run = ClassroomBoard.from(room.state())?.run ?? '';
+  expect(
+    await room.send(
+      'host',
+      GUEST_GRANTS,
+      ChooseLesson({ game: FIRST.id, lesson: null, run })
+    )
+  ).toEqual({ ok: false, reason: 'only the host leads the classroom' });
+  expect(
+    await room.send(
+      'guest',
+      HOST_GRANTS,
+      ChooseLesson({ game: FIRST.id, lesson: 'advance-a-pawn', run })
+    )
+  ).toMatchObject({ ok: true });
+  expect(ClassroomBoard.from(room.state())?.lesson).toBe('advance-a-pawn');
+  expect(
+    await room.send(
+      'guest',
+      HOST_GRANTS,
+      ShowGameScreen({ screen: GAME_HOME_SCREEN })
+    )
+  ).toMatchObject({ ok: true });
+  expect(GamesRoomAttr.screen.from(room.state())).toBe(GAME_HOME_SCREEN);
+});
+
+// regression: space-screen-change-unguarded
+test('only the host changes the screen the space shows', async () => {
+  const room = createClassroomRoom();
+  await room.send('host', HOST_GRANTS, SelectGame({ game: FIRST.id }));
+  expect(
+    await room.send(
+      'guest',
+      GUEST_GRANTS,
+      ShowGameScreen({ screen: 'puzzles' })
+    )
+  ).toEqual({
+    ok: false,
+    reason: 'only the host changes what the space shows',
+  });
+  expect(GamesRoomAttr.screen.from(room.state())).toBe(GAME_HOME_SCREEN);
+  expect(
+    await room.send('host', HOST_GRANTS, ShowGameScreen({ screen: 'puzzles' }))
+  ).toMatchObject({ ok: true });
+  expect(GamesRoomAttr.screen.from(room.state())).toBe('puzzles');
 });

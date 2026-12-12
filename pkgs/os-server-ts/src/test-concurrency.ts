@@ -1,10 +1,18 @@
 // @io-wall-ok process environment
-import { availableParallelism, totalmem } from 'node:os';
+import { availableParallelism } from 'node:os';
+import { HOST_PROBE, type MemoryProbe, memoryBudget } from './memory-budget';
 
 const GIB = 1024 * 1024 * 1024;
 const WORKER_RESERVE_BYTES = 8 * GIB;
 const WORKER_BYTES = 2 * GIB;
 const WORKER_CAP = 16;
+
+export function memoryWorkerCeiling(budgetBytes: number): number {
+  if (!Number.isSafeInteger(budgetBytes) || budgetBytes < 1)
+    throw new Error('Memory size must be a positive integer');
+  const spare = Math.max(0, budgetBytes - WORKER_RESERVE_BYTES);
+  return Math.max(1, Math.floor(spare / WORKER_BYTES));
+}
 
 export function testConcurrency(env: NodeJS.ProcessEnv, fallback = 20): number {
   if (!Number.isSafeInteger(fallback) || fallback < 1)
@@ -17,21 +25,20 @@ export function testConcurrency(env: NodeJS.ProcessEnv, fallback = 20): number {
   return Math.min(fallback, count);
 }
 
-export function specWorkerCeiling(cpus: number, totalBytes: number): number {
+export function specWorkerCeiling(cpus: number, budgetBytes: number): number {
   if (!Number.isSafeInteger(cpus) || cpus < 1)
     throw new Error('CPU count must be a positive integer');
-  if (!Number.isSafeInteger(totalBytes) || totalBytes < 1)
-    throw new Error('Memory size must be a positive integer');
   const byCpu = Math.max(1, cpus - 2);
-  const spare = Math.max(0, totalBytes - WORKER_RESERVE_BYTES);
-  const byMem = Math.max(1, Math.floor(spare / WORKER_BYTES));
-  return Math.min(WORKER_CAP, byCpu, byMem);
+  return Math.min(WORKER_CAP, byCpu, memoryWorkerCeiling(budgetBytes));
 }
 
-export function specParallelism(env: NodeJS.ProcessEnv): number {
+export function specParallelism(
+  env: NodeJS.ProcessEnv,
+  probe: MemoryProbe = HOST_PROBE
+): number {
   return testConcurrency(
     env,
-    specWorkerCeiling(availableParallelism(), totalmem())
+    specWorkerCeiling(availableParallelism(), memoryBudget(probe))
   );
 }
 

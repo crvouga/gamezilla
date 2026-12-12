@@ -85,7 +85,7 @@ export function useMultiplayerStage(
                 awaitingSetups(game),
             },
       searching: data.search()?.standing === 'waiting',
-      mayFind: data.participant() || data.hostId() === data.myId(),
+      mayFind: data.participant() || data.seeksForSpace(),
     });
   });
 }

@@ -27,7 +27,7 @@ async function verifyMenu(page: Page, info: TestInfo, width: number) {
     width,
     height: width === 470 ? 1133 : width === 390 ? 844 : 800,
     suffix: '',
-    globals: { spaceRole: 'host' },
+    globals: { spaceViewpoint: 'host' },
   });
   const menu = page.getByTestId('game-choices');
   const list = menu.getByRole('list');

@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { removeTree } from '@pkgs/fs-server-ts/remove-tree';
 import {
   findSkipCiDirective,
+  isDocsOnly,
   parseChangedFiles,
   readRangeCommits,
   skipCiViolations,
@@ -107,4 +108,11 @@ describe('readRangeCommits', () => {
       removeTree(dir, { whenLocked: 'leave' });
     }
   });
+});
+
+test('the documentation shortcut requires a nonempty, exclusively root documentation diff', () => {
+  expect(isDocsOnly(['README.md', 'SECURITY.md'])).toBe(true);
+  expect(isDocsOnly([])).toBe(false);
+  expect(isDocsOnly(['README.md', 'libs/a/code.ts'])).toBe(false);
+  expect(isDocsOnly(['README.md\nSECURITY.md'])).toBe(false);
 });

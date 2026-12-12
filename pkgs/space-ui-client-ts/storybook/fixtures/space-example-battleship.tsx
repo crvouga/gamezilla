@@ -14,17 +14,17 @@ import type {
   SpaceGameAction,
   SpaceGameSeat,
   SpacePerson,
-  SpaceRole,
 } from '@pkgs/space-ui-client-ts/space-types';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { P } from '@pkgs/ui-root-client-ts/text';
 import type { JSX } from '@solidjs/web';
+import type { SpaceStorySeat } from './space-story-viewpoint';
 
 export type SpaceExampleBattleshipMoment = 'aimed' | 'theirShot';
 
 export type SpaceExampleBattleshipOptions = {
   moment?: SpaceExampleBattleshipMoment | undefined;
-  role?: SpaceRole | undefined;
+  role?: SpaceStorySeat | undefined;
   onAction?: ((id: string) => void) | undefined;
 };
 
@@ -52,7 +52,7 @@ const OPPONENT_COPY: Readonly<
 
 type Players = { viewer: string; opponent: string };
 
-function players(role: SpaceRole): Players {
+function players(role: SpaceStorySeat): Players {
   return role === 'host'
     ? { viewer: HOST, opponent: GUEST }
     : { viewer: GUEST, opponent: HOST };

@@ -6,14 +6,20 @@ import { PONG_HARNESS_GAME } from '@libs/pong-harness-ts/pong-harness-game';
 import { SPACE_TABLES } from '@libs/spaces-harness-ts/space-decision-world';
 import {
   performGameSessionDecision,
+  performParticipantCallOff,
   seedGameSessionDecision,
 } from './dmn/game-session-decision-operations';
 
-async function answer(game: HarnessGame, place: string, operation: string) {
+async function answer(
+  game: HarnessGame,
+  place: string,
+  operation: string,
+  perform = performGameSessionDecision
+) {
   const layer = serverEnforcementLayer({
     tables: SPACE_TABLES,
     seed: seedGameSessionDecision,
-    operationFor: () => performGameSessionDecision([game]),
+    operationFor: () => perform([game]),
   });
   return layer.decide(
     {
@@ -42,7 +48,12 @@ test('the access probe keeps private-setup players connected before asking to pl
 test('the access probe waits for the live checkpoint before participant cancellation', async () => {
   // regression: simulation-access-stale-checkpoint
   expect(
-    await answer(PONG_HARNESS_GAME, 'joined', 'cancel a game session')
+    await answer(
+      PONG_HARNESS_GAME,
+      'joined',
+      'cancel a game session',
+      performParticipantCallOff
+    )
   ).toEqual({ answer: 'yes' });
 });
 

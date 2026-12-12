@@ -1,3 +1,7 @@
+import {
+  VS_BOT_SCREEN,
+  VS_HUMAN_SCREEN,
+} from '@libs/game-session-shared-ts/game-session-state';
 import { actorUi, scenarioAction } from '@libs/harness-ts/actor-ui';
 import { gameTile } from '@libs/harness-ts/game-tiles';
 import type { ProductHarness } from '@libs/harness-ts/harness';
@@ -140,7 +144,42 @@ export const attemptGoBackToGameChoice = scenarioAction({
   },
 });
 
+const GAME_CHOICE_SCREENS = [
+  VS_BOT_SCREEN,
+  VS_HUMAN_SCREEN,
+  'puzzle',
+  'multiplayer',
+  'puzzle-library',
+  'history',
+  'settings',
+] as const;
+
+export function hostLeadsShown(
+  s: ProductHarness,
+  actor: string
+): Promise<boolean> {
+  return visible(s, actor, [Handles.spaceHostLeads]);
+}
+
+export const attemptOpenGameChoice = scenarioAction({
+  name: 'attemptOpenGameChoice',
+  act: async (s, actor: string) => {
+    await bringToFront(s, actor);
+    const ui = await actorUi(s, actor);
+    await ui.get(GAME_CHOICES).wait('visible', { timeoutMs: SPACE_WAIT_MS });
+    for (const screen of GAME_CHOICE_SCREENS) {
+      const choice = ui.get(Handles.gameChoice(screen));
+      if (!(await choice.isVisible())) continue;
+      await choice.tap();
+      await s.session.waitForIdle();
+      return;
+    }
+    throw new Error(`${actor} is offered none of the game's choices`);
+  },
+});
+
 export const SPACE_GAME_CHOICE_ACTIONS = [
   attemptPickGame,
   attemptGoBackToGameChoice,
+  attemptOpenGameChoice,
 ];

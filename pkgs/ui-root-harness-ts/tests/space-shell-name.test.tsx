@@ -1,11 +1,8 @@
 import { expect, test } from 'bun:test';
 import { SpaceShell } from '@pkgs/space-ui-client-ts/space-shell';
-import type { SpaceRole } from '@pkgs/space-ui-client-ts/space-types';
 import { SurfaceStackProvider } from '@pkgs/ui-root-client-ts/surface-stack';
 import { screen } from '@solidjs/testing-library';
 import { renderUi } from './render';
-
-const GUEST: SpaceRole = 'guest';
 
 function renderShell(spaceName: string): void {
   renderUi(() => (
@@ -13,7 +10,6 @@ function renderShell(spaceName: string): void {
       <SpaceShell
         spaceName={spaceName}
         title="Choose game"
-        role={GUEST}
         onBack={() => {}}
         onMembers={() => {}}
         onMinimize={() => {}}
