@@ -47,7 +47,6 @@ function asPlayStyle(raw: unknown): PlayStyle | null {
 }
 
 function loadProfileViewRow(db: QueryDb, viewerId: string, userId: string) {
-  // A missing or deleted profile must not hide its independently stored details or privacy.
   return db.query(sql`
     SELECT p.username, p.created_at,
       d.city, d.region, d.country, d.latitude_micros, d.longitude_micros, d.play_style,
