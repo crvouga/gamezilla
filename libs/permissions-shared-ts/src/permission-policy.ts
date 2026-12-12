@@ -177,7 +177,6 @@ export const DEFAULT_PERMISSION_POLICY: PermissionPolicy<
         PERMISSION.gameSessionWatch,
         PERMISSION.gameMultiplayerWatch,
         PERMISSION.gameSessionPlay,
-        PERMISSION.gameSessionCancel,
       ],
     },
     [ROLE.spaceHost]: {
@@ -193,10 +192,18 @@ export const DEFAULT_PERMISSION_POLICY: PermissionPolicy<
         PERMISSION.spacesLeadClassroom,
         PERMISSION.spacesRunRoom,
         PERMISSION.gameSessionCreate,
+        PERMISSION.gameMultiplayerControl,
+        PERMISSION.matchmakingSeekForSpace,
+      ],
+    },
+    [ROLE.gameSessionCreator]: {
+      permissions: [
         PERMISSION.gameSessionConfigure,
         PERMISSION.gameSessionInvite,
         PERMISSION.gameSessionBot,
         PERMISSION.gameSessionStart,
+        PERMISSION.gameSessionCancel,
+        PERMISSION.gameSessionRunLocal,
       ],
     },
   },
