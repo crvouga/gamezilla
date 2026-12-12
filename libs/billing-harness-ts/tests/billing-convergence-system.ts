@@ -27,6 +27,7 @@ import { createNoopLogger } from '@pkgs/logger-shared-ts/logger';
 import { OUTBOX_TABLES } from '@pkgs/outbox-shared-ts/tables';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import { SqlClientImplMockingbirdSqlite } from '@pkgs/sql-client-sqlite-root-shared-ts/impl-mockingbird-sqlite';
+import sql from '@pkgs/sql-root-shared-ts/sql';
 import { syncEngineExternalEvents } from '@pkgs/sync-engine-shared-ts/tables';
 import { Hono } from 'hono';
 import {
@@ -97,6 +98,11 @@ async function openDatabase(): Promise<SqlClient> {
       clientConfigFixture,
     ])
   );
+  const enabledAt = '2026-01-01T00:00:00.000Z';
+  await db.run(sql`
+    INSERT INTO client_config (id, value, created_at, updated_at, deleted_at)
+    VALUES ('billing_enabled', 'true', ${enabledAt}, ${enabledAt}, NULL)
+  `);
   return db;
 }
 
