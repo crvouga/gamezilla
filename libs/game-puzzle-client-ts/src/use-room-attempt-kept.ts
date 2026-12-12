@@ -20,7 +20,8 @@ export function useRoomAttemptKept(args: {
   const shown = useShownInMode(
     roomAttempt,
     (room) => room.id,
-    (room) => room.over
+    (room) => room.over,
+    args.playedHere
   );
   return () => shown() !== null && args.playedHere();
 }

@@ -34,6 +34,7 @@ import { FrameStage } from './game-frame-stage';
 import { FrameErrorView, FrameStatusView } from './game-frame-status-view';
 import type { FrameRecord } from './game-frame-view-types';
 import type { FramePlaceProps } from './game-session-screen-view';
+import { ReplayPrompt } from './session-coach';
 
 export type FrameReviewHandlers = {
   readonly onSeek: (ply: number) => void;
@@ -378,7 +379,15 @@ function ReviewActions(props: RecordProps): JSX.Element {
 
 function MovesCoach(props: RecordProps): JSX.Element {
   return (
-    <Show when={gameOver(props.phase) ? props.coachReview : null}>
+    <Show
+      when={gameOver(props.phase) ? props.coachReview : null}
+      fallback={
+        <ReplayPrompt
+          ply={props.record.displayedPly}
+          total={props.record.moves.length}
+        />
+      }
+    >
       {(review) => (
         <CoachReviewPanel
           review={review()}

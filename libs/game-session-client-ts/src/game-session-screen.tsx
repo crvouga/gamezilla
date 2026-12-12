@@ -98,6 +98,7 @@ function useFramePresentationFacts(model: FrameProps['model']) {
   return {
     name: (): string | undefined => shown()?.name(),
     goal: (): string | undefined => shown()?.goal?.(),
+    ruleReminder: (): string | undefined => shown()?.ruleReminder?.(),
     boardFit: () => shown()?.frame.boardFit,
     directBoard: () => shown()?.directBoard,
     canFlip: () => shown()?.canFlip,
@@ -195,16 +196,19 @@ function useFrameState(props: FrameProps) {
 
 type FrameState = ReturnType<typeof useFrameState>;
 
-function FrameScreenView(props: {
+type FrameScreenViewProps = {
   readonly frame: FrameState;
   readonly title: JSX.Element;
-}): JSX.Element {
+};
+
+function FrameScreenView(props: FrameScreenViewProps): JSX.Element {
   const frame = props.frame;
   const model = frame.model;
   return (
     <frame.Screen
       title={frame.shown.name() ?? props.title}
       goal={frame.shown.goal()}
+      ruleReminder={frame.shown.ruleReminder()}
       otherGame={frame.other.notice()}
       phase={frame.place.phase()}
       place={frame.place.place()}

@@ -5,7 +5,6 @@ import { lineActions } from '@libs/game-puzzle-shared-ts/step';
 import { useDeniedView } from '@libs/puzzle-draft-client-ts/use-denied-view';
 import { present } from '@pkgs/assert-root-shared-ts/present';
 import { BoardWait } from '@pkgs/game-ui-client-ts/board-fit';
-import { createSpeak } from '@pkgs/tts-root-client-ts/solid';
 import { useGamePresentation } from '@pkgs/turn-game-client-ts/turn-games-context';
 import { puzzleLineLayout } from '@pkgs/turn-game-shared-ts/game-puzzles';
 import { dynamic, type JSX } from '@solidjs/web';
@@ -241,7 +240,6 @@ function PuzzlePlayerChrome(props: {
         solverSide={solverSide()}
         correct={correct()}
         coach={coachOf(p)}
-        speaker={createSpeak}
         elapsedMs={p.clockElapsedMs()}
         spectator={p.isSpectator()}
         allowanceLabel={allowance.label()}

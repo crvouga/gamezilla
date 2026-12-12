@@ -26,7 +26,7 @@ import { useSpaceRoomSelector } from '@libs/spaces-client-ts/use-space-room-sele
 import { GamesRoomAttr } from '@libs/spaces-shared-ts/games';
 import { GameMotifContext } from '@pkgs/game-ui-client-ts/game-motif';
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
-import { createSpeak } from '@pkgs/tts-root-client-ts/solid';
+import { useSyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-context';
 import { useScreenPlace } from '@pkgs/turn-game-client-ts/use-screen-place';
 import {
   useLocalSearchParams,
@@ -75,6 +75,7 @@ function useGameChoiceModel(props: {
 }) {
   const { t } = useLingui();
   const session = useSpaceSessionUi();
+  const engine = useSyncEngine();
   const leadsClassroom = useSpaceCan(
     () => session.spaceId,
     PERMISSION.spacesLeadClassroom
@@ -108,7 +109,8 @@ function useGameChoiceModel(props: {
     open: (place: GameMenuPlace) =>
       openMenuPlace(
         place,
-        leadsClassroom() || sharedScreen() === SHARED_GAME_SCREEN.classroom,
+        engine.status().online &&
+          (leadsClassroom() || sharedScreen() === SHARED_GAME_SCREEN.classroom),
         props.navigation,
         nav.open
       ),
@@ -134,7 +136,6 @@ function GameChoices(props: {
       <GameHomeScreenView
         title={props.game.title}
         gameId={props.game.shared.id}
-        speaker={createSpeak}
         tile={props.game.tile}
         subtitle={<Subtitle />}
         Study={props.game.presentation?.Study}

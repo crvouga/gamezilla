@@ -7,7 +7,6 @@
     "pkgs/chess-board-root-client-ts/tests",
     "pkgs/chess-board-root-shared-ts/tests",
     "pkgs/chess-board-root-harness-ts/tests",
-    "pkgs/llm-root-client-ts/src",
     "pkgs/lingui-solid-client-ts/src",
     "pkgs/solid-context-client-ts/src",
     "pkgs/solid-context-client-ts/tests",
