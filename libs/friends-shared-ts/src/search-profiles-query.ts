@@ -95,7 +95,7 @@ export const searchProfiles = defineQuery({
           WHEN COALESCE(ff_low.id, ff_high.id) IS NOT NULL THEN TRUE
           ELSE COALESCE(ps.discoverable_in_search, TRUE)
         END = TRUE
-      ORDER BY p.username_norm ASC
+      ORDER BY p.username_norm ASC, p.id ASC
     `);
     return { profile: rows };
   },

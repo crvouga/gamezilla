@@ -1,7 +1,7 @@
 import { createContext, useContext } from 'solid-js';
 import type { ConsoleNavPatch, ConsoleNavState } from './console-nav';
 
-export type ConsoleChromeContextValue = {
+type ConsoleChromeContextValue = {
   readonly state: ConsoleNavState;
   readonly patch: (partial: ConsoleNavPatch, mode?: 'push' | 'replace') => void;
 };

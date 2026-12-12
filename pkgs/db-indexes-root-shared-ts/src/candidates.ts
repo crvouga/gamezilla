@@ -3,7 +3,7 @@ import { assert } from '@pkgs/assert-root-shared-ts/singleton';
 import type { Config } from './config';
 import { assertWithinLimit, LIMITS } from './limits';
 import { ownedIndexName } from './naming';
-import { isPkServed } from './schema-coverage';
+import { isPkServed, orderColumnExtendsIndex } from './schema-coverage';
 import type {
   AccessPath,
   Candidate,
@@ -35,7 +35,7 @@ function buildKeyColumns(path: AccessPath): IndexColumn[] {
   }
   for (let i = 0; i < path.orderBy.length; i++) {
     const c = present(path.orderBy[i], 'path.orderBy[i]');
-    if (seen.has(c)) continue;
+    if (!orderColumnExtendsIndex(c) || seen.has(c)) continue;
     seen.add(c);
     cols.push(colAsc(c));
   }
