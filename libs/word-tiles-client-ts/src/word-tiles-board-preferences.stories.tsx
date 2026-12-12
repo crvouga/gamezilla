@@ -17,6 +17,7 @@ import {
   STORY_LEXICON,
   STORY_LEXICON_KEY,
 } from './word-tiles-board-view.example';
+import { renderWordTilesTable } from './word-tiles-table.example';
 
 const VALUE = asKeyword('ui.prefs/value');
 const MID_GAME = encodePosition({
@@ -28,7 +29,8 @@ const MID_GAME = encodePosition({
 
 function withPreferences(
   saved: Readonly<Record<string, boolean | string>>,
-  args: WordTilesBoardViewProps
+  args: WordTilesBoardViewProps,
+  context: Parameters<typeof renderWordTilesTable>[1]
 ) {
   const kv = new KvImplInMemory();
   for (const [name, value] of Object.entries(saved))
@@ -36,9 +38,7 @@ function withPreferences(
       [VALUE]: value,
     });
   return (
-    <KvProvider value={kv}>
-      <WordTilesBoardView {...args} />
-    </KvProvider>
+    <KvProvider value={kv}>{renderWordTilesTable(args, context)}</KvProvider>
   );
 }
 
@@ -64,10 +64,11 @@ type Story = StoryObj<typeof meta>;
 
 /** A quiet board: no tile points, no bonus labels and no last-move mark. */
 export const QuietBoard: Story = {
-  render: (args) =>
+  render: (args, context) =>
     withPreferences(
       { 'tile-points': false, 'bonus-labels': false, 'last-move': false },
-      args
+      args,
+      context
     ),
   play: async ({ canvasElement }) => {
     const board = within(canvasElement);
@@ -85,7 +86,8 @@ export const QuietBoard: Story = {
 
 /** Passing asks first, so a stray tap cannot cost the turn. */
 export const AsksBeforePassing: Story = {
-  render: (args) => withPreferences({ 'confirm-moves': 'pass' }, args),
+  render: (args, context) =>
+    withPreferences({ 'confirm-moves': 'pass' }, args, context),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await userEvent.click(canvas.getByTestId('game-session-board-more'));
@@ -101,7 +103,8 @@ export const AsksBeforePassing: Story = {
  * first, showing what the word scores.
  */
 export const AsksBeforePlaying: Story = {
-  render: (args) => withPreferences({ 'confirm-moves': 'all' }, args),
+  render: (args, context) =>
+    withPreferences({ 'confirm-moves': 'all' }, args, context),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await userEvent.click(
