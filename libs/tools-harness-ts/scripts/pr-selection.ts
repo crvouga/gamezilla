@@ -71,7 +71,7 @@ export function describePrSelection(
   return [
     summary,
     ...deferredLines,
-    `::warning::PR gate deferred ${String(selection.deferred.length)} structural task(s) to full verification (Verify Merge Queue / verify-full.yml): ${selection.deferred.map(([taskId]) => taskId).join(', ')}`,
+    `::warning::PR gate deferred ${String(selection.deferred.length)} structural task(s) to the nightly stage: ${selection.deferred.map(([taskId]) => taskId).join(', ')}`,
   ];
 }
 
