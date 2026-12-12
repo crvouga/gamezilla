@@ -289,6 +289,7 @@ function usePuzzleSidePanels(m: ReturnType<typeof usePuzzlePlayerModel>) {
     excludeMemberId: () => (m.canDrive() ? null : myId()),
   });
   const clock = usePuzzleClock({
+    puzzleId: m.puzzleId,
     status: m.status,
     startedAtMs: m.startedAtMs,
     endedAtMs: m.endedAtMs,

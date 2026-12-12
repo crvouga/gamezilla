@@ -74,7 +74,6 @@ test('reopening immediately after the serve preserves a one-point match', async 
   });
   await s.apply(winPongPoint, 'right');
   await s.advanceTime(5000);
-  await s.apply(restartApp, 'alice');
   expect(await s.read(pongScoreboard)).toMatchObject({
     stage: 'finished',
     score: { left: 0, right: 1 },

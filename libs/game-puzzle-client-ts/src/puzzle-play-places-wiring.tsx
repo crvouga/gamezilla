@@ -2,6 +2,7 @@ import {
   DefineBackButton,
   useGameChoicesName,
 } from '@libs/spaces-client-ts/spaces-nav-context';
+import { useGameScreen } from '@libs/spaces-client-ts/use-game-screen';
 import { t } from '@lingui/core/macro';
 import { placeBehind } from '@pkgs/turn-game-client-ts/screen-places';
 import {
@@ -10,7 +11,7 @@ import {
 } from '@pkgs/turn-game-client-ts/use-screen-place';
 import { useNavigationState } from '@pkgs/ui-root-client-ts/app-router';
 import type { JSX } from '@solidjs/web';
-import { type Accessor, createMemo } from 'solid-js';
+import { type Accessor, createMemo, onCleanup, untrack } from 'solid-js';
 import {
   isPuzzleFeedPlace,
   PUZZLE_PLAY_PLACES,
@@ -25,6 +26,8 @@ import type {
 import { usePuzzleFeedSettings } from './use-puzzle-feed-settings';
 
 const noop = (): void => {};
+
+const PLAY_PLACE_KEY = 'puzzle-play-place';
 
 export const NO_PUZZLE_LINE: PuzzleLineModel = {
   plies: [],
@@ -63,7 +66,7 @@ export function usePuzzlePlayPlaces(args: {
   const nav = useScreenPlace(
     PUZZLE_PLAY_PLACES,
     args.stage,
-    useNavigationState('puzzle-play-place')
+    useNavigationState(PLAY_PLACE_KEY)
   );
   const editing = createMemo(() => isPuzzleFeedPlace(nav.place()));
   const feed = usePuzzleFeedSettings({
@@ -75,6 +78,15 @@ export function usePuzzlePlayPlaces(args: {
     if (!nav.back()) args.leave();
   };
   return { stage: args.stage, nav, back, feed };
+}
+
+export function useForgetPlayPlaceOnLeave(): void {
+  const store = useNavigationState(PLAY_PLACE_KEY);
+  const gameScreen = useGameScreen();
+  const shown = untrack(gameScreen.screen);
+  onCleanup(() => {
+    if (untrack(gameScreen.screen) !== shown) store.set(undefined);
+  });
 }
 
 /**
