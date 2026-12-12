@@ -12,6 +12,14 @@
 .host[data-placement="top"] {
   flex-direction: column;
 }
+.reserve {
+  flex-shrink: 0;
+}
+@media (min-width: 768px) {
+  .reserve {
+    display: none;
+  }
+}
 .stack {
   display: flex;
   flex-direction: column;

@@ -249,6 +249,7 @@ export function SpaceShell(props: SpaceShellProps): JSX.Element {
       <ToastStack
         persistent={session?.readOnly === true}
         placement="top"
+        reserve
         dataSet={{ component: 'SpaceSessionNotice' }}
       >
         {session?.content}
