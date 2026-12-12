@@ -1,4 +1,4 @@
-import type { Sql } from '@pkgs/sql-root-shared-ts/sql';
+import type { Sql, SqlFragment } from '@pkgs/sql-root-shared-ts/sql';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import type {
   AudienceLevel,
@@ -60,74 +60,142 @@ function pairOf(a: string, b: string): readonly [string, string] {
   return a < b ? [a, b] : [b, a];
 }
 
-async function relationOf(
-  db: AccessReader,
-  viewerId: string,
-  targetId: string
-): Promise<PersonRelation> {
-  if (viewerId === targetId) return 'self';
-  const blocks = await rowsOrEmpty(
-    db,
-    sql<Row>`
-      SELECT id FROM friends_blocks
-      WHERE deleted_at IS NULL
-        AND ((blocker_id = ${viewerId} AND blocked_id = ${targetId})
-          OR (blocker_id = ${targetId} AND blocked_id = ${viewerId}))
-      LIMIT 1
-    `
-  );
-  if (blocks.length > 0) return 'blocked';
-  const [low, high] = pairOf(viewerId, targetId);
-  const friendships = await rowsOrEmpty(
-    db,
-    sql<Row>`
-      SELECT id FROM friends_friendships
-      WHERE user_low = ${low} AND user_high = ${high} AND deleted_at IS NULL
-      LIMIT 1
-    `
-  );
-  return friendships.length > 0 ? 'friend' : 'other';
+type PersonFacts = {
+  readonly blocked: SqlFragment;
+  readonly friend: SqlFragment;
+  readonly friendInCommon: SqlFragment;
+};
+
+function friendIdsOf(userId: string): SqlFragment {
+  return sql`
+    SELECT user_high AS fid FROM friends_friendships
+    WHERE user_low = ${userId} AND deleted_at IS NULL
+    UNION ALL
+    SELECT user_low AS fid FROM friends_friendships
+    WHERE user_high = ${userId} AND deleted_at IS NULL
+  `;
 }
 
-async function hasFriendInCommon(
-  db: AccessReader,
-  viewerId: string,
-  targetId: string
-): Promise<boolean> {
-  const rows = await rowsOrEmpty(
-    db,
-    sql<Row>`
-      SELECT a.id FROM friends_friendships AS a
-      INNER JOIN friends_friendships AS b
-        ON (CASE WHEN a.user_low = ${viewerId} THEN a.user_high ELSE a.user_low END)
-         = (CASE WHEN b.user_low = ${targetId} THEN b.user_high ELSE b.user_low END)
-      WHERE (a.user_low = ${viewerId} OR a.user_high = ${viewerId})
-        AND (b.user_low = ${targetId} OR b.user_high = ${targetId})
-        AND a.deleted_at IS NULL AND b.deleted_at IS NULL
+function personFactsOf(viewerId: string, targetId: string): PersonFacts {
+  const [low, high] = pairOf(viewerId, targetId);
+  return {
+    blocked: sql`
+      SELECT 1 AS hit FROM friends_blocks
+      WHERE deleted_at IS NULL AND blocker_id = ${viewerId} AND blocked_id = ${targetId}
+      UNION ALL
+      SELECT 1 AS hit FROM friends_blocks
+      WHERE deleted_at IS NULL AND blocker_id = ${targetId} AND blocked_id = ${viewerId}
       LIMIT 1
-    `
-  );
+    `,
+    friend: sql`
+      SELECT 1 AS hit FROM friends_friendships
+      WHERE user_low = ${low} AND user_high = ${high} AND deleted_at IS NULL
+      LIMIT 1
+    `,
+    friendInCommon: sql`
+      SELECT 1 AS hit FROM (${friendIdsOf(viewerId)}) AS viewer_friends
+      INNER JOIN (${friendIdsOf(targetId)}) AS target_friends
+        ON target_friends.fid = viewer_friends.fid
+      LIMIT 1
+    `,
+  };
+}
+
+const PRIVACY_COLUMNS = sql`
+  ps.account_private, ps.profile_visibility, ps.activity_visibility,
+  ps.friends_visibility, ps.matches_visibility, ps.stats_visibility,
+  ps.presence_visibility, ps.friend_requests_policy, ps.space_invites_policy
+`;
+
+function privacyFrom(targetId: string): SqlFragment {
+  return sql`
+    FROM (SELECT 1 AS anchor) AS anchor
+    LEFT JOIN profile_privacy_settings AS ps
+      ON ps.owner_id = ${targetId} AND ps.deleted_at IS NULL
+  `;
+}
+
+async function readCombinedFacts(
+  db: AccessReader,
+  facts: PersonFacts,
+  targetId: string
+): Promise<Row> {
+  const rows = await db.query(sql<Row>`
+    WITH blocked_fact AS (${facts.blocked}),
+      friend_fact AS (${facts.friend}),
+      common_fact AS (${facts.friendInCommon})
+    SELECT blocked_fact.hit AS is_blocked, friend_fact.hit AS is_friend,
+      common_fact.hit AS has_friend_in_common, ${PRIVACY_COLUMNS}
+    ${privacyFrom(targetId)}
+    LEFT JOIN blocked_fact ON 1 = 1
+    LEFT JOIN friend_fact ON 1 = 1
+    LEFT JOIN common_fact ON 1 = 1
+    LIMIT 1
+  `);
+  return rows[0] ?? {};
+}
+
+async function factOrFalse(
+  db: AccessReader,
+  fact: SqlFragment
+): Promise<boolean> {
+  const rows = await rowsOrEmpty(db, sql<Row>`${fact}`);
   return rows.length > 0;
+}
+
+async function readSeparateFacts(
+  db: AccessReader,
+  facts: PersonFacts,
+  targetId: string
+): Promise<Row> {
+  const [blocked, friend, friendInCommon, privacy] = await Promise.all([
+    factOrFalse(db, facts.blocked),
+    factOrFalse(db, facts.friend),
+    factOrFalse(db, facts.friendInCommon),
+    rowsOrEmpty(
+      db,
+      sql<Row>`SELECT ${PRIVACY_COLUMNS} ${privacyFrom(targetId)} LIMIT 1`
+    ),
+  ]);
+  return {
+    ...privacy[0],
+    is_blocked: blocked,
+    is_friend: friend,
+    has_friend_in_common: friendInCommon,
+  };
+}
+
+async function readFacts(
+  db: AccessReader,
+  facts: PersonFacts,
+  targetId: string
+): Promise<Row> {
+  try {
+    return await readCombinedFacts(db, facts, targetId);
+  } catch (error) {
+    if (!MISSING_RELATION.test(String(error))) throw error;
+    return readSeparateFacts(db, facts, targetId);
+  }
+}
+
+function relationFrom(row: Row, isSelf: boolean): PersonRelation {
+  if (isSelf) return 'self';
+  if (flagOf(row['is_blocked'])) return 'blocked';
+  return flagOf(row['is_friend']) ? 'friend' : 'other';
 }
 
 export async function readPersonScope(
   db: AccessReader,
   args: { readonly viewerId: string; readonly targetId: string }
 ): Promise<PersonScope> {
-  const [relation, friendInCommon, privacy] = await Promise.all([
-    relationOf(db, args.viewerId, args.targetId),
-    hasFriendInCommon(db, args.viewerId, args.targetId),
-    rowsOrEmpty(
-      db,
-      sql<Row>`
-        SELECT account_private, profile_visibility, activity_visibility,
-          friends_visibility, matches_visibility, stats_visibility,
-          presence_visibility, friend_requests_policy, space_invites_policy
-        FROM profile_privacy_settings
-        WHERE owner_id = ${args.targetId} AND deleted_at IS NULL
-        LIMIT 1
-      `
-    ),
-  ]);
-  return { relation, friendInCommon, ...privacyOf(privacy[0]) };
+  const row = await readFacts(
+    db,
+    personFactsOf(args.viewerId, args.targetId),
+    args.targetId
+  );
+  return {
+    relation: relationFrom(row, args.viewerId === args.targetId),
+    friendInCommon: flagOf(row['has_friend_in_common']),
+    ...privacyOf(row),
+  };
 }

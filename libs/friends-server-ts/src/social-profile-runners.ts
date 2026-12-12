@@ -21,10 +21,8 @@ import type { QueryCtx } from '@pkgs/sync-engine-shared-ts/queries-types';
 import { rowsOrEmpty } from './missing-relation';
 import {
   haversineKm,
-  isBlockedEitherWay,
   loadPrivacySettings,
   parseStringList,
-  viewerRelation,
 } from './social-privacy-db';
 
 type QueryDb = QueryCtx['db'];
@@ -295,8 +293,6 @@ export const userProfileViewRunner = implementQuery(userProfileView, {
   async run({ db, env }, { userId }) {
     const viewerId = env.actorId;
     const [
-      blocked,
-      relation,
       privacy,
       profileRows,
       detailRows,
@@ -305,8 +301,6 @@ export const userProfileViewRunner = implementQuery(userProfileView, {
       mutual,
       person,
     ] = await Promise.all([
-      isBlockedEitherWay(db, viewerId, userId),
-      viewerRelation(db, viewerId, userId),
       loadPrivacySettings(db, userId),
       db.query(
         sql`SELECT username, created_at FROM profile WHERE id = ${userId} AND deleted_at IS NULL LIMIT 1`
@@ -328,8 +322,8 @@ export const userProfileViewRunner = implementQuery(userProfileView, {
     ]);
     return buildProfileView({
       userId,
-      relation,
-      blocked,
+      relation: person.relation === 'blocked' ? 'other' : person.relation,
+      blocked: person.relation === 'blocked',
       flags: await decideProfileFlags({ db, env }, person),
       privacy,
       prof: profileRows[0],
