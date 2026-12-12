@@ -433,3 +433,55 @@ test('a cold suite and its type check use different runners at similar load', ()
       )
     ).toHaveLength(1);
 });
+
+test('nested Bun workers leave room for the other checks on a cold runner', () => {
+  const parallel = '@pkgs/chess-board-root-harness-ts#test';
+  const tasks = [
+    parallel,
+    ...['a', 'b', 'c', 'd'].map((name) => '@libs/' + name + '-harness-ts#test'),
+    ...['e', 'f', 'g'].map((name) => '@libs/' + name + '-harness-ts#tc'),
+  ].map((taskId) => ({
+    taskId,
+    hash: taskId,
+    command: taskId === parallel ? 'bun test --parallel=3 tests' : 'bun test',
+    directory: 'libs/x',
+    dependencies: [],
+  }));
+  const shards = [1, 2, 3, 4].map((index) =>
+    partitionPrTasks(tasks, { index, total: 4 }, {})
+  );
+  expect(
+    shards
+      .find((bucket) => bucket.some((task) => task.taskId === parallel))
+      ?.map((task) => task.taskId)
+  ).toEqual([parallel]);
+  expect(
+    shards
+      .flat()
+      .map((task) => task.taskId)
+      .sort()
+  ).toEqual(tasks.map((task) => task.taskId).sort());
+});
+
+test('parallel Bun suites still share the remaining runner capacity with small checks', () => {
+  const tasks = Array.from({ length: 41 }, (_, index) => {
+    const taskId =
+      index === 0
+        ? '@pkgs/chess-board-root-harness-ts#test'
+        : '@libs/feature-' + String(index) + '-client-ts#lint';
+    return {
+      taskId,
+      hash: taskId,
+      command: index === 0 ? 'bun test --parallel=3 tests' : 'bun run lint',
+      directory: 'libs/x',
+      dependencies: [],
+    };
+  });
+  const shards = [1, 2].map((index) =>
+    partitionPrTasks(tasks, { index, total: 2 }, {})
+  );
+  const counts = shards.map(
+    (bucket) => bucket.filter((task) => task.taskId.endsWith('#lint')).length
+  );
+  expect(Math.min(...counts)).toBeGreaterThanOrEqual(12);
+});
