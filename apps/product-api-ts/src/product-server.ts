@@ -80,7 +80,6 @@ import { withSpan } from '@pkgs/observability-root-shared-ts/span';
 import { createHubPublisher } from '@pkgs/pubsub-websocket-server-ts/hub-publisher';
 import { isSecretStoreError } from '@pkgs/secret-store-shared-ts/is-secret-store-error';
 import { timerBackoff } from '@pkgs/sql-client-root-shared-ts/conflict-retry';
-import { InMemoryTtsProvider } from '@pkgs/tts-root-server-ts/in-memory-tts-provider';
 
 assert.registerCrashHandler(new ThrowingCrashHandler());
 
@@ -181,8 +180,14 @@ async function createMembershipBilling(
         resolveCheckoutProvider(readBillingProviderBinding(env), configured),
     });
   } catch (error) {
-    if (error instanceof MembershipProviderConfigError) {
-      throw new ConfigurationError(error.message);
+    if (
+      error instanceof MembershipProviderConfigError ||
+      error instanceof ConfigurationError
+    ) {
+      log.error('Invalid billing configuration. Purchases are disabled.', {
+        kind: error.name,
+      });
+      return null;
     }
     throw error;
   }
@@ -216,7 +221,6 @@ function buildServerEnv(args: {
   readonly databaseUrlOverride: ReturnType<
     typeof readOptionalDatabaseUrlOverride
   >;
-  readonly localStack: boolean;
 }): ServerEnv {
   const {
     env,
@@ -226,7 +230,6 @@ function buildServerEnv(args: {
     dbScope,
     serverUrl,
     databaseUrlOverride,
-    localStack,
   } = args;
   return {
     clock: wallClock,
@@ -241,8 +244,6 @@ function buildServerEnv(args: {
     kv: null,
     blob: objectStore,
     billing,
-    tts: localStack ? new InMemoryTtsProvider() : null,
-    llm: null,
     secrets: secretStore,
     auth: APP_AUTH_PROVIDER,
     moderation: shippedModerationRules(),
@@ -275,7 +276,6 @@ async function bootApp(env: ApiWorkerEnv): Promise<BootedApp> {
   const dbScope = appPostgresDbScope();
   const serverUrl = readOptionalApiUrlOverride(env);
   const databaseUrlOverride = readOptionalDatabaseUrlOverride(env);
-  const localStack = env['LOCALHOST_STACK'] === '1';
   const billing = await createMembershipBilling(env, secretStore);
   if (billing === null) {
     log.warn('no billing provider configured; billing routes will return 503');
@@ -289,7 +289,6 @@ async function bootApp(env: ApiWorkerEnv): Promise<BootedApp> {
     dbScope,
     serverUrl,
     databaseUrlOverride,
-    localStack,
   });
   const rooms = createRoomService(env.ROOM);
   const hosts = createServerHosts();

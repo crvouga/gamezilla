@@ -23,7 +23,6 @@
         "@pkgs/clock-shared-ts#src",
         "@pkgs/http-client-shared-ts#src",
         "@pkgs/kv-postgres-shared-ts#src",
-        "@pkgs/llm-openai-server-ts#src",
         "@pkgs/logger-shared-ts#src",
         "@pkgs/object-store-root-shared-ts#src",
         "@pkgs/object-store-s3-server-ts#src",
@@ -41,7 +40,7 @@
         "@pkgs/sync-engine-results-shared-ts#src",
         "@pkgs/sync-engine-server-ts#src",
         "@pkgs/sync-engine-shared-ts#src",
-        "@pkgs/tts-elevenlabs-server-ts#src",
+        "@pkgs/tts-root-server-ts#src",
         "@pkgs/turn-game-shared-ts#src",
         "@pkgs/uuid-shared-ts#src"
       ]

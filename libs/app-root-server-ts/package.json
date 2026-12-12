@@ -35,7 +35,6 @@
     "@pkgs/clock-shared-ts": "workspace:*",
     "@pkgs/http-client-shared-ts": "workspace:*",
     "@pkgs/kv-postgres-shared-ts": "workspace:*",
-    "@pkgs/llm-openai-server-ts": "workspace:*",
     "@pkgs/logger-shared-ts": "workspace:*",
     "@pkgs/object-store-root-shared-ts": "workspace:*",
     "@pkgs/object-store-s3-server-ts": "workspace:*",
@@ -53,7 +52,7 @@
     "@pkgs/sync-engine-results-shared-ts": "workspace:*",
     "@pkgs/sync-engine-server-ts": "workspace:*",
     "@pkgs/sync-engine-shared-ts": "workspace:*",
-    "@pkgs/tts-elevenlabs-server-ts": "workspace:*",
+    "@pkgs/tts-root-server-ts": "workspace:*",
     "@pkgs/turn-game-shared-ts": "workspace:*",
     "@pkgs/uuid-shared-ts": "workspace:*",
     "hono": "catalog:"

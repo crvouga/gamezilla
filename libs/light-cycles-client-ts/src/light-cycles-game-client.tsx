@@ -31,6 +31,7 @@ function sharedLead(position: string): string | undefined {
 
 const presentation = (name: () => string, riders: LightCyclesRiderCount) => ({
   name,
+  ruleReminder: () => t`Even your own trail is a wall.`,
   goal: () =>
     t`Outlast the other riders. Avoid trails, barriers and solid edges. Marked gates lead to the opposite edge.`,
   canFlip: false,
