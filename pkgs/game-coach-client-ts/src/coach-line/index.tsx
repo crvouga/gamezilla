@@ -35,7 +35,7 @@ export type CoachLineProps = Pick<
   readonly dataSet?: ComponentDataSet | undefined;
 };
 
-const PORTRAIT = 80;
+const PORTRAIT = 60;
 
 const GRADE_MOODS: Readonly<Record<MoveGrade, SpeakingAvatarProps['mood']>> = {
   brilliant: 'delighted',
@@ -93,15 +93,15 @@ export function CoachLine(props: CoachLineProps): JSX.Element {
           props.mood ?? (props.move ? GRADE_MOODS[props.move.grade] : undefined)
         }
         hushed={props.hushed}
-        numberOfLines={props.numberOfLines}
+        numberOfLines={props.numberOfLines ?? 3}
         fixedHeight={props.fixedHeight ?? true}
         dataSet={{ testid: 'coach-line', ...props.dataSet }}
         header={
-          <div class={styles['header']}>
-            <Show when={props.move}>
-              {(move) => <CoachLineHeader move={move()} />}
-            </Show>
-          </div>
+          props.move ? (
+            <div class={styles['header']}>
+              <CoachLineHeader move={props.move} />
+            </div>
+          ) : props.fixedHeight === false ? undefined : null
         }
       />
     </div>

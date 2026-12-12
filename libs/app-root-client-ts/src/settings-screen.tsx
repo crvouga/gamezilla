@@ -5,6 +5,7 @@ import {
   bugReportsOf,
   requestBugReport,
 } from '@pkgs/feedback-client-ts/request-bug-report';
+import { useOptionalTts } from '@pkgs/tts-root-client-ts/solid';
 import { useRouter } from '@pkgs/ui-root-client-ts/app-router';
 import type { JSX } from '@solidjs/web';
 import { type Accessor, createSignal, onCleanup } from 'solid-js';
@@ -31,6 +32,7 @@ function useBugReporting<T>(
 /** `/more`: wires `SettingsScreenView` to preferences and permissions. */
 export function SettingsScreen(): JSX.Element {
   const router = useRouter();
+  const coach = useOptionalTts();
   const connectivity = createConnectivity();
   const canViewBilling = useCan(PERMISSION.billingView);
   const { offline, setOffline } = useOfflinePreference();
@@ -38,6 +40,8 @@ export function SettingsScreen(): JSX.Element {
   const bugReport = useBugReporting(bugReports?.controller, null);
   return (
     <SettingsScreenView
+      coach={coach?.progress()}
+      repairCoach={coach?.repair}
       offline={offline()}
       connectivity={connectivity.status()}
       canViewBilling={canViewBilling()}

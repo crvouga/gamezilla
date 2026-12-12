@@ -30,7 +30,6 @@ test('the local client starts despite the retained database and API failing', as
 test('the front door retains web and diagnostics when other services fail', async () => {
   const services: DevelopmentServices = {
     postgres: null,
-    openai: null,
     s3: null,
     idp: null,
     billing: null,

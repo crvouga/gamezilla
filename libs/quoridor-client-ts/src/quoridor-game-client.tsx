@@ -32,6 +32,10 @@ function presentation(hill: boolean): GameClientPresentation {
     canFlip: false,
     cues: quoridorCues,
     name: () => (hill ? t`Quoridor: King of the Hill` : t`Classic Quoridor`),
+    ruleReminder: () =>
+      hill
+        ? t`Every player needs a path to the hill, even after a wall goes up.`
+        : t`Walls can lengthen a route, but every player needs a path across.`,
     goal: () =>
       hill
         ? t`Reach the central hill first. Walls slow the others down.`

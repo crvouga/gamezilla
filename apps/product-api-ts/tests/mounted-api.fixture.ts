@@ -31,8 +31,6 @@ export async function mountedApi() {
     kv: null,
     blob: new ObjectStoreImplInMemory(),
     billing: null,
-    tts: null,
-    llm: null,
     secrets: createRecordSecretStore({
       DATABASE_URL: 'postgresql://example.test/none',
       API_URL: 'https://api.example.test',

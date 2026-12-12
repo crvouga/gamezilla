@@ -33,7 +33,6 @@ describe('the group a route belongs to', () => {
     ['/api/room', 'room'],
     ['/api/billing/callback/:provider', 'billing'],
     ['/api/tts/audio/:hashWithExt', 'media'],
-    ['/api/llm/structured', 'media'],
     ['/api/observability/v1/:signal', 'telemetry'],
     ['/api/observatory-live/heartbeat', 'telemetry'],
     ['/api/health', 'machine'],

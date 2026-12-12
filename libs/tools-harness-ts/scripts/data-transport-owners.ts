@@ -73,11 +73,6 @@ export const DATA_TRANSPORT_OWNERS: readonly DataTransportOwner[] = [
     reason: 'installs the one HttpClient the engine and every port share',
   },
   {
-    path: 'libs/app-root-client-ts/src/app-services-provider.tsx',
-    category: 'BINARY_TRANSFER',
-    reason: 'hands the authenticated fetch to the speech client',
-  },
-  {
     path: 'libs/app-root-client-ts/src/start-browser-observability.ts',
     category: 'OBSERVABILITY',
     reason: 'builds the telemetry endpoint URLs for the browser exporters',
@@ -114,11 +109,6 @@ export const DATA_TRANSPORT_OWNERS: readonly DataTransportOwner[] = [
     path: 'libs/app-root-shared-ts/src/create-authenticated-fetch.ts',
     category: 'AUTH_BOOTSTRAP',
     reason: 'attaches the session credentials to the shared fetch',
-  },
-  {
-    path: 'libs/app-root-shared-ts/src/is-api-request-path.ts',
-    category: 'CONNECTIVITY_PROBE',
-    reason: 'tells an API request from a static asset request',
   },
   {
     path: 'libs/auth-client-ts/src/auth-bridge.tsx',

@@ -29,8 +29,8 @@ export class GameScreenHistory {
     return visit.screens.at(-1) ?? GAME_HOME_SCREEN;
   }
 
-  shows(space: string, id: string, over: boolean): boolean {
-    return this.space(space).shows(id, over);
+  shows(space: string, id: string, over: boolean, resume = false): boolean {
+    return this.space(space).shows(id, over, resume);
   }
 
   spent(space: string): Map<string, number> {
