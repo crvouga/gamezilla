@@ -72,12 +72,27 @@ const PLACE_MATCHES = [
   { field: 'country', score: 6, code: 'same_country' },
 ] as const;
 
+type PlaceField = (typeof PLACE_MATCHES)[number]['field'];
+
+const VISIBLE_PLACE_FIELDS: Record<
+  LocationVisibilityLevel,
+  ReadonlySet<PlaceField>
+> = {
+  city: new Set(['city', 'region', 'country']),
+  region: new Set(['region', 'country']),
+  country: new Set(['country']),
+  nobody: new Set(),
+};
+
 function scorePlaceMatch(
   row: Record<string, unknown>,
   viewer: ViewerSignal,
-  acc: ScoreAccum
+  acc: ScoreAccum,
+  locVis: LocationVisibilityLevel
 ): void {
+  const allowed = VISIBLE_PLACE_FIELDS[locVis];
   for (const { field, score, code } of PLACE_MATCHES) {
+    if (!allowed.has(field)) continue;
     const place = strOrNull(row[field]);
     if (place === null || !sameText(viewer[field], place)) continue;
     acc.score += score;
@@ -91,6 +106,7 @@ function scoreLocationSignals(
   row: Record<string, unknown>,
   viewer: ViewerSignal,
   distanceKm: number | null,
+  locVis: LocationVisibilityLevel,
   acc: ScoreAccum
 ): void {
   if (distanceKm !== null && distanceKm <= 50) {
@@ -98,7 +114,7 @@ function scoreLocationSignals(
     acc.reasons.push({ code: 'nearby', count: distanceKm });
     return;
   }
-  scorePlaceMatch(row, viewer, acc);
+  scorePlaceMatch(row, viewer, acc, locVis);
 }
 
 function scorePlayStyle(
@@ -145,7 +161,7 @@ function scoreCandidate(
         );
   const acc: ScoreAccum = { score: 0, reasons: [] };
   scoreSocialSignals(row, sharedMatches, acc);
-  scoreLocationSignals(row, viewer, distanceKm, acc);
+  scoreLocationSignals(row, viewer, distanceKm, locVis, acc);
   scorePlayStyle(row, viewer, acc);
   return {
     userId: String(row['id'] ?? ''),
