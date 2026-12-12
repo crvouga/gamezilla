@@ -4,6 +4,7 @@ import {
   notableGrade,
   reviewRead,
 } from '@libs/game-session-client-ts/coach-review-view';
+import { retryLines } from '@libs/game-session-client-ts/retry-lines';
 import {
   currentReviewQuery,
   reviewQuery,
@@ -133,4 +134,35 @@ test('delayed review rechecks the current game, position, grade and tactical evi
     missedCapture: true,
     missedMate: false,
   });
+});
+
+test('replay practice names the move and starts before the reviewed mistake', () => {
+  const record = {
+    id: 'review',
+    position: 'c4:1:06',
+    participants: [],
+    result: 'aborted' as const,
+    winners: [],
+    reason: '',
+    moves: [
+      { label: '1', before: 'c4:1:', after: 'c4:1:0' },
+      { label: '7', before: 'c4:1:0', after: 'c4:1:06' },
+    ],
+    setup: null,
+    hand: null,
+    endedAt: null,
+    matched: false,
+  };
+  const move = verdict(2, 'mistake', {
+    better: { action: '3', label: '4', reason: 'Take the center.' },
+  });
+  expect(retryLines(record, [move], 'white', 2)).toEqual([]);
+  expect(retryLines(record, [move], 'black', 2)).toEqual([
+    {
+      position: 'c4:1:0',
+      actions: ['3'],
+      title: 'Retry move 1',
+      explanation: 'Take the center.',
+    },
+  ]);
 });
