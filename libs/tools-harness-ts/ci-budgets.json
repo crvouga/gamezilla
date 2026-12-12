@@ -205,6 +205,9 @@
       "workflows": [
         {
           "file": "populate.yml"
+        },
+        {
+          "file": "typecheck-cache.yml"
         }
       ]
     },
