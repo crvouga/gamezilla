@@ -134,3 +134,32 @@ describe('WORKFLOW_DISPATCH', () => {
     dispatchRollsBackWithoutMain
   );
 });
+
+test('release indexes stay off the promotion path and leave cancellations to the watchdog', () => {
+  const deploy = deployWorkflow();
+  for (const job of [
+    'release-indexes',
+    'release-promote',
+    'release-promote-migration',
+  ]) {
+    expect(valueAt(deploy, 'jobs', job, 'needs')).toEqual([
+      'release-build',
+      'release-data',
+    ]);
+  }
+  expect(
+    valueAt(deploy, 'jobs', 'release-indexes', 'permissions', 'actions')
+  ).toBe('read');
+  expect(
+    stepsOf(deploy, 'release-indexes').some((step) =>
+      jsonString(step['run'])?.includes('ci-watchdog-cli')
+    )
+  ).toBe(false);
+  const watchdog = readYamlFixture(join(WORKFLOWS, 'ci-watchdog.yml'));
+  expect(valueAt(watchdog, 'on', 'schedule')).toEqual([
+    { cron: '*/5 * * * *' },
+  ]);
+  expect(
+    valueAt(watchdog, 'jobs', 'ci-watchdog', 'permissions', 'actions')
+  ).toBe('write');
+});
