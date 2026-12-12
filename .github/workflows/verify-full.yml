@@ -119,6 +119,9 @@ jobs:
               created=$(read_created)
             }
           fi
+          if [[ "${VERIFY_PROFILE:-}" == nightly ]]; then
+            STAGE_SECONDS=$(( STAGE_SECONDS - 120 ))
+          fi
           created_epoch=$(date -d "$created" +%s)
           deadline=$(( created_epoch + STAGE_SECONDS ))
           remaining=$(( deadline - $(date +%s) ))
