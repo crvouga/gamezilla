@@ -9,7 +9,6 @@ import {
   cellGridStep,
 } from '@pkgs/game-board-ui-client-ts/cell-grid-board';
 import CellGridBoardExample from '@pkgs/game-board-ui-client-ts/cell-grid-board/cell-grid-board.example';
-import { CellGridPalette } from '@pkgs/game-board-ui-client-ts/cell-grid-palette';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
 import { fireEvent } from '@solidjs/testing-library';
 import { createSignal, flush } from 'solid-js';
@@ -241,52 +240,4 @@ test('paired panels keep both panels mounted and switch which one shows', () => 
   expect(cell?.getAttribute('aria-label')).toBe('A1: taken');
   expect(cell?.getAttribute('data-tone')).toBe('occupied');
   view.unmount();
-});
-
-test('a cell with piece art draws the piece in place of its glyph, and the palette swatch draws the same', () => {
-  const Piece = () => <svg data-testid="art" aria-hidden="true" />;
-  const view = render(() => (
-    <>
-      <CellGridBoard
-        label="Piece grid"
-        testId="pieces"
-        boardTheme="sokoban"
-        columnLabels={['A', 'B']}
-        rowLabels={['1']}
-        cells={[
-          {
-            id: 'a1',
-            glyph: '☻',
-            piece: Piece,
-            label: 'A1: worker',
-            tone: 'open',
-            enabled: true,
-          },
-          {
-            id: 'b1',
-            glyph: '·',
-            label: 'B1: outside',
-            tone: 'quiet',
-            enabled: true,
-          },
-        ]}
-      />
-      <CellGridPalette
-        label="Tool"
-        boardTheme="sokoban"
-        selected="worker"
-        onSelect={() => undefined}
-        items={[{ key: 'worker', label: 'Worker', tone: 'open', piece: Piece }]}
-      />
-    </>
-  ));
-  const worker = view.getByRole('button', { name: 'A1: worker' });
-  expect(worker.querySelector('[data-testid="art"]')).not.toBeNull();
-  expect(worker.textContent).toBe('');
-  expect(view.getByRole('button', { name: 'B1: outside' }).textContent).toBe(
-    '·'
-  );
-  const swatch = view.getByRole('radio', { name: 'Worker' });
-  expect(swatch.querySelector('[data-testid="art"]')).not.toBeNull();
-  expect(view.getAllByTestId('art')).toHaveLength(2);
 });

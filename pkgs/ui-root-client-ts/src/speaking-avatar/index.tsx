@@ -279,6 +279,10 @@ function CoachSettings(props: {
   );
 }
 
+/**
+ * A face that says one line in a speech bubble, aloud when the voice is on.
+ * Pressing the head opens Coach settings.
+ */
 export function SpeakingAvatar(props: SpeakingAvatarProps): JSX.Element {
   const rest = speakingAvatarRest(props);
   const { t } = useLingui();
