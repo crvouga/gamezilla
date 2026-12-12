@@ -44,13 +44,27 @@ function completionSaved(props: PuzzlePackStageScreenViewProps): boolean {
   );
 }
 
+function SaveStatusMessage(
+  props: Pick<PuzzlePackStageScreenViewProps, 'saving' | 'changeError'>
+): JSX.Element {
+  const { t } = useLingui();
+  return (
+    <>
+      {props.saving
+        ? t`Saving your position…`
+        : props.changeError
+          ? t`Your previous position is still saved on this device.`
+          : t`Progress saved on this device.`}
+    </>
+  );
+}
+
 /** Where the last change stands: saved, or still being saved. */
 export function ContentAttemptSaveStatus(
   props: PuzzlePackStageScreenViewProps & {
     readonly announceOnly?: boolean | undefined;
   }
 ): JSX.Element {
-  const { t } = useLingui();
   const settled = () => props.announceOnly === true;
   const line = (
     <P
@@ -59,11 +73,10 @@ export function ContentAttemptSaveStatus(
       tone="secondary"
       dataSet={{ testid: 'content-position-save-status' }}
     >
-      {props.saving
-        ? t`Saving your position…`
-        : props.changeError
-          ? t`Your previous position is still saved on this device.`
-          : t`Progress saved on this device.`}
+      <SaveStatusMessage
+        saving={props.saving}
+        changeError={props.changeError}
+      />
     </P>
   );
   return (
@@ -108,24 +121,25 @@ function AttemptCompletion(props: PuzzlePackStageScreenViewProps): JSX.Element {
               : t`Puzzle solved`}
         </P>
         <P variant="caption">
-          {completionSaved(props) ? (
-            <>
-              <Text
-                variant="inherit"
-                role="status"
-                testId="content-position-save-status"
-              >
-                {t`Progress saved on this device.`}
-              </Text>{' '}
+          <Show
+            when={!props.playtest}
+            fallback={t`Return to the builder to validate and publish this puzzle.`}
+          >
+            <Text
+              variant="inherit"
+              role="status"
+              testId="content-position-save-status"
+            >
+              <SaveStatusMessage
+                saving={props.saving}
+                changeError={props.changeError}
+              />
+            </Text>
+            <Show when={completionSaved(props)}>
+              {' '}
               {t`You can keep playing or choose another puzzle.`}
-            </>
-          ) : props.playtest ? (
-            t`Return to the builder to validate and publish this puzzle.`
-          ) : props.saving ? (
-            t`Saving your position…`
-          ) : (
-            t`Your previous position is still saved on this device.`
-          )}
+            </Show>
+          </Show>
         </P>
       </Notice>
     </Show>

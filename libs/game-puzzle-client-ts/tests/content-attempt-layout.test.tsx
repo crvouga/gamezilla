@@ -7,6 +7,7 @@ import {
 import { present } from '@pkgs/assert-root-shared-ts/present';
 import { renderWithI18n } from '@pkgs/bun-test-solid-client-ts/render';
 import { cleanup, fireEvent, screen } from '@solidjs/testing-library';
+import { createSignal, flush } from 'solid-js';
 import { StageProviders } from './puzzle-stage-providers';
 
 afterEach(cleanup);
@@ -252,9 +253,10 @@ test('saved completion is a record on the progress screen, apart from the board 
 test('a saved completion says it is saved once, in its own notice', () => {
   mount(390, 'progress', { complete: true });
   const record = screen.getByTestId('content-attempt-complete');
-  const save = screen.getAllByTestId('content-position-save-status');
-  expect(save.length).toBe(1);
-  expect(record.contains(save[0] ?? null)).toBe(true);
+  const save = screen.getByTestId('content-position-save-status');
+  expect(screen.getByRole('status')).toBe(save);
+  expect(save.textContent).toBe('Progress saved on this device.');
+  expect(record.contains(save)).toBe(true);
   expect(record.textContent).toBe(
     'Completion savedProgress saved on this device. You can keep playing or choose another puzzle.'
   );
@@ -262,23 +264,53 @@ test('a saved completion says it is saved once, in its own notice', () => {
 
 test('a completed puzzle still being saved shows the pending position in its notice', () => {
   mount(390, 'progress', { complete: true, saving: true });
-  expect(screen.getByTestId('content-attempt-complete').textContent).toBe(
-    'Puzzle solvedSaving your position…'
-  );
+  const record = screen.getByTestId('content-attempt-complete');
+  const save = screen.getByTestId('content-position-save-status');
+  expect(screen.getByRole('status')).toBe(save);
+  expect(save.textContent).toBe('Saving your position…');
+  expect(record.contains(save)).toBe(true);
+  expect(record.textContent).toBe('Puzzle solvedSaving your position…');
   expect(screen.getAllByText('Saving your position…')).toHaveLength(1);
 });
 
-test('a completed puzzle with a save error shows the previous saved position in its notice', () => {
+test('a completed puzzle keeps the same save status region as the save settles', () => {
+  const [saving, setSaving] = createSignal(true);
+  const [changeError, setChangeError] = createSignal<string | null>(null);
   mount(390, 'progress', {
     complete: true,
-    changeError: 'The change was not saved.',
+    get saving() {
+      return saving();
+    },
+    get changeError() {
+      return changeError();
+    },
   });
-  expect(screen.getByTestId('content-attempt-complete').textContent).toBe(
+  const record = screen.getByTestId('content-attempt-complete');
+  const save = screen.getByTestId('content-position-save-status');
+  expect(screen.getByRole('status')).toBe(save);
+  expect(save.textContent).toBe('Saving your position…');
+
+  setSaving(false);
+  setChangeError('The change was not saved.');
+  flush();
+
+  expect(screen.getByRole('status')).toBe(save);
+  expect(save.textContent).toBe(
+    'Your previous position is still saved on this device.'
+  );
+  expect(record.contains(save)).toBe(true);
+  expect(record.textContent).toBe(
     'Puzzle solvedYour previous position is still saved on this device.'
   );
   expect(
     screen.getAllByText('Your previous position is still saved on this device.')
   ).toHaveLength(1);
+
+  setChangeError(null);
+  flush();
+
+  expect(screen.getByRole('status')).toBe(save);
+  expect(save.textContent).toBe('Progress saved on this device.');
 });
 
 // regression: puzzle-refused-move-claimed-saved
