@@ -1,8 +1,5 @@
 import { afterEach, expect, test } from 'bun:test';
-import {
-  SpaceControlSession,
-  SpaceDeviceControlBar,
-} from '@libs/spaces-client-ts/space-device-control-bar';
+import { SpaceControlSession } from '@libs/spaces-client-ts/space-device-control-bar';
 import { disconnectedGuests } from '@libs/spaces-client-ts/use-space-device-control';
 import { renderWithI18n } from '@pkgs/bun-test-solid-client-ts/render';
 import { ClockProvider } from '@pkgs/clock-client-ts/solid';
@@ -112,60 +109,67 @@ test('a guest cannot play while disconnected, checking the host or spectating', 
   ).toBe(true);
 });
 
-test('the follower has an explicit handoff and cannot take control offline', () => {
-  const time = createHarnessClock();
-  const [online, setOnline] = createSignal(true);
-  const [following, setFollowing] = createSignal(true);
-  let claims = 0;
-  renderWithI18n(() => (
-    <ClockProvider {...time}>
-      <ThemeProvider fixedLayout={{ width: 390, height: 844 }}>
-        <SpaceDeviceControlBar
-          online={online()}
-          following={following()}
-          onTakeControl={() => {
-            claims++;
-          }}
-        />
-      </ThemeProvider>
-    </ClockProvider>
-  ));
-  expect(
-    screen
-      .getByTestId('space-device-control-status')
-      .getAttribute('data-control')
-  ).toBe('following');
-  fireEvent.click(
-    screen.getByRole('button', { name: 'Take over on this device' })
-  );
-  expect(claims).toBe(1);
-  setOnline(false);
-  flush();
-  expect(
-    screen
-      .getByTestId('space-device-control-status')
-      .getAttribute('data-control')
-  ).toBe('offline');
-  expect(
-    screen
-      .getByRole('button', { name: 'Take over on this device' })
-      .hasAttribute('disabled')
-  ).toBe(true);
-  setOnline(true);
-  setFollowing(false);
-  flush();
-  expect(
-    screen
-      .getByTestId('space-device-control-status')
-      .getAttribute('data-control')
-  ).toBe('controlling');
-  expect(
-    screen.queryByRole('button', { name: 'Take over on this device' })
-  ).toBeNull();
-  expect(screen.getByTestId('space-device-control-status').textContent).toBe(
-    ''
-  );
-});
+test.each([390, 1440])(
+  'the follower has an explicit handoff and cannot take control offline at %ipx',
+  (width) => {
+    const time = createHarnessClock();
+    const [online, setOnline] = createSignal(true);
+    const [following, setFollowing] = createSignal(true);
+    let claims = 0;
+    renderWithI18n(() => (
+      <ClockProvider {...time}>
+        <ThemeProvider fixedLayout={{ width, height: 844 }}>
+          <SpaceControlSession
+            online={online()}
+            following={following()}
+            onTakeControl={() => {
+              claims++;
+            }}
+          >
+            <SpaceShell spaceName="Game" onMembers={() => {}} onBack={() => {}}>
+              <button type="button">Move</button>
+            </SpaceShell>
+          </SpaceControlSession>
+        </ThemeProvider>
+      </ClockProvider>
+    ));
+    expect(
+      screen
+        .getByTestId('space-device-control-status')
+        .getAttribute('data-control')
+    ).toBe('following');
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Take over on this device' })
+    );
+    expect(claims).toBe(1);
+    setOnline(false);
+    flush();
+    expect(
+      screen
+        .getByTestId('space-device-control-status')
+        .getAttribute('data-control')
+    ).toBe('offline');
+    expect(
+      screen
+        .getByRole('button', { name: 'Take over on this device' })
+        .hasAttribute('disabled')
+    ).toBe(true);
+    setOnline(true);
+    setFollowing(false);
+    flush();
+    expect(
+      screen
+        .getByTestId('space-device-control-status')
+        .getAttribute('data-control')
+    ).toBe('controlling');
+    expect(
+      screen.queryByRole('button', { name: 'Take over on this device' })
+    ).toBeNull();
+    expect(screen.getByTestId('space-device-control-status').textContent).toBe(
+      ''
+    );
+  }
+);
 
 test('mirrored game status remains readable while game buttons are disabled', () => {
   const time = createHarnessClock();

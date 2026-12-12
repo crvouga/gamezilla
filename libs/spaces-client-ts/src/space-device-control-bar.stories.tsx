@@ -212,7 +212,7 @@ export const TakeControl: Story = {
   },
   play: async ({ args, canvasElement }) => {
     await userEvent.click(
-      await within(canvasElement).findByRole('button', {
+      await within(canvasElement.ownerDocument.body).findByRole('button', {
         name: 'Take over on this device',
       })
     );
