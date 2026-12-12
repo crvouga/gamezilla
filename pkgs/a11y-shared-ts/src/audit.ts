@@ -16,6 +16,7 @@ import {
   linkName,
   menuitemName,
 } from './name-rules';
+import { withStableStyles } from './visibility';
 
 export const ACT_RULES: readonly ActRule[] = [
   buttonName,
@@ -35,6 +36,10 @@ export function auditTree(
   root: Element,
   rules: readonly ActRule[] = ACT_RULES
 ): ActFailure[] {
+  return withStableStyles(() => failuresIn(root, rules));
+}
+
+function failuresIn(root: Element, rules: readonly ActRule[]): ActFailure[] {
   const failures: ActFailure[] = [];
   for (const element of treeOrder(root)) {
     for (const rule of rules) {

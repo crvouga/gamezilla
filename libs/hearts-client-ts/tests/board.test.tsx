@@ -57,6 +57,8 @@ function passButton(): HTMLButtonElement {
   return button;
 }
 
+await prefetchDeferred();
+
 test('the viewer sits nearest, named as their own seat, with every seat around the table', () => {
   board({ orientation: 'red' });
   expect(byTestId('hearts-seat-red').getAttribute('data-position')).toBe(
@@ -161,7 +163,6 @@ test('the game automation passes three dealt cards once the hand becomes interac
     },
   });
   try {
-    await prefetchDeferred();
     await driver.launch();
     expect(await driver.get('board-card-4C').attribute('aria-disabled')).toBe(
       'true'
