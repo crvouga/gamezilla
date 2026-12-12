@@ -34,6 +34,7 @@ test('storybook integration: Sokoban maximum board input and frame evidence', as
 });
 
 // regression: sokoban-move-rebuilds-every-tile
+// regression: profile-wait-rule-restyles-every-page
 test('storybook integration: Sokoban dense maximum board input and frame evidence', async ({
   page,
 }, info) => {
