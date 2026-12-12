@@ -4,7 +4,7 @@ import {
   Gamepad2Icon,
   PowerIcon,
 } from '@pkgs/ui-root-client-ts/icons';
-import { expect, fn, userEvent, within } from 'storybook/test';
+import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
 import { SpaceStoppedScreenView } from './space-stopped-screen-view';
 import { LONG_NAME } from './spaces-story.example';
@@ -105,8 +105,17 @@ export const WithHistory: Story = {
     await expect(
       await canvas.findByTestId(Handles.spaceStoppedLastGame)
     ).toHaveTextContent('It stopped while on Word Tiles');
-    await expect(
-      canvas.getByTestId(Handles.spaceActivityList).querySelectorAll('li')
-    ).toHaveLength(3);
+    const list = canvas.getByTestId(Handles.spaceActivityList);
+    await waitFor(() =>
+      expect(
+        [...list.querySelectorAll('[data-component="TimelineEntry"]')].map(
+          (row) => row.textContent ?? ''
+        )
+      ).toEqual([
+        expect.stringContaining('The space stopped'),
+        expect.stringContaining('avery chose Word Tiles'),
+        expect.stringContaining('jordan joined'),
+      ])
+    );
   },
 };
