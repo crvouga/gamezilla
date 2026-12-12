@@ -82,7 +82,7 @@ test('focus and pointer previews identify the landing cell; navigation wraps and
   expect(document.activeElement).toBe(
     view.getByRole('button', { name: 'Column 1, 3 discs, full' })
   );
-  fireEvent.pointerEnter(second);
+  fireEvent.pointerMove(second);
   expect(board.getAttribute('data-preview-cell')).toBe('1');
   view.setInteractive(false);
   flush();
@@ -141,7 +141,7 @@ test('the column pointed at is tinted, and only its landing cell holds the disc'
   const previews = () => board.querySelectorAll('[data-preview="true"]');
   expect(second).toHaveAttribute('data-previewed', 'false');
   expect(previews()).toHaveLength(0);
-  fireEvent.pointerEnter(second);
+  fireEvent.pointerMove(second);
   expect(second).toHaveAttribute('data-previewed', 'true');
   expect(previews()).toHaveLength(1);
   expect(second.contains(previews()[0] ?? null)).toBe(true);
@@ -258,7 +258,7 @@ test('while a column would take the disc, the prompt names it', () => {
   const prompt = view.getByTestId('bare-board-prompt');
   const second = view.getByRole('button', { name: 'Column 2' });
   expect(prompt.textContent).toBe('Choose a column');
-  fireEvent.pointerEnter(second);
+  fireEvent.pointerMove(second);
   expect(prompt.textContent).toBe('Drop in column 2');
   fireEvent.pointerLeave(second);
   expect(prompt.textContent).toBe('Choose a column');
@@ -321,9 +321,9 @@ test('only a full column puts its words over the board', () => {
   });
   const prompt = view.getByTestId('bare-board-prompt');
   expect(prompt).toHaveAttribute('data-notice', 'false');
-  fireEvent.pointerEnter(view.getByRole('button', { name: 'Column 2' }));
+  fireEvent.pointerMove(view.getByRole('button', { name: 'Column 2' }));
   expect(prompt).toHaveAttribute('data-notice', 'false');
-  fireEvent.pointerEnter(view.getByRole('button', { name: 'Column 1' }));
+  fireEvent.pointerMove(view.getByRole('button', { name: 'Column 1' }));
   expect(prompt).toHaveAttribute('data-notice', 'true');
   expect(prompt.textContent).toBe('Column 1 is full');
   view.unmount();

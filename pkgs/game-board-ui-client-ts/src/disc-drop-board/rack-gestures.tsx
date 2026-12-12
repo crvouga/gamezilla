@@ -92,7 +92,8 @@ function bindCancellation(
   win?.addEventListener(
     'keydown',
     (event) => {
-      if (event.key === 'Escape') cancel();
+      if (event.key === 'Escape' || event.composedPath().includes(frame))
+        cancel();
     },
     options
   );

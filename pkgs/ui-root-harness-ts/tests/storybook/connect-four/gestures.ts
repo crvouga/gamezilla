@@ -87,6 +87,27 @@ async function cancelAim(page: Page, touch: boolean) {
   await expect(cell).toHaveAttribute('data-disc', '1');
   await expect(cell.locator('span')).toHaveCSS('animation-name', 'none');
 }
+async function switchToKeyboard(page: Page, touch: boolean) {
+  await openBoard(page, 'drop-a-disc', 'system');
+  const rack = board(page);
+  const before = await rack.getAttribute('data-cells');
+  const driver = await input(page, touch);
+  await column(page, 2).focus();
+  await driver.start(await center(page, 2));
+  await driver.move(await center(page, 4));
+  await expect(rack).toHaveAttribute('data-preview-cell', '17');
+  await page.keyboard.press('Home');
+  await expect(column(page, 1)).toBeFocused();
+  await driver.release();
+  await expect(rack).toHaveAttribute('data-cells', before ?? '');
+  await expect(rack).toHaveAttribute('data-preview-cell', '0');
+  await page.keyboard.press('Enter');
+  await expect(page.getByTestId('game-session-board-cell-0')).toHaveAttribute(
+    'data-disc',
+    '1'
+  );
+}
+
 async function cancelSwipe(page: Page, touch: boolean) {
   await openBoard(page, 'drop-a-disc', 'system');
   const rack = board(page);
@@ -109,6 +130,9 @@ async function cancelSwipe(page: Page, touch: boolean) {
 
 export function defineGestures(width: number) {
   test.describe(`Connect Four rack ${width}`, () => {
+    test('storybook integration: connect-four keyboard takes over a pending slide', async ({
+      page,
+    }) => switchToKeyboard(page, width === 390));
     test('storybook integration: connect-four vertical swipe and multi-touch cancellation', async ({
       page,
     }) => cancelSwipe(page, width === 390));

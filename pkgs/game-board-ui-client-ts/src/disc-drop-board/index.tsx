@@ -418,7 +418,10 @@ function ColumnButton(props: ColumnButtonProps): JSX.Element {
       aria-disabled={ariaBoolean(!props.board.interactive || full())}
       data-full={String(full())}
       data-previewed={String(destination() !== null)}
-      onPointerEnter={() => props.preview(props.column)}
+      onPointerMove={(event) => {
+        if (!event.buttons && event.pointerType !== 'touch')
+          props.preview(props.column);
+      }}
       onPointerLeave={() => props.preview(null)}
       onPointerCancel={() => props.preview(null)}
       onFocus={(event) =>
