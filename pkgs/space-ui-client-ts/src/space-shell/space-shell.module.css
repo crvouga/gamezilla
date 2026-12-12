@@ -41,18 +41,25 @@
 .controls:disabled {
   pointer-events: none;
 }
+.barViewActions {
+  display: flex;
+  flex: none;
+  gap: var(--ui-space-2);
+}
 .viewActions {
   flex: none;
   padding: var(--ui-space-xs) var(--ui-space-sm)
     calc(var(--ui-space-xs) + env(safe-area-inset-bottom, 0px));
 }
-.shell:has(.viewActions)
+.shell:has(.viewActions, .barViewActions)
   [data-game-information]:not(:has(p, [data-game-slot="history"] > *)),
-.shell:not(:has([data-game-fixed])) .viewActions,
+.shell:not(:has([data-game-fixed])) :is(.viewActions, .barViewActions),
 .shell:not(:has([data-can-flip="true"]))
-  .viewActions
+  :is(.viewActions, .barViewActions)
   [data-action="flip-board"],
-.shell:has(.viewActions) [data-game-fixed] > [data-game-slot="controls"],
+.shell:has(.viewActions, .barViewActions)
+  [data-game-fixed]
+  > [data-game-slot="controls"],
 .shell:has([data-action="focus-board"][aria-pressed="true"])
   :is(
     [data-game-heading],

@@ -62,6 +62,7 @@ export function useBoardView() {
 export function BoardViewActions(props: {
   readonly canFlip?: boolean | undefined;
   readonly focus?: boolean | undefined;
+  readonly size?: 'sm' | undefined;
 }): JSX.Element {
   const view = useBoardView();
   const [focused, setFocused] = createSignal(false);
@@ -74,6 +75,7 @@ export function BoardViewActions(props: {
             <Button
               title={t`Flip board`}
               icon={RefreshCwIcon}
+              size={props.size}
               intent="neutral"
               variant="outline"
               aria-pressed={current.flipped()}
@@ -85,6 +87,7 @@ export function BoardViewActions(props: {
             <Button
               title={focused() ? t`Show details` : t`Focus board`}
               icon={focused() ? Minimize2Icon : Maximize2Icon}
+              size={props.size}
               intent="neutral"
               variant="outline"
               aria-pressed={focused()}
@@ -231,7 +234,7 @@ export function SpaceShell(props: SpaceShellProps): JSX.Element {
           {props.children}
         </fieldset>
       </main>
-      <Show when={session?.readOnly}>
+      <Show when={session?.readOnly && mode() !== 'wide'}>
         <div class={styles['viewActions']} data-view-actions>
           <GameCommandBar>
             <BoardViewActions canFlip focus />
@@ -506,6 +509,7 @@ function Where(props: SpaceBarProps): JSX.Element {
 export function SpaceBar(props: SpaceBarProps): JSX.Element {
   const { t } = useLingui();
   const session = useSpaceSessionStatus();
+  const mode = useLayoutMode();
   const globalStatus = useAppFrameGlobalStatus();
   const notifications = useAppFrameNotifications();
   return (
@@ -528,6 +532,11 @@ export function SpaceBar(props: SpaceBarProps): JSX.Element {
           {notifications()}
           {globalStatus()}
           {session?.toolbar}
+          <Show when={session?.readOnly && mode() === 'wide'}>
+            <div class={styles['barViewActions']}>
+              <BoardViewActions canFlip focus size="sm" />
+            </div>
+          </Show>
         </div>
         <SpaceTools {...props} />
       </Bar>
