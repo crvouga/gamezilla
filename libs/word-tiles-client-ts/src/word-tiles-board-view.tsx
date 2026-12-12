@@ -196,14 +196,19 @@ function DraftBoard(props: {
     <Show
       when={props.draft.position()}
       fallback={
-        <StackVertical gap="xs">
-          <P>{t`This game cannot be shown by this app. Check your app version, install an available update, then reopen this game.`}</P>
-          <TextLink
-            href="/more/about"
-            variant="standalone"
-            testId={`${props.draft.props.testId}-app-info`}
-          >{t`Check app version`}</TextLink>
-        </StackVertical>
+        <Notice
+          tone="warning"
+          dataSet={{ testid: `${props.draft.props.testId}-unreadable` }}
+        >
+          <StackVertical gap="sm">
+            <P role="alert">{t`This game cannot be shown by this app. Check your app version, install an available update, then reopen this game.`}</P>
+            <TextLink
+              href="/more/about"
+              variant="standalone"
+              testId={`${props.draft.props.testId}-app-info`}
+            >{t`Check app version`}</TextLink>
+          </StackVertical>
+        </Notice>
       }
     >
       {(position) => (
