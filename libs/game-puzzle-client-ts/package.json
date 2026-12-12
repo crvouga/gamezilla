@@ -53,7 +53,6 @@
     "@pkgs/space-ui-client-ts": "workspace:*",
     "@pkgs/sql-root-shared-ts": "workspace:*",
     "@pkgs/sync-engine-client-ts": "workspace:*",
-    "@pkgs/tts-root-client-ts": "workspace:*",
     "@pkgs/turn-game-client-ts": "workspace:*",
     "@pkgs/turn-game-shared-ts": "workspace:*",
     "@pkgs/ui-root-client-ts": "workspace:*",

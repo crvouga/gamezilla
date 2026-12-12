@@ -412,6 +412,13 @@ export class SimulationReplica {
       interpolate === undefined || fraction >= 1
         ? timeline.present()
         : interpolate(timeline.previous(), timeline.present(), fraction);
+    if (
+      this.options.simulation.presentation?.canPresentPrediction?.(
+        timeline.confirmed(),
+        state
+      ) === false
+    )
+      return this.rendered === null ? timeline.confirmed() : null;
     this.rendered = { epoch: snapshot.epoch, tick: tick - 1 + fraction };
     this.recordInputRender(now);
     return state;

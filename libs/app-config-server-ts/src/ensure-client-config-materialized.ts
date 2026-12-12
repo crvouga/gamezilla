@@ -14,7 +14,6 @@ type ProductSettings = {
   readonly apple: boolean;
   readonly billing: boolean;
   readonly tts: boolean;
-  readonly llm: boolean;
   readonly googleWebClientId: string | null;
   readonly pubsubUrl: string | null;
   readonly billingGracePeriodMs: number;
@@ -72,10 +71,6 @@ function buildDesiredRows(desired: DesiredClientConfig): readonly DesiredRow[] {
     {
       id: ClientConfigKey.ttsEnabled,
       value: desired.tts,
-    },
-    {
-      id: ClientConfigKey.llmEnabled,
-      value: desired.llm,
     },
     {
       id: ClientConfigKey.pubsubUrl,

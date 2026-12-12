@@ -114,6 +114,8 @@ export const chessPresentation: GameClientPresentation = {
   canFlip: true,
   cues: 'board-owned',
   name: () => t`chess`,
+  ruleReminder: () =>
+    t`In check? Move the king, block the check, or take the attacker.`,
   goal: () => t`Checkmate the other king to win.`,
   coach: async () =>
     (await import('./chess-coach')).chessCoach satisfies ChessCoach,

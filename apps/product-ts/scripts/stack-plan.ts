@@ -20,7 +20,6 @@ export type StackPlan = {
     readonly billing: number;
     readonly web: number | null;
     readonly postgres: number;
-    readonly openAi: number;
     readonly s3: number;
     readonly observability: {
       readonly collector: number;
@@ -57,7 +56,6 @@ export async function createStackPlan(
       billing: take(),
       web: options.withWeb ? take(options.webPort ?? 0) : null,
       postgres: take(),
-      openAi: take(),
       s3: take(),
       observability: { collector: take(), tempo: take(), grafana: take() },
       apiNodes: Array.from({ length: options.apiNodes }, () => take()),

@@ -9,7 +9,8 @@ import {
 import { useGameCues } from '@pkgs/turn-game-client-ts/use-game-cues';
 import type { GameArrival } from '@pkgs/turn-game-shared-ts/game-presentation';
 import type { GameSide } from '@pkgs/turn-game-shared-ts/game-rules';
-import { type Accessor, createMemo } from 'solid-js';
+import { useCoachCue } from '@pkgs/ui-root-client-ts/coach-voice';
+import { type Accessor, createEffect, createMemo, untrack } from 'solid-js';
 import { gameSessionDrawToAnswer } from './game-frame-play';
 import { awayOpponent } from './use-frame-play';
 import type { GameSessionScreenModel } from './use-game-session-screen';
@@ -83,6 +84,19 @@ export function useSessionCues(
   model: GameSessionScreenModel,
   watchers: Accessor<number>
 ): Accessor<GameArrival | null> {
+  const say = useCoachCue(() => model.current()?.id ?? '');
+  createEffect(model.current, (game, before) => {
+    if (!game || game.id !== before?.id || untrack(model.mySide) === null)
+      return;
+    if (before.status === 'configuring' && game.status === 'active')
+      say({ concept: 'gameStarted' });
+    if (before.status === 'active' && game.status === 'completed') {
+      say({
+        concept: 'gameEnded',
+        outcome: sessionEnding(game, untrack(model.mySide)),
+      });
+    }
+  });
   return useGameCues(
     createMemo(() =>
       sessionMoment({
