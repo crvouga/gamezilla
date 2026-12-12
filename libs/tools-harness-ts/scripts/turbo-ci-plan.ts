@@ -110,6 +110,15 @@ function estimatedTaskCost(taskId: string, costs: TaskCosts): number {
   return recorded === undefined ? floor : Math.max(1, floor, recorded);
 }
 
+function runnerLoad(task: DryRunTask, cost: number): number {
+  const workers = /\bbun\s+test\b.*?\s--parallel[= ]([1-9]\d*)\b/.exec(
+    task.command
+  );
+  if (workers === null) return cost;
+  const extraWorkers = Math.min(2, Number(workers[1]) - 1);
+  return cost * (1 + extraWorkers);
+}
+
 function runnerForTask(loads: readonly number[]) {
   let buildRunner: number | undefined;
   const paired = new Map<string, number>();
@@ -170,7 +179,7 @@ export function partitionPrTasks(
     if (task.taskId.endsWith('#test') && cost >= 30) assigned = longTests;
     const target = chooseRunner(task, assigned);
     buckets[target]?.push(task);
-    loads[target] = (loads[target] ?? 0) + cost;
+    loads[target] = (loads[target] ?? 0) + runnerLoad(task, cost);
   }
   return buckets[shard.index - 1] ?? [];
 }
