@@ -20,6 +20,30 @@ export function puzzleElapsedMs(args: {
   return Math.max(0, Math.trunc(end - startedAtMs));
 }
 
+export type PuzzleClockStretch = {
+  readonly bankedMs: number;
+  readonly sinceMs: number;
+};
+
+export function puzzleSpentMs(
+  stretch: PuzzleClockStretch,
+  nowMs: number
+): number {
+  return stretch.bankedMs + Math.max(0, Math.trunc(nowMs - stretch.sinceMs));
+}
+
+export function puzzleRestingElapsedMs(args: {
+  readonly spentMs: number | undefined;
+  readonly startedAtMs: number | null;
+  readonly endedAtMs: number | null;
+}): number | null {
+  const { startedAtMs, endedAtMs } = args;
+  if (startedAtMs === null) return null;
+  if (args.spentMs !== undefined) return args.spentMs;
+  if (endedAtMs === null) return 0;
+  return puzzleElapsedMs({ startedAtMs, endedAtMs, nowMs: endedAtMs });
+}
+
 export function wholeSecondsMs(elapsedMs: number): number {
   return Math.floor(Math.max(0, elapsedMs) / 1000) * 1000;
 }

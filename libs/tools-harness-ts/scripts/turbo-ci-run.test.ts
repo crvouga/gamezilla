@@ -15,6 +15,8 @@ import {
 } from './turbo-ci-run';
 import { prExecutionBudget, prTaskThreads } from './turbo-ci-threads';
 
+const GIB = 1024 ** 3;
+
 describe('turbo-ci-run cache flags', () => {
   test('hasRemoteCreds requires a non-blank token', () => {
     expect(hasRemoteCreds({})).toBe(false);
@@ -175,9 +177,16 @@ test('local and remote verifications bound nested native thread pools identicall
 
 // regression: local-verify-thread-oversubscription
 test('task slots reserve CPU capacity for nested native workers', () => {
-  expect(defaultVerifyConcurrency(12, 4)).toBe(8);
-  expect(defaultVerifyConcurrency(2, 1)).toBe(1);
-  expect(defaultVerifyConcurrency(64, 4)).toBe(60);
+  expect(defaultVerifyConcurrency(12, 4, 256 * GIB)).toBe(8);
+  expect(defaultVerifyConcurrency(2, 1, 256 * GIB)).toBe(1);
+  expect(defaultVerifyConcurrency(64, 4, 256 * GIB)).toBe(60);
+});
+
+// regression: local-verify-cgroup-memory-oversubscription
+test('the default turbo concurrency fits inside the agent memory budget', () => {
+  expect(defaultVerifyConcurrency(24, 4, 17885253632)).toBe(4);
+  expect(defaultVerifyConcurrency(24, 4, 64 * GIB)).toBe(20);
+  expect(defaultVerifyConcurrency(24, 4, 4 * GIB)).toBe(1);
 });
 
 describe('turbo UI', () => {

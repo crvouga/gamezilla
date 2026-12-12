@@ -16,6 +16,7 @@ import { gameSessionChoiceWaits } from '@libs/game-session-shared-ts/game-sessio
 import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
 import { useSyncedProfiles } from '@libs/profile-client-ts/use-synced-profiles';
 import { useSpaceRoomSessionId } from '@libs/spaces-client-ts/space-room-context';
+import { useShownInMode } from '@libs/spaces-client-ts/use-mode-visit';
 import { useSpaceCan } from '@libs/spaces-client-ts/use-space-can';
 import { useSpaceDecision } from '@libs/spaces-client-ts/use-space-decision';
 import { useSpaceRoomSelector } from '@libs/spaces-client-ts/use-space-room-selector';
@@ -86,10 +87,25 @@ function useSelectedGameSessions(
   });
 }
 
+function useShownGameSessions(
+  visible: Accessor<GameSessions>
+): Accessor<GameSessions> {
+  const current = useShownInMode(
+    () => visible().current,
+    (game) => game.id,
+    gameSessionTerminal
+  );
+  return createMemo(() => ({ ...visible(), current: current() }));
+}
+
 function useGameSessionSelection(gameId: Accessor<string>, mode: PlayMode) {
   const roomGames = useSpaceRoomSelector(GameSessionsAttr.from);
   const visible = useVisibleGameSessions(roomGames);
-  const games = useSelectedGameSessions(visible, gameId, mode);
+  const games = useSelectedGameSessions(
+    useShownGameSessions(visible),
+    gameId,
+    mode
+  );
   const current = createMemo(() => games().current);
   return { roomGames, visible, games, current };
 }

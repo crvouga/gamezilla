@@ -5,6 +5,7 @@ import {
   type PuzzlePlayStatus,
 } from '@libs/game-puzzle-shared-ts/play-attr';
 import { ClearPuzzlePlay } from '@libs/game-puzzle-shared-ts/play-messages';
+import { PuzzleResultAttr } from '@libs/game-puzzle-shared-ts/play-result';
 import { LINKED_PUZZLE_PARAM } from '@libs/game-puzzle-shared-ts/puzzle-link';
 import { useUnlock } from '@libs/permissions-client-ts/unlock';
 import {
@@ -35,6 +36,7 @@ import { usePuzzleResultRecorded } from './use-puzzle-result-recorded';
 import { useIsPuzzleDriver } from './use-puzzle-space-role';
 import type { RatedStartGate } from './use-rated-start-gate';
 import { useRatedStartGate } from './use-rated-start-gate';
+import { useRoomAttemptKept } from './use-room-attempt-kept';
 
 export type PuzzlePlacement = {
   activePuzzleId: Accessor<string | null>;
@@ -117,12 +119,32 @@ type PlacementFacts = Omit<
 >;
 type PlacementBoard = Omit<PlacementCommit, 'seed' | 'decision'>;
 
+type FinishedRoomState = {
+  readonly recorded: Accessor<boolean>;
+  readonly activePuzzleId: Accessor<string | null>;
+  readonly attemptSeed: Accessor<number>;
+};
+
+function finishedRoomBehind(
+  args: PuzzlePlacementInput,
+  state: FinishedRoomState
+): boolean {
+  const kept = args.seenAttempt();
+  return (
+    !kept &&
+    args.roomReady() &&
+    state.recorded() &&
+    args.canPick() &&
+    args.roomFinished() &&
+    state.activePuzzleId() === null &&
+    state.attemptSeed() === 0
+  );
+}
+
 function placementFacts(
   args: PuzzlePlacementInput,
-  state: {
+  state: FinishedRoomState & {
     recordReady: Accessor<boolean>;
-    active: Accessor<string | null>;
-    seed: Accessor<number>;
     next: ReturnType<typeof useNextPuzzleId>;
     linked: Accessor<string | null>;
     ratingsLoading: Accessor<boolean>;
@@ -131,9 +153,10 @@ function placementFacts(
   if (!args.roomReady() || state.ratingsLoading()) return null;
   if (args.roomFinished() && !args.seenAttempt() && !state.recordReady())
     return null;
+  if (finishedRoomBehind(args, state)) return null;
   return {
-    active: state.active(),
-    seed: state.seed(),
+    active: state.activePuzzleId(),
+    seed: state.attemptSeed(),
     nextId: state.next.puzzleId(),
     room: args.roomPuzzleId(),
     nextLoading: state.next.loading(),
@@ -156,28 +179,13 @@ function placeFrom(facts: PlacementFacts, board: PlacementBoard): void {
 
 function useAdvanceFinishedPuzzle(
   args: PuzzlePlacementInput,
-  state: {
-    activePuzzleId: Accessor<string | null>;
-    attemptSeed: Accessor<number>;
-    recorded: Accessor<boolean>;
+  state: FinishedRoomState & {
     setAvoidFinishedId: Setter<string | null>;
     setAttemptSeed: Setter<number>;
   }
 ): void {
   createEffect(
-    () => {
-      if (
-        !args.roomReady() ||
-        !state.recorded() ||
-        !args.canPick() ||
-        !args.roomFinished() ||
-        args.seenAttempt()
-      )
-        return null;
-      if (state.activePuzzleId() !== null || state.attemptSeed() !== 0)
-        return null;
-      return args.roomPuzzleId();
-    },
+    () => (finishedRoomBehind(args, state) ? args.roomPuzzleId() : null),
     (finished) => {
       if (finished === null) return;
       state.setAvoidFinishedId(finished);
@@ -243,9 +251,10 @@ function usePlacementCycle(
   createEffect(
     () =>
       placementFacts(args, {
+        recorded: state.recorded,
         recordReady: state.recordReady,
-        active: state.activePuzzleId,
-        seed: state.attemptSeed,
+        activePuzzleId: state.activePuzzleId,
+        attemptSeed: state.attemptSeed,
         next: state.next,
         linked: state.linked,
         ratingsLoading: state.ratingsLoading,
@@ -437,6 +446,7 @@ export function useDriverPlacement(
   const roomSynced = useSpaceRoomSelector(RoomMetaAttr.isSynced.from);
   const { status: syncStatus } = useSyncEngine();
   const memory = usePuzzleAttemptMemory();
+  const roomAttempt = useSpaceRoomSelector(PuzzleResultAttr.attempt.from);
   const roomResumable = createMemo(
     () => roomStatus() !== PUZZLE_PLAY_STATUS.idle
   );
@@ -452,7 +462,11 @@ export function useDriverPlacement(
         roomStatus() !== PUZZLE_PLAY_STATUS.idle ||
         !syncStatus().online),
     roomFinished: () => isFinishedPuzzleStatus(roomStatus()),
-    seenAttempt: memory.seen,
+    seenAttempt: useRoomAttemptKept({
+      attempt: roomAttempt,
+      status: roomStatus,
+      playedHere: memory.seen,
+    }),
     poolReady,
     canPick,
     gate,

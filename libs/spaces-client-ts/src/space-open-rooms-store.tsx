@@ -230,6 +230,10 @@ export function useSpaceOpenRooms(): SpaceOpenRoomsApi {
   return ctx;
 }
 
+export function useOptionalSpaceOpenRooms(): SpaceOpenRoomsApi | null {
+  return useContext(SpaceOpenRoomsContext);
+}
+
 export function useSpaceOpenRoomsRegistry(): SpaceOpenRoomsRegistrySetter {
   const setEntry = useContext(SpaceOpenRoomsRegistryContext);
   if (setEntry === null) {

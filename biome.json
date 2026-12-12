@@ -1045,6 +1045,7 @@
         "!**/pkgs/fs-server-ts/src/**",
         "!**/pkgs/quint-server-ts/src/**",
         "!**/pkgs/dev-owner-server-ts/src/**",
+        "!**/pkgs/os-server-ts/src/memory-budget.ts",
         "!**/pkgs/alloy-server-ts/src/**",
         "!**/pkgs/dmn-server-ts/src/**",
         "!**/pkgs/openslo-server-ts/src/**",
