@@ -1,6 +1,6 @@
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import {
-  ActivityIcon,
+  DoorOpenIcon,
   Gamepad2Icon,
   PowerIcon,
 } from '@pkgs/ui-root-client-ts/icons';
@@ -66,7 +66,7 @@ export const BackToSpaces: Story = {
 /** What this device kept of the space: the game it was on and its activity. */
 export const WithHistory: Story = {
   args: {
-    lastGame: 'Word Ladder',
+    lastGame: 'Word Tiles',
     days: [
       {
         key: 'today',
@@ -74,24 +74,24 @@ export const WithHistory: Story = {
         rows: [
           {
             id: '3:0',
-            text: 'The space ended',
+            text: 'The space stopped',
             time: '6:15 AM',
             icon: PowerIcon,
             tone: 'warning',
           },
           {
             id: '2:0',
-            text: 'avery chose Word Ladder',
+            text: 'avery chose Word Tiles',
             time: '6:12 AM',
             icon: Gamepad2Icon,
-            tone: 'neutral',
+            tone: 'brand',
           },
           {
             id: '1:0',
             text: 'jordan joined',
             time: '6:10 AM',
-            icon: ActivityIcon,
-            tone: 'neutral',
+            icon: DoorOpenIcon,
+            tone: 'success',
           },
         ],
       },
@@ -101,7 +101,7 @@ export const WithHistory: Story = {
     const canvas = within(canvasElement);
     await expect(
       await canvas.findByTestId(Handles.spaceStoppedLastGame)
-    ).toHaveTextContent('It stopped while on Word Ladder');
+    ).toHaveTextContent('It stopped while on Word Tiles');
     await expect(
       canvas.getByTestId(Handles.spaceActivityList).querySelectorAll('li')
     ).toHaveLength(3);
