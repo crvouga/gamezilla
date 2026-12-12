@@ -75,6 +75,7 @@ export async function waitGameSessionChoice(
   }
   for (let turn = 0; turn < 1_000; turn += 1) {
     const probe = await readGameSessionProbe(s, actor);
+    if(turn===999) console.log("DEBUGGAME",control,raw,JSON.stringify(probe)?.slice(-800));
     if (probe?.receipt.request === raw && !probe.receipt.pending)
       return probe.receipt.reason;
     if (probe?.receipt.request === raw && probe.waiting) return '';

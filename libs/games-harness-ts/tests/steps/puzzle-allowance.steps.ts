@@ -1,3 +1,4 @@
+import { actorPage } from '@libs/harness-ts/actor-page';
 import { expect } from 'bun:test';
 import {
   readLocalPuzzleStartLedger,
@@ -112,7 +113,7 @@ Then(
   '{actor} has a puzzle on the board within {int} seconds',
   async (w, actor: Actor, seconds: number) => {
     await w.s.apply(focusActor, actor);
-    await w.s.until((surf) => readPuzzleOnBoard(surf, actor), {
+    await w.s.until(async (surf) => {const id=await readPuzzleOnBoard(surf,actor); if(!id) console.log('DEBUGBOARD', (await actorPage(surf,actor)).textContent?.slice(-800)); return id}, {
       maxMs: seconds * SECOND_MS,
       pred: (id) => id !== null,
     });
