@@ -3,7 +3,8 @@ import {
   encodePuzzle,
   readPuzzle,
 } from '@libs/word-tiles-shared-ts/word-tiles-puzzle';
-import { fn } from 'storybook/test';
+import { createSignal } from 'solid-js';
+import { expect, fn, userEvent, within } from 'storybook/test';
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
 import { CAT_AND_TOE } from './word-tiles-board-view.example';
 import { WordTilesPuzzleEditorView } from './word-tiles-puzzle-editor';
@@ -60,3 +61,31 @@ export const Disabled: Story = {
  * the draft's kept copies from right beside the message.
  */
 export const Unreadable: Story = { args: { definition: 'not a puzzle' } };
+
+export const BuildRelay: Story = {
+  render: (args) => {
+    const [definition, setDefinition] = createSignal(args.definition);
+    return (
+      <WordTilesPuzzleEditorView
+        {...args}
+        definition={definition()}
+        onChange={setDefinition}
+      />
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(
+      canvas.getByRole('button', { name: 'Create a three-rack relay' })
+    );
+    const field = await canvas.findByLabelText('Second rack');
+    await userEvent.clear(field);
+    await userEvent.type(field, 'cat?');
+    await expect(field).toHaveValue('CAT?');
+    await userEvent.click(
+      canvas.getByRole('button', { name: 'Switch to one move' })
+    );
+    await canvas.findByRole('button', { name: 'Create a three-rack relay' });
+    await expect(canvas.queryByLabelText('Second rack')).toBeNull();
+  },
+};

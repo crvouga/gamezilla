@@ -1,4 +1,4 @@
-import { expect, within } from 'storybook/test';
+import { expect, waitFor, within } from 'storybook/test';
 import { assertClear } from './word-tiles-geometry.example';
 
 export async function expectBlankTargets(
@@ -11,6 +11,14 @@ export async function expectBlankTargets(
   ).toHaveLength(1);
   const dialog = canvas.getByRole('dialog', {
     name: 'Choose the letter your blank plays',
+  });
+  await waitFor(async () => {
+    const first = canvas
+      .getByTestId(`${testId}-blank-A`)
+      .getBoundingClientRect();
+    await expect(Math.min(first.width, first.height)).toBeGreaterThanOrEqual(
+      44
+    );
   });
   const context = canvas.getByTestId(`${testId}-blank-context`);
   await assertClear(context);

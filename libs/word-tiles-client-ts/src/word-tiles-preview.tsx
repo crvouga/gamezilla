@@ -119,7 +119,7 @@ export function previewCandidate(
     : { ...base, checked: true, playable: true, message: points };
 }
 
-function scoreLine(score: {
+export function scoreLine(score: {
   readonly words: readonly ScoredWord[];
   readonly bonus: number;
   readonly total: number;

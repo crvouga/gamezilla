@@ -17,35 +17,16 @@ export const States: StoryObj = {
   render: () => <Example />,
 };
 
-async function chooseView(canvasElement: HTMLElement, name: string) {
-  const canvas = within(canvasElement);
-  const view = canvas.queryByRole('button', {
-    name: 'Board tools: zoom and find a square',
-  });
-  if (view) await userEvent.click(view);
-  const tools = view
-    ? within(
-        await within(canvasElement.ownerDocument.body).findByRole('dialog', {
-          name: 'Board tools',
-        })
-      )
-    : canvas;
-  await userEvent.click(tools.getByRole('button', { name }));
-}
-
-/** Enlarge the same board, place a tile, then retain it in the overview. */
-export const EnlargedPlacement: StoryObj = {
+export const RackPlacement: StoryObj = {
   tags: ['viewport-responsive'],
   render: () => <Example />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await userEvent.click(canvas.getByRole('button', { name: 'S, 1 point' }));
-    await chooseView(canvasElement, 'Enlarge board');
     await userEvent.click(canvas.getByRole('button', { name: 'e3, empty' }));
     await expect(
       canvas.getByRole('button', { name: 'S 1, e3, tentative' })
     ).toHaveAttribute('data-state', 'tentative');
-    await chooseView(canvasElement, 'Fit board');
     await expect(
       canvas.getByRole('button', { name: 'S 1, e3, tentative' })
     ).toHaveFocus();

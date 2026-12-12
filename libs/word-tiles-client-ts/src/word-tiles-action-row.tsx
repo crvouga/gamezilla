@@ -96,9 +96,7 @@ function isPrimary(action: WordTilesRowAction): boolean {
 
 function toolIds(actions: readonly WordTilesRowAction[]): readonly string[] {
   const ids = actions.map((action) => action.id);
-  return ids.includes('exchange-cancel')
-    ? ['exchange-cancel']
-    : ids.filter((id) => id === 'shuffle' || id === 'recall');
+  return ids.includes('exchange-cancel') ? ['exchange-cancel'] : [];
 }
 
 function restIds(actions: readonly WordTilesRowAction[]): readonly string[] {
@@ -151,9 +149,7 @@ function MoreList(props: {
 }
 
 /**
- * The rack's commands as one even row under it: the rack tools (shuffle,
- * recall), the move in the middle, and everything rarer (undo, pass,
- * exchange) behind More actions. Choosing one closes the list and returns
+ * The rack's commands with the move exposed and bulk actions in More. Choosing one closes the list and returns
  * focus to its button, as does Escape.
  */
 export function WordTilesActionRow(props: {

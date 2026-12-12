@@ -126,10 +126,29 @@ export function pressTile(candidate: Candidate, tile: number): Candidate {
       : [...candidate.exchange, tile];
     return { ...candidate, exchange: chosen };
   }
-  if (isPlaced(candidate, tile)) return candidate;
+  const placed = candidate.placed.find((p) => p.tile === tile);
+  if (placed) return pressCell(candidate, placed.cell);
   const selected = candidate.selected;
   if (selected === tile) return { ...candidate, selected: null };
   if (selected === null) return { ...candidate, selected: tile };
+  return swapRackTiles(candidate, selected, tile);
+}
+
+export function swapRackTiles(
+  candidate: Candidate,
+  selected: number,
+  tile: number
+): Candidate {
+  if (
+    candidate.exchange !== null ||
+    candidate.blankAt !== null ||
+    selected === tile ||
+    !candidate.order.includes(selected) ||
+    !candidate.order.includes(tile) ||
+    isPlaced(candidate, selected) ||
+    isPlaced(candidate, tile)
+  )
+    return candidate;
   const order = candidate.order.map((id) =>
     id === tile ? selected : id === selected ? tile : id
   );
@@ -261,4 +280,32 @@ export function candidateProposal(candidate: Candidate): string | null {
       : formatProposal({ kind: 'exchange', tiles: candidate.exchange });
   if (candidate.placed.length === 0 || candidate.blankAt !== null) return null;
   return formatProposal({ kind: 'place', tiles: candidate.placed });
+}
+
+export function moveDraftTile(
+  candidate: Candidate,
+  source: string,
+  destination: string | null
+): Candidate {
+  const from = parseCell(source);
+  const tile = candidate.placed.find((p) => p.cell === from);
+  if (!tile || candidate.blankAt !== null || candidate.exchange !== null)
+    return candidate;
+  if (destination === null) return pressCell(candidate, tile.cell);
+  const cell = parseCell(destination);
+  const board = decodePosition(candidate.base)?.board;
+  if (
+    cell === null ||
+    !board ||
+    isOccupied(board, cell) ||
+    candidate.placed.some((p) => p.cell === cell)
+  )
+    return candidate;
+  return {
+    ...edited(
+      candidate,
+      candidate.placed.map((p) => (p === tile ? { ...p, cell } : p))
+    ),
+    selected: null,
+  };
 }

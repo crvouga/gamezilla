@@ -13,7 +13,7 @@ export async function measureGestures(page: Page) {
         pending ||
         !e.isTrusted ||
         !(e.target instanceof Element) ||
-        !e.target.closest('[data-rack-tile], [data-navigable="true"]')
+        !e.target.closest('[data-rack-tile], [data-drop-board]')
       )
         return;
       pending = true;
@@ -24,7 +24,6 @@ export async function measureGestures(page: Page) {
       });
     };
     document.addEventListener('pointermove', record, true);
-    document.addEventListener('wheel', record, true);
   });
 }
 export async function saveGestures(page: Page, info: TestInfo) {
