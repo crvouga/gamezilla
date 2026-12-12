@@ -139,6 +139,11 @@ export type SpaceShellChrome = {
    * goes back inside the space names that place instead (`Back to Chess`).
    */
   backLabel?: string | undefined;
+  /**
+   * Back is out of reach: a person following another device cannot move
+   * the room, so its Back is shown disabled instead of doing nothing.
+   */
+  backDisabled?: boolean | undefined;
   onMembers?: (() => void) | undefined;
   onActivity?: (() => void) | undefined;
   activity?: SpaceActivityPill | null | undefined;
@@ -251,6 +256,7 @@ type BarButtonProps = {
   shortLabel: string;
   icon: IconComponent;
   destructive?: boolean;
+  disabled?: boolean | undefined;
   testId?: string | undefined;
   onPress: (() => void) | undefined;
 };
@@ -270,6 +276,7 @@ function BarButton(props: BarButtonProps): JSX.Element {
               tooltip="default"
               tooltipPlacement="left"
               onClick={press}
+              disabled={props.disabled}
               dataSet={dataSet()}
             >
               <props.icon
@@ -287,6 +294,7 @@ function BarButton(props: BarButtonProps): JSX.Element {
             intent={props.destructive ? 'danger' : 'neutral'}
             variant={props.destructive ? 'outline' : 'solid'}
             onClick={press}
+            disabled={props.disabled}
             dataSet={dataSet()}
           />
         </Show>
@@ -516,6 +524,7 @@ export function SpaceBar(props: SpaceBarProps): JSX.Element {
             shortLabel={t`Back`}
             icon={ChevronLeftIcon}
             onPress={() => props.onBack()}
+            disabled={props.backDisabled}
             testId={props.testIds?.back}
           />
           <Where {...props} />

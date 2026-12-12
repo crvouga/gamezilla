@@ -28,6 +28,7 @@ export function SpaceStageTemplate(
       role={props.role}
       onBack={props.onBack}
       backLabel={props.backLabel}
+      backDisabled={props.backDisabled}
       onMembers={props.onMembers}
       onActivity={props.onActivity}
       activity={props.activity}
