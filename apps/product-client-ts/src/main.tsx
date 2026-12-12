@@ -22,10 +22,14 @@ import { loadPlatformPorts } from './load-platform-ports';
 
 const offline = wallOfflineNetworkController();
 const platform = await loadPlatformPorts();
+const http = {
+  fetch: (input: RequestInfo | URL, init?: RequestInit) =>
+    globalThis.fetch(input, init),
+};
 const clientEnv = wallClientEnv({
-  http: { fetch: (input, init) => globalThis.fetch(input, init) },
+  http,
   ...(platform && { platform }),
-  room: wallSpaceRoomTransport,
+  room: wallSpaceRoomTransport(http.fetch),
   offline,
 });
 bootBrowserObservability({
