@@ -31,6 +31,7 @@ describe('the group a route belongs to', () => {
     ['/api/identity/anon/ensure', 'session'],
     ['/api/pubsub/token', 'session'],
     ['/api/room', 'room'],
+    ['/api/room/ticket', 'room'],
     ['/api/billing/callback/:provider', 'billing'],
     ['/api/tts/audio/:hashWithExt', 'media'],
     ['/api/observability/v1/:signal', 'telemetry'],
