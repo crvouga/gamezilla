@@ -62,84 +62,28 @@ function mountPlayer(keyboard: boolean) {
   return { view, actions, time };
 }
 
-test('keyboard devices hide W A S D keycaps by default and show them only while a modifier key is held; touch devices never show them', () => {
-  const desktop = mountPlayer(true);
-  const expected = [
-    ['up', 'W'],
-    ['left', 'A'],
-    ['down', 'S'],
-    ['right', 'D'],
-  ] as const;
-
-  for (const [heading, key] of expected) {
-    const button = desktop.view.getByTestId(`sokoban-move-${heading}`);
-    expect(button.querySelector('kbd')).toBeNull();
-    expect(button.getAttribute('aria-keyshortcuts')).toContain(key);
-  }
-
-  fireEvent.keyDown(document.body, { key: 'Alt', altKey: true });
-  for (const [heading, key] of expected) {
-    const button = desktop.view.getByTestId(`sokoban-move-${heading}`);
-    const kbd = button.querySelector('kbd');
-    expect(kbd).not.toBeNull();
-    expect(kbd?.getAttribute('data-key-hint')).toBe(key);
-    expect(kbd?.getAttribute('aria-hidden')).toBe('true');
-  }
-
-  fireEvent.keyUp(document.body, { key: 'Alt', altKey: false });
-  for (const [heading] of expected) {
-    expect(
-      desktop.view.getByTestId(`sokoban-move-${heading}`).querySelector('kbd')
-    ).toBeNull();
-  }
-  expect(desktop.view.queryByTestId('direction-pad-keys')).toBeNull();
-  cleanup();
-
-  const touch = mountPlayer(false);
-  fireEvent.keyDown(document.body, { key: 'Alt', altKey: true });
-  for (const [heading] of expected) {
-    const button = touch.view.getByTestId(`sokoban-move-${heading}`);
-    expect(button.querySelector('kbd')).toBeNull();
-  }
-  fireEvent.keyUp(document.body, { key: 'Alt', altKey: false });
-});
-
-test('directional keys work without board focus, never double-fire on board focus, and set active state on each pad button', () => {
-  const { view, actions, time } = mountPlayer(true);
-  const rightButton = view.getByTestId('sokoban-move-right');
+test('directional keys steer once with and without focus', () => {
+  const { view, actions } = mountPlayer(true);
   const board = view.getByTestId('sokoban-board');
-
   board.focus();
   fireEvent.keyDown(board, { key: 'ArrowRight' });
-  expect(actions).toEqual(['r']);
-  expect(rightButton.getAttribute('data-pressed')).toBe('true');
   fireEvent.keyUp(board, { key: 'ArrowRight' });
-  time.clock.advance(200);
-  expect(rightButton.getAttribute('data-pressed')).toBe('false');
-
   board.blur();
   fireEvent.keyDown(document.body, { key: 'd' });
   expect(actions).toEqual(['r', 'r']);
-  expect(rightButton.getAttribute('data-pressed')).toBe('true');
-  fireEvent.keyUp(document.body, { key: 'd' });
-  time.clock.advance(200);
-  expect(rightButton.getAttribute('data-pressed')).toBe('false');
 });
 
 test('Shift+Arrow, editable fields, and open dialogs do not steer or activate directional buttons', () => {
-  const { view, actions } = mountPlayer(true);
-  const rightButton = view.getByTestId('sokoban-move-right');
+  const { actions } = mountPlayer(true);
 
   fireEvent.keyDown(document.body, { key: 'ArrowRight', shiftKey: true });
   expect(actions).toEqual([]);
-  expect(rightButton.getAttribute('data-pressed')).toBe('false');
 
   const input = document.createElement('input');
   document.body.appendChild(input);
   try {
     fireEvent.keyDown(input, { key: 'd' });
     expect(actions).toEqual([]);
-    expect(rightButton.getAttribute('data-pressed')).toBe('false');
   } finally {
     input.remove();
   }
@@ -150,7 +94,6 @@ test('Shift+Arrow, editable fields, and open dialogs do not steer or activate di
   try {
     fireEvent.keyDown(dialog, { key: 'ArrowRight' });
     expect(actions).toEqual([]);
-    expect(rightButton.getAttribute('data-pressed')).toBe('false');
   } finally {
     dialog.remove();
   }

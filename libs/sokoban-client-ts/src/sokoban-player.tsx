@@ -12,11 +12,7 @@ import type {
   SokobanBoard,
   SokobanPosition,
 } from '@libs/sokoban-shared-ts/sokoban-types';
-import {
-  DirectionPad,
-  type DirectionPadHeading,
-  useDirectionPadKeyboard,
-} from '@pkgs/game-board-ui-client-ts/direction-pad';
+import { useDirectionPadKeyboard } from '@pkgs/game-board-ui-client-ts/direction-pad';
 import { TileBoard } from '@pkgs/game-board-ui-client-ts/tile-board';
 import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { warehouseArt } from '@pkgs/sokoban-board-client-ts/piece';
@@ -34,22 +30,10 @@ import {
   SokobanRefusal,
 } from './sokoban-feedback';
 import { SokobanPlayBoard } from './sokoban-play-board';
-import {
-  holdToRepeat,
-  largeBoardView,
-  moveButtons,
-  tapToStep,
-} from './sokoban-preferences';
+import { holdToRepeat, largeBoardView, tapToStep } from './sokoban-preferences';
 import { useSokobanWords } from './use-sokoban-words';
 
 type SteeringState = ReturnType<typeof createSokobanSteering>;
-
-const SOKOBAN_PAD_KEYS: Readonly<Record<DirectionPadHeading, string>> = {
-  up: 'W',
-  left: 'A',
-  down: 'S',
-  right: 'D',
-};
 
 function steeringFeedback(
   steering: SteeringState,
@@ -59,49 +43,6 @@ function steeringFeedback(
   if (disabled && steering.queueOverflow()) return { kind: 'overflow' };
   if (refused) return { kind: 'refusal', ...refused };
   return null;
-}
-
-function MovePad(props: {
-  readonly steering: SteeringState;
-  readonly activeHeadings: ReadonlySet<DirectionPadHeading>;
-  readonly repeat: boolean;
-}): JSX.Element {
-  const { t } = useLingui();
-  return (
-    <DirectionPad
-      size="xl"
-      layout="arrows"
-      repeat={props.repeat}
-      keyHints={SOKOBAN_PAD_KEYS}
-      activeHeadings={props.activeHeadings}
-      labels={{
-        up: t`Move up`,
-        right: t`Move right`,
-        down: t`Move down`,
-        left: t`Move left`,
-      }}
-      disabled={false}
-      testId="sokoban-move"
-      onDirection={(heading, repeated) =>
-        props.steering.steer(heading, repeated)
-      }
-    />
-  );
-}
-
-function SteeringPad(props: {
-  readonly steering: SteeringState;
-  readonly activeHeadings: ReadonlySet<DirectionPadHeading>;
-}): JSX.Element {
-  const repeatOnHold = holdToRepeat.use();
-  return (
-    <Show
-      when={repeatOnHold()}
-      fallback={<MovePad {...props} repeat={false} />}
-    >
-      <MovePad {...props} repeat />
-    </Show>
-  );
 }
 
 function Steering(props: {
@@ -120,17 +61,20 @@ function Steering(props: {
     disabled: () => props.disabled,
     onAction: (action) => props.onAction(action),
   });
-  const activeHeadings = useDirectionPadKeyboard({
+  const hold = holdToRepeat.use();
+  const steerKey = (
+    direction: Parameters<typeof steering.steer>[0],
+    repeated = false
+  ) => {
+    if (!repeated || hold()) steering.steer(direction, repeated);
+  };
+  useDirectionPadKeyboard({
     enabled: active,
     boardTestId: 'sokoban-board',
-    onDirection: steering.steer,
+    onDirection: steerKey,
   });
-  const showButtons = moveButtons.use();
   const stepOnTap = tapToStep.use();
   const boardView = largeBoardView.use();
-  const pad = () => (
-    <SteeringPad steering={steering} activeHeadings={activeHeadings()} />
-  );
   return (
     <>
       <SokobanLive
@@ -140,7 +84,7 @@ function Steering(props: {
       <SokobanPlayBoard
         board={props.board}
         position={props.position}
-        onDirection={steering.steer}
+        onDirection={steerKey}
         startCloser={boardView() === 'closer'}
         focusOnEntry={active()}
         feedback={
@@ -148,7 +92,7 @@ function Steering(props: {
             feedback={steeringFeedback(steering, props.disabled)}
           />
         }
-        pad={active() && showButtons() ? pad : undefined}
+        tapEnabled={stepOnTap() && !device?.readOnly}
         onTile={(index) => {
           if (stepOnTap()) steering.tap(index);
         }}
@@ -157,7 +101,7 @@ function Steering(props: {
   );
 }
 
-/** Push every crate onto a goal, with keyboard and on-screen movement controls. */
+/** Push every crate onto a goal, with swipes, taps or the keyboard. */
 export function SokobanPlayer(props: PuzzlePlayerProps): JSX.Element {
   const openLibrary = usePuzzleLibraryNavigation();
   return <SokobanPlayerView {...props} onReturnToLibrary={openLibrary} />;

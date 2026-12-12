@@ -11,7 +11,7 @@ import {
   SOLVING_MOVES,
   TWO_CRATES,
 } from './sokoban-player.example';
-import { largeBoardView, moveButtons } from './sokoban-preferences';
+import { largeBoardView } from './sokoban-preferences';
 
 const openLibrary = fn();
 
@@ -184,21 +184,9 @@ export const CrateCannotMove: Story = {
   },
 };
 
-/** With Move buttons off in Sokoban preferences, the board stands alone. */
-export const WithoutMoveButtons: Story = {
-  args: { state: playedTwoCrates(SOLVING_MOVES.slice(0, 2)) },
-  decorators: [
-    (Story) => (
-      <GamePreferencesDevice saved={[[moveButtons, false]]}>
-        <Story />
-      </GamePreferencesDevice>
-    ),
-  ],
-};
-
 /**
  * Large boards set to open close up: the twenty-by-twenty board starts on
- * the squares around the worker, with Show whole board under it.
+ * the squares around the worker, with the robot as the focus toggle.
  */
 export const LargeBoardCloseUp: Story = {
   args: { definition: MAXIMUM_BOARD, state: maximumStart.state },

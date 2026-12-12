@@ -234,6 +234,28 @@ function PadGlyph(props: {
   );
 }
 
+function usePadRelease(hold: HoldRepeat | undefined, reset: () => void) {
+  let contact: AbortController | undefined;
+  const release = () => {
+    contact?.abort();
+    contact = undefined;
+    hold?.stop();
+    reset();
+  };
+  onCleanup(() => contact?.abort());
+  function watch(event: PointerEvent) {
+    if (hold && event.currentTarget instanceof Element) {
+      contact?.abort();
+      contact = new AbortController();
+      const doc = event.currentTarget.ownerDocument;
+      const options = { signal: contact.signal };
+      doc.defaultView?.addEventListener('blur', release, options);
+      doc.addEventListener('visibilitychange', release, options);
+    }
+  }
+  return { watch, release };
+}
+
 function PadButton(props: {
   heading: DirectionPadHeading;
   pad: DirectionPadProps;
@@ -249,12 +271,10 @@ function PadButton(props: {
   };
   // oxlint-disable-next-line solid/reactivity
   const hold = useHold(props.pad, () => fire(true));
-  const release = () => {
-    hold?.stop();
-    setHeld(false);
-  };
+  const { watch, release } = usePadRelease(hold, () => setHeld(false));
   const onPointerDown = (event: PointerEvent) => {
     if (event.pointerType === 'mouse' && event.button !== 0) return;
+    watch(event);
     pressed = true;
     setHeld(true);
     fire(false);

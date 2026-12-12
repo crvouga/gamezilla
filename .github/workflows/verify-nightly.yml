@@ -211,7 +211,7 @@ jobs:
         timeout-minutes: ${{ fromJSON(steps.budget.outputs.minutes) }}
         with:
           product-identity-json: ${{ vars.PRODUCT_IDENTITY_JSON }}
-          tools: bun node
+          tools: ${{ github.job == 'verify-nightly-browser' && strategy.job-index == 0 && github.ref == 'refs/heads/main' && 'bun node gitleaks actionlint zizmor ast-grep' || 'bun node' }}
       - &renderer
         uses: ./.github/actions/visual-renderer
         timeout-minutes: 2
@@ -461,7 +461,7 @@ jobs:
       - name: verify-nightly:coverage
         timeout-minutes: 40
         env:
-          VERIFY_COVERAGE_JOBS: '2'
+          VERIFY_COVERAGE_JOBS: '3'
           VERIFY_TEST_CONCURRENCY: '1'
           TURBO_LOG_ORDER: stream
           TURBO_OUTPUT_LOGS: full

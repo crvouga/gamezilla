@@ -9,11 +9,11 @@ import { accessibility, capture, counts, openSokoban } from './evidence';
 import { measureSokoban } from './responsiveness';
 
 async function controlTops(page: Page) {
-  const pad = page.getByTestId('sokoban-move-up');
+  const grid = page.getByTestId('sokoban-board');
   const undo = page.getByRole('button', { name: 'Undo', exact: true });
   const top = (element: Element) =>
     Math.round(element.getBoundingClientRect().top + window.scrollY);
-  return { pad: await pad.evaluate(top), undo: await undo.evaluate(top) };
+  return { grid: await grid.evaluate(top), undo: await undo.evaluate(top) };
 }
 
 type ControlTops = Awaited<ReturnType<typeof controlTops>>;
@@ -53,16 +53,16 @@ async function solveBoard(page: Page, board: Locator, resting: ControlTops) {
   await expect(page.getByTestId('sokoban-solved')).toHaveText(
     'All crates are on goals'
   );
-  const padTop = await page
-    .getByTestId('sokoban-move-up')
+  const boardTop = await page
+    .getByTestId('sokoban-board')
     .evaluate((element) =>
       Math.round(element.getBoundingClientRect().top + window.scrollY)
     );
-  expect(padTop).toBe(resting.pad);
+  expect(boardTop).toBe(resting.grid);
   await expect(
     page.getByRole('button', { name: 'Undo', exact: true })
   ).toHaveCount(0);
-  await expect(page.getByTestId('sokoban-move-down')).toBeInViewport({
+  await expect(page.getByTestId('sokoban-board')).toBeInViewport({
     ratio: 1,
   });
 }

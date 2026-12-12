@@ -104,6 +104,8 @@ const SILENT: Readonly<Record<string, string>> = {
     'the dialog closing is cued by the ModalRoot presence (modal-close)',
   'ui-root-client-ts/modal-backdrop/index.tsx':
     'a scrim press closes the modal, which plays modal-close as it leaves',
+  'ui-root-client-ts/speaking-avatar/index.tsx':
+    'pressing the coach opens the settings dialog, whose ModalRoot plays modal-open',
   'ui-root-client-ts/tooltip/index.tsx': 'hover and focus are silent by policy',
   'ui-root-client-ts/text-input/index.tsx': 'typing is silent by policy',
   'ui-root-client-ts/textarea/index.tsx': 'typing is silent by policy',
@@ -138,6 +140,10 @@ const SILENT: Readonly<Record<string, string>> = {
     'pan and pinch only move the view; the tile drag it hosts is cued by TileRack where it drops',
   'game-board-ui-client-ts/word-tile-board/word-tile-overview.tsx':
     'the button opens a surface that plays modal-open as it appears',
+  'sokoban-board-client-ts/gestures.ts':
+    'the game cues committed moves and the board owner cues view or seat changes. Cancelled contacts stay silent',
+  'sokoban-board-client-ts/view-tools.tsx':
+    'keyboard and assistive clicks dispatch the same square action as a tap, so only the action owner plays its cue',
   'battleship-board-client-ts/navigable-grid/bind.ts':
     'pan, pinch, wheel and zoom keys only move the view; a ship drag is handed to the setup, which voices where it lands',
   'quoridor-board-client-ts/surface.tsx':
@@ -405,7 +411,10 @@ describe('the boards of single games are scanned like the shared ones', () => {
       "addEventListener('click')"
     );
     expect(handlersOf('sokoban-board-client-ts/gestures.ts')).toContain(
-      "addEventListener('keydown')"
+      "addEventListener('pointerup')"
+    );
+    expect(handlersOf('sokoban-board-client-ts/view-tools.tsx')).toContain(
+      'onClick on <button>'
     );
     expect(handlersOf('hearts-board-client-ts/input.ts')).toContain(
       "addEventListener('pointerup')"
