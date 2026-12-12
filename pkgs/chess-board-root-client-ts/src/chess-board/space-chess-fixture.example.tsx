@@ -7,7 +7,7 @@ import {
   spaceExampleChessSide,
   spaceExampleChessSideLook,
 } from '@pkgs/space-ui-client-ts/fixtures/space-example-chess';
-import type { SpaceStoryViewpoint } from '@pkgs/space-ui-client-ts/fixtures/space-story-viewpoint';
+import type { SpaceStorySeat } from '@pkgs/space-ui-client-ts/fixtures/space-story-viewpoint';
 import type {
   SpaceGame,
   SpaceGameAction,
@@ -24,7 +24,7 @@ type ChessMoment = {
   move: number;
 };
 
-const MOMENT: Readonly<Record<SpaceStoryViewpoint, ChessMoment>> = {
+const MOMENT: Readonly<Record<SpaceStorySeat, ChessMoment>> = {
   host: {
     fen: 'r1bqkbnr/1ppp1ppp/p1n5/1B2p3/4P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 0 4',
     lastMove: { from: 'a7', to: 'a6' },
@@ -39,12 +39,12 @@ const MOMENT: Readonly<Record<SpaceStoryViewpoint, ChessMoment>> = {
 
 const CLOCK = { White: '9:41', Black: '9:52' } as const;
 
-function viewerId(role: SpaceStoryViewpoint): string {
+function viewerId(role: SpaceStorySeat): string {
   return role === 'host' ? 'bob' : 'you';
 }
 
 export function spaceChessPeople(
-  role: SpaceStoryViewpoint
+  role: SpaceStorySeat
 ): readonly SpacePerson[] {
   return [
     {
@@ -67,7 +67,7 @@ export function spaceChessPeople(
   ];
 }
 
-function SpaceChessBoard(props: { role: SpaceStoryViewpoint }): JSX.Element {
+function SpaceChessBoard(props: { role: SpaceStorySeat }): JSX.Element {
   const audio = createInMemoryAudioPlaybackPort();
   const motion = {
     animate: null,
@@ -104,13 +104,13 @@ function action(
   return { id, label, tone, onPress: () => onAction(id) };
 }
 
-function sideToMove(role: SpaceStoryViewpoint): 'White' | 'Black' {
+function sideToMove(role: SpaceStorySeat): 'White' | 'Black' {
   return role === 'host' ? 'White' : 'Black';
 }
 
 function seat(
   person: SpacePerson,
-  role: SpaceStoryViewpoint
+  role: SpaceStorySeat
 ): SpaceGameSeat | undefined {
   const side = spaceExampleChessSide(person);
   if (side === undefined) {
@@ -129,7 +129,7 @@ function seat(
 
 function personActions(
   person: SpacePerson,
-  role: SpaceStoryViewpoint,
+  role: SpaceStorySeat,
   onAction: (id: string) => void
 ): readonly SpaceGameAction[] {
   if (spaceExampleChessSide(person) === undefined) {
@@ -147,7 +147,7 @@ function personActions(
 }
 
 export function spaceChessPlay(
-  role: SpaceStoryViewpoint,
+  role: SpaceStorySeat,
   onAction: (id: string) => void
 ): SpaceGamePlay {
   return {
@@ -164,7 +164,7 @@ export function spaceChessPlay(
 }
 
 export function spaceChessGame(
-  role: SpaceStoryViewpoint,
+  role: SpaceStorySeat,
   onAction: (id: string) => void
 ): SpaceGame & { play: SpaceGamePlay } {
   return { ...spaceExampleChessSetup(), play: spaceChessPlay(role, onAction) };

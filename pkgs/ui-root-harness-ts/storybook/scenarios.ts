@@ -1,3 +1,4 @@
+import { SPACE_STORY_VIEWPOINTS } from '@pkgs/space-ui-client-ts/fixtures/space-story-viewpoint';
 import { BREAKPOINT_MIN_DESKTOP } from '@pkgs/ui-root-shared-ts/breakpoints';
 import { viewports } from './preview-options';
 
@@ -25,23 +26,24 @@ const SPACE_GAMES = [
   'battleship',
   'word-tiles',
 ] as const;
-const SPACE_ROLES = ['host', 'guest'] as const;
+const ONE_GAME = ['light-cycles'] as const;
+
+function viewpointMatrix(
+  games: readonly string[] = ONE_GAME
+): StoryGlobalsMatrix {
+  return { spaceGame: games, spaceViewpoint: SPACE_STORY_VIEWPOINTS };
+}
 
 export const storyGlobalsMatrices: Readonly<
   Record<string, StoryGlobalsMatrix>
 > = {
-  'space-choosing--screen': {
-    spaceGame: ['light-cycles'],
-    spaceRole: SPACE_ROLES,
-  },
-  'space-setting-up--screen': {
-    spaceGame: SPACE_GAMES,
-    spaceRole: SPACE_ROLES,
-  },
-  'space-in-game--screen': {
-    spaceGame: SPACE_GAMES,
-    spaceRole: SPACE_ROLES,
-  },
+  'space-choosing--screen': viewpointMatrix(),
+  'space-setting-up--screen': viewpointMatrix(SPACE_GAMES),
+  'space-in-game--screen': viewpointMatrix(SPACE_GAMES),
+  'space-person-menu--viewpoint': viewpointMatrix(),
+  'screens-space-home--viewpoint': viewpointMatrix(),
+  'screens-space-device-control--viewpoint': viewpointMatrix(),
+  'screens-spaces-members--viewpoint': viewpointMatrix(),
 };
 
 export function storyGlobalsCombinations(

@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { SPACE_STORY_VIEWPOINTS } from '@pkgs/space-ui-client-ts/fixtures/space-story-viewpoint';
 import { storyNameFromExport, toId } from 'storybook/internal/csf';
 import {
   type StoryGlobalsMatrix,
@@ -167,21 +168,18 @@ test('a globals-matrix story owns one scenario per combination and width', () =>
     tags: ['viewport-responsive'],
   };
   const scenarios = visualScenarios(story);
-  expect(scenarios).toHaveLength(20);
-  expect(new Set(scenarios.map(({ suffix }) => suffix)).size).toBe(20);
+  expect(scenarios).toHaveLength(70);
+  expect(new Set(scenarios.map(({ suffix }) => suffix)).size).toBe(70);
   expect(
     scenarios
-      .filter(({ globals }) => globals['spaceGame'] === 'chess')
+      .filter(
+        ({ width, globals }) => width === 390 && globals['spaceGame'] === 'chess'
+      )
       .map(({ suffix }) => suffix)
-  ).toEqual([
-    '-chess-host',
-    '-chess-guest',
-    '-1440-chess-host',
-    '-1440-chess-guest',
-  ]);
+  ).toEqual(SPACE_STORY_VIEWPOINTS.map((viewpoint) => `-chess-${viewpoint}`));
   const hearts = scenarios.filter(
     ({ globals }) =>
-      globals['spaceGame'] === 'hearts' && globals['spaceRole'] === 'host'
+      globals['spaceGame'] === 'hearts' && globals['spaceViewpoint'] === 'host'
   );
   expect(
     hearts.map(({ width, suffix, globals }) => ({
@@ -193,22 +191,26 @@ test('a globals-matrix story owns one scenario per combination and width', () =>
     HEARTS_WIDTHS.map(([width, size]) => ({
       width,
       suffix: `${size}-hearts-host`,
-      globals: { spaceGame: 'hearts', spaceRole: 'host' },
+      globals: { spaceGame: 'hearts', spaceViewpoint: 'host' },
     }))
   );
   expect(
     visualScenarios({ ...story, id: 'space-choosing--screen' }).map(
       ({ suffix }) => suffix
     )
-  ).toEqual([
-    '-light-cycles-host',
-    '-light-cycles-guest',
-    '-1440-light-cycles-host',
-    '-1440-light-cycles-guest',
-  ]);
+  ).toEqual(
+    ['', '-1440'].flatMap((width) =>
+      SPACE_STORY_VIEWPOINTS.map(
+        (viewpoint) => `${width}-light-cycles-${viewpoint}`
+      )
+    )
+  );
 });
 
-type SpaceMatrix = { games: readonly string[]; roles: readonly string[] };
+type SpaceMatrix = {
+  games: readonly string[];
+  viewpoints: readonly string[];
+};
 
 const HEARTS_WIDTHS: readonly (readonly [number, string])[] = [
   [390, ''],
@@ -230,9 +232,9 @@ function isStringList(value: unknown): value is string[] {
 function spaceMatrixOf(doc: unknown): SpaceMatrix | undefined {
   const matrix = fieldOf(fieldOf(doc, 'parameters'), 'spaceMatrix');
   const games = fieldOf(matrix, 'games');
-  const roles = fieldOf(matrix, 'roles');
-  return isStringList(games) && isStringList(roles)
-    ? { games, roles }
+  const viewpoints = fieldOf(matrix, 'viewpoints');
+  return isStringList(games) && isStringList(viewpoints)
+    ? { games, viewpoints }
     : undefined;
 }
 
@@ -256,7 +258,10 @@ async function collectSpaceMatrices(
     const matrix = spaceMatrixOf(story) ?? spaceMatrixOf(meta);
     if (!matrix) continue;
     const id = toId(storyIdentity(meta) ?? path, storyNameFromExport(name));
-    declared[id] = { spaceGame: matrix.games, spaceRole: matrix.roles };
+    declared[id] = {
+      spaceGame: matrix.games,
+      spaceViewpoint: matrix.viewpoints,
+    };
   }
 }
 

@@ -1,9 +1,15 @@
 import { present } from '@pkgs/assert-root-shared-ts/present';
+import type { SpaceMatrix } from '@pkgs/space-ui-client-ts/fixtures/space-story-globals';
+import {
+  SPACE_STORY_VIEWPOINTS,
+  spaceStoryViewpointOf,
+} from '@pkgs/space-ui-client-ts/fixtures/space-story-viewpoint';
 import { expect, fn, userEvent, within } from 'storybook/test';
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
 import { PeopleExample } from './space-management.example';
 import { SpaceMemberRosterView } from './space-member-roster-view';
 import { withSpaceScreenBehind } from './space-screen-behind.example';
+import { storyViewerMembers } from './space-screen-chrome-story.example';
 import { faces, LONG_NAME, MEMBERS, UNSYNCED } from './spaces-story.example';
 
 const meta = {
@@ -26,6 +32,39 @@ type Story = StoryObj<typeof meta>;
 
 /** The host (you, this tab), an idle guest, a guest, and a bot. */
 export const Populated: Story = {};
+
+/**
+ * Who is here from the toolbar's viewpoint: the host may remove people,
+ * but not from a device that follows another; a guest never may.
+ */
+export const Viewpoint: Story = {
+  parameters: {
+    spaceMatrix: {
+      games: ['light-cycles'],
+      viewpoints: SPACE_STORY_VIEWPOINTS,
+    } satisfies SpaceMatrix,
+  },
+  render: (args, { globals }) => {
+    const viewpoint = spaceStoryViewpointOf(globals);
+    return (
+      <PeopleExample
+        {...args}
+        guest={viewpoint.seat === 'guest'}
+        presenceOnly={viewpoint.readOnly}
+        members={storyViewerMembers(viewpoint)}
+      />
+    );
+  },
+  play: async ({ canvasElement, globals }) => {
+    const viewpoint = spaceStoryViewpointOf(globals);
+    const dialog = within(
+      await within(canvasElement.ownerDocument.body).findByRole('dialog')
+    );
+    const removes = dialog.queryAllByRole('button', { name: /^Remove/ });
+    const manages = viewpoint.can.managePeople && !viewpoint.readOnly;
+    await expect(removes.length > 0).toBe(manages);
+  },
+};
 
 function severalDevices(controller: 'here' | 'other' | 'absent') {
   return MEMBERS.map((member) => ({
