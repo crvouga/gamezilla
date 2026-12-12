@@ -1,6 +1,6 @@
 import type { ExecutionContext } from '@libs/app-root-shared-ts/worker-handler';
 
-export type HonoExecutionContext = {
+type HonoExecutionContext = {
   waitUntil(promise: Promise<unknown>): void;
   passThroughOnException(): void;
   props: undefined;

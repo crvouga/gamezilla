@@ -3,7 +3,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { APP } from '@libs/runtime-shared-ts/app-subs';
 
-export type ContractManifest = {
+type ContractManifest = {
   readonly mutations: readonly string[];
   readonly queries: readonly string[];
 };

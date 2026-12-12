@@ -1,4 +1,4 @@
-export type OnceCell<Value> = {
+type OnceCell<Value> = {
   readonly get: (make: () => Value) => Value;
 };
 

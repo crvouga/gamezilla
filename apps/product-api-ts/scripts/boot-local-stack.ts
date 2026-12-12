@@ -16,7 +16,7 @@ export type LocalStackHandle = {
   stop(): Promise<void>;
 };
 
-export type BootLocalStackOptions = {
+type BootLocalStackOptions = {
   readonly skipPostgres?: boolean | undefined;
 };
 

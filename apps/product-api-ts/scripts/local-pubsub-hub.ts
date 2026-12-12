@@ -10,7 +10,7 @@ import {
   HUB_PUBLISH_PATH,
 } from '@pkgs/pubsub-websocket-server-ts/hub-http';
 
-export const LOCAL_PUBSUB_HUB_PATH = '/__pubsub-hub';
+const LOCAL_PUBSUB_HUB_PATH = '/__pubsub-hub';
 export const LOCAL_PUBSUB_PUBLISH_PATH = `${LOCAL_PUBSUB_HUB_PATH}${HUB_PUBLISH_PATH}`;
 export const LOCAL_PUBSUB_PUBLISH_BATCH_PATH = `${LOCAL_PUBSUB_HUB_PATH}${HUB_PUBLISH_BATCH_PATH}`;
 export const LOCAL_PUBSUB_SERVICE_PATH = `${LOCAL_PUBSUB_HUB_PATH}/service`;
