@@ -65,7 +65,6 @@ export function turnSentence(args: {
   readonly turn: GameSide;
   readonly winner: GameSide | null;
   readonly viewer: GameSide | null;
-  /** Who plays a side: the player's name where known, else the fleet's colour. */
   readonly nameOf?: ((side: GameSide) => string) | undefined;
 }): string {
   const nameOf = args.nameOf ?? sideName;

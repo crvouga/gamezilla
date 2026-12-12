@@ -31,11 +31,6 @@ function otherTurn(
   return turn === 'white' ? t`Blue to fire.` : t`Red to fire.`;
 }
 
-/**
- * The frame's turn line. Players are named as the seats name them
- * (`nameOf`), like every other board's turn line; a side with no known
- * player falls back to its fleet colour.
- */
 export function statusText(
   battle: BattleshipPosition,
   viewer: GameSide | null,
