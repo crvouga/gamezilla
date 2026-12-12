@@ -144,7 +144,6 @@ function createDrawingCommands(
     const definition = ports.definition();
     const at = cell(index);
     const place = reachedEndPlace(definition, current, at);
-    // An overshoot holds the connection until the pointer returns to the end.
     if (place === 'beyond' || (overshot && place === 'stroke')) {
       overshot = true;
       releaseBlocked = place === 'beyond';

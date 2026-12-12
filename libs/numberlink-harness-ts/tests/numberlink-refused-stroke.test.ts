@@ -25,12 +25,12 @@ test('finish at end saves a matching endpoint reached while interpolating past i
 
   try {
     flush();
-    drawing.begin(0); // A1
+    drawing.begin(0);
     for (const { x, y } of numberedCells('B1 B2 B3 B4 C4 D4 E4'))
       drawing.extend(y * FIVE_BY_FIVE.width + x);
     expect(actions).toEqual([]);
 
-    drawing.extend(14); // E3, reached by interpolating from B3 through D3.
+    drawing.extend(14);
     const saved = {
       pairId: 'pair-1',
       cells: numberedCells('A1 B1 B2 B3 C3 D3'),
@@ -70,7 +70,7 @@ test('a refused Long crossing stroke cuts only after backing out and releasing',
       drawing.extend(y * definition.width + x);
   };
   const drawToBlockedCell = () => {
-    drawing.begin(2); // C1
+    drawing.begin(2);
     moveThrough('C2 B2 A2');
   };
 
@@ -101,9 +101,9 @@ test('releasing on a diagonal after a refused cell leaves the saved pipe intact'
   };
   try {
     f.setState(JSON.stringify(saved));
-    f.pointer('pointerdown', 0); // A1
-    for (const cell of [1, 4, 3]) f.pointer('pointermove', cell); // B1 B2 A2
-    f.pointer('pointerup', 6); // A3
+    f.pointer('pointerdown', 0);
+    for (const cell of [1, 4, 3]) f.pointer('pointermove', cell);
+    f.pointer('pointerup', 6);
     expect(f.actions).toEqual([]);
     expect(JSON.parse(f.state())).toEqual(saved);
   } finally {
