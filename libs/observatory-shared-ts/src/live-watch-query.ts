@@ -8,7 +8,7 @@ export const myLiveWatches = defineQuery({
     return {
       population_live_watches: await ctx.db.query(sql`
         SELECT id, account_id, device_id, watched_until, created_at, updated_at, deleted_at
-        FROM population_live_watches WHERE account_id = ${ctx.env.actorId}
+        FROM population_live_watches WHERE account_id = ${ctx.env.actorId} ORDER BY id
       `),
     };
   },

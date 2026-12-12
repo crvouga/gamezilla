@@ -76,7 +76,6 @@ function checkpointChrome(s: ProductHarness) {
   const state = tools(s);
   if (state.snapshotChrome !== null) return state.snapshotChrome;
   return createRoot((dispose) => {
-    state.disposeChrome = dispose;
     s.session.onDispose(dispose);
     const [snapshots, setSnapshots] = createSignal(state.snapshots);
     const refresh = async () => {
@@ -123,7 +122,6 @@ export const investigatePeople = scenarioAction({
     await Promise.resolve(openSettings.act(s, 'alice'));
     const alice = s.actors.get('alice');
     assert.defined(alice, 'Alice missing');
-    tools(s).firstWorldPath = await alice.currentPath();
     tools(s).restoreFailure = 'none';
     await rememberKept(s);
   },
@@ -328,20 +326,7 @@ export const restoreFailureOf = (s: ProductHarness) => tools(s).restoreFailure;
 export const stillBeforeRestore = (s: ProductHarness) =>
   appsMatch(s, tools(s).beforeRestoreApps);
 export const stillKept = (s: ProductHarness) => appsMatch(s, tools(s).keptApps);
-export async function sharedCheckpointView(s: ProductHarness, label: string) {
-  const state = tools(s);
-  const alice = s.actors.get('alice');
-  const path = alice === undefined ? '' : await alice.currentPath();
-  const choices = await checkpointChoices(s);
-  return {
-    world: path === state.firstWorldPath ? 'first' : 'later',
-    failure: state.restoreFailure,
-    available: choices.some(
-      (choice) => choice.id === state.checkpointIds.get(label)
-    ),
-  };
-}
-export async function appsMatch(
+async function appsMatch(
   s: ProductHarness,
   savedByActor: ReadonlyMap<string, string>
 ) {

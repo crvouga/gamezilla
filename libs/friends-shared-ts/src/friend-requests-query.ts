@@ -18,6 +18,7 @@ export const friendRequests = defineQuery({
         created_at, updated_at, responded_at, deleted_at
       FROM friends_requests
       WHERE to_user_id = ${actor}
+      ORDER BY id
 `);
     return { friends_requests: rows };
   },

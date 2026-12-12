@@ -21,8 +21,9 @@ import {
 
 type Drawn = { readonly seed: number; readonly plies: number };
 
+const gameSeed = fc.integer({ min: 0, max: 1_000_000 });
 const games = fc.record({
-  seed: fc.integer({ min: 0, max: 1_000_000 }),
+  seed: gameSeed,
   plies: fc.integer({ min: 0, max: 200 }),
 });
 function drawnGame(drawn: Drawn) {
@@ -57,6 +58,32 @@ function isWhollyHit(
   return [...occupied]
     .filter(([, id]) => id === ship)
     .every(([cell]) => hits.has(cell));
+}
+function expectedShot(
+  cell: string,
+  occupied: ReadonlyMap<string, string>,
+  hits: ReadonlySet<string>
+): string {
+  const ship = occupied.get(cell);
+  if (ship === undefined) return `${cell}:miss`;
+  return isWhollyHit(occupied, ship, hits)
+    ? `${cell}:sunk:${ship}`
+    : `${cell}:hit`;
+}
+function assertPublicShots({ steps, fleets }: Game): void {
+  const tally = hitTally(steps, fleets);
+  const transcript: string[] = [];
+  expect(rules.initial()).toBe('bs:1:');
+  for (const [ply, step] of steps.entries()) {
+    const shot = expectedShot(
+      step.proposal,
+      occupancy(fleets[other(step.mover)]),
+      present(tally[ply], 'tally[ply]')
+    );
+    expect(step.action).toBe(shot);
+    transcript.push(shot);
+    expect(step.played.position).toBe(`bs:1:${transcript.join(',')}`);
+  }
 }
 function playedLabels(steps: readonly Step[]): string[] {
   return steps.map((step) => step.played.label);
@@ -93,32 +120,58 @@ function assertSymmetry(drawn: Drawn, name: string): void {
   );
 }
 
+function assertUniqueShots(
+  candidate: typeof rules,
+  steps: readonly Step[]
+): void {
+  for (const side of ['white', 'black'] as const) {
+    const cells = shotCells(steps, side);
+    expect(new Set(cells).size).toBe(cells.length);
+  }
+  const fired: Record<BattleshipSide, string[]> = { white: [], black: [] };
+  for (const step of steps) {
+    const prior = fired[step.mover];
+    const legal = new Set(candidate.legal(step.before));
+    for (const cell of prior) {
+      if (legal.has(cell))
+        throw new Error(`Already targeted: ${step.mover} ${cell}`);
+    }
+    const last = prior.at(-1);
+    if (last !== undefined)
+      expect(candidate.play(step.before, `${last}:miss`, '', [])).toBeNull();
+    prior.push(step.proposal);
+  }
+}
+
+function assertRepeatShotMutantRejected(seed: number): void {
+  const mutant: typeof rules = {
+    ...rules,
+    legal(position) {
+      const { shots, turn } = decodeBattleshipPosition(position);
+      const previous = shots[turn].at(-1);
+      const legal = rules.legal(position);
+      return previous ? [...legal, previous.cell] : legal;
+    },
+  };
+  const { steps } = drawnGame({ seed, plies: 3 });
+  const first = present(steps[0], 'first shot');
+  expect(() => assertUniqueShots(mutant, steps)).toThrow(
+    `Already targeted: white ${first.proposal}`
+  );
+}
+
 describe('combat properties', () => {
   test('P-007 a side never shoots the same cell twice', () =>
     assertProperty(
       'shot uniqueness',
-      fc.property(games, (drawn) => {
-        const { steps } = drawnGame(drawn);
-        for (const side of ['white', 'black'] as const) {
-          const cells = shotCells(steps, side);
-          expect(new Set(cells).size).toBe(cells.length);
-        }
-        const fired: Record<BattleshipSide, string[]> = {
-          white: [],
-          black: [],
-        };
-        const offeredAgain: string[] = [];
-        for (const step of steps) {
-          const legal = new Set(rules.legal(step.before));
-          for (const cell of fired[step.mover])
-            if (legal.has(cell)) offeredAgain.push(cell);
-          const last = fired[step.mover].at(-1);
-          if (last !== undefined)
-            expect(rules.play(step.before, `${last}:miss`, '', [])).toBeNull();
-          fired[step.mover].push(step.proposal);
-        }
-        expect(offeredAgain).toEqual([]);
-      })
+      fc.property(games, (drawn) =>
+        assertUniqueShots(rules, drawnGame(drawn).steps)
+      )
+    ));
+  test('P-007 rejects rules that offer a previously targeted cell', () =>
+    assertProperty(
+      'repeat-shot mutant',
+      fc.property(gameSeed, assertRepeatShotMutantRejected)
     ));
   test('P-008 accepted shots that do not finish the game alternate the turn', () =>
     assertProperty(
@@ -150,27 +203,10 @@ describe('combat properties', () => {
         }
       })
     ));
-  test('P-012 a ship sinks exactly when its last cell is hit', () =>
+  test('P-012 the public position contains only shots and names a ship only when sunk', () =>
     assertProperty(
-      'sinking correctness',
-      fc.property(games, (drawn) => {
-        const { steps, fleets } = drawnGame(drawn);
-        const tally = hitTally(steps, fleets);
-        for (const [ply, step] of steps.entries()) {
-          const occupied = occupancy(fleets[other(step.mover)]);
-          const ship = occupied.get(step.proposal);
-          const whole =
-            ship !== undefined &&
-            isWhollyHit(occupied, ship, present(tally[ply], 'tally[ply]'));
-          expect(step.action).toBe(
-            ship === undefined
-              ? `${step.proposal}:miss`
-              : whole
-                ? `${step.proposal}:sunk:${ship}`
-                : `${step.proposal}:hit`
-          );
-        }
-      })
+      'public shot transcript',
+      fc.property(games, (drawn) => assertPublicShots(drawnGame(drawn)))
     ));
 });
 

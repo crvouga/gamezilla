@@ -73,6 +73,19 @@ test('one offered game needs no random draw and unavailable games are never sele
   expect(() => gameForPosition([COUNTING], 'unknown')).toThrow('unique');
 });
 
+test('a session resumed on a new device takes over before it plays', async () => {
+  // regression: synthetic-replacement-realm-stays-spectator
+  const visible = new Set(['space-use-this-device', 'game-choice-multiplayer']);
+  const { driver, actions } = automationDriver({
+    visible,
+    onTap: (id) => {
+      if (id === 'space-use-this-device') visible.delete(id);
+    },
+  });
+  await openMultiplayer(driver, [COUNTING], noRandom);
+  expect(actions).toEqual(['space-use-this-device', 'game-choice-multiplayer']);
+});
+
 test('participant ownership does not depend on a game side name or language', async () => {
   // regression: synthetic-opponent-game-coupling
   const surface = automationDriver({

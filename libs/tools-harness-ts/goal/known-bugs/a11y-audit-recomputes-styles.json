@@ -1,0 +1,4 @@
+{
+  "summary": "Each accessibility rule walked an element's whole ancestor chain and computed every ancestor's style again, so one audit of a chessboard computed styles about 3,900 times. The harness audits after every distinct board state, which left the 64-square chessboard sweeps at 4.3 to 4.9 seconds of their 5-second budget and failed one in Verify Nightly. An audit now computes each element's style once.",
+  "regressionTest": "pkgs/a11y-harness-ts/tests/audit-style-reads.test.ts"
+}

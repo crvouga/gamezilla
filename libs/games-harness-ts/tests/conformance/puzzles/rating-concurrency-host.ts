@@ -1,4 +1,5 @@
 import { BILLING_TABLES } from '@libs/billing-shared-ts/tables';
+import { chessPuzzlePlayerMoves } from '@libs/game-puzzle-shared-ts/rate-puzzle-attempt-mutation';
 import { GAME_PUZZLE_SUB } from '@libs/game-puzzle-shared-ts/sub';
 import { uniqueTables } from '@libs/permissions-shared-ts/world';
 import { reconcilePostgresSchema } from '@pkgs/db-schema-postgres-shared-ts/reconcile-postgres-schema';
@@ -16,6 +17,36 @@ import {
 } from '@pkgs/sync-engine-shared-ts/v2';
 
 const AT = '2026-10-01T12:00:00.000Z';
+const SOLVED_LINE = 'e2e4 e7e5';
+
+async function seedSolvedLine(db: SqlClient, puzzleId: string): Promise<void> {
+  await db.run(sql`
+    INSERT INTO chess_puzzles (
+      id, fen, moves, rating, rating_deviation, position_key,
+      created_at, updated_at
+    ) VALUES (
+      ${puzzleId}, ${'8/8/8/8/8/8/8/8 w - - 0 1'}, ${SOLVED_LINE},
+      ${1500}, ${80}, ${puzzleId}, ${AT}, ${AT}
+    )
+    ON CONFLICT (id) DO NOTHING
+  `);
+  const moves = chessPuzzlePlayerMoves(SOLVED_LINE);
+  for (let index = 0; index < moves.length; index += 1) {
+    const uci = moves[index];
+    if (uci === undefined) continue;
+    await db.run(sql`
+      INSERT INTO chess_puzzle_interactions (
+        id, owner_id, puzzle_id, puzzle_rating, kind, solve_idx, uci,
+        at, activity_order, created_at, updated_at
+      ) VALUES (
+        ${`alice|${puzzleId}|moved|${String(index)}`}, ${'alice'},
+        ${puzzleId}, ${1500}, ${'moved'}, ${index * 2 + 1}, ${uci},
+        ${AT}, ${index + 1}, ${AT}, ${AT}
+      )
+      ON CONFLICT (id) DO NOTHING
+    `);
+  }
+}
 
 function overlapProfileReads(db: SqlClient): SqlClient {
   let reads = 0;
@@ -130,8 +161,9 @@ export async function openConcurrentHost(
     await seedProfile(postgres.db, profileId);
     const overlap = overlapProfileReads(postgres.db);
     const app = await openSyncApp(overlap);
-    const send = (puzzle: string) =>
-      app.request('http://test/mutations', {
+    const send = async (puzzle: string) => {
+      await seedSolvedLine(postgres.db, puzzle);
+      return app.request('http://test/mutations', {
         method: 'POST',
         headers: {
           'content-type': 'application/json',
@@ -139,6 +171,7 @@ export async function openConcurrentHost(
         },
         body: ratingBody(puzzle),
       });
+    };
     return {
       db: postgres.db,
       send,

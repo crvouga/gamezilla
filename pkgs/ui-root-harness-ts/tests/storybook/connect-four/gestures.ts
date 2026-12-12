@@ -66,67 +66,8 @@ async function slide(page: Page, info: TestInfo, touch: boolean) {
     'data-disc',
     '1'
   );
-  const after = await board(page).getAttribute('data-cells');
   await expect(played).toHaveCount(count + 1);
   await capture(page, info, 'placed');
-  return { driver, after };
-}
-async function inspect(page: Page, info: TestInfo, touch: boolean) {
-  const { driver, after } = await slide(page, info, touch);
-  const p = await center(page, 4);
-  const viewport = board(page).locator('[data-gestures]');
-  const side = (offset: number) => ({ x: p.x + offset, y: p.y });
-  if (touch) {
-    await driver.start(side(-25));
-    await driver.fingers('touchStart', [side(-25), side(25)]);
-    await driver.fingers('touchMove', [side(-50), side(50)]);
-    await driver.fingers('touchEnd', []);
-  } else {
-    await page.mouse.move(p.x, p.y);
-    await page.keyboard.down('Control');
-    await page.mouse.wheel(0, -200);
-    await page.keyboard.up('Control');
-  }
-  await expect(
-    board(page).getByRole('button', { name: /Fit board/ })
-  ).toBeVisible();
-  const zoom = Number(await viewport.getAttribute('data-zoom'));
-  expect(zoom).toBeGreaterThan(1);
-  expect(
-    await page.evaluate(
-      ({ x, y }) =>
-        document
-          .elementFromPoint(x, y)
-          ?.closest('[data-column]')
-          ?.getAttribute('data-column'),
-      p
-    )
-  ).toBe('3');
-  const prior = await column(page, 1).boundingBox();
-  await driver.start(p);
-  await driver.move(side(60));
-  await driver.release();
-  const next = await column(page, 1).boundingBox();
-  expect(next?.x).toBeGreaterThan(prior?.x ?? 0);
-  await capture(page, info, 'inspect');
-  await driver.start(p);
-  await driver.release();
-  await expect(board(page)).toHaveAttribute('data-cells', after ?? '');
-  for (let n = 0; n < 4; n++) {
-    await driver.start(p);
-    await driver.move(side(130));
-    await driver.release();
-  }
-  const left = await column(page, 1).boundingBox();
-  const frame = await viewport.boundingBox();
-  if (!left || !frame) throw Error('Missing magnified rack');
-  expect(Math.abs(left.x - frame.x)).toBeLessThan(1);
-
-  await board(page)
-    .getByRole('button', { name: /Fit board/ })
-    .click();
-  await expect(viewport).toHaveAttribute('data-zoom', '1');
-  await expect(board(page)).toHaveAttribute('data-cells', after ?? '');
 }
 async function cancelAim(page: Page, touch: boolean) {
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -141,26 +82,68 @@ async function cancelAim(page: Page, touch: boolean) {
   }
   await expect(board(page)).toHaveAttribute('data-cells', before ?? '');
   await column(page, 2).focus();
-  await page.keyboard.press('i');
-  await page.keyboard.press('ArrowRight');
-  await page.keyboard.press('Enter');
-  await expect(board(page)).toHaveAttribute('data-cells', before ?? '');
-  await page.keyboard.press('Escape');
   await page.keyboard.press('Enter');
   const cell = page.getByTestId('game-session-board-cell-1');
   await expect(cell).toHaveAttribute('data-disc', '1');
   await expect(cell.locator('span')).toHaveCSS('animation-name', 'none');
 }
+async function switchToKeyboard(page: Page, touch: boolean) {
+  await openBoard(page, 'drop-a-disc', 'system');
+  const rack = board(page);
+  const before = await rack.getAttribute('data-cells');
+  const driver = await input(page, touch);
+  await column(page, 2).focus();
+  await driver.start(await center(page, 2));
+  await driver.move(await center(page, 4));
+  await expect(rack).toHaveAttribute('data-preview-cell', '17');
+  await page.keyboard.press('Home');
+  await expect(column(page, 1)).toBeFocused();
+  await driver.release();
+  await expect(rack).toHaveAttribute('data-cells', before ?? '');
+  await expect(rack).toHaveAttribute('data-preview-cell', '0');
+  await page.keyboard.press('Enter');
+  await expect(page.getByTestId('game-session-board-cell-0')).toHaveAttribute(
+    'data-disc',
+    '1'
+  );
+}
+
+async function cancelSwipe(page: Page, touch: boolean) {
+  await openBoard(page, 'drop-a-disc', 'system');
+  const rack = board(page);
+  const before = await rack.getAttribute('data-cells');
+  const driver = await input(page, touch);
+  const start = await center(page, 3);
+  await driver.start(start);
+  await driver.move({ ...start, y: start.y + 42 });
+  await driver.release();
+  await expect(rack).toHaveAttribute('data-cells', before ?? '');
+  if (!touch) return;
+  await expect(column(page, 3)).toHaveCSS('touch-action', 'pan-y pinch-zoom');
+  await driver.start(start);
+  await driver.fingers('touchStart', [start, await center(page, 5)]);
+  await driver.release();
+  await expect(rack).toHaveAttribute('data-cells', before ?? '');
+  await column(page, 2).tap();
+  await expect(rack).not.toHaveAttribute('data-cells', before ?? '');
+}
+
 export function defineGestures(width: number) {
   test.describe(`Connect Four rack ${width}`, () => {
-    test('storybook integration: connect-four canceled aim and keyboard inspection', async ({
+    test('storybook integration: connect-four keyboard takes over a pending slide', async ({
+      page,
+    }) => switchToKeyboard(page, width === 390));
+    test('storybook integration: connect-four vertical swipe and multi-touch cancellation', async ({
+      page,
+    }) => cancelSwipe(page, width === 390));
+    test('storybook integration: connect-four canceled aim and keyboard recovery', async ({
       page,
     }) => cancelAim(page, width === 390));
-    test('storybook integration: connect-four slide, inspect and fit', async ({
+    test('storybook integration: connect-four slide and release one disc', async ({
       page,
     }, info) => {
       await openBoard(page, 'drop-a-disc', 'system');
-      await inspect(page, info, width === 390);
+      await slide(page, info, width === 390);
     });
   });
 }
