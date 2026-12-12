@@ -148,5 +148,5 @@
 }
 
 .chipFrame[data-player-focus="true"] {
-  box-shadow: inset 0 calc(-1 * var(--ui-space-1)) var(--ui-color-tint);
+  box-shadow: inset 0 0 0 var(--ui-ring-focus) var(--ui-color-tint);
 }

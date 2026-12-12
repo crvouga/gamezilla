@@ -59,7 +59,7 @@ import {
   shotGridCells,
 } from './battleship-grid-cells';
 import { shotAnimation, useBoardAids } from './battleship-preferences';
-import { createRoundAim, markAim, RoundHint } from './battleship-round-picker';
+import { createRoundAim, markAim, RoundHint } from './battleship-target-grid';
 
 function createAim(props: GameBoardProps, round: () => Round) {
   const [pending, setPending] = createSignal<{
