@@ -3,12 +3,12 @@
   display: block;
   flex: none;
   transform-origin: 50% 90%;
-  transition: rotate var(--ui-duration-slow) var(--ui-easing-spring);
+  transition: rotate var(--ui-duration-slow) var(--ui-easing-standard);
   &[data-mood="thinking"] {
-    rotate: -5deg;
+    rotate: -3deg;
   }
   &[data-mood="curious"] {
-    rotate: 7deg;
+    rotate: 4deg;
   }
   &[data-mood="kind"] {
     rotate: -3deg;
@@ -16,38 +16,17 @@
   &[data-mood="concerned"] {
     rotate: 4deg;
   }
-  &[data-speaking="true"] {
-    animation: coach-talk var(--ui-duration-wobble) var(--ui-easing-standard)
-      infinite alternate;
-  }
-  &[data-nod="odd"][data-speaking="false"] {
+  animation: var(--coach-move, none) var(--ui-duration-wobble)
+    var(--ui-easing-standard);
+  &[data-nod="odd"] {
     --coach-move: coach-nod-odd;
   }
-  &[data-nod="even"][data-speaking="false"] {
+  &[data-nod="even"] {
     --coach-move: coach-nod-even;
   }
-  &[data-mood="pleased"][data-nod="odd"],
-  &[data-mood="delighted"][data-nod="odd"],
-  &[data-mood="surprised"][data-nod="odd"] {
-    --coach-move: coach-hop-odd;
-  }
-  &[data-mood="pleased"][data-nod="even"],
-  &[data-mood="delighted"][data-nod="even"],
-  &[data-mood="surprised"][data-nod="even"] {
-    --coach-move: coach-hop-even;
-  }
-  &[data-mood="alarmed"][data-nod="odd"] {
-    --coach-move: coach-shake-odd;
-  }
-  &[data-mood="alarmed"][data-nod="even"] {
-    --coach-move: coach-shake-even;
-  }
+  &[data-mood="pleased"],
   &[data-mood="delighted"] {
-    --coach-hop: -12%;
-  }
-  &[data-speaking="false"] {
-    animation: var(--coach-move, none) var(--ui-duration-wobble)
-      var(--ui-easing-standard);
+    --coach-offset: -4%;
   }
 }
 
@@ -276,35 +255,21 @@
 }
 
 .face[data-speaking="true"] .mouth {
-  animation: coach-chatter calc(var(--ui-duration-fast) * 1.4)
-    var(--ui-easing-standard) infinite alternate;
+  animation: coach-talk calc(var(--ui-duration-fast) * 6)
+    var(--ui-easing-standard) infinite;
 }
 
-.face[data-nod="odd"][data-speaking="false"] .mouth {
-  animation: coach-chatter-odd var(--ui-duration-fast) var(--ui-easing-standard)
-    4 alternate;
-}
-
-.face[data-nod="even"][data-speaking="false"] .mouth {
-  animation: coach-chatter-even var(--ui-duration-fast)
-    var(--ui-easing-standard) 4 alternate;
-}
-
-@keyframes coach-chatter {
-  to {
-    scale: 0.92 0.6;
+@keyframes coach-talk {
+  18%,
+  68% {
+    scale: 0.96 0.58;
   }
-}
-
-@keyframes coach-chatter-odd {
-  to {
-    scale: 0.94 0.65;
+  35%,
+  85% {
+    scale: 1 1;
   }
-}
-
-@keyframes coach-chatter-even {
-  to {
-    scale: 0.94 0.65;
+  48% {
+    scale: 0.98 0.78;
   }
 }
 
@@ -322,59 +287,13 @@
 
 @keyframes coach-nod-odd {
   45% {
-    transform: translateY(3%) scale(1.02, 0.98);
+    transform: translateY(var(--coach-offset, 3%));
   }
 }
 
 @keyframes coach-nod-even {
   45% {
-    transform: translateY(3%) scale(1.02, 0.98);
-  }
-}
-
-@keyframes coach-hop-odd {
-  20% {
-    transform: scale(1.04, 0.95);
-  }
-  55% {
-    transform: translateY(var(--coach-hop, -7%)) scale(0.98, 1.03);
-  }
-}
-
-@keyframes coach-hop-even {
-  20% {
-    transform: scale(1.04, 0.95);
-  }
-  55% {
-    transform: translateY(var(--coach-hop, -7%)) scale(0.98, 1.03);
-  }
-}
-
-@keyframes coach-shake-odd {
-  20%,
-  60% {
-    transform: translateX(-3%);
-  }
-  40%,
-  80% {
-    transform: translateX(3%);
-  }
-}
-
-@keyframes coach-shake-even {
-  20%,
-  60% {
-    transform: translateX(-3%);
-  }
-  40%,
-  80% {
-    transform: translateX(3%);
-  }
-}
-
-@keyframes coach-talk {
-  to {
-    transform: translateY(-1.5%) scale(0.99, 1.02);
+    transform: translateY(var(--coach-offset, 3%));
   }
 }
 

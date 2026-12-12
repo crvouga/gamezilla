@@ -18,9 +18,12 @@ import { Show } from 'solid-js';
 export type AdminDashboardScreenViewProps = {
   /** Set when the person may not administer; replaces the dashboard. */
   readonly denial?: DenialView | undefined;
-  readonly onObservatory: () => void;
-  readonly onPopulation: () => void;
-  readonly onPuzzles: () => void;
+  /** Absent when the person may not open the observatory; hides its row. */
+  readonly onObservatory?: (() => void) | undefined;
+  /** Absent when the person may not view the population; hides its row. */
+  readonly onPopulation?: (() => void) | undefined;
+  /** Absent when the person may not manage puzzles; hides its row. */
+  readonly onPuzzles?: (() => void) | undefined;
   readonly onSignOut: () => void;
 };
 
@@ -32,6 +35,38 @@ function AdminDenial(props: { denial: DenialView }): JSX.Element {
     >
       <DenialSurfaceView denial={props.denial} />
     </ContentScreen>
+  );
+}
+
+function PeopleSection(props: AdminDashboardScreenViewProps): JSX.Element {
+  return (
+    <MenuSection title={<Trans>People and activity</Trans>}>
+      <Show when={props.onObservatory}>
+        {(open) => (
+          <MenuRow
+            leading={<StatsArt />}
+            title={<Trans>User Observatory</Trans>}
+            caption={<Trans>See who is online and watch a live session.</Trans>}
+            onClick={() => open()()}
+          />
+        )}
+      </Show>
+      <Show when={props.onPopulation}>
+        {(open) => (
+          <MenuRow
+            leading={<AutomationArt />}
+            title={<Trans>Synthetic Population</Trans>}
+            caption={
+              <Trans>
+                Inspect users and workers, review events, and manage the
+                population.
+              </Trans>
+            }
+            onClick={() => open()()}
+          />
+        )}
+      </Show>
+    </MenuSection>
   );
 }
 
@@ -48,36 +83,22 @@ function AdminDashboardMenu(props: AdminDashboardScreenViewProps): JSX.Element {
         },
       ]}
     >
-      <MenuSection title={<Trans>People and activity</Trans>}>
-        <MenuRow
-          leading={<StatsArt />}
-          title={<Trans>User Observatory</Trans>}
-          caption={<Trans>See who is online and watch a live session.</Trans>}
-          onClick={() => props.onObservatory()}
-        />
-        <MenuRow
-          leading={<AutomationArt />}
-          title={<Trans>Synthetic Population</Trans>}
-          caption={
-            <Trans>
-              Inspect users and workers, review events, and manage the
-              population.
-            </Trans>
-          }
-          onClick={() => props.onPopulation()}
-        />
-      </MenuSection>
+      <PeopleSection {...props} />
       <MenuSection title={<Trans>Game content</Trans>}>
-        <MenuRow
-          leading={<PuzzleArt />}
-          title={<Trans>Puzzle catalogues</Trans>}
-          caption={
-            <Trans>
-              Choose a game, save its puzzle file and load its puzzles.
-            </Trans>
-          }
-          onClick={() => props.onPuzzles()}
-        />
+        <Show when={props.onPuzzles}>
+          {(open) => (
+            <MenuRow
+              leading={<PuzzleArt />}
+              title={<Trans>Puzzle catalogues</Trans>}
+              caption={
+                <Trans>
+                  Choose a game, save its puzzle file and load its puzzles.
+                </Trans>
+              }
+              onClick={() => open()()}
+            />
+          )}
+        </Show>
       </MenuSection>
     </MenuScreen>
   );

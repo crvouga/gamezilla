@@ -36,6 +36,7 @@
     "@pkgs/turn-game-shared-ts": "workspace:*"
   },
   "devDependencies": {
+    "@libs/billing-shared-ts": "workspace:*",
     "@types/bun": "catalog:",
     "@types/pg": "catalog:",
     "@typescript/native": "catalog:",

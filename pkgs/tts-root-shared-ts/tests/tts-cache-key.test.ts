@@ -46,7 +46,7 @@ describe('ttsCacheKey', () => {
 
   test('different providerId → different key (no cross-provider collisions)', async () => {
     const a = await ttsCacheKey(baseInput);
-    const b = await ttsCacheKey({ ...baseInput, providerId: 'openai' });
+    const b = await ttsCacheKey({ ...baseInput, providerId: 'other-provider' });
     expect(a).not.toBe(b);
   });
 

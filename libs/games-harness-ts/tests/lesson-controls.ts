@@ -56,7 +56,9 @@ function routePlan(line: string): Action {
 
 function shot(cell: string): Action {
   return async (ui) => {
-    await ui.get(`practice-board-target-${cell}`).tap();
+    const target = ui.get(`practice-board-target-${cell}`);
+    await target.wait('enabled');
+    await target.key('enter');
     const lock = ui.get('practice-board-lock-on');
     await lock.wait('visible');
     await lock.wait('hidden');

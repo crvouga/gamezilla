@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test';
 import { createAuthenticatedFetch } from '@libs/app-root-shared-ts/create-authenticated-fetch';
 
 // regression: avatar-tts-missing-request-auth
-test('speech requests carry current identity while preserving cancellation and custom headers', async () => {
+test('authenticated requests carry current identity while preserving cancellation and custom headers', async () => {
   let token: string | null = null;
   const auth = {
     get sessionToken() {
@@ -17,14 +17,14 @@ test('speech requests carry current identity while preserving cancellation and c
     return Promise.resolve(new Response());
   }, auth);
   const controller = new AbortController();
-  await fetch('/api/tts/synthesize', {
+  await fetch('/api/example', {
     method: 'POST',
     headers: { 'x-trace': 'trace-a' },
     signal: controller.signal,
   });
   expect(new Headers(requests[0]?.headers).get('x-anon-id')).toBe('device-a');
   token = 'session-a';
-  await fetch('/api/tts/synthesize', {
+  await fetch('/api/example', {
     method: 'POST',
     headers: { 'x-trace': 'trace-a' },
     signal: controller.signal,

@@ -3,6 +3,9 @@ import {
   type RecommendedFriend,
   recommendedFriends,
 } from '@libs/friends-shared-ts/recommended-friends-query';
+import type { AccessScope } from '@libs/permissions-shared-ts/access-scope';
+import { scopedDeciderForActor } from '@libs/permissions-shared-ts/decide-for-actor';
+import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
 import {
   formatVisibleLocation,
   type LocationVisibilityLevel,
@@ -123,15 +126,26 @@ function scoreInterestSignals(
   }
 }
 
+function candidateScope(row: Record<string, unknown>): AccessScope {
+  const takes = row['friend_requests_policy'];
+  return {
+    person: {
+      relation: 'other',
+      friendInCommon: Number(row['mutual_count'] ?? 0) > 0,
+      friendRequestsFrom:
+        takes === 'friends_of_friends' || takes === 'nobody'
+          ? takes
+          : 'everyone',
+    },
+  };
+}
+
 function scoreCandidate(
   row: Record<string, unknown>,
   viewer: ViewerSignal,
   sharedMatches: number
-): RecommendedFriend | null {
+): RecommendedFriend {
   const mutual = Number(row['mutual_count'] ?? 0);
-  if (row['friend_requests_policy'] === 'friends_of_friends' && mutual === 0) {
-    return null;
-  }
   const locVis = asLocVis(strOrNull(row['location_visibility']));
   const distanceKm =
     locVis === 'nobody'
@@ -207,7 +221,6 @@ function candidatePoolCtes(viewerId: string) {
       LEFT JOIN profile_privacy_settings AS ps ON ps.owner_id = p.id AND ps.deleted_at IS NULL
       WHERE p.id <> ${viewerId} AND p.deleted_at IS NULL AND p.username_norm > ''
         AND COALESCE(ps.discoverable_in_recommendations, ${true}) = ${true}
-        AND COALESCE(ps.friend_requests_policy, 'everyone') <> 'nobody'
         AND NOT EXISTS (
           SELECT 1 FROM excluded_users AS eu WHERE eu.user_id = p.id
         )
@@ -316,15 +329,20 @@ function buildViewerSignal(
 }
 
 export const recommendedFriendsRunner = implementQuery(recommendedFriends, {
-  authorize: async (ctx) => ctx.env.actorId.length > 0,
   async run({ db, env }, { limit }) {
-    const [candidates, games] = await Promise.all([
+    const nowMs = env.now().getTime();
+    const [candidates, games, decide] = await Promise.all([
       queryCandidates(db, env.actorId),
       queryViewerGames(db, env.actorId),
+      scopedDeciderForActor(db, { identity: env, nowMs, clientAtMs: nowMs }),
     ]);
     const sharedMatches = countSharedMatches(games, env.actorId);
     const viewer = buildViewerSignal(candidates[0]);
     const scored = candidates
+      .filter(
+        (row) =>
+          decide(PERMISSION.friendsSendRequest, candidateScope(row)).allowed
+      )
       .map((row) =>
         scoreCandidate(
           row,
@@ -332,7 +350,6 @@ export const recommendedFriendsRunner = implementQuery(recommendedFriends, {
           sharedMatches.get(String(row['id'] ?? '')) ?? 0
         )
       )
-      .filter((item): item is RecommendedFriend => item !== null)
       .sort(
         (a, b) =>
           b.score - a.score || b.mutualFriendsCount - a.mutualFriendsCount

@@ -24,7 +24,7 @@ function praise(
     topic,
     tone: 'praise',
     mood: 'pleased',
-    patience: 2,
+    minimumTurns: 2,
     lines,
     ...over,
   };
@@ -37,20 +37,20 @@ function brilliant(verdict: ChessVerdict): CoachRemark {
   return praise(
     'brilliant',
     given === null
-      ? [t`Brilliant. I nearly missed that one myself.`]
+      ? [t`That's a brilliant find.`]
       : [
-          t`Brilliant. You gave up the ${given}, and it works.`,
-          t`A ${given} for something better. That's brilliant.`,
+          t`You offered the ${given}. What happens if they take it?`,
+          t`Which threat makes the ${given} worth offering?`,
         ],
-    { mood: 'delighted', patience: 0 }
+    { mood: 'delighted', minimumTurns: 0 }
   );
 }
 
 function great(): CoachRemark {
   return praise('great', [
-    t`Great find. Nothing else I can see comes close.`,
-    t`That's the move. The others were much weaker.`,
-    t`Well spotted. There was really only one good move there.`,
+    t`Nice find. That was the strongest move here.`,
+    t`That move makes a real difference here.`,
+    t`You found the one move that stands out.`,
   ]);
 }
 
@@ -76,7 +76,7 @@ function gainRemark(fact: MoveFact): CoachRemark | null {
     case 'mates':
       return praise('mates', [t`Checkmate. Beautifully done.`], {
         mood: 'delighted',
-        patience: 0,
+        minimumTurns: 0,
       });
     case 'promotes':
       return praise(
@@ -85,13 +85,13 @@ function gainRemark(fact: MoveFact): CoachRemark | null {
           t`All the way. A new piece on the board.`,
           t`That pawn earned its promotion.`,
         ],
-        { mood: 'delighted', patience: 1 }
+        { mood: 'delighted', minimumTurns: 1 }
       );
     case 'forks': {
       const targets = forkedNames(fact);
       return praise('forks', [
         t`Fork! You hit ${targets} at once.`,
-        t`Two targets, one move: ${targets}. They can't save both.`,
+        t`You've put pressure on ${targets} with one move.`,
       ]);
     }
     case 'wins piece':
@@ -108,12 +108,12 @@ function lineRemark(fact: MoveFact): CoachRemark | null {
       const behind = pieceName(fact.behind);
       if (fact.behind === 'k')
         return praise('pins', [
-          t`A pin. That ${piece} is stuck: its king is right behind it.`,
-          t`Pinned. The ${piece} can't move without giving up its king.`,
+          t`A pin. The ${piece} shields its king and has to stay on that line.`,
+          t`Pinned. The ${piece} has to keep shielding the king.`,
         ]);
       return praise('pins', [
         t`A pin. If that ${piece} moves, the ${behind} behind it is exposed.`,
-        t`That ${piece} is stuck in front of its ${behind}. Pile on.`,
+        t`Can you attack the pinned ${piece} again?`,
       ]);
     }
     case 'skewers': {
@@ -123,10 +123,10 @@ function lineRemark(fact: MoveFact): CoachRemark | null {
       ]);
     }
     case 'double check':
-      return praise('double check', [t`Double check. Their king has to run.`]);
+      return praise('double check', [t`Double check. Only the king can move.`]);
     case 'discovers check':
       return praise('discovers check', [
-        t`A discovered check. One piece moves, another one bites.`,
+        t`A discovered check. You opened a line to the king.`,
       ]);
     default:
       return null;
@@ -134,16 +134,16 @@ function lineRemark(fact: MoveFact): CoachRemark | null {
 }
 
 function once(topic: string, lines: Lines): CoachRemark {
-  return praise(topic, lines, { patience: 4, once: true });
+  return praise(topic, lines, { minimumTurns: 4, once: true });
 }
 
 function ideaRemark(fact: MoveFact): CoachRemark | null {
   switch (fact.kind) {
     case 'castles':
       return once('castles', [
-        t`Castled. The king is tucked away and the rook joins in.`,
-        t`Good, the king is home safe. Now you can think about attacking.`,
-        t`King safe, rook awake. Two jobs, one move.`,
+        t`Castling brings your rook closer to the center.`,
+        t`Your king is off the central files. Where could the rook go next?`,
+        t`One move brings the rook in and moves your king out of the center.`,
       ]);
     case 'passed pawn':
       return once('passed pawn', [
@@ -152,7 +152,7 @@ function ideaRemark(fact: MoveFact): CoachRemark | null {
       ]);
     case 'seventh rank':
       return once('seventh rank', [
-        t`A rook on the seventh rank. It's a nuisance there, in a good way.`,
+        t`Your rook can attack from behind their pawns now.`,
       ]);
     case 'outpost':
       return once('outpost', [
@@ -194,7 +194,7 @@ export function openingRemarks(verdict: ChessVerdict): readonly CoachRemark[] {
           topic: `opening ${verdict.opening}`,
           tone: 'guide',
           mood: 'calm',
-          patience: 2,
+          minimumTurns: 2,
           once: true,
           lines: [idea],
         },
