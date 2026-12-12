@@ -1,3 +1,4 @@
+import { markWritten } from '@libs/moderation-shared-ts/user-written';
 import { createDefaultAvatarConfig } from '@libs/profile-shared-ts/avatar-config';
 import type { AvatarSizeName } from '@pkgs/ui-root-client-ts/avatar';
 import { AvatarGroup } from '@pkgs/ui-root-client-ts/avatar-group';
@@ -19,7 +20,7 @@ const STORY_AVATAR_SEED = '5a1e0000-0000-4000-8000-000000000001';
 
 export const STORY_IDENTITY: ProfileIdentity = {
   profileId: STORY_PROFILE_ID,
-  username: 'avery',
+  username: markWritten('username', 'avery'),
   avatarConfig: createDefaultAvatarConfig(STORY_AVATAR_SEED),
   isBot: false,
   joinedAt: '2023-11-02T18:00:00.000Z',

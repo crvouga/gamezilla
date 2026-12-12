@@ -2,7 +2,6 @@ import type { PuzzleActionBarSlot } from '@libs/game-puzzle-shared-ts/action-bar
 import { buildPuzzleActionBarPlan } from '@libs/game-puzzle-shared-ts/action-bar-plan';
 import { GameCommandBar } from '@pkgs/game-ui-client-ts/game-action-bar';
 import { StackHorizontal } from '@pkgs/ui-root-client-ts/stack';
-import { useLayoutMode } from '@pkgs/ui-root-client-ts/use-layout-mode';
 import type { JSX } from '@solidjs/web';
 import { createMemo, For, Show } from 'solid-js';
 import {
@@ -12,13 +11,8 @@ import {
 } from './puzzle-action-bar-items';
 
 export type PuzzleActionBarProps = PuzzleActionBarModel & {
-  /** Beside Skip, an equal button: looking back through the line. */
+  /** Beside Skip: stepping through the line. */
   beside?: JSX.Element | undefined;
-  /**
-   * The one way to the puzzle settings: rendered inline inside the compact
-   * command row, or below the bar as a row on wide screens.
-   */
-  settings?: JSX.Element | undefined;
 };
 
 type ActionSlot = Exclude<PuzzleActionBarSlot, { id: 'skip' }>;
@@ -38,7 +32,6 @@ function skipSlotOf(
  * horizontal row of icon-equipped puzzle actions.
  */
 export function PuzzleActionBar(props: PuzzleActionBarProps): JSX.Element {
-  const mode = useLayoutMode();
   const slots = createMemo(() =>
     buildPuzzleActionBarPlan({
       status: props.status,
@@ -65,7 +58,6 @@ export function PuzzleActionBar(props: PuzzleActionBarProps): JSX.Element {
           {(slot) => <PuzzleActionButton slot={slot} model={props} fullWidth />}
         </Show>
       }
-      footer={<Show when={mode() === 'wide'}>{props.settings}</Show>}
     >
       <StackHorizontal
         align="center"
@@ -87,7 +79,6 @@ export function PuzzleActionBar(props: PuzzleActionBarProps): JSX.Element {
           )}
         </Show>
         {props.beside}
-        <Show when={mode() === 'compact'}>{props.settings}</Show>
       </StackHorizontal>
     </GameCommandBar>
   );

@@ -1,6 +1,10 @@
 import type { FriendProfile } from '@libs/friends-shared-ts/friends-types';
 import { useModeration } from '@libs/moderation-client-ts/moderation-context';
 import { usernameLabel } from '@libs/moderation-shared-ts/display';
+import {
+  markWritten,
+  storedText,
+} from '@libs/moderation-shared-ts/user-written';
 import { useProfileRow } from '@libs/profile-client-ts/public-use-profile-row';
 import { Plural, Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { useRouter } from '@pkgs/ui-root-client-ts/app-router';
@@ -90,7 +94,7 @@ function useRequester(userId: () => string): () => FriendProfile {
   const row = useProfileRow(userId);
   return () => ({
     userId: userId(),
-    username: row.row()?.username ?? '',
+    username: row.row()?.username ?? markWritten('username', ''),
     avatarConfig: row.row()?.avatar_config ?? null,
   });
 }
@@ -116,7 +120,7 @@ export function useOpenRequester(): (profile: FriendProfile) => void {
       pathname: '/profile/user/[userId]',
       params: {
         userId: profile.userId,
-        username: profile.username,
+        username: storedText(profile.username),
         avatarConfig: profile.avatarConfig ?? '',
       },
     });

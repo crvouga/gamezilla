@@ -14,6 +14,7 @@ import {
 import { decodePackDefinition } from '@libs/game-puzzle-shared-ts/content-pack';
 import type { ContentRevision } from '@libs/game-puzzle-shared-ts/content-types';
 import { packProgress } from '@libs/game-puzzle-shared-ts/pack-progress';
+import { storedText } from '@libs/moderation-shared-ts/user-written';
 import { contentClient } from './content-actions';
 import type { ContentHarness } from './content-system';
 
@@ -85,7 +86,8 @@ export async function packProgressOnDevice(
 ) {
   const content = await contentOnDevice(s, clientId);
   const pack = content.revisions.find(
-    (edition) => edition.kind === 'pack' && edition.title === packTitle
+    (edition) =>
+      edition.kind === 'pack' && storedText(edition.title) === packTitle
   );
   return pack === undefined
     ? null
@@ -113,7 +115,8 @@ export async function packCompletionsOnDevice(
 ): Promise<readonly boolean[]> {
   const library = await contentOnDevice(s, clientId);
   const pack = library.revisions.find(
-    (edition) => edition.kind === 'pack' && edition.title === packTitle
+    (edition) =>
+      edition.kind === 'pack' && storedText(edition.title) === packTitle
   );
   const items = decodePackDefinition(pack?.definition ?? '')?.items ?? [];
   const done = new Set<string | null>(

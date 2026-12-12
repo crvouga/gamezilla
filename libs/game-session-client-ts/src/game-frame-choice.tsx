@@ -12,7 +12,7 @@ export type FrameChoices = {
   readonly choose: (id: string, operation: () => Promise<void>) => void;
 };
 
-export function createFrameChoices(accepted: () => void): FrameChoices {
+export function createFrameChoices(accepted?: () => void): FrameChoices {
   const [pending, setPending] = createSignal<string | null>(null);
   return {
     pending,
@@ -22,7 +22,7 @@ export function createFrameChoices(accepted: () => void): FrameChoices {
       void operation().then(
         () => {
           setPending(null);
-          accepted();
+          accepted?.();
         },
         () => setPending(null)
       );

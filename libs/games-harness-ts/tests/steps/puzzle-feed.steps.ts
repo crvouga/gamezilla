@@ -85,6 +85,7 @@ async function untilFeedTarget(
   maxMs = SETTLE_MS
 ): Promise<void> {
   await focusPuzzle(w, device);
+  await w.s.apply(openPuzzleFeedSettings, device);
   await w.s.until((surf) => readFeedTargetLabel(surf, device), {
     maxMs,
     pred: (label) =>
@@ -142,6 +143,7 @@ Then(
   "{actor}'s feed history shows {string}",
   async (w, actor: Actor, label: string) => {
     await focusPuzzle(w, actor);
+    await w.s.apply(openPuzzleFeedSettings, actor);
     await w.s.until((surf) => readFeedHistoryLabel(surf, actor), {
       maxMs: SETTLE_MS,
       pred: (shown) => shown === label,
@@ -364,6 +366,7 @@ Then(
   "{actor}'s saved feed advances after one second",
   async (w, actor: Actor) => {
     await focusPuzzle(w, actor);
+    await w.s.apply(openPuzzleFeedSettings, actor);
     expect(await w.s.read(readSavedFeedChoice, actor, puzzleGameId(w))).toBe(
       'after one second'
     );
@@ -374,6 +377,7 @@ Then(
   "{actor}'s unsaved choices cannot replace saved feed choices without saving",
   async (w, actor: Actor) => {
     await focusPuzzle(w, actor);
+    await w.s.apply(openPuzzleFeedSettings, actor);
     expect(await w.s.read(readSavedFeedChoice, actor, puzzleGameId(w))).toBe(
       'own rating'
     );
@@ -412,6 +416,7 @@ Then(
 
 Then("{actor}'s feed is limited to that theme", async (w, actor: Actor) => {
   await focusPuzzle(w, actor);
+  await w.s.apply(openPuzzleFeedSettings, actor);
   await w.s.until(
     (surf) => isFeedLimitedToTheme(surf, actor, puzzleGameId(w), feedTheme(w)),
     { maxMs: SETTLE_MS }

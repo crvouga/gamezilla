@@ -16,10 +16,10 @@ test('independent head and draft watch deliveries keep the pending editor alive'
   });
   await run.apply(changeContentMetadata, 'alice:phone', {
     description: 'Connect the riverbanks',
-    difficulty: 'Gentle',
+    difficulty: 'Hard',
   });
   await run.apply(saveMetadataThroughScreen, 'alice:phone');
   expect(await run.read(currentSavedContentDraft, 'alice:phone')).toMatchObject(
-    { description: 'Connect the riverbanks', difficulty: 'Gentle' }
+    { description: 'Connect the riverbanks', difficulty: 'Hard' }
   );
 });

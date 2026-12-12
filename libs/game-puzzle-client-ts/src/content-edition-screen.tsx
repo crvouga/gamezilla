@@ -1,4 +1,8 @@
 import type { ContentRevision } from '@libs/game-puzzle-shared-ts/content-types';
+import {
+  type ContentText,
+  useContentText,
+} from '@libs/moderation-client-ts/use-content-text';
 import { useDecision } from '@libs/permissions-client-ts/use-can';
 import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
 import { ContentPreview } from '@libs/puzzle-draft-client-ts/content-preview';
@@ -27,16 +31,16 @@ function EditionBody(props: {
   );
 }
 
-function editionOf(current: ContentRevision | undefined) {
+function editionOf(current: ContentRevision | undefined, text: ContentText) {
   return current === undefined
     ? null
     : {
         id: current.id,
         documentId: current.document_id,
         kind: current.kind,
-        title: current.title,
+        title: text.title(current),
         difficulty: current.difficulty,
-        description: current.description,
+        description: text.description(current),
       };
 }
 
@@ -70,7 +74,8 @@ export function ContentEditionScreen(props: {
       return play();
     },
   });
-  const edition = createMemo(() => editionOf(revision()));
+  const text = useContentText();
+  const edition = createMemo(() => editionOf(revision(), text));
   return (
     <ContentEditionScreenView
       edition={edition()}

@@ -1,4 +1,5 @@
 import { workingContentDraft } from '@libs/game-puzzle-shared-ts/content-library';
+import { useContentText } from '@libs/moderation-client-ts/use-content-text';
 import { useDecision } from '@libs/permissions-client-ts/use-can';
 import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
 import {
@@ -37,6 +38,7 @@ export function ContentPackItem(props: {
   const { t } = useLingui();
   const game = useContentGame();
   const data = useContentLibraryState();
+  const text = useContentText();
   const document = () =>
     data.content().documents.find((entry) => entry.id === props.id);
   const draft = () => workingContentDraft(data.content(), props.id);
@@ -47,7 +49,7 @@ export function ContentPackItem(props: {
         (entry) => entry.id === document()?.published_revision_id
       );
   const title = () =>
-    (draft()?.title ?? revision()?.title ?? '') || t`Unavailable puzzle`;
+    text.title(draft() ?? revision()) || t`Unavailable puzzle`;
   const decision = useDecision(PERMISSION.puzzlesEditContent, () => ({
     puzzleOwnerId: document()?.owner_id ?? '',
   }));

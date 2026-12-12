@@ -5,11 +5,10 @@ import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { EmbeddedScreen } from '@pkgs/ui-root-client-ts/embedded-screen';
 import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
-import type { MultiplayerPlace, MultiplayerStage } from './multiplayer-places';
+import type { MultiplayerStage } from './use-multiplayer-stage';
 
 export type MultiplayerPlaceFrame = {
   readonly stage: MultiplayerStage;
-  readonly place: MultiplayerPlace;
   /** The clock the game is played at, as its figures (`5+0`); none when untimed. */
   readonly clock?: string | undefined;
   /** What an untimed game is played to (`First to 11`), where the clock would be. */
@@ -19,17 +18,13 @@ export type MultiplayerPlaceFrame = {
 };
 
 function placeMark(
-  frame: Pick<MultiplayerPlaceFrame, 'stage' | 'place'>
+  frame: Pick<MultiplayerPlaceFrame, 'stage'>
 ): Record<string, string> {
-  return {
-    testid: 'multiplayer-screen',
-    stage: frame.stage,
-    place: frame.place.screen,
-  };
+  return { testid: 'multiplayer-screen', stage: frame.stage };
 }
 
-function placeScreenId(frame: Pick<MultiplayerPlaceFrame, 'place'>): string {
-  return `matchmaking-${frame.place.screen}`;
+function placeScreenId(frame: Pick<MultiplayerPlaceFrame, 'stage'>): string {
+  return `matchmaking-${frame.stage}`;
 }
 
 /** A hub or a choice: one titled column of rows under the notices. */

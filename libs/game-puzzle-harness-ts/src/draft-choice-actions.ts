@@ -1,5 +1,6 @@
 import { readContentLibrary } from '@libs/game-puzzle-shared-ts/content-library';
 import { contentBody } from '@libs/game-puzzle-shared-ts/content-types';
+import { storedText } from '@libs/moderation-shared-ts/user-written';
 import { defineAction } from '@pkgs/harness-root-shared-ts/define-action';
 import {
   contentClient,
@@ -34,7 +35,8 @@ export const chooseKeptContentDraft = defineAction({
     );
     const chosen = library.drafts.find(
       (draft) =>
-        draft.document_id === source.documentId && draft.title === title
+        draft.document_id === source.documentId &&
+        storedText(draft.title) === title
     );
     const doc = library.documents.find(
       (entry) => entry.id === source.documentId

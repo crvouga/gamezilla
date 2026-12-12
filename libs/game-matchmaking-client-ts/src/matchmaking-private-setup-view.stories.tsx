@@ -24,7 +24,6 @@ const meta = {
     ...storyArgs(),
     title: 'Battleship',
     stage: 'setup',
-    place: { screen: 'private-setup' },
     game: { ...STORY_GAME, leave: 'abort', flip: null, moves: null },
   },
 } satisfies Meta<typeof MatchmakingScreenView>;

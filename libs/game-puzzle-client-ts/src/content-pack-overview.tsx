@@ -2,6 +2,10 @@ import {
   type PackPuzzleProgress,
   packProgress,
 } from '@libs/game-puzzle-shared-ts/pack-progress';
+import {
+  type ContentText,
+  useContentText,
+} from '@libs/moderation-client-ts/use-content-text';
 import { useContentGame } from '@libs/puzzle-draft-client-ts/game-context';
 import { useContentLibraryState } from '@libs/puzzle-draft-client-ts/library-context';
 import { PuzzleGrid } from '@pkgs/game-board-ui-client-ts/puzzle-grid';
@@ -40,8 +44,8 @@ function useStatusWord(): (value: PackPuzzleProgress['status']) => string {
  * that puzzle's board; a listener hears its place, name and where it stands.
  */
 export function PackPuzzleGrid(props: {
-  items: readonly PackPuzzleProgress[];
-  next: PackPuzzleProgress | null;
+  items: readonly ShownPackPuzzle[];
+  next: ShownPackPuzzle | null;
   onOpen: (revisionId: string) => void;
 }): JSX.Element {
   const { t } = useLingui();
@@ -72,10 +76,36 @@ export type ContentNextPack = {
   readonly onOpen: () => void;
 };
 
-export type ContentPackProgress = NonNullable<ReturnType<typeof packProgress>>;
+export type ShownPackPuzzle = Omit<PackPuzzleProgress, 'title'> & {
+  readonly title: string;
+};
+
+export type ContentPackProgress = Omit<
+  NonNullable<ReturnType<typeof packProgress>>,
+  'items' | 'next'
+> & {
+  readonly items: readonly ShownPackPuzzle[];
+  readonly next: ShownPackPuzzle | null;
+};
+
+function shownProgress(
+  progress: ReturnType<typeof packProgress>,
+  text: ContentText
+): ContentPackProgress | null {
+  if (progress === null) return null;
+  const shown = (item: PackPuzzleProgress): ShownPackPuzzle => ({
+    ...item,
+    title: text.title({ id: item.puzzleId, title: item.title }),
+  });
+  return {
+    ...progress,
+    items: progress.items.map(shown),
+    next: progress.next === null ? null : shown(progress.next),
+  };
+}
 
 function PackNextButton(props: {
-  next: PackPuzzleProgress | null;
+  next: ShownPackPuzzle | null;
   onOpen: (revisionId: string) => void;
 }): JSX.Element {
   const { t } = useLingui();
@@ -272,12 +302,16 @@ export function ContentPackOverview(props: {
   revisionId: string;
 }): JSX.Element {
   const data = useContentLibraryState();
+  const text = useContentText();
   const progress = createMemo(() =>
-    packProgress({
-      content: data.content(),
-      play: data.play(),
-      packRevisionId: props.revisionId,
-    })
+    shownProgress(
+      packProgress({
+        content: data.content(),
+        play: data.play(),
+        packRevisionId: props.revisionId,
+      }),
+      text
+    )
   );
   const available = createMemo(() => {
     const pack = progress();
@@ -293,7 +327,7 @@ export function ContentPackOverview(props: {
     return pack === null
       ? null
       : {
-          title: pack.title,
+          title: text.title(pack),
           onOpen: () =>
             game.open({
               kind: 'edition',

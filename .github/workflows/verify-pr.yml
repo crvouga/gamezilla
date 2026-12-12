@@ -100,6 +100,7 @@ jobs:
       - name: Size the matrix from the changed paths
         id: size
         env:
+          PREVIOUS: ${{ github.event.action == 'synchronize' && github.event.pull_request.head.repo.full_name == github.repository && github.event.before || '' }}
           NUMBER: ${{ github.event.pull_request.number }}
           COUNT: ${{ github.event.pull_request.changed_files }}
         run: |
@@ -137,21 +138,29 @@ jobs:
             const files = JSON.parse(await read('pulls/' + NUMBER + '/files?per_page=100'));
             if (files.length !== count) return 12;
             const direct = new Set(), sources = new Set();
-            for (const { filename, previous_filename } of files) {
+            for (const { filename, previous_filename, status: fileStatus } of files) {
               for (const path of [filename, previous_filename].filter(Boolean)) {
-                if (/^(package\.json|bun\.lock|turbo\.json|tsconfig[^/]*\.json)$/.test(path)) return 12;
+                if (!path.includes('/') && !path.endsWith('.md')) return 12;
                 const match = /^((?:apps|libs|pkgs)\/[^/]+)\/(.*)$/.exec(path);
-                if (!match) continue;
+                if (!match) {
+                  if (path === previous_filename || fileStatus === 'removed') return 12;
+                  continue;
+                }
                 direct.add(match[1]);
-                if (/^(src\/|package\.json$)/.test(match[2])) sources.add(match[1]);
+                if (path === previous_filename || fileStatus === 'removed' ||
+                    /^(src\/|scripts\/|(?:package|turbo)\.json$)/.test(match[2])) sources.add(match[1]);
               }
             }
             if (!sources.size) return direct.size <= 3 ? 1 : Math.min(12, direct.size);
             const lock = await read('contents/bun.lock?ref=' + PR_HEAD);
             expand(sources, JSON.parse(lock.replace(/,(?=\s*[}\]])/g, '')).workspaces);
-            const reach = new Set([...direct, ...sources]).size;
+            const reached = new Set([...direct, ...sources]);
+            const reach = reached.size;
+            const harnesses = [...reached].filter(dir => dir.endsWith('-harness-ts')).length;
+            if (reach > 64 || harnesses >= 20) return 12;
+            if (harnesses >= 10 && reach > 12) return 8;
             console.log(count, 'changed files reach', reach, 'workspaces');
-            return reach > 64 ? 12 : reach > 32 ? 8 : reach > 12 ? 4 : reach > 5 || count > 6 ? 2 : 1;
+            return reach > 32 ? 8 : reach > 12 ? 4 : reach > 5 || count > 6 ? 2 : 1;
           }
 
           async function availableWidth(width) {
@@ -172,11 +181,36 @@ jobs:
             return runs.some(own) && runs.every(own) ? 16 : width;
           }
 
+          // Only the runner count uses the push delta. The gate below always
+          // plans the full merge-base diff and verifies each task hash.
+          async function followUpLimit() {
+            const previous = process.env.PREVIOUS;
+            if (count <= 6 || !/^[a-f0-9]{40}$/.test(previous ?? '')) return Infinity;
+            const [delta, history] = await Promise.all([
+              read('compare/' + previous + '...' + PR_HEAD + '?per_page=1', 2000).then(JSON.parse),
+              read('actions/workflows/verify-pr.yml/runs?head_sha=' + previous + '&per_page=1', 2000).then(JSON.parse)
+            ]);
+            const run = history.workflow_runs[0];
+            if (run?.status !== 'completed' || run.head_sha !== previous ||
+                !(Date.parse(run.created_at) > Date.now() - 3600000)) return Infinity;
+            if (delta.status !== 'ahead' || delta.files.length > 6) return Infinity;
+            const narrow = /^(?:mise-tasks\/ci-contracts$|[.]github\/workflows\/verify-pr[.]yml$|libs\/tools-harness-ts\/scripts\/|(?:apps|libs|pkgs)\/[^/]+\/tests\/)/;
+            if (!delta.files.every(file => narrow.test(file.filename) &&
+                (!file.previous_filename || narrow.test(file.previous_filename)))) return Infinity;
+            const page = JSON.parse(await read('actions/runs/' + run.id + '/jobs?per_page=100', 2000));
+            if (page.total_count !== page.jobs.length) return Infinity;
+            const shards = page.jobs.filter(job => job.name.startsWith('verify:shards ('));
+            const passed = shards.filter(job => job.conclusion === 'success').length;
+            if (shards.length < 4 || passed < shards.length * 0.75) return Infinity;
+            return passed === shards.length ? 4 : 6;
+          }
+
+          const limit = followUpLimit().catch(() => Infinity);
           const width = await size().catch(() => {
             console.log('::warning::Workspace estimate unavailable, sizing by file count');
             return count > 40 ? 12 : count > 20 ? 8 : count > 10 ? 4 : count > 6 ? 2 : 1;
           });
-          const runners = await availableWidth(width).catch(() => width);
+          const runners = Math.min(await availableWidth(width).catch(() => width), await limit);
           console.log('PR verification runners:', runners);
           const shards = Array.from({ length: runners }, (_, i) => i + 1);
           appendFileSync(GITHUB_OUTPUT, 'shards=' + JSON.stringify(shards) + '\n');

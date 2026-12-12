@@ -9,6 +9,7 @@ import { changePuzzleAttemptMutation } from '@libs/game-puzzle-shared-ts/change-
 import { discoverContent } from '@libs/game-puzzle-shared-ts/content-library';
 import { packProgress } from '@libs/game-puzzle-shared-ts/pack-progress';
 import { startPuzzleAttemptMutation as start } from '@libs/game-puzzle-shared-ts/start-attempt-mutation';
+import { storedText } from '@libs/moderation-shared-ts/user-written';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import {
   assertPuzzleContent,
@@ -49,7 +50,7 @@ const editions = platformEditions('pile', rules, packs());
 const library = { ...editions, drafts: [] };
 const pack = editions.revisions.find((edition) => edition.kind === 'pack');
 const first = editions.revisions.find(
-  (edition) => edition.title === 'Two stones'
+  (edition) => storedText(edition.title) === 'Two stones'
 );
 
 async function publishPlatformEditions(f: ContentFixture): Promise<void> {
@@ -78,11 +79,9 @@ test('a game publishes editions in one ordered pack, owned by no person', () => 
   expect(new Set(editions.documents.map((doc) => doc.owner_id))).toEqual(
     new Set([BUNDLED_OWNER_ID])
   );
-  expect(discoverContent(library, 'pile').map((entry) => entry.title)).toEqual([
-    'First piles',
-    'Two stones',
-    'Three stones',
-  ]);
+  expect(
+    discoverContent(library, 'pile').map((entry) => storedText(entry.title))
+  ).toEqual(['First piles', 'Two stones', 'Three stones']);
   expect(editions.documents.every((doc) => isBundledContent(doc.id))).toBe(
     true
   );
@@ -167,7 +166,7 @@ test('a published puzzle starts, completes and counts toward pack progress', asy
       packRevisionId: pack.id,
     });
     expect(progress?.completedCount).toBe(1);
-    expect(progress?.next?.title).toBe('Three stones');
+    expect(storedText(progress?.next?.title)).toBe('Three stones');
   });
 });
 

@@ -22,6 +22,8 @@
         "@libs/game-puzzle-client-ts#src",
         "@libs/game-puzzle-server-ts#src",
         "@libs/game-puzzle-shared-ts#src",
+        "@libs/moderation-client-ts#src",
+        "@libs/moderation-shared-ts#src",
         "@libs/permissions-client-ts#src",
         "@libs/permissions-harness-ts#src",
         "@libs/permissions-shared-ts#src",

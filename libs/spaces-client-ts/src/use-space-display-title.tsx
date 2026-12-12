@@ -9,7 +9,7 @@ import { resolveSpaceFallbackTitleParts } from '@libs/spaces-shared-ts/resolve-s
 import { resolveSpaceTitleUsername } from '@libs/spaces-shared-ts/resolve-space-title-username';
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { type Accessor, createMemo } from 'solid-js';
-import { SpaceField, useSpaceColumn } from './use-space-column';
+import { SpaceField, useSpaceColumn, useSpaceTitle } from './use-space-column';
 import { useSpaceHostMembershipDisplay } from './use-space-host-membership-display';
 
 export type SpaceTitleRead = {
@@ -39,7 +39,7 @@ function useSpaceTitleRead(spaceId: string | Accessor<string>): SpaceTitleRead {
   const { t } = useLingui();
   const resolvedSpaceId = (): string =>
     typeof spaceId === 'function' ? spaceId() : spaceId;
-  const customTitle = useSpaceColumn(spaceId, SpaceField.title);
+  const customTitle = useSpaceTitle(spaceId);
   const host = useSpaceHostMembershipDisplay(spaceId);
   const hostProfileId = createMemo(() => {
     const id = host()?.profileId;

@@ -1,10 +1,14 @@
 import { useModeration } from '@libs/moderation-client-ts/moderation-context';
 import { spaceTitleText } from '@libs/moderation-shared-ts/display';
+import type { UserWritten } from '@libs/moderation-shared-ts/user-written';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import { createQuery } from '@pkgs/sync-engine-client-ts/create-query';
 import { type Accessor, createMemo } from 'solid-js';
 
-type LiveTitleRow = { readonly id: string; readonly title: string | null };
+type LiveTitleRow = {
+  readonly id: string;
+  readonly title: UserWritten<'spaceTitle'> | null;
+};
 
 export type LiveSpaceTitles = {
   readonly titles: Accessor<ReadonlyMap<string, string>>;

@@ -1,5 +1,6 @@
 import { editTitleInBuilder } from '@libs/game-puzzle-harness-ts/builder-session';
 import { attemptOnDevice } from '@libs/game-puzzle-harness-ts/content-game-reads';
+import { titleText } from '@libs/game-puzzle-harness-ts/title-text';
 import { sokobanPuzzleContent } from '@libs/sokoban-shared-ts/sokoban-puzzle-content';
 import { defineAction } from '@pkgs/harness-root-shared-ts/define-action';
 import {
@@ -79,7 +80,7 @@ export async function publicationProofState(s: SokobanHarness) {
     .toSorted((a, b) => a.edition - b.edition)
     .map((edition) => ({
       board: boardIndex(edition.definition),
-      details: TITLES.indexOf(edition.title),
+      details: TITLES.indexOf(titleText(edition.title)),
       rules: edition.rules_version - 1,
     }));
   const library = await deviceLibrary(s, ALICE);
@@ -89,7 +90,7 @@ export async function publicationProofState(s: SokobanHarness) {
   const title = library.drafts.find((draft) => draft.id === working)?.title;
   return {
     board: boardIndex(await builtDefinition(s)),
-    details: TITLES.indexOf(title ?? ''),
+    details: TITLES.indexOf(titleText(title)),
     rules: s.rules.version - 1,
     playtest: await latestPlaytest(s),
     proof: await proofShown(s),

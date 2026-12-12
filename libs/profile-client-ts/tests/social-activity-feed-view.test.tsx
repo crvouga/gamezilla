@@ -1,4 +1,7 @@
 import { afterEach, expect, test } from 'bun:test';
+import { ModerationProvider } from '@libs/moderation-client-ts/moderation-context';
+import { shippedModerationRules } from '@libs/moderation-shared-ts/moderation-rules';
+import { writtenText } from '@libs/moderation-shared-ts/user-written';
 import { SocialActivityFeedView } from '@libs/profile-client-ts/social-activity-feed-view';
 import type { ActivityFeedItem } from '@libs/profile-shared-ts/social-result-queries';
 import { renderWithI18n } from '@pkgs/bun-test-solid-client-ts/render';
@@ -27,15 +30,14 @@ function makeItem(
 ): ActivityFeedItem {
   return {
     targetKey: partial.id,
-    postKind: null,
-    body: null,
+    lessonId: null,
+    puzzleTitle: null,
     gameId: null,
     matchResult: null,
     relatedUserId: null,
     relatedUsername: null,
     spaceId: null,
     spaceTitle: null,
-    canDelete: false,
     reactions: [],
     myReaction: null,
     ...partial,
@@ -48,21 +50,21 @@ const SAMPLE_ITEMS: readonly ActivityFeedItem[] = [
     kind: 'space_joined',
     createdAt: '2026-10-07T18:00:00.000Z',
     spaceId: 'sp-1',
-    spaceTitle: 'Bob Club',
+    spaceTitle: writtenText('spaceTitle', 'Bob Club'),
   }),
   makeItem({
     id: 'publication:pub-1',
     kind: 'publication',
     createdAt: '2026-10-05T18:00:00.000Z',
     gameId: 'box-pusher',
-    body: 'My Box Trap',
+    puzzleTitle: writtenText('puzzleTitle', 'My Box Trap'),
   }),
   makeItem({
     id: 'puzzle:comp-1',
     kind: 'puzzle',
     createdAt: '2026-10-03T18:00:00.000Z',
     gameId: 'box-pusher',
-    body: 'Warehouse One',
+    puzzleTitle: writtenText('puzzleTitle', 'Warehouse One'),
   }),
   makeItem({
     id: 'puzzle:cp-1',
@@ -75,7 +77,7 @@ const SAMPLE_ITEMS: readonly ActivityFeedItem[] = [
     kind: 'lesson',
     createdAt: '2026-10-02T18:00:00.000Z',
     gameId: 'board-tactics',
-    body: 'develop-a-knight',
+    lessonId: 'develop-a-knight',
   }),
   makeItem({
     id: 'joined:alice',
@@ -87,17 +89,18 @@ const SAMPLE_ITEMS: readonly ActivityFeedItem[] = [
 test('renders join, lesson, puzzle, publication, and joined space activity items', () => {
   renderWithI18n(() => (
     <ThemeProvider fixedLayout={{ width: 414, height: 714 }}>
-      <SurfaceStackProvider>
-        <StaticAppRouterProvider router={router}>
-          <SocialActivityFeedView
-            isOwnProfile={true}
-            loading={false}
-            restricted={false}
-            items={SAMPLE_ITEMS}
-            isPosting={false}
-          />
-        </StaticAppRouterProvider>
-      </SurfaceStackProvider>
+      <ModerationProvider rules={shippedModerationRules()}>
+        <SurfaceStackProvider>
+          <StaticAppRouterProvider router={router}>
+            <SocialActivityFeedView
+              isOwnProfile={true}
+              loading={false}
+              restricted={false}
+              items={SAMPLE_ITEMS}
+            />
+          </StaticAppRouterProvider>
+        </SurfaceStackProvider>
+      </ModerationProvider>
     </ThemeProvider>
   ));
 
@@ -140,37 +143,38 @@ test('renders activity as a day-grouped timeline that folds same-game activity',
       kind: 'lesson',
       createdAt: '2026-12-08T19:05:00.000Z',
       gameId: 'board-tactics',
-      body: 'castle-your-king',
+      lessonId: 'castle-your-king',
     }),
     makeItem({
       id: 'lesson:2',
       kind: 'lesson',
       createdAt: '2026-12-08T19:00:00.000Z',
       gameId: 'board-tactics',
-      body: 'open-a-diagonal',
+      lessonId: 'open-a-diagonal',
     }),
     makeItem({
       id: 'puzzle:1',
       kind: 'puzzle',
       createdAt: '2026-12-05T19:00:00.000Z',
       gameId: 'path-link',
-      body: 'Garden plots 6',
+      puzzleTitle: writtenText('puzzleTitle', 'Garden plots 6'),
     }),
   ];
 
   const { container } = renderWithI18n(() => (
     <ThemeProvider fixedLayout={{ width: 1280, height: 800 }}>
-      <SurfaceStackProvider>
-        <StaticAppRouterProvider router={router}>
-          <SocialActivityFeedView
-            isOwnProfile={false}
-            loading={false}
-            restricted={false}
-            items={sameDayItems}
-            isPosting={false}
-          />
-        </StaticAppRouterProvider>
-      </SurfaceStackProvider>
+      <ModerationProvider rules={shippedModerationRules()}>
+        <SurfaceStackProvider>
+          <StaticAppRouterProvider router={router}>
+            <SocialActivityFeedView
+              isOwnProfile={false}
+              loading={false}
+              restricted={false}
+              items={sameDayItems}
+            />
+          </StaticAppRouterProvider>
+        </SurfaceStackProvider>
+      </ModerationProvider>
     </ThemeProvider>
   ));
 
@@ -186,23 +190,13 @@ test('renders activity as a day-grouped timeline that folds same-game activity',
 });
 
 const NOISY_HISTORY: readonly ActivityFeedItem[] = [
-  makeItem({
-    id: 'post:1',
-    kind: 'post',
-    postKind: 'status',
-    createdAt: '2026-12-09T05:59:00.000Z',
-    body: 'Up for a quick match!',
-    canDelete: true,
-    reactions: [{ emoji: 'heart', count: 2 }],
-    myReaction: 'heart',
-  }),
   ...['Ribbons 3', 'Ribbons 2', 'Ribbons 1'].map((title, index) =>
     makeItem({
       id: `puzzle:${String(index)}`,
       kind: 'puzzle',
       createdAt: `2026-12-09T05:5${String(7 - index)}:00.000Z`,
       gameId: 'path-link',
-      body: title,
+      puzzleTitle: writtenText('puzzleTitle', title),
       reactions: [{ emoji: 'fire', count: 1 }],
     })
   ),
@@ -211,14 +205,14 @@ const NOISY_HISTORY: readonly ActivityFeedItem[] = [
     kind: 'friendship',
     createdAt: '2026-12-09T05:50:00.000Z',
     relatedUserId: 'bob',
-    relatedUsername: 'bob',
+    relatedUsername: writtenText('username', 'bob'),
   }),
   makeItem({
     id: 'friendship:cleo',
     kind: 'friendship',
     createdAt: '2026-12-09T05:40:00.000Z',
     relatedUserId: 'cleo',
-    relatedUsername: 'cleo',
+    relatedUsername: writtenText('username', 'cleo'),
   }),
 ];
 
@@ -228,35 +222,35 @@ test('groups same-day activity into neutral lines with game art and friend avata
 
   const { container } = renderWithI18n(() => (
     <ThemeProvider fixedLayout={{ width: 1280, height: 800 }}>
-      <SurfaceStackProvider>
-        <StaticAppRouterProvider router={router}>
-          <SocialActivityFeedView
-            isOwnProfile={true}
-            loading={false}
-            restricted={false}
-            items={NOISY_HISTORY}
-            isPosting={false}
-            onDeletePost={() => undefined}
-            art={{
-              game: (gameId) => {
-                drawn.push(`game:${gameId}`);
-                return <span data-testid={`art-game-${gameId}`} />;
-              },
-              user: (userId) => {
-                drawn.push(`user:${userId}`);
-                return <span data-testid={`art-user-${userId}`} />;
-              },
-            }}
-          />
-        </StaticAppRouterProvider>
-      </SurfaceStackProvider>
+      <ModerationProvider rules={shippedModerationRules()}>
+        <SurfaceStackProvider>
+          <StaticAppRouterProvider router={router}>
+            <SocialActivityFeedView
+              isOwnProfile={true}
+              loading={false}
+              restricted={false}
+              items={NOISY_HISTORY}
+              art={{
+                game: (gameId) => {
+                  drawn.push(`game:${gameId}`);
+                  return <span data-testid={`art-game-${gameId}`} />;
+                },
+                user: (userId) => {
+                  drawn.push(`user:${userId}`);
+                  return <span data-testid={`art-user-${userId}`} />;
+                },
+              }}
+            />
+          </StaticAppRouterProvider>
+        </SurfaceStackProvider>
+      </ModerationProvider>
     </ThemeProvider>
   ));
 
   const entries = container.querySelectorAll(
     '[data-component="TimelineEntry"]'
   );
-  expect(entries.length).toBe(3);
+  expect(entries.length).toBe(2);
   for (const entry of entries) {
     expect(entry.getAttribute('data-tone')).toBe('neutral');
   }
@@ -278,20 +272,51 @@ test('groups same-day activity into neutral lines with game art and friend avata
   expect(
     container.querySelector('[data-testid^="activity-react-"]')
   ).toBeNull();
-  expect(screen.getByRole('button', { name: 'Delete' })).toBeDefined();
+});
+
+test('a title or lesson the rules refuse is never shown in the feed', () => {
+  const rules = shippedModerationRules();
+  const refused = makeItem({
+    id: 'publication:pub-2',
+    kind: 'publication',
+    createdAt: '2026-10-05T18:00:00.000Z',
+    gameId: 'box-pusher',
+    puzzleTitle: writtenText('puzzleTitle', 'shit maze'),
+  });
+  expect(rules.at(0).checkWrite('puzzleTitle', 'shit maze').allowed).toBe(
+    false
+  );
+  const { container } = renderWithI18n(() => (
+    <ThemeProvider fixedLayout={{ width: 414, height: 714 }}>
+      <ModerationProvider rules={rules}>
+        <SurfaceStackProvider>
+          <StaticAppRouterProvider router={router}>
+            <SocialActivityFeedView
+              isOwnProfile={false}
+              loading={false}
+              restricted={false}
+              items={[refused]}
+            />
+          </StaticAppRouterProvider>
+        </SurfaceStackProvider>
+      </ModerationProvider>
+    </ThemeProvider>
+  ));
+  expect(screen.getByText('Published a puzzle')).toBeDefined();
+  expect(container.textContent).toContain('Box pusher');
+  expect(container.textContent).not.toContain('shit');
 });
 
 function longHistory(count: number, tag: string): readonly ActivityFeedItem[] {
   return Array.from({ length: count }, (_, index) =>
     makeItem({
-      id: `post:${String(index)}`,
-      kind: 'post',
-      postKind: 'status',
+      id: `space_joined:${String(index)}`,
+      kind: 'space_joined',
       createdAt: new Date(
         Date.UTC(2026, 11, 9) - index * 7 * 3_600_000
       ).toISOString(),
-      body: `${tag} ${String(index)}`,
-      canDelete: true,
+      spaceId: `sp-${String(index)}`,
+      spaceTitle: writtenText('spaceTitle', `${tag} ${String(index)}`),
     })
   );
 }
@@ -299,26 +324,26 @@ function longHistory(count: number, tag: string): readonly ActivityFeedItem[] {
 function renderPhoneFeed(items: () => readonly ActivityFeedItem[]) {
   return renderWithI18n(() => (
     <ThemeProvider fixedLayout={{ width: 414, height: 714 }}>
-      <TestViewportProvider value={{ width: 414, height: 714 }}>
-        <SurfaceStackProvider>
-          <StaticAppRouterProvider router={router}>
-            <SocialActivityFeedView
-              isOwnProfile={true}
-              loading={false}
-              restricted={false}
-              items={items()}
-              isPosting={false}
-              onDeletePost={() => undefined}
-            />
-          </StaticAppRouterProvider>
-        </SurfaceStackProvider>
-      </TestViewportProvider>
+      <ModerationProvider rules={shippedModerationRules()}>
+        <TestViewportProvider value={{ width: 414, height: 714 }}>
+          <SurfaceStackProvider>
+            <StaticAppRouterProvider router={router}>
+              <SocialActivityFeedView
+                isOwnProfile={true}
+                loading={false}
+                restricted={false}
+                items={items()}
+              />
+            </StaticAppRouterProvider>
+          </SurfaceStackProvider>
+        </TestViewportProvider>
+      </ModerationProvider>
     </ThemeProvider>
   ));
 }
 
 test('draws only the activity rows near the viewport however long the history is', () => {
-  const { container } = renderPhoneFeed(() => longHistory(400, 'Post'));
+  const { container } = renderPhoneFeed(() => longHistory(400, 'Club'));
 
   const entries = container.querySelectorAll(
     '[data-component="TimelineEntry"]'
@@ -326,25 +351,25 @@ test('draws only the activity rows near the viewport however long the history is
   expect(entries.length).toBeGreaterThan(0);
   expect(entries.length).toBeLessThan(20);
   expect(container.querySelectorAll('*').length).toBeLessThan(1_000);
-  expect(screen.getByText('Post 0')).toBeDefined();
-  expect(screen.queryByText('Post 399')).toBeNull();
+  expect(screen.getByText('Club 0')).toBeDefined();
+  expect(screen.queryByText('Club 399')).toBeNull();
   const list = container.querySelector('[role="list"]');
   expect(list?.getAttribute('style')).toMatch(/height: \d{4,}px/u);
 });
 
 test('keeps drawn activity rows when the feed answers again with the same items', async () => {
-  const [items, setItems] = createSignal(longHistory(6, 'Post'));
+  const [items, setItems] = createSignal(longHistory(6, 'Club'));
   const { container } = renderPhoneFeed(items);
   const before = container.querySelector('[data-component="TimelineEntry"]');
   expect(before).not.toBeNull();
 
-  setItems(longHistory(6, 'Post'));
+  setItems(longHistory(6, 'Club'));
   await Promise.resolve();
   expect(container.querySelector('[data-component="TimelineEntry"]')).toBe(
     before
   );
 
-  setItems(longHistory(6, 'Edited'));
+  setItems(longHistory(6, 'Renamed'));
   await Promise.resolve();
-  expect(screen.getByText('Edited 0')).toBeDefined();
+  expect(screen.getByText('Renamed 0')).toBeDefined();
 });

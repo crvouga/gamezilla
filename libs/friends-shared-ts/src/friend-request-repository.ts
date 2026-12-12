@@ -37,7 +37,6 @@ function mapFriendRequest(row: Record<string, unknown>): FriendRequest {
     fromUserId: readString(row, 'from_user_id'),
     toUserId: readString(row, 'to_user_id'),
     status: readStatus(row),
-    message: readNullableString(row, 'message'),
     createdAt: readString(row, 'created_at'),
     updatedAt: readString(row, 'updated_at'),
     respondedAt: readNullableString(row, 'responded_at'),
@@ -54,7 +53,6 @@ export class FriendRequestRepository {
         from_user_id, 
         to_user_id, 
         status, 
-        message, 
         created_at, 
         updated_at, 
         responded_at
@@ -76,7 +74,6 @@ export class FriendRequestRepository {
         from_user_id, 
         to_user_id, 
         status, 
-        message, 
         created_at, 
         updated_at, 
         responded_at
@@ -100,7 +97,6 @@ export class FriendRequestRepository {
         from_user_id, 
         to_user_id, 
         status, 
-        message, 
         created_at, 
         updated_at, 
         responded_at
@@ -119,7 +115,7 @@ export class FriendRequestRepository {
     toUserId: string
   ): Promise<FriendRequest | null> {
     const rows = await this.tx.query(sql<Record<string, unknown>>`
-      SELECT id, from_user_id, to_user_id, status, message, created_at, updated_at, responded_at
+      SELECT id, from_user_id, to_user_id, status, created_at, updated_at, responded_at
       FROM friends_requests
       WHERE from_user_id = ${fromUserId}
         AND to_user_id = ${toUserId}
@@ -133,7 +129,7 @@ export class FriendRequestRepository {
 
   async listPendingIncoming(userId: string): Promise<readonly FriendRequest[]> {
     const rows = await this.tx.query(sql<Record<string, unknown>>`
-      SELECT id, from_user_id, to_user_id, status, message, created_at, updated_at, responded_at
+      SELECT id, from_user_id, to_user_id, status, created_at, updated_at, responded_at
       FROM friends_requests
       WHERE to_user_id = ${userId} AND status = 'pending'
       ORDER BY created_at DESC
@@ -143,7 +139,7 @@ export class FriendRequestRepository {
 
   async listPendingOutgoing(userId: string): Promise<readonly FriendRequest[]> {
     const rows = await this.tx.query(sql<Record<string, unknown>>`
-      SELECT id, from_user_id, to_user_id, status, message, created_at, updated_at, responded_at
+      SELECT id, from_user_id, to_user_id, status, created_at, updated_at, responded_at
       FROM friends_requests
       WHERE from_user_id = ${userId} AND status = 'pending'
       ORDER BY created_at DESC
@@ -155,12 +151,11 @@ export class FriendRequestRepository {
     readonly id: string;
     readonly fromUserId: string;
     readonly toUserId: string;
-    readonly message: string | null;
     readonly now: string;
   }): Promise<FriendRequest> {
     await this.tx.run(sql<void>`
-      INSERT INTO friends_requests (id, from_user_id, to_user_id, status, message, created_at, updated_at)
-      VALUES (${args.id}, ${args.fromUserId}, ${args.toUserId}, 'pending', ${args.message}, ${args.now}, ${args.now})
+      INSERT INTO friends_requests (id, from_user_id, to_user_id, status, created_at, updated_at)
+      VALUES (${args.id}, ${args.fromUserId}, ${args.toUserId}, 'pending', ${args.now}, ${args.now})
     `);
     const created = await this.findById(args.id);
     if (created === null) {

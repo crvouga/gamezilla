@@ -4,12 +4,11 @@ import type {
 } from '@libs/game-puzzle-shared-ts/feed-config';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
-import { EmbeddedScreen } from '@pkgs/ui-root-client-ts/embedded-screen';
 import { MenuRow } from '@pkgs/ui-root-client-ts/menu-row';
 import { MenuSection } from '@pkgs/ui-root-client-ts/menu-section';
 import type { JSX } from '@solidjs/web';
 import { For } from 'solid-js';
-import type { PuzzleStageScreenViewProps } from './puzzle-play-screen-model';
+import type { PuzzleFeedSettingsModel } from './puzzle-play-screen-model';
 
 type Choice<Key extends string> = {
   readonly key: Key;
@@ -59,13 +58,14 @@ const ADVANCE: readonly Choice<PuzzleAutoAdvance>[] = [
 ];
 
 function ChoiceRows<Key extends string>(props: {
+  readonly title: JSX.Element;
   readonly choices: readonly Choice<Key>[];
   readonly selected: Key;
   readonly testId: (key: Key) => string;
   readonly onChoose: (key: Key) => void;
 }): JSX.Element {
   return (
-    <MenuSection>
+    <MenuSection title={props.title}>
       <For each={props.choices}>
         {(choice) => (
           <MenuRow
@@ -82,52 +82,32 @@ function ChoiceRows<Key extends string>(props: {
   );
 }
 
-/**
- * The `feed-history` place: which puzzles the feed draws from, by whether
- * the player has played them. Choosing one sets the draft and returns.
- */
-export function PuzzleFeedHistoryView(
-  props: PuzzleStageScreenViewProps
-): JSX.Element {
+/** Which puzzles the feed draws from, by whether they were played. */
+export function PuzzleFeedHistoryView(props: {
+  readonly feed: PuzzleFeedSettingsModel;
+}): JSX.Element {
   return (
-    <EmbeddedScreen
-      screenId="puzzles-home-history"
+    <ChoiceRows
       title={<Trans>Play history</Trans>}
-    >
-      <ChoiceRows
-        choices={HISTORY}
-        selected={props.feed.draft.historyFilter}
-        testId={Handles.chessPuzzleFeedHistorySegment}
-        onChoose={(historyFilter) => {
-          props.feed.onChange({ historyFilter });
-          props.onBack();
-        }}
-      />
-    </EmbeddedScreen>
+      choices={HISTORY}
+      selected={props.feed.config.historyFilter}
+      testId={Handles.chessPuzzleFeedHistorySegment}
+      onChoose={(historyFilter) => props.feed.onChange({ historyFilter })}
+    />
   );
 }
 
-/**
- * The `feed-advance` place: what happens after a solve. Choosing one sets
- * the draft and returns.
- */
-export function PuzzleFeedAdvanceView(
-  props: PuzzleStageScreenViewProps
-): JSX.Element {
+/** What happens after a solve. */
+export function PuzzleFeedAdvanceView(props: {
+  readonly feed: PuzzleFeedSettingsModel;
+}): JSX.Element {
   return (
-    <EmbeddedScreen
-      screenId="puzzles-home-advance"
+    <ChoiceRows
       title={<Trans>After solving</Trans>}
-    >
-      <ChoiceRows
-        choices={ADVANCE}
-        selected={props.feed.draft.autoAdvance}
-        testId={Handles.chessPuzzleFeedAutoAdvanceSegment}
-        onChoose={(autoAdvance) => {
-          props.feed.onChange({ autoAdvance });
-          props.onBack();
-        }}
-      />
-    </EmbeddedScreen>
+      choices={ADVANCE}
+      selected={props.feed.config.autoAdvance}
+      testId={Handles.chessPuzzleFeedAutoAdvanceSegment}
+      onChoose={(autoAdvance) => props.feed.onChange({ autoAdvance })}
+    />
   );
 }

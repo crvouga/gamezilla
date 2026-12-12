@@ -93,7 +93,8 @@ function largeTypeCheck(taskId: string): boolean {
 }
 
 function typeCostFloor(taskId: string): number {
-  if (largeTypeCheck(taskId)) return 30;
+  if (largeTypeCheck(taskId)) return 40;
+  if (taskId.endsWith('-harness-ts#test')) return 30;
   if (taskId.endsWith('#tc')) return 20;
   if (taskId.includes('#test')) return 18;
   if (taskId.endsWith('#lint')) return 6;
@@ -120,7 +121,9 @@ function runnerForTask(loads: readonly number[]) {
 }
 
 function uiOrHarness(taskId: string): boolean {
-  return taskId.startsWith('@apps/') || /-(client|harness)-ts#/.test(taskId);
+  return (
+    taskId.startsWith('@apps/') || /[-\/](client|harness)-ts#/.test(taskId)
+  );
 }
 
 export function partitionPrTasks(

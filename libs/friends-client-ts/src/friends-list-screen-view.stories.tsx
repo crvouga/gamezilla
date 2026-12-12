@@ -1,6 +1,10 @@
 import { RefusedChangeCard } from '@libs/app-env-client-ts/refused-change-card';
 import type { Friend } from '@libs/friends-shared-ts/friends-types';
 import { withShippedModeration } from '@libs/moderation-client-ts/moderation-story.example';
+import {
+  markWritten,
+  storedText,
+} from '@libs/moderation-shared-ts/user-written';
 import { serializeDefaultAvatarConfig } from '@libs/profile-shared-ts/avatar-config';
 import { FriendLiveSpaceJoinView } from '@libs/spaces-client-ts/friend-live-space';
 import { FriendsArt } from '@pkgs/ui-root-client-ts/illustration';
@@ -33,7 +37,7 @@ function friend(
   const userId = personId(suffix);
   return {
     userId,
-    username,
+    username: markWritten('username', username),
     avatarConfig:
       options.synced === false ? null : serializeDefaultAvatarConfig(userId),
     friendsSince: since,
@@ -55,7 +59,9 @@ const FRIENDS: readonly Friend[] = [
 ];
 
 function friendNamed(username: string): Friend {
-  const found = FRIENDS.find((entry) => entry.username === username);
+  const found = FRIENDS.find(
+    (entry) => storedText(entry.username) === username
+  );
   if (found === undefined) throw new Error(`no story friend ${username}`);
   return found;
 }
