@@ -363,9 +363,7 @@ function ReviewActions(props: RecordProps): JSX.Element {
         when={!props.directBoard}
         fallback={
           <P variant="caption">
-            <Trans>
-              Tap either half to step. Swipe across the board to jump.
-            </Trans>
+            <Trans>Tap either half of the board, or swipe it, to step.</Trans>
           </P>
         }
       >

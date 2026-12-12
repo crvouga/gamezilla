@@ -11,7 +11,7 @@ import {
 import { useModeVisit } from '@libs/spaces-client-ts/use-mode-visit';
 import { useGamePresentation } from '@pkgs/turn-game-client-ts/turn-games-context';
 import { dynamic, type JSX } from '@solidjs/web';
-import { createSignal, Show } from 'solid-js';
+import { Show } from 'solid-js';
 import {
   FrameBoardMount,
   useBoardLineStatus,
@@ -136,13 +136,14 @@ function useFrameState(props: FrameProps) {
   const heard = useHeardTable(model);
   const live = useLiveCoach(model);
   const reviewed = useFrameReview(model, review);
-  const [reviewing, setReviewing] = createSignal(false);
-  const board = useFrameBoard(model, review, heard.arrival, {
-    suggested: () =>
+  const board = useFrameBoard(
+    model,
+    review,
+    heard.arrival,
+    () =>
       (review.live() ? live.pointed() : null) ??
-      reviewed.pointed(review.displayedPly()),
-    reviewing,
-  });
+      reviewed.pointed(review.displayedPly())
+  );
   const refusal = useRefusalText();
   const status = useStageStatus(model, board);
   const setup = useFrameSetup(model);
@@ -168,7 +169,6 @@ function useFrameState(props: FrameProps) {
     heard,
     live,
     reviewed,
-    setReviewing,
     board,
     refusal,
     status,
@@ -244,7 +244,7 @@ function FrameScreenView(props: FrameScreenViewProps): JSX.Element {
       onBack={frame.leave.leave}
       onSeek={frame.reviewed.seek}
       onReturnLive={frame.review.returnLive}
-      onReviewing={frame.setReviewing}
+      onReviewing={frame.review.setReviewing}
       onSelectRecord={frame.review.select}
       onOpenHistory={() => model.openHistory?.()}
     />

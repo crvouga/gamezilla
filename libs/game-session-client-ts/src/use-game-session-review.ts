@@ -5,7 +5,9 @@ import type { GameSessionScreenModel } from './use-game-session-screen';
 
 export type GameSessionReview = ReturnType<typeof useGameSessionReview>;
 
-export function useGameSessionReview(model: GameSessionScreenModel) {
+type ReviewModel = Pick<GameSessionScreenModel, 'current' | 'games'>;
+
+export function useGameSessionReview(model: ReviewModel) {
   const rules = useTurnGames();
   const [selection, setSelection] = createSignal('live');
   const [ply, setPly] = createSignal<number | null>(null);
@@ -23,15 +25,13 @@ export function useGameSessionReview(model: GameSessionScreenModel) {
       ? ''
       : (gameSessionPositionAt(chosen, displayedPly(), rules) ?? chosen.fen);
   });
-  const lastAction = createMemo((): string | null => {
-    const chosen = game();
-    const shown = displayedPly();
-    return chosen === null || shown === 0
-      ? null
-      : (chosen.moves[shown - 1]?.uci ?? null);
-  });
+  const lastAction = createMemo(
+    () => game()?.moves[displayedPly() - 1]?.uci ?? null
+  );
+  const [reviewing, setReviewing] = createSignal(false);
   const live = createMemo(
     () =>
+      !reviewing() &&
       selection() === 'live' &&
       (ply() === null || ply() === model.current()?.moves.length)
   );
@@ -57,6 +57,8 @@ export function useGameSessionReview(model: GameSessionScreenModel) {
     fen,
     lastAction,
     live,
+    reviewing,
+    setReviewing,
     displayedPly,
     selection,
     error,

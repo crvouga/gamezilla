@@ -69,12 +69,7 @@ export function PuzzleMoveHistory(props: PuzzleMoveHistoryProps): JSX.Element {
         >
           <Trans>Moves</Trans>
         </P>
-        <Show when={hasPlies() && props.nav.directBoard && props.interactive}>
-          <P variant="caption">
-            <Trans>Tap either half of the board to step.</Trans>
-          </P>
-        </Show>
-        <Show when={hasPlies() && !props.nav.directBoard}>
+        <Show when={hasPlies()}>
           <StackHorizontal align="center" gap="xs">
             <PuzzleMoveNav side="leading" nav={props.nav} />
             <PuzzleMoveNav side="trailing" nav={props.nav} />
