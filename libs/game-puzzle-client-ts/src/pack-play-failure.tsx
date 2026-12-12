@@ -14,7 +14,7 @@ export function PackPlayFailureNotice(
 ): JSX.Element {
   const { t } = useLingui();
   return (
-    <Show when={props.failure !== null}>
+    <Show when={props.failure}>
       <ErrorState
         variant="compact"
         title={t`The puzzle was not started`}

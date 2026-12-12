@@ -3,6 +3,7 @@ import {
   ContentAttemptNext,
   ContentAttemptNextButton,
 } from '@libs/game-puzzle-client-ts/content-attempt-next';
+import { ContentPackOverviewView } from '@libs/game-puzzle-client-ts/content-pack-overview';
 import { PuzzlePackStageScreenView } from '@libs/game-puzzle-client-ts/puzzle-pack-stage-screen-view';
 import type { ContentAttempt } from '@libs/game-puzzle-shared-ts/attempt-types';
 import type { ContentRevision } from '@libs/game-puzzle-shared-ts/content-types';
@@ -33,7 +34,7 @@ import {
 } from '@solidjs/testing-library';
 import type { JSX } from '@solidjs/web';
 import userEvent from '@testing-library/user-event';
-import { flush } from 'solid-js';
+import { createSignal, flush } from 'solid-js';
 import { StageProviders } from './puzzle-stage-providers';
 import { syncEngineDouble } from './sync-engine-double';
 
@@ -162,6 +163,47 @@ function mount(
     </StageProviders>
   ));
 }
+
+test('the pack overview shows a retry toast only for a non-empty failure', () => {
+  const [failure, setFailure] = createSignal('');
+  const onRetry = mock(() => undefined);
+  const puzzle = {
+    puzzleId: next.document_id,
+    revisionId: next.id,
+    title: 'Next puzzle',
+    status: 'unplayed',
+    attemptId: null,
+  } as const;
+  renderWithI18n(() => (
+    <StageProviders width={390}>
+      <ContentPackOverviewView
+        pack={{
+          items: [puzzle],
+          completedCount: 0,
+          total: 1,
+          complete: false,
+          next: puzzle,
+        }}
+        loading={false}
+        failure={failure()}
+        onRetry={onRetry}
+        onOpen={unused}
+      />
+    </StageProviders>
+  ));
+
+  expect(screen.queryAllByTestId('content-play-failed')).toHaveLength(0);
+  expect(screen.queryAllByRole('button', { name: 'Retry' })).toHaveLength(0);
+
+  const message = 'The local device could not save the attempt.';
+  setFailure(message);
+  flush();
+  const notice = screen.getByTestId('content-play-failed');
+  expect(notice.textContent).toContain('The puzzle was not started');
+  expect(notice.textContent).toContain(message);
+  fireEvent.click(within(notice).getByRole('button', { name: 'Retry' }));
+  expect(onRetry).toHaveBeenCalledTimes(1);
+});
 
 test.each([
   { place: 'attempt', testId: 'content-board-next-puzzle' },
