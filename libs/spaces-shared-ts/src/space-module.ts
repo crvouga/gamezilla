@@ -7,7 +7,7 @@ import { isPresentSpaceClient } from '@libs/spaces-device-shared-ts/space-presen
 import type { Message } from '@pkgs/message-shared-ts/message';
 import { isMessageEnvelope } from '@pkgs/message-shared-ts/message';
 import { createComposedMessageRouter } from '@pkgs/message-shared-ts/router';
-import { defineRoomModule } from '@pkgs/room-root-shared-ts/module';
+import { defineRoom } from '@pkgs/room-root-shared-ts/module';
 import type {
   HandleResult,
   RoomCommand,
@@ -95,7 +95,12 @@ export type SpaceModulePorts = {
 type SpaceEventReducer = (state: RoomState, event: Message) => RoomState;
 
 type AvailabilityChange = NonNullable<
-  RoomModule<RoomState, Message, Message, string>['availabilityChange']
+  RoomModule<
+    RoomState,
+    Message,
+    Message,
+    string
+  >['connections']['availabilityChange']
 >;
 
 type SpaceCommandRoute = {
@@ -108,7 +113,10 @@ type SpaceCommandRoute = {
 
 function composedAudience(
   games: readonly GameDefinition[]
-): Pick<RoomModule<RoomState, Message, Message, string>, 'audience'> {
+): Pick<
+  RoomModule<RoomState, Message, Message, string>['commands'],
+  'audience'
+> {
   const deciders = games.flatMap((game) =>
     game.audience === undefined ? [] : [game.audience]
   );
@@ -225,7 +233,7 @@ function appendGameReactions(input: {
 
 function composedRuntime(
   games: readonly GameDefinition[]
-): Pick<SpaceModule, 'createRuntime'> {
+): Pick<SpaceModule, 'live'> {
   const live = games.flatMap((game) =>
     game.createRuntime === undefined ? [] : [game.createRuntime]
   );
@@ -233,7 +241,7 @@ function composedRuntime(
     throw new Error('one shared execution owns the space room');
   if (live[0] === undefined && !games.some((game) => game.puzzleContent))
     return {};
-  return { createRuntime: deviceControlledRuntime(live[0] ?? (() => ({}))) };
+  return { live: { start: deviceControlledRuntime(live[0]) } };
 }
 
 function spaceConnectionView(grants: readonly string[]): RoomConnectionView {
@@ -331,24 +339,30 @@ export function createSpaceModule(
   };
 
   return {
-    ...defineRoomModule<RoomState, Message, Message, string>({
+    ...defineRoom<RoomState, Message, Message, string>({
       name,
       ...composedRuntime(games),
-      ...composedAudience(games),
-      connectionView: spaceConnectionView,
-      initialState: (): RoomState => buildInitialState(games),
-      recoverEffects: (state) =>
-        games.flatMap((game) => [...game.recoverEffects(state)]),
-      availabilityChange: availabilityChangeOf(games, reduce),
-      handle: (state, command, identity) =>
-        handleSpaceCommand(route, state, command, identity),
-      reduce(state: RoomState, event: Message): RoomState {
-        const ev = isMessageEnvelope(event) ? event : null;
-        if (ev === null) return state;
-        return reduce(state, ev);
+      commands: {
+        ...composedAudience(games),
+        initialState: (): RoomState => buildInitialState(games),
+        handleCommand: (state, command, identity) =>
+          handleSpaceCommand(route, state, command, identity),
+        applyEvent(state: RoomState, event: Message): RoomState {
+          const ev = isMessageEnvelope(event) ? event : null;
+          if (ev === null) return state;
+          return reduce(state, ev);
+        },
       },
-      presenceCommand: spacePresenceCommand,
-      presentActor: (actor) => isPresentSpaceClient(actor.clientId),
+      connections: {
+        view: spaceConnectionView,
+        availabilityChange: availabilityChangeOf(games, reduce),
+        presenceCommand: spacePresenceCommand,
+        presentActor: (actor) => isPresentSpaceClient(actor.clientId),
+      },
+      effects: {
+        recover: (state) =>
+          games.flatMap((game) => [...game.recoverEffects(state)]),
+      },
     }),
     feedProjectors: [
       ...new Set(games.flatMap((game) => (game.feed ? [game.feed] : []))),

@@ -61,7 +61,7 @@ function raceModule(time: HarnessTime) {
   );
   return {
     ...composed,
-    connectionView: () => ({ mode: 'full' as const }),
+    connections: { view: () => ({ mode: 'full' as const }) },
   };
 }
 
@@ -130,10 +130,14 @@ async function startRaceServer(parts: {
     topic: 'race:1',
     module: {
       ...module,
-      createRuntime: () => ({
-        receive: (command, identity: string) =>
-          authority().receive(command, identity),
-      }),
+      live: {
+        start: () => ({
+          stateChanged() {},
+          dispose() {},
+          receiveSignal: (command, identity: string) =>
+            authority().receive(command, identity),
+        }),
+      },
     },
     storage,
     clock: time.clock,

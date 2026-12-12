@@ -274,7 +274,7 @@
         {
           "kind": "runtime",
           "file": "libs/spaces-shared-ts/src/space-module.ts",
-          "symbol": "connectionView",
+          "symbol": "spaceConnectionView",
           "classification": "runtime-enforced"
         },
         {
@@ -1217,7 +1217,7 @@
           "kind": "test",
           "role": "budget",
           "file": "pkgs/room-formal-harness-ts/tests/resource-budgets.test.ts",
-          "name": "audience checks per commit stay linear in readers, not quadratic",
+          "name": "the audience is computed once per event across all readers",
           "classification": "empirical"
         },
         {

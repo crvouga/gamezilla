@@ -1,4 +1,5 @@
 // @io-wall-ok random process
+import { simulationDeviceCommand } from '@libs/game-session-harness-ts/simulation-device-room';
 import { simulationRoomFixture } from '@libs/game-session-harness-ts/simulation-room-fixture';
 import {
   RequestSimulationSnapshot,
@@ -18,7 +19,7 @@ import {
 import { processLifecycle } from '@pkgs/os-server-ts/process-lifecycle';
 import { InMemoryRoomStorage } from '@pkgs/room-adapter-memory-shared-ts/room-storage';
 import { RoomServer } from '@pkgs/room-root-server-ts/room-server';
-import type { RoomRuntime } from '@pkgs/room-root-shared-ts/runtime';
+import type { LiveRoomRuntime } from '@pkgs/room-root-shared-ts/runtime';
 import type { RoomState } from '@pkgs/room-root-shared-ts/types';
 import {
   encodeServerFrame,
@@ -69,11 +70,11 @@ class SlowRoomStorage extends InMemoryRoomStorage {
     return super.putDedupOutcome(...args);
   }
 
-  override async replaceLiveCheckpoint(
-    ...args: Parameters<InMemoryRoomStorage['replaceLiveCheckpoint']>
+  override async replaceLiveState(
+    ...args: Parameters<InMemoryRoomStorage['replaceLiveState']>
   ) {
     await this.slow();
-    return super.replaceLiveCheckpoint(...args);
+    return super.replaceLiveState(...args);
   }
 }
 
@@ -149,22 +150,23 @@ function timedModule(queueDelays: number[], sentAt: Map<string, number>) {
     clock,
     Math.random
   );
-  const create = present(fixture.createRuntime, 'fixture.createRuntime');
+  const create = present(fixture.live?.start, 'fixture.live.start');
   return {
     ...fixture,
-    createRuntime: (
-      ports: Parameters<typeof create>[0]
-    ): RoomRuntime<RoomState, Message, string> => {
-      const runtime = create(ports);
-      const receive = present(runtime.receive, 'runtime.receive');
-      return {
-        ...runtime,
-        receive: (command, identity, actor) => {
-          const at = sentAt.get(command.id);
-          if (at !== undefined) queueDelays.push(clock.now() - at);
-          return receive(command, identity, actor);
-        },
-      };
+    live: {
+      start: (
+        ports: Parameters<typeof create>[0]
+      ): LiveRoomRuntime<RoomState, Message, string> => {
+        const runtime = create(ports);
+        return {
+          ...runtime,
+          receiveSignal: (command, identity, actor) => {
+            const at = sentAt.get(command.id);
+            if (at !== undefined) queueDelays.push(clock.now() - at);
+            return runtime.receiveSignal(command, identity, actor);
+          },
+        };
+      },
     },
   };
 }
@@ -216,7 +218,12 @@ async function openRoom(writeMs: number) {
       kind: ROOM_WIRE_KIND.signal,
       id: signalId,
       ts: clock.now(),
-      payload,
+      payload: simulationDeviceCommand(
+        server.getCommittedState(),
+        id,
+        `client-${id}`,
+        payload
+      ),
     });
   };
   return { server, storage, peers, queueDelays, send };
@@ -272,9 +279,13 @@ function report(
   const alice = present(room.peers.get('alice'), 'alice');
   const latencies = [...room.peers.values()].flatMap((peer) => peer.latencies);
   const relayed = [...room.peers.values()].flatMap((peer) => peer.relayed);
+  if (latencies.length === 0 || relayed.length === 0)
+    throw new Error('Room benchmark received no acknowledgments or no relays');
   const round = (n: number) => Number(n.toFixed(2));
   return {
     'storage write ms': window.writeMs,
+    acknowledgments: latencies.length,
+    relays: relayed.length,
     'snapshots/s': round(alice.snapshots / window.seconds),
     'writes/s': round((room.storage.writes - window.writes) / window.seconds),
     'input→ack p50 ms': round(percentile(latencies, 0.5)),

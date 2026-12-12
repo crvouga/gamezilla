@@ -105,12 +105,12 @@ test.each([false, true])(
 
 class FailedLiveStorage extends InMemoryRoomStorage {
   fail = false;
-  override replaceLiveCheckpoint(
-    ...args: Parameters<InMemoryRoomStorage['replaceLiveCheckpoint']>
+  override replaceLiveState(
+    ...args: Parameters<InMemoryRoomStorage['replaceLiveState']>
   ) {
     return this.fail
       ? Promise.reject(new Error('live storage unavailable'))
-      : super.replaceLiveCheckpoint(...args);
+      : super.replaceLiveState(...args);
   }
 }
 

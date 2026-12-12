@@ -1,17 +1,17 @@
 import type { RoomStorage } from '@pkgs/room-root-shared-ts/server-core-storage';
 import type { RoomCommandPayload } from '@pkgs/room-root-shared-ts/types';
 
-type CheckpointWrite = {
+type LiveStateWrite = {
   readonly atSeq: number;
   readonly payload: RoomCommandPayload;
   readonly resolve: (saved: boolean) => void;
   readonly reject: (error: unknown) => void;
 };
 
-const MAX_CHECKPOINT_WRITES_PER_DRAIN = 2 ** 16;
+const MAX_LIVE_STATE_WRITES_PER_DRAIN = 2 ** 16;
 
-export class LiveCheckpointWriter {
-  private readonly queue: CheckpointWrite[] = [];
+export class LiveStateWriter {
+  private readonly queue: LiveStateWrite[] = [];
   private writing = false;
 
   constructor(
@@ -19,14 +19,14 @@ export class LiveCheckpointWriter {
       readonly storage: RoomStorage;
       readonly topic: string;
       readonly tip: () => number;
-      readonly acceptsCheckpoint: (payload: RoomCommandPayload) => boolean;
+      readonly acceptsLiveState: (payload: RoomCommandPayload) => boolean;
     }
   ) {}
 
   write(payload: RoomCommandPayload): Promise<boolean> {
     return new Promise<boolean>((resolve, reject) => {
       const atSeq = this.args.tip();
-      if (!this.args.acceptsCheckpoint(payload)) {
+      if (!this.args.acceptsLiveState(payload)) {
         resolve(false);
         return;
       }
@@ -37,7 +37,7 @@ export class LiveCheckpointWriter {
 
   private async drain(): Promise<void> {
     this.writing = true;
-    for (let step = 0; step < MAX_CHECKPOINT_WRITES_PER_DRAIN; step++) {
+    for (let step = 0; step < MAX_LIVE_STATE_WRITES_PER_DRAIN; step++) {
       const next = this.queue.shift();
       if (next === undefined) break;
       await this.store(next);
@@ -45,14 +45,14 @@ export class LiveCheckpointWriter {
     this.writing = false;
   }
 
-  private async store(write: CheckpointWrite): Promise<void> {
+  private async store(write: LiveStateWrite): Promise<void> {
     if (this.args.tip() !== write.atSeq) {
       write.resolve(false);
       return;
     }
     try {
       write.resolve(
-        await this.args.storage.replaceLiveCheckpoint(
+        await this.args.storage.replaceLiveState(
           this.args.topic,
           write.atSeq,
           write.payload

@@ -29,7 +29,7 @@ function raceRoom(capabilities: TurnGameCapabilities, gameRules = rules) {
     { now: () => 0, random: () => 0, authority: true }
   );
   const state = {
-    ...module.initialState(),
+    ...module.commands.initialState(),
     ...GamesRoomAttr.selected(gameRules.id),
     ...SpaceMembersRoomAttr.seats({ alice: { joinedAt: '2026-10-15' } }),
   };
@@ -41,7 +41,7 @@ function raceDriver(room: ReturnType<typeof raceRoom>) {
   let sequence = 0;
   const change = (input: Record<string, unknown>, accepted = true) => {
     const game = GameSessionsAttr.from(state).current;
-    const result = room.module.handle(
+    const result = room.module.commands.handleCommand(
       state,
       {
         id: `choice-${sequence++}`,
@@ -57,7 +57,7 @@ function raceDriver(room: ReturnType<typeof raceRoom>) {
     expect(result.ok).toBe(accepted);
     if (result.ok)
       for (const event of result.events)
-        state = room.module.reduce(state, event);
+        state = room.module.commands.applyEvent(state, event);
   };
   const current = () =>
     present(
@@ -65,7 +65,7 @@ function raceDriver(room: ReturnType<typeof raceRoom>) {
       'GameSessionsAttr.from(state).current'
     );
   const botMove = (ply: number, game: ReturnType<typeof current>) => {
-    const result = room.module.handle(
+    const result = room.module.commands.handleCommand(
       state,
       {
         id: `bot-${ply}`,
@@ -77,7 +77,7 @@ function raceDriver(room: ReturnType<typeof raceRoom>) {
     expect(result.ok).toBe(true);
     if (result.ok)
       for (const event of result.events)
-        state = room.module.reduce(state, event);
+        state = room.module.commands.applyEvent(state, event);
   };
   const playBotGameToFinish = () => {
     for (let ply = 0; ply < 4; ply++) {
@@ -106,7 +106,7 @@ test('a game that declares no game sessions cannot create one', () => {
     },
     history: { record: String },
   });
-  const result = module.handle(
+  const result = module.commands.handleCommand(
     state,
     {
       id: 'choice-0',
@@ -129,7 +129,7 @@ test('a registration accepts only the opponent type it offers', () => {
       offered === 'vs-human' ? { 'vs-human': {} } : { 'vs-bot': { bots } }
     );
     for (const mode of ['vs-human', 'vs-bot'] as const) {
-      const result = module.handle(
+      const result = module.commands.handleCommand(
         state,
         {
           id: mode,
@@ -205,7 +205,7 @@ test('a finished game enters the history once, however often a new game is asked
   let state = room.state;
   const send = (id: string, input: Record<string, unknown>, ts = 0) => {
     const game = GameSessionsAttr.from(state).current;
-    const result = module.handle(
+    const result = module.commands.handleCommand(
       state,
       {
         id,
@@ -219,7 +219,8 @@ test('a finished game enters the history once, however often a new game is asked
       'alice'
     );
     if (result.ok)
-      for (const event of result.events) state = module.reduce(state, event);
+      for (const event of result.events)
+        state = module.commands.applyEvent(state, event);
     return result.ok;
   };
   expect(send('create-1', { operation: 'create', mode: 'vs-human' })).toBe(

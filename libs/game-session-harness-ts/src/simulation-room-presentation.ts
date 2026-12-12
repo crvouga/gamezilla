@@ -87,16 +87,16 @@ export function displayFrames(timers: Timers, now: () => number, hz: number) {
 }
 
 export function slowLiveStorage<
-  R extends { saveLiveCheckpoint: (payload: never) => Promise<boolean> },
+  R extends { saveLiveState: (payload: never) => Promise<boolean> },
 >(room: R, session: Session, storageMs: number): R {
   return new Proxy(room, {
     get(target, key) {
       const value = Reflect.get(target, key, target) as unknown;
-      if (key === 'saveLiveCheckpoint')
-        return (payload: Parameters<R['saveLiveCheckpoint']>[0]) =>
+      if (key === 'saveLiveState')
+        return (payload: Parameters<R['saveLiveState']>[0]) =>
           new Promise<boolean>((resolve, reject) => {
             session.ports.timers.setTimeout(() => {
-              room.saveLiveCheckpoint(payload).then(resolve, reject);
+              room.saveLiveState(payload).then(resolve, reject);
             }, session.ports.random() * storageMs);
           });
       return typeof value === 'function' ? value.bind(target) : value;

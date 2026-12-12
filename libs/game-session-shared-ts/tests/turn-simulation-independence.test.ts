@@ -53,15 +53,18 @@ function turnOnlyServer(
     effectHandlers: [schedules.handler],
     module: {
       ...module,
-      initialState: () => ({
-        ...module.initialState(),
-        ...GamesRoomAttr.selected(turn.id),
-        ...GameSessionsAttr({ current, history: [] }),
-        ...SpaceMembersRoomAttr.seats({
-          alice: { joinedAt: '2026-10-23' },
-          bob: { joinedAt: '2026-10-23' },
+      commands: {
+        ...module.commands,
+        initialState: () => ({
+          ...module.commands.initialState(),
+          ...GamesRoomAttr.selected(turn.id),
+          ...GameSessionsAttr({ current, history: [] }),
+          ...SpaceMembersRoomAttr.seats({
+            alice: { joinedAt: '2026-10-23' },
+            bob: { joinedAt: '2026-10-23' },
+          }),
         }),
-      }),
+      },
     },
   });
 }

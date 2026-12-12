@@ -1,5 +1,5 @@
 import type { Message } from '@pkgs/message-shared-ts/message';
-import type { RoomRuntimePorts } from '@pkgs/room-root-shared-ts/runtime';
+import type { LiveRoomPorts } from '@pkgs/room-root-shared-ts/runtime';
 import type { RoomState } from '@pkgs/room-root-shared-ts/types';
 import type {
   BotDifficulty,
@@ -21,8 +21,13 @@ export type SimulationSessionView = {
   }[];
   readonly execution: SimulationExecution | undefined;
 };
+export type SelectedSimulation = {
+  readonly state: RoomState;
+  readonly view: SimulationSessionView | null;
+};
+
 export type SimulationSessionBinding = {
-  readonly persist: RoomRuntimePorts<Message>['checkpoint'];
+  readonly persist: LiveRoomPorts<Message>['saveLiveState'];
   readonly project?: (
     state: RoomState,
     position: string,

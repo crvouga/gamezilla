@@ -31,7 +31,7 @@ export async function localFailure() {
   const time = createHarnessClock();
   const failure = new Error('saved race temporarily unreadable');
   const storage = new InMemoryClientStorage();
-  storage.loadLiveCheckpoint = () => Promise.reject(failure);
+  storage.loadLiveState = () => Promise.reject(failure);
   const definition = raceGame;
   const readySides: ('white' | 'black')[] = ['white', 'black'];
   const game = {
@@ -79,15 +79,18 @@ function localModule(game: GameSession, now: () => number) {
   });
   return {
     ...base,
-    initialState: () => ({
-      ...base.initialState(),
-      ...SpaceDeviceControlAttr.controls({
-        alice: { clientId: 'alice-tab', token: 'initial' },
+    commands: {
+      ...base.commands,
+      initialState: () => ({
+        ...base.commands.initialState(),
+        ...SpaceDeviceControlAttr.controls({
+          alice: { clientId: 'alice-tab', token: 'initial' },
+        }),
+        ...GamesRoomAttr.selected(raceGame.id),
+        ...SpaceMembersRoomAttr.seats({ alice: { joinedAt: '2026-10-24' } }),
+        ...GameSessionsAttr({ current: game, history: [] }),
       }),
-      ...GamesRoomAttr.selected(raceGame.id),
-      ...SpaceMembersRoomAttr.seats({ alice: { joinedAt: '2026-10-24' } }),
-      ...GameSessionsAttr({ current: game, history: [] }),
-    }),
+    },
   };
 }
 

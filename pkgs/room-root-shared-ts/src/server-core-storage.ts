@@ -1,5 +1,5 @@
 import type { Message } from '@pkgs/message-shared-ts/message';
-import type { RoomLiveCheckpoint } from './live-checkpoint';
+import type { RoomLiveState } from './live-state';
 import type { RoomIdentityErasure } from './room-service';
 import type { LogEntry, RoomError } from './types';
 
@@ -8,8 +8,8 @@ export type CommandDedupOutcome =
   | { kind: 'rejected'; error: RoomError };
 
 export interface RoomStorage {
-  loadLiveCheckpoint(topic: string): Promise<RoomLiveCheckpoint | null>;
-  replaceLiveCheckpoint(
+  loadLiveState(topic: string): Promise<RoomLiveState | null>;
+  replaceLiveState(
     topic: string,
     expectedSeq: number,
     payload: Message | null

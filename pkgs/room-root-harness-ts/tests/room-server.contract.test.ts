@@ -213,9 +213,12 @@ describe('room server: presence', () => {
     const rig = await startServer({
       module: {
         ...gameRoomModule,
-        presenceCommand: (_state, present) => {
-          seen.push(present);
-          return present.length === 0 ? AddOne({}) : null;
+        connections: {
+          ...gameRoomModule.connections,
+          presenceCommand: (_state, present) => {
+            seen.push(present);
+            return present.length === 0 ? AddOne({}) : null;
+          },
         },
       },
     });
@@ -238,37 +241,31 @@ describe('room server: who counts as present', () => {
     const rig = await startServer({
       module: {
         ...gameRoomModule,
-        presenceCommand: (_state, present, roster) => {
-          seen.push(present);
-          devices.push((roster ?? []).map((actor) => actor.clientId).sort());
-          return null;
+        connections: {
+          ...gameRoomModule.connections,
+          presenceCommand: (_state, present, roster) => {
+            seen.push(present);
+            devices.push((roster ?? []).map((actor) => actor.clientId).sort());
+            return null;
+          },
+          presentActor: (actor) => !actor.clientId.startsWith('lobby:'),
         },
-        presentActor: (actor) => !actor.clientId.startsWith('lobby:'),
       },
     });
     connectPerson(rig, 'alice');
     await rig.server.readCommittedState();
-    rig.server.registerConnection(
-      'bob-lobby',
-      () => {},
-      { id: 'bob', clientId: 'lobby:bob' },
-      { grants: [] }
-    );
-    await rig.server.readCommittedState();
-    rig.server.registerConnection(
-      'bob-viewing',
-      () => {},
-      { id: 'bob', clientId: 'bob' },
-      { grants: [] }
-    );
-    await rig.server.readCommittedState();
-    rig.server.registerConnection(
-      'bob-phone',
-      () => {},
-      { id: 'bob', clientId: 'bob-phone' },
-      { grants: [] }
-    );
-    await rig.server.readCommittedState();
+    const connectBob = async (id: string, clientId: string) => {
+      rig.server.registerConnection(
+        id,
+        () => {},
+        { id: 'bob', clientId },
+        { grants: [] }
+      );
+      await rig.server.readCommittedState();
+    };
+    await connectBob('bob-lobby', 'lobby:bob');
+    await connectBob('bob-viewing', 'bob');
+    await connectBob('bob-phone', 'bob-phone');
     rig.server.unregisterConnection('bob-phone');
     await rig.server.readCommittedState();
     rig.server.unregisterConnection('bob-viewing');

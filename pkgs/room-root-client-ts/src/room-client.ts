@@ -250,14 +250,14 @@ export class RoomClient<
     return this.persist.flush();
   }
 
-  loadLiveCheckpoint() {
+  loadLiveState() {
     return this.persist.run(async () => {
-      const saved = await this.storage.loadLiveCheckpoint();
+      const saved = await this.storage.loadLiveState();
       return saved !== null && saved.atSeq <= this.core.lastSeq ? saved : null;
     }, 'read');
   }
 
-  saveLiveCheckpoint(payload: RoomCommandPayload): Promise<boolean> {
+  saveLiveState(payload: RoomCommandPayload): Promise<boolean> {
     const display = this.core.display;
     const atSeq = this.core.lastSeq;
     return this.persist.run(async () => {
@@ -267,7 +267,7 @@ export class RoomClient<
         atSeq !== this.core.lastSeq
       )
         return false;
-      return this.storage.replaceLiveCheckpoint(atSeq, payload);
+      return this.storage.replaceLiveState(atSeq, payload);
     }, 'write');
   }
 

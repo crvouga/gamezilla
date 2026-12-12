@@ -91,7 +91,7 @@ export async function currentGoldenLog(): Promise<GoldenLog> {
     });
   }
   const entries = await storage.loadEventsAfter('room:golden', 0);
-  const stateHash = gameRoomModule.hash(server.getCommittedState());
+  const stateHash = gameRoomModule.commands.hash(server.getCommittedState());
   server.dispose();
   schedule.dispose();
   return { module: gameRoomModule.name, entries, stateHash };

@@ -32,8 +32,8 @@ export function assertHashCanonical<
   E extends RoomEvent = RoomEvent,
 >(module: RoomModule<S, C, E, string>, states: readonly S[]): void {
   for (const state of states) {
-    const expected = module.hash(state);
-    const actual = module.hash(reverseKeyCopy(state));
+    const expected = module.commands.hash(state);
+    const actual = module.commands.hash(reverseKeyCopy(state));
     if (actual !== expected) {
       throw new Error(
         `assertHashCanonical: hash depends on key order expected=${expected} actual=${actual}`

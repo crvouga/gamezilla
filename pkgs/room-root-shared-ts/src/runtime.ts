@@ -7,35 +7,33 @@ import type {
   RoomState,
 } from './types';
 
-export type RoomRuntime<
+export type LiveRoomRuntime<
   S extends RoomState = RoomState,
   C extends RoomCommandPayload = RoomCommandPayload,
   Identity = unknown,
 > = {
-  recover?(state: S, payload: RoomCommandPayload): C | null;
-  project?(state: S): S;
-  receive?(
-    command: RoomCommand,
+  recoverCommand?(state: S, payload: RoomCommandPayload): C | null;
+  projectState?(state: S): S;
+  receiveSignal(
+    signal: RoomCommand,
     identity: Identity,
     actor: RoomActor
   ): Promise<RoomError | null> | RoomError | null;
-  update?(state: S): void;
-  presence?(actors: readonly RoomActor[]): void;
-  dispose?(): void;
+  stateChanged(state: S): void;
+  presenceChanged?(actors: readonly RoomActor[]): void;
+  dispose(): void;
 };
 
-export type RoomRuntimePorts<
-  C extends RoomCommandPayload = RoomCommandPayload,
-> = {
+export type LiveRoomPorts<C extends RoomCommandPayload = RoomCommandPayload> = {
   readonly readRoom?: (topic: string) => Promise<RoomState>;
-  readonly checkpoint: (payload: RoomCommandPayload) => Promise<boolean>;
+  readonly saveLiveState: (payload: RoomCommandPayload) => Promise<boolean>;
   readonly clock: Clock;
   readonly timers: Timers;
-  readonly publish: (
+  readonly broadcast: (
     payload: RoomCommandPayload,
     audience?: readonly string[]
   ) => void;
-  readonly commit: (id: string, payload: C) => Promise<void>;
+  readonly commitCommand: (id: string, payload: C) => Promise<void>;
   readonly enqueue: (work: () => void) => void;
   readonly onError: (error: unknown) => void;
 };
