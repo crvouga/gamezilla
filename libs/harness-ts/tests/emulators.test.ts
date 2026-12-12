@@ -4,7 +4,6 @@ import {
   createHarnessIdps,
   harnessAppleClientKeys,
 } from '@libs/harness-ts/idp';
-import { createHarnessLlm } from '@libs/harness-ts/mockingbird-llm';
 import { createHarnessObjectStore } from '@libs/harness-ts/mockingbird-object-store';
 
 const clock = { now: () => 1_700_000_000_000 };
@@ -18,16 +17,12 @@ test('every vendor emulator is listed and answers its own administration', async
   const emulators = harnessEmulators({
     idps,
     billing: null,
-    shared: [
-      createHarnessObjectStore(clock).emulator,
-      createHarnessLlm({ clock }).emulator,
-    ],
+    shared: [createHarnessObjectStore(clock).emulator],
   });
   expect(emulators.map((emulator) => emulator.id)).toEqual([
     'google',
     'apple',
     's3',
-    'openai',
   ]);
   for (const emulator of emulators) {
     const state = await emulator.fetch(`${emulator.origin}/__admin/state`);

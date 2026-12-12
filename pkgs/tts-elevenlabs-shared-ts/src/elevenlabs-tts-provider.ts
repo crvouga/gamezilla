@@ -90,6 +90,11 @@ export class ElevenLabsTtsProvider implements TtsProvider {
     }
 
     const buffer = await response.arrayBuffer();
+    if (
+      buffer.byteLength === 0 ||
+      !response.headers.get('content-type')?.startsWith('audio/')
+    )
+      throw new TtsProviderError('Invalid audio response', this.id);
     return {
       bytes: new Uint8Array(buffer),
       contentType: contentTypeFor(input.format),

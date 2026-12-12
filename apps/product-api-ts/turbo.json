@@ -71,7 +71,6 @@
         "@pkgs/secrets-config-server-ts#src",
         "@pkgs/sql-client-postgres-server-ts#src",
         "@pkgs/sql-client-root-shared-ts#src",
-        "@pkgs/tts-root-server-ts#src",
         "@pkgs/turn-game-shared-ts#src"
       ]
     },

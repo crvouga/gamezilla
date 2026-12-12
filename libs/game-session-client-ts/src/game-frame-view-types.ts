@@ -186,7 +186,6 @@ export type FrameCoach = {
   >;
   readonly canHint: boolean;
   readonly onHint: () => void;
-  readonly hintable?: boolean | undefined;
 };
 
 export type FrameStanding = {
