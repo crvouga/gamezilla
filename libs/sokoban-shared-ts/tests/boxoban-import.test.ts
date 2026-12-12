@@ -87,9 +87,15 @@ test('the push solver wins a real level and the game replays its moves', () => {
   );
   const board = validateSokobanDefinition(notation);
   if (!board.valid) throw new Error('refused');
-  const solved = solveSokobanByPushes(board.value, { maxExpansions: 100_000 });
+  const maxExpandedPushStates = 228;
+  const solved = solveSokobanByPushes(board.value, {
+    maxExpansions: maxExpandedPushStates + 1,
+  });
   if (solved.status !== 'solved') throw new Error('unsolved');
-  expect(solved.pushes).toBeGreaterThan(0);
+  expect(solved.pushes).toBe(18);
+  expect(solved.moves).toBe(
+    'udllrruulrddlluuruuruulddrddllddrruuuuluurdlddrdddlluuruuurd'
+  );
   expect(sokobanSolutionWins(notation, solved.moves)).toBe(true);
   expect(sokobanSolutionWins(notation, solved.moves.slice(0, -1))).toBe(false);
   expect(sokobanSolutionWins(notation, `${solved.moves}x`)).toBe(false);

@@ -61,16 +61,12 @@ function neighbour(
 }
 
 function pushDistances(
-  grid: Pick<Grid, 'width' | 'height' | 'walkable' | 'goal'>
+  grid: Pick<Grid, 'width' | 'height' | 'walkable'>,
+  goals: readonly number[]
 ): number[] {
   const distance = grid.walkable.map(() => Number.POSITIVE_INFINITY);
-  const queue: number[] = [];
-  grid.goal.forEach((isGoal, index) => {
-    if (isGoal) {
-      distance[index] = 0;
-      queue.push(index);
-    }
-  });
+  const queue = [...goals];
+  for (const goal of goals) distance[goal] = 0;
   for (let head = 0; head < queue.length; head += 1) {
     const at = present(queue[head], 'queue[head]');
     for (const direction of SOKOBAN_DIRECTIONS) {
@@ -109,8 +105,99 @@ function gridOf(board: SokobanBoard): Grid {
     )
   );
   const goal = board.squares.map((square) => square === 'goal');
+  const goals = goal.flatMap((isGoal, index) => (isGoal ? [index] : []));
   const base = { width: board.width, height: board.height, walkable, goal };
-  return { ...base, distance: pushDistances(base) };
+  return { ...base, distance: pushDistances(base, goals) };
+}
+
+function reachableGoalsOf(grid: Grid): readonly (readonly number[])[] {
+  const reachable = grid.walkable.map((): number[] => []);
+  grid.goal.forEach((isGoal, goal) => {
+    if (!isGoal) return;
+    const distances = pushDistances(grid, [goal]);
+    reachable.forEach((goals, square) => {
+      if (distances[square] !== Number.POSITIVE_INFINITY) goals.push(goal);
+    });
+  });
+  return reachable;
+}
+
+type GoalFrame = {
+  crate: number;
+  index: number;
+};
+
+type GoalMatch = {
+  readonly crateByGoal: Map<number, number>;
+  readonly reachableGoals: readonly (readonly number[])[];
+  readonly crateCount: number;
+  readonly stepLimit: number;
+};
+
+function goalsOf(match: GoalMatch, crate: number): readonly number[] {
+  return present(match.reachableGoals[crate], 'reachableGoals[crate]');
+}
+
+function claimGoal(
+  match: GoalMatch,
+  frames: readonly GoalFrame[],
+  goal: number,
+  crate: number
+): void {
+  match.crateByGoal.set(goal, crate);
+  for (let index = frames.length - 1; index >= 0; index -= 1) {
+    const frame = present(frames[index], 'frames[index]');
+    const chosen = present(
+      goalsOf(match, frame.crate)[frame.index - 1],
+      'frames[index].goal'
+    );
+    match.crateByGoal.set(chosen, frame.crate);
+  }
+}
+
+function placeCrate(match: GoalMatch, start: number): boolean {
+  const tried = new Set<number>();
+  const stack: GoalFrame[] = [{ crate: start, index: 0 }];
+  for (let steps = 0; steps < match.stepLimit && stack.length > 0; steps += 1) {
+    const frame = present(stack.at(-1), 'stack');
+    const goals = goalsOf(match, frame.crate);
+    if (frame.index >= goals.length) {
+      stack.pop();
+      continue;
+    }
+    const goal = present(goals[frame.index], 'reachableGoals goal');
+    frame.index += 1;
+    if (tried.has(goal)) continue;
+    tried.add(goal);
+    const assigned = match.crateByGoal.get(goal);
+    if (assigned === undefined) {
+      stack.pop();
+      claimGoal(match, stack, goal, frame.crate);
+      return true;
+    }
+    if (stack.length > match.crateCount) return false;
+    stack.push({ crate: assigned, index: 0 });
+  }
+  return false;
+}
+
+function canMatchCratesToGoals(
+  crates: readonly number[],
+  reachableGoals: readonly (readonly number[])[]
+): boolean {
+  const match: GoalMatch = {
+    crateByGoal: new Map(),
+    reachableGoals,
+    crateCount: crates.length,
+    stepLimit:
+      crates.reduce(
+        (total, crate) =>
+          total +
+          present(reachableGoals[crate], 'reachableGoals[crate]').length,
+        0
+      ) + crates.length,
+  };
+  return crates.every((crate) => placeCrate(match, crate));
 }
 
 function reach(
@@ -379,6 +466,7 @@ export function solveSokobanByPushes(
     node.crates.every((at) => grid.goal[at]);
   if (crates.some((at) => grid.distance[at] === Number.POSITIVE_INFINITY))
     return { status: 'unsolved' };
+  const reachableGoals = reachableGoalsOf(grid);
   const seen = new Set([
     keyOf(root.crates, reach(grid, new Set(root.crates), root.worker)),
   ]);
@@ -404,6 +492,7 @@ export function solveSokobanByPushes(
       );
       if (seen.has(key)) continue;
       seen.add(key);
+      if (!canMatchCratesToGoals(child.crates, reachableGoals)) continue;
       order += 1;
       frontier.push({
         node: child,
