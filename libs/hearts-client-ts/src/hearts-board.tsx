@@ -31,6 +31,7 @@ import {
   passWaiting,
 } from './hearts-copy';
 import { heartsPreferences } from './hearts-preferences';
+import { useTrickReview } from './hearts-review';
 import {
   type HandView,
   handCards,
@@ -162,7 +163,7 @@ function handInstruction(
     return props.commitment === null ? undefined : passWaiting();
   if (!props.interactive || props.hand === null) return undefined;
   return confirming
-    ? t`Your turn. Pick a card, then play it.`
+    ? t`Your turn. Pick a card, then tap its place on the table.`
     : t`Your turn. Play any card.`;
 }
 
@@ -187,7 +188,7 @@ function playAction(
     status:
       picked === null
         ? t`Choose a card to play.`
-        : t`${cardName(picked)} chosen. Press Play card to play it.`,
+        : t`${cardName(picked)} chosen. Tap its place on the table to play it.`,
     enabled: picked !== null,
     testId: `${props.testId}-play`,
     onActivate: onPlay,
@@ -243,11 +244,21 @@ function useHandCards(
   selection: () => readonly Card[],
   sending: () => boolean
 ) {
-  return createMemo(() =>
-    handCards(props, selection(), view()).map((card) =>
-      sending() ? { ...card, enabled: false } : card
-    )
-  );
+  const base = createMemo(() => handCards(props, [], view()));
+  return createMemo(() => {
+    const chosen: readonly string[] =
+      props.commitment === null ? selection() : [];
+    const locked = sending();
+    return base().map((card) => {
+      const picked = card.selected === false && chosen.includes(card.id);
+      if (!picked && !locked) return card;
+      return {
+        ...card,
+        selected: picked || card.selected,
+        enabled: !locked && card.enabled,
+      };
+    });
+  });
 }
 
 function useHeartsViews() {
@@ -266,21 +277,25 @@ function useHeartsViews() {
   };
 }
 
-/**
- * The Hearts table: four seats around the trick, the viewer nearest, and
- * the viewer's own hand. While passing, three cards are chosen and passed
- * together; while playing, a card the rules allow is played at once, and
- * one they refuse says why. A watcher sees the table and no hand.
- */
-export function HeartsBoard(props: GameBoardProps): JSX.Element {
-  const input = createHeartsInput();
+function useTable(props: GameBoardProps) {
   const view = useHeartsViews();
   const { chosen, choose, sending, setSending, picked, playPicked } =
     usePassSelection(props, view.confirmPlay);
   const players = useSeatPlayers();
   const nameOf = (side: GameSide) => players?.nameOf(side) ?? null;
+  const review = useTrickReview(() => props.position, nameOf);
   const seats = createMemo(() =>
-    tableSeats(props, players?.content, view.table())
+    tableSeats(
+      {
+        position: review.shown(),
+        orientation: props.orientation,
+        committed: props.committed,
+        testId: props.testId,
+        hand: props.hand,
+      },
+      players?.content,
+      view.table()
+    )
   );
   const hand = useHandCards(
     props,
@@ -291,41 +306,83 @@ export function HeartsBoard(props: GameBoardProps): JSX.Element {
   const awaitingHand = () => props.interactive && props.hand === null;
   const confirmAction = () =>
     view.confirmPlay() ? playAction(props, picked(), playPicked) : undefined;
+  const send = () => {
+    setSending(true);
+    props.onAction(writeCards(chosen()));
+  };
+  const action = () =>
+    passControl(
+      props,
+      {
+        chosen: chosen(),
+        sending: sending(),
+        recipient: recipientOf(props, players),
+      },
+      send
+    );
+  return {
+    view,
+    chosen,
+    choose,
+    sending,
+    players,
+    nameOf,
+    review,
+    seats,
+    hand,
+    awaitingHand,
+    action,
+    confirmAction,
+  };
+}
+
+/**
+ * The Hearts table: four seats around the trick, the viewer nearest, and
+ * the viewer's own hand. While passing, three cards are chosen and passed
+ * together; while playing, a card the rules allow is played at once, and
+ * one they refuse says why. A watcher sees the table and no hand.
+ */
+export function HeartsBoard(props: GameBoardProps): JSX.Element {
+  const table = useTable(props);
+  const input = createHeartsInput();
+  const { review, view, nameOf, players } = table;
   return (
     <CardTable
-      hearts={{ input, zoom: t`Zoom table`, fit: t`Fit table` }}
+      hearts={{
+        input,
+        remove: (name: string) => t`Remove ${name} from pass`,
+        confirm: review.reviewing() ? undefined : table.confirmAction(),
+        pile: review.pile(),
+      }}
       label={t`Hearts table`}
       tableSummary={t`Players and scores`}
       testId={props.testId}
-      seats={seats()}
-      center={boardCenter(props, sending(), awaitingHand(), nameOf)}
-      centerSpokenOnly={!awaitingHand()}
-      trick={decodeHearts(props.position)?.phase === 'play'}
+      seats={table.seats()}
+      center={
+        review.reviewing()
+          ? t`Reviewing a completed trick`
+          : boardCenter(props, table.sending(), table.awaitingHand(), nameOf)
+      }
+      centerSpokenOnly={!table.awaitingHand()}
+      trick={review.trickVisible()}
       pass={
         isPassing(props.position)
-          ? passShown(props, chosen(), recipientOf(props, players))
+          ? passShown(props, table.chosen(), recipientOf(props, players))
           : undefined
       }
-      hand={hand()}
-      handLabel={t`Your hand`}
-      handInstruction={handInstruction(props, view.confirmPlay())}
-      handWaiting={heartsWaiting(props, nameOf)}
-      cardTestId={(id) => `${props.testId}-card-${id}`}
-      onCard={choose}
-      action={
-        passControl(
-          props,
-          {
-            chosen: chosen(),
-            sending: sending(),
-            recipient: recipientOf(props, players),
-          },
-          () => {
-            setSending(true);
-            props.onAction(writeCards(chosen()));
-          }
-        ) ?? confirmAction()
+      hand={review.reviewing() ? review.winners() : table.hand()}
+      handLabel={review.reviewing() ? t`Winning cards by trick` : t`Your hand`}
+      handInstruction={
+        review.reviewing()
+          ? undefined
+          : handInstruction(props, view.confirmPlay())
       }
+      handWaiting={
+        review.reviewing() ? undefined : heartsWaiting(props, nameOf)
+      }
+      cardTestId={(id) => `${props.testId}-card-${id}`}
+      onCard={review.reviewing() ? review.inspect : table.choose}
+      action={table.action()}
       dataSet={{ position: props.position }}
     />
   );
