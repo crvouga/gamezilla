@@ -329,6 +329,19 @@ export const openFindingAnOpponent = scenarioAction({
     reachFindingAnOpponent(s, actor, gameId, false),
 });
 
+export const openMatchedGame = scenarioAction({
+  name: 'openMatchedGame',
+  act: async (s, actor: string, gameId: string) => {
+    await ensureActor(s, actor);
+    await bringToFront(s, actor);
+    const screen = (await actorUi(s, actor)).get(MULTIPLAYER_SCREEN);
+    const finished =
+      (await screen.isVisible()) &&
+      (await screen.attribute('data-stage')) === 'finished';
+    if (!finished) await reachFindingAnOpponent(s, actor, gameId, false);
+  },
+});
+
 export const openFindingAnOpponentIfAny = scenarioAction({
   name: 'openFindingAnOpponentIfAny',
   act: (s, actor: string, gameId: string) =>
@@ -433,5 +446,6 @@ export const OPPONENT_SEEKING_ACTIONS = [
   findGameOpponentOutsideSpaces,
   givenGameSpace,
   openFindingAnOpponent,
+  openMatchedGame,
   stopSeekingOpponent,
 ];

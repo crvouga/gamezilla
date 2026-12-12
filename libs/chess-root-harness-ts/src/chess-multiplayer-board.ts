@@ -5,7 +5,7 @@ import {
   pressFlipMultiplayerBoard,
   reviewMultiplayerMoves,
 } from '@libs/game-matchmaking-harness-ts/multiplayer-review';
-import { openFindingAnOpponent } from '@libs/game-matchmaking-harness-ts/opponent-seeking';
+import { openMatchedGame } from '@libs/game-matchmaking-harness-ts/opponent-seeking';
 import {
   actorUi,
   ensureActor,
@@ -27,7 +27,7 @@ const BOARD = Handles.multiplayerBoard;
 const MOVE_LIST_PLY_LIMIT = 1_000;
 
 function openChessMatches(s: ProductHarness, actor: string) {
-  return Promise.resolve(openFindingAnOpponent.act(s, actor, CHESS_GAME_ID));
+  return Promise.resolve(openMatchedGame.act(s, actor, CHESS_GAME_ID));
 }
 
 export type ShownMultiplayerBoard = {

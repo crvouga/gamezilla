@@ -54,6 +54,20 @@ export async function givenOverGame(
   black = 'bob',
   timeControl = '5+0'
 ) {
-  await givenBegunGame(w, white, black, timeControl);
-  return resignedBySecond(w);
+  const look = (tag: string) =>
+    w.s.read(async (s: any) => {
+      const { actorUi } = await import('@libs/harness-ts/actor-ui');
+      for (const who of [white, black]) {
+        const u = await actorUi(s, who);
+        const sc = u.get('multiplayer-screen');
+        process.stdout.write('DBG ' + tag + ' ' + who + ' ' + String(await sc.isVisible()) + ' ' + String(await sc.attribute('data-stage').catch(() => '?')) + ' menu=' + String(await u.get('game-choice-multiplayer').isVisible()) + ' ' + String(await s.actors.get(who).currentPath()) + '\n');
+      }
+    }).catch((e) => process.stdout.write('DBG ' + String(e) + '\n'));
+  await givenGame(w, white, black, timeControl);
+  await look('paired');
+  await acceptedMoves(w, ['e2e4', 'e7e5']);
+  await look('moved');
+  const r = await resignedBySecond(w);
+  await look('resigned');
+  return r;
 }

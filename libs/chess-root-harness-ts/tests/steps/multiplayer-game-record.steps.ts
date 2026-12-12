@@ -7,7 +7,7 @@ import {
   viewerOf,
 } from '@libs/game-matchmaking-harness-ts/matched-game-world';
 import { copyShownMultiplayerText } from '@libs/game-matchmaking-harness-ts/multiplayer-game-record';
-import { openFindingAnOpponent } from '@libs/game-matchmaking-harness-ts/opponent-seeking';
+import { openMatchedGame } from '@libs/game-matchmaking-harness-ts/opponent-seeking';
 import { Given, Then, When } from '@libs/harness-ts/define';
 import type { Actor } from '@libs/harness-ts/parameter-types';
 import type { HarnessWorld } from '@libs/harness-ts/spec-world';
@@ -27,7 +27,7 @@ Given('{actor} has resigned multiplayer chess', async (w, actor: Actor) => {
 
 When('{actor} copies the game record', async (w, actor: Actor) => {
   const device = viewerOf(w, actor);
-  await w.s.apply(openFindingAnOpponent, device, CHESS_GAME_ID);
+  await w.s.apply(openMatchedGame, device, CHESS_GAME_ID);
   await w.s.apply(copyShownMultiplayerText, device, 'game record');
 });
 
