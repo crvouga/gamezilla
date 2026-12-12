@@ -146,10 +146,10 @@ const words: readonly Action[] = [
 ];
 
 const ride: readonly Action[] = [
-  board('white-pad-up'),
-  board('white-pad-right'),
-  board('white-pad-down'),
-  sequence(board('white-pad-down'), board('white-pad-right')),
+  board('arena-steer-0-up'),
+  board('arena-steer-0-right'),
+  board('arena-steer-0-down'),
+  sequence(board('arena-steer-0-down'), board('arena-steer-0-right')),
 ];
 
 const sokobanKey: Record<
@@ -205,6 +205,7 @@ export const practiceControls: Readonly<Record<string, readonly Action[]>> = {
     board('card-QS'),
     board('card-4D'),
     board('card-5H'),
+    sequence(board('card-AH'), board('card-8H')),
   ],
   quoridor: [
     board('action-e2'),

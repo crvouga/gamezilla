@@ -97,3 +97,22 @@
 [data-quoridor-access] + [data-quoridor-notes] {
   min-block-size: var(--ui-control-size-md);
 }
+[data-game-fixed]:has([data-quoridor-mode]) {
+  & > [data-game-slot="coach"] {
+    min-height: 0;
+    padding-block: var(--ui-space-1);
+  }
+  & > [data-game-slot="coach"] [data-component="SpeakingAvatar"] {
+    min-height: 0;
+    padding-block: 0;
+    & > :first-child > p {
+      display: none;
+    }
+  }
+  & [data-component="GamePlayerChip"] > * {
+    min-height: var(--ui-control-size-md);
+  }
+  & [data-component="GamePlayerRail"] {
+    padding-block: 0;
+  }
+}

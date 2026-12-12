@@ -21,6 +21,11 @@ for (const width of [390, 1280]) {
       });
       const root = page.locator('#storybook-root');
       await expect(root).toBeVisible();
+      if (story.endsWith('hill--four-player-round')) {
+        await expect(root.locator('[data-game-slot="coach"]')).toContainText(
+          'Every player needs a path to the hill'
+        );
+      }
       await page.screenshot({
         path: info.outputPath(`${story}-${width}.png`),
         fullPage: true,

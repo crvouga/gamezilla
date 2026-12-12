@@ -315,7 +315,7 @@
       --under: calc(
         (var(--ui-control-size-md) + var(--ui-space-1)) *
         2 +
-        var(--ui-space-6)
+        var(--ui-space-2)
       );
     }
     [data-quoridor-mode]:has(> [data-quoridor-coordinates])
