@@ -24,6 +24,7 @@ import {
   YOUR_TURN_MOVES,
   YOUR_TURN_RECORD,
 } from './game-frame-story.example';
+import type { FrameCoach } from './game-frame-view-types';
 import type { GameSessionScreenViewProps } from './game-session-screen-view';
 import { PlayBotsScreenView } from './play-bots-screen-view';
 import { PlayFriendScreenView } from './play-friend-screen-view';
@@ -102,15 +103,31 @@ export const Timed: Story = {
   },
 };
 
+const BOT_LINEUP = 'Red circle: avery. Yellow diamond: Bot (medium).';
+
+function companion(mine: boolean): FrameCoach {
+  return {
+    line: {
+      message: mine ? 'Your move.' : 'Thinking about its move…',
+      mood: mine ? 'calm' : 'thinking',
+      contextKey: `story:${String(mine)}`,
+      hushed: true,
+    },
+    canHint: false,
+    onHint: fn(),
+    hintable: false,
+  };
+}
+
 /**
- * Playing a bot: the opponent's seat shows the bot and its level. A draw
- * needs two people, so no draw is offered.
+ * Playing a bot: the opponent's seat shows the bot and its level, and the
+ * coach sits beside the board. A draw needs two people, so no draw is
+ * offered.
  */
 export const AgainstBot: Story = {
   args: {
-    status: status({
-      lineup: 'Red circle: avery. Yellow diamond: Bot (medium).',
-    }),
+    coach: companion(true),
+    status: status({ lineup: BOT_LINEUP }),
     table: {
       shape: 'strip',
       near: playSeat(AVERY, { deciding: true }),
@@ -118,6 +135,7 @@ export const AgainstBot: Story = {
     },
     play: { ...FRAME_NO_PLAY, canResign: true },
   },
+  render: (args) => onBoard(MID_GAME_MOVES, PlayBotsScreenView)(args),
 };
 
 /** Someone in the space without a seat watches: the watching bar sits under everything. */
@@ -418,9 +436,8 @@ export const SendingMove: Story = {
   render: (args) => onBoard(YOUR_TURN_MOVES)(args),
 };
 
-const BOT_LINEUP = 'Red circle: avery. Yellow diamond: Bot (medium).';
-
 const BOT_GAME: Partial<GameSessionScreenViewProps> = {
+  coach: companion(true),
   status: status({ lineup: BOT_LINEUP }),
   table: {
     shape: 'strip',
@@ -440,6 +457,7 @@ export const BotGameYourTurn: Story = {
 export const BotThinking: Story = {
   args: {
     ...BOT_GAME,
+    coach: companion(false),
     record: record(MID_GAME_RECORD.slice(0, 7)),
     status: status({
       lineup: BOT_LINEUP,
