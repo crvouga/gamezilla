@@ -7,6 +7,11 @@ import {
   pendingInteractionRequestTraceparent,
   runInInteractionRequestContext,
 } from '@pkgs/sync-engine-shared-ts/interaction-correlation';
+import { afterNextPaint } from './after-next-paint';
+import {
+  evaluateOpeningStages,
+  openingStageUrls,
+} from './evaluate-opening-stages';
 import type { OfflineNetworkController } from './offline-network-controller';
 import { createOfflineHttp } from './offline-network-http';
 import { refreshStartupModulesFromOrigin } from './refresh-startup-modules';
@@ -42,6 +47,28 @@ export function watchStartupStallOnWall(
     ...watch,
     timers: startupTimers,
     progress: wallStartupProgress,
+  });
+}
+
+function fetchModuleAhead(document: Document, url: string): void {
+  const link = document.createElement('link');
+  link.rel = 'modulepreload';
+  link.crossOrigin = '';
+  link.href = url;
+  document.head.append(link);
+}
+
+export function evaluateOpeningStagesOnWall(
+  document: Document
+): Promise<void> {
+  return evaluateOpeningStages(openingStageUrls(document), {
+    fetchAhead: (url) => fetchModuleAhead(document, url),
+    evaluate: (url) => import(/* @vite-ignore */ url),
+    nextFrame: () =>
+      afterNextPaint(startupTimers, {
+        request: (callback) => requestAnimationFrame(callback),
+        cancel: (handle) => cancelAnimationFrame(handle),
+      }),
   });
 }
 

@@ -8,6 +8,7 @@ import {
 import { wallOfflineNetworkController } from '@libs/app-root-client-ts/wall-offline-network';
 import {
   createWallOfflineHttp,
+  evaluateOpeningStagesOnWall,
   refreshStartupModulesOnWall,
   wallCreateId,
   warmLocalDatabase,
@@ -47,7 +48,10 @@ function reloadWithCurrentModules(): void {
 
 function startApplication(): Promise<void> {
   return startBrowserApplication({
-    load: () => import('./main'),
+    load: async () => {
+      await evaluateOpeningStagesOnWall(document);
+      await import('./main');
+    },
     refreshAssets: () => refreshStartupModulesOnWall(document),
     recoveryAttempted: () =>
       sessionStorage.getItem(STARTUP_RECOVERY_KEY) === 'attempted',

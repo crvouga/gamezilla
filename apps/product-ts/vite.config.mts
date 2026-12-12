@@ -11,6 +11,7 @@ import { devFastReload } from '@pkgs/vite-workspace-resolver-server-ts/dev-fast-
 import { linguiMacro } from '@pkgs/vite-workspace-resolver-server-ts/lingui-macro';
 import { openingChunks } from '@pkgs/vite-workspace-resolver-server-ts/opening-chunks';
 import { splitIllustrations } from '@pkgs/vite-workspace-resolver-server-ts/split-illustrations';
+import { stageDynamicEntry } from '@pkgs/vite-workspace-resolver-server-ts/stage-dynamic-entry';
 import {
   DEFAULT_WORKSPACE_SCOPES,
   workspaceExportsResolver,
@@ -59,6 +60,7 @@ function devPlugins(): PluginOption[] {
     feedbackDevPlugin({ repoRoot }),
     devFastReload({ preloadEntry: '/src/main.tsx' }),
     workspaceExportsResolver({ repoRoot, scopes: DEFAULT_WORKSPACE_SCOPES }),
+    stageDynamicEntry('/src/main.tsx'),
     openingChunks({
       startup: '/src/root.ts',
       opening: '/src/main.tsx',
