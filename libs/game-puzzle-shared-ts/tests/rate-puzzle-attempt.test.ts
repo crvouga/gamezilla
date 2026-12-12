@@ -18,6 +18,9 @@ import { SqlClientImplMockingbirdSqlite } from '@pkgs/sql-client-sqlite-root-sha
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import type { MutationEnv } from '@pkgs/sync-engine-shared-ts/mutations-types';
 
+import { createTurnGames } from '@pkgs/turn-game-shared-ts/game-rules';
+import { SOLO_PILE_GAME } from './solver-only-game';
+
 const OWNER = 'user_1';
 const LINE = 'e2e4 e7e5';
 const SEEDED_AT = '2024-01-01T00:00:00.000Z';
@@ -117,7 +120,10 @@ type Attempt = {
 async function rate(
   db: SqlClient,
   attempt: Attempt,
-  options?: { readonly moves?: boolean }
+  options?: {
+    readonly moves?: boolean;
+    readonly turnGames?: MutationEnv['turnGames'];
+  }
 ): Promise<void> {
   await seedCatalogue(db, attempt.puzzleId, attempt.puzzleRating);
   if (attempt.outcome === 'solved' && options?.moves !== false)
@@ -138,7 +144,13 @@ async function rate(
     throw new Error(`invalid args: ${JSON.stringify(parsed.issues)}`);
   }
   await ratePuzzleAttemptMutation.run(
-    { tx: db, env: env(attempt.atMs) },
+    {
+      tx: db,
+      env: {
+        ...env(attempt.atMs),
+        ...(options?.turnGames ? { turnGames: options.turnGames } : {}),
+      },
+    },
     parsed.value
   );
 }
@@ -525,4 +537,33 @@ describe('catalogue rating when the driver returns a bigint', () => {
     `);
     expect(stored).toEqual([{ puzzle_rating: 1200 }]);
   });
+});
+
+test('solver-only catalogues require every move including the first', async () => {
+  const db = await openDb();
+  const turnGames = createTurnGames([
+    {
+      rules: SOLO_PILE_GAME.rules,
+      capabilities: { puzzles: SOLO_PILE_GAME.puzzles },
+    },
+  ]);
+  const attempt = { ...SOLVED_P1, puzzleId: 'pile/solo' };
+  try {
+    await expect(rate(db, attempt, { turnGames })).rejects.toThrow(
+      "The recorded moves are not this puzzle's solution."
+    );
+    await db.run(sql`
+      INSERT INTO chess_puzzle_interactions (
+        id, owner_id, puzzle_id, puzzle_rating, kind, solve_idx, uci,
+        at, activity_order, created_at, updated_at
+      ) VALUES (
+        'first', 'user_1', 'pile/solo', 1500, 'moved', 0, 'e2e4',
+        '2024-01-01', 0, '2024-01-01', '2024-01-01'
+      )
+    `);
+    await rate(db, attempt, { turnGames });
+    expect(await readEvents(db)).toHaveLength(1);
+  } finally {
+    await db.disconnect();
+  }
 });
