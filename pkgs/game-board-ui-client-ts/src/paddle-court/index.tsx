@@ -1,9 +1,14 @@
 import { t } from '@lingui/core/macro';
+import {
+  CourtBall,
+  CourtLines,
+  CourtPaddle,
+} from '@pkgs/game-ui-client-ts/game-tile/court-art';
 import type { AvatarSeatColor } from '@pkgs/ui-root-client-ts/avatar';
-import { SvgFinish } from '@pkgs/ui-root-client-ts/create-icon';
+import { Pressable } from '@pkgs/ui-root-client-ts/pressable';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
-import { createUniqueId, For, Show } from 'solid-js';
+import { For, Show } from 'solid-js';
 import {
   type CourtControls,
   type CourtSide,
@@ -11,13 +16,16 @@ import {
   paddleCourtInput,
   useCourtInputLifecycle,
 } from '../paddle-court-input';
-import { CourtInspection } from './inspection';
+import { suppressPointerClick } from './contact';
 import styles from './paddle-court.module.css';
 
 export type { CourtSide } from '../paddle-court-input';
 
 export type PaddleCourtProps = CourtControls & {
   /** A non-playing state placed where the player watches, without taking input. */
+  readonly activity?:
+    | { readonly label: () => string; readonly detail: () => string }
+    | undefined;
   readonly status?: string | undefined;
   /**
    * What the status says, for readers that must not depend on its words:
@@ -166,20 +174,45 @@ function HalfControls(props: PaddleCourtProps): JSX.Element {
   );
 }
 
+function ServeBall(props: PaddleCourtProps): JSX.Element {
+  return (
+    <Show when={props.onServe}>
+      {(serve) => (
+        <div
+          ref={(element) =>
+            element.addEventListener('click', suppressPointerClick, true)
+          }
+          data-serve=""
+          class={styles['serve']}
+        >
+          <Pressable
+            tint={false}
+            cue="none"
+            aria-label={t`Serve now`}
+            onPress={() => serve()()}
+          >
+            <span>{t`Tap to serve`}</span>
+          </Pressable>
+        </div>
+      )}
+    </Show>
+  );
+}
+
 function CourtFeedback(props: PaddleCourtProps): JSX.Element {
   return (
-    <>
-      <Show when={props.status}>
-        <div
-          class={styles['status']}
-          role="status"
-          data-testid={`${props.testId}-status`}
-          data-stage={props.statusData?.stage}
-          data-winner={props.statusData?.winner}
-        >
-          {props.status}
-        </div>
-      </Show>
+    <div class={styles['feedback']}>
+      <ServeBall {...props} />
+      <div
+        class={styles['status']}
+        role={props.status ? 'status' : undefined}
+        hidden={!props.status}
+        data-testid={props.status ? `${props.testId}-status` : undefined}
+        data-stage={props.statusData?.stage}
+        data-winner={props.statusData?.winner}
+      >
+        {props.onServe ? props.status?.replaceAll('\n', ' · ') : props.status}
+      </div>
       <Show
         when={
           props.enabled &&
@@ -197,7 +230,7 @@ function CourtFeedback(props: PaddleCourtProps): JSX.Element {
             >
               <Show when={props.statusData?.stage === 'countdown'}>
                 {side === 'first' ? t`Left paddle` : t`Right paddle`}
-                {' · '}
+                <br />
               </Show>
               {props.touchHint
                 ? `↕ ${props.touchHint}`
@@ -208,39 +241,30 @@ function CourtFeedback(props: PaddleCourtProps): JSX.Element {
           )}
         </For>
       </Show>
+    </div>
+  );
+}
+
+function CourtHeader(props: PaddleCourtProps): JSX.Element {
+  return (
+    <>
+      <Scoreboard {...props} />
+      <Show when={props.activity}>
+        {(activity) => (
+          <div
+            class={styles['activity']}
+            data-testid={`${props.testId}-activity`}
+          >
+            <span>{activity().label()}</span>
+            <strong>{activity().detail()}</strong>
+          </div>
+        )}
+      </Show>
     </>
   );
 }
 
-function ArcadeMarkings(): JSX.Element {
-  return (
-    <svg
-      width="100%"
-      height="100%"
-      viewBox="0 0 600 400"
-      preserveAspectRatio="none"
-      aria-hidden="true"
-      class={styles['glass']}
-    >
-      <path
-        class={styles['rail']}
-        d="M12 60 V24 L24 12 H576 L588 24 V60 M12 340 V376 L24 388 H576 L588 376 V340"
-      />
-      <path class={styles['net']} d="M300 16 V160 M300 240 V384" />
-      <path
-        class={styles['service']}
-        d="M300 164 A36 36 0 1 1 300 236 A36 36 0 1 1 300 164"
-      />
-      <path
-        class={styles['ticks']}
-        d="M12 100 H20 M12 200 H28 M12 300 H20 M588 100 H580 M588 200 H572 M588 300 H580"
-      />
-    </svg>
-  );
-}
-
 function CourtDrawing(props: PaddleCourtProps): JSX.Element {
-  const finish = createUniqueId();
   return (
     <svg
       class={styles['drawing']}
@@ -248,40 +272,29 @@ function CourtDrawing(props: PaddleCourtProps): JSX.Element {
       viewBox={`0 0 ${props.width} ${props.height}`}
       aria-hidden="true"
     >
-      <PieceFinishes id={finish} />
+      <CourtLines />
       <DragLanes {...props} />
-      <ArcadeMarkings />
       <For keyed={false} each={props.paddles}>
         {(paddle) => (
-          <rect
+          <CourtPaddle
             class={styles['paddle']}
-            style={{
-              fill: paddle().color
-                ? `url(#${finish}-${paddle().color})`
-                : undefined,
-            }}
-            rx={paddle().width / 3}
-            data-side={paddle().side}
-            data-color={paddle().color}
-            data-testid={`${props.testId}-${paddle().side}-paddle`}
-            data-controlled={String(props.controlled.includes(paddle().side))}
-            x={paddle().x - (paddle().width * PADDLE_DRAWN_SCALE) / 2}
-            y={paddle().y - paddle().height / 2}
+            color={paddle().color}
+            side={paddle().side}
+            testId={`${props.testId}-${paddle().side}-paddle`}
+            controlled={props.controlled.includes(paddle().side)}
+            x={paddle().x}
+            y={paddle().y}
             width={paddle().width * PADDLE_DRAWN_SCALE}
             height={paddle().height}
           />
         )}
       </For>
-      <circle
-        class={styles['ball']}
-        style={{ fill: `url(#${finish}-ball)` }}
-        data-testid={`${props.testId}-ball`}
-        data-ball-x={props.ball.x}
-        data-ball-y={props.ball.y}
-        data-ball-size={props.ball.size}
-        cx={props.ball.x}
-        cy={props.ball.y}
-        r={(props.ball.size * BALL_DRAWN_SCALE) / 2}
+      <CourtBall
+        testId={`${props.testId}-ball`}
+        x={props.ball.x}
+        y={props.ball.y}
+        size={props.ball.size}
+        radius={(props.ball.size * BALL_DRAWN_SCALE) / 2}
       />
     </svg>
   );
@@ -302,6 +315,8 @@ export function PaddleCourt(props: PaddleCourtProps): JSX.Element {
   return (
     <div
       class={styles['frame']}
+      data-board-fits={props.score ? 'itself' : undefined}
+      data-activity={props.activity !== undefined ? 'true' : undefined}
       data-scoreboard={
         props.score === undefined ? 'false' : (props.scoreboard ?? 'true')
       }
@@ -310,7 +325,7 @@ export function PaddleCourt(props: PaddleCourtProps): JSX.Element {
       }
       style={{ '--paddle-court-aspect': `${props.width} / ${props.height}` }}
     >
-      <Scoreboard {...props} />
+      <CourtHeader {...props} />
       <div class={styles['stage']}>
         <CourtSurface
           controlled={props.controlled}
@@ -339,56 +354,11 @@ export function PaddleCourt(props: PaddleCourtProps): JSX.Element {
           onPointerCancel={input.pointerUp}
           onLostPointerCapture={input.pointerUp}
         >
-          <Show
-            when={props.controlled.length === 0}
-            fallback={<CourtDrawing {...props} />}
-          >
-            <CourtInspection>
-              <CourtDrawing {...props} />
-            </CourtInspection>
-          </Show>
+          <CourtDrawing {...props} />
           <CourtFeedback {...props} />
         </CourtSurface>
         <HalfControls {...props} />
       </div>
     </div>
-  );
-}
-
-const COLORS = ['player1', 'player2', 'player3', 'player4'] as const;
-
-function PieceFinishes(props: { readonly id: string }): JSX.Element {
-  return (
-    <defs>
-      <For each={COLORS}>
-        {(color) => (
-          <SvgFinish
-            id={`${props.id}-${color}`}
-            tone={`var(--ui-color-${color})`}
-            shape={{ kind: 'linear', x2: '1', y2: '0.25' }}
-            stops={[
-              { at: 0, role: 'lit', color: 'var(--ui-color-game-pong-ink)' },
-              { at: 0.2, role: 'tone' },
-              { at: 0.65, role: 'tone' },
-              {
-                at: 1,
-                role: 'shade',
-                color: 'var(--ui-color-game-pong-canvas)',
-              },
-            ]}
-          />
-        )}
-      </For>
-      <SvgFinish
-        id={`${props.id}-ball`}
-        tone="var(--ui-color-game-pong-ink)"
-        shape={{ kind: 'radial', cx: '0.3', cy: '0.25', r: '0.8' }}
-        stops={[
-          { at: 0, role: 'lit', color: 'var(--ui-color-highlight)' },
-          { at: 0.5, role: 'tone' },
-          { at: 1, role: 'shade', color: 'var(--ui-color-game-pong-muted)' },
-        ]}
-      />
-    </defs>
   );
 }

@@ -226,14 +226,20 @@ test('the ball is drawn round, larger than it plays, centred where it plays', ()
 });
 
 // regression: pong-drag-lane-unexplained-band
-test("the drag lane shows only while the court is touched or the paddle's slider has keyboard focus", () => {
+test('only the held or keyboard-focused side lights its own drag lane', () => {
   const lane = rule('paddle-court/paddle-court.module.css', '.lane');
   expect(lane).toMatch(/opacity:\s*0;/);
   const css = readFileSync(
     uiPath('paddle-court/paddle-court.module.css'),
     'utf8'
   );
-  expect(css).toMatch(
-    /\.stage:active \.lane,\s*\.stage:has\(\.half :focus-visible\) \.lane \{\s*opacity: 0\.55;/
-  );
+  for (const side of ['first', 'second']) {
+    const ownLane = `.lane[data-side="${side}"]`;
+    expect(css).toContain(`.court[data-held-${side}="true"] ${ownLane}`);
+    expect(css).toContain(
+      `.stage:has(.half[data-side="${side}"] :focus-visible) ${ownLane}`
+    );
+  }
+  expect(css).not.toContain('.stage:active .lane');
+  expect(css).toMatch(/\.lane\[data-side="second"\] \{\s*opacity: 0\.55;/);
 });
