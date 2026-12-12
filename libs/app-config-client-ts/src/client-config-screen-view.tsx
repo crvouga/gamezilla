@@ -7,7 +7,10 @@ import { CodeBlock } from '@pkgs/ui-root-client-ts/code-block';
 import { LoadingState } from '@pkgs/ui-root-client-ts/loading-state';
 import { MenuRow } from '@pkgs/ui-root-client-ts/menu-row';
 import { MenuScreen } from '@pkgs/ui-root-client-ts/menu-screen';
-import { MenuSection } from '@pkgs/ui-root-client-ts/menu-section';
+import {
+  MenuSection,
+  MenuSectionContent,
+} from '@pkgs/ui-root-client-ts/menu-section';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { P } from '@pkgs/ui-root-client-ts/text';
 import type { JSX } from '@solidjs/web';
@@ -48,14 +51,14 @@ function configSnapshotJson(
 function ClientConfigSnapshot(props: ClientConfigScreenViewProps): JSX.Element {
   const { t } = useLingui();
   return (
-    <StackVertical gap="sm">
+    <MenuSectionContent>
       <P variant="label" tone="secondary">
         <Trans>Snapshot (JSON)</Trans>
       </P>
       <CodeBlock wrap aria-label={t`Snapshot (JSON)`}>
         {configSnapshotJson(props.config, props.rows)}
       </CodeBlock>
-    </StackVertical>
+    </MenuSectionContent>
   );
 }
 
