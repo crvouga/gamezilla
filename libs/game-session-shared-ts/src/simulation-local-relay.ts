@@ -3,6 +3,7 @@ import {
   type SimulationSnapshotPayload,
   SimulationStateChanged,
 } from '@libs/game-simulation-shared-ts/simulation-messages';
+import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
 import {
   type SpaceDeviceControl,
   SpaceDeviceControlAttr,
@@ -19,6 +20,7 @@ import {
 } from '@pkgs/room-root-shared-ts/types';
 import type { TurnGames } from '@pkgs/turn-game-shared-ts/game-rules';
 import type { RegisteredSimulation } from '@pkgs/turn-game-shared-ts/game-simulation';
+import { gameSessionCreatorCan } from './game-session-creator-permission';
 import { soloGameSession } from './game-session-local';
 import { type GameSession, GameSessionsAttr } from './game-session-state';
 import { simulationCommandKey } from './simulation-command-state';
@@ -61,7 +63,7 @@ function isGettingReadyEcho(
 ): boolean {
   return (
     game?.execution === undefined &&
-    identity === game?.creator &&
+    gameSessionCreatorCan(game, identity, PERMISSION.gameSessionRunLocal) &&
     SimulationStateChanged.is(command.payload)
   );
 }
@@ -140,7 +142,7 @@ export class LocalSimulationRelay {
     actor: RoomActor
   ): RoomError | null {
     if (
-      identity !== game.creator ||
+      !gameSessionCreatorCan(game, identity, PERMISSION.gameSessionRunLocal) ||
       !this.controls(actor) ||
       !SimulationStateChanged.is(command.payload)
     )
@@ -193,7 +195,11 @@ export class LocalSimulationRelay {
   private present(): boolean {
     return this.actors.some(
       (actor) =>
-        actor.id === this.game?.creator &&
+        gameSessionCreatorCan(
+          this.game,
+          actor.id,
+          PERMISSION.gameSessionRunLocal
+        ) &&
         this.controls(actor) &&
         (this.source === null || actor.clientId === this.source)
     );
