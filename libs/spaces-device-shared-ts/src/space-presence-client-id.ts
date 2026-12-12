@@ -16,6 +16,13 @@ export function spacePresenceClientId(
   return `${PREFIX[place]}${sessionClientId}`;
 }
 
+/** The device behind a presence id, as device control records it. */
+export function spaceDeviceClientId(presenceClientId: string): string {
+  return presenceClientId.startsWith(AWAY_PREFIX)
+    ? presenceClientId.slice(AWAY_PREFIX.length)
+    : presenceClientId;
+}
+
 export function isViewingSpaceClient(clientId: string): boolean {
   return (
     !clientId.startsWith(AWAY_PREFIX) && !clientId.startsWith(LOBBY_PREFIX)
