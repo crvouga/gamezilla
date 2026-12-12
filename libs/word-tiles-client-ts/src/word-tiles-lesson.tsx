@@ -11,7 +11,9 @@ import {
   INITIAL_WORD_TILES_PUZZLE_STATE,
   wordTilesPuzzleContent,
 } from '@libs/word-tiles-shared-ts/word-tiles-puzzle';
+import { INITIAL_RELAY } from '@libs/word-tiles-shared-ts/word-tiles-relay';
 import { RULESET } from '@libs/word-tiles-shared-ts/word-tiles-ruleset';
+import { wordTilesSeedPacks } from '@libs/word-tiles-shared-ts/word-tiles-seed-packs';
 import { WORD_TILES_STARTER } from '@libs/word-tiles-shared-ts/word-tiles-starter';
 import { t } from '@lingui/core/macro';
 import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
@@ -58,13 +60,14 @@ function fromDefinition(
   copy: Pick<
     GameLesson[number],
     'objective' | 'title' | 'explanation' | 'prompt' | 'challenge' | 'success'
-  >
+  >,
+  initial = INITIAL_WORD_TILES_PUZZLE_STATE
 ) {
   return puzzleLessonStep(rules, Placement, {
     id,
     definition,
     ...copy,
-    initial: () => INITIAL_WORD_TILES_PUZZLE_STATE,
+    initial: () => initial,
     reachedGoal: (state) => rules.complete(definition, state),
   });
 }
@@ -145,4 +148,22 @@ export const wordTilesLesson: GameLesson = [
     success: () =>
       t`Using all seven tiles in a single turn awards a huge bingo bonus on top of the word score.`,
   }),
+
+  fromDefinition(
+    'relay-hooks',
+    wordTilesSeedPacks[0]?.puzzles[0]?.definition ?? '',
+    {
+      objective: () => t`Plan a sequence across three racks.`,
+      title: () => t`Three-rack relay`,
+      explanation: () =>
+        t`Play one word per rack. Unused tiles leave with the rack. Look ahead and leave an opening for a letter you know is coming.`,
+      challenge: () =>
+        t`Score at least 21 points in three plays. Try extending your first word on the last turn.`,
+      prompt: () =>
+        t`Play CAT across G8–I8. Add O and E below T to make TOE. Finally add S on J8 to make CATS.`,
+      success: () =>
+        t`You scored the opening letters again by building on them. Each bonus square counts only when first covered.`,
+    },
+    INITIAL_RELAY
+  ),
 ];

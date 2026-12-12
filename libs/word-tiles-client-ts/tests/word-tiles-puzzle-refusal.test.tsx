@@ -55,7 +55,8 @@ test('TOEEA is a grouped refusal with recall restoring the retained rack', () =>
   expect(
     view.getByTestId('word-tiles-puzzle-submit').hasAttribute('disabled')
   ).toBe(true);
-  fireEvent.click(view.getByTestId('word-tiles-puzzle-recall'));
+  fireEvent.click(view.getByTestId('word-tiles-puzzle-rack-17'));
+  fireEvent.click(view.getByTestId('word-tiles-puzzle-rack-0'));
   expect(view.queryByRole('alert')).toBeNull();
   expect(
     view.getByTestId('word-tiles-puzzle-rack-17').hasAttribute('disabled')

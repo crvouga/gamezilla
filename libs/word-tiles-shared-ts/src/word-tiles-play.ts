@@ -166,3 +166,21 @@ export function playEncoded(
 export function winningSeats(position: WordTilesPosition): readonly number[] {
   return position.ended === null ? [] : leadingSeats(position);
 }
+
+export function finalScoring(
+  position: WordTilesPosition,
+  lastAction: string | null | undefined
+) {
+  const values = parseAction(lastAction ?? '')?.end;
+  if (!position.ended || values?.length !== position.seats) return [];
+  const adjustments = settledScores(
+    values.map(() => 0),
+    values,
+    position.ended,
+    position.turn
+  );
+  return position.scores.map((total, seat) => {
+    const adjustment = present(adjustments[seat], 'seat adjustment');
+    return { before: total - adjustment, adjustment, total };
+  });
+}

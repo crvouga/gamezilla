@@ -13,16 +13,6 @@ export const rackTile = (page: Page) =>
 export const viewport = (page: Page) =>
   page.getByRole('region', { name: 'Scrollable word board' });
 
-export async function squareAt(page: Page, p: { x: number; y: number }) {
-  return page.evaluate(
-    ({ x, y }) =>
-      document
-        .elementFromPoint(x, y)
-        ?.closest('[data-cell]')
-        ?.getAttribute('data-cell'),
-    p
-  );
-}
 export async function assertPlacement(page: Page) {
   await expect(centerCell(page)).toHaveAccessibleName(
     'C 3, h8, your tentative tile'

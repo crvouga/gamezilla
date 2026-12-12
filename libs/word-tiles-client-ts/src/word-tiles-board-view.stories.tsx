@@ -22,7 +22,6 @@ import {
   TWO_BINGOS_MOVES,
 } from './word-tiles-board-view.example';
 import { checkEnlargedCoordinates } from './word-tiles-coordinate.example';
-import { findAndPlace } from './word-tiles-find-square.example';
 import {
   checkCatStatusGeometry,
   checkExchangeGeometry,
@@ -31,7 +30,6 @@ import {
 import { matchJourney } from './word-tiles-match-journey.example';
 import { expectPrecisionDefault } from './word-tiles-precision.example';
 import { renderWordTilesTable } from './word-tiles-table.example';
-import { enlargeBoard } from './word-tiles-view.example';
 
 function table(changes: Partial<WordTilesPosition> = {}): string {
   return encodePosition({ ...newPosition(2, STORY_LEXICON_KEY), ...changes });
@@ -101,8 +99,6 @@ export const ThreePlayerMatch: Story = {
 export const FourPlayerMatch: Story = {
   args: { position: encodePosition(newPosition(4, STORY_LEXICON_KEY)) },
   render: (args, context) => renderWordTilesTable(matchJourney(args), context),
-  play: async ({ canvasElement }) =>
-    findAndPlace(canvasElement, 'game-session-board'),
 };
 
 /** Mid-game on the person's turn: words on the board, a fresh rack. */
@@ -204,9 +200,9 @@ export const GameOver: Story = {
       scores: [20, 2],
       racks: [0, 2],
       bag: 0,
-      turn: 1,
       ended: 'out',
     }),
+    lastAction: 'play:i9O.i10E;end:0,8',
     hand: '',
     interactive: false,
   },
@@ -404,7 +400,7 @@ export const RecallAndRestore: Story = {
     await userEvent.click(cell);
     await expect(cell).toHaveAttribute('data-state', 'tentative');
     await expect(cell).toHaveAccessibleName('C 3, h8, your tentative tile');
-    await userEvent.click(canvas.getByTestId('game-session-board-recall'));
+    await userEvent.click(canvas.getByTestId('game-session-board-rack-11'));
     await expect(cell).toHaveAttribute('data-state', 'empty');
     await userEvent.click(canvas.getByTestId('game-session-board-more'));
     await userEvent.click(await canvas.findByTestId('game-session-board-undo'));
@@ -448,7 +444,6 @@ export const RecoverAndSubmit: Story = {
     await expect(
       await page.findByTestId('game-session-board-lexicon-retry')
     ).toBeVisible();
-    await enlargeBoard(canvasElement);
     for (const [tile, cell] of [
       ['11', 'g8'],
       ['0', 'h8'],

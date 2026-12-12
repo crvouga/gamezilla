@@ -1,15 +1,20 @@
+import { DEFAULT_LEXICON_KEY } from '@libs/word-tiles-shared-ts/word-tiles-lexicon';
 import { evaluatePlacement } from '@libs/word-tiles-shared-ts/word-tiles-placement';
 import {
   encodePuzzle,
   placementOf,
   rackTileIds,
   type WordTilesPuzzle,
+  wordTilesPuzzleContent,
 } from '@libs/word-tiles-shared-ts/word-tiles-puzzle';
+import { INITIAL_RELAY } from '@libs/word-tiles-shared-ts/word-tiles-relay';
 import { RULESET } from '@libs/word-tiles-shared-ts/word-tiles-ruleset';
+import { wordTilesSeedPacks } from '@libs/word-tiles-shared-ts/word-tiles-seed-packs';
 import { createSignal } from 'solid-js';
 import { expect, fn, userEvent, within } from 'storybook/test';
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
 import type { LexiconState } from './use-word-tiles-lexicon';
+import { useWordTilesLexicon } from './use-word-tiles-lexicon';
 import { expectBlankTargets } from './word-tiles-blank-geometry.example';
 import {
   CAT_AND_TOE,
@@ -17,14 +22,12 @@ import {
   STORY_LEXICON_KEY,
 } from './word-tiles-board-view.example';
 import { assertClear } from './word-tiles-geometry.example';
-import { expectBoardMap } from './word-tiles-map.example';
 import {
   expectPrecisionDefault,
-  viewPrecisionRegion,
+  scrollPuzzleTo,
 } from './word-tiles-precision.example';
 import { expectPuzzlePlacementContext } from './word-tiles-puzzle-geometry.example';
 import { WordTilesPuzzlePlayerView } from './word-tiles-puzzle-player-view';
-import { enlargeBoard } from './word-tiles-view.example';
 
 const PUZZLE: WordTilesPuzzle = {
   ruleset: RULESET.id,
@@ -146,7 +149,7 @@ export const Unreadable: Story = {
 export const PlaceAWord: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await viewPrecisionRegion(canvasElement, 'View f11 to j15');
+    scrollPuzzleTo(canvasElement, 'i11');
     for (const [tile, cell] of [
       ['17', 'i11'],
       ['0', 'i12'],
@@ -162,7 +165,7 @@ export const PlaceAWord: Story = {
       await canvas.findByTestId('word-tiles-puzzle-status')
     ).toHaveTextContent('Not in the word list');
     await expect(canvas.getByRole('alert')).toHaveTextContent('Recall tiles');
-    await expect(canvas.getByTestId('word-tiles-puzzle-recall')).toBeEnabled();
+    await expect(canvas.getByTestId('word-tiles-puzzle-rack-17')).toBeEnabled();
   },
 };
 
@@ -173,7 +176,7 @@ export const PlaceAWord: Story = {
 export const ShortOfTarget: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await viewPrecisionRegion(canvasElement, 'View f6 to j10');
+    scrollPuzzleTo(canvasElement, 'h8');
     await userEvent.click(
       canvas.getByTestId(
         `word-tiles-puzzle-rack-${rackTileIds(PUZZLE.rack)[2]}`
@@ -215,13 +218,13 @@ export const ReachTarget: Story = {
   },
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
-    await viewPrecisionRegion(canvasElement, 'View a1 to e5');
+    scrollPuzzleTo(canvasElement, 'a1');
     await assertClear(canvas.getByTestId('word-tiles-puzzle-cell-a1'));
     await userEvent.click(canvas.getByTestId('word-tiles-puzzle-rack-0'));
     await userEvent.click(canvas.getByTestId('word-tiles-puzzle-cell-a1'));
     await expect(canvas.getByTestId('word-tiles-puzzle-submit')).toBeDisabled();
-    await userEvent.click(canvas.getByTestId('word-tiles-puzzle-recall'));
-    await viewPrecisionRegion(canvasElement, 'View f6 to j10');
+    await userEvent.click(canvas.getByTestId('word-tiles-puzzle-rack-0'));
+    scrollPuzzleTo(canvasElement, 'h8');
     await assertClear(canvas.getByTestId('word-tiles-puzzle-cell-j8'));
     await userEvent.click(
       canvas.getByTestId(
@@ -273,12 +276,11 @@ export const ReachTarget: Story = {
   },
 };
 
-/** Assign a blank through the enlarged board and retain its chosen letter. */
+/** Assign a blank on the board and retain its chosen letter. */
 export const EnlargedBlank: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expectPuzzlePlacementContext(canvasElement);
-    await enlargeBoard(canvasElement);
+
     await expectPuzzlePlacementContext(canvasElement);
     await userEvent.click(
       canvas.getByTestId(
@@ -302,6 +304,30 @@ export const EnlargedBlank: Story = {
       canvas.getByTestId('word-tiles-puzzle-bonus')
     ).toHaveTextContent('j8: 3L triples this letter. Blank tiles score 0.');
     await expectPuzzlePlacementContext(canvasElement);
-    await expectBoardMap(canvasElement, 'word-tiles-puzzle');
+  },
+};
+
+export const ThreeRackRelay: Story = {
+  render: (args) => {
+    const [state, setState] = createSignal(INITIAL_RELAY);
+    const lexicon = useWordTilesLexicon(() => DEFAULT_LEXICON_KEY);
+    const definition = wordTilesSeedPacks[0]?.puzzles[0]?.definition ?? '';
+    return (
+      <WordTilesPuzzlePlayerView
+        {...args}
+        definition={definition}
+        state={state()}
+        lexicon={lexicon.state()}
+        onRetryLexicon={lexicon.retry}
+        onAction={(action) => {
+          const next = wordTilesPuzzleContent.rules.apply(
+            definition,
+            state(),
+            action
+          );
+          if (next.accepted) setState(next.state);
+        }}
+      />
+    );
   },
 };
