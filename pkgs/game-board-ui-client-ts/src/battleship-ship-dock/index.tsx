@@ -1,3 +1,4 @@
+import { useUiCue } from '@pkgs/ui-root-client-ts/theme-context';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
 import { radioGroup } from '@ui-sdk/core/radio';
@@ -24,14 +25,19 @@ type DockInput = {
 };
 
 function createDock(props: DockInput, name: string) {
-  return usePrimitive(radioGroup, () => ({
+  const cue = useUiCue();
+  function choose(next: string | null) {
+    if (next === null || props.disabled || props.value === next) return;
+    cue('choose');
+    props.onChange(next);
+  }
+  const dock = usePrimitive(radioGroup, () => ({
     name,
     disabled: props.disabled === true,
     value: props.value,
-    onValueChange: (next) => {
-      if (next !== null) props.onChange(next);
-    },
+    onValueChange: choose,
   }));
+  return { dock, choose };
 }
 
 /**
@@ -45,7 +51,7 @@ export function BattleshipShipDock(
   }
 ): JSX.Element {
   const name = createUniqueId();
-  const dock = createDock(props, name);
+  const { dock, choose } = createDock(props, name);
   return (
     <fieldset
       {...dock.slot('group')}
@@ -68,8 +74,8 @@ export function BattleshipShipDock(
               }
               onClick={() => {
                 if (props.disabled) return;
-                if (props.value !== ship.id) props.onChange(ship.id);
-                else props.onRepeat?.();
+                if (props.value === ship.id) props.onRepeat?.();
+                else choose(ship.id);
               }}
               class={styles['input']}
               type="radio"

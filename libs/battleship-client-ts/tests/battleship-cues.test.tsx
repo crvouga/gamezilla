@@ -154,3 +154,14 @@ test('a second finger entering from outside cannot turn a ship or block the next
     expect(setup()).toBe(isPrimary ? 'fleet:carrier@a1v' : 'fleet:carrier@a1h');
   }
 });
+
+test('choosing a reserve ship cues once and a second tap turns it without selecting again', () => {
+  const { heard } = setupBoard({ listen: true });
+  const ship = () => byTestId('setup-ship-cruiser');
+  fireEvent.click(ship());
+  expect(ship()).toHaveAttribute('data-orientation', 'h');
+  expect(heard).toEqual(['choose']);
+  fireEvent.click(ship());
+  expect(ship()).toHaveAttribute('data-orientation', 'v');
+  expect(heard).toEqual(['choose']);
+});

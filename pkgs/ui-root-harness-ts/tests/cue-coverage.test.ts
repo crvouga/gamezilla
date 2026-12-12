@@ -135,7 +135,7 @@ const SILENT: Readonly<Record<string, string>> = {
   'game-board-ui-client-ts/word-tile-board/word-tile-overview.tsx':
     'the button opens a surface that plays modal-open as it appears',
   'battleship-board-client-ts/navigable-grid/bind.ts':
-    'pan, pinch, wheel and zoom keys only move the view; a ship drag is handed to the setup, which voices where it lands',
+    'setup cues ship selection, drops and refusals, while the targeting grid cues a lock and cancellation discards the gesture',
   'quoridor-board-client-ts/surface.tsx':
     'a pawn step or drop is a committed move the game cues; a wall, a refusal and the magnifier are voiced by the Quoridor board that owns them, and pan, pinch and keys only move the view',
   'quoridor-board-client-ts/wall-tray.tsx':
