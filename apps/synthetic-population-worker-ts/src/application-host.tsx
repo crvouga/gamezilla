@@ -27,7 +27,7 @@ export async function createApplicationHost(
   const wall = wallClientEnv({
     http: { fetch: globalHttpFetch },
     serverUrl: input.origin,
-    room: wallSpaceRoomTransport,
+    room: wallSpaceRoomTransport(globalHttpFetch),
     objectStore: devicePorts.objectStore,
     offline,
   });
