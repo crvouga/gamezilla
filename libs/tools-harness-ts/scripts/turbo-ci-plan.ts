@@ -69,7 +69,7 @@ function lightestBucketIndex(
 const TASK_COST_FLOORS: Readonly<Record<string, number>> = {
   '@libs/tools-harness-ts#test': 45,
   '@libs/tools-harness-ts#lint': 45,
-  '@pkgs/chess-board-root-harness-ts#test': 55,
+  '@pkgs/chess-board-root-harness-ts#test': 65,
   '@libs/spaces-harness-ts#tc': 50,
   '@libs/spaces-client-ts#tc': 45,
   '@libs/chess-root-client-ts#tc': 43,
@@ -80,7 +80,12 @@ const TASK_COST_FLOORS: Readonly<Record<string, number>> = {
   '@libs/hearts-harness-ts#test': 52,
   '@libs/game-session-client-ts#lint': 29,
   '@libs/spaces-client-ts#lint': 27,
-  '@libs/game-matchmaking-client-ts#lint': 21,
+  '@libs/game-matchmaking-client-ts#lint': 31,
+  '@libs/game-puzzle-client-ts#lint': 33,
+  '@libs/harness-ts#lint': 27,
+  '@libs/permissions-harness-ts#test': 40,
+  '@libs/synthetic-population-harness-ts#test': 40,
+  '@libs/spaces-client-ts#test': 24,
   '@libs/runtime-harness-ts#tc': 40,
   '@apps/synthetic-population-worker-ts#tc': 40,
   '@libs/light-cycles-harness-ts#tc': 45,
@@ -257,8 +262,18 @@ async function computePlan(
     changes === undefined
       ? dryRunPlan(dryRunArgs, root, env)
       : pullRequestPlan(dryRunArgs, { ...request, changes });
-  if (askRemote && plan.toExecute.length > 0)
-    plan = await resolveRemoteHits(plan, wallArtifactQuery(env));
+  if (askRemote && plan.toExecute.length > 0) {
+    const statuses = new Map<number, number>();
+    const query = wallArtifactQuery(env, (status) => {
+      statuses.set(status, (statuses.get(status) ?? 0) + 1);
+    });
+    plan = await resolveRemoteHits(plan, query);
+    process.stdout.write(
+      'turbo-ci-run: remote artifact lookup counts by status ' +
+        JSON.stringify(Object.fromEntries(statuses)) +
+        '\n'
+    );
+  }
   return plan;
 }
 

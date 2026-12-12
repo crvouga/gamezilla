@@ -191,7 +191,7 @@ jobs:
 
           async function availableWidth(width) {
             if (width !== 12) return width;
-            // Leave four slots for release, monitoring and verdict jobs.
+            // Keep at least four slots outside the matrix and account for concurrent CodeQL jobs.
             const since = encodeURIComponent('>=' + new Date(Date.now() - 3600000).toISOString().slice(0, 19) + 'Z');
             const pages = await Promise.all(['queued', 'in_progress'].map(async status => {
               const path = 'actions/runs?status=' + status + '&created=' + since + '&per_page=20';
@@ -208,10 +208,17 @@ jobs:
               ['.github/workflows/ci-watchdog.yml', 1],
               ['.github/workflows/ci-failure-issues.yml', 1],
             ]);
-            const occupied = runs.filter(run => !own(run)).reduce(
+            const other = runs.filter(run => !own(run));
+            const scans = other.filter(run => run.path === 'dynamic/github-code-scanning/codeql');
+            const occupied = other.filter(run => !scans.includes(run)).reduce(
               (sum, run) => sum + (slots.get(run.path) ?? Infinity), 0
             );
-            return occupied <= 4 ? 16 : width;
+            if (occupied > 4 || scans.length > 1) return width;
+            if (!scans.length) return 16;
+            const page = JSON.parse(await read('actions/runs/' + scans[0].id + '/jobs?per_page=100', 2000));
+            if (!page.total_count || page.total_count !== page.jobs.length) return width;
+            const busy = page.jobs.filter(job => job.status !== 'completed').length;
+            return Math.max(width, Math.min(16, 20 - occupied - busy));
           }
 
           // Only the runner count uses the push delta. The gate below always
@@ -226,6 +233,7 @@ jobs:
             const run = history.workflow_runs[0];
             if (run?.status !== 'completed' || run.head_sha !== previous ||
                 !(Date.parse(run.created_at) > Date.now() - 3600000)) return Infinity;
+            if (!(Date.parse(run.updated_at) - Date.parse(run.created_at) <= 60000)) return Infinity;
             if (delta.status !== 'ahead' || delta.files.length > 6) return Infinity;
             const narrow = /^(?:mise-tasks\/ci-contracts$|[.]github\/workflows\/verify-pr[.]yml$|libs\/tools-harness-ts\/scripts\/|(?:apps|libs|pkgs)\/[^/]+\/tests\/)/;
             if (!delta.files.every(file => narrow.test(file.filename) &&
