@@ -189,3 +189,33 @@ test('a failed result write leaves no half-finished attempt and retry counts onc
     await db.disconnect();
   }
 });
+
+test('the final move and result from the same render are stored in play order', async () => {
+  const db = await openInterruptedAttempt();
+  const { client, createId } = interruptibleMutations(db, { step: 'none' });
+  const moves = new PuzzleInteractionDb(client, createId);
+  const results = new PuzzleInteractionDb(client, createId);
+  const attempt = solvedAttempt();
+  try {
+    await seedInterruptedPuzzle(db);
+    await moves.appendRow({ ...attempt, kind: 'started' });
+    await Promise.all([
+      results.finalizeRatedAttempt(attempt),
+      moves.appendRow({
+        ...attempt,
+        kind: 'moved',
+        uci: 'e7e5',
+        correct: true,
+        solveIdx: 1,
+      }),
+    ]);
+    expect((await attemptRows(db)).map((row) => row.kind)).toEqual([
+      'started',
+      'moved',
+      'solved',
+    ]);
+    expect(await storedIds(db, 'chess_puzzle_rating_events')).toHaveLength(1);
+  } finally {
+    await db.disconnect();
+  }
+});

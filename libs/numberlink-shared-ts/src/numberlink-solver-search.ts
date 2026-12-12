@@ -25,6 +25,7 @@ export type Search = {
   readonly pairs: readonly EndpointPair[];
   readonly endpoints: ReadonlyMap<string, string>;
   readonly occupied: Set<string>;
+  readonly pruneDeadEnds: boolean;
   readonly solutions: NumberlinkState[];
   readonly maxNodes: number;
   readonly maxSolutions: number;
@@ -44,6 +45,10 @@ export function createSearch(
     pairs: [...definition.pairs].sort((a, b) => distance(a) - distance(b)),
     endpoints: endpointOwners(definition),
     occupied: new Set(),
+    pruneDeadEnds:
+      definition.coverage === 'all' &&
+      !definition.bridges?.length &&
+      !definition.portals?.length,
     solutions: [],
     nodes: 0,
     exhausted: false,
@@ -169,23 +174,55 @@ function expandWalk(
     );
 }
 
+function stepRevisitsBridge(
+  search: Search,
+  task: Extract<SearchTask, { kind: 'step' }>
+): boolean {
+  return (
+    hasCell(search.definition.bridges, task.next) &&
+    hasCell(task.cells, task.next)
+  );
+}
+
+function stepIsClaimed(
+  search: Search,
+  task: Extract<SearchTask, { kind: 'step' }>,
+  key: string
+): boolean {
+  const owner = search.endpoints.get(key);
+  return (
+    search.occupied.has(key) || (owner !== undefined && owner !== task.pair.id)
+  );
+}
+
+function deadEndBlocksStep(
+  search: Search,
+  task: Extract<SearchTask, { kind: 'step' }>,
+  current: Cell,
+  key: string
+): boolean {
+  if (!search.pruneDeadEnds) return false;
+  const finished = sameCell(task.next, task.pair.endpoints[1]);
+  const tip = finished ? undefined : key;
+  return (
+    hasDeadEndNeighbor(search, current, tip) ||
+    (finished && hasDeadEndNeighbor(search, task.next, tip))
+  );
+}
+
 function expandStep(
   search: Search,
   task: Extract<SearchTask, { kind: 'step' }>
 ): SearchTask[] {
-  if (
-    hasCell(search.definition.bridges, task.next) &&
-    hasCell(task.cells, task.next)
-  )
-    return [];
-  const key = track(search.definition, task.next, task.cells.at(-1));
-  const owner = search.endpoints.get(key);
-  if (
-    search.occupied.has(key) ||
-    (owner !== undefined && owner !== task.pair.id)
-  )
+  const current = present(task.cells.at(-1), 'current cell');
+  const key = track(search.definition, task.next, current);
+  if (stepRevisitsBridge(search, task) || stepIsClaimed(search, task, key))
     return [];
   search.occupied.add(key);
+  if (deadEndBlocksStep(search, task, current, key)) {
+    search.occupied.delete(key);
+    return [];
+  }
   return [
     {
       kind: 'walk',
@@ -195,6 +232,44 @@ function expandStep(
     },
     { kind: 'release', key },
   ];
+}
+
+function openNeighborCount(
+  definition: NumberlinkDefinition,
+  cell: Cell,
+  occupied: ReadonlySet<string>,
+  tip: string | undefined
+): number {
+  let available = 0;
+  for (const next of neighbors(definition, cell)) {
+    const nextKey = cellKey(next);
+    if (
+      (nextKey === tip || !occupied.has(nextKey)) &&
+      openEdge(definition, cell, next)
+    )
+      available++;
+    if (available === 2) return 2;
+  }
+  return available;
+}
+
+function hasDeadEndNeighbor(
+  search: Search,
+  closed: Cell,
+  tip: string | undefined
+): boolean {
+  const { definition, endpoints, occupied } = search;
+  for (const cell of neighbors(definition, closed)) {
+    const key = cellKey(cell);
+    if (
+      occupied.has(key) ||
+      endpoints.has(key) ||
+      !openEdge(definition, closed, cell)
+    )
+      continue;
+    if (openNeighborCount(definition, cell, occupied, tip) < 2) return true;
+  }
+  return false;
 }
 
 function remainingReachable(search: Search, start: number): boolean {

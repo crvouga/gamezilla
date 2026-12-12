@@ -70,6 +70,7 @@ export class PuzzleInteractionDb {
   }
 
   async finalizeRatedAttempt(args: FinalizePlayInput): Promise<void> {
+    await Promise.resolve();
     await this.#rateAttempt({
       attemptKey: args.attemptKey,
       solveIdx: args.solveIdx,
