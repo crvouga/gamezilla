@@ -1,10 +1,12 @@
 import type { PuzzleEditorProps } from '@libs/game-puzzle-client-ts/puzzle-content-client';
 import { decodeNumberlinkDraft } from '@libs/numberlink-shared-ts/numberlink-definition';
 import type {
+  Cell,
   EndpointPair,
   NumberlinkDefinition,
 } from '@libs/numberlink-shared-ts/numberlink-types';
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
+import { useUiCue } from '@pkgs/ui-root-client-ts/theme-context';
 import { type Accessor, createMemo, createSignal } from 'solid-js';
 import {
   movedNumberlinkEndpoint,
@@ -12,6 +14,7 @@ import {
   resizedNumberlinkBoard,
   withNewNumberlinkPair,
 } from './numberlink-editor-actions';
+import { createTerrainTools } from './numberlink-terrain-tools';
 
 function createEndpointSelection(board: Accessor<NumberlinkDefinition | null>) {
   const [selected, setSelected] = createSignal((before?: string): string => {
@@ -77,48 +80,48 @@ function createBoardSizing(
   };
 }
 
-function createPairAddition(
-  props: NumberlinkEditorInputs,
-  board: Accessor<NumberlinkDefinition | null>,
-  change: DraftChange,
-  selection: Pick<EndpointSelection, 'setSelected' | 'setEndpoint'>
-) {
-  const { t } = useLingui();
-  return {
-    add(): void {
-      const current = board();
-      if (current === null || props.disabled) return;
-      const id = props.createId();
-      change(
-        withNewNumberlinkPair(current, id),
-        t`There are no two open cells. Enlarge the board or remove a pair first.`
-      );
-      selection.setSelected(id);
-      selection.setEndpoint(0);
-    },
-  };
+function endpointAt(board: NumberlinkDefinition | null, index: number) {
+  if (!board) return;
+  for (const pair of board.pairs) {
+    const end = pair.endpoints.findIndex(
+      (c) => c.y * board.width + c.x === index
+    );
+    if (end === 0 || end === 1) return { pair, end } as const;
+  }
+  return undefined;
 }
 
 function createEndpointPlacement(
   board: Accessor<NumberlinkDefinition | null>,
   change: DraftChange,
-  selection: Pick<EndpointSelection, 'pair' | 'endpoint' | 'setEndpoint'>
+  selection: EndpointSelection
 ) {
   const { t } = useLingui();
+  const cue = useUiCue();
   return {
-    place(index: number): void {
+    place(index: number, source?: number): void {
       const current = board();
-      const chosen = selection.pair();
+      const hit = endpointAt(current, source ?? index);
+      if (hit) {
+        selection.setSelected(hit.pair.id);
+        selection.setEndpoint(hit.end);
+        if (source === undefined) return;
+      }
+      const chosen = hit?.pair ?? selection.pair();
+      const end = hit?.end ?? selection.endpoint();
       if (current === null || chosen === undefined) return;
       const cell = {
         x: index % current.width,
         y: Math.floor(index / current.width),
       };
       const moved = change(
-        movedNumberlinkEndpoint(current, chosen, selection.endpoint(), cell),
+        movedNumberlinkEndpoint(current, chosen, end, cell),
         t`This cell already has an endpoint. Choose an empty cell.`
       );
-      if (moved) selection.setEndpoint((end) => (end === 0 ? 1 : 0));
+      if (moved) {
+        cue('drop-accepted');
+        selection.setEndpoint(end === 0 ? 1 : 0);
+      } else cue('drop-rejected');
     },
   };
 }
@@ -127,6 +130,21 @@ export type NumberlinkEditorInputs = PuzzleEditorProps & {
   readonly createId: () => string;
 };
 
+function createAddition(
+  board: Accessor<NumberlinkDefinition | null>,
+  props: NumberlinkEditorInputs,
+  selection: EndpointSelection,
+  change: DraftChange
+) {
+  return (first: Cell, second: Cell) => {
+    const current = board();
+    if (!current || props.disabled) return;
+    const id = props.createId();
+    change(withNewNumberlinkPair(current, id, [first, second]), '');
+    selection.setSelected(id);
+    selection.setEndpoint(0);
+  };
+}
 export function useNumberlinkEditor(props: NumberlinkEditorInputs) {
   const [error, setError] = createSignal<string | null>(null);
   const board = createMemo(() => {
@@ -139,6 +157,7 @@ export function useNumberlinkEditor(props: NumberlinkEditorInputs) {
     refusal: string
   ): boolean => {
     if (props.disabled) return false;
+
     setError(next === null ? refusal : null);
     if (next !== null) props.onChange(JSON.stringify(next));
     return next !== null;
@@ -147,19 +166,32 @@ export function useNumberlinkEditor(props: NumberlinkEditorInputs) {
     const current = board();
     if (current !== null) change(replaceNumberlinkPair(current, next), '');
   };
+  const placement = createEndpointPlacement(board, change, selection);
+  const [removing, setRemoving] = createSignal<string | null>(null);
+  const tools = createTerrainTools(
+    board,
+    change,
+    placement.place,
+    createAddition(board, props, selection, change)
+  );
   return {
     board,
     pair: selection.pair,
-    selected: selection.selected,
-    setSelected: selection.setSelected,
     endpoint: selection.endpoint,
-    setEndpoint: selection.setEndpoint,
     error,
-    change,
     editPair,
     ...createBoardSizing(board, change),
-    ...createPairAddition(props, board, change, selection),
-    ...createEndpointPlacement(board, change, selection),
+    removing,
+    setRemoving,
+    move: placement.place,
+    tools,
+    place(index: number) {
+      if (props.disabled) return;
+      setError(null);
+      const hit = endpointAt(board(), index);
+      if (hit && tools.tool() === 'erase') setRemoving(hit.pair.id);
+      else tools.place(index);
+    },
     ...createEndpointRemoval(board, change),
   };
 }

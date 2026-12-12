@@ -2,7 +2,6 @@ import type { Locator, Page, TestInfo } from '@playwright/test';
 import { expect, test } from '../../../storybook/browser-test';
 import {
   capture,
-  center,
   mousePath,
   openBoard,
   touchPath,
@@ -14,83 +13,6 @@ test.use({
   video: { mode: 'retain-on-failure', size: { width: 1440, height: 1024 } },
   trace: 'retain-on-failure',
 });
-
-async function pinchAcrossTrace(page: Page) {
-  const session = await page.context().newCDPSession(page);
-  const start = await center(page, 0);
-  const loose = await center(page, 1);
-  const other = await center(page, 7);
-  const touch = (
-    type: 'touchStart' | 'touchMove' | 'touchEnd',
-    touchPoints: { x: number; y: number; id: number }[]
-  ) => session.send('Input.dispatchTouchEvent', { type, touchPoints });
-  try {
-    await touch('touchStart', [{ ...start, id: 1 }]);
-    await touch('touchMove', [{ ...loose, id: 1 }]);
-    await touch('touchStart', [
-      { ...loose, id: 1 },
-      { ...other, id: 2 },
-    ]);
-    for (const delta of [8, 16, 24, 32]) {
-      await touch('touchMove', [
-        { x: loose.x - delta, y: loose.y, id: 1 },
-        { x: other.x + delta, y: other.y, id: 2 },
-      ]);
-    }
-    await touch('touchEnd', []);
-  } finally {
-    await session.detach();
-  }
-}
-
-async function trackpadAcrossTrace(page: Page) {
-  const start = await center(page, 0);
-  await page.mouse.move(start.x, start.y);
-  await page.mouse.down();
-  const next = await center(page, 1);
-  await page.mouse.move(next.x, next.y);
-  await page.keyboard.down('Control');
-  try {
-    await page.mouse.wheel(0, -60);
-  } finally {
-    await page.keyboard.up('Control');
-  }
-  await page.mouse.up();
-  await page.mouse.wheel(100, 8);
-}
-
-type Session = {
-  page: Page;
-  info: TestInfo;
-  phone: boolean;
-  first: Locator;
-  fitWidth: number;
-};
-
-async function inspectBoard({ page, info, phone, first, fitWidth }: Session) {
-  await capture(page, info, 'fit');
-  if (phone) await pinchAcrossTrace(page);
-  else await trackpadAcrossTrace(page);
-  await capture(page, info, 'inspection');
-  const enlarged = await first.boundingBox();
-  expect(enlarged?.width).toBeGreaterThan(fitWidth * 1.1);
-  await expect(
-    page.getByTestId('numberlink-board').locator('[data-path]')
-  ).toHaveCount(0);
-}
-
-async function drawMagnified({ page, info, phone, first, fitWidth }: Session) {
-  await (phone ? touchPath : mousePath)(page, [13, 12]);
-  await expect(
-    page.getByTestId('numberlink-board-cell-12')
-  ).toHaveAccessibleName('C3: path 1, unfinished');
-  await capture(page, info, 'magnified-drawing');
-  await page.keyboard.press('Delete');
-  await page.keyboard.press('0');
-  await expect
-    .poll(async () => (await first.boundingBox())?.width)
-    .toBe(fitWidth);
-}
 
 async function pickUpAndCorrect(page: Page, info: TestInfo, first: Locator) {
   await first.focus();
@@ -136,26 +58,22 @@ async function expectReducedMotion(first: Locator) {
 }
 
 for (const width of [390, 1440]) {
-  test.describe(`Numberlink board inspection at ${width}`, () => {
+  test.describe(`Numberlink tracing at ${width}`, () => {
     test.use({
       viewport: { width, height: width === 390 ? 844 : 1024 },
     });
-    test('storybook integration: numberlink-gestures inspect, fit and draw', async ({
+    test('storybook integration: numberlink-gestures trace and clear', async ({
       page,
     }, info) => {
       await openBoard(page);
       const first = page.getByTestId('numberlink-board-cell-0');
-      const fit = await first.boundingBox();
-      if (!fit) throw new Error('Missing first endpoint');
-      const session: Session = {
-        page,
-        info,
-        phone: width === 390,
-        first,
-        fitWidth: fit.width,
-      };
-      await inspectBoard(session);
-      await drawMagnified(session);
+      await (width === 390 ? touchPath : mousePath)(page, [0, 1, 2, 3, 8, 13]);
+      await expect(first).toHaveAttribute('data-connected', 'true');
+      if (width === 390) await first.tap();
+      else await first.click();
+      await expect(
+        page.getByTestId('numberlink-board').locator('[data-path]')
+      ).toHaveCount(0);
       await pickUpAndCorrect(page, info, first);
       await page.emulateMedia({ reducedMotion: 'reduce' });
       await expectReducedMotion(first);

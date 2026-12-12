@@ -4,6 +4,12 @@ import type { Cell, NumberlinkIssue, Validation } from './numberlink-types';
 export type NotationItem = { readonly kind: string; readonly cell: Cell };
 
 export type NumberlinkRecord =
+  | { readonly kind: 'hex' }
+  | { readonly kind: 'holes'; readonly cells: readonly Cell[] }
+  | {
+      readonly kind: 'walls';
+      readonly links: readonly (readonly [Cell, Cell])[];
+    }
   | { readonly kind: 'bridge'; readonly cells: readonly Cell[] }
   | { readonly kind: 'cover'; readonly value: 'pairs' }
   | { readonly kind: 'item'; readonly items: readonly NotationItem[] }
@@ -143,6 +149,20 @@ function parseBridge(
     : cells;
 }
 
+function parseWalls(
+  value: string,
+  board: RecordBoard
+): Validation<NumberlinkRecord> {
+  const links: [Cell, Cell][] = [];
+  for (const edge of value.split(',')) {
+    const cells = edge.split('-').map((text) => parseCell(text, board));
+    if (cells.length !== 2 || !cells[0] || !cells[1])
+      return refuse('Write each wall as two neighboring cells, such as A1-B1.');
+    links.push([cells[0], cells[1]]);
+  }
+  return { valid: true, value: { kind: 'walls', links } };
+}
+
 type RecordParser = (
   value: string,
   board: RecordBoard
@@ -152,6 +172,23 @@ const RECORD_PARSERS: ReadonlyMap<string, RecordParser> = new Map<
   string,
   RecordParser
 >([
+  [
+    'hex',
+    (value) =>
+      value === '1'
+        ? { valid: true, value: { kind: 'hex' } }
+        : refuse('Use hex=1 for a hexagonal grid.'),
+  ],
+  [
+    'holes',
+    (value, board) => {
+      const cells = freeCells('holes', value.split(','), board);
+      return cells.valid
+        ? { valid: true, value: { kind: 'holes', cells: cells.value } }
+        : cells;
+    },
+  ],
+  ['walls', parseWalls],
   ['cover', parseCover],
   ['players', parsePlayers],
   ['item', parseItems],
@@ -200,7 +237,12 @@ function recordValue(record: NumberlinkRecord): string {
   if (record.kind === 'cover') return record.value;
   if (record.kind === 'players') return String(record.count);
   if (record.kind === 'unknown') return record.value;
-  if (record.kind === 'bridge')
+  if (record.kind === 'hex') return '1';
+  if (record.kind === 'walls')
+    return record.links
+      .map((link) => link.map(formatNotationCell).join('-'))
+      .join(',');
+  if (record.kind === 'bridge' || record.kind === 'holes')
     return record.cells.map(formatNotationCell).join(',');
   if (record.kind === 'teleport')
     return record.links.flat().map(formatNotationCell).join(',');

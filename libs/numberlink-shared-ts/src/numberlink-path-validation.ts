@@ -1,4 +1,5 @@
 import { present } from '@pkgs/assert-root-shared-ts/present';
+import { allowsStep, forcedExit, hasCell, track } from './numberlink-terrain';
 import {
   cellKey,
   type EndpointPair,
@@ -31,10 +32,27 @@ export function pathIssues(
       message: 'Start a path at one of its matching endpoints.',
       pairId: path.pairId,
     });
+  const visited = new Set<string>();
   for (const [index, cell] of path.cells.entries()) {
     const code = invalidCell(path, index, ctx);
     if (code !== null) issues.push({ ...code, cell, pairId: path.pairId });
-    ctx.occupied.add(cellKey(cell));
+    if (hasCell(ctx.definition.bridges, cell) && visited.has(cellKey(cell)))
+      issues.push({
+        code: 'path_collision',
+        message: 'Use each bridge once per pair.',
+        cell,
+      });
+    visited.add(cellKey(cell));
+    ctx.occupied.add(track(ctx.definition, cell, path.cells[index - 1]));
+    if (
+      index === path.cells.length - 1 &&
+      forcedExit(ctx.definition, path.cells[index - 1], cell)
+    )
+      issues.push({
+        code: 'missing_exit',
+        message: 'Continue at the paired portal.',
+        cell,
+      });
   }
   return issues;
 }
@@ -45,9 +63,9 @@ function invalidCell(
   ctx: PathContext
 ): NumberlinkIssue | null {
   const cell = present(path.cells[index], 'path.cells[index]');
-  if (!inBounds(ctx.definition, cell))
+  if (!inBounds(ctx.definition, cell) || hasCell(ctx.definition.holes, cell))
     return { code: 'path_outside', message: 'Keep the path inside the board.' };
-  if (ctx.occupied.has(cellKey(cell)))
+  if (ctx.occupied.has(track(ctx.definition, cell, path.cells[index - 1])))
     return {
       code: 'path_collision',
       message: 'A path cannot revisit a cell or share one with another path.',
@@ -55,13 +73,20 @@ function invalidCell(
   const previous = path.cells[index - 1];
   if (
     previous !== undefined &&
-    Math.abs(previous.x - cell.x) + Math.abs(previous.y - cell.y) !== 1
+    !allowsStep(ctx.definition, path.cells[index - 2], previous, cell)
   )
     return {
       code: 'path_gap',
-      message: 'Join neighboring cells horizontally or vertically.',
+      message:
+        'Follow open edges, cross bridges straight and use paired portals.',
     };
-  const endpoint = ctx.endpoints.get(cellKey(cell));
+  return endpointIssue(ctx.endpoints.get(cellKey(cell)), path, index);
+}
+function endpointIssue(
+  endpoint: string | undefined,
+  path: NumberlinkPath,
+  index: number
+): NumberlinkIssue | null {
   if (endpoint !== undefined && endpoint !== path.pairId)
     return {
       code: 'other_endpoint',

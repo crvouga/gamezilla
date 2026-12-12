@@ -132,8 +132,6 @@ const SILENT: Readonly<Record<string, string>> = {
     'the click filter discards duplicate pointer clicks. The game cues a serve once when the ball launches',
   'game-board-ui-client-ts/path-grid-board/index.tsx':
     'a stroke is the game move that its own cue answers when it lands, so the trace itself stays silent',
-  'game-board-ui-client-ts/path-grid-board/viewport.ts':
-    'zooming and panning the board only move the view',
   'game-board-ui-client-ts/path-grid-pointer.ts':
     'the trace hands each cell to the game, which cues the stroke it commits; Escape only abandons it',
   'game-board-ui-client-ts/word-tile-board/word-tile-navigation.tsx':

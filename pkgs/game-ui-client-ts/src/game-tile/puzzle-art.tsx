@@ -1,5 +1,5 @@
 import type { JSX } from '@solidjs/web';
-import { createUniqueId, For, Show } from 'solid-js';
+import { createUniqueId, Show } from 'solid-js';
 import { gameColor, IconFrame, IconRim, IconWell, SCRIM } from './board-art';
 import paint from './game-tile.module.css';
 
@@ -167,74 +167,7 @@ export function Crates(): JSX.Element {
   );
 }
 
-const SLATE = gameColor('numberlink', 'surface');
-const SOCKET_FLOOR = gameColor('numberlink', 'canvas');
-
-function Cable(props: {
-  route: string;
-  color: string;
-  ends: readonly (readonly [number, number])[];
-}): JSX.Element {
-  return (
-    <g fill="none" stroke-linecap="round" stroke-linejoin="round">
-      <path
-        d={props.route}
-        stroke={SCRIM}
-        stroke-opacity=".35"
-        stroke-width="6"
-        transform="translate(0 1)"
-      />
-      <path d={props.route} stroke={props.color} stroke-width="4" />
-      <For each={props.ends}>
-        {([x, y]) => (
-          <>
-            <circle
-              cx={x}
-              cy={y}
-              r="3.8"
-              fill={SOCKET_FLOOR}
-              stroke={props.color}
-              stroke-width="1.5"
-            />
-            <circle cx={x} cy={y} r="1.7" fill={props.color} stroke="none" />
-          </>
-        )}
-      </For>
-    </g>
-  );
-}
-
-/** Orange and purple cables routed between their sockets across the plum slate grid. */
-export function Paths(): JSX.Element {
-  return (
-    <>
-      <IconFrame fill={SLATE} />
-      <IconWell fill={SOCKET_FLOOR} />
-      <path
-        d="M14 3v34M25 3v34M3 14h34M3 25h34"
-        stroke={SLATE}
-        stroke-width=".6"
-      />
-      <Cable
-        route="M9 9v22h11"
-        color="var(--ui-color-path-orange)"
-        ends={[
-          [9, 9],
-          [20, 31],
-        ]}
-      />
-      <Cable
-        route="M31 9H20v11h11v11"
-        color="var(--ui-color-path-purple)"
-        ends={[
-          [31, 9],
-          [31, 31],
-        ]}
-      />
-      <IconRim />
-    </>
-  );
-}
+export { Paths } from './board-art';
 
 function LetterSquare(props: {
   x: number;
