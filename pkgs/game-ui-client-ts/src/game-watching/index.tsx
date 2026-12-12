@@ -1,5 +1,5 @@
+import { formatCompactNumber } from '@pkgs/intl-format-client-ts/compact-number';
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
-import { formatCompactNumber } from '@pkgs/ui-root-client-ts/compact-number';
 import { EyeIcon } from '@pkgs/ui-root-client-ts/icons';
 import { VisuallyHidden } from '@pkgs/ui-root-client-ts/visually-hidden';
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';

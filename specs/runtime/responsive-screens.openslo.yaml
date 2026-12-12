@@ -296,6 +296,105 @@ spec:
 apiVersion: openslo/v1
 kind: SLI
 metadata:
+  name: minutes-on-screen-without-a-freeze
+  displayName: Minutes on screen without a freeze
+spec:
+  description: >-
+    Each minute a person has the app on screen, wherever they are in it,
+    whether the screen ever froze: whether anything held it still for a
+    tenth of a second or more. This is the share of minutes on screen
+    without a freeze.
+  ratioMetric:
+    counter: true
+    good:
+      metricSource:
+        type: product
+        spec:
+          measures: >-
+            Minutes on screen in which nothing held the screen
+            still for a tenth of a second or more.
+    total:
+      metricSource:
+        type: product
+        spec:
+          measures: >-
+            Every minute a person has the app on screen.
+---
+apiVersion: openslo/v1
+kind: SLO
+metadata:
+  name: the-app-never-freezes
+  displayName: The app never freezes
+  labels:
+    tier: "0"
+spec:
+  description: >-
+    The app never freezes. At least 99.9% of eligible outcomes meet this
+    promise over the last seven days. Every bad outcome counts, and an
+    outcome that could not be measured counts as bad; missing evidence
+    cannot establish that the promise is kept.
+  service: runtime
+  indicatorRef: minutes-on-screen-without-a-freeze
+  timeWindow:
+    - duration: 7d
+      isRolling: true
+  budgetingMethod: Occurrences
+  objectives:
+    - displayName: At least 99.9% meet this promise
+      target: 0.999
+---
+apiVersion: openslo/v1
+kind: SLI
+metadata:
+  name: minutes-on-screen-without-lag
+  displayName: Minutes on screen without lag
+spec:
+  description: >-
+    The same minutes on screen, counted by whether anything held the
+    screen still for fifty thousandths of a second or more, which a
+    person feels as a stutter.
+  ratioMetric:
+    counter: true
+    good:
+      metricSource:
+        type: product
+        spec:
+          measures: >-
+            Minutes on screen in which nothing held the screen
+            still for fifty thousandths of a second or more.
+    total:
+      metricSource:
+        type: product
+        spec:
+          measures: >-
+            Every minute a person has the app on screen.
+---
+apiVersion: openslo/v1
+kind: SLO
+metadata:
+  name: the-app-never-lags
+  displayName: The app never lags
+  labels:
+    tier: "2"
+spec:
+  description: >-
+    The app never lags. At least 95% of eligible outcomes meet this
+    promise over the last seven days. Every bad outcome counts, and an
+    outcome that could not be measured counts as bad; missing evidence
+    cannot establish that the promise is kept.
+  service: runtime
+  indicatorRef: minutes-on-screen-without-lag
+  timeWindow:
+    - duration: 7d
+      isRolling: true
+  budgetingMethod: Occurrences
+  objectives:
+    - displayName: At least 95% meet this promise
+      target: 0.95
+---
+apiVersion: openslo/v1
+kind: SLI
+metadata:
   name: screens-that-stay-still
   displayName: Visits where nothing jumps
 spec:

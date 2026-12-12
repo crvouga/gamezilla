@@ -66,7 +66,7 @@ export type VirtualListPanelPlace =
 const DEFAULT_ESTIMATE = 56;
 const PANEL_BORDER_PX = 2;
 
-type RowsProps<ItemT> = {
+export type VirtualRowsProps<ItemT> = {
   virtualizer: ListVirtualizer;
   items: readonly ItemT[];
   renderItem: (item: ItemT, index: number) => JSX.Element;
@@ -74,10 +74,15 @@ type RowsProps<ItemT> = {
   panelGroups:
     | ((item: ItemT, index: number) => VirtualListPanelPlace)
     | undefined;
+  /**
+   * Where the rows' own box starts in the virtualizer's coordinates (its
+   * scroll margin): rows sit at `start - origin` inside the list.
+   */
+  origin?: (() => number) | undefined;
 };
 
 function rowPanel<ItemT>(
-  props: RowsProps<ItemT>,
+  props: VirtualRowsProps<ItemT>,
   row: ItemT,
   index: number
 ): { readonly class: string | undefined; readonly place: string | undefined } {
@@ -93,7 +98,7 @@ function rowPanel<ItemT>(
 }
 
 function VirtualRow<ItemT>(props: {
-  rows: RowsProps<ItemT>;
+  rows: VirtualRowsProps<ItemT>;
   item: VirtualItem;
 }): JSX.Element {
   const index = untrack(() => props.item.index);
@@ -114,7 +119,7 @@ function VirtualRow<ItemT>(props: {
             top: '0',
             left: '0',
             width: '100%',
-            transform: `translateY(${props.item.start}px)`,
+            transform: `translateY(${props.item.start - (props.rows.origin?.() ?? 0)}px)`,
           }}
         >
           {props.rows.renderItem(row, index)}
@@ -124,7 +129,10 @@ function VirtualRow<ItemT>(props: {
   );
 }
 
-function VirtualRows<ItemT>(props: RowsProps<ItemT>): JSX.Element {
+/** The positioned rows of a virtualized list, sized to the whole list. */
+export function VirtualRows<ItemT>(
+  props: VirtualRowsProps<ItemT>
+): JSX.Element {
   const outerPanel = (): boolean =>
     props.panel && props.panelGroups === undefined;
   return (
@@ -160,30 +168,33 @@ function createVirtualizer<ItemT>(
   testViewport: VirtualListViewport | null
 ): ListVirtualizer {
   const fixed = untrack(() => local.fixedViewport ?? testViewport);
-  const estimate = (index: number): number => {
-    const e = local.estimateSize;
-    if (typeof e === 'function') return e(index);
-    return e ?? DEFAULT_ESTIMATE;
-  };
-  return createListVirtualizer(() => ({
-    count: local.items.length,
-    overscan: local.overscan ?? 4,
-    gap: local.gap ?? 0,
-    getScrollElement,
-    estimateSize: estimate,
-    getItemKey: (index) => {
-      const item = local.items[index];
-      return item === undefined ? index : local.keyExtractor(item, index);
-    },
-    ...(fixed === null
-      ? {}
-      : {
-          initialRect: fixed,
-          observeElementRect: (_instance, cb) => {
-            cb(fixed);
-          },
-        }),
-  }));
+  return createListVirtualizer(() => {
+    const items = local.items;
+    const keyOf = local.keyExtractor;
+    const sized = local.estimateSize;
+    return {
+      count: items.length,
+      overscan: local.overscan ?? 4,
+      gap: local.gap ?? 0,
+      getScrollElement,
+      estimateSize: (index: number): number =>
+        typeof sized === 'function'
+          ? sized(index)
+          : (sized ?? DEFAULT_ESTIMATE),
+      getItemKey: (index) => {
+        const item = items[index];
+        return item === undefined ? index : keyOf(item, index);
+      },
+      ...(fixed === null
+        ? {}
+        : {
+            initialRect: fixed,
+            observeElementRect: (_instance, cb) => {
+              cb(fixed);
+            },
+          }),
+    };
+  });
 }
 
 function fixedScrollerStyle(

@@ -1,4 +1,4 @@
-// @io-wall-ok locale
+import { dateTimeFormat } from '@pkgs/intl-format-client-ts/intl-format';
 import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import type { SavedResultsNotice } from '@pkgs/sync-engine-client-ts/query-region';
 import { Text } from '@pkgs/ui-root-client-ts/text';
@@ -10,7 +10,7 @@ function SavedResultsLine(props: {
 }): JSX.Element {
   const { i18n } = useLingui();
   const date = createMemo(() =>
-    new Intl.DateTimeFormat(i18n().locale, {
+    dateTimeFormat(i18n().locale, {
       dateStyle: 'medium',
       timeStyle: 'short',
     }).format(new Date(props.notice.validatedAt))
