@@ -33,22 +33,16 @@ defaults:
     shell: ci-budget-shell {0}  # zizmor: ignore[misfeature]
 
 jobs:
-  verify-shards:
-    if: github.event.pull_request.changed_files > 6
-    env:
-      VERIFY_PR_SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
-    name: verify:shards (${{ matrix.shard }}/${{ strategy.job-total }})
+  verify-size:
+    name: verify:size
     runs-on: ubuntu-24.04
-    timeout-minutes: 2
+    timeout-minutes: 1
     permissions:
-      contents: read
       actions: read # read the workflow deadline
-    strategy:
-      fail-fast: true
-      matrix:
-        shard: ${{ fromJSON(github.event.pull_request.changed_files > 40 && '[1,2,3,4,5,6,7,8,9,10,11,12]' || github.event.pull_request.changed_files > 20 && '[1,2,3,4,5,6,7,8]' || github.event.pull_request.changed_files > 10 && '[1,2,3,4]' || '[1,2]') }}
+      pull-requests: read # size the matrix from changed paths
     outputs:
       started: ${{ steps.budget.outputs.started }}
+      shards: ${{ steps.size.outputs.shards }}
     steps:
       - &pr-budget
         name: Check remaining workflow time
@@ -102,6 +96,45 @@ jobs:
           SH
           chmod +x "$RUNNER_TEMP/ci-budget/ci-budget-shell"
           echo "$RUNNER_TEMP/ci-budget" >> "$GITHUB_PATH"
+      - name: Size the matrix from the changed paths
+        id: size
+        env:
+          NUMBER: ${{ github.event.pull_request.number }}
+          COUNT: ${{ github.event.pull_request.changed_files }}
+        run: |
+          set -euo pipefail
+          runners=1
+          if (( COUNT > 40 )); then runners=12
+          elif (( COUNT > 20 )); then runners=8
+          elif (( COUNT > 10 )); then runners=4
+          elif (( COUNT > 6 )); then runners=2
+          fi
+          if (( runners < 12 )); then
+            files=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$NUMBER/files?per_page=100")
+            if jq -e 'any(.[] | (.filename, .previous_filename // ""); test("^(pkgs/[^/]+/src/|libs/(game-simulation|runtime|app-root|game-session|spaces)-shared-ts/src/|package.json$|turbo.json$|tsconfig[^/]*.json$)"))' <<< "$files" >/dev/null; then
+              runners=12
+            fi
+          fi
+          echo "shards=$(jq -cn --argjson n "$runners" '[range(1; $n+1)]')" >> "$GITHUB_OUTPUT"
+
+  verify-shards:
+    needs: [verify-size]
+    if: needs.verify-size.outputs.shards != '[1]'
+    env:
+      SHARED_STARTED: ${{ needs.verify-size.outputs.started }}
+      VERIFY_PR_SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
+    name: verify:shards (${{ matrix.shard }}/${{ strategy.job-total }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    permissions:
+      contents: read
+      actions: read # read the workflow deadline
+    strategy:
+      fail-fast: true
+      matrix:
+        shard: ${{ fromJSON(needs.verify-size.outputs.shards) }}
+    steps:
+      - *pr-budget
       - &checkout
         if: env.VERIFY_PR_SHARD != ''
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -176,7 +209,7 @@ jobs:
 
   verify-end:
     name: verify:end
-    needs: [verify-shards]
+    needs: [verify-size, verify-shards]
     if: always() && !cancelled()
     runs-on: ubuntu-24.04
     timeout-minutes: 2
@@ -184,14 +217,16 @@ jobs:
       contents: read
       actions: read # read the workflow deadline
     env:
-      SHARED_STARTED: ${{ needs.verify-shards.outputs.started }}
-      VERIFY_PR_SHARD: ${{ github.event.pull_request.changed_files <= 6 && '1/1' || '' }}
+      SHARED_STARTED: ${{ needs.verify-size.outputs.started }}
+      VERIFY_PR_SHARD: ${{ needs.verify-size.outputs.shards == '[1]' && '1/1' || '' }}
     steps:
       - *pr-budget
       - name: Require pull request gate verdict
         env:
+          SIZE_RESULT: ${{ needs.verify-size.result }}
           SHARDS_RESULT: ${{ needs.verify-shards.result }}
         run: |
+          [[ "$SIZE_RESULT" == success ]] || exit 1
           expected=success
           if [[ "$VERIFY_PR_SHARD" == 1/1 ]]; then expected=skipped; fi
           if [[ "$SHARDS_RESULT" != "$expected" ]]; then
