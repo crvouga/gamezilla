@@ -1,6 +1,6 @@
 import { createMetric, type MetricContract } from './metric-contract';
 
-export type ExperienceUnit = 'ms' | 'bytes' | 'score' | 'outcome';
+type ExperienceUnit = 'ms' | 'bytes' | 'score' | 'outcome';
 
 type Target<Stage extends string> = {
   readonly id: string;
@@ -146,10 +146,10 @@ export const SERVICE_TARGETS = [
   },
 ] as const satisfies readonly Target<string>[];
 
-export type ServiceStage = (typeof SERVICE_TARGETS)[number]['stage'];
+type ServiceStage = (typeof SERVICE_TARGETS)[number]['stage'];
 export type ServiceTargetId = (typeof SERVICE_TARGETS)[number]['id'];
 
-export const EXPERIENCE_OS_FAMILIES = ['desktop', 'ios', 'android'] as const;
+const EXPERIENCE_OS_FAMILIES = ['desktop', 'ios', 'android'] as const;
 export type ExperienceOsFamily = (typeof EXPERIENCE_OS_FAMILIES)[number];
 
 const OUTCOMES = ['good', 'bad', 'unknown'] as const;
@@ -213,7 +213,7 @@ function targetsOf<T extends { readonly stage: string }>(
   return all.filter((target) => target.stage === stage);
 }
 
-export type ExperienceRecorder = {
+type ExperienceRecorder = {
   readonly record: (
     stage: ExperienceStage,
     value: number | boolean | null

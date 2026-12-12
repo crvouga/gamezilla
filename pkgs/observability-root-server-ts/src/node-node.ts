@@ -9,7 +9,7 @@ import { createSignals } from '@pkgs/observability-runtime-shared-ts/signals';
 
 export const CONTEXT_CAPABILITY = 'async-context' as const;
 
-export type NodeTelemetryOptions = TelemetryOptions;
+type NodeTelemetryOptions = TelemetryOptions;
 
 export type NodeTelemetry = TelemetryRuntime & {
   readonly provider: NodeTracerProvider;

@@ -474,7 +474,7 @@ function counterPoint(point: Row): Row {
   return out;
 }
 
-export function sanitizeSyncMetric(
+function sanitizeSyncMetric(
   input: Row,
   environment: string,
   histogramPoint: (point: Row) => Row

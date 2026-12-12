@@ -82,7 +82,7 @@ export function launchStage(args: {
   return args.restored || args.openedBefore ? 'relaunch' : 'cold-launch';
 }
 
-export type DeviceIdentity = {
+type DeviceIdentity = {
   readonly platform?: string | undefined;
   readonly userAgent: string;
   readonly maxTouchPoints: number;

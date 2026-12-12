@@ -10,9 +10,9 @@ export type SearchHit = {
   readonly traceId: string;
 };
 
-export type FetchPage = (range: TimeRange) => Promise<readonly SearchHit[]>;
+type FetchPage = (range: TimeRange) => Promise<readonly SearchHit[]>;
 
-export type PagedHits = {
+type PagedHits = {
   readonly hits: readonly SearchHit[];
   readonly truncated?: 'limit' | 'range';
 };
