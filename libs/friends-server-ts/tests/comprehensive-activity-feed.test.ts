@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test';
+import { BILLING_TABLES } from '@libs/billing-shared-ts/tables';
 import { userActivityFeedRunner } from '@libs/friends-server-ts/social-activity-runners';
 import { FRIENDS_TABLES } from '@libs/friends-shared-ts/tables';
 import { openConformanceDb } from '@libs/permissions-shared-ts/world';
@@ -74,6 +75,7 @@ const puzzleContentPublications = defineTable({
 });
 
 const ALL_TABLES = [
+  ...BILLING_TABLES,
   ...FRIENDS_TABLES,
   ...PROFILE_TABLES,
   spaces,
