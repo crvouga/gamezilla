@@ -289,6 +289,17 @@
     & [data-component="GameTurnPill"] * {
       overflow: hidden;
       white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+    & [data-component="GameTurnPillWords"] > :only-child {
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+      line-height: 1.2;
+    }
+    & [data-component="GameTurnPillWords"] > :only-child,
+    & [data-component="GameTurnPillWords"] > :only-child * {
+      white-space: normal;
     }
     & > .strip {
       flex: 1 1 0;
