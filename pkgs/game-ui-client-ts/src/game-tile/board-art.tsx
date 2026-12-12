@@ -1,40 +1,6 @@
 import { SvgFinish } from '@pkgs/ui-root-client-ts/create-icon';
 import type { JSX } from '@solidjs/web';
-import { createUniqueId, For, Show } from 'solid-js';
-
-export const rackPaint = {
-  surface: 'var(--ui-color-game-connect-four-surface)',
-  hole: 'var(--ui-color-game-connect-four-hole)',
-  red: 'var(--ui-color-game-connect-four-one)',
-  gold: 'var(--ui-color-game-connect-four-two)',
-  circle: 'var(--ui-color-game-connect-four-on-one)',
-  diamond: 'var(--ui-color-game-connect-four-on-two)',
-};
-
-/** A 40-unit stamp shared by the live rack and the miniature. */
-export function DiscStamp(props: { side: number }): JSX.Element {
-  return (
-    <g fill={props.side === 1 ? rackPaint.circle : rackPaint.diamond}>
-      <circle
-        cx="20"
-        cy="20"
-        r="15"
-        fill="none"
-        stroke={props.side === 1 ? rackPaint.circle : rackPaint.diamond}
-        stroke-opacity=".38"
-        stroke-width="1.5"
-      />
-      <path
-        d={
-          props.side === 1
-            ? 'M13 20a7 7 0 1 0 14 0a7 7 0 1 0-14 0'
-            : 'M20 10 30 20 20 30 10 20Z'
-        }
-      />
-    </g>
-  );
-}
-
+import { createUniqueId, Show } from 'solid-js';
 export const SCRIM = 'var(--ui-color-on-tint-scrim)';
 export const HIGHLIGHT = 'var(--ui-color-highlight)';
 
@@ -197,20 +163,52 @@ export function Checkered(): JSX.Element {
   );
 }
 
-const RACK = [0, 1, 0, 1, 2, 0, 2, 1, 2].map((side, index) => ({
-  side,
-  index,
-}));
+export const rackPaint = {
+  surface: 'var(--ui-color-game-connect-four-surface)',
+  hole: 'var(--ui-color-game-connect-four-hole)',
+  red: 'var(--ui-color-game-connect-four-one)',
+  gold: 'var(--ui-color-game-connect-four-two)',
+  circle: 'var(--ui-color-game-connect-four-on-one)',
+  diamond: 'var(--ui-color-game-connect-four-on-two)',
+};
+
+/** A 40-unit stamp shared by the live rack and the miniature. */
+export function DiscStamp(props: { side: number }): JSX.Element {
+  return (
+    <g fill={props.side === 1 ? rackPaint.circle : rackPaint.diamond}>
+      <circle
+        cx="20"
+        cy="20"
+        r="15"
+        fill="none"
+        stroke={props.side === 1 ? rackPaint.circle : rackPaint.diamond}
+        stroke-opacity=".38"
+        stroke-width="1.5"
+      />
+      <path
+        d={
+          props.side === 1
+            ? 'M13 20a7 7 0 1 0 14 0a7 7 0 1 0-14 0'
+            : 'M20 10 30 20 20 30 10 20Z'
+        }
+      />
+    </g>
+  );
+}
+
+const RACK = [
+  [0, 1, 0],
+  [1, 2, 0],
+  [2, 1, 2],
+] as const;
 
 export function DiscsIcon(): JSX.Element {
   return (
     <>
       <IconFrame fill={rackPaint.surface} />
-      <For each={RACK}>
-        {({ side, index }) => (
-          <g
-            transform={`translate(${3 + (index % 3) * 12} ${3 + Math.floor(index / 3) * 12}) scale(.25)`}
-          >
+      {RACK.flatMap((row, y) =>
+        row.map((side, x) => (
+          <g transform={`translate(${3 + x * 12} ${3 + y * 12}) scale(.25)`}>
             <circle
               cx="20"
               cy="20"
@@ -227,8 +225,8 @@ export function DiscsIcon(): JSX.Element {
               <DiscStamp side={side} />
             </Show>
           </g>
-        )}
-      </For>
+        ))
+      )}
     </>
   );
 }
