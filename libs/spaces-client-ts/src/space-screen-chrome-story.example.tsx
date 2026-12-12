@@ -160,7 +160,10 @@ export function StorySpaceFrame(props: StoryFrameProps): JSX.Element {
   const guest = () => viewpoint().seat === 'guest';
   const value: SpaceScreenChromeValue = {
     ...STORY_SPACE_CHROME,
-    onMembers: () => setPeopleOpen(true),
+    onMembers: () => {
+      STORY_SPACE_CHROME.onMembers();
+      setPeopleOpen(true);
+    },
     ...(guest() ? { runsRoom: false, onStop: undefined } : {}),
     spaceName: props.spaceName ?? STORY_SPACE_CHROME.spaceName,
     title: props.title ?? STORY_SPACE_CHROME.title,

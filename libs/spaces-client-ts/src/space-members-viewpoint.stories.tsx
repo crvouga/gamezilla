@@ -11,7 +11,7 @@ const meta = {
   title: 'Screens/Space/Manage/People by viewpoint',
   component: SpaceMemberRosterView,
   tags: ['autodocs'],
-  parameters: { controls: { exclude: ['members'] } },
+  parameters: { appRouter: true, controls: { exclude: ['members'] } },
   args: { onClose: fn(), onShare: fn(), onRemove: fn(), members: [] },
   render: (args, { globals }) => {
     const viewpoint = spaceStoryViewpointOf(globals);
