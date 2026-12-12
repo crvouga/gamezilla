@@ -140,6 +140,8 @@ export function ExportChoice(props: ExportChoiceProps): JSX.Element {
         message={t`Asking again replaces the export that is ready now, and it can no longer be downloaded. Download it first if you want to keep it.`}
         operation={() => props.onRequest()}
         submitLabel={t`Ask for a new export`}
+        loadingLabel={t`Requesting…`}
+        errorTitle={t`Couldn't ask for a new export`}
         successTitle={t`New export requested`}
         successBody={t`It will be ready within 24 hours.`}
         submitDataSet={{ testid: 'privacy-export-replace-confirm' }}
