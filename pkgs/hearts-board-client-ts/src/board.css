@@ -1,6 +1,7 @@
 [data-hearts-table] [data-table-felt] {
   isolation: isolate;
-  background: var(--ui-color-game-hearts-surface);
+  background: var(--deck-felt);
+  color: var(--ui-color-game-hearts-ink);
   box-shadow: none;
   border: 0;
 }
@@ -34,19 +35,14 @@
 [data-hearts-viewport] {
   overflow: clip;
   border-radius: var(--ui-radius-sheet);
-  touch-action: none;
-}
-[data-hearts-viewport] > [data-table-felt] {
-  transform-origin: top left;
-  transform: translate(var(--hearts-pan-x), var(--hearts-pan-y))
-    scale(var(--hearts-scale));
 }
 [data-hearts-table] button[data-card] {
-  touch-action: none;
+  touch-action: pinch-zoom;
 }
 [data-hearts-table] button[data-picked-up] {
   z-index: 3;
   pointer-events: none;
+  transition: none;
 }
 [data-hearts-table][data-dragging] [data-hearts-viewport] {
   outline: 2px dashed var(--ui-color-focus-ring);
@@ -64,29 +60,11 @@
     transform: none;
   }
 }
-[data-hearts-table]:has([aria-expanded="false"]) > [data-hearts-navigation] {
-  display: none;
-}
-[data-hearts-table] {
-  position: relative;
-}
-[data-hearts-table] > [data-hearts-navigation] {
-  position: absolute;
-  z-index: 3;
-  inset-block-start: var(--ui-space-2);
-  inset-inline-end: var(--ui-space-2);
-  border-radius: var(--ui-radius-control);
-  background: var(--ui-color-surface-elevated);
-}
-
 @container game-column (min-width: 880px) {
   [data-game-fixed="true"] [data-hearts-table] {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     align-items: start;
-  }
-  [data-game-fixed="true"] [data-hearts-navigation] {
-    grid-column: 1;
   }
   [data-game-fixed="true"] [data-hearts-table] [data-table-felt][role="group"] {
     --card-w: 48px;
@@ -133,7 +111,7 @@
 }
 
 [data-hearts-table] [data-card] {
-  background: var(--ui-color-board-card-face);
+  background: var(--deck-paper);
   border-color: transparent;
   box-shadow: none;
 }
@@ -148,9 +126,9 @@
   box-shadow: none;
 }
 [data-hearts-table] section[data-trick="true"][data-active="true"] {
-  background: var(--ui-color-game-hearts-canvas);
+  background: var(--deck-rail);
   box-shadow: none;
-  border-color: var(--ui-color-game-hearts-accent);
+  border-color: var(--deck-trim);
 }
 [data-hearts-table] section[data-position] > span:last-child > span {
   color: var(--ui-color-game-hearts-muted);
@@ -172,24 +150,23 @@
   background-image: none;
 }
 [data-hearts-table] [data-pass-tray] {
-  background: transparent;
-}
-[data-hearts-table] [role="toolbar"] {
-  background: transparent;
+  gap: var(--ui-space-1);
 }
 [data-hearts-table]
   [role="toolbar"]
   button[data-refused="true"]:not([aria-pressed="true"]) {
   opacity: 1;
-  filter: brightness(0.5);
+  background: var(--ui-color-game-hearts-muted);
 }
 [data-hearts-table]
   [role="toolbar"]:has(> [data-refused="true"])
   > button[data-refused="false"]:not([aria-pressed="true"]) {
-  border-color: var(--ui-color-border);
-  box-shadow: none;
+  border-color: var(--deck-rail);
+  box-shadow: 0 0 0 var(--ui-ring-focus) var(--deck-trim);
+  transform: var(--ui-motion-raise);
 }
 [data-hearts-table] [role="toolbar"] > button[aria-pressed="true"] {
+  transform: var(--ui-motion-raise);
   border-color: var(--ui-color-tint);
   box-shadow: 0 0 0 var(--ui-ring-focus) var(--ui-color-tint);
 }
@@ -197,11 +174,6 @@
   [role="toolbar"]
   ~ div
   p:not([aria-live], button p):not([data-emphasis="true"]),
-[data-hearts-table]
-  > [data-hearts-navigation]:not(
-    :focus-within,
-    [data-hearts-navigation="zoomed"]
-  ),
 [data-hearts-table]
   section[data-player="true"]
   > span:last-child
@@ -322,4 +294,173 @@
   [data-hearts-table] [data-table-felt][role="group"] {
     min-height: 12rem;
   }
+}
+
+[data-hearts-table] [data-table-felt]::before {
+  content: "";
+  position: absolute;
+  inset: var(--ui-space-1);
+  pointer-events: none;
+  border: 1px solid var(--deck-trim);
+  opacity: 0.4;
+  border-radius: var(--ui-radius-card);
+  z-index: -1;
+}
+[data-hearts-table] [data-table-felt]::after {
+  content: "";
+  position: absolute;
+  inset: var(--ui-space-2);
+  border: 1px solid var(--deck-rail);
+  border-radius: var(--ui-radius-control);
+  z-index: -1;
+  pointer-events: none;
+}
+[data-hearts-table] [data-table-felt] [data-filled="false"] {
+  background: var(--deck-rail);
+  border: 1px dashed var(--ui-color-game-hearts-muted);
+}
+[data-hearts-table] [data-table-felt] [data-filled="false"]::before {
+  content: "";
+  place-self: center;
+  width: var(--ui-space-2);
+  aspect-ratio: 1;
+  rotate: 45deg;
+  background: var(--deck-felt);
+}
+[data-hearts-table] [data-table-felt] span:has(+ [data-pass-tray]) {
+  color: var(--deck-trim);
+  font-size: var(--ui-font-size-sm);
+  text-wrap: balance;
+}
+[data-hearts-table] [data-table-felt] [data-suit] {
+  background: var(--deck-paper);
+  border: none;
+  box-shadow: none;
+}
+[data-hearts-table] [role="toolbar"] > button[data-card] {
+  top: calc(abs(var(--hand-step) - var(--hand-span) / 2) * 1px);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+@container game-column (min-width: 880px) {
+  @media (min-height: 700px) {
+    [data-game-fixed="true"]
+      [data-hearts-table]
+      [role="toolbar"]
+      > button[data-card] {
+      top: calc(var(--fan-wide) * var(--fan-wide) * 0.32px);
+    }
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-hearts-table] [data-pass-tray] [data-suit] {
+    animation: hearts-land var(--ui-duration-fast) var(--ui-easing-standard);
+  }
+  [data-hearts-table] [data-won="true"] {
+    animation: hearts-take var(--ui-duration-normal) var(--ui-easing-standard)
+      var(--ui-duration-fast);
+  }
+}
+@keyframes hearts-take {
+  50% {
+    transform: scale(1.08);
+  }
+}
+[data-reduced-motion="true"] [data-hearts-table] [data-won],
+[data-reduced-motion="true"] [data-hearts-table] [data-suit] {
+  animation: none;
+  transition: none;
+}
+[data-hearts-viewport],
+[data-hearts-viewport] div[data-trick] {
+  position: relative;
+}
+[data-hearts-viewport]
+  :is([data-return-card], [data-confirm-slot], [data-trick-step]) {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  background: transparent;
+  border: none;
+  border-radius: inherit;
+  cursor: pointer;
+  padding: 0;
+}
+[data-hearts-viewport]
+  :is([data-return-card], [data-trick-step]):is(:hover, :focus-visible),
+[data-hearts-viewport] [data-confirm-slot]:enabled {
+  outline: 2px solid var(--deck-trim);
+  outline-offset: -2px;
+}
+[data-hearts-viewport] [data-confirm-slot]:enabled {
+  background: var(--deck-rail);
+  color: var(--deck-trim);
+  font-size: var(--ui-font-size-xl);
+}
+[data-hearts-viewport] [data-confirm-slot]:disabled {
+  pointer-events: none;
+}
+[data-hearts-viewport] [data-trick-pile] {
+  position: absolute;
+  inset-block-start: var(--ui-space-3);
+  inset-inline-start: var(--ui-space-3);
+  width: 44px;
+  height: 48px;
+  border: 2px solid var(--deck-trim);
+  background: var(--deck-rail);
+  color: var(--deck-trim);
+  font-weight: var(--ui-font-weight-bold);
+  border-radius: var(--ui-radius-sm);
+  box-shadow: var(--ui-elev-inset);
+  cursor: pointer;
+}
+[data-hearts-viewport] [data-trick-pile]:is(:hover, :focus-visible, :active) {
+  background: var(--deck-trim);
+  color: var(--deck-rail);
+}
+[data-hearts-viewport]:has([data-trick-pile]) section[data-position="top"] {
+  max-width: calc(100% - 7rem);
+}
+[data-review-caption] {
+  text-align: center;
+  font-size: var(--ui-font-size-sm);
+}
+[data-review-caption] p {
+  margin: 0;
+  font-weight: var(--ui-font-weight-semibold);
+}
+[data-hearts-table][data-reviewing] [role="toolbar"] button {
+  touch-action: manipulation;
+}
+[data-hearts-table][data-reviewing]
+  [role="toolbar"]
+  button[aria-pressed="true"]::before {
+  content: "↻" / "";
+}
+@container game-column (min-width: 880px) {
+  [data-game-fixed="true"] [data-hearts-table][data-reviewing] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+[data-hearts-viewport] [data-trick-pile]::after {
+  content: "";
+  position: absolute;
+  inset: var(--ui-space-1) calc(-1 * var(--ui-space-1))
+    calc(-1 * var(--ui-space-1)) var(--ui-space-1);
+  border-right: 1px solid var(--deck-trim);
+  border-bottom: 1px solid var(--deck-trim);
+  border-radius: inherit;
+  pointer-events: none;
+}
+[data-hearts-viewport] [data-trick-step]:focus-visible,
+[data-hearts-viewport] [data-confirm-slot]:focus-visible,
+[data-hearts-viewport] [data-trick-pile]:focus-visible {
+  outline: var(--ui-ring-focus) solid var(--deck-paper);
+  outline-offset: var(--ui-space-1);
+}
+[data-hearts-table][data-reviewing] > :nth-child(2) {
+  min-height: 0;
 }
