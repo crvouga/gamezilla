@@ -37,6 +37,7 @@ const CLIENT_NAMES = [
 
 const TABLE_NAMES = [
   'auth_account_devices',
+  'auth_consumed_room_tickets',
   'auth_devices',
   'auth_external_accounts',
   'auth_users',
