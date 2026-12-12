@@ -15,7 +15,7 @@ async function attachScreenshot(page: Page, info: TestInfo, name: string) {
 }
 
 async function previewWithPointer(page: Page, info: TestInfo) {
-  await activate(page, 'coordinates');
+  await page.getByTestId('game-session-board-coordinates').press('Enter');
   await activate(page, 'mode-h');
   await activate(page, 'action-d4h');
   const anchor = page.getByTestId('game-session-board-action-d4h');

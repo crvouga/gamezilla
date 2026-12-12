@@ -150,7 +150,8 @@ export const NoWallsLeft: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await userEvent.click(canvas.getByTestId('game-session-board-coordinates'));
+    canvas.getByTestId('game-session-board-coordinates').focus();
+    await userEvent.keyboard('{Enter}');
     await expect(
       canvas.getByTestId('game-session-board-mode-h')
     ).toBeDisabled();
@@ -204,7 +205,8 @@ export const PlaceAWall: Story = {
   render: renderClassicJourney,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await userEvent.click(canvas.getByTestId('game-session-board-coordinates'));
+    canvas.getByTestId('game-session-board-coordinates').focus();
+    await userEvent.keyboard('{Enter}');
     await expectQuoridorSpatialArea(canvasElement);
     await userEvent.click(
       await canvas.findByTestId('game-session-board-mode-h')
@@ -245,7 +247,8 @@ export const RefuseACrossingWall: Story = {
   render: renderClassicJourney,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await userEvent.click(canvas.getByTestId('game-session-board-coordinates'));
+    canvas.getByTestId('game-session-board-coordinates').focus();
+    await userEvent.keyboard('{Enter}');
     await userEvent.click(
       await canvas.findByTestId('game-session-board-mode-v')
     );
@@ -306,7 +309,8 @@ export const KeepAPathOpen: Story = {
   render: renderClassicJourney,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await userEvent.click(canvas.getByTestId('game-session-board-coordinates'));
+    canvas.getByTestId('game-session-board-coordinates').focus();
+    await userEvent.keyboard('{Enter}');
     await userEvent.click(
       await canvas.findByTestId('game-session-board-mode-v')
     );
@@ -366,7 +370,8 @@ export const PreciseCoordinates: Story = {
   render: renderClassicJourney,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await userEvent.click(canvas.getByTestId('game-session-board-coordinates'));
+    canvas.getByTestId('game-session-board-coordinates').focus();
+    await userEvent.keyboard('{Enter}');
     await expectQuoridorSpatialArea(canvasElement);
     await expectQuoridorGoalMarker(canvasElement, 'a9');
     await chooseQuoridorCoordinate(canvasElement, 'e2');
@@ -395,7 +400,8 @@ export const RotateWallPreview: Story = {
   render: renderClassicJourney,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await userEvent.click(canvas.getByTestId('game-session-board-coordinates'));
+    canvas.getByTestId('game-session-board-coordinates').focus();
+    await userEvent.keyboard('{Enter}');
     await expectQuoridorSpatialArea(canvasElement);
     await userEvent.click(canvas.getByTestId('game-session-board-mode-h'));
     await expectQuoridorSpatialArea(canvasElement);

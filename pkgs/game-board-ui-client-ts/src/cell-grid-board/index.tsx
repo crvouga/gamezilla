@@ -1,3 +1,4 @@
+import '@pkgs/game-ui-client-ts/game-tile/game-tile.module.css';
 import {
   emitCue,
   type UiCueChoice,
@@ -265,7 +266,7 @@ function CellButton(props: {
   onKey: (event: KeyboardEvent, index: number) => void;
 }): JSX.Element {
   const cue = useUiCue();
-  const cell = () => props.board.cells[props.index];
+  const cell = createMemo(() => props.board.cells[props.index]);
   const id = () => cell()?.id ?? '';
   return (
     <SdkButton
