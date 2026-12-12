@@ -54,7 +54,7 @@ test('a watcher can lift one finger to pan and taking a rider follows their cycl
       />
     </ThemeProvider>
   ));
-  const surface = view.getByRole('application', { name: /Inspect arena/ });
+  const surface = view.getByRole('application', { name: 'Light Cycles arena' });
   const arena = view.getByTestId('board-arena');
   const drawing = view.getByTestId('board-arena-drawing');
   const fit = drawing.getAttribute('viewBox');
@@ -72,7 +72,7 @@ test('a watcher can lift one finger to pan and taking a rider follows their cycl
   expect(drawing.getAttribute('viewBox')).not.toBe(magnified);
   setRiding(true);
   flush();
-  expect(view.queryByRole('application', { name: /Inspect arena/ })).toBeNull();
+  expect(view.getByRole('application')).toBe(surface);
   expect(drawing.getAttribute('viewBox')).toBe(fit);
   expect(arena.getAttribute('data-follow')).toBe('0');
   touch(arena, 'pointermove', 1, 140);

@@ -5,7 +5,7 @@ import {
 import type { LightCyclesState } from '@libs/light-cycles-shared-ts/light-cycles-state';
 import { t } from '@lingui/core/macro';
 import { present } from '@pkgs/assert-root-shared-ts/present';
-import { DirectionPad } from '@pkgs/game-board-ui-client-ts/direction-pad';
+
 import {
   TrailArena,
   type TrailHeading,
@@ -19,7 +19,7 @@ import type {
 import type { GameSide } from '@pkgs/turn-game-shared-ts/game-rules';
 import { KeyHints } from '@pkgs/ui-root-client-ts/key-hints';
 import { Notice } from '@pkgs/ui-root-client-ts/notice';
-import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
+import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { P, Text } from '@pkgs/ui-root-client-ts/text';
 import { TextLink } from '@pkgs/ui-root-client-ts/text-link';
 import { useLayoutMode } from '@pkgs/ui-root-client-ts/use-layout-mode';
@@ -30,7 +30,6 @@ import { decodeLightCycles } from './light-cycles-decode';
 import {
   lightCyclesCameraPreference,
   lightCyclesRiderSizePreference,
-  lightCyclesTouchPadsPreference,
   lightCyclesTurnPreviewPreference,
 } from './light-cycles-preferences';
 import {
@@ -165,15 +164,15 @@ function SteeringHint(props: {
             when={props.sides.length > 1}
             fallback={
               <Trans>
-                Swipe the arena or use the pad to steer. Avoid solid walls and
+                Swipe the arena or tap toward your turn. Avoid solid walls and
                 every trail. Keyboard: click or Tab to the arena, then use arrow
                 keys or W, A, S and D.
               </Trans>
             }
           >
             <Trans>
-              Swipe your half or use your pad. Avoid solid walls and trails.
-              Keyboard: click or Tab to the arena.{' '}
+              Swipe your half. Avoid solid walls and trails. Keyboard: click or
+              Tab to the arena.{' '}
               {riderName(present(props.sides[0], 'first steering side'))} uses
               arrow keys;{' '}
               {riderName(present(props.sides[1], 'second steering side'))} uses
@@ -240,58 +239,6 @@ function SteeringKeys(props: {
   );
 }
 
-function Pads(props: {
-  state: LightCyclesState;
-  board: GameBoardProps;
-  steerable: (side: GameSide) => boolean;
-}): JSX.Element {
-  const mode = useLayoutMode();
-  const showPads = lightCyclesTouchPadsPreference.use();
-  const sides = () => [...(props.board.simulation?.sides ?? [])].reverse();
-  return (
-    <Show when={mode() !== 'wide' && showPads()}>
-      <StackHorizontal gap="lg" justify="center" wrap>
-        <Show when={sides().length === 0}>
-          <DirectionPad
-            size="sm"
-            layout="arrows"
-            concealed
-            labels={{ up: '', right: '', down: '', left: '' }}
-            disabled
-            onDirection={() => undefined}
-            testId={`${props.board.testId}-idle-pad`}
-          />
-        </Show>
-        <For each={sides()}>
-          {(side) => (
-            <StackVertical gap="xs" align="center">
-              <Show when={(props.board.simulation?.sides.length ?? 0) > 1}>
-                <Text variant="label">{riderName(side)}</Text>
-              </Show>
-              <DirectionPad
-                size="sm"
-                layout="arrows"
-                labels={{
-                  up: t`Steer ${riderName(side)} up`,
-                  right: t`Steer ${riderName(side)} right`,
-                  down: t`Steer ${riderName(side)} down`,
-                  left: t`Steer ${riderName(side)} left`,
-                }}
-                disabled={!props.steerable(side)}
-                concealed={!props.steerable(side)}
-                onDirection={(heading) =>
-                  steer(props.board.simulation, props.state, side, heading)
-                }
-                testId={`${props.board.testId}-${side}-pad`}
-              />
-            </StackVertical>
-          )}
-        </For>
-      </StackHorizontal>
-    </Show>
-  );
-}
-
 function ArenaStatus(props: ArenaProps & { readonly id: string }): JSX.Element {
   const controlled = () => props.board.simulation?.sides ?? [];
   const ownSteering = () =>
@@ -353,12 +300,6 @@ function Arena(props: ArenaProps): JSX.Element {
     isSteerable(props.state, props.board.simulation, side);
   const canSteerHere = () => controlled().some(steerable);
   const away = () => isAway(props.board.simulation);
-  const ownSteering = () =>
-    steeringOf(
-      props.state,
-      props.board.simulation,
-      primarySide(props.board.simulation, controlled())
-    );
   return (
     <StackVertical gap="md" testId={props.board.testId}>
       <Scores state={props.state} testId={props.board.testId} />
@@ -370,7 +311,6 @@ function Arena(props: ArenaProps): JSX.Element {
       <ArenaStatus id={statusId} state={props.state} board={props.board} />
       <TrailArena
         round={props.state.round}
-        inspectable={ownSteering() === 'watching' && !away()}
         touchRegions={touchRegionLabels(controlled(), steerable)}
         width={props.state.width}
         height={props.state.height}
@@ -389,7 +329,11 @@ function Arena(props: ArenaProps): JSX.Element {
         instructionsId={`${canSteerHere() ? instructionsId : statusId} ${descriptionId}`}
         testId={`${props.board.testId}-arena`}
       />
-      <Pads state={props.state} board={props.board} steerable={steerable} />
+      <Text variant="caption" tone="secondary">
+        {canSteerHere()
+          ? t`Swipe to steer · Tap rider to focus · Pinch to zoom`
+          : t`Tap rider to focus · Pinch to zoom · Drag to pan`}
+      </Text>
       <Show when={mode() === 'wide'}>
         <SteeringKeys sides={controlled()} testId={props.board.testId} />
       </Show>
@@ -402,8 +346,7 @@ function Arena(props: ArenaProps): JSX.Element {
 
 /**
  * The Light Cycles arena as a person sees it: the arena with every trail
- * and crash, the round's count over it, and under it a direction pad per
- * rider this device steers. The stage around it names the riders with
+ * and crash, direct steering and a camera on each rider. The stage around it names the riders with
  * their round wins and says the round, who rides and a round's result in
  * its one line; a listener hears the scores and their own steering here. Everything comes from the position and
  * the simulation controls.

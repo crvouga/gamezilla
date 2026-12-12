@@ -4,7 +4,6 @@ import { t } from '@lingui/core/macro';
 import {
   lightCyclesCameraPreference,
   lightCyclesRiderSizePreference,
-  lightCyclesTouchPadsPreference,
   lightCyclesTurnPreviewPreference,
 } from './light-cycles-preferences';
 
@@ -23,11 +22,8 @@ export const lightCyclesSettings: GameSettings = {
     {
       key: 'steering',
       title: () => t`Steering`,
-      caption: () => t`Steering pads and queued turns.`,
-      opens: preferencesGroup([
-        lightCyclesTouchPadsPreference,
-        lightCyclesTurnPreviewPreference,
-      ]),
+      caption: () => t`Preview queued turns.`,
+      opens: preferencesGroup([lightCyclesTurnPreviewPreference]),
     },
   ],
 };

@@ -1,8 +1,5 @@
 .arena {
-  --arena-size: min(
-    100%,
-    calc((100cqh - var(--camera-room, 0px)) * var(--arena-fit, 1))
-  );
+  --arena-size: min(100%, calc(100cqh * var(--arena-fit, 1)));
   position: relative;
   width: var(--arena-size);
   margin-inline: auto;
@@ -16,7 +13,7 @@
   -webkit-user-select: none;
 }
 .arena[data-round] {
-  --camera-room: calc(var(--ui-control-size-md) + var(--ui-space-1));
+  touch-action: none;
 }
 .arena[data-interactive="true"] {
   touch-action: none;
@@ -129,7 +126,7 @@
 
 .overlay {
   position: absolute;
-  inset: 0 0 var(--camera-room, 0px);
+  inset: 0;
   display: grid;
   place-items: center;
   padding: var(--ui-space-4);
@@ -218,41 +215,29 @@
   }
 }
 
-.inspectionViewport {
-  position: absolute;
-  inset: 0 0 var(--camera-room, 0px);
-  touch-action: none;
-  cursor: grab;
-}
-.inspectionViewport:active {
-  cursor: grabbing;
-}
-.inspectionViewport:focus-visible {
-  outline: var(--ui-space-hairline) solid var(--ui-color-focus-ring);
-}
-.cameraPicker {
-  max-width: calc(100% - 2 * var(--ui-space-2));
-  min-height: var(--ui-control-size-md);
-  padding-block: 0;
-  padding-inline: var(--ui-space-4) var(--ui-space-2);
-  font: inherit;
-  font-size: var(--ui-font-size-sm);
-  font-weight: var(--ui-font-weight-semibold);
-  color: var(--ui-color-text);
-  text-overflow: ellipsis;
-  background-color: var(--ui-color-surface-elevated);
-  border: 0;
-  border-radius: var(--ui-radius-full);
+.head[role="button"] {
   cursor: pointer;
-  display: block;
-  margin: var(--ui-space-1) auto 0;
-  inline-size: min(13rem, 90%);
+  outline: none;
 }
-.cameraPicker:focus-visible {
-  outline: 2px solid var(--ui-color-focus-ring);
-  outline-offset: 2px;
+.focusBrackets {
+  fill: none;
+  stroke: var(--rider-color);
+  stroke-width: 0.14;
+  stroke-linecap: round;
+  opacity: 0.45;
 }
-
+.head[aria-pressed="true"] .focusBrackets,
+.head:hover .focusBrackets,
+.head:focus-visible .focusBrackets {
+  opacity: 1;
+  stroke-width: 0.22;
+}
+.head:focus-visible .focusBrackets {
+  stroke: var(--ui-color-focus-ring);
+}
+.head:active .focusBrackets {
+  stroke: var(--ui-color-text);
+}
 @media (prefers-reduced-motion: no-preference) {
   .followingField {
     transition: transform var(--ui-duration-fast) linear;

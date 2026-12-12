@@ -62,10 +62,10 @@ test('wide: no direction pad, one line on steering by keys', () => {
   expect(screen.getByText(/You can also drag to steer/)).toBeTruthy();
 });
 
-test('phone: the direction pad is under the arena, with a line on swiping', () => {
+test('phone: steering and focus belong to the arena', () => {
   mount(390);
-  expect(screen.getByTestId('arena-white-pad-up')).toBeTruthy();
-  expect(screen.getByText(/Swipe the arena or use the pad/)).toBeTruthy();
+  expect(screen.queryByRole('combobox')).toBeNull();
+  expect(screen.getByText(/Swipe the arena or tap toward/)).toBeTruthy();
 });
 
 // regression: light-cycles-compact-keyboard-help-missing
@@ -94,33 +94,19 @@ test('the scores and the round are said to a listener, not drawn over the arena 
 
 // regression: light-cycles-pad-off-screen
 // regression: light-cycles-pad-beside-hint
-test('phone: one rider steers from a compact pad right under the arena', () => {
+test('phone: no external steering controls compete with the arena', () => {
   mount(390);
-  const pad = screen.getByTestId('arena-white-pad');
-  expect(pad.getAttribute('data-size')).toBe('sm');
-  const hint = screen.getByText(/Swipe the arena or use the pad to steer/);
-  const arena = screen.getByTestId('arena-arena');
-  const follows = (a: Element, b: Element): boolean =>
-    (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
-  expect(follows(arena, pad)).toBe(true);
-  expect(follows(pad, hint)).toBe(true);
-  const row = pad.closest('[data-component="StackHorizontal"]');
-  expect(row?.contains(hint)).toBe(false);
-  expect(row?.className).toContain('justify-center');
-  expect(pad.parentElement?.textContent).not.toContain('Comet');
+  expect(screen.queryByTestId('arena-white-pad')).toBeNull();
+  expect(
+    screen
+      .getByTestId('arena-arena')
+      .contains(screen.getByRole('button', { name: 'Steer Comet up' }))
+  ).toBe(true);
 });
 
 // regression: light-cycles-phone-pad-outweighs-arena
-test("phone: the pad is the arrow keys' T and the riders' heads are drawn larger", () => {
+test('phone: riders have larger targets', () => {
   mount(390);
-  const pad = screen.getByTestId('arena-white-pad');
-  expect(pad.getAttribute('data-layout')).toBe('arrows');
-  expect(pad.getAttribute('data-size')).toBe('sm');
-  expect(
-    [...pad.querySelectorAll('button')].map((b) =>
-      b.getAttribute('data-heading')
-    )
-  ).toEqual(['up', 'left', 'down', 'right']);
   for (const rider of [0, 1, 2])
     expect(
       screen.getByTestId(`arena-arena-rider-${rider}`).getAttribute('transform')
@@ -130,17 +116,6 @@ test("phone: the pad is the arrow keys' T and the riders' heads are drawn larger
   expect(
     screen.getByTestId('arena-arena-rider-0').getAttribute('transform')
   ).toContain('scale(1)');
-  const css = readFileSync(
-    join(
-      import.meta.dirname,
-      '../../../pkgs/game-board-ui-client-ts/src/direction-pad/direction-pad.module.css'
-    ),
-    'utf8'
-  );
-  const arrows = css.slice(css.indexOf('.pad[data-layout="arrows"] {'));
-  expect(arrows.slice(0, arrows.indexOf('}'))).toMatch(
-    /grid-template-areas:\s*". up ."\s*"left down right";/
-  );
 });
 
 // regression: light-cycles-arena-double-frame
@@ -161,7 +136,7 @@ test('the arena has one frame: its walls, flush with the column', () => {
   };
   expect(css).toMatch(/\.arena \{[^}]*background:\s*none;/);
   expect(rule('.drawing')).toMatch(/width:\s*100%;/);
-  const [ground, , wall] = drawing.querySelectorAll(':scope > rect');
+  const [ground, , wall] = drawing.querySelectorAll(':scope > g > rect');
   expect(ground).toBeDefined();
   expect(ground?.getAttribute('fill')).toMatch(/^url\(#trail-arena-.+-deck\)$/);
   expect(wall).toBeDefined();

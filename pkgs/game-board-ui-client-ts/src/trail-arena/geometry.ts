@@ -95,6 +95,10 @@ export function inspectionCamera(paint: (camera: ArenaCamera) => void) {
   }
   return {
     move,
+    adopt(camera: ArenaCamera) {
+      view = camera;
+      paint(view);
+    },
     scale: (factor: number) => move(CENTER, CENTER, factor),
     pan: (x: number, y: number) => move({ x, y }, { x: 0, y: 0 }, 1),
     fit() {

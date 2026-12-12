@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import {
   CycleHull,
   TRAIL_PALETTE,
@@ -92,6 +93,8 @@ function RiderChassis(props: { rider: TrailRider }): JSX.Element {
 
 /** The chassis shows the current heading. A detached chevron shows the queued turn. */
 export function RiderHead(props: {
+  focused: boolean;
+  toggle: ((index: TrailRiderIndex) => void) | undefined;
   rider: TrailRider;
   trailCount: number;
   /** How much larger than a cell's measure the head is drawn (a phone's small cells). */
@@ -101,6 +104,20 @@ export function RiderHead(props: {
   return (
     <g
       class={styles['head']}
+      role={props.toggle ? 'button' : undefined}
+      tabindex={props.toggle ? 0 : undefined}
+      aria-label={props.toggle ? t`Follow ${props.rider.label}` : undefined}
+      aria-pressed={
+        props.toggle ? (props.focused ? 'true' : 'false') : undefined
+      }
+      onKeyDown={(event) => {
+        if (event.key !== 'Enter' && event.key !== ' ') return;
+        event.preventDefault();
+        if (!event.repeat) props.toggle?.(props.rider.index);
+      }}
+      onClick={(event) => {
+        if (event.detail === 0) props.toggle?.(props.rider.index);
+      }}
       style={{ '--rider-color': TRAIL_PALETTE.riders[props.rider.index] }}
       data-rider={props.rider.index}
       data-testid={`${props.testId}-rider-${props.rider.index}`}
@@ -116,28 +133,40 @@ export function RiderHead(props: {
       transform={`translate(${props.rider.x + 0.5} ${props.rider.y + 0.5}) scale(${props.scale ?? 1})`}
     >
       <title>{props.rider.label}</title>
+      <Show when={props.toggle}>
+        <path
+          class={styles['focusBrackets']}
+          d="M-1.58-.96v-.62h.62 M.96-1.58h.62v.62 M1.58.96v.62H.96 M-.96 1.58h-.62V.96"
+        />
+      </Show>
       <Show when={props.rider.controlSlot !== null}>
         <circle class={styles['ring']} r="1.45" />
       </Show>
       <RiderChassis rider={props.rider} />
-      <Show
-        when={
-          props.rider.alive &&
-          props.rider.next !== undefined &&
-          props.rider.next !== props.rider.heading
-        }
-      >
-        <path
-          class={styles['next']}
-          data-turn-preview={props.rider.next}
-          d="M-.78 -1.52L0 -2.26L.78 -1.52L.54 -1.26L0 -1.75L-.54 -1.26Z"
-          transform={`rotate(${headingRotation(props.rider.next ?? props.rider.heading)})`}
-        />
-      </Show>
+      <PreviewTurn rider={props.rider} />
       <text class={styles['mark']} dy="0.07" font-size="1.3">
         {props.rider.mark}
       </text>
     </g>
+  );
+}
+
+function PreviewTurn(props: { rider: TrailRider }) {
+  return (
+    <Show
+      when={
+        props.rider.alive &&
+        props.rider.next !== undefined &&
+        props.rider.next !== props.rider.heading
+      }
+    >
+      <path
+        class={styles['next']}
+        data-turn-preview={props.rider.next}
+        d="M-.78 -1.52L0 -2.26L.78 -1.52L.54 -1.26L0 -1.75L-.54 -1.26Z"
+        transform={`rotate(${headingRotation(props.rider.next ?? props.rider.heading)})`}
+      />
+    </Show>
   );
 }
 

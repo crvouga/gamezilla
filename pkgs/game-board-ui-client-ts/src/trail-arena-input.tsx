@@ -1,14 +1,13 @@
-import { t } from '@lingui/core/macro';
 import { useUiCue } from '@pkgs/ui-root-client-ts/theme-context';
 import { definePrimitive } from '@ui-sdk/core';
 import { createParts } from '@ui-sdk/solid/primitive';
-import { createEffect, For, onCleanup, Show } from 'solid-js';
+import { createEffect, onCleanup, untrack } from 'solid-js';
 import type { ArenaCamera, inspectionCamera } from './trail-arena/geometry';
-import styles from './trail-arena/trail-arena.module.css';
+
 import type {
+  TrailArenaProps,
   TrailControls,
   TrailHeading,
-  TrailRider,
   TrailRiderIndex,
   TrailSlot,
 } from './trail-arena/types';
@@ -67,26 +66,12 @@ function sessionKey(enabled: boolean, riders: TrailControls['riders']): string {
   return `${enabled}:${controlled}`;
 }
 
-function clearSwipesOnNewSession(
-  props: TrailControls,
-  swipes: Map<number, Swipe>
-): void {
-  let previousSession = '';
-  createEffect(
-    () => sessionKey(props.enabled, props.riders),
-    (session) => {
-      if (session !== previousSession) swipes.clear();
-      previousSession = session;
-    }
-  );
-}
-
 function steerFromKey(props: TrailControls, event: KeyboardEvent): void {
   const slots = controlledSlots(props);
   if (
     !props.enabled ||
     slots === 0 ||
-    event.target !== event.currentTarget ||
+    event.defaultPrevented ||
     event.ctrlKey ||
     event.metaKey ||
     event.altKey
@@ -96,35 +81,6 @@ function steerFromKey(props: TrailControls, event: KeyboardEvent): void {
   if (intent === undefined) return;
   event.preventDefault();
   if (!event.repeat) props.onDirection(intent.heading, intent.slot);
-}
-
-function startSwipe(
-  props: TrailControls,
-  swipes: Map<number, Swipe>,
-  event: PointerEvent & { currentTarget: HTMLDivElement }
-): void {
-  if (
-    event.target instanceof Element &&
-    event.target.closest('[data-camera-controls]')
-  )
-    return;
-  const slots = controlledSlots(props);
-  if (
-    !props.enabled ||
-    slots === 0 ||
-    (event.pointerType === 'mouse' && event.button !== 0)
-  )
-    return;
-  const element = event.currentTarget;
-  const rect = element.getBoundingClientRect();
-  const left = event.clientX - rect.left < rect.width / 2;
-  swipes.set(event.pointerId, {
-    slot: slots >= 2 && left ? 1 : 0,
-    x: event.clientX,
-    y: event.clientY,
-  });
-  element.setPointerCapture(event.pointerId);
-  element.focus({ preventScroll: true });
 }
 
 function moveSwipe(
@@ -144,21 +100,6 @@ function moveSwipe(
   if (swipe.last === heading) return;
   swipe.last = heading;
   props.onDirection(heading, swipe.slot);
-}
-
-export function trailArenaInput(props: TrailControls) {
-  const swipes = new Map<number, Swipe>();
-  clearSwipesOnNewSession(props, swipes);
-  return {
-    clear: () => swipes.clear(),
-    keyDown: (event: KeyboardEvent) => steerFromKey(props, event),
-    pointerDown: (event: PointerEvent & { currentTarget: HTMLDivElement }) =>
-      startSwipe(props, swipes, event),
-    pointerMove: (event: PointerEvent) => moveSwipe(props, swipes, event),
-    pointerUp: (event: PointerEvent) => {
-      swipes.delete(event.pointerId);
-    },
-  };
 }
 
 function steeringChoices(options: TrailControls) {
@@ -202,12 +143,6 @@ const arena = definePrimitive({
 
 export const { Root: ArenaSurface } = createParts(arena, { root: 'div' });
 
-type InspectionProps = {
-  drawing: () => SVGSVGElement;
-  camera: ArenaCamera;
-  controller: ReturnType<typeof inspectionCamera>;
-};
-
 function point(event: MouseEvent, rect: DOMRect) {
   return {
     x: (event.clientX - rect.left) / rect.width,
@@ -215,141 +150,304 @@ function point(event: MouseEvent, rect: DOMRect) {
   };
 }
 
-function inspectionKey(
-  camera: ReturnType<typeof inspectionCamera>,
-  event: KeyboardEvent
+type Navigation = {
+  controller: ReturnType<typeof inspectionCamera>;
+  view: () => ArenaCamera;
+  followed: () => TrailRiderIndex | undefined;
+  select: (target: TrailRiderIndex | 'arena') => void;
+};
+
+type Contact = Swipe & {
+  startX: number;
+  startY: number;
+  time: number;
+  tap: boolean;
+  rider: TrailRiderIndex | undefined;
+  direction: TrailHeading | undefined;
+};
+
+type BoardPointer = PointerEvent & { currentTarget: HTMLDivElement };
+
+function targetAt(
+  event: BoardPointer,
+  props: TrailArenaProps,
+  slot: TrailSlot
 ) {
-  const actions: Record<string, () => void> = {
+  let rider: TrailRiderIndex | undefined;
+  let direction: TrailHeading | undefined;
+  let best = Infinity;
+  for (const item of props.riders) {
+    const head = event.currentTarget.querySelector(
+      `[data-heading][data-rider="${item.index}"]`
+    );
+    if (!head) continue;
+    if (event.target instanceof Element && head.contains(event.target))
+      return { rider: item.index, direction: undefined };
+    const box = head.getBoundingClientRect();
+    if (!box.width) continue;
+    const dx = event.clientX - box.left - box.width / 2;
+    const dy = event.clientY - box.top - box.height / 2;
+    const distance = Math.hypot(dx, dy);
+    if (distance < best && Math.max(Math.abs(dx), Math.abs(dy)) <= 22) {
+      best = distance;
+      rider = item.index;
+    }
+    if (item.alive && item.controlSlot === slot)
+      direction = swipeHeading(dx, dy);
+  }
+  return { rider, direction };
+}
+
+function cameraActions(nav: Navigation) {
+  const cue = useUiCue();
+  const fit = () => {
+    nav.select('arena');
+    nav.controller.fit();
+  };
+  const toggle = (rider: TrailRiderIndex) => {
+    const followed = nav.followed();
+    fit();
+    if (rider !== followed) nav.select(rider);
+    cue('choose');
+  };
+  const release = () => {
+    if (nav.followed() === undefined) return;
+    nav.controller.adopt(nav.view());
+    nav.select('arena');
+  };
+  return { fit, toggle, release };
+}
+
+function cameraKey(
+  event: KeyboardEvent,
+  nav: Navigation,
+  actions: ReturnType<typeof cameraActions>,
+  steering: boolean
+) {
+  if (event.ctrlKey || event.metaKey || event.altKey || event.defaultPrevented)
+    return;
+  const camera = nav.controller;
+  const keys: Record<string, () => void> = {
     '+': () => camera.scale(1.5),
     '=': () => camera.scale(1.5),
     '-': () => camera.scale(1 / 1.5),
-    Home: camera.fit,
-    Escape: camera.fit,
+    Home: actions.fit,
+    Escape: actions.fit,
     ArrowLeft: () => camera.pan(-0.15, 0),
     ArrowRight: () => camera.pan(0.15, 0),
     ArrowUp: () => camera.pan(0, -0.15),
     ArrowDown: () => camera.pan(0, 0.15),
   };
-  const action = actions[event.key];
-  if (!action || event.ctrlKey || event.metaKey || event.altKey) return;
+  if (steering && !event.shiftKey && event.key.startsWith('Arrow')) return;
+  const action = Object.hasOwn(keys, event.key) ? keys[event.key] : undefined;
+  if (!action) return;
   event.preventDefault();
+  actions.release();
   action();
 }
 
-function zoomOrPanOnWheel(props: InspectionProps, event: WheelEvent): void {
-  if (!event.ctrlKey && props.camera.zoom === 1) return;
+function wheelUnit(event: WheelEvent, rect: DOMRect) {
+  return event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? rect.height : 1;
+}
+function skipWheel(event: WheelEvent) {
+  return event.metaKey || event.altKey || (!event.deltaY && !event.deltaX);
+}
+function bindWheel(
+  svg: SVGSVGElement,
+  nav: Navigation,
+  actions: ReturnType<typeof cameraActions>
+) {
+  const wheel = (event: WheelEvent) => {
+    if (skipWheel(event)) return;
+    const rect = svg.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const unit = wheelUnit(event, rect);
+    const anchor = point(event, rect);
+    const pan =
+      event.shiftKey || Math.abs(event.deltaX) > Math.abs(event.deltaY);
+    if (nav.view().zoom === 1 && (pan || event.deltaY > 0)) return;
+    event.preventDefault();
+    actions.release();
+    if (pan)
+      nav.controller.pan(
+        (event.deltaX * unit) / rect.width,
+        (event.deltaY * unit) / rect.height
+      );
+    else
+      nav.controller.move(
+        anchor,
+        anchor,
+        Math.exp((-event.deltaY * unit) / 260)
+      );
+  };
+  svg.addEventListener('wheel', wheel, { passive: false });
+  return () => svg.removeEventListener('wheel', wheel);
+}
+
+function updateTap(contact: Contact, event: PointerEvent) {
+  if (
+    Math.hypot(event.clientX - contact.startX, event.clientY - contact.startY) >
+      8 ||
+    event.timeStamp - contact.time > 350
+  )
+    contact.tap = false;
+}
+
+function beginContact(
+  props: TrailArenaProps,
+  contacts: Map<number, Contact>,
+  event: BoardPointer
+) {
+  const element = event.currentTarget;
+  const rect = element.getBoundingClientRect();
+  const x = event.clientX,
+    y = event.clientY;
+  const slot =
+    controlledSlots(props) > 1 && x - rect.left < rect.width / 2 ? 1 : 0;
+  const [first] = contacts.values();
   event.preventDefault();
-  const rect = props.drawing().getBoundingClientRect();
-  const unit =
-    event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? rect.height : 1;
-  const anchor = point(event, rect);
-  if (event.ctrlKey)
-    props.controller.move(
-      anchor,
-      anchor,
-      Math.exp((-event.deltaY * unit) / 220)
-    );
-  else
-    props.controller.pan(
-      (event.deltaX * unit) / rect.width,
-      (event.deltaY * unit) / rect.height
-    );
+  element.focus({ preventScroll: true });
+  element.setPointerCapture(event.pointerId);
+  if (first) first.tap = false;
+  const tap = !first && props.round !== undefined && !event.shiftKey;
+  contacts.set(event.pointerId, {
+    slot,
+    x,
+    y,
+    startX: x,
+    startY: y,
+    time: event.timeStamp,
+    tap,
+    ...targetAt(event, props, slot),
+  });
+  return first?.slot === slot;
 }
-
-type InspectionPointer = PointerEvent & { currentTarget: HTMLDivElement };
-
-function pressInspection(props: InspectionProps, event: InspectionPointer) {
-  if (event.button !== 0) return;
-  event.currentTarget.focus({ preventScroll: true });
-  event.currentTarget.setPointerCapture(event.pointerId);
-  props.controller.start(
-    event.pointerId,
-    point(event, props.drawing().getBoundingClientRect())
-  );
+type Context = {
+  props: TrailArenaProps;
+  nav: Navigation;
+  actions: ReturnType<typeof cameraActions>;
+};
+function tapBoard(
+  event: BoardPointer,
+  contact: Contact,
+  { props, nav, actions }: Context,
+  drawing: SVGSVGElement
+) {
+  if (contact.rider !== undefined) actions.toggle(contact.rider);
+  else if (props.enabled && controlledSlots(props) > 0) {
+    if (contact.direction) props.onDirection(contact.direction, contact.slot);
+  } else if (nav.view().zoom > 1) actions.fit();
+  else {
+    const anchor = point(event, drawing.getBoundingClientRect());
+    nav.controller.move(anchor, anchor, 2);
+  }
 }
-
-function dragInspection(props: InspectionProps, event: InspectionPointer) {
-  if (!event.currentTarget.hasPointerCapture(event.pointerId)) return;
-  const rect = props.drawing().getBoundingClientRect();
-  props.controller.drag(
+function bindDrawing(
+  { props, nav, actions }: Context,
+  clear: () => void,
+  setDrawing: (svg: SVGSVGElement) => void
+) {
+  let releaseWheel: (() => void) | undefined;
+  onCleanup(() => {
+    releaseWheel?.();
+    window.removeEventListener('blur', clear);
+  });
+  return (svg: SVGSVGElement) => {
+    setDrawing(svg);
+    if (untrack(() => props.round) !== undefined)
+      releaseWheel = bindWheel(svg, nav, actions);
+    window.addEventListener('blur', clear);
+  };
+}
+function moveContact(
+  event: BoardPointer,
+  { props, nav, actions }: Context,
+  contacts: Map<number, Contact>,
+  inspect: SVGSVGElement | undefined
+) {
+  const contact = contacts.get(event.pointerId);
+  if (!contact) return;
+  updateTap(contact, event);
+  if (!inspect) {
+    moveSwipe(props, contacts, event);
+    return;
+  }
+  if (contact.tap) return;
+  const rect = inspect.getBoundingClientRect();
+  if (!rect.width || !rect.height) return;
+  actions.release();
+  nav.controller.drag(
     event.pointerId,
     point(event, rect),
     rect.width / rect.height
   );
 }
-
-/** Only mounted for watchers. Its captured contacts never enter a riding session. */
-export function ArenaInspection(props: InspectionProps) {
-  const camera = () => props.controller;
-  let surface: HTMLElement | undefined;
-  const wheel = (event: WheelEvent) => zoomOrPanOnWheel(props, event);
-  onCleanup(() => {
-    surface?.removeEventListener('wheel', wheel);
-    window.removeEventListener('blur', camera().clear);
-    camera().fit();
-  });
-  return (
-    <>
-      {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions */}
-      <div
-        class={styles['inspectionViewport']}
-        role="application"
-        aria-label={t`Inspect arena. Pinch to zoom, then drag to pan. Use plus or minus to zoom, arrow keys to pan, and Home to fit.`}
-        // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
-        tabindex={0}
-        ref={(element) => {
-          surface = element;
-          element.addEventListener('wheel', wheel, { passive: false });
-          window.addEventListener('blur', camera().clear);
-        }}
-        onKeyDown={(event) => inspectionKey(camera(), event)}
-        onBlur={() => camera().clear()}
-        onPointerDown={(event) => pressInspection(props, event)}
-        onPointerMove={(event) => dragInspection(props, event)}
-        onPointerUp={(event) => camera().end(event.pointerId)}
-        onLostPointerCapture={(event) => camera().end(event.pointerId)}
-        onPointerCancel={() => camera().clear()}
-      />
-    </>
+function resetSession(
+  props: TrailArenaProps,
+  nav: Navigation,
+  clear: () => void
+) {
+  createEffect(
+    () => [sessionKey(props.enabled, props.riders), props.round].join(':'),
+    () => {
+      clear();
+      nav.controller.fit();
+    }
   );
 }
-
-/** Native picker stays within the board and leaves the drawing free for steering. */
-export function RiderCameraPicker(props: {
-  riders: readonly TrailRider[];
-  selected: string;
-  inspectable: boolean;
-  choose: (target: TrailRiderIndex | 'arena' | 'free') => void;
-}) {
-  const cue = useUiCue();
-  return (
-    <select
-      class={styles['cameraPicker']}
-      data-camera-controls=""
-      aria-label={t`Arena camera`}
-      value={props.selected}
-      onChange={(event) => {
-        cue('choose');
-        const value = event.currentTarget.value;
-        const rider = props.riders.find((r) => String(r.index) === value);
-        props.choose(rider?.index ?? (value === 'free' ? 'free' : 'arena'));
-      }}
-    >
-      <option value="arena">{t`Full arena`}</option>
-      <For keyed={false} each={props.riders}>
-        {(read) => (
-          <option value={String(read().index)}>
-            {read().alive
-              ? read().controlSlot === null
-                ? t`Follow ${read().label}`
-                : t`Follow ${read().label} (you)`
-              : t`Follow ${read().label} (out)`}
-          </option>
-        )}
-      </For>
-      <Show when={props.inspectable}>
-        <option value="free">{t`Inspect freely`}</option>
-      </Show>
-    </select>
-  );
+export function trailArenaInput(props: TrailArenaProps, nav: Navigation) {
+  const contacts = new Map<number, Contact>();
+  const actions = cameraActions(nav);
+  const context = { props, nav, actions };
+  const steering = () => props.enabled && controlledSlots(props) > 0;
+  let drawing: SVGSVGElement;
+  let inspecting = false;
+  function clear() {
+    contacts.clear();
+    nav.controller.clear();
+    inspecting = false;
+  }
+  resetSession(props, nav, clear);
+  const bind = bindDrawing(context, clear, (svg) => {
+    drawing = svg;
+  });
+  function pointerDown(event: BoardPointer) {
+    if (
+      event.button !== 0 ||
+      contacts.size >= 2 ||
+      (!steering() && props.round === undefined)
+    )
+      return;
+    const pinch = beginContact(props, contacts, event);
+    if (props.round === undefined) return;
+    nav.controller.start(
+      event.pointerId,
+      point(event, drawing.getBoundingClientRect())
+    );
+    if (!steering() || event.shiftKey || pinch) inspecting = true;
+  }
+  function pointerUp(event: BoardPointer) {
+    const contact = contacts.get(event.pointerId);
+    if (!contact) return;
+    contacts.delete(event.pointerId);
+    nav.controller.end(event.pointerId);
+    if (!contacts.size) inspecting = false;
+    updateTap(contact, event);
+    if (event.type !== 'pointerup' || !contact.tap) return;
+    tapBoard(event, contact, context, drawing);
+  }
+  return {
+    clear,
+    bind,
+    toggle: actions.toggle,
+    pointerDown,
+    pointerMove(event: BoardPointer) {
+      moveContact(event, context, contacts, inspecting ? drawing : undefined);
+    },
+    pointerUp,
+    keyDown(event: KeyboardEvent) {
+      if (props.round !== undefined) cameraKey(event, nav, actions, steering());
+      steerFromKey(props, event);
+    },
+  };
 }
