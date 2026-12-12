@@ -18,9 +18,10 @@ import {
   type SpaceGameFit,
   spaceGameFit,
   spaceGameFitDimmed,
+  spaceGameFitWithBots,
 } from '../space-game-fit';
 import { useSpaceSessionStatus } from '../space-shell';
-import type { SpaceGame, SpaceRole } from '../space-types';
+import type { SpaceGame, SpaceViewerCan } from '../space-types';
 import styles from './space-launcher.module.css';
 
 export type SpaceLauncherAction = {
@@ -34,8 +35,8 @@ export type SpaceLauncherAction = {
 };
 
 export type SpaceLauncherProps = {
-  /** The host picks; a guest suggests. */
-  role: SpaceRole;
+  /** Who may choose picks; everyone else suggests or watches. */
+  can: SpaceViewerCan;
   /** The host's name, in a guest's status line and the host's tile. */
   hostName: string;
   /** How many people are in the space, for each game's fit. */
@@ -71,7 +72,7 @@ export type SpaceLauncherProps = {
 function useCopy(props: SpaceLauncherProps) {
   const { t } = useLingui();
   const session = useSpaceSessionStatus();
-  const host = () => props.role === 'host';
+  const host = () => props.can.chooseGame;
   const suggests = () => props.onSuggest !== undefined;
   const choosing = () =>
     props.hostName === ''
@@ -112,6 +113,12 @@ function useCopy(props: SpaceLauncherProps) {
   };
 }
 
+function fitFor(
+  addsBots: boolean
+): (players: SpaceLauncherGame['players'], present: number) => SpaceGameFit {
+  return addsBots ? spaceGameFitWithBots : spaceGameFit;
+}
+
 const FIT_ORDER: Readonly<Record<SpaceGameFit['kind'], number>> = {
   fits: 0,
   bots: 1,
@@ -123,10 +130,10 @@ const FIT_ORDER: Readonly<Record<SpaceGameFit['kind'], number>> = {
 function orderedGames(
   games: readonly SpaceLauncherGame[],
   present: number,
-  viewer: SpaceRole
+  addsBots: boolean
 ): SpaceLauncherGame[] {
   const rank = (game: SpaceLauncherGame): number =>
-    FIT_ORDER[spaceGameFit(game.players, present, viewer).kind];
+    FIT_ORDER[fitFor(addsBots)(game.players, present).kind];
   return [...games].sort((a, b) => rank(a) - rank(b));
 }
 
@@ -138,12 +145,12 @@ function orderedGames(
  *
  * Tiles expose their fit to assistive technology (`Needs 4`, `Solo`); a game
  * too few people are here for is dimmed. With more people than a game
- * seats, the rest watch. The `role` decides the rest:
+ * seats, the rest watch. `can` decides the rest:
  *
- * - `host`: tiles are selectable (`onChoose`); a guest's suggestion is
+ * - `can.chooseGame`: tiles are selectable (`onChoose`); a guest's suggestion is
  *   marked on its tile (`ana suggested`); when bots can fill seats the tile
  *   says so (`4 · add 2 bots`).
- * - `guest`: tapping suggests (`onSuggest`); the tile the host is on
+ * - otherwise: tapping suggests (`onSuggest`); the tile the host is on
  *   (`lookingAt`) is ringed and says `bob is looking`; the guest's own
  *   suggestion reads `You suggested` and is pressed. Without `onSuggest`
  *   a guest's tiles only show.
@@ -154,7 +161,6 @@ export function SpaceLauncher(props: SpaceLauncherProps): JSX.Element {
   return (
     <div
       class={styles['stage']}
-      data-role={props.role}
       data-layout={mode()}
       {...dataAttrs({ component: 'SpaceLauncher', ...props.dataSet })}
     >
@@ -163,7 +169,7 @@ export function SpaceLauncher(props: SpaceLauncherProps): JSX.Element {
           <SwapText>{copy.status()}</SwapText>
         </h2>
         <p class={`text textBody ${styles['muted']} ${styles['hint']}`}>
-          <Show when={props.role === 'guest'}>
+          <Show when={!props.can.chooseGame}>
             <Spinner size="sm" decorative />
           </Show>
           <SwapText>{copy.hint()}</SwapText>
@@ -259,25 +265,29 @@ function SpaceLauncherActionSection(props: {
   );
 }
 
+function viewerAddsBots(
+  can: SpaceViewerCan,
+  onSuggest: SpaceLauncherProps['onSuggest']
+): boolean {
+  return can.setUpGame || (!can.chooseGame && onSuggest === undefined);
+}
+
 function SpaceLauncherGamesSection(props: {
   readonly launcher: SpaceLauncherProps;
   readonly label: string;
   readonly foot: string;
 }): JSX.Element {
   const press = (key: string): (() => void) | undefined => {
-    const pressed =
-      props.launcher.role === 'host'
-        ? props.launcher.onChoose
-        : props.launcher.onSuggest;
+    const pressed = props.launcher.can.chooseGame
+      ? props.launcher.onChoose
+      : props.launcher.onSuggest;
     return pressed === undefined ? undefined : () => pressed(key);
   };
   const shelf = untrack(() =>
     orderedGames(
       props.launcher.games,
       props.launcher.present,
-      props.launcher.role === 'guest' && props.launcher.onSuggest === undefined
-        ? 'host'
-        : props.launcher.role
+      viewerAddsBots(props.launcher.can, props.launcher.onSuggest)
     ).map((game) => game.key)
   );
   const placeOf = (game: SpaceLauncherGame): number => {
@@ -294,11 +304,11 @@ function SpaceLauncherGamesSection(props: {
           {(game) => (
             <SpaceLauncherTile
               game={game}
-              role={props.launcher.role}
+              can={props.launcher.can}
               present={props.launcher.present}
               hostName={props.launcher.hostName}
               looking={
-                props.launcher.role === 'guest' &&
+                !props.launcher.can.chooseGame &&
                 props.launcher.lookingAt === game.key
               }
               onPress={press(game.key)}
@@ -422,7 +432,7 @@ function useCuedPress(press: () => (() => void) | undefined): () => void {
  */
 export function SpaceLauncherTile(props: {
   game: SpaceLauncherGame;
-  role: SpaceRole;
+  can: SpaceViewerCan;
   present: number;
   hostName: string;
   /** The host is on this tile (shown to a guest). */
@@ -430,18 +440,17 @@ export function SpaceLauncherTile(props: {
   /** Pressing does something for this viewer: unset, the tile only shows. */
   onPress: (() => void) | undefined;
 }): JSX.Element {
-  const watching = () => props.role === 'guest' && props.onPress === undefined;
+  const watching = () => !props.can.chooseGame && props.onPress === undefined;
   const fit = () =>
-    spaceGameFit(
+    fitFor(watching() || props.can.setUpGame)(
       props.game.players,
-      props.present,
-      watching() ? 'host' : props.role
+      props.present
     );
   const dimmed = () => !watching() && spaceGameFitDimmed(fit());
   const pressed = () =>
     props.game.suggestedBy?.you === true ? 'true' : 'false';
   const press = () => {
-    if (props.role === 'guest' && dimmed()) return undefined;
+    if (!props.can.chooseGame && dimmed()) return undefined;
     return props.onPress;
   };
   const onClick = useCuedPress(press);
@@ -454,7 +463,7 @@ export function SpaceLauncherTile(props: {
       data-dimmed={String(dimmed())}
       data-looking={String(props.looking)}
       aria-disabled={press() === undefined ? 'true' : undefined}
-      aria-pressed={props.role === 'guest' ? pressed() : undefined}
+      aria-pressed={props.can.chooseGame ? undefined : pressed()}
       onClick={onClick}
     >
       <span class={styles['art']}>
@@ -469,7 +478,7 @@ export function SpaceLauncherTile(props: {
             game={props.game}
             fit={fit()}
             present={props.present}
-            guest={props.role === 'guest' && !watching()}
+            guest={!props.can.chooseGame && !watching()}
             looking={props.looking}
             hostName={props.hostName}
           />

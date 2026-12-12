@@ -111,7 +111,7 @@ function frameCancelable(
   const unfinished = game.status === 'configuring' || game.status === 'active';
   return (
     unfinished &&
-    model.canCancel() &&
+    (model.canCancel() || model.canPlay()) &&
     gameSessionCancelRefusal(game, model.myId()) === ''
   );
 }

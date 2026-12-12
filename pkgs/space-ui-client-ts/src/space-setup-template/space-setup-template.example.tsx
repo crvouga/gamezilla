@@ -1,5 +1,4 @@
 import { SpaceSetupTemplate } from '@pkgs/space-ui-client-ts/space-setup-template';
-import type { SpaceRole } from '@pkgs/space-ui-client-ts/space-types';
 import type { JSX } from '@solidjs/web';
 import { createMemo } from 'solid-js';
 import {
@@ -16,10 +15,14 @@ import {
   SPACE_EXAMPLE_HOST_NAME,
   spaceExamplePeople,
 } from '../../storybook/fixtures/space-example-people';
+import {
+  type SpaceStoryViewpoint,
+  spaceStoryCan,
+} from '../../storybook/fixtures/space-story-viewpoint';
 
 export type SpaceSetupTemplateExampleProps = SpaceExampleSpies & {
   game: SpaceExampleGameKey;
-  role: SpaceRole;
+  role: SpaceStoryViewpoint;
   ready: boolean;
   onReadyChange: (ready: boolean) => void;
   onStart: () => void;
@@ -45,7 +48,7 @@ export default function SpaceSetupTemplateExample(
       <SpaceSetupTemplate
         {...spaceExampleChrome(props)}
         game={game()}
-        role={props.role}
+        can={spaceStoryCan(props.role)}
         hostName={SPACE_EXAMPLE_HOST_NAME}
         people={people()}
         onReadyChange={(ready) => props.onReadyChange(ready)}

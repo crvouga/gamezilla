@@ -1,9 +1,10 @@
-import type { SpaceGame, SpaceRole } from '../../src/space-types';
+import type { SpaceGame } from '../../src/space-types';
 import { spaceExampleBattleship } from './space-example-battleship';
 import { spaceExampleChessSetup } from './space-example-chess';
 import { heartsSpaceExample } from './space-example-hearts';
 import { spaceExampleLightCycles } from './space-example-light-cycles';
 import { spaceExampleWordTiles } from './space-example-word-tiles';
+import type { SpaceStoryViewpoint } from './space-story-viewpoint';
 
 export type SpaceExampleGameKey =
   | 'lightCycles'
@@ -35,7 +36,7 @@ export function spaceExampleBots(key: SpaceExampleGameKey): number {
 
 export function spaceExampleGame(
   key: SpaceExampleGameKey,
-  role: SpaceRole,
+  role: SpaceStoryViewpoint,
   onAction: (id: string) => void
 ): SpaceGame {
   if (key === 'chess') return spaceExampleChessSetup();

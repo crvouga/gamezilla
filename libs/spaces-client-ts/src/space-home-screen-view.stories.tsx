@@ -11,6 +11,7 @@ import { SpaceOfferProvider } from './space-offer-context';
 import {
   STORY_SPACE_CHROME,
   StorySpaceFrame,
+  storyViewerCan,
 } from './space-screen-chrome-story.example';
 import {
   AVERY,
@@ -67,9 +68,9 @@ const meta = {
   component: SpaceHomeScreenView,
   tags: ['autodocs'],
   parameters: { appRouter: true, controls: { exclude: ['games'] } },
-  args: { games: GAMES, canSelectGame: true, onSelectGame: fn() },
+  args: { games: GAMES, can: storyViewerCan(false), onSelectGame: fn() },
   render: (args) => (
-    <StorySpaceFrame guest={!args.canSelectGame}>
+    <StorySpaceFrame guest={!args.can.chooseGame}>
       <SpaceHomeScreenView {...args} />
     </StorySpaceFrame>
   ),
@@ -94,7 +95,7 @@ export const LongName: Story = {
 };
 
 /** Someone who cannot pick sees the same games and that the host is choosing. */
-export const GuestWaiting: Story = { args: { canSelectGame: false } };
+export const GuestWaiting: Story = { args: { can: storyViewerCan(true) } };
 
 /** Pressing a game as host selects it for the whole space. */
 export const SelectGame: Story = {
@@ -159,10 +160,10 @@ export const WithRecentActions: Story = {
 
 /** A guest whose host has dropped off: the notice says the space will reconnect. */
 export const GuestHostOffline: Story = {
-  args: { canSelectGame: false },
+  args: { can: storyViewerCan(true) },
   render: (args) => (
     <SpaceControlSession
-      role="guest"
+      runsRoom={false}
       hostName={AVERY.name}
       hostOffline
       online

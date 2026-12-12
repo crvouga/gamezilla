@@ -2,7 +2,6 @@ import { SpaceInGameTemplate } from '@pkgs/space-ui-client-ts/space-in-game-temp
 import type {
   SpaceGame,
   SpaceGamePlay,
-  SpaceRole,
 } from '@pkgs/space-ui-client-ts/space-types';
 import type { JSX } from '@solidjs/web';
 import { type Component, createMemo, Show } from 'solid-js';
@@ -17,10 +16,14 @@ import {
   spaceExampleGame,
 } from '../../storybook/fixtures/space-example-games';
 import { spaceExamplePeople } from '../../storybook/fixtures/space-example-people';
+import {
+  type SpaceStoryViewpoint,
+  spaceStoryCan,
+} from '../../storybook/fixtures/space-story-viewpoint';
 
 export type SpaceInGameTemplateExampleProps = SpaceExampleSpies & {
   game: SpaceExamplePlayKey;
-  role: SpaceRole;
+  role: SpaceStoryViewpoint;
   onGameAction: (id: string) => void;
 };
 
@@ -52,7 +55,7 @@ export default function SpaceInGameTemplateExample(
           <SpaceInGameTemplate
             {...spaceExampleChrome(props)}
             game={current()}
-            role={props.role}
+            can={spaceStoryCan(props.role)}
             people={spaceExamplePeople({
               role: props.role,
               phase: 'inGame',
