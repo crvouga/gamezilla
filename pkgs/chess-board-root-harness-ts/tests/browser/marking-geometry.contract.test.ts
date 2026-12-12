@@ -155,15 +155,18 @@ const LABEL_PIECE_OVERLAP = `(async () => {
   return out;
 })()`;
 
-const COLLISION_CASES = ['', 'DejaVu Sans'].flatMap((fallback) =>
-  [358, 536, 640].flatMap((width) =>
-    ['white', 'black'].flatMap((orientation) =>
-      [
-        'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
-        EDGE_ZOO,
-      ].map((fen) => ({ fallback, width, orientation, fen }))
-    )
-  )
+const COLLISION_FENS = [
+  'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
+  EDGE_ZOO,
+];
+const COLLISION_WIDTHS = ['', 'DejaVu Sans'].flatMap((fallback) =>
+  [358, 536, 640].map((width) => ({ fallback, width }))
+);
+const COLLISION_BOARDS = ['white', 'black'].flatMap((orientation) =>
+  COLLISION_FENS.map((fen) => ({ orientation, fen }))
+);
+const COLLISION_CASES = COLLISION_WIDTHS.flatMap((size) =>
+  COLLISION_BOARDS.map((board) => ({ ...size, ...board }))
 );
 
 async function expectClearLabels(
