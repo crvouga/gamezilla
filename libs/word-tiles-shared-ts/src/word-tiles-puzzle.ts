@@ -374,6 +374,14 @@ function solve(definition: string): PuzzleSolution {
   };
 }
 
+function hint(definition: string, state: string): string | null {
+  if (decodeState(state) === null || complete(definition, state)) return null;
+  const found = solve(definition);
+  return found.status === 'solved'
+    ? (decodeState(found.state)?.played ?? null)
+    : null;
+}
+
 function validatePublication(
   definition: string,
   evidence?: PuzzleEvidence
@@ -446,6 +454,7 @@ export const wordTilesPuzzleContent: PuzzleContent = {
     complete,
   },
   solver: { solve },
+  hint,
   validatePublication,
   statistics: (definition, state) => {
     const puzzle = decodePuzzle(definition);
