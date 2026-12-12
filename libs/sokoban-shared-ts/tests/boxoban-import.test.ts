@@ -89,7 +89,6 @@ test('the push solver wins a real level and the game replays its moves', () => {
   if (!board.valid) throw new Error('refused');
   const maxExpandedPushStates = 228;
   const solved = solveSokobanByPushes(board.value, {
-    // The budget also includes popping the solved state, which has no successors.
     maxExpansions: maxExpandedPushStates + 1,
   });
   if (solved.status !== 'solved') throw new Error('unsolved');

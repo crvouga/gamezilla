@@ -128,7 +128,6 @@ function canMatchCratesToGoals(
 ): boolean {
   const crateByGoal = new Map<number, number>();
 
-  // If a goal is taken, try moving its assigned crate to another goal.
   function assign(crate: number, tried: Set<number>): boolean {
     const goals = present(reachableGoals[crate], 'reachableGoals[crate]');
     for (const goal of goals) {
@@ -437,7 +436,6 @@ export function solveSokobanByPushes(
       );
       if (seen.has(key)) continue;
       seen.add(key);
-      // With other crates ignored, every solved layout still needs distinct goals.
       if (!canMatchCratesToGoals(child.crates, reachableGoals)) continue;
       order += 1;
       frontier.push({
