@@ -42,6 +42,15 @@ export function parsePrShard(spec: string | undefined): PrShard | null {
   return { index, total };
 }
 
+function reserveRunner(
+  assigned: Set<number>,
+  index: number,
+  total: number
+): void {
+  assigned.add(index);
+  if (assigned.size === total) assigned.clear();
+}
+
 function lightestBucketIndex(
   loads: readonly number[],
   assigned?: Set<number>
@@ -53,8 +62,7 @@ function lightestBucketIndex(
     best = index;
     minimum = load;
   }
-  assigned?.add(best);
-  if (assigned?.size === loads.length) assigned.clear();
+  if (assigned) reserveRunner(assigned, best, loads.length);
   return best;
 }
 
@@ -66,7 +74,13 @@ const TASK_COST_FLOORS: Readonly<Record<string, number>> = {
   '@libs/spaces-client-ts#tc': 45,
   '@libs/chess-root-client-ts#tc': 43,
   '@libs/profile-harness-ts#tc': 42,
-  '@libs/friends-harness-ts#test': 39,
+  '@apps/product-ts#tc': 65,
+  '@libs/friends-harness-ts#test': 60,
+  '@libs/profile-harness-ts#test': 55,
+  '@libs/hearts-harness-ts#test': 52,
+  '@libs/game-session-client-ts#lint': 29,
+  '@libs/spaces-client-ts#lint': 27,
+  '@libs/game-matchmaking-client-ts#lint': 21,
   '@libs/runtime-harness-ts#tc': 40,
   '@apps/synthetic-population-worker-ts#tc': 40,
   '@libs/light-cycles-harness-ts#tc': 45,
@@ -144,6 +158,23 @@ function runnerForTask(loads: readonly number[]) {
   };
 }
 
+function balancedRunner(loads: readonly number[]) {
+  const typeChecks = new Set<number>();
+  const clientChecks = new Set<number>();
+  const longTests = new Set<number>();
+  const chooseRunner = runnerForTask(loads);
+  return (task: DryRunTask, cost: number): number => {
+    let assigned: Set<number> | undefined;
+    if (largeTypeCheck(task.taskId)) assigned = typeChecks;
+    else if (task.taskId.endsWith('-client-ts#tc')) assigned = clientChecks;
+    else if (task.taskId.endsWith('#test') && cost >= 30) assigned = longTests;
+    const target = chooseRunner(task, assigned);
+    if (task.taskId === '@apps/product-ts#tc' && loads.length >= 4)
+      reserveRunner(longTests, target, loads.length);
+    return target;
+  };
+}
+
 function uiOrHarness(taskId: string): boolean {
   return (
     taskId.startsWith('@apps/') || /[-\/](client|harness)-ts#/.test(taskId)
@@ -166,19 +197,12 @@ export function partitionPrTasks(
   });
   const loads = Array.from({ length: shard.total }, () => 0);
   const buckets: DryRunTask[][] = Array.from({ length: shard.total }, () => []);
-  const preflightSeconds = 3;
-  if (shard.total >= 4) loads[0] = preflightSeconds;
-  const typeChecks = new Set<number>();
-  const clientChecks = new Set<number>();
-  const longTests = new Set<number>();
-  const chooseRunner = runnerForTask(loads);
+  const preflightWork = Math.min(32, (2 * tasks.length) / shard.total);
+  if (shard.total >= 4) loads[0] = preflightWork;
+  const chooseRunner = balancedRunner(loads);
   for (const task of ordered) {
     const cost = estimatedTaskCost(task.taskId, costs);
-    let assigned: Set<number> | undefined;
-    if (largeTypeCheck(task.taskId)) assigned = typeChecks;
-    else if (task.taskId.endsWith('-client-ts#tc')) assigned = clientChecks;
-    if (task.taskId.endsWith('#test') && cost >= 30) assigned = longTests;
-    const target = chooseRunner(task, assigned);
+    const target = chooseRunner(task, cost);
     buckets[target]?.push(task);
     loads[target] = (loads[target] ?? 0) + runnerLoad(task, cost);
   }

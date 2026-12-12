@@ -485,3 +485,30 @@ test('parallel Bun suites still share the remaining runner capacity with small c
   );
   expect(Math.min(...counts)).toBeGreaterThanOrEqual(12);
 });
+
+test('the product type check and slow suites get separate runners before lighter harness tests', () => {
+  const heavy = [
+    '@apps/product-ts#tc',
+    '@libs/profile-harness-ts#test',
+    '@libs/friends-harness-ts#test',
+    '@libs/hearts-harness-ts#test',
+    '@libs/tools-harness-ts#test',
+  ];
+  const tasks = [
+    ...heavy,
+    '@libs/account-privacy-harness-ts#test',
+    '@libs/billing-harness-ts#test',
+  ].map((taskId) => ({
+    taskId,
+    hash: taskId,
+    command: 'bun run',
+    directory: 'libs/x',
+    dependencies: [],
+  }));
+  const shards = heavy.map((_, i) =>
+    partitionPrTasks(tasks, { index: i + 1, total: heavy.length }, {})
+  );
+  for (const shard of shards)
+    expect(shard.filter((task) => heavy.includes(task.taskId))).toHaveLength(1);
+  expect(shards.flat()).toHaveLength(tasks.length);
+});
