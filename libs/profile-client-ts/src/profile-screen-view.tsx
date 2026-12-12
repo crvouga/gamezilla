@@ -83,24 +83,26 @@ function ProfileName(
   props: Pick<ProfileScreenViewProps, 'status' | 'identity'>
 ): JSX.Element {
   return (
-    <Show when={props.status !== 'loading'} fallback={<Spinner size="md" />}>
-      <Show when={props.identity}>
-        {(identity) => (
-          <UserUsernameView
-            profileId={identity().profileId}
-            username={identity().username}
-            isBot={identity().isBot}
-            variant={
-              (identity().username?.length ?? 0) > LONG_USERNAME
-                ? 'subtitle'
-                : 'title'
-            }
-            align="start"
-            dataSet={{ testid: Handles.profileDisplayUsername }}
-          />
-        )}
+    <StackVertical minHeight="control" justify="center">
+      <Show when={props.status !== 'loading'} fallback={<Spinner size="md" />}>
+        <Show when={props.identity}>
+          {(identity) => (
+            <UserUsernameView
+              profileId={identity().profileId}
+              username={identity().username}
+              isBot={identity().isBot}
+              variant={
+                (identity().username?.length ?? 0) > LONG_USERNAME
+                  ? 'subtitle'
+                  : 'title'
+              }
+              align="start"
+              dataSet={{ testid: Handles.profileDisplayUsername }}
+            />
+          )}
+        </Show>
       </Show>
-    </Show>
+    </StackVertical>
   );
 }
 

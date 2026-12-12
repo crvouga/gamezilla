@@ -1,0 +1,4 @@
+{
+  "summary": "The profile name's row was sized by its text: the title-sized placeholder shrank by twelve pixels when a username longer than 16 characters arrived in the smaller subtitle style, moving everything under it. The row now holds one control of height from the first paint.",
+  "regressionTest": "libs/profile-client-ts/tests/profile-identity-facts.test.tsx"
+}

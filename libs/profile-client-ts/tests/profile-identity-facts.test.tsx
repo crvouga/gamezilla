@@ -231,3 +231,39 @@ test('the mobile profile can wrap a long username', () => {
   expect(name.textContent).toBe('@DeterminedSparrow2026');
   expect(name.classList.contains('truncate')).toBe(false);
 });
+
+function nameRowOf(username: string | null): string {
+  const { container } = renderWithI18n(() => (
+    <ThemeProvider fixedLayout={PHONE}>
+      <StaticAppRouterProvider router={router}>
+        <ModerationProvider rules={shippedModerationRules()}>
+          <ProfileScreenView
+            status="ready"
+            identity={{ ...STORY_IDENTITY, username }}
+            standInName={null}
+            usernameChange={null}
+            onChangeAvatar={() => undefined}
+            onEditProfile={() => undefined}
+            onOpenSettings={() => undefined}
+            onChooseUsername={() => undefined}
+            onRetry={() => undefined}
+          />
+        </ModerationProvider>
+      </StaticAppRouterProvider>
+    </ThemeProvider>
+  ));
+  const name = container.querySelector(
+    `[data-testid="${Handles.profileDisplayUsername}"]`
+  );
+  const row = name?.closest('.min-h-ui-control-md')?.className ?? '';
+  cleanup();
+  return row;
+}
+
+test('the name row is one height before and after a long name arrives', () => {
+  // regression: profile-long-username-shifts-layout
+  const unread = nameRowOf(null);
+  expect(unread).toContain('min-h-ui-control-md');
+  expect(nameRowOf('DeterminedSparrow2026')).toBe(unread);
+  expect(nameRowOf('Sparrow')).toBe(unread);
+});
