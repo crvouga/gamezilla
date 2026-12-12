@@ -68,23 +68,6 @@ export async function deviceMemberIdOf(
   return typeof id === 'string' ? id : null;
 }
 
-export async function serverSignInMethodsOf(
-  s: ProductHarness,
-  accountId: string
-): Promise<string[]> {
-  const rows = await s.harness.serverSql.sqlClient.query(sql<{
-    readonly provider: string;
-  }>`
-    SELECT i.provider
-    FROM idp_accounts i
-    JOIN auth_external_accounts a ON a.external_id = i.user_id
-    WHERE a.provider = 'idp'
-      AND a.user_id = ${accountId}
-      AND a.deleted_at IS NULL
-    ORDER BY i.provider`);
-  return rows.map((row) => row.provider);
-}
-
 export async function localSignInMethodsOf(
   s: ProductHarness,
   actorId: string,
