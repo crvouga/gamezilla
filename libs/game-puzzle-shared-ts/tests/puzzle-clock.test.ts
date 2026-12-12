@@ -4,6 +4,7 @@ import {
   formatPuzzleClock,
   isPuzzleClockRunning,
   puzzleElapsedMs,
+  wholeSecondsMs,
 } from '@libs/game-puzzle-shared-ts/puzzle-clock';
 
 describe('puzzle clock', () => {
@@ -26,6 +27,16 @@ describe('puzzle clock', () => {
     expect(formatPuzzleClock(0)).toBe('0:00');
     expect(formatPuzzleClock(90_000)).toBe('1:30');
     expect(formatPuzzleClock(3_661_000)).toBe('61:01');
+  });
+
+  test('keeps only the whole seconds the label can show', () => {
+    expect(wholeSecondsMs(0)).toBe(0);
+    expect(wholeSecondsMs(999)).toBe(0);
+    expect(wholeSecondsMs(3_250)).toBe(3_000);
+    expect(wholeSecondsMs(-5)).toBe(0);
+    expect(formatPuzzleClock(wholeSecondsMs(3_999))).toBe(
+      formatPuzzleClock(3_999)
+    );
   });
 
   test('runs only while solving or waiting after a wrong move', () => {
