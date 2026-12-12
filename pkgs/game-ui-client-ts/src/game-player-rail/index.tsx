@@ -225,12 +225,10 @@ function ProfileAccess(props: GamePlayerChipProps): JSX.Element {
     </Show>
   );
 }
-function focusProps(props: GamePlayerChipProps) {
-  if (!props.focus) return {};
+function focusProps(active: boolean | undefined) {
+  if (active === undefined) return {};
   return {
-    'aria-pressed': props.focus.active()
-      ? ('true' as const)
-      : ('false' as const),
+    'aria-pressed': active ? ('true' as const) : ('false' as const),
   };
 }
 
@@ -262,7 +260,7 @@ export function GamePlayerChip(props: GamePlayerChipProps): JSX.Element {
           <SdkButton
             type="button"
             data-player-focus={props.focus ? 'true' : undefined}
-            {...focusProps(props)}
+            {...focusProps(props.focus?.active())}
             class={[
               `clickable clickableTint ${CHIP_FRAME} ${styles['chipFrame']}`,
               look(),

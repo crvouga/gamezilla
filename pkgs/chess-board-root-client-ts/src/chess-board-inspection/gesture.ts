@@ -157,19 +157,19 @@ export class InspectionGesture {
     if (e.button === 1 && this.view.scale === 1) this.zoomInAt(point);
   };
 
+  private trackTravel(e: PointerEvent, old: Point) {
+    const from = this.origin ?? old;
+    if (Math.hypot(e.clientX - from.x, e.clientY - from.y) > 4)
+      this.clearHold();
+    if (this.origin && this.opts.mayHold())
+      this.preview(this.swipe(e, this.origin));
+  }
+
   private readonly move = (e: PointerEvent) => {
     const old = this.pointers.get(e.pointerId);
     if (!old) return;
     if (!this.claimed) {
-      if (
-        Math.hypot(
-          e.clientX - (this.origin ?? old).x,
-          e.clientY - (this.origin ?? old).y
-        ) > 4
-      )
-        this.clearHold();
-      if (this.origin && this.opts.mayHold())
-        this.preview(this.swipe(e, this.origin));
+      this.trackTravel(e, old);
       this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
       return;
     }

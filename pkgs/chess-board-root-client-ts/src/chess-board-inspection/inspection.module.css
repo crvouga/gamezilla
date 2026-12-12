@@ -41,7 +41,7 @@
   background: var(--ui-color-surface);
   color: var(--ui-color-text);
   box-shadow: var(--ui-elev-card);
-  font-size: 1.5rem;
+  font-size: var(--ui-font-size-xl);
   content: "↻";
 }
 .viewport[data-travel="back"]::after {
