@@ -128,6 +128,9 @@ jobs:
         run: |
           set -euo pipefail
           created=${SHARED_CREATED_AT:?Missing attempt start timestamp}
+          if [[ "${GITHUB_JOB:-}" != verify-nightly-end ]]; then
+            STAGE_SECONDS=$(( STAGE_SECONDS - 120 ))
+          fi
           created_epoch=$(date -d "$created" +%s)
           deadline=$(( created_epoch + STAGE_SECONDS ))
           remaining=$(( deadline - $(date +%s) ))
@@ -396,7 +399,7 @@ jobs:
       fail-fast: false
       max-parallel: 1
       matrix:
-        shard: [2]
+        shard: [6]
     env: *visual-env
     permissions: *visual-permissions
     steps: *visual-steps
@@ -426,7 +429,7 @@ jobs:
       fail-fast: false
       max-parallel: 1
       matrix:
-        shard: [6]
+        shard: [2]
     env: *visual-env
     permissions: *visual-permissions
     steps: *visual-steps
@@ -441,7 +444,7 @@ jobs:
       fail-fast: false
       max-parallel: 1
       matrix:
-        shard: [1]
+        shard: [2]
     env: &coverage-env
       NIGHTLY_SHARD: ${{ matrix.shard }}/2
     permissions: &coverage-permissions
@@ -484,7 +487,7 @@ jobs:
       fail-fast: false
       max-parallel: 1
       matrix:
-        shard: [2]
+        shard: [1]
     env: *coverage-env
     permissions: *coverage-permissions
     steps: *coverage-steps

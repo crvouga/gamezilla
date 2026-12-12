@@ -2,6 +2,7 @@
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { parseCiBudgets } from './ci-budgets';
 import { jsonField } from './json-fields';
 
 function printLine(text: string): void {
@@ -18,14 +19,9 @@ const STAGE_LABELS = {
   nightly: 'Verify Nightly',
 } as const;
 
-type StageBudget = {
-  readonly file: string;
-  readonly targetSeconds: number;
-  readonly ceilingSeconds: number;
-};
-
 export type WorkflowRun = {
   readonly id?: number;
+  readonly run_attempt?: number;
   readonly event: string;
   readonly status: string;
   readonly conclusion: string | null;
@@ -45,37 +41,18 @@ type RunPage = {
 export type DurationReport = {
   readonly lines: readonly string[];
   readonly missed: number;
+  readonly violations: readonly string[];
 };
 
-function stageBudgetOf(value: unknown): StageBudget | undefined {
-  const workflows = jsonField(value, 'workflows');
-  const target = jsonField(jsonField(value, 'targetSeconds'), 'max');
-  const ceiling = jsonField(value, 'ceilingSeconds');
-  if (
-    !Array.isArray(workflows) ||
-    typeof target !== 'number' ||
-    typeof ceiling !== 'number'
-  )
-    return undefined;
-  const file = jsonField(workflows[0], 'file');
-  return {
-    file: typeof file === 'string' ? file : '',
-    targetSeconds: target,
-    ceilingSeconds: ceiling,
-  };
-}
-
-const STAGES = jsonField(
-  JSON.parse(
-    readFileSync(join(import.meta.dirname, '../ci-budgets.json'), 'utf8')
-  ),
-  'stages'
-);
+const STAGES = parseCiBudgets(
+  readFileSync(join(import.meta.dirname, '../ci-budgets.json'), 'utf8')
+).stages;
 
 function durationOf(stage: string): readonly [string, number, number] {
-  const budget = stageBudgetOf(jsonField(STAGES, stage));
-  if (budget === undefined) throw new Error(`No ${stage} stage budget`);
-  return [budget.file, budget.targetSeconds, budget.ceilingSeconds];
+  const budget = STAGES[stage];
+  const file = budget?.workflows[0]?.file;
+  if (!file || !budget) throw new Error(`No ${stage} stage budget`);
+  return [file, budget.targetSeconds.max, budget.ceilingSeconds];
 }
 
 export const WORKFLOW_DURATION_SECONDS: Readonly<
@@ -135,11 +112,15 @@ function classify(run: WorkflowRun, tally: Tally): void {
 }
 
 function runSeconds(run: WorkflowRun, now: Date): number {
-  const start = Date.parse(run.run_started_at ?? run.created_at);
+  const start = Date.parse(
+    run.run_attempt === 1
+      ? run.created_at
+      : (run.run_started_at ?? run.created_at)
+  );
   const end =
     run.status === 'completed' ? Date.parse(run.updated_at) : now.getTime();
   const seconds = (end - start) / 1000;
-  if (seconds < 0)
+  if (!Number.isFinite(seconds) || seconds < 0)
     throw new Error(`Invalid run timestamps for ${run.html_url}`);
   return seconds;
 }
@@ -151,7 +132,7 @@ function successLines(
   ceiling: number
 ): string[] {
   if (successful.length === 0) return [];
-  successful.sort((left, right) => left - right);
+
   const lines = PERCENTILES.map(
     (percentile) =>
       `${stage} successful p${percentile}: ${rankedSeconds(successful, percentile).toFixed(0)}s (n=${passed})`
@@ -174,7 +155,86 @@ function summaryLine(
   missedCount: number
 ): string {
   const [, target, ceiling] = budget;
-  return `${stage}: ${tally.passed} successful, ${tally.failed} failed, ${tally.cancelled} cancelled, ${tally.skipped} skipped, ${tally.incomplete} incomplete, ${tally.overTarget} at or above ${target}s target, ${missedCount} over ${ceiling}s ceiling`;
+  return `${stage}: ${tally.passed} successful, ${tally.failed} failed, ${tally.cancelled} cancelled, ${tally.skipped} skipped, ${tally.incomplete} incomplete, ${tally.overTarget} above ${target}s target, ${missedCount} over ${ceiling}s ceiling`;
+}
+
+const MIN_FIRST_ATTEMPT_PERCENT = 99;
+
+function firstAttemptVerdict(stage: string, run: WorkflowRun): boolean {
+  if ((run.run_attempt ?? 1) !== 1) return false;
+  return (
+    run.conclusion === 'success' ||
+    (stage === STAGE_LABELS.pr && run.conclusion === 'failure')
+  );
+}
+
+function completedP95(completed: readonly WorkflowRun[], now: Date): number {
+  const feedback = completed
+    .map((run) => runSeconds(run, now))
+    .sort((a, b) => a - b);
+  return rankedSeconds(feedback, 95);
+}
+
+function hasRecentSchedule(runs: readonly WorkflowRun[], now: Date): boolean {
+  return runs.some(
+    (run) =>
+      run.event === 'schedule' &&
+      (run.conclusion === 'success' || run.conclusion === 'failure') &&
+      now.getTime() - Date.parse(run.created_at) <= 48 * 3600_000
+  );
+}
+
+function firstAttemptRate(stage: string, completed: readonly WorkflowRun[]) {
+  const violations: string[] = [];
+  const good = completed.filter((run) =>
+    firstAttemptVerdict(stage, run)
+  ).length;
+  const percent = (100 * good) / completed.length;
+  const metric = stage === STAGE_LABELS.pr ? 'verdict' : 'success';
+  const line = `${stage} first-attempt ${metric} rate ${percent.toFixed(2)}% (${good}/${completed.length}, minimum ${MIN_FIRST_ATTEMPT_PERCENT}%)`;
+  if (percent < MIN_FIRST_ATTEMPT_PERCENT)
+    violations.push(
+      `${stage} first-attempt ${metric} rate below ${MIN_FIRST_ATTEMPT_PERCENT}%`
+    );
+  return { line, violations };
+}
+
+function objectives(
+  stage: string,
+  runs: readonly WorkflowRun[],
+  successful: readonly number[],
+  now: Date
+) {
+  const target = WORKFLOW_DURATION_SECONDS[stage]?.[1] ?? 0;
+  const violations: string[] = [];
+  const lines: string[] = [];
+  if (stage === STAGE_LABELS.health) return { lines, violations };
+  const completed = runs.filter(
+    (run) =>
+      run.status === 'completed' &&
+      !(stage === STAGE_LABELS.pr && run.conclusion === 'cancelled')
+  );
+  if (stage === STAGE_LABELS.nightly && !hasRecentSchedule(completed, now))
+    violations.push('No completed scheduled Nightly in 48 hours');
+  if (!completed.length) {
+    lines.push(`${stage} has no eligible completed runs`);
+    return { lines, violations };
+  }
+  const rate = firstAttemptRate(stage, completed);
+  lines.push(rate.line);
+  violations.push(...rate.violations);
+  if (stage === STAGE_LABELS.pr) {
+    const feedbackP95 = completedP95(completed, now);
+    lines.push(`${stage} completed p95 ${feedbackP95}s (target ${target}s)`);
+    if (feedbackP95 > target)
+      violations.push(
+        `${stage} completed p95 ${feedbackP95}s exceeds ${target}s`
+      );
+  }
+  const p95 = rankedSeconds(successful, 95);
+  if (p95 > target)
+    violations.push(`${stage} successful p95 ${p95}s exceeds ${target}s`);
+  return { lines, violations };
 }
 
 export function durationReport(
@@ -189,30 +249,38 @@ export function durationReport(
   const tally = emptyTally();
   const missed: string[] = [];
   const successful: number[] = [];
-  for (const run of runs.filter((candidate) => eligible(stage, candidate))) {
+  const selected = runs.filter((candidate) => eligible(stage, candidate));
+  for (const run of selected) {
     classify(run, tally);
     const seconds = runSeconds(run, now);
     if (seconds > ceiling)
       missed.push(
         `${run.html_url} (${seconds.toFixed(0)}s, ${run.conclusion ?? run.status})`
       );
-    if (seconds >= target) tally.overTarget += 1;
+    if (seconds > target) tally.overTarget += 1;
     if (run.conclusion === 'success') {
       tally.passed += 1;
       successful.push(seconds);
     }
   }
+  successful.sort((left, right) => left - right);
+  const stats = successLines(stage, successful, tally.passed, ceiling);
+  const result = objectives(stage, selected, successful, now);
   const lines = [
-    ...successLines(stage, successful, tally.passed, ceiling),
+    ...stats,
+    ...result.lines,
+    ...result.violations.map((message) => `::error::${message}`),
     summaryLine(stage, tally, budget, missed.length),
     ...missed,
   ];
-  return { lines, missed: missed.length };
+  return { lines, missed: missed.length, violations: result.violations };
 }
 
 function isWorkflowRun(value: unknown): value is WorkflowRun {
   const conclusion = jsonField(value, 'conclusion');
   return (
+    typeof jsonField(value, 'id') === 'number' &&
+    typeof jsonField(value, 'run_attempt') === 'number' &&
     typeof jsonField(value, 'event') === 'string' &&
     typeof jsonField(value, 'status') === 'string' &&
     (conclusion === null || typeof conclusion === 'string') &&
@@ -239,9 +307,10 @@ function parseRunPages(text: string): RunPage[] {
 }
 
 function fetchRuns(repository: string, workflow: string, now: Date): RunPage[] {
-  const day = 24 * 60 * 60 * 1000;
+  const days = workflow === STAGES['nightly']?.workflows[0]?.file ? 7 : 1;
+  const windowMs = days * 24 * 60 * 60 * 1000;
   const stamp = (date: Date) => date.toISOString().replace(/\.\d+Z$/, 'Z');
-  const created = `${stamp(new Date(now.getTime() - day))}..${stamp(now)}`;
+  const created = `${stamp(new Date(now.getTime() - windowMs))}..${stamp(now)}`;
   const url = `repos/${repository}/actions/workflows/${workflow}/runs?per_page=100&created=${created}`;
   const result = spawnSync('gh', ['api', '--paginate', '--slurp', url], {
     encoding: 'utf8',
@@ -258,13 +327,16 @@ function main(): number {
   let missed = 0;
   for (const [stage, [workflow]] of Object.entries(WORKFLOW_DURATION_SECONDS)) {
     const pages = fetchRuns(repository, workflow, now);
-    const runs = pages.flatMap((page) => page.workflow_runs);
-    const distinct = new Set(runs.map((run) => run.id)).size;
-    if (distinct < (pages[0]?.total_count ?? 0))
+    const runs = [
+      ...new Map(
+        pages.flatMap((page) => page.workflow_runs).map((run) => [run.id, run])
+      ).values(),
+    ];
+    if (runs.length < (pages[0]?.total_count ?? 0))
       throw new Error(`Incomplete run history for ${stage}`);
     const report = durationReport(stage, runs, now);
     for (const line of report.lines) printLine(line);
-    missed += report.missed;
+    missed += report.missed + report.violations.length;
   }
   return missed > 0 ? 1 : 0;
 }
