@@ -1,5 +1,10 @@
 import { describe, expect, it, mock } from 'bun:test';
-import type { BoardInteractionSnapshot } from '@pkgs/chess-board-core-shared-ts/interaction';
+import { chessGameRules } from '@pkgs/chess-board-core-shared-ts/board-rules';
+import { ChessGame } from '@pkgs/chess-board-core-shared-ts/game';
+import {
+  BoardInteraction,
+  type BoardInteractionSnapshot,
+} from '@pkgs/chess-board-core-shared-ts/interaction';
 import type { Square } from '@pkgs/chess-board-core-shared-ts/types';
 import {
   createPointerSession,
@@ -103,5 +108,51 @@ describe('createPointerSession', () => {
     expect(session.state().kind).toBe('press');
     session.up('e7');
     expect(interaction.tap).toHaveBeenCalledWith('e7');
+  });
+});
+
+describe('createPointerSession castling', () => {
+  const fen = '4k3/8/8/8/8/8/7R/4K2R w K - 0 1';
+
+  it('requires the participating rook when castling by a rook drop', () => {
+    const game = new ChessGame(fen);
+    const onApplied = mock();
+    const interaction = new BoardInteraction(chessGameRules(game), {
+      onApplied,
+    });
+    const session = createPointerSession(interaction);
+
+    session.down('e1');
+    session.move(MOUSE_DRAG_THRESHOLD_PX + 1, 0);
+    session.up('h2');
+    expect(onApplied).not.toHaveBeenCalled();
+    expect(game.getSnapshot().fen).toBe(fen);
+
+    session.down('e1');
+    session.move(MOUSE_DRAG_THRESHOLD_PX + 1, 0);
+    session.up('h1');
+    expect(onApplied).toHaveBeenCalledTimes(1);
+    expect(game.getSnapshot().lastMove).toEqual({
+      from: 'e1',
+      to: 'g1',
+      san: 'O-O',
+      castle: { rookFrom: 'h1', rookTo: 'f1' },
+    });
+  });
+
+  it('castles when clicking the king and then its destination', () => {
+    const game = new ChessGame(fen);
+    const onApplied = mock();
+    const interaction = new BoardInteraction(chessGameRules(game), {
+      onApplied,
+    });
+    const session = createPointerSession(interaction);
+
+    session.down('e1');
+    session.up('e1');
+    session.down('g1');
+    session.up('g1');
+    expect(onApplied).toHaveBeenCalledTimes(1);
+    expect(game.getSnapshot().lastMove?.san).toBe('O-O');
   });
 });

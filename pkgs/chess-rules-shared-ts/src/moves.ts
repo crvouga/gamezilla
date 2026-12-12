@@ -94,10 +94,9 @@ export function castlingFromRookInput(
   ) {
     return null;
   }
-  const kingside = move.to > move.from;
   const castle = chess
     .moves({ square: from, verbose: true })
-    .find((m) => (kingside ? m.isKingsideCastle() : m.isQueensideCastle()));
+    .find((m) => isCastle(m) && castleRookSquare(m) === to);
   return castle === undefined ? null : { from: castle.from, to: castle.to };
 }
 
