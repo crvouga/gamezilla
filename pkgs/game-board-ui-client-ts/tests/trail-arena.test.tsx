@@ -294,3 +294,24 @@ test('the agent steers each living local rider by name even when its input slot 
     ['down', 1],
   ]);
 });
+
+test('short chained turns reject jitter and end on cancellation', () => {
+  const view = arena({ riders: [rider(0, 0)] });
+  const pointer = (clientX: number, clientY: number) => ({
+    pointerType: 'touch',
+    pointerId: 7,
+    clientX,
+    clientY,
+  });
+  fireEvent.pointerDown(view.element, pointer(100, 100));
+  fireEvent.pointerMove(view.element, pointer(105, 86));
+  expect(view.directions).toEqual([]);
+  fireEvent.pointerMove(view.element, pointer(100, 84));
+  fireEvent.pointerMove(view.element, pointer(84, 84));
+  fireEvent.pointerCancel(view.element, pointer(84, 84));
+  fireEvent.pointerMove(view.element, pointer(84, 104));
+  expect(view.directions).toEqual([
+    ['up', 0],
+    ['left', 0],
+  ]);
+});

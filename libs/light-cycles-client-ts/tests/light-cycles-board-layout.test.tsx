@@ -6,6 +6,8 @@ import { lightCyclesConfig } from '@libs/light-cycles-shared-ts/light-cycles-con
 import { lightCyclesPositionCodec } from '@libs/light-cycles-shared-ts/light-cycles-position';
 import { initialLightCyclesState } from '@libs/light-cycles-shared-ts/light-cycles-state';
 import { GameSeatSwatch } from '@pkgs/game-ui-client-ts/game-seat-swatch';
+import { GameTile } from '@pkgs/game-ui-client-ts/game-tile';
+import { TRAIL_PAINTS } from '@pkgs/game-ui-client-ts/trail-art';
 import type { GameSide } from '@pkgs/turn-game-shared-ts/game-rules';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
 import { cleanup, screen } from '@solidjs/testing-library';
@@ -172,13 +174,7 @@ test('the arena has one frame: its walls, flush with the column', () => {
 });
 
 test("a trail paint's swatch matches its rider's trail token", () => {
-  const css = readFileSync(
-    join(
-      import.meta.dirname,
-      '../../../pkgs/game-board-ui-client-ts/src/trail-arena/trail-arena.module.css'
-    ),
-    'utf8'
-  );
+  mount(390);
   const paints = [
     'trail-one',
     'trail-two',
@@ -196,14 +192,33 @@ test("a trail paint's swatch matches its rider's trail token", () => {
     </For>
   ));
   paints.forEach((paint, rider) => {
-    const token = new RegExp(
-      `\\.arena \\[data-rider="${rider}"\\] \\{\\s*--rider-color: var\\(--ui-color-game-light-cycles-([a-z]+)\\);`
-    ).exec(css)?.[1];
+    const fill = screen
+      .getByTestId('arena-arena')
+      .querySelector(`pattern[data-rider="${rider}"] rect`)
+      ?.getAttribute('fill');
+    expect(fill).toBe(TRAIL_PAINTS[rider]);
+    const token = fill?.match(/light-cycles-([a-z]+)\)/)?.[1];
     expect(token).toBeDefined();
     expect(screen.getByTestId(paint).className).toContain(
       `bg-game-light-cycles-${token ?? ''}`
     );
   });
+});
+
+test('picker and arena share both pilot hulls and the striped trail', () => {
+  mount(390);
+  const tile = renderInDevice(() => <GameTile motif="trails" />).container;
+  const arena = screen.getByTestId('arena-arena');
+  for (const paint of TRAIL_PAINTS.slice(0, 2)) {
+    const hull = (root: Element) =>
+      root.querySelector(`g[fill="${paint}"] path`)?.getAttribute('d');
+    expect(hull(tile)).toBeTruthy();
+    expect(hull(tile)).toBe(hull(arena));
+  }
+  const stripe = (root: Element) =>
+    root.querySelector('pattern[data-rider="1"] path')?.getAttribute('d');
+  expect(stripe(tile)).toBeTruthy();
+  expect(stripe(tile)).toBe(stripe(arena));
 });
 
 // regression: light-cycles-unreadable-no-recovery

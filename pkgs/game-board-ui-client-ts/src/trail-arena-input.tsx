@@ -31,7 +31,7 @@ const LETTERS: Readonly<Record<string, TrailHeading>> = {
   keya: 'left',
 };
 
-const SWIPE_DISTANCE = 24;
+const SWIPE_DISTANCE = 16;
 
 export function controlledSlots(controls: TrailControls): number {
   let count = 0;
@@ -124,7 +124,7 @@ function startSwipe(
     y: event.clientY,
   });
   element.setPointerCapture(event.pointerId);
-  element.focus();
+  element.focus({ preventScroll: true });
 }
 
 function moveSwipe(

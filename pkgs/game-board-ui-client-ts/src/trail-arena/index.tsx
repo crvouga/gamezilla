@@ -85,7 +85,6 @@ export function TrailArena(props: TrailArenaProps): JSX.Element {
       data-dimmed={String(props.dimmed === true)}
       data-zoom={zoomOf(follow, camera())}
       data-round={props.round}
-      data-clear-corner={clearCorner(props, follow.rider())}
       data-follow={follow.rider()?.index ?? 'arena'}
       data-width={props.width}
       data-height={props.height}
@@ -118,14 +117,6 @@ export function TrailArena(props: TrailArenaProps): JSX.Element {
 
 function zoomOf(follow: RiderCamera, camera: ArenaCamera): number {
   return follow.rider() ? FOLLOW_ZOOM : camera.zoom;
-}
-
-function clearCorner(
-  board: TrailArenaProps,
-  rider: TrailRider | undefined
-): 'right' | undefined {
-  if (rider === undefined) return undefined;
-  return rider.x >= board.width / 2 && rider.y < 5 ? 'right' : undefined;
 }
 
 type RiderCamera = ReturnType<typeof riderCamera>;

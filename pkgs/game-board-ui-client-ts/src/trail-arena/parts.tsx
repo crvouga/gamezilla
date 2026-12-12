@@ -1,6 +1,13 @@
+import {
+  CycleHull,
+  TRAIL_DECK,
+  TRAIL_PAINTS,
+  TRAIL_RIM,
+  TrailPattern,
+} from '@pkgs/game-ui-client-ts/trail-art';
 import { SvgFinish } from '@pkgs/ui-root-client-ts/create-icon';
 import type { JSX } from '@solidjs/web';
-import { createMemo, For, Match, Show, Switch } from 'solid-js';
+import { createMemo, For, Show } from 'solid-js';
 import { headingRotation, type TrailShape } from './geometry';
 import styles from './trail-arena.module.css';
 import type {
@@ -14,45 +21,6 @@ export function trailPatternId(arenaId: string, index: TrailRiderIndex) {
   return `${arenaId}-rider-${index}`;
 }
 
-function RiderTile(props: { index: TrailRiderIndex }): JSX.Element {
-  return (
-    <Switch>
-      <Match when={props.index === 0}>
-        <rect class={styles['ink']} width="1" height="1" />
-      </Match>
-      <Match when={props.index === 1}>
-        <rect class={styles['wash']} width="1" height="1" />
-        <path
-          class={styles['stripe']}
-          d="M-0.25 0.25L0.25 -0.25M0 1L1 0M0.75 1.25L1.25 0.75"
-        />
-      </Match>
-      <Match when={props.index === 2}>
-        <rect class={styles['wash']} width="1" height="1" />
-        <circle class={styles['ink']} cx="0.5" cy="0.5" r="0.3" />
-      </Match>
-      <Match when={props.index === 3}>
-        <rect class={styles['wash']} width="1" height="1" />
-        <rect
-          class={styles['outline']}
-          x="0.14"
-          y="0.14"
-          width="0.72"
-          height="0.72"
-        />
-        <rect
-          class={styles['ink']}
-          x="0.38"
-          y="0.38"
-          width="0.24"
-          height="0.24"
-        />
-      </Match>
-    </Switch>
-  );
-}
-
-/** Distinguish riders’ trails with solid, striped, dotted and double-outlined tiles on the cell grid. */
 export function ArenaPatterns(props: {
   arenaId: string;
   indices: readonly TrailRiderIndex[];
@@ -66,7 +34,7 @@ export function ArenaPatterns(props: {
         height="1"
         patternUnits="userSpaceOnUse"
       >
-        <circle class={styles['gridDot']} cx="0.5" cy="0.5" r="0.09" />
+        <circle class={styles['gridDot']} cx="0.5" cy="0.5" r="0.065" />
       </pattern>
       <pattern
         id={`${props.arenaId}-grid`}
@@ -75,19 +43,14 @@ export function ArenaPatterns(props: {
         patternUnits="userSpaceOnUse"
       >
         <rect width="4" height="4" fill={`url(#${props.arenaId}-cells)`} />
-        <path class={styles['datum']} d="M0.5 0.2v0.6M0.2 0.5h0.6" />
+        <path class={styles['datum']} d="M0 4V0H4" />
       </pattern>
       <For each={props.indices}>
         {(index) => (
-          <pattern
+          <TrailPattern
             id={trailPatternId(props.arenaId, index)}
-            data-rider={index}
-            width="1"
-            height="1"
-            patternUnits="userSpaceOnUse"
-          >
-            <RiderTile index={index} />
-          </pattern>
+            index={index}
+          />
         )}
       </For>
     </defs>
@@ -122,11 +85,7 @@ function RiderChassis(props: { rider: TrailRider }): JSX.Element {
       fallback={<circle class={styles['disc']} r="1" />}
     >
       <g transform={`rotate(${headingRotation(props.rider.heading)})`}>
-        <path
-          class={styles['chassis']}
-          d="M0 -1.6L0.62 -1.02Q0.86 -0.8 0.86 -0.42V0.35L1.04 0.65V1.08H0.52L0.34 0.85H-0.34L-0.52 1.08H-1.04V0.65L-0.86 0.35V-0.42Q-0.86 -0.8 -0.62 -1.02Z"
-        />
-        <path class={styles['visor']} d="M-0.42 -0.85L0 -1.22L0.42 -0.85" />
+        <CycleHull index={props.rider.index} />
       </g>
     </Show>
   );
@@ -143,6 +102,7 @@ export function RiderHead(props: {
   return (
     <g
       class={styles['head']}
+      style={{ '--rider-color': TRAIL_PAINTS[props.rider.index] }}
       data-rider={props.rider.index}
       data-testid={`${props.testId}-rider-${props.rider.index}`}
       data-x={props.rider.x}
@@ -171,7 +131,7 @@ export function RiderHead(props: {
         <path
           class={styles['next']}
           data-turn-preview={props.rider.next}
-          d="M-0.62 -1.12L0 -1.76L0.62 -1.12L0.44 -0.96L0 -1.4L-0.44 -0.96Z"
+          d="M-.78 -1.52L0 -2.26L.78 -1.52L.54 -1.26L0 -1.75L-.54 -1.26Z"
           transform={`rotate(${headingRotation(props.rider.next ?? props.rider.heading)})`}
         />
       </Show>
@@ -249,13 +209,13 @@ export function TrailMaterial(props: { id: string }): JSX.Element {
     <>
       <SvgFinish
         id={`${props.id}-deck`}
-        tone="var(--ui-color-game-light-cycles-canvas)"
+        tone={TRAIL_DECK}
         shape={FLAT}
         stops={[{ at: 0, role: 'tone' }]}
       />
       <SvgFinish
         id={`${props.id}-rim`}
-        tone="var(--ui-color-game-light-cycles-surface)"
+        tone={TRAIL_RIM}
         shape={FLAT}
         stops={[{ at: 0, role: 'tone' }]}
       />
