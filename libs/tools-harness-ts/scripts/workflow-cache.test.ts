@@ -191,7 +191,7 @@ test('a full Nightly leaves at least six account runners for Release and pull re
   );
   expect(early).toMatchObject({
     needs: NIGHTLY_ADMISSION,
-    strategy: { matrix: { shard: [1, 8] }, 'max-parallel': 2 },
+    strategy: { matrix: { shard: [1, 8, 5] }, 'max-parallel': 2 },
   });
   const released = releasedByShards(jobs, early, earlyCoverage);
   expect([...released.keys()].sort()).toEqual([
@@ -202,7 +202,7 @@ test('a full Nightly leaves at least six account runners for Release and pull re
   expect(nightlyMaximum(jobs, early, released)).toBeLessThanOrEqual(14);
   expect(
     jsonRecordField(jsonField(jobs, 'verify-nightly-gate'), 'with')
-  ).toMatchObject({ concurrency: 3, shards: 5 });
+  ).toMatchObject({ concurrency: 4, shards: 5 });
 });
 
 test('Verification enforces read/write after secrets injection', () => {
@@ -298,6 +298,18 @@ test('setup installs with no secret in the environment, restoring generation fro
   expect(
     jsonField(jsonRecordField(steps[generate], 'env'), 'TURBO_TOKEN')
   ).toBe('');
+  expect(
+    jsonField(jsonRecordField(steps[generate], 'env'), 'PRODUCT_IDENTITY_MODE')
+  ).toBe('fixture');
+  const pr = Bun.YAML.parse(
+    readFileSync(join(root, '.github/workflows/verify-pr.yml'), 'utf8')
+  );
+  expect(jsonField(jsonRecordField(pr, 'env'), 'TURBO_CACHE_DIR')).toBe(
+    jsonField(jsonRecordField(steps[generate], 'env'), 'TURBO_CACHE_DIR')
+  );
+  expect(text(steps[generate], 'run')).toContain(
+    'turbo run --framework-inference=false'
+  );
   expect(jsonField(steps[generate], 'if')).toBe("inputs.workspace == 'true'");
   expect(jsonField(steps[save], 'if')).toBe(
     "inputs.workspace == 'true' && github.ref == 'refs/heads/main' && steps.generation.outputs.cache-hit != 'true'"
@@ -417,4 +429,15 @@ test('a workflow sets no hashed env except the pull request range and the profil
           : []
     );
   }
+});
+
+test('hosted coverage runs two suites with a single test worker each', () => {
+  const step = jobSteps(nightlyWorkflow(), 'verify-nightly-coverage').find(
+    (item) => text(item, 'name') === 'verify-nightly:coverage'
+  );
+  expect(jsonRecordField(step, 'env')).toMatchObject({
+    VERIFY_COVERAGE_JOBS: '2',
+    VERIFY_TEST_CONCURRENCY: '1',
+    TURBO_LOG_ORDER: 'stream',
+  });
 });

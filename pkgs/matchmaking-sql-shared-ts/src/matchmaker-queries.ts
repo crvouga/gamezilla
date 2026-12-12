@@ -49,16 +49,16 @@ export function deleteWaitingIdsQuery(args: {
   readonly ids: readonly string[];
   readonly nowMs: number;
   readonly nowIso: string;
-}): SqlFragment {
+}): Sql<{ id: string }> {
   if (args.ids.length === 0) {
-    return sql<void>`SELECT 1 WHERE 0`;
+    return sql<{ id: string }>`SELECT id FROM matchmaking_waiting WHERE 1 = 0`;
   }
-  return sql<void>`
+  return sql<{ id: string }>`
     UPDATE matchmaking_waiting
        SET deleted_at = ${args.nowIso}, ended_at = ${args.nowMs},
            updated_at = ${args.nowIso}
      WHERE id IN (${join(args.ids)})
-       AND deleted_at IS NULL`;
+       AND deleted_at IS NULL RETURNING id`;
 }
 
 export function insertMatchedRowsQuery(

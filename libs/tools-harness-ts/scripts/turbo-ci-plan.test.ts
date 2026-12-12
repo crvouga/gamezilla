@@ -268,3 +268,66 @@ describe('turbo-ci-plan sharded planOrNull', () => {
     }
   });
 });
+
+test('large harness type checks occupy separate runners before sharing one', () => {
+  const names = ['games', 'battleship', 'connect-four', 'numberlink'];
+  const tasks: DryRunTask[] = [
+    '@libs/tools-harness-ts#test',
+    '@apps/product-ts#verify:worker-bundle',
+    ...names.map((name) => '@libs/' + name + '-harness-ts#tc'),
+  ].map((taskId) => ({
+    taskId,
+    hash: taskId,
+    command: 'bun run',
+    directory: 'libs/x',
+    dependencies: [],
+  }));
+  const shards = names.map((_, i) =>
+    partitionPrTasks(tasks, { index: i + 1, total: names.length }, {})
+  );
+  for (const shard of shards)
+    expect(shard.filter((task) => task.taskId.endsWith('#tc'))).toHaveLength(1);
+  expect(
+    shards
+      .flat()
+      .map((t) => t.taskId)
+      .sort()
+  ).toEqual(tasks.map((t) => t.taskId).sort());
+  for (const [index, bucket] of shards.entries()) {
+    expect(
+      partitionPrTasks(
+        [...tasks].reverse(),
+        { index: index + 1, total: names.length },
+        {}
+      )
+    ).toEqual(bucket);
+  }
+});
+
+test('slow suites spread across runners and the longest avoids preflight', () => {
+  const tasks = [
+    '@libs/quoridor-harness-ts#test',
+    '@libs/battleship-client-ts#test',
+    '@libs/games-harness-ts#tc',
+    '@libs/light-cycles-harness-ts#tc',
+    '@libs/chess-root-harness-ts#test',
+    '@libs/connect-four-harness-ts#test',
+  ].map((taskId) => ({
+    taskId,
+    hash: taskId,
+    command: 'bun run',
+    directory: 'libs/x',
+    dependencies: [],
+  }));
+  const shards = Array.from({ length: 4 }, (_, i) =>
+    partitionPrTasks(tasks, { index: i + 1, total: 4 }, {})
+  );
+  for (const shard of shards)
+    expect(shard.filter((task) => task.taskId.endsWith('#test'))).toHaveLength(
+      1
+    );
+  expect(shards[0]?.map((task) => task.taskId)).not.toContain(
+    '@libs/quoridor-harness-ts#test'
+  );
+  expect(shards.flat()).toHaveLength(tasks.length);
+});
