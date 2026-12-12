@@ -1,7 +1,10 @@
 import { describe, expect, test } from 'bun:test';
 import { BILLING_TABLES } from '@libs/billing-shared-ts/tables';
 import { PUZZLE_TABLES } from '@libs/game-puzzle-shared-ts/puzzle-tables';
-import { ratePuzzleAttemptMutation } from '@libs/game-puzzle-shared-ts/rate-puzzle-attempt-mutation';
+import {
+  chessPuzzlePlayerMoves,
+  ratePuzzleAttemptMutation,
+} from '@libs/game-puzzle-shared-ts/rate-puzzle-attempt-mutation';
 import { ratedStartKey } from '@libs/game-puzzle-shared-ts/rated-start-key';
 import { authorizeAppMutation } from '@libs/permissions-shared-ts/authorize-app-mutation';
 import { PERMISSIONS_MUTATIONS } from '@libs/permissions-shared-ts/mutations';
@@ -79,17 +82,55 @@ function startRated(c: ServerCase, puzzleId: string): Promise<void> {
   }))(c);
 }
 
+const SOLVED_LINE = 'e2e4 e7e5';
+const SEEDED_AT = '2024-01-01T00:00:00.000Z';
+
+async function seedSolvedPuzzle(
+  c: ServerCase,
+  puzzleId: string
+): Promise<void> {
+  await c.db.run(sql`
+    INSERT INTO chess_puzzles (
+      id, fen, moves, rating, rating_deviation, position_key,
+      created_at, updated_at
+    ) VALUES (
+      ${puzzleId}, ${'8/8/8/8/8/8/8/8 w - - 0 1'}, ${SOLVED_LINE},
+      ${1500}, ${80}, ${puzzleId}, ${SEEDED_AT}, ${SEEDED_AT}
+    )
+    ON CONFLICT (id) DO NOTHING
+  `);
+  const moves = chessPuzzlePlayerMoves(SOLVED_LINE);
+  for (let index = 0; index < moves.length; index += 1) {
+    const uci = moves[index];
+    if (uci === undefined) continue;
+    await c.db.run(sql`
+      INSERT INTO chess_puzzle_interactions (
+        id, owner_id, puzzle_id, puzzle_rating, kind, solve_idx, uci,
+        at, activity_order, created_at, updated_at
+      ) VALUES (
+        ${`${c.env.actorId}|${puzzleId}|moved|${String(index)}`},
+        ${c.env.actorId}, ${puzzleId}, ${1500}, ${'moved'},
+        ${index * 2 + 1}, ${uci}, ${SEEDED_AT}, ${index + 1},
+        ${SEEDED_AT}, ${SEEDED_AT}
+      )
+      ON CONFLICT (id) DO NOTHING
+    `);
+  }
+}
+
 function rateSolved(c: ServerCase, puzzleId: string): Promise<void> {
-  return replayOperation(ratePuzzleAttemptMutation, () => ({
-    attemptKey: `attempt-${puzzleId}`,
-    solveIdx: 3,
-    ownerId: c.env.actorId,
-    puzzleId,
-    puzzleRating: 1500,
-    puzzleRatingDeviation: 80,
-    outcome: 'solved',
-    scorePermille: 1000,
-  }))(c);
+  return seedSolvedPuzzle(c, puzzleId).then(() =>
+    replayOperation(ratePuzzleAttemptMutation, () => ({
+      attemptKey: `attempt-${puzzleId}`,
+      solveIdx: 3,
+      ownerId: c.env.actorId,
+      puzzleId,
+      puzzleRating: 1500,
+      puzzleRatingDeviation: 80,
+      outcome: 'solved',
+      scorePermille: 1000,
+    }))(c)
+  );
 }
 
 async function refusalCode(run: Promise<void>): Promise<string | null> {
