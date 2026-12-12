@@ -101,26 +101,19 @@ function AttemptCompletion(props: PuzzlePackStageScreenViewProps): JSX.Element {
     <Show when={props.complete}>
       <Notice dataSet={{ testid: 'content-attempt-complete' }}>
         <P variant="bodyBold">
-          {props.playtest ? t`Playtest solved` : t`Completion saved`}
+          {props.playtest
+            ? t`Playtest solved`
+            : completionSaved(props)
+              ? t`Completion saved`
+              : t`Puzzle solved`}
         </P>
-        <P variant="caption">
-          {completionSaved(props) ? (
-            <>
-              <Text
-                variant="inherit"
-                role="status"
-                testId="content-position-save-status"
-              >
-                {t`Progress saved on this device.`}
-              </Text>{' '}
-              {t`You can keep playing or choose another puzzle.`}
-            </>
-          ) : props.playtest ? (
-            t`Return to the builder to validate and publish this puzzle.`
-          ) : (
-            t`Your completion is saved. You can keep playing or choose another puzzle.`
-          )}
-        </P>
+        <Show when={props.playtest || completionSaved(props)}>
+          <P variant="caption">
+            {props.playtest
+              ? t`Return to the builder to validate and publish this puzzle.`
+              : t`You can keep playing or choose another puzzle.`}
+          </P>
+        </Show>
       </Notice>
     </Show>
   );
@@ -172,9 +165,7 @@ function AttemptPanel(props: PuzzlePackStageScreenViewProps): JSX.Element {
         </StackVertical>
       </Show>
       <AttemptFigures {...props} />
-      <Show when={!completionSaved(props)}>
-        <ContentAttemptSaveStatus {...props} />
-      </Show>
+      <ContentAttemptSaveStatus {...props} />
       <Show when={props.playtest}>
         <Notice>
           <Trans>

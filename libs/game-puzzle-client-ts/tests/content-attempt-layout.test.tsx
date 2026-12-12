@@ -7,6 +7,7 @@ import {
 import { present } from '@pkgs/assert-root-shared-ts/present';
 import { renderWithI18n } from '@pkgs/bun-test-solid-client-ts/render';
 import { cleanup, fireEvent, screen } from '@solidjs/testing-library';
+import { createSignal, flush } from 'solid-js';
 import { StageProviders } from './puzzle-stage-providers';
 
 afterEach(cleanup);
@@ -249,15 +250,70 @@ test('saved completion is a record on the progress screen, apart from the board 
 });
 
 // regression: puzzle-solved-save-said-twice
-test('a saved completion says it is saved once, in its own notice', () => {
+test('a saved completion shows one save status and a completion notice', () => {
   mount(390, 'progress', { complete: true });
   const record = screen.getByTestId('content-attempt-complete');
-  const save = screen.getAllByTestId('content-position-save-status');
-  expect(save.length).toBe(1);
-  expect(record.contains(save[0] ?? null)).toBe(true);
+  const save = screen.getByTestId('content-position-save-status');
+  expect(screen.getByRole('status')).toBe(save);
+  expect(save.textContent).toBe('Progress saved on this device.');
+  expect(screen.getAllByText('Progress saved on this device.')).toHaveLength(1);
   expect(record.textContent).toBe(
-    'Completion savedProgress saved on this device. You can keep playing or choose another puzzle.'
+    'Completion savedYou can keep playing or choose another puzzle.'
   );
+});
+
+test('a completed puzzle still being saved shows one pending save status', () => {
+  mount(390, 'progress', { complete: true, saving: true });
+  const record = screen.getByTestId('content-attempt-complete');
+  const save = screen.getByTestId('content-position-save-status');
+  expect(screen.getByRole('status')).toBe(save);
+  expect(save.textContent).toBe('Saving your position…');
+  expect(record.textContent).toBe('Puzzle solved');
+  expect(screen.getAllByText('Saving your position…')).toHaveLength(1);
+});
+
+test('the save status stays mounted when a refused save makes the puzzle unfinished', () => {
+  const [complete, setComplete] = createSignal(true);
+  const [saving, setSaving] = createSignal(true);
+  const [changeError, setChangeError] = createSignal<string | null>(null);
+  mount(390, 'progress', {
+    get complete() {
+      return complete();
+    },
+    get saving() {
+      return saving();
+    },
+    get changeError() {
+      return changeError();
+    },
+  });
+  expect(screen.getByTestId('content-attempt-complete')).toBeDefined();
+  const save = screen.getByTestId('content-position-save-status');
+  expect(screen.getByRole('status')).toBe(save);
+  expect(save.textContent).toBe('Saving your position…');
+
+  setComplete(false);
+  setSaving(false);
+  setChangeError('The change was not saved.');
+  flush();
+
+  expect(screen.getByRole('status') === save).toBe(true);
+  expect(screen.getByTestId('content-position-save-status') === save).toBe(
+    true
+  );
+  expect(save.textContent).toBe(
+    'Your previous position is still saved on this device.'
+  );
+  expect(screen.queryByTestId('content-attempt-complete')).toBeNull();
+  expect(
+    screen.getAllByText('Your previous position is still saved on this device.')
+  ).toHaveLength(1);
+
+  setChangeError(null);
+  flush();
+
+  expect(screen.getByRole('status') === save).toBe(true);
+  expect(save.textContent).toBe('Progress saved on this device.');
 });
 
 // regression: puzzle-refused-move-claimed-saved
