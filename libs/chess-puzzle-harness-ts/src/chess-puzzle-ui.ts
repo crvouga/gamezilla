@@ -4,7 +4,7 @@ import {
   readPuzzleProbe,
 } from '@libs/game-session-harness-ts/puzzle-probe';
 import {
-  showPuzzleBoard,
+  startPuzzles,
   waitPuzzleState,
 } from '@libs/game-session-harness-ts/puzzle-screen';
 import { actorUi, pollUntil } from '@libs/harness-ts/actor-ui';
@@ -65,10 +65,7 @@ export async function expectPlayReady(
   s: ProductHarness,
   actorId: string
 ): Promise<void> {
-  const ui = await actorUi(s, actorId);
-  await ui.get(Handles.chessPuzzlePlayScreen).expect.visible({
-    timeoutMs: WAIT_MS,
-  });
+  await startPuzzles(s, actorId);
   await waitBoardReady(s, actorId);
   await waitUntilInteractiveOrSolved(s, actorId);
 }
@@ -148,7 +145,6 @@ async function playExpectedMove(
   s: ProductHarness,
   actorId: string
 ): Promise<void> {
-  await showPuzzleBoard(s, actorId);
   const uci = await waitExpectedUci(s, actorId);
   const squares = squaresOfUci(uci);
   await waitBoardReady(s, actorId);
@@ -210,7 +206,6 @@ export async function playWrongMove(
   s: ProductHarness,
   actorId: string
 ): Promise<void> {
-  await showPuzzleBoard(s, actorId);
   const expected = await waitExpectedUci(s, actorId);
   const fen = await readDisplayFen(s, actorId);
   const wrong = pickWrongUci(fen, expected);

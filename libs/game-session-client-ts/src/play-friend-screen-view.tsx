@@ -1,6 +1,6 @@
 import type { JSX } from '@solidjs/web';
 import type { GameSessionScreenViewProps } from './game-session-screen-view';
-import { FriendSetup } from './play-friend-setup-pages';
+import { PlayFriendSetupPlace } from './play-friend-setup-view';
 import { PlayFriendStagePlace } from './play-friend-stage-view';
 import { PlaySetupEntry } from './play-setup-entry';
 import { SessionScreenView } from './session-screen-view';
@@ -14,7 +14,7 @@ export function PlayFriendScreenView(
       {...props}
       mode="vs-human"
       Entry={PlaySetupEntry}
-      Setup={FriendSetup}
+      Setup={PlayFriendSetupPlace}
       Stage={PlayFriendStagePlace}
     />
   );

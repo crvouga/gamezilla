@@ -79,7 +79,7 @@ function seatCountOf(players: readonly unknown[]): 2 | 4 {
 
 function current(client: RoomHarnessClient) {
   const room = client.room();
-  return room === null ? null : simulationRoomGame(room.getSnapshot());
+  return room === null ? null : simulationRoomGame(room.state.read());
 }
 
 function sample(room: Room): ResourceSample {
@@ -91,7 +91,7 @@ function sample(room: Room): ResourceSample {
     queuedFrames: room.queued(),
     pendingCommands: room.people.reduce(
       (total, person) =>
-        total + (person.room()?.getPendingQueueIds().length ?? 0),
+        total + (person.room()?.diagnostics.pendingIds().length ?? 0),
       0
     ),
   };
@@ -187,10 +187,10 @@ async function choose(
   operation: SimulationRoomOperation
 ): Promise<void> {
   const device = present(person.room(), 'person.room()');
-  simulationDeviceRoom(device, person.id).dispatch(
+  simulationDeviceRoom(device, person.id).command(
     simulationRoomChoice(
       MODES[room.record.mode].game,
-      device.getSnapshot(),
+      device.state.read(),
       operation,
       Math.floor(room.kit.clock.now())
     )

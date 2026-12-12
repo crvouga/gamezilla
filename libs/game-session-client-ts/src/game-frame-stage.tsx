@@ -9,13 +9,15 @@ import { FrameBoardSeatView, FramePlayersView } from './game-frame-table-view';
 import type { FramePlaySeat, FrameTable } from './game-frame-view-types';
 import type { FramePlaceProps } from './game-session-screen-view';
 
-type Props = FramePlaceProps;
+type Props = FramePlaceProps & {
+  readonly view: 'stage' | 'moves' | 'result';
+};
 
 function stageTable(props: Props): FrameTable {
   const table = props.table;
   const still = (seat: FramePlaySeat): FramePlaySeat =>
     seat.deciding ? { ...seat, deciding: false } : seat;
-  if (!props.stopped && props.place.screen !== 'moves') return table;
+  if (!props.stopped && props.view !== 'moves') return table;
   return {
     ...table,
     near: table.near === null ? null : still(table.near),
@@ -75,12 +77,12 @@ export function FrameStage(
         />
       }
       feedback={
-        <Show when={props.place.screen === 'stage' ? props.error : ''}>
+        <Show when={props.view === 'stage' ? props.error : ''}>
           {(reason) => <FrameErrorView text={reason()} line />}
         </Show>
       }
       tools={
-        <Show when={!session?.readOnly && props.place.screen === 'stage'}>
+        <Show when={!session?.readOnly && props.view === 'stage'}>
           <GameActionBar items={props.play.leadingBoardActions} />
           <Show when={!(props.stopped && props.onReopen !== undefined)}>
             <GameActionBar items={props.play.boardActions} />

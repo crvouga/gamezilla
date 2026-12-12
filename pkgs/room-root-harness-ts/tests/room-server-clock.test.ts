@@ -11,7 +11,7 @@ test('the module and authorization receive server time despite an earlier client
     },
   });
   connectPerson(rig, 'alice');
-  await rig.server.handleClientMessage('alice', 'alice', {
+  await rig.server.peer('alice', 'alice').receive({
     ...addOneCommand('earlier-clock'),
     ts: 7,
   });

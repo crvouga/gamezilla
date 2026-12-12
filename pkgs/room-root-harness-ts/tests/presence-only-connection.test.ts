@@ -26,13 +26,9 @@ test('a presence connection sees availability without history or write access', 
     },
   });
   connectPerson(rig, 'alice', ['participate']);
-  await rig.server.handleClientMessage(
-    'alice',
-    'alice',
-    addOneCommand('first')
-  );
+  await rig.server.peer('alice', 'alice').receive(addOneCommand('first'));
   const preview = connectPerson(rig, 'bob');
-  await rig.server.handleClientMessage('bob', 'bob', {
+  await rig.server.peer('bob', 'bob').receive({
     v: WIRE_VERSION,
     kind: ROOM_WIRE_KIND.sync,
     fromSeq: 0,
@@ -47,13 +43,9 @@ test('a presence connection sees availability without history or write access', 
     },
   ]);
   expect(rig.server.getRoster()).toEqual([{ id: 'alice', clientId: 'alice' }]);
-  await rig.server.handleClientMessage('alice', 'alice', addOneCommand('next'));
+  await rig.server.peer('alice', 'alice').receive(addOneCommand('next'));
   expect(framesOfKind(preview.frames, ROOM_WIRE_KIND.committed)).toEqual([]);
-  await rig.server.handleClientMessage(
-    'bob',
-    'bob',
-    addOneCommand('preview-write')
-  );
+  await rig.server.peer('bob', 'bob').receive(addOneCommand('preview-write'));
   expect(readTally(rig.server.getCommittedState())).toBe(2);
   expect(framesOfKind(preview.frames, ROOM_WIRE_KIND.rejected)).toHaveLength(1);
 });

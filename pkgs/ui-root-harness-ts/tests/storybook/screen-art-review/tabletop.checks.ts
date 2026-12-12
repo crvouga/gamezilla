@@ -24,7 +24,7 @@ const screens = [
   'screens-puzzles-result--solved',
   'screens-puzzles-result--failed',
   'screens-puzzles-stats--populated',
-  'screens-matchmaking-ratings--game-rating',
+  'screens-matchmaking-home--ratings',
   'screens-profile-tab--ready',
   'screens-friends-list--populated',
   'screens-friends-list--failed-with-cached-friends',
@@ -172,16 +172,12 @@ test('tabletop-review all five replay controls fit at 390px and 320px and return
   page,
 }, info) => {
   for (const width of [390, 320]) {
-    await verifyStoryScenario(
-      page,
-      'screens-game-sessions-stage-moves--earlier-move',
-      {
-        width,
-        height: 844,
-        globals: {},
-        suffix: '',
-      }
-    );
+    await verifyStoryScenario(page, 'screens-game-sessions-stage--open-move', {
+      width,
+      height: 844,
+      globals: {},
+      suffix: '',
+    });
     const footer = page.locator('[data-game-slot="controls"]');
     const controls = footer.getByRole('button');
     await expect(controls).toHaveCount(5);

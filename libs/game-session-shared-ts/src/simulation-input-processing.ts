@@ -25,6 +25,10 @@ export class SimulationInputProcessing {
     return true;
   }
 
+  pendingSamples(): boolean {
+    return this.pending.size > 0;
+  }
+
   applied(
     tick: number,
     inputs: readonly InputIdentity[],
@@ -54,6 +58,6 @@ export class SimulationInputProcessing {
   }
 
   private key(input: InputIdentity): string {
-    return JSON.stringify([input.playerId, input.sequence]);
+    return `${input.playerId}:${input.sequence}`;
   }
 }

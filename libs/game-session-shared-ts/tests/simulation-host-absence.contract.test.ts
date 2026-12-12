@@ -23,7 +23,7 @@ test("a continuing arena keeps running for everyone when the space's host is the
       missing: ['white'],
     });
     const snapshot = await requestState(bob);
-    bob.sendSignal(
+    bob.live.send(
       SubmitSimulationInput({
         version: 1,
         epoch: snapshot.epoch,

@@ -1,38 +1,32 @@
 import { actorUi } from '@libs/harness-ts/actor-ui';
 import type { ProductHarness } from '@libs/harness-ts/harness';
-import { Handles } from '@libs/test-ids-shared-ts/handles';
 
-const HOME_PLACES: ReadonlySet<string> = new Set([
-  'home',
-  'setup',
-  'stage',
-  'result',
-]);
+const SHEET_CLOSERS = [
+  'game-session-resume',
+  'game-session-back-to-live',
+  'game-session-setup-done',
+];
 
-const DEEPEST_PLACE = 3;
-
-export async function gameSessionPlace(
+export async function gameSessionScreen(
   s: ProductHarness,
   actor: string
-): Promise<string | null> {
+): Promise<'setup' | 'play' | null> {
   const content = (await actorUi(s, actor)).get('game-session-content');
-  return (await content.isVisible())
-    ? await content.attribute('data-place')
-    : null;
+  if (!(await content.isVisible())) return null;
+  const phase = await content.attribute('data-phase');
+  return phase === 'none' || phase === 'configuring' ? 'setup' : 'play';
 }
 
-export async function showGameSessionHome(
+export async function closeGameSessionSheets(
   s: ProductHarness,
   actor: string
 ): Promise<void> {
   const ui = await actorUi(s, actor);
-  for (let step = 0; step < DEEPEST_PLACE; step += 1) {
-    const place = await gameSessionPlace(s, actor);
-    if (place === null || HOME_PLACES.has(place)) return;
-    const back = place === 'commands' ? 'game-session-resume' : Handles.navBack;
-    await ui.get(back).tap();
-    await s.session.waitForIdle();
-  }
+  for (const closer of SHEET_CLOSERS)
+    if (await ui.get(closer).isVisible()) {
+      await ui.get(closer).tap();
+      await s.session.waitForIdle();
+    }
 }
 
 export async function openGameSessionPlace(
@@ -42,8 +36,6 @@ export async function openGameSessionPlace(
   control: string
 ): Promise<boolean> {
   const ui = await actorUi(s, actor);
-  if (await ui.get(control).isVisible()) return true;
-  await showGameSessionHome(s, actor);
   if (await ui.get(control).isVisible()) return true;
   if (!(await ui.get(row).isVisible())) return false;
   await ui.get(row).tap();

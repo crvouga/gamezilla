@@ -1,8 +1,9 @@
-import type { PuzzlePlayPlace } from '@libs/game-puzzle-client-ts/puzzle-play-places';
 import type {
   PuzzleFeedSettingsModel,
+  PuzzleSetupViewProps,
   PuzzleStageScreenViewProps,
 } from '@libs/game-puzzle-client-ts/puzzle-play-screen-model';
+import { PuzzleSetupView } from '@libs/game-puzzle-client-ts/puzzle-setup-view';
 import { PuzzleStageScreenView } from '@libs/game-puzzle-client-ts/puzzle-stage-screen-view';
 import { DEFAULT_PUZZLE_FEED_CONFIG } from '@libs/game-puzzle-shared-ts/feed-config';
 import { renderWithI18n } from '@pkgs/bun-test-solid-client-ts/render';
@@ -15,11 +16,8 @@ export type ViewCalls = string[];
 
 export const FEED: PuzzleFeedSettingsModel = {
   status: 'ready',
-  saved: DEFAULT_PUZZLE_FEED_CONFIG,
-  savedReady: true,
-  savedTarget: 1500,
-  draft: DEFAULT_PUZZLE_FEED_CONFIG,
-  draftTarget: 1500,
+  config: DEFAULT_PUZZLE_FEED_CONFIG,
+  target: 1500,
   profileRating: 1500,
   matched: 12,
   total: 40,
@@ -28,7 +26,6 @@ export const FEED: PuzzleFeedSettingsModel = {
     label: (theme) => theme.toUpperCase(),
   },
   onChange: none,
-  onDone: none,
 };
 
 const PLIES = [
@@ -37,10 +34,6 @@ const PLIES = [
 ];
 
 export const VIEW: PuzzleStageScreenViewProps = {
-  stage: 'playing',
-  place: { screen: 'play' },
-  onOpen: none,
-  onBack: none,
   boardSizing: 'width',
   statusKind: 'started',
   solverSide: 'White',
@@ -70,8 +63,7 @@ export const VIEW: PuzzleStageScreenViewProps = {
   onRetry: none,
   onSkip: none,
   onNext: none,
-  onIncludeAllPuzzles: none,
-  feed: FEED,
+  themeLabel: (theme) => theme.toUpperCase(),
   result: {
     completion: null,
     displayRating: 0,
@@ -84,8 +76,6 @@ export const VIEW: PuzzleStageScreenViewProps = {
 };
 
 export const SOLVED: Partial<PuzzleStageScreenViewProps> = {
-  stage: 'finished',
-  place: { screen: 'result' },
   statusKind: 'solved',
   status: 'solved',
   ratingChange: 16,
@@ -116,22 +106,35 @@ const STILL = {
   },
 };
 
-export function mountPlay(
-  place: PuzzlePlayPlace['screen'],
-  overrides: Partial<PuzzleStageScreenViewProps> = {},
-  width = 390
-): void {
+export const SETUP: PuzzleSetupViewProps = {
+  stage: 'ready',
+  feed: FEED,
+  allowanceLabel: '',
+  onStart: none,
+  onIncludeAllPuzzles: none,
+};
+
+function mount(view: () => ReturnType<typeof PuzzleSetupView>, width: number) {
   renderWithI18n(() => (
     <ClockProvider clock={STILL.clock} timers={STILL.timers}>
       <ThemeProvider fixedLayout={{ width, height: 844 }}>
-        <PuzzleStageScreenView
-          {...VIEW}
-          {...overrides}
-          place={{ screen: place }}
-        />
+        {view()}
       </ThemeProvider>
     </ClockProvider>
   ));
+}
+
+export function mountPlay(
+  overrides: Partial<PuzzleStageScreenViewProps> = {},
+  width = 390
+): void {
+  mount(() => <PuzzleStageScreenView {...VIEW} {...overrides} />, width);
+}
+
+export function mountSetup(
+  overrides: Partial<PuzzleSetupViewProps> = {}
+): void {
+  mount(() => <PuzzleSetupView {...SETUP} {...overrides} />, 390);
 }
 
 export function shownIds(): readonly string[] {

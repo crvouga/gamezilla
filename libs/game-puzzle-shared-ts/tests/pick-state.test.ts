@@ -7,7 +7,6 @@ import {
 
 describe('resolvePuzzlePickState', () => {
   const base = {
-    activePuzzleId: null,
     nextPuzzleId: null,
     loading: false,
     localPuzzleTotal: 40,
@@ -15,17 +14,20 @@ describe('resolvePuzzlePickState', () => {
     limitReached: false,
   };
 
-  test('ready whenever a puzzle is placed', () => {
-    expect(
-      resolvePuzzlePickState({ ...base, activePuzzleId: 'p1', loading: true })
-    ).toBe('ready');
+  test('ready once a puzzle is picked to start', () => {
+    expect(resolvePuzzlePickState({ ...base, nextPuzzleId: 'p2' })).toBe(
+      'ready'
+    );
   });
 
-  test('loading while a pick is pending or about to be placed', () => {
+  test('a pick from settings still loading is not ready', () => {
+    expect(
+      resolvePuzzlePickState({ ...base, nextPuzzleId: 'p2', loading: true })
+    ).toBe('loading');
+  });
+
+  test('loading while a pick is pending', () => {
     expect(resolvePuzzlePickState({ ...base, loading: true })).toBe('loading');
-    expect(resolvePuzzlePickState({ ...base, nextPuzzleId: 'p2' })).toBe(
-      'loading'
-    );
   });
 
   test('offline only when nothing is local and the device is offline', () => {
@@ -50,13 +52,6 @@ describe('resolvePuzzlePickState', () => {
     expect(resolvePuzzlePickState({ ...base, limitReached: true })).toBe(
       'limited'
     );
-    expect(
-      resolvePuzzlePickState({
-        ...base,
-        activePuzzleId: 'p1',
-        limitReached: true,
-      })
-    ).toBe('ready');
   });
 
   test('empty once the pick settled with nothing to place', () => {

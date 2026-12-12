@@ -5,7 +5,7 @@ import {
   SpaceDeviceControlAttr,
   UseSpaceDevice,
 } from '@libs/spaces-shared-ts/space-device-control';
-import { RoomMetaAttr } from '@pkgs/room-root-client-ts/room-meta';
+import type { RoomStatus } from '@pkgs/room-root-client-ts/room-client';
 import type {
   RoomCommandPayload,
   RoomState,
@@ -14,14 +14,14 @@ import type {
 export function prepareSpaceDeviceCommand(
   state: RoomState,
   payload: RoomCommandPayload,
-  memberId: string,
-  clientId: string
+  {
+    memberId,
+    clientId,
+    status,
+  }: { memberId: string; clientId: string; status: RoomStatus }
 ): RoomCommandPayload | null {
   if (UseSpaceDevice.is(payload)) {
-    return RoomMetaAttr.isConnected.from(state) &&
-      RoomMetaAttr.isSynced.from(state)
-      ? payload
-      : null;
+    return status.isConnected && status.isSynced ? payload : null;
   }
   if (isSpaceDevicePassiveCommand(payload) || SpaceDeviceCommand.is(payload))
     return payload;

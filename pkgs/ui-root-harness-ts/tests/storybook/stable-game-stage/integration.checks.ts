@@ -145,11 +145,10 @@ const consumers = [
   'screens-games-hearts-board--waiting-for-turn',
   'screens-games-pong-stage--rally',
   'screens-games-light-cycles-stage--riding',
-  'screens-game-sessions-stage-moves--long-record',
+  'screens-game-sessions-stage--long-record',
   'screens-game-sessions-result--you-win',
   'screens-matchmaking-private-setup--waiting',
   'screens-matchmaking-stage--matched',
-  'screens-matchmaking-stage-moves--reviewing',
   'screens-matchmaking-result--after-the-game',
   'screens-history-replay--long-game',
 ];
@@ -205,7 +204,7 @@ test.describe('game menu and puzzle stage evidence', () => {
   test.use({ viewport: { width: 390, height: 844 } });
   for (const [story, selector] of [
     ['screens-game-home--with-puzzles-and-settings', '[data-layout="hero"]'],
-    ['screens-matchmaking-time-control--choices', '[aria-pressed="true"]'],
+    ['screens-matchmaking-home--choose-time-control', '[aria-pressed="true"]'],
     [
       'screens-matchmaking-searching--searching',
       '[data-testid="multiplayer-screen"]',

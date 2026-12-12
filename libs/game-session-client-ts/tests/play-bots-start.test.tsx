@@ -1,7 +1,6 @@
 import { afterEach, describe, expect, test } from 'bun:test';
 import { FRAME_NO_PLAY } from '@libs/game-session-client-ts/game-frame-empty';
 import type { FrameStart } from '@libs/game-session-client-ts/game-frame-view-types';
-import type { GameSessionPlace } from '@libs/game-session-client-ts/game-session-places';
 import type { GameSessionScreenViewProps } from '@libs/game-session-client-ts/game-session-screen-view';
 import type { GameSessionInput } from '@libs/game-session-shared-ts/game-session-choice';
 import { cleanup, fireEvent, screen } from '@solidjs/testing-library';
@@ -37,7 +36,6 @@ function entryProps(
 ): GameSessionScreenViewProps {
   return frameProps({
     phase: 'none',
-    place: { screen: 'home' },
     status: null,
     viewerSide: null,
     play: FRAME_NO_PLAY,
@@ -47,10 +45,7 @@ function entryProps(
 }
 
 function soloSetup(over: Partial<GameSessionScreenViewProps> = {}) {
-  return setupProps(
-    { screen: 'setup' },
-    { setup: hostSetup({ start: UNREADY }), ...over }
-  );
+  return setupProps({ setup: hostSetup({ start: UNREADY }), ...over });
 }
 
 const mountBots = (props: () => GameSessionScreenViewProps) =>
@@ -168,12 +163,10 @@ function soloBotSetupPart1(): void {
 }
 
 function soloBotSetupPart2(): void {
-  test("chooses the bot's strength on its card, with the clock one press away", () => {
-    const opened: GameSessionPlace[] = [];
+  test("chooses the bot's strength on its card, with the clock on the same screen", () => {
     const chosen: GameSessionInput[] = [];
     mountBots(() =>
       soloSetup({
-        onOpen: (place) => opened.push(place),
         onChoose: async (input) => {
           chosen.push(input);
         },
@@ -198,11 +191,10 @@ function soloBotSetupPart2(): void {
     const medium = screen.getByTestId('play-bots-black-difficulty-medium');
     expect(medium instanceof HTMLInputElement && medium.checked).toBe(true);
     fireEvent.click(screen.getByTestId('play-bots-black-difficulty-hard'));
-    fireEvent.click(screen.getByTestId('play-bots-options'));
     expect(chosen).toEqual([
       { operation: 'difficulty', side: 'black', difficulty: 'hard' },
     ]);
-    expect(opened).toEqual([{ screen: 'clock' }]);
+    expect(screen.getByTestId('game-session-minutes')).not.toBeNull();
     expect(filled()).toEqual(['game-session-start']);
   });
 }
@@ -217,14 +209,11 @@ function soloBotSetupPart3(): void {
   test('once ready, Start only starts and readiness can still be taken back', () => {
     let starts = 0;
     mountBots(() =>
-      setupProps(
-        { screen: 'setup' },
-        {
-          onStartBots: async () => {
-            starts += 1;
-          },
-        }
-      )
+      setupProps({
+        onStartBots: async () => {
+          starts += 1;
+        },
+      })
     );
     expect(filled()).toEqual(['game-session-start']);
     expect(screen.getByTestId('game-session-ready').textContent).toBe(

@@ -23,7 +23,7 @@ function steeringSeat(rig: Rig) {
   let sequence = 0;
   const turn = async (device: Client) => {
     const snapshot = await requestState(device);
-    device.sendSignal(
+    device.live.send(
       SubmitSimulationInput({
         version: 1,
         epoch: snapshot.epoch,
@@ -80,12 +80,12 @@ async function steerThroughDevices(
   expect(await applied()).toBe(2);
   await phone.connect();
   await rig.settle();
-  await other.untilSynced();
+  await other.whenReady();
   await requestState(other);
   expect(steering.at(-1)).toMatchObject({ white: 'alice-phone' });
   await turn(other);
   expect(await applied()).toBe(3);
-  first.sendSignal(ClaimSimulationControl({ version: 1 }));
+  first.live.send(ClaimSimulationControl({ version: 1 }));
   await rig.settle();
   expect(steering.at(-1)).toMatchObject({ white: 'alice-phone' });
   await useDevice(rig, first, 'alice');
@@ -102,7 +102,7 @@ test('the explicit space controller steers the seat across disconnects and trans
     await rig.connect('carol');
     const other = await rig.connect('alice', undefined, 'alice-phone');
     const steering: Record<string, string>[] = [];
-    other.subscribeSignal((message) => {
+    other.live.watch((message) => {
       if (SimulationSteeringChanged.is(message))
         steering.push(message.payload.steering);
     });
@@ -119,7 +119,7 @@ test('a controller transfer invalidates inputs already queued by the former devi
     await rig.connect('bob');
     const phone = await rig.connect('alice', undefined, 'alice-phone');
     const before = await requestState(first);
-    first.sendSignal(
+    first.live.send(
       SubmitSimulationInput({
         version: 1,
         epoch: before.epoch,
@@ -130,11 +130,11 @@ test('a controller transfer invalidates inputs already queued by the former devi
       })
     );
     await rig.settle();
-    phone.dispatch(
+    phone.command(
       UseSpaceDevice({
         clientId: 'alice-phone',
         expectedToken:
-          SpaceDeviceControlAttr.controls.from(phone.getSnapshot())['alice']
+          SpaceDeviceControlAttr.controls.from(phone.state.read())['alice']
             ?.token ?? null,
       })
     );
@@ -146,7 +146,7 @@ test('a controller transfer invalidates inputs already queued by the former devi
     const after = await requestState(phone);
     expect(after.acknowledged).toEqual({});
     expect(after.state).not.toContain(':white:1:7');
-    phone.sendSignal(
+    phone.live.send(
       SubmitSimulationInput({
         version: 1,
         epoch: after.epoch,
@@ -166,11 +166,11 @@ test('a controller transfer invalidates inputs already queued by the former devi
 });
 
 async function useDevice(rig: Rig, client: Client, clientId: string) {
-  client.dispatch(
+  client.command(
     UseSpaceDevice({
       clientId,
       expectedToken:
-        SpaceDeviceControlAttr.controls.from(client.getSnapshot())['alice']
+        SpaceDeviceControlAttr.controls.from(client.state.read())['alice']
           ?.token ?? null,
     })
   );

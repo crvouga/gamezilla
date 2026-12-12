@@ -10,7 +10,6 @@ import type {
   FrameSetupSeat,
   FrameStatus,
 } from '@libs/game-session-client-ts/game-frame-view-types';
-import type { GameSessionPlace } from '@libs/game-session-client-ts/game-session-places';
 import type { GameSessionScreenViewProps } from '@libs/game-session-client-ts/game-session-screen-view';
 import { PlayBotsScreenView } from '@libs/game-session-client-ts/play-bots-screen-view';
 import { PlayFriendScreenView } from '@libs/game-session-client-ts/play-friend-screen-view';
@@ -156,7 +155,6 @@ export function frameProps(
   return {
     title: 'Counting race',
     phase: 'active',
-    place: { screen: 'stage' },
     viewerSide: 'white',
     watchers: 0,
     connection: 'online',
@@ -188,19 +186,15 @@ export function frameProps(
     onReturnLive: () => undefined,
     onSelectRecord: () => undefined,
     onOpenHistory: () => undefined,
-    onOpen: () => undefined,
-    onClose: () => undefined,
     ...over,
   };
 }
 
 export function setupProps(
-  place: GameSessionPlace = { screen: 'setup' },
   over: Partial<GameSessionScreenViewProps> = {}
 ): GameSessionScreenViewProps {
   return frameProps({
     phase: 'configuring',
-    place,
     status: status({ description: 'Ready to start.', emphasis: 'neutral' }),
     setup: hostSetup(),
     play: { ...FRAME_NO_PLAY, canCancel: true },

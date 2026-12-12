@@ -12,7 +12,6 @@ import {
 import type { ProductHarness } from '@libs/harness-ts/harness';
 import { bringToFront } from '@libs/harness-ts/observations';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
-import { leavePuzzleFeedUnsaved, openPuzzleFeed } from './puzzle-places';
 import { readPuzzleOnBoard } from './puzzle-probe';
 import {
   isPuzzleLimitShown,
@@ -56,8 +55,6 @@ export const sharePuzzleLink = scenarioAction({
     const clipboard = clipboardOf(s, actorId);
     const before = (await clipboard.clipboardWrites()).length;
     const ui = await actorUi(s, actorId);
-    const onResult = await ui.get(Handles.chessPuzzleShareLink).isVisible();
-    if (!onResult) await openPuzzleFeed(s, actorId);
     await ui.get(Handles.chessPuzzleShareLink).tap({ timeoutMs: WAIT_MS });
     await pollUntil(
       s,
@@ -65,7 +62,6 @@ export const sharePuzzleLink = scenarioAction({
         (await clipboard.clipboardWrites()).length > before ? true : null,
       { maxMs: WAIT_MS, stepMs: POLL_MS, description: 'puzzle link copied' }
     );
-    if (!onResult) await leavePuzzleFeedUnsaved(s, actorId);
   },
 });
 
