@@ -54,8 +54,10 @@ def dedup : List Col → List Col
 def pkServed (p : Path) : Bool :=
   p.eq.contains pk || (p.eq.isEmpty && (p.range ++ p.order).head? == some pk)
 
+def Path.sorted (p : Path) : List Col := p.range ++ p.order.filter (fun c => c != pk)
+
 def Path.shape (p : Path) : Shape :=
-  ⟨p.table, dedup p.eq, (dedup (p.range ++ p.order)).filter (fun c => !p.eq.contains c), p.pred⟩
+  ⟨p.table, dedup p.eq, (dedup p.sorted).filter (fun c => !p.eq.contains c), p.pred⟩
 
 def candidate (p : Path) : Option Shape :=
   if p.shape.key.isEmpty || pkServed p then none else some p.shape

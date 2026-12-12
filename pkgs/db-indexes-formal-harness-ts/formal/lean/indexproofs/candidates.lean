@@ -54,6 +54,15 @@ theorem candidate_not_pk_led {p : Path} {s : Shape} (h : candidate p = some s) :
         Bool.not_false]
       rw [filter_const_true, dedup_head]
       intro hh
-      simp [hh] at hrest
+      cases hr : p.range with
+      | cons y ys =>
+        simp [Path.sorted, hr] at hh hrest
+        exact hrest hh
+      | nil =>
+        cases ho : p.order with
+        | nil => simp [Path.sorted, hr, ho] at hh
+        | cons z zs =>
+          have hz : z ≠ pk := by simpa [hr, ho] using hrest
+          simp [Path.sorted, hr, ho, hz] at hh
 
 end indexproofs
