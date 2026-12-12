@@ -193,6 +193,8 @@ async function createMembershipBilling(
   }
 }
 
+const REQUEST_DATABASE_CONNECTIONS = 4;
+
 async function openSqlClientForBoot(
   env: ApiWorkerEnv,
   secretStore: ReturnType<typeof createApiSecretStore>,
@@ -206,7 +208,8 @@ async function openSqlClientForBoot(
       : (await secretStore.getRequired(ApiSecretName.dbUrl)).readSecretValue();
   const opened = await openRequestDb(
     postgresConnectionString(env, url),
-    dbScope
+    dbScope,
+    { connections: REQUEST_DATABASE_CONNECTIONS }
   );
   return opened.sqlClient;
 }
