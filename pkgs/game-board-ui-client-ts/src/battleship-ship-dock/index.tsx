@@ -60,6 +60,7 @@ export function BattleshipShipDock(
           >
             <input
               {...dock.slot('root', () => ({ value: ship.id }))}
+              aria-checked={undefined}
               class={styles['input']}
               type="radio"
               name={name}
