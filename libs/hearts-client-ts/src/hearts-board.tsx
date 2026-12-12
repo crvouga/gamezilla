@@ -31,7 +31,7 @@ import {
   passWaiting,
 } from './hearts-copy';
 import { heartsPreferences } from './hearts-preferences';
-import { TrickReview, useTrickReview } from './hearts-review';
+import { useTrickReview } from './hearts-review';
 import {
   type HandView,
   handCards,
@@ -163,7 +163,7 @@ function handInstruction(
     return props.commitment === null ? undefined : passWaiting();
   if (!props.interactive || props.hand === null) return undefined;
   return confirming
-    ? t`Your turn. Pick a card, then play it.`
+    ? t`Your turn. Pick a card, then tap its place on the table.`
     : t`Your turn. Play any card.`;
 }
 
@@ -188,7 +188,7 @@ function playAction(
     status:
       picked === null
         ? t`Choose a card to play.`
-        : t`${cardName(picked)} chosen. Press Play card to play it.`,
+        : t`${cardName(picked)} chosen. Tap its place on the table to play it.`,
     enabled: picked !== null,
     testId: `${props.testId}-play`,
     onActivate: onPlay,
@@ -311,17 +311,15 @@ function useTable(props: GameBoardProps) {
     props.onAction(writeCards(chosen()));
   };
   const action = () =>
-    review.reviewing()
-      ? undefined
-      : (passControl(
-          props,
-          {
-            chosen: chosen(),
-            sending: sending(),
-            recipient: recipientOf(props, players),
-          },
-          send
-        ) ?? confirmAction());
+    passControl(
+      props,
+      {
+        chosen: chosen(),
+        sending: sending(),
+        recipient: recipientOf(props, players),
+      },
+      send
+    );
   return {
     view,
     chosen,
@@ -334,6 +332,7 @@ function useTable(props: GameBoardProps) {
     hand,
     awaitingHand,
     action,
+    confirmAction,
   };
 }
 
@@ -349,7 +348,14 @@ export function HeartsBoard(props: GameBoardProps): JSX.Element {
   const { review, view, nameOf, players } = table;
   return (
     <CardTable
-      hearts={{ input, zoom: t`Zoom table`, fit: t`Fit table` }}
+      hearts={{
+        input,
+        focus: (name: string) => t`Focus on ${name}`,
+        fit: t`Fit table`,
+        remove: (name: string) => t`Remove ${name} from pass`,
+        confirm: review.reviewing() ? undefined : table.confirmAction(),
+        pile: review.pile(),
+      }}
       label={t`Hearts table`}
       tableSummary={t`Players and scores`}
       testId={props.testId}
@@ -366,9 +372,8 @@ export function HeartsBoard(props: GameBoardProps): JSX.Element {
           ? passShown(props, table.chosen(), recipientOf(props, players))
           : undefined
       }
-      review={<TrickReview review={review} />}
-      hand={review.reviewing() ? [] : table.hand()}
-      handLabel={t`Your hand`}
+      hand={review.reviewing() ? review.winners() : table.hand()}
+      handLabel={review.reviewing() ? t`Winning cards by trick` : t`Your hand`}
       handInstruction={
         review.reviewing()
           ? undefined
@@ -378,7 +383,7 @@ export function HeartsBoard(props: GameBoardProps): JSX.Element {
         review.reviewing() ? undefined : heartsWaiting(props, nameOf)
       }
       cardTestId={(id) => `${props.testId}-card-${id}`}
-      onCard={table.choose}
+      onCard={review.reviewing() ? review.inspect : table.choose}
       action={table.action()}
       dataSet={{ position: props.position }}
     />

@@ -88,7 +88,7 @@ test('pinching an off-centre point keeps that point still and offers a return to
   expect(
     Number.parseFloat(felt.style.getPropertyValue('--hearts-pan-y'))
   ).toBeCloseTo(-20);
-  view.getByRole('button', { name: 'Fit table' }).click();
+  view.getByRole('button', { name: 'Fit table · West' }).click();
   flush();
   expect(felt.style.getPropertyValue('--hearts-scale')).toBe('1');
   expect(felt.style.getPropertyValue('--hearts-pan-x')).toBe('0%');
@@ -119,5 +119,76 @@ test('pickup preserves hand layout and pointer cancellation clears the offset', 
   contact(card, 'pointercancel', [40, 220]);
   expect(card.style.transform).toBe('');
   expect(card.style.translate).toBe('40px 90px');
+  expect(card.getAttribute('aria-pressed')).toBe('false');
+});
+
+test('seat tap focuses, Escape fits, and dragging across a seat does not tap', () => {
+  const { felt, view } = passing();
+  const west = view.getByRole('button', { name: 'Focus on West' });
+  west.getBoundingClientRect = () => new DOMRect(10, 110, 90, 65);
+  const scale = () => felt.style.getPropertyValue('--hearts-scale');
+  contact(west, 'pointerdown', [25, 130]);
+  contact(west, 'pointermove', [63, 135]);
+  contact(west, 'pointerup', [63, 135]);
+  west.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
+  flush();
+  expect(scale()).toBe('1');
+  contact(west, 'pointerdown', [25, 130]);
+  contact(west, 'pointerup', [25, 130]);
+  west.click();
+  flush();
+  expect(scale()).toBe('2');
+  west.dispatchEvent(
+    new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })
+  );
+  flush();
+  expect(scale()).toBe('1');
+});
+
+test('wheel zoom is local and leaves downward scrolling at fit to the page', () => {
+  const { felt } = passing();
+  function wheel(deltaY: number) {
+    const e = new WheelEvent('wheel', {
+      clientX: 110,
+      clientY: 120,
+      deltaY,
+      bubbles: true,
+      cancelable: true,
+    });
+    felt.dispatchEvent(e);
+    flush();
+    return e.defaultPrevented;
+  }
+  expect(wheel(200)).toBe(false);
+  expect(wheel(-200)).toBe(true);
+  expect(Number(felt.style.getPropertyValue('--hearts-scale'))).toBeGreaterThan(
+    1
+  );
+  expect(wheel(250)).toBe(true);
+  expect(felt.style.getPropertyValue('--hearts-scale')).toBe('1');
+});
+
+test('a filled pass place returns its card without submitting', () => {
+  const { card, view } = passing();
+  card.click();
+  flush();
+  const place = view.getByRole('button', { name: /Remove .* from pass/ });
+  place.click();
+  flush();
+  expect(card.getAttribute('aria-pressed')).toBe('false');
+  expect(
+    view.queryByRole('button', { name: /Remove .* from pass/ })
+  ).toBeNull();
+});
+
+test('a position change mid-press cannot activate the next position', () => {
+  const { card } = passing();
+  const root = card.closest<HTMLElement>('[data-hearts-table]');
+  if (!root) throw new Error('Missing table');
+  contact(card, 'pointerdown', [40, 400]);
+  root.dataset['position'] = 'another deal';
+  contact(card, 'pointerup', [40, 400]);
+  card.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
+  flush();
   expect(card.getAttribute('aria-pressed')).toBe('false');
 });

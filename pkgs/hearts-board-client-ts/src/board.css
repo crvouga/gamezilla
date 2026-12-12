@@ -66,29 +66,11 @@
     transform: none;
   }
 }
-[data-hearts-table]:has([aria-expanded="false"]) > [data-hearts-navigation] {
-  display: none;
-}
-[data-hearts-table] {
-  position: relative;
-}
-[data-hearts-table] > [data-hearts-navigation] {
-  position: absolute;
-  z-index: 3;
-  inset-block-start: var(--ui-space-2);
-  inset-inline-end: var(--ui-space-2);
-  border-radius: var(--ui-radius-control);
-  background: var(--ui-color-surface-elevated);
-}
-
 @container game-column (min-width: 880px) {
   [data-game-fixed="true"] [data-hearts-table] {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     align-items: start;
-  }
-  [data-game-fixed="true"] [data-hearts-navigation] {
-    grid-column: 1;
   }
   [data-game-fixed="true"] [data-hearts-table] [data-table-felt][role="group"] {
     --card-w: 48px;
@@ -198,11 +180,6 @@
   [role="toolbar"]
   ~ div
   p:not([aria-live], button p):not([data-emphasis="true"]),
-[data-hearts-table]
-  > [data-hearts-navigation]:not(
-    :focus-within,
-    [data-hearts-navigation="zoomed"]
-  ),
 [data-hearts-table]
   section[data-player="true"]
   > span:last-child
@@ -399,4 +376,113 @@
 [data-reduced-motion="true"] [data-hearts-table] [data-suit] {
   animation: none;
   transition: none;
+}
+[data-hearts-viewport],
+[data-hearts-viewport] section,
+[data-hearts-viewport] div[data-trick] {
+  position: relative;
+}
+[data-hearts-viewport]
+  :is(
+    [data-seat-focus],
+    [data-return-card],
+    [data-confirm-slot],
+    [data-trick-step]
+  ) {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  background: transparent;
+  border: none;
+  border-radius: inherit;
+  cursor: pointer;
+  padding: 0;
+}
+[data-hearts-viewport] [data-seat-focus] {
+  cursor: zoom-in;
+}
+[data-hearts-viewport] [data-component="GameTableSeat"] button {
+  position: relative;
+  z-index: 2;
+}
+[data-hearts-viewport]
+  :is([data-seat-focus], [data-return-card], [data-trick-step]):is(
+    :hover,
+    :focus-visible
+  ),
+[data-hearts-viewport] [data-confirm-slot]:enabled {
+  outline: 2px solid var(--deck-trim);
+  outline-offset: -2px;
+}
+[data-hearts-viewport] [data-confirm-slot]:enabled {
+  background: var(--deck-rail);
+  color: var(--deck-trim);
+  font-size: var(--ui-font-size-xl);
+}
+[data-hearts-viewport] [data-confirm-slot]:disabled {
+  pointer-events: none;
+}
+[data-hearts-viewport] [data-trick-pile] {
+  position: absolute;
+  inset-block-start: var(--ui-space-3);
+  inset-inline-start: var(--ui-space-3);
+  width: 44px;
+  height: 48px;
+  border: 2px solid var(--deck-trim);
+  background: var(--deck-rail);
+  color: var(--deck-trim);
+  font-weight: var(--ui-font-weight-bold);
+  border-radius: var(--ui-radius-sm);
+  box-shadow: var(--ui-elev-inset);
+  cursor: pointer;
+}
+[data-hearts-viewport] [data-trick-pile]:is(:hover, :focus-visible, :active) {
+  background: var(--deck-trim);
+  color: var(--deck-rail);
+}
+[data-hearts-viewport]:has([data-trick-pile]) section[data-position="top"] {
+  max-width: calc(100% - 7rem);
+}
+[data-review-caption] {
+  text-align: center;
+  font-size: var(--ui-font-size-sm);
+}
+[data-review-caption] p {
+  margin: 0;
+  font-weight: var(--ui-font-weight-semibold);
+}
+[data-hearts-table][data-reviewing] [role="toolbar"] button {
+  touch-action: manipulation;
+}
+[data-hearts-table][data-reviewing]
+  [role="toolbar"]
+  button[aria-pressed="true"]::before {
+  content: "↻" / "";
+}
+@container game-column (min-width: 880px) {
+  [data-game-fixed="true"] [data-hearts-table][data-reviewing] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+[data-hearts-viewport] [data-trick-pile]::after {
+  content: "";
+  position: absolute;
+  inset: var(--ui-space-1) calc(-1 * var(--ui-space-1))
+    calc(-1 * var(--ui-space-1)) var(--ui-space-1);
+  border-right: 1px solid var(--deck-trim);
+  border-bottom: 1px solid var(--deck-trim);
+  border-radius: inherit;
+  pointer-events: none;
+}
+[data-hearts-viewport] [data-trick-step]:focus-visible,
+[data-hearts-viewport] [data-confirm-slot]:focus-visible,
+[data-hearts-viewport] [data-trick-pile]:focus-visible {
+  outline: var(--ui-ring-focus) solid var(--deck-paper);
+  outline-offset: var(--ui-space-1);
+}
+[data-hearts-table][data-reviewing] > :nth-child(2) {
+  min-height: 0;
 }

@@ -45,10 +45,10 @@ test('review steps through completed tricks without submitting cards and returns
   const faces = () => view.container.querySelectorAll('[data-filled="true"]');
   expect(byTestId('review-card-QS').textContent).toContain('+25');
   expect(byTestId('review-card-AH').textContent).toContain('+14');
-  press('Review tricks');
-  expect(view.queryByRole('toolbar')).toBeNull();
+  press('Review tricks · 2');
+  expect(view.queryByRole('toolbar', { name: 'Your hand' })).toBeNull();
   expect(view.container.textContent).toContain('Trick 2 of 2');
-  press('Previous');
+  fireEvent.click(byTestId('review-card-TC'));
   expect(byTestId('review-seat-black-played').getAttribute('data-card')).toBe(
     'TC'
   );
@@ -56,7 +56,7 @@ test('review steps through completed tricks without submitting cards and returns
   expect(faces()).toHaveLength(1);
   press('Next card');
   expect(faces()).toHaveLength(2);
-  press('Next');
+  fireEvent.click(byTestId('review-card-AD'));
   expect(faces()).toHaveLength(4);
   press('Back to table');
   expect(view.getByRole('toolbar')).toBeDefined();

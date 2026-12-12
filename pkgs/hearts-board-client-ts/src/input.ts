@@ -2,11 +2,10 @@ import { createSignal, onSettled } from 'solid-js';
 import './board.css';
 
 type Point = { x: number; y: number };
-type Contact = { at: Point; felt: boolean };
+type Contact = { start: Point; at: Point; felt: boolean };
 type Pickup = {
   card: HTMLButtonElement;
   start: Point;
-  position: string | undefined;
 };
 type View = Point & { scale: number };
 
@@ -67,6 +66,7 @@ class TableContacts {
   readonly contacts = new Map<number, Contact>();
   pickup: Pickup | undefined;
   suppress = false;
+  private position: string | undefined;
   viewport() {
     return this.root.querySelector<HTMLElement>('[data-hearts-viewport]');
   }
@@ -87,13 +87,18 @@ class TableContacts {
     if (!this.contacts.size && !this.root.contains(target)) return;
     const at = point(e);
     this.captureIfZoomed(e, target);
-    this.contacts.set(e.pointerId, { at, felt: this.onFelt(target) });
+    this.contacts.set(e.pointerId, {
+      start: at,
+      at,
+      felt: this.onFelt(target),
+    });
     if (this.contacts.size > 1 || !e.isPrimary) {
       this.restore();
       this.suppress = true;
       return;
     }
     this.suppress = false;
+    this.position = this.root.dataset['position'];
     const pickup = this.pickupAt(target, at);
     if (pickup) this.pickup = pickup;
   }
@@ -105,10 +110,11 @@ class TableContacts {
       target.setPointerCapture(e.pointerId);
   }
   private pickupAt(target: Element, at: Point): Pickup | undefined {
+    if (this.root.dataset['reviewing']) return undefined;
     const card = target.closest<HTMLButtonElement>('button[data-card]');
     if (!card || !this.root.contains(card)) return undefined;
     if (card.getAttribute('aria-disabled') === 'true') return undefined;
-    return { card, start: at, position: this.root.dataset['position'] };
+    return { card, start: at };
   }
   move(e: PointerEvent) {
     const contact = this.contacts.get(e.pointerId);
@@ -121,6 +127,8 @@ class TableContacts {
       ? this.viewport()?.getBoundingClientRect()
       : undefined;
     if (rect && this.zoom(rect, contact, { old, pair, next })) return;
+    if (!this.pickup && distance(contact.start, contact.at) >= 8)
+      this.suppress = true;
     this.drag(e, contact);
   }
   private zoom(
@@ -135,7 +143,8 @@ class TableContacts {
     const panning =
       this.contacts.size === 1 && contact.felt && this.camera.view().scale > 1;
     if (!panning) return false;
-    this.camera.move(rect, old, contact.at, 1);
+    if (!this.suppress && distance(contact.start, contact.at) < 8) return true;
+    this.camera.move(rect, this.suppress ? old : contact.start, contact.at, 1);
     this.suppress = true;
     return true;
   }
@@ -163,6 +172,10 @@ class TableContacts {
   }
   up(e: PointerEvent) {
     if (!this.contacts.delete(e.pointerId)) return;
+    if (this.position !== this.root.dataset['position']) {
+      this.cancel();
+      return;
+    }
     const card = this.pickup?.card;
     const dropped = this.droppedOnFelt(e);
     this.restore();
@@ -171,7 +184,6 @@ class TableContacts {
   private droppedOnFelt(e: PointerEvent): boolean {
     const pickup = this.pickup;
     if (!pickup || !this.suppress) return false;
-    if (pickup.position !== this.root.dataset['position']) return false;
     const rect = this.viewport()?.getBoundingClientRect();
     return !!rect && within(rect, point(e));
   }
@@ -182,6 +194,12 @@ class TableContacts {
       card.getAttribute('aria-disabled') !== 'true'
     );
   }
+}
+
+function ignoreWheel(e: WheelEvent, input: TableContacts) {
+  return (
+    e.metaKey || e.altKey || e.shiftKey || !e.deltaY || input.contacts.size > 0
+  );
 }
 
 function tableInput(root: HTMLElement, camera: Lens, signal: AbortSignal) {
@@ -202,19 +220,17 @@ function tableInput(root: HTMLElement, camera: Lens, signal: AbortSignal) {
   const wheel = (e: WheelEvent) => {
     const box = input.viewport();
     if (!box || !(e.target instanceof Node) || !box.contains(e.target)) return;
-    if (!e.ctrlKey && camera.view().scale === 1) return;
+    if (ignoreWheel(e, input)) return;
+    if (!e.ctrlKey && camera.view().scale === 1 && e.deltaY > 0) return;
     e.preventDefault();
     const at = point(e);
     const unit =
       e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? box.clientHeight : 1;
-    const to = e.ctrlKey
-      ? at
-      : { x: at.x - e.deltaX * unit, y: at.y - e.deltaY * unit };
     camera.move(
       box.getBoundingClientRect(),
       at,
-      to,
-      e.ctrlKey ? Math.exp((-e.deltaY * unit) / 300) : 1
+      at,
+      Math.exp((-e.deltaY * unit) / 300)
     );
   };
   root.addEventListener('wheel', wheel, { signal, passive: false });
@@ -264,6 +280,31 @@ function listen(h: Handlers) {
   );
 }
 
+function focusSeat(
+  camera: Lens,
+  root: HTMLElement | undefined,
+  element: HTMLElement
+) {
+  if (camera.view().scale > 1) {
+    camera.reset();
+    return;
+  }
+  const box = root?.querySelector<HTMLElement>('[data-hearts-viewport]');
+  const rect = box?.getBoundingClientRect();
+  if (!rect?.width) return;
+  const target = element.getBoundingClientRect();
+  const center = {
+    x: rect.left + rect.width / 2,
+    y: rect.top + rect.height / 2,
+  };
+  camera.move(
+    rect,
+    { x: target.left + target.width / 2, y: target.top + target.height / 2 },
+    center,
+    2
+  );
+}
+
 export function createHeartsInput() {
   const camera = lens();
   let root: HTMLElement | undefined;
@@ -274,20 +315,6 @@ export function createHeartsInput() {
     root.addEventListener('keydown', keys, { signal: controller.signal });
     return () => controller.abort();
   });
-  function toggle() {
-    if (camera.view().scale > 1) {
-      camera.reset();
-      return;
-    }
-    const box = root?.querySelector<HTMLElement>('[data-hearts-viewport]');
-    const rect = box?.getBoundingClientRect();
-    if (!rect?.width) return;
-    const center = {
-      x: rect.left + rect.width / 2,
-      y: rect.top + rect.height / 2,
-    };
-    camera.move(rect, center, center, 2);
-  }
   function keys(e: KeyboardEvent) {
     if (camera.view().scale === 1) return;
     if (e.key === 'Escape') {
@@ -300,7 +327,7 @@ export function createHeartsInput() {
     if (
       !rect ||
       !(e.target instanceof Element) ||
-      !e.target.closest('[data-hearts-navigation]')
+      !e.target.closest('[data-hearts-viewport]')
     )
       return;
     const step: Record<string, Point> = {
@@ -317,7 +344,8 @@ export function createHeartsInput() {
   }
   return {
     view: camera.view,
-    toggle,
+    focus: (element: HTMLElement) => focusSeat(camera, root, element),
+    reset: camera.reset,
     bind: (element: HTMLElement) => {
       root = element;
     },
