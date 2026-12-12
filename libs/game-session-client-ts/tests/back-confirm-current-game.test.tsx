@@ -83,7 +83,7 @@ test('confirming Back after a new round starts closes the dialog and leaves that
   flush();
   fireEvent.click(screen.getByTestId('game-back-confirm'));
 
-  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  await waitFor(() => expect(screen.queryAllByRole('dialog').length).toBe(0));
   expect(sent).toEqual([]);
   expect(current()).toBe(roundB);
 });
@@ -103,7 +103,7 @@ test('Keep playing leaves the round active, and a new Back confirmation can resi
   flush();
   fireEvent.click(screen.getByTestId('game-back-confirm'));
 
-  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  await waitFor(() => expect(screen.queryAllByRole('dialog').length).toBe(0));
   expect(sent).toEqual([
     { operation: 'resign', gameId: round.id, revision: 1 },
   ]);
