@@ -47,6 +47,7 @@ export type WatchdogAction =
   | 'force-cancel'
   | 'report'
   | 'recovering'
+  | 'stopping'
   | 'unbudgeted';
 
 export type Breach = {
@@ -101,6 +102,28 @@ function stageOf(budgets: CiBudgets, breach: Breach): StageBudget | undefined {
   return budgets.stages[breach.stage];
 }
 
+function isStoppingItself(
+  stopSeconds: number | undefined,
+  breach: Breach,
+  jobs: readonly JobSnapshot[]
+): boolean {
+  if (stopSeconds === undefined) return false;
+  if (
+    breach.elapsedSeconds >
+    breach.ceilingSeconds + FORCE_CANCEL_AFTER_SECONDS
+  )
+    return false;
+  const deadline = epochSeconds(breach.run.createdAt) + stopSeconds;
+  return (
+    jobs.some((job) => job.conclusion === 'failure') &&
+    jobs.every(
+      (job) =>
+        job.status !== 'in_progress' ||
+        (job.startedAt !== null && epochSeconds(job.startedAt) >= deadline)
+    )
+  );
+}
+
 export function decideAction(
   budgets: CiBudgets,
   breach: Breach,
@@ -112,6 +135,8 @@ export function decideAction(
   );
   if (recovering) return 'recovering';
   if (!breach.cancelOnBreach) return 'report';
+  if (isStoppingItself(stageOf(budgets, breach)?.stopSeconds, breach, jobs))
+    return 'stopping';
   const forceable = stageOf(budgets, breach)?.forceCancel !== false;
   return forceable &&
     breach.elapsedSeconds > breach.ceilingSeconds + FORCE_CANCEL_AFTER_SECONDS
