@@ -10,7 +10,7 @@ import { createExternalReads } from '@pkgs/sync-engine-server-ts/external-reads'
 import { runQuery } from '@pkgs/sync-engine-server-ts/run-query';
 import { queryRegistry } from '@pkgs/sync-engine-shared-ts/queries-registry';
 import { billingSummaryRunner } from '../src/billing-summary-runner';
-import { dbScope } from './billing-db';
+import { dbScope, offerBilling } from './billing-db';
 import { linkCustomer, stubProvider } from './stub-provider';
 
 const NOW = 1_800_000_000_000;
@@ -31,7 +31,10 @@ const dbs = dbScope();
 
 afterEach(dbs.closeAll);
 
-async function summarize(args: {
+const ACCOUNT = { actorId: 'acc_1', accountId: 'acc_1', isAnon: false };
+const GUEST = { actorId: 'acc_1', accountId: null, isAnon: true };
+
+type SummaryArgs = {
   readonly reading: MembershipChange | null | 'down';
   readonly linked: boolean;
   readonly stored?: string;
@@ -39,8 +42,11 @@ async function summarize(args: {
   readonly time?: ReturnType<typeof createHarnessClock>;
   readonly external?: ReturnType<typeof createExternalReads>;
   readonly asked?: string[];
-}) {
+};
+
+async function seeded(args: SummaryArgs) {
   const db = args.db ?? (await dbs.open());
+  await offerBilling(db, true);
   const time = args.time ?? createHarnessClock({ startMs: NOW });
   const asked = args.asked ?? [];
   const provider = stubProvider({
@@ -62,6 +68,11 @@ async function summarize(args: {
   const external =
     args.external ??
     createExternalReads({ now: time.clock.now, timers: time.timers });
+  return { db, time, asked, providers, external };
+}
+
+async function answer(args: SummaryArgs, auth: typeof ACCOUNT | typeof GUEST) {
+  const { db, time, asked, providers, external } = await seeded(args);
   const response = await runQuery(
     {
       db,
@@ -69,16 +80,19 @@ async function summarize(args: {
       runners: resultRunnerRegistry([billingSummaryRunner(() => providers)]),
       composed: { external, timers: time.timers },
       auth: {
-        actorId: 'acc_1',
+        ...auth,
         deviceId: 'device-1',
-        accountId: 'acc_1',
-        isAnon: false,
         now: () => new Date(time.clock.now()),
       },
       nextCheckpoint: () => '1',
     },
     { name: 'billingSummary', params: {} }
   );
+  return { response, asked, db };
+}
+
+async function summarize(args: SummaryArgs) {
+  const { response, asked, db } = await answer(args, ACCOUNT);
   if (response.status !== 'ok' || !('result' in response))
     throw new Error(`unexpected ${response.status}`);
   return {
@@ -90,6 +104,15 @@ async function summarize(args: {
 }
 
 describe('billingSummary', () => {
+  test('a caller without an account is denied before any provider is asked', async () => {
+    // regression: billing-summary-unauthorized
+    const { response, asked } = await answer(
+      { reading: LIVE, linked: true },
+      GUEST
+    );
+    expect([response.status, asked]).toEqual(['denied', []]);
+  });
+
   test('a confirmed membership is answered from the materialized row without a provider read', async () => {
     const { value, asOf, asked } = await summarize({
       reading: null,
