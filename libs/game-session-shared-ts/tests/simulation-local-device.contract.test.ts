@@ -29,7 +29,7 @@ test("a local game under way runs on the device that started it, never again on 
     expect(rig.current().execution).toBeDefined();
     const phone = await rig.connect('alice', undefined, 'alice-phone');
     expect(
-      GameSessionsAttr.from(phone.getSnapshot()).current?.execution
+      GameSessionsAttr.from(phone.state.read()).current?.execution
     ).toBeDefined();
     const elsewhere = new LocalSimulationSession({ ...options, room: phone });
     try {

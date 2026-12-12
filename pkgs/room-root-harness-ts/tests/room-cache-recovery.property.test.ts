@@ -61,7 +61,7 @@ test('cache recovery preserves protocol queue identity across reopening and fram
           await assertRecoveryState(model, real);
           await fc.asyncModelRun(() => ({ model, real }), steps);
         } finally {
-          real.rig.room.destroy();
+          real.rig.room.close();
         }
       }
     )

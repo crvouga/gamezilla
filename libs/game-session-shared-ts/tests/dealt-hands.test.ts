@@ -58,11 +58,7 @@ function handle(
   as: string,
   payload: Message
 ): HandleResult {
-  return module.commands.handleCommand(
-    state,
-    { id: nextCommandId(), ts: 1000, payload },
-    as
-  );
+  return module.decide(state, { id: nextCommandId(), ts: 1000, payload }, as);
 }
 
 function gameChoice(
@@ -88,16 +84,16 @@ function events(state: RoomState, as: string, input: GameSessionInput) {
 }
 
 function reduce(state: RoomState, list: readonly Message[]): RoomState {
-  return list.reduce((s, e) => ROOM.commands.applyEvent(s, e), state);
+  return list.reduce((s, e) => ROOM.reduce(s, e), state);
 }
 
 function seenBy(person: string, state: RoomState, list: readonly Message[]) {
   return list
     .filter((e) => {
-      const audience = ROOM.commands.audience?.(e) ?? null;
+      const audience = ROOM.audience?.(e) ?? null;
       return audience === null || audience.includes(person);
     })
-    .reduce((s, e) => DEVICE.commands.applyEvent(s, e), state);
+    .reduce((s, e) => DEVICE.reduce(s, e), state);
 }
 
 function current(state: RoomState): GameSession {
@@ -108,7 +104,7 @@ function current(state: RoomState): GameSession {
 
 function space(): RoomState {
   return {
-    ...ROOM.commands.initialState(),
+    ...ROOM.initial(),
     ...GamesRoomAttr.selected('hand-draw'),
     ...SpaceMembersRoomAttr.seats({
       alice: { joinedAt: '2026-10-24' },
@@ -136,11 +132,8 @@ test('the room deals as the game starts: the hidden state for nobody, each hand 
   const hidden = dealt.filter((e) => GameSessionHiddenDealt.is(e));
   const hands = dealt.filter((e) => GameSessionHandShown.is(e));
   expect(hidden).toHaveLength(1);
-  expect(ROOM.commands.audience?.(present(hidden[0], 'hidden[0]'))).toEqual([]);
-  expect(hands.map((e) => ROOM.commands.audience?.(e))).toEqual([
-    ['alice'],
-    ['bob'],
-  ]);
+  expect(ROOM.audience?.(present(hidden[0], 'hidden[0]'))).toEqual([]);
+  expect(hands.map((e) => ROOM.audience?.(e))).toEqual([['alice'], ['bob']]);
   const room = reduce(before, dealt);
   const alice = seenBy('alice', before, dealt);
   const game = current(room);
@@ -168,7 +161,7 @@ test('a proposal is resolved by the room alone; a device predicts nothing', () =
   expect(
     result.events
       .filter((e) => GameSessionHandShown.is(e))
-      .map((e) => ROOM.commands.audience?.(e))
+      .map((e) => ROOM.audience?.(e))
   ).toEqual([['alice']]);
   expect(current(reduce(state, result.events)).moves.map((m) => m.uci)).toEqual(
     ['swap']
@@ -201,7 +194,7 @@ test('a bot proposes from its own hand, which only a solo game’s creator reads
     dealt.find((e) => GameSessionHandShown.is(e) && e.payload.side === 'black'),
     "dealt.find( (e) => GameSessionHandShown.is(e) && e.payload.side === 'black' )"
   );
-  expect(ROOM.commands.audience?.(botHand)).toEqual(['alice']);
+  expect(ROOM.audience?.(botHand)).toEqual(['alice']);
   state = reduce(state, dealt);
   state = reduce(
     state,
@@ -249,8 +242,8 @@ function local(state: RoomState, input: GameSessionInput): Message {
 function bothDecide(device: SpaceModule, state: RoomState, payload: Message) {
   const prepared = device.prepareLocalCommand(state, payload, 1000);
   const sent = { id: nextCommandId(), ts: 1000, payload: prepared };
-  const onDevice = device.commands.handleCommand(state, sent, 'alice');
-  const inRoom = ROOM.commands.handleCommand(state, sent, 'alice');
+  const onDevice = device.decide(state, sent, 'alice');
+  const inRoom = ROOM.decide(state, sent, 'alice');
   if (!onDevice.ok || !inRoom.ok) throw new Error('refused');
   expect(onDevice.events).toEqual(inRoom.events);
   return inRoom.events;
@@ -263,7 +256,7 @@ test('practising against a bot, the device deals, plays and moves the bot as the
   expect(
     dealt
       .filter((e) => GameSessionHiddenDealt.is(e) || GameSessionHandShown.is(e))
-      .map((e) => ROOM.commands.audience?.(e))
+      .map((e) => ROOM.audience?.(e))
   ).toEqual([['alice'], ['alice'], ['alice']]);
   let state = reduce(ready, dealt);
   expect(
@@ -328,10 +321,10 @@ test('with another person at the table, nobody but the room chooses a bot’s mo
   const decide = (state: RoomState, as: string, input: GameSessionInput) => {
     const result = handle(room, state, as, command(state, input));
     if (!result.ok) throw new Error(`${as} ${input.operation} refused`);
-    return result.events.reduce(room.commands.applyEvent, state);
+    return result.events.reduce(room.reduce, state);
   };
   let state: RoomState = {
-    ...room.commands.initialState(),
+    ...room.initial(),
     ...GamesRoomAttr.selected('hand-draw-four'),
     ...SpaceMembersRoomAttr.seats({
       alice: { joinedAt: '2026-10-24' },

@@ -3,8 +3,7 @@ import type {
   GameSessions,
 } from '@libs/game-session-shared-ts/game-session-state';
 import { useSpaceHostConnection } from '@libs/spaces-client-ts/use-space-host-connection';
-import { useSpaceRoomSelector } from '@libs/spaces-client-ts/use-space-room-selector';
-import { RoomMetaAttr } from '@pkgs/room-root-client-ts/room-meta';
+import { useSpaceRoomStatusField } from '@libs/spaces-client-ts/use-space-room-selector';
 import { useSyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-context';
 import { type Accessor, createMemo } from 'solid-js';
 
@@ -25,10 +24,7 @@ function clockTransition(
 export function useVisibleGameSessions(received: Accessor<GameSessions>) {
   const connection = useSpaceHostConnection();
   const engine = useSyncEngine();
-  const currentRoom = useSpaceRoomSelector(
-    (state) =>
-      RoomMetaAttr.isConnected.from(state) && RoomMetaAttr.isSynced.from(state)
-  );
+  const currentRoom = useSpaceRoomStatusField('isSynced');
   return createMemo<GameSessions>((previous) => {
     const games = received();
     if (

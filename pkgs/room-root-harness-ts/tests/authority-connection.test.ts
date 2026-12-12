@@ -28,10 +28,10 @@ test('dependent connections wait for authority without writing or receiving hist
   });
   connectPerson(rig, 'alice', ['lead']);
   const guest = connectPerson(rig, 'bob');
-  await rig.server.handleClientMessage('bob', 'bob', addOneCommand('first'));
+  await rig.server.peer('bob', 'bob').receive(addOneCommand('first'));
   expect(readTally(rig.server.getCommittedState())).toBe(1);
-  rig.server.unregisterConnection('alice');
-  await rig.server.handleClientMessage('bob', 'bob', addOneCommand('blocked'));
+  rig.server.detach('alice');
+  await rig.server.peer('bob', 'bob').receive(addOneCommand('blocked'));
   expect(readTally(rig.server.getCommittedState())).toBe(1);
   expect(framesOfKind(guest.frames, ROOM_WIRE_KIND.rejected)).toEqual([
     {
@@ -45,7 +45,7 @@ test('dependent connections wait for authority without writing or receiving hist
     },
   ]);
   const late = connectPerson(rig, 'carol');
-  await rig.server.handleClientMessage('carol', 'carol', {
+  await rig.server.peer('carol', 'carol').receive({
     v: WIRE_VERSION,
     kind: ROOM_WIRE_KIND.sync,
     fromSeq: 0,
@@ -53,13 +53,9 @@ test('dependent connections wait for authority without writing or receiving hist
   expect(framesOfKind(late.frames, ROOM_WIRE_KIND.welcome)).toEqual([]);
   expect(rig.server.getRoster()).toEqual([]);
   connectPerson(rig, 'alice', ['lead']);
-  await rig.server.handleClientMessage(
-    'alice',
-    'alice',
-    addOneCommand('return')
-  );
+  await rig.server.peer('alice', 'alice').receive(addOneCommand('return'));
   expect(framesOfKind(late.frames, ROOM_WIRE_KIND.welcome)).toHaveLength(1);
-  await rig.server.handleClientMessage('bob', 'bob', addOneCommand('resumed'));
+  await rig.server.peer('bob', 'bob').receive(addOneCommand('resumed'));
   expect(readTally(rig.server.getCommittedState())).toBe(3);
 });
 
@@ -84,12 +80,8 @@ test('authority leaving during authorization refuses the waiting command', async
   });
   connectPerson(rig, 'alice', ['lead']);
   const guest = connectPerson(rig, 'bob');
-  stopHost = () => rig.server.unregisterConnection('alice');
-  await rig.server.handleClientMessage(
-    'bob',
-    'bob',
-    addOneCommand('during-auth')
-  );
+  stopHost = () => rig.server.detach('alice');
+  await rig.server.peer('bob', 'bob').receive(addOneCommand('during-auth'));
   expect(readTally(rig.server.getCommittedState())).toBe(0);
   expect(framesOfKind(guest.frames, ROOM_WIRE_KIND.rejected)).toHaveLength(1);
 });
@@ -108,14 +100,10 @@ test('dependent readers receive history while authority is absent but cannot wri
     },
   });
   connectPerson(rig, 'alice', ['lead']);
-  await rig.server.handleClientMessage(
-    'alice',
-    'alice',
-    addOneCommand('saved')
-  );
-  rig.server.unregisterConnection('alice');
+  await rig.server.peer('alice', 'alice').receive(addOneCommand('saved'));
+  rig.server.detach('alice');
   const reader = connectPerson(rig, 'bob');
-  await rig.server.handleClientMessage('bob', 'bob', {
+  await rig.server.peer('bob', 'bob').receive({
     v: WIRE_VERSION,
     kind: ROOM_WIRE_KIND.sync,
     fromSeq: 0,
@@ -127,11 +115,7 @@ test('dependent readers receive history while authority is absent but cannot wri
     entries: expect.arrayContaining([expect.objectContaining({ seq: 1 })]),
   });
   expect(rig.server.getRoster()).toEqual([]);
-  await rig.server.handleClientMessage(
-    'bob',
-    'bob',
-    addOneCommand('blocked-reader')
-  );
+  await rig.server.peer('bob', 'bob').receive(addOneCommand('blocked-reader'));
   expect(readTally(rig.server.getCommittedState())).toBe(1);
   expect(framesOfKind(reader.frames, ROOM_WIRE_KIND.rejected)).toHaveLength(1);
 });

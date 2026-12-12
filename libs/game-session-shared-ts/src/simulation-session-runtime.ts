@@ -34,6 +34,7 @@ import {
 import {
   beginningSimulationExecution,
   decodeCheckpoint,
+  missingSimulationSides,
   simulationWithBots,
 } from './simulation-session-launch';
 import { SIMULATION_DISCONNECT_MS } from './simulation-session-state';
@@ -56,9 +57,7 @@ export class SessionSimulation
   private pendingEpoch: string | null = null;
   private savedKey = '';
   private saving = false;
-  private readonly frames = new LatestFramePersistence((frame) =>
-    this.persistFrame(frame)
-  );
+  private readonly frames: LatestFramePersistence;
   private selected: SelectedSimulation | null = null;
   private saveSequence = 0;
   private disposed = false;
@@ -66,7 +65,12 @@ export class SessionSimulation
   constructor(
     private readonly ports: Omit<LiveRoomPorts<Message>, 'saveLiveState'>,
     private readonly binding: SimulationSessionBinding
-  ) {}
+  ) {
+    this.frames = new LatestFramePersistence(
+      (frame) => this.persistFrame(frame),
+      binding.serialPersistence ? 1 : 2
+    );
+  }
 
   private select(state: RoomState): SimulationSessionView | null {
     if (this.selected?.state !== state)
@@ -147,7 +151,7 @@ export class SessionSimulation
   }
 
   private beginningExecution(view: SimulationSessionView): SimulationExecution {
-    const missing = this.missing(view);
+    const missing = missingSimulationSides(view, this.actors);
     return beginningSimulationExecution(
       view,
       missing,
@@ -285,7 +289,7 @@ export class SessionSimulation
       this.engine === null
     )
       return;
-    const missing = this.missing(view);
+    const missing = missingSimulationSides(view, this.actors);
     if (missing.join(',') === this.execution.missing.join(',')) return;
     if (this.retirement !== null) {
       this.continueWithout(view, missing);
@@ -337,25 +341,10 @@ export class SessionSimulation
     );
   }
 
-  private missing(view: SimulationSessionView): GameSide[] {
-    if (!view.available)
-      return [
-        ...new Set([
-          ...view.controllers.keys(),
-          ...view.bots.map((bot) => bot.side),
-        ]),
-      ].sort();
-    const present = new Set(this.actors.map((actor) => actor.id));
-    return [...view.controllers]
-      .filter(([, identity]) => !present.has(identity))
-      .map(([side]) => side)
-      .sort();
-  }
-
   private phase(): SimulationExecution['phase'] {
     if (this.execution?.missing.length !== 0 && this.retirement === null)
       return 'paused';
-    const state = present(this.engine, 'this.engine').snapshot().state;
+    const state = present(this.engine, 'this.engine').current();
     return (
       present(this.view, 'this.view').simulation.phase?.(state) ??
       (present(this.view, 'this.view').simulation.result(state) === null
@@ -364,17 +353,20 @@ export class SessionSimulation
     );
   }
 
-  private key(): string {
+  private key(phase = this.phase()): string {
     if (this.engine === null || this.execution === null || this.view === null)
       return '';
-    return `${this.view.simulation.checkpointKey?.(this.engine.snapshot().state) ?? ''}:${this.phase()}:${this.execution.inputGeneration}:${this.execution.missing.join(',')}:${this.execution.expiresAt}`;
+    return `${this.view.simulation.checkpointKey?.(this.engine.current()) ?? ''}:${phase}:${this.execution.inputGeneration}:${this.execution.missing.join(',')}:${this.execution.expiresAt}`;
   }
 
   private inputEpoch(): string {
     return `${present(this.execution, 'this.execution').epoch}:${present(this.execution, 'this.execution').inputGeneration}`;
   }
 
-  private publish(message: Message, audience?: readonly string[]): void {
+  private publish(
+    message: SimulationFrame['message'],
+    audience?: readonly string[]
+  ): void {
     if (
       this.disposed ||
       this.view === null ||
@@ -383,16 +375,17 @@ export class SessionSimulation
     )
       return;
     if (this.saving) return;
-    if (this.key() === this.savedKey) {
-      this.frames.offer({
-        view: this.view,
-        execution: this.execution,
-        message,
-        audience,
-      });
-      return;
-    }
-    this.saveCheckpoint(this.view, this.engine, this.execution);
+    const phase = this.phase();
+    const key = this.key(phase);
+    const frame = {
+      phase,
+      view: this.view,
+      execution: this.execution,
+      message,
+      audience,
+    };
+    if (key === this.savedKey) this.frames.offer(frame);
+    else this.saveCheckpoint(frame, key);
   }
 
   private persistFrame(frame: SimulationFrame): Promise<void> {
@@ -404,14 +397,17 @@ export class SessionSimulation
     )
       return Promise.resolve();
     return publishRecoverableSimulation({
-      message: frame.message,
-      view: frame.view,
-      execution: frame.execution,
-      phase: this.phase(),
+      frame,
       persist: this.binding.persist,
       publish: (recovery, checkpoint) =>
         this.publishRecovered(frame, recovery, checkpoint),
-      onError: (error) => this.fail(error, frame.view.id),
+      onError: (error) => {
+        if (
+          this.execution?.epoch === frame.execution.epoch &&
+          !this.frames.superseded(frame)
+        )
+          this.fail(error, frame.view.id);
+      },
     });
   }
 
@@ -426,31 +422,35 @@ export class SessionSimulation
       this.execution?.epoch !== frame.execution.epoch
     )
       return;
-    if (recoverSimulation(this.view, checkpoint) === null) return;
+    if (
+      (frame.view !== this.view &&
+        recoverSimulation(this.view, checkpoint) === null) ||
+      !this.frames.accept(frame)
+    )
+      return;
     this.recovery = recovery;
     this.ports.broadcast(frame.message, frame.audience);
   }
 
-  private saveCheckpoint(
-    view: SimulationSessionView,
-    engine: FixedStepSimulation<unknown, unknown>,
-    current: SimulationExecution
-  ): void {
-    const snapshot = engine.snapshot();
+  private saveCheckpoint(frame: SimulationFrame, key: string): void {
+    const {
+      view,
+      execution: current,
+      phase,
+      message: { payload: snapshot },
+    } = frame;
     const execution = {
       ...current,
-      phase: this.phase(),
-      started: current.started || this.phase() === 'running',
+      phase,
+      started: current.started || phase === 'running',
       tick: snapshot.tick,
       acknowledged: snapshot.acknowledged,
     };
     this.execution = execution;
-    const key = this.key();
-    const command = this.binding.checkpoint(
-      view,
-      view.simulation.codec.encode(snapshot.state),
-      { execution, previousEpoch: execution.epoch }
-    );
+    const command = this.binding.checkpoint(view, snapshot.state, {
+      execution,
+      previousEpoch: execution.epoch,
+    });
     this.saving = true;
     const id = `${execution.epoch}:checkpoint:${++this.saveSequence}`;
     this.ports.commitCommand(id, command).then(

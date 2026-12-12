@@ -10,7 +10,13 @@ import { ROOM_ERROR_TYPE } from '@pkgs/room-root-shared-ts/types';
 
 export type RoomDispatch<S extends RoomState, Identity> = Pick<
   RoomModule<S, RoomCommandPayload, RoomEvent, Identity | string>,
-  'commands' | 'connections'
+  | 'initial'
+  | 'decide'
+  | 'reduce'
+  | 'audience'
+  | 'connections'
+  | 'effects'
+  | 'live'
 >;
 
 export type RoomAuthorizer<Identity> = {

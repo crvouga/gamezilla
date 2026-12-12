@@ -149,7 +149,7 @@ function retryLastCommand(world: LightCyclesWorld): void {
   if (last === undefined) return;
   const room = world.kit.clients.get(alice)?.room();
   if (room !== null && room !== undefined)
-    simulationDeviceRoom(room, alice).sendSignal(
+    simulationDeviceRoom(room, alice).live.send(
       SubmitSimulationInput(last.input)
     );
 }
@@ -178,7 +178,7 @@ export function forgeLightCyclesCommand(
   if (forgery === null) return;
   const room = world.kit.clients.get(forgery.sender)?.room();
   if (room !== null && room !== undefined)
-    simulationDeviceRoom(room, forgery.sender).sendSignal(
+    simulationDeviceRoom(room, forgery.sender).live.send(
       submission(world, forgery, latest)
     );
 }

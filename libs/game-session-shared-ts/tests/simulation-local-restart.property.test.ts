@@ -46,7 +46,7 @@ test('local published progress survives repeated process loss across tick partit
             expect(published.tick).toBe(tick);
             const saved = new Map(bytes);
             local.dispose();
-            room.destroy();
+            room.close();
             bytes = saved;
             room = await rig.connect('alice', localByteStorage(bytes));
             present(

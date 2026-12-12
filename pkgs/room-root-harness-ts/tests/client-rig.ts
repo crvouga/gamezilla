@@ -36,14 +36,9 @@ export async function openClient(
   let handles = 0;
   const module = {
     ...gameRoomModule,
-    commands: {
-      ...gameRoomModule.commands,
-      handleCommand: (
-        ...args: Parameters<typeof gameRoomModule.commands.handleCommand>
-      ) => {
-        handles += 1;
-        return gameRoomModule.commands.handleCommand(...args);
-      },
+    decide: (...args: Parameters<typeof gameRoomModule.decide>) => {
+      handles += 1;
+      return gameRoomModule.decide(...args);
     },
   };
   const room = await RoomClient.open<RoomState, Message, Message, string>({
@@ -72,7 +67,7 @@ export async function openClient(
 
 export function change(rig: ClientRig, by: Change): void {
   rig.changes.push(by);
-  rig.room.dispatch(by === 1 ? AddOne({}) : TakeOne({}));
+  rig.room.command(by === 1 ? AddOne({}) : TakeOne({}));
 }
 
 export function tallyEntry(seq: number, person: string, by: number): LogEntry {
@@ -122,5 +117,5 @@ export function commandId(rig: ClientRig, n: number): string {
 }
 
 export function nextSeq(rig: ClientRig): number {
-  return rig.room.getLastSeq() + 1;
+  return rig.room.diagnostics.sequence() + 1;
 }
