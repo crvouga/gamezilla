@@ -1,4 +1,5 @@
 import { BILLING_TABLES } from '@libs/billing-shared-ts/tables';
+import { chessPuzzlePlayerMoves } from '@libs/game-puzzle-shared-ts/rate-puzzle-attempt-mutation';
 import { GAME_PUZZLE_SUB } from '@libs/game-puzzle-shared-ts/sub';
 import type { TurnHarnessGame } from '@libs/game-session-harness-ts/harness-game';
 import {
@@ -64,6 +65,42 @@ async function insertStartsOf(
   }
 }
 
+const SOLVED_LINE = 'e2e4 e7e5';
+
+async function seedSolvedPuzzle(
+  db: SqlClient,
+  ownerId: string,
+  puzzleId: string
+): Promise<void> {
+  const at = '2024-01-01T00:00:00.000Z';
+  await db.run(sql`
+    INSERT INTO chess_puzzles (
+      id, fen, moves, rating, rating_deviation, position_key,
+      created_at, updated_at
+    ) VALUES (
+      ${puzzleId}, ${'8/8/8/8/8/8/8/8 w - - 0 1'}, ${SOLVED_LINE},
+      ${1500}, ${80}, ${puzzleId}, ${at}, ${at}
+    )
+    ON CONFLICT (id) DO NOTHING
+  `);
+  const moves = chessPuzzlePlayerMoves(SOLVED_LINE);
+  for (let index = 0; index < moves.length; index += 1) {
+    const uci = moves[index];
+    if (uci === undefined) continue;
+    await db.run(sql`
+      INSERT INTO chess_puzzle_interactions (
+        id, owner_id, puzzle_id, puzzle_rating, kind, solve_idx, uci,
+        at, activity_order, created_at, updated_at
+      ) VALUES (
+        ${`${ownerId}|${puzzleId}|moved|${String(index)}`}, ${ownerId},
+        ${puzzleId}, ${1500}, ${'moved'}, ${index * 2 + 1}, ${uci},
+        ${at}, ${index + 1}, ${at}, ${at}
+      )
+      ON CONFLICT (id) DO NOTHING
+    `);
+  }
+}
+
 function ratedResultServerLayer(game: TurnHarnessGame): DecisionLayer {
   const attempted = `${puzzleNamespaceOfGame(game)}attempted-puzzle`;
   const start = replayOperation(consumeQuota, (c) => ({
@@ -85,7 +122,10 @@ function ratedResultServerLayer(game: TurnHarnessGame): DecisionLayer {
   return serverEnforcementLayer({
     tables: [...BILLING_TABLES, ...GAME_PUZZLE_SUB.tables],
     reasons: DAILY_PUZZLE_LIMIT_REASONS,
-    seed: (c) => insertStartsOf(c.db, earlier, c.input, c.nowMs),
+    seed: async (c) => {
+      await insertStartsOf(c.db, earlier, c.input, c.nowMs);
+      await seedSolvedPuzzle(c.db, c.env.actorId, attempted);
+    },
     operationFor: () => allOperations([start, result]),
   });
 }

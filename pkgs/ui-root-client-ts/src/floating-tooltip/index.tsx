@@ -25,10 +25,9 @@ function computeTooltipPosition(args: {
     left = rect.left - size.width - 8;
     top = rect.top + (rect.height - size.height) / 2;
   }
-  return {
-    left: `${Math.max(8, Math.min(left, boundsWidth - size.width - 8))}px`,
-    top: `${Math.max(8, Math.min(top, boundsHeight - size.height - 8))}px`,
-  };
+  const x = Math.max(8, Math.min(left, boundsWidth - size.width - 8));
+  const y = Math.max(8, Math.min(top, boundsHeight - size.height - 8));
+  return { translate: `${x}px ${y}px` };
 }
 
 function useFloatingTooltipPosition(args: {
@@ -106,7 +105,7 @@ export function FloatingTooltip(props: {
       <div
         ref={bubble}
         class={[
-          'box fixed pointer-events-none w-max max-w-full',
+          'box fixed left-0 top-0 pointer-events-none w-max max-w-full',
           { [styles['floating-layer'] ?? '']: true },
         ]}
         style={position()}
