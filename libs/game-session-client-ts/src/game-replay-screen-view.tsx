@@ -338,15 +338,18 @@ export function GameReplayScreenView(
       }
       subtitle={<ReplaySubtitle {...props} />}
       actions={
-        <Button
-          title={<Trans>All games</Trans>}
-          size="sm"
-          variant="outline"
-          intent="neutral"
-          icon={ArrowLeftIcon}
-          onClick={() => props.onBack()}
-          dataSet={{ testid: 'game-history-review-back-to-list' }}
-        />
+        <StackHorizontal align="center" gap="xs">
+          <ReplayPracticeButton {...props} />
+          <Button
+            title={<Trans>All games</Trans>}
+            size="sm"
+            variant="outline"
+            intent="neutral"
+            icon={ArrowLeftIcon}
+            onClick={() => props.onBack()}
+            dataSet={{ testid: 'game-history-review-back-to-list' }}
+          />
+        </StackHorizontal>
       }
     >
       <FixedGameSession
@@ -359,7 +362,6 @@ export function GameReplayScreenView(
         {(information) => (
           <GameBoardStage
             information={information}
-            tools={<ReplayPracticeButton {...props} />}
             players={<ReplayPlayers {...props} />}
           >
             {props.board}
