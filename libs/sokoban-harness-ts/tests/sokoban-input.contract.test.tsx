@@ -71,7 +71,7 @@ test('the first arrow key moves when the player opens', () => {
   expect(actions).toEqual(['r']);
 });
 
-test('arrow keys, W A S D and the buttons send only moves the rules accept', () => {
+test('arrow keys, W A S D and tile actions send only moves the rules accept', () => {
   const { view, actions, board } = player();
   fireEvent.keyDown(board, { key: 'ArrowLeft' });
   flush();
@@ -81,12 +81,26 @@ test('arrow keys, W A S D and the buttons send only moves the rules accept', () 
   );
   fireEvent.keyDown(board, { key: 'ArrowRight' });
   fireEvent.keyDown(board, { key: 'd' });
-  fireEvent.click(view.getByTestId('sokoban-move-up'));
+  fireEvent.keyDown(board, { key: 'ArrowUp' });
   expect(actions).toEqual(['r', 'r']);
   expect(screen.queryByTestId('sokoban-refusal')).not.toBeNull();
   expect(view.getByTestId('sokoban-counts').getAttribute('data-pushes')).toBe(
     '2'
   );
+});
+
+test('a held arrow cannot leave extra steps behind a save', () => {
+  const { actions, board, setDisabled } = player();
+  setDisabled(true);
+  flush();
+  fireEvent.keyDown(board, { key: 'ArrowRight' });
+  for (let i = 0; i < 6; i++)
+    fireEvent.keyDown(board, { key: 'ArrowRight', repeat: true });
+  fireEvent.keyUp(board, { key: 'ArrowRight' });
+  setDisabled(false);
+  flush();
+  expect(actions).toEqual(['r']);
+  expect(screen.queryByTestId('sokoban-saving')).toBeNull();
 });
 
 test('moves pressed while one is being kept are sent in order once it lands', () => {
@@ -102,13 +116,12 @@ test('moves pressed while one is being kept are sent in order once it lands', ()
 });
 
 // regression: sokoban-wide-touch-screen-hides-steering
-test('a wide touch screen retains the named movement pad', () => {
-  const { view, actions } = player(1440);
-  fireEvent.click(view.getByRole('button', { name: 'Move right' }));
+test('a wide touch screen offers the push on the crate', () => {
+  const { view, actions, board } = player(1440);
+  const crate = view.getByRole('button', { name: /Push C1/ });
+  expect(board.contains(crate)).toBe(true);
+  fireEvent.click(crate);
   expect(actions).toEqual(['r']);
-  expect(view.getByTestId('sokoban-move').getAttribute('data-layout')).toBe(
-    'arrows'
-  );
 });
 
 // regression: sokoban-save-queue-silently-drops-fifth-direction
@@ -274,24 +287,15 @@ test('on a phone the board follows its tools, then the size a closed row, the no
 
 // regression: sokoban-direction-text-row
 // regression: sokoban-phone-puzzle-too-tall
-test('the moves are a large spatial pad of named icon buttons', () => {
-  const { view, actions } = player();
-  const pad = view.getByTestId('sokoban-move');
-  expect(pad.getAttribute('data-component')).toBe('DirectionPad');
-  expect(pad.getAttribute('data-size')).toBe('xl');
-  for (const [heading, name] of [
-    ['up', 'Move up'],
-    ['left', 'Move left'],
-    ['right', 'Move right'],
-    ['down', 'Move down'],
-  ] as const) {
-    const button = view.getByTestId(`sokoban-move-${heading}`);
-    expect(pad.contains(button)).toBe(true);
-    expect(button.getAttribute('aria-label')).toBe(name);
-    expect(button.textContent).toBe('');
-  }
-  fireEvent.click(view.getByTestId('sokoban-move-right'));
-  expect(actions).toEqual(['r']);
+test('a distant floor tap walks around crates without pushing', () => {
+  const { board, actions, view } = player(390, TWO_CRATES);
+  expect(view.queryByTestId('sokoban-move')).toBeNull();
+  board.getBoundingClientRect = () => new DOMRect(0, 0, 350, 300);
+  fireEvent.pointerDown(board, { clientX: 225, clientY: 225 });
+  fireEvent.pointerUp(board, { clientX: 225, clientY: 225 });
+  flush();
+  expect(actions).toEqual(['d', 'r', 'r', 'r']);
+  expect(view.getByTestId('sokoban-counts').dataset['pushes']).toBe('0');
 });
 
 // regression: sokoban-maximum-board-pieces-too-small
@@ -396,7 +400,7 @@ test('the close view chip is read on demand, not announced on every move', () =>
   expect(caption.closest('[aria-live]')).toBeNull();
 });
 
-test('the player shows no counts, hints or solved text, only the board and its pad', () => {
+test('the player shows no counts, hints or solved text, only the board', () => {
   const { view, board } = player();
   const words = (): string => view.container.textContent ?? '';
   expect(words()).not.toMatch(
@@ -410,20 +414,15 @@ test('the player shows no counts, hints or solved text, only the board and its p
   expect(view.queryByRole('button', { name: 'More puzzles' })).toBeNull();
 });
 
-test('a large board keeps its view switch and chip under the board, never over it', () => {
-  const { view, board } = player(390, MAXIMUM_BOARD);
-  const controls = view
-    .getByTestId('sokoban-playfield')
-    .querySelector('[data-playfield-slot="controls"]');
-  const switchButton = view.getByRole('button', { name: 'Look closer' });
-  expect(board.contains(switchButton)).toBe(false);
-  expect(controls?.contains(switchButton)).toBe(true);
-  fireEvent.click(switchButton);
-  const chip = view.getByTestId('sokoban-outside-view');
-  expect(board.contains(chip)).toBe(false);
-  expect(controls?.contains(chip)).toBe(true);
+test('the worker toggles focus without an external view switch', () => {
+  const { view, board, actions } = player(390, MAXIMUM_BOARD);
+  const robot = view.getByRole('button', { name: 'Look closer' });
+  expect(board.contains(robot)).toBe(true);
+  fireEvent.click(robot);
+  expect(view.getByTestId('sokoban-outside-view')).toBeTruthy();
   fireEvent.click(view.getByRole('button', { name: 'Show whole board' }));
   expect(view.queryByTestId('sokoban-outside-view')).toBeNull();
+  expect(actions).toEqual([]);
 });
 
 // regression: sokoban-saving-message-shifts-layout

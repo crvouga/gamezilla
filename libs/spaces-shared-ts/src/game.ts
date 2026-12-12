@@ -22,7 +22,9 @@ import type {
 import type { PuzzleContent } from '@pkgs/turn-game-shared-ts/puzzle-content';
 import type { Random } from '@pkgs/uuid-shared-ts/create-id';
 import type { JSX } from '@solidjs/web';
+import { GamesRoomAttr } from './games';
 import type { SpaceFeedProjector } from './space-feed';
+import { SpaceMembersRoomAttr } from './space-members-messages';
 
 export type GameRouterEntry<TCtx, TReturn> = {
   readonly namespace: MessageNamespace;
@@ -181,3 +183,10 @@ export type GameClientDefinition = {
   readonly MainMenu: (props: GameClientMenuProps) => JSX.Element;
   readonly SessionEffects?: () => JSX.Element;
 };
+
+export function gameRoomMembers(state: RoomState) {
+  return SpaceMembersRoomAttr.seats.from(state);
+}
+export function activeGameId(state: RoomState) {
+  return GamesRoomAttr.selected.from(state);
+}
