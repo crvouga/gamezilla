@@ -1,4 +1,3 @@
-/** Flat deck shared by the table and its miniature. Paths use a 24-unit square. */
 export const deck = {
   rail: 'var(--ui-color-game-hearts-canvas)',
   felt: 'var(--ui-color-game-hearts-surface)',

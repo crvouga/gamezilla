@@ -186,21 +186,21 @@ test('the pass-three-cards story stops before passing; another story sends the p
 });
 
 test('the table and cards tile print the same deck on the same felt', () => {
-  board({hand:'2C3DQS5H'});
-  const table=byTestId('hearts');
-  const tile=renderBoard(()=><GameTile motif="cards"/>).container;
+  board({ hand: '2C3DQS5H' });
+  const table = byTestId('hearts');
+  const tile = renderBoard(() => <GameTile motif="cards" />).container;
   for (const [role, color] of Object.entries(deck)) {
-    expect(table.style.getPropertyValue('--deck-'+role)).toBe(color);
+    expect(table.style.getPropertyValue('--deck-' + role)).toBe(color);
   }
-  for (const color of [deck.felt,deck.rail,deck.paper]) {
+  for (const color of [deck.felt, deck.rail, deck.paper]) {
     expect(tile.querySelector(`rect[fill="${color}"]`)).not.toBeNull();
   }
-  for (const [name,suit] of Object.entries(suits)) {
-    const path=table.querySelector(`button[data-suit="${name}"] path`);
+  for (const [name, suit] of Object.entries(suits)) {
+    const path = table.querySelector(`button[data-suit="${name}"] path`);
     expect(path?.getAttribute('d')).toBe(suit.path);
     expect(path?.getAttribute('fill')).toBe(suit.ink);
-    if(name==='hearts'||name==='spades'){
-      const miniature=tile.querySelector(`path[d="${suit.path}"]`);
+    if (name === 'hearts' || name === 'spades') {
+      const miniature = tile.querySelector(`path[d="${suit.path}"]`);
       expect(miniature?.parentElement?.getAttribute('fill')).toBe(suit.ink);
     }
   }

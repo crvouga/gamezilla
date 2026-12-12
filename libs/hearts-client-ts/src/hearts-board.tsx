@@ -243,11 +243,21 @@ function useHandCards(
   selection: () => readonly Card[],
   sending: () => boolean
 ) {
-  return createMemo(() =>
-    handCards(props, selection(), view()).map((card) =>
-      sending() ? { ...card, enabled: false } : card
-    )
-  );
+  const base = createMemo(() => handCards(props, [], view()));
+  return createMemo(() => {
+    const chosen: readonly string[] =
+      props.commitment === null ? selection() : [];
+    const locked = sending();
+    return base().map((card) => {
+      const picked = card.selected === false && chosen.includes(card.id);
+      if (!picked && !locked) return card;
+      return {
+        ...card,
+        selected: picked || card.selected,
+        enabled: !locked && card.enabled,
+      };
+    });
+  });
 }
 
 function useHeartsViews() {

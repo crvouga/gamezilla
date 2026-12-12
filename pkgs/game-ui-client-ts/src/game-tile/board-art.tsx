@@ -1,7 +1,7 @@
-import {deck,suits,type PlayingSuit} from '../playing-card';
 import { SvgFinish } from '@pkgs/ui-root-client-ts/create-icon';
 import type { JSX } from '@solidjs/web';
 import { createUniqueId, Show } from 'solid-js';
+import { deck, type PlayingSuit, suits } from '../playing-card';
 export const SCRIM = 'var(--ui-color-on-tint-scrim)';
 export const HIGHLIGHT = 'var(--ui-color-highlight)';
 
@@ -319,11 +319,21 @@ export function Fleet(): JSX.Element {
   );
 }
 
-function PlayingCard(props: { transform: string; suit: PlayingSuit }): JSX.Element {
+function PlayingCard(props: {
+  transform: string;
+  suit: PlayingSuit;
+}): JSX.Element {
   const pip = () => suits[props.suit];
   return (
     <g transform={props.transform} fill={pip().ink}>
-      <rect width="18" height="25" rx="2" fill={deck.paper} stroke={deck.rail} stroke-width=".6"/>
+      <rect
+        width="18"
+        height="25"
+        rx="2"
+        fill={deck.paper}
+        stroke={deck.rail}
+        stroke-width=".6"
+      />
       <path d={pip().path} transform="translate(3 7) scale(.5)" />
       <path d={pip().path} transform="translate(1.6 1.8) scale(.18)" />
       <path d={pip().path} transform="translate(16.4 23.2) scale(-.18)" />
@@ -333,10 +343,12 @@ function PlayingCard(props: { transform: string; suit: PlayingSuit }): JSX.Eleme
 
 /** The same paper and die-cut pips as the playable hand. */
 export function Cards(): JSX.Element {
-  return <>
-    <IconFrame fill={deck.rail}/>
-    <IconWell fill={deck.felt}/>
-    <PlayingCard transform="translate(5 9) rotate(-16 9 12)" suit="spades"/>
-    <PlayingCard transform="translate(17 6) rotate(13 9 12)" suit="hearts"/>
-  </>;
+  return (
+    <>
+      <IconFrame fill={deck.rail} />
+      <IconWell fill={deck.felt} />
+      <PlayingCard transform="translate(5 9) rotate(-16 9 12)" suit="spades" />
+      <PlayingCard transform="translate(17 6) rotate(13 9 12)" suit="hearts" />
+    </>
+  );
 }

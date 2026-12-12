@@ -1,4 +1,8 @@
-import {deck,suits as deckSuits,type PlayingSuit} from '@pkgs/game-ui-client-ts/playing-card';
+import {
+  deck,
+  suits as deckSuits,
+  type PlayingSuit,
+} from '@pkgs/game-ui-client-ts/playing-card';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import {
   emitCue,
@@ -121,9 +125,12 @@ function CardFace(props: { card: CardTableCard }): JSX.Element {
     <>
       <span class={styles['index']}>{props.card.rank}</span>{' '}
       <span aria-hidden="true" class={styles['suit']}>
-        <svg viewBox="0 0 24 24" focusable="false">
-        <title>{deckSuits[props.card.suit].symbol}</title>
-        <path d={deckSuits[props.card.suit].path} fill={deckSuits[props.card.suit].ink}/>
+        <svg viewBox="0 0 24 24">
+          <title>{deckSuits[props.card.suit].symbol}</title>
+          <path
+            d={deckSuits[props.card.suit].path}
+            fill={deckSuits[props.card.suit].ink}
+          />
         </svg>
       </span>{' '}
       <span class={styles['spoken']}>{props.card.suitName}</span>
@@ -265,8 +272,7 @@ function handCardStyle(
 ): JSX.CSSProperties {
   const place = handPlace(index, suits);
   return {
-    '--fan-rise': String(Math.abs(place.step - (Math.max(handSplit(suits),suits.length-handSplit(suits))-1)/2)),
-    '--fan-wide': String(Math.abs(index - (suits.length-1)/2)),
+    '--fan-wide': String(Math.abs(index - (suits.length - 1) / 2)),
     '--hand-row': String(place.row),
     '--hand-step': String(place.step),
     '--hand-narrow-row': String(Math.floor(index / NARROW_ROW)),
@@ -355,10 +361,21 @@ function HandCard(props: HandCardProps): JSX.Element {
   );
 }
 
+function sameList(previous: readonly string[], next: readonly string[]) {
+  return (
+    previous.length === next.length &&
+    next.every((item, i) => item === previous[i])
+  );
+}
+
 function Hand(props: HandProps): JSX.Element {
   let row: HTMLDivElement | undefined;
-  const ids = createMemo(() => props.hand.map((card) => card.id));
-  const suits = createMemo(() => props.hand.map((card) => card.suit));
+  const ids = createMemo(() => props.hand.map((card) => card.id), {
+    equals: sameList,
+  });
+  const suits = createMemo(() => props.hand.map((card) => card.suit), {
+    equals: sameList,
+  });
   const byId = createMemo(
     () => new Map(props.hand.map((card) => [card.id, card] as const))
   );
@@ -503,11 +520,14 @@ function HandTray(props: CardTableProps): JSX.Element {
     void props.center;
     return '';
   });
-  const reasons = createMemo(() => [
-    ...new Set(
-      props.hand.flatMap((card) => (card.refusal ? [card.refusal] : []))
-    ),
-  ]);
+  const reasons = createMemo(
+    () => [
+      ...new Set(
+        props.hand.flatMap((card) => (card.refusal ? [card.refusal] : []))
+      ),
+    ],
+    { equals: sameList }
+  );
   const reasonId = (reason: string): string | undefined => {
     if (reason !== '' && reason === props.handWaiting)
       return `${props.testId}-waiting`;
@@ -625,7 +645,14 @@ export function CardTable(props: CardTableProps): JSX.Element {
   return (
     <div
       class={styles['root']}
-      style={{'--deck-paper':deck.paper,'--deck-felt':deck.felt,'--deck-rail':deck.rail,'--deck-trim':deck.trim,'--deck-black':deck.black,'--deck-red':deck.red}}
+      style={{
+        '--deck-paper': deck.paper,
+        '--deck-felt': deck.felt,
+        '--deck-rail': deck.rail,
+        '--deck-trim': deck.trim,
+        '--deck-black': deck.black,
+        '--deck-red': deck.red,
+      }}
       data-hearts-table={props.hearts ? '' : undefined}
       ref={(element) => {
         props.hearts?.input.bind(element);

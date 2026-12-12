@@ -110,13 +110,13 @@ test('tab focus moving from the first card to the second does not cancel the nex
 });
 
 test('pickup preserves hand layout and pointer cancellation clears the offset', () => {
-  const {card}=passing();
-  card.style.translate='40px 90px';
-  contact(card,'pointerdown',[30,400]);
-  contact(card,'pointermove',[40,220]);
+  const { card } = passing();
+  card.style.translate = '40px 90px';
+  contact(card, 'pointerdown', [30, 400]);
+  contact(card, 'pointermove', [40, 220]);
   expect(card.style.translate).toBe('40px 90px');
   expect(card.style.transform).toBe('translate(10px, -180px)');
-  contact(card,'pointercancel',[40,220]);
+  contact(card, 'pointercancel', [40, 220]);
   expect(card.style.transform).toBe('');
   expect(card.style.translate).toBe('40px 90px');
   expect(card.getAttribute('aria-pressed')).toBe('false');

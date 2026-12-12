@@ -153,10 +153,12 @@ class TableContacts {
     const pickup = this.pickup;
     if (!pickup) return;
     if (!(this.suppress || distance(pickup.start, contact.at) >= 8)) return;
-    if (!this.suppress) pickup.card.setPointerCapture(e.pointerId);
-    this.suppress = true;
-    pickup.card.dataset['pickedUp'] = 'true';
-    this.root.dataset['dragging'] = 'true';
+    if (!this.suppress) {
+      pickup.card.setPointerCapture(e.pointerId);
+      this.suppress = true;
+      pickup.card.dataset['pickedUp'] = 'true';
+      this.root.dataset['dragging'] = 'true';
+    }
     pickup.card.style.transform = `translate(${contact.at.x - pickup.start.x}px, ${contact.at.y - pickup.start.y}px)`;
   }
   up(e: PointerEvent) {
