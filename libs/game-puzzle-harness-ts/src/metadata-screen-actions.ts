@@ -27,9 +27,9 @@ export const saveMetadataThroughScreen = defineAction({
     fireEvent.input(builderField(view, 'Description'), {
       target: { value: editor.body.description },
     });
-    fireEvent.input(builderField(view, 'Difficulty (optional)'), {
-      target: { value: editor.body.difficulty },
-    });
+    fireEvent.click(
+      await view.findByTestId(`content-difficulty-${editor.body.difficulty}`)
+    );
     const db = contentClient(s, clientId).db;
     try {
       await waitForContent(s, async () => {

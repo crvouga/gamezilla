@@ -4,6 +4,7 @@
   "tasks": {
     "src": {
       "dependsOn": [
+        "@libs/moderation-shared-ts#src",
         "@libs/permissions-client-ts#src",
         "@libs/search-shared-ts#src",
         "@libs/sub-client-ts#src",

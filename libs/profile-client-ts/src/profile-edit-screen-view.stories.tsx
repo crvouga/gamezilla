@@ -71,13 +71,11 @@ export const OpenUsername: Story = {
   },
 };
 
-/** The social profile rows open the About & location and Social privacy editors. */
+/** The social profile rows open the Location & play style and Social privacy editors. */
 export const OpenSocialProfile: Story = {
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement);
-    await userEvent.click(
-      await canvas.findByText('About, location & interests')
-    );
+    await userEvent.click(await canvas.findByText('Location & play style'));
     await expect(args.onOpenDetails).toHaveBeenCalledOnce();
     await userEvent.click(await canvas.findByText('Social privacy'));
     await expect(args.onOpenSocialPrivacy).toHaveBeenCalledOnce();

@@ -1,3 +1,4 @@
+import { withShippedModeration } from '@libs/moderation-client-ts/moderation-story.example';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { Notice } from '@pkgs/ui-root-client-ts/notice';
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
@@ -46,6 +47,7 @@ const meta = {
   title: 'Screens/Space/Enter and leave/Spaces home',
   component: SpacesScreenView,
   tags: ['autodocs'],
+  decorators: [withShippedModeration],
   parameters: {
     appRouter: true,
     controls: { exclude: ['spaces', 'notice', 'cardActions'] },

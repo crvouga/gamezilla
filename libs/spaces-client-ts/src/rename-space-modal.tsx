@@ -1,9 +1,10 @@
 import { useModeration } from '@libs/moderation-client-ts/moderation-context';
+import { storedText } from '@libs/moderation-shared-ts/user-written';
 import type { JSX } from '@solidjs/web';
 import { createEffect, createMemo, createSignal } from 'solid-js';
 import { RenameSpaceModalView } from './rename-space-modal-view';
 import { useRenameSpace } from './use-rename-space';
-import { SpaceField, useSpaceColumn } from './use-space-column';
+import { useSpaceTitle } from './use-space-column';
 
 export type RenameSpaceModalProps = {
   spaceId: string;
@@ -18,7 +19,7 @@ export type RenameSpaceModalProps = {
  * policy the rename mutation enforces.
  */
 export function RenameSpaceModal(props: RenameSpaceModalProps): JSX.Element {
-  const persistedTitle = useSpaceColumn(() => props.spaceId, SpaceField.title);
+  const persistedTitle = useSpaceTitle(() => props.spaceId);
   const renameSpace = useRenameSpace();
   const moderation = useModeration();
   const [value, setValue] = createSignal<string>('');
@@ -26,7 +27,7 @@ export function RenameSpaceModal(props: RenameSpaceModalProps): JSX.Element {
   createEffect(
     () =>
       props.visible && !persistedTitle.isLoading()
-        ? (persistedTitle.value() ?? '')
+        ? (storedText(persistedTitle.value()) ?? '')
         : undefined,
     (title) => {
       if (title !== undefined) setValue(title);

@@ -5,6 +5,7 @@ import {
   workingContentDraft,
 } from '@libs/game-puzzle-shared-ts/content-library';
 import type { ContentDraft } from '@libs/game-puzzle-shared-ts/content-types';
+import { storedText } from '@libs/moderation-shared-ts/user-written';
 import { currentAttemptView } from './attempt-observations';
 import { contentClient } from './content-actions';
 import type { ContentHarness } from './content-system';
@@ -18,8 +19,9 @@ function draftView(draft: ContentDraft | null) {
       draft !== null &&
       examplePuzzleContent.rules.validateDefinition(draft.definition).valid,
     described:
-      draft?.description === 'Connect the riverbanks' &&
-      draft.difficulty === 'Gentle',
+      draft !== null &&
+      storedText(draft.description) === 'Connect the riverbanks' &&
+      draft.difficulty === 'Hard',
   };
 }
 

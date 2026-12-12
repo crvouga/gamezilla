@@ -59,9 +59,7 @@ product:
     - { id: delete their account, context: profile, decided by: privacy-access }
     - { id: take a personal-data export, context: profile, decided by: privacy-access }
     - { id: edit their profile, context: profile, decided by: access }
-    - { id: post to their activity, context: profile, decided by: access }
     - { id: react to activity, context: profile, decided by: access }
-    - { id: delete an activity post, context: profile, decided by: activity-ownership }
     - { id: see a profile, context: profile, decided by: profile-audience }
     - { id: "see a profile's activity", context: profile, decided by: profile-audience }
     - { id: "see a profile's friends", context: profile, decided by: profile-audience }

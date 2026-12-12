@@ -105,8 +105,8 @@ function SocialChoices(props: ProfileEditScreenViewProps): JSX.Element {
       <MenuSection title={<Trans>Social profile & privacy</Trans>}>
         <Show when={props.onOpenDetails !== undefined}>
           <MenuRow
-            title={t`About, location & interests`}
-            caption={t`Bio, location and favorite games`}
+            title={t`Location & play style`}
+            caption={t`Where you are and how you like to play`}
             leading={<RulesArt />}
             onClick={() => props.onOpenDetails?.()}
             dataSet={{ testid: 'profile-edit-details' }}

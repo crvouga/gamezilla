@@ -75,8 +75,6 @@
         "@libs/auth-shared-ts#src",
         "@libs/moderation-client-ts#src",
         "@libs/moderation-shared-ts#src",
-        "@libs/permissions-client-ts#src",
-        "@libs/permissions-shared-ts#src",
         "@libs/profile-shared-ts#src",
         "@libs/sub-client-ts#src",
         "@libs/test-ids-shared-ts#src",

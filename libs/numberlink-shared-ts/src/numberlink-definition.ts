@@ -15,13 +15,16 @@ import {
   wasAccepted,
 } from './numberlink-types';
 
+const PAIR_LABEL = /^\d{1,3}$/;
+const DRAFT_PAIR_LABEL = /^\d{0,3}$/;
+
 const cellSchema = z
   .object({ x: z.number().int(), y: z.number().int() })
   .strict();
 const pairSchema = z
   .object({
     id: z.string().min(1).max(64),
-    label: z.string().trim().min(1).max(8),
+    label: z.string().trim().regex(PAIR_LABEL),
     color: z.enum(PAIR_COLORS),
     endpoints: z.tuple([cellSchema, cellSchema]),
   })
@@ -38,7 +41,9 @@ export const numberlinkDefinitionSchema = z
   .strict();
 
 export const numberlinkDraftSchema = numberlinkDefinitionSchema.extend({
-  pairs: z.array(pairSchema.extend({ label: z.string().max(8) })).max(200),
+  pairs: z
+    .array(pairSchema.extend({ label: z.string().regex(DRAFT_PAIR_LABEL) }))
+    .max(200),
 });
 
 function decodeNotation(text: string): Validation<NumberlinkDefinition> {
