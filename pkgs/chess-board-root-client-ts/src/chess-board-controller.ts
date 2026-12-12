@@ -1,4 +1,5 @@
 import { ChessGame } from '@pkgs/chess-board-core-shared-ts/game';
+import { xyToSquare } from '@pkgs/chess-board-core-shared-ts/geometry';
 import type {
   BoardOrientation,
   Square,
@@ -238,7 +239,18 @@ function createBoardPointer(
     userShapes: parts.userShapes,
     setCursor,
     drag,
-    hover: createHoverSquare(hoverEl, styles['hoverTouch'] ?? ''),
+    hover: createHoverSquare(
+      hoverEl,
+      styles['hoverTouch'] ?? '',
+      (col, row) => {
+        if (props.highlightLegalMoves === false) return false;
+        const square = xyToSquare(col, row, 8, parts.orientation());
+        return (
+          square !== null &&
+          parts.model.interaction().legalTargets.includes(square)
+        );
+      }
+    ),
     animator: parts.animator,
     motion: () => untrack(parts.motion),
     haptics: args.haptics,

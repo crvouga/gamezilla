@@ -106,6 +106,7 @@ function PromotionChoice(props: {
       }}
       type="button"
       aria-label={name()}
+      data-promotion-choice={props.kind}
       data-testid={chessBoardPromotionTestId(props.boardTestId, props.kind)}
       onClick={() => props.onPick(props.kind)}
     >
@@ -122,14 +123,29 @@ function PromotionChoice(props: {
   );
 }
 
-function PromotionStack(props: {
+function focusAdjacentChoice(
+  panel: HTMLElement,
+  target: EventTarget | null,
+  step: 1 | -1
+): void {
+  const choices = [
+    ...panel.querySelectorAll<HTMLElement>('[data-promotion-choice]'),
+  ];
+  const index = choices.findIndex((el) => el === target);
+  const start = index < 0 && step < 0 ? 0 : index;
+  choices[(start + step + choices.length) % choices.length]?.focus();
+}
+
+type PromotionStackProps = {
   readonly boardTestId: string;
   readonly layout: StackLayout;
   readonly color: PieceColor;
   readonly theme: BoardTheme;
   readonly onPick: (p: PromotionKind) => void;
   readonly onCancel: () => void;
-}): JSX.Element {
+};
+
+function PromotionStack(props: PromotionStackProps): JSX.Element {
   const cancel = () => (
     <CancelChip
       boardTestId={props.boardTestId}
@@ -153,6 +169,13 @@ function PromotionStack(props: {
         if (e.key === 'Escape') {
           e.preventDefault();
           props.onCancel();
+        } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+          e.preventDefault();
+          focusAdjacentChoice(
+            e.currentTarget,
+            e.target,
+            e.key === 'ArrowDown' ? 1 : -1
+          );
         }
       }}
     >

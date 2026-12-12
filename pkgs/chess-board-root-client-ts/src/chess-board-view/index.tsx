@@ -214,6 +214,7 @@ function BoardOverlays(args: BoardBodyArgs): JSX.Element {
       <ChessBoardOverlays
         ctrl={args.ctrl}
         boardTestId={args.boardTestId}
+        sound={args.props.sound !== false}
         size={args.props.size}
       />
     </>

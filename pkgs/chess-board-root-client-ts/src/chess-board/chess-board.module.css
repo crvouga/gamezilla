@@ -187,7 +187,7 @@
 }
 
 .hoverTouch {
-  box-shadow: inset 0 0 0 clamp(2px, 0.65cqw, 5px) var(--chess-focus-band);
+  box-shadow: inset 0 0 0 var(--ui-ring-band) var(--chess-focus-band);
 }
 
 .hoverTouch::after {
@@ -196,6 +196,11 @@
   inset: 8%;
   border: 2px solid var(--chess-sq-light);
   border-radius: var(--ui-radius-sm);
+}
+
+.hover[data-legal-drop] {
+  background-color: var(--chess-selected);
+  box-shadow: inset 0 0 0 var(--ui-ring-band) var(--chess-focus-band);
 }
 
 .coords {
@@ -263,6 +268,14 @@
 
 .promotion {
   z-index: 7;
+}
+
+.promotion [data-promotion-panel] {
+  box-shadow: var(--ui-elev-overlay);
+}
+
+.promotion [data-promotion-choice]:is(:hover, :focus-visible, :active) {
+  box-shadow: inset 0 0 0 var(--ui-ring-band) var(--chess-focus-band);
 }
 
 .promotionPiece {

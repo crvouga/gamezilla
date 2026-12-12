@@ -1,4 +1,7 @@
-import type { PieceCode } from '@pkgs/chess-board-core-shared-ts/types';
+import type {
+  PieceCode,
+  PieceType,
+} from '@pkgs/chess-board-core-shared-ts/types';
 import {
   carvedKnight,
   crownedKing,
@@ -9,7 +12,7 @@ import {
   figureViewBox,
 } from '@pkgs/game-ui-client-ts/checkered-art';
 
-const figures: Record<PieceCode[1], Figure> = {
+const figures: Record<PieceType, Figure> = {
   k: crownedKing,
   n: carvedKnight,
   p: {
@@ -25,24 +28,33 @@ const figures: Record<PieceCode[1], Figure> = {
     cuts: 'M18 31H30M16 36H32',
   },
   q: {
-    body: 'M8 13L18 22L16 9L24 19L32 9L30 22L40 13L34 32V36L38 39V42H10V39L14 36V32Z',
+    body: 'M7 14L16 22L14 10L21 18L24 5L27 18L34 10L32 22L41 14L34 32V36L38 39V42H10V39L14 36V32Z',
     cuts: 'M14 30Q24 27 34 30M15 35H33',
   },
 };
 
-const backgrounds = new Map<PieceCode, string>();
-
-/** One decoded image per role and side, shared by every board and ghost. */
-export function figureBackground(code: PieceCode): string {
-  const cached = backgrounds.get(code);
-  if (cached !== undefined) return cached;
-  const shape = figures[code[1] ?? ''];
-  if (!shape) return 'none';
-  const white = code.startsWith('w');
+function sprite(shape: Figure, white: boolean): string {
   const fill = white ? figurePaper : figureInk;
   const edge = white ? figureInk : figurePaper;
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${figureViewBox}" stroke="${edge}" stroke-width="${figureStroke}" stroke-linejoin="round" stroke-linecap="round"><path fill="${fill}" d="${shape.body}"/><path fill="none" d="${shape.cuts}"/></svg>`;
-  const image = `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
-  backgrounds.set(code, image);
-  return image;
+  return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+}
+
+const backgrounds: Record<PieceCode, string> = {
+  wp: sprite(figures.p, true),
+  wn: sprite(figures.n, true),
+  wb: sprite(figures.b, true),
+  wr: sprite(figures.r, true),
+  wq: sprite(figures.q, true),
+  wk: sprite(figures.k, true),
+  bp: sprite(figures.p, false),
+  bn: sprite(figures.n, false),
+  bb: sprite(figures.b, false),
+  br: sprite(figures.r, false),
+  bq: sprite(figures.q, false),
+  bk: sprite(figures.k, false),
+};
+
+export function figureBackground(code: PieceCode): string {
+  return backgrounds[code];
 }

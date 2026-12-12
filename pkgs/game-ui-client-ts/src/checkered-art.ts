@@ -1,7 +1,5 @@
 import { COLOR_PALETTES } from '@pkgs/ui-root-shared-ts/color-palette';
 
-// SVG background images live outside the document's CSS cascade. Use the
-// same opaque, scheme-independent inks for the inline miniature and sprites.
 export const figurePaper = COLOR_PALETTES.dark.boardCardFace;
 export const figureInk = COLOR_PALETTES.dark.boardCardInk;
 export const figureViewBox = '0 0 48 48';
@@ -15,6 +13,6 @@ export const crownedKing: Figure = {
 };
 
 export const carvedKnight: Figure = {
-  body: 'M10 42V38L13 35Q14 30 22 25L24 20L14 26L7 23L8 19L17 10L18 4L24 9L29 6L30 11Q40 16 38 35L40 39V42Z',
-  cuts: 'M17 16L19 15M28 14Q35 20 33 31M14 36H36',
+  body: 'M10 42V38L13 35Q14 30 22 25L24 20L14 26L7 23L8 19L17 10L18 4L24 9L29 6L30 11Q39 16 36 35L38 39V42Z',
+  cuts: 'M17 16L19 15M28 14Q35 20 33 31M14 36H34',
 };

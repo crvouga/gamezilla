@@ -101,7 +101,9 @@ export function createPieceDrag(classes: PieceDragClasses): PieceDrag {
       geometry = dragGeometry(args.cellPx, args.touch);
       x = args.clientX;
       y = args.clientY;
-      avatar.style.backgroundImage = args.element.style.backgroundImage;
+      if (avatar.dataset['piece'] !== args.element.dataset['piece']) {
+        avatar.style.backgroundImage = args.element.style.backgroundImage;
+      }
       avatar.dataset['piece'] = args.element.dataset['piece'] ?? '';
       avatar.classList.toggle(classes.avatarTouch, args.touch);
       const side = `${geometry.cellPx * geometry.zoom}px`;
@@ -150,7 +152,8 @@ export type HoverSquare = {
 
 export function createHoverSquare(
   element: () => HTMLElement | undefined,
-  touchClass: string
+  touchClass: string,
+  isTarget?: (column: number, row: number) => boolean
 ): HoverSquare {
   let shown = -1;
   return {
@@ -160,12 +163,14 @@ export function createHoverSquare(
       if (node === undefined || cell === shown) return;
       if (shown < 0) node.style.visibility = 'visible';
       shown = cell;
+      if (isTarget) node.toggleAttribute('data-legal-drop', isTarget(col, row));
       node.style.transform = `translate(${col * 100}%, ${row * 100}%)`;
     },
     hide() {
       const node = element();
       if (node === undefined || shown < 0) return;
       shown = -1;
+      node.removeAttribute('data-legal-drop');
       node.style.visibility = 'hidden';
     },
     setTouch(touch) {

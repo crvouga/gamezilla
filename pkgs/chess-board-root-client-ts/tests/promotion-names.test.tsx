@@ -29,3 +29,21 @@ test('a7 to a8 offers visible named promotions and cancellation before committin
   expect(board.moves).toEqual(['a7a8']);
   board.unmount();
 });
+
+test('promotion arrows wrap in visual order without committing a move', () => {
+  const board = mountBoard({ fen: '7k/P7/8/8/8/8/8/7K w - - 0 1' });
+  try {
+    for (const square of ['a7', 'a8'] as const) {
+      board.down({ square });
+      board.up({ square });
+    }
+    const choice = (name: string) => screen.getByRole('button', { name });
+    fireEvent.keyDown(choice('Queen'), { key: 'ArrowUp' });
+    expect(document.activeElement).toBe(choice('Knight'));
+    fireEvent.keyDown(choice('Knight'), { key: 'ArrowDown' });
+    expect(document.activeElement).toBe(choice('Queen'));
+    expect(board.moves).toEqual([]);
+  } finally {
+    board.unmount();
+  }
+});

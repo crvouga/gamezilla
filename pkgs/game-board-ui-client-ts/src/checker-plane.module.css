@@ -1,4 +1,3 @@
-/* Two cells per repeat, with a light square in the top left. */
 .plane {
   background-color: var(--checker-light);
   background-image: repeating-conic-gradient(

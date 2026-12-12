@@ -3,6 +3,7 @@ import {
   chessBoardProbeTestId,
   probeForBoardPosition,
 } from '@pkgs/chess-board-core-shared-ts/probe';
+import { useGameCuePort } from '@pkgs/turn-game-client-ts/game-cue-port';
 import { COMPONENT_IDS_ENABLED } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
 import { type Accessor, createMemo, Show } from 'solid-js';
@@ -59,10 +60,12 @@ function ChessBoardProbe(args: {
  * builds, so production pays nothing for it.
  */
 export function ChessBoardOverlays(args: {
+  readonly sound: boolean;
   readonly ctrl: BoardController;
   readonly boardTestId: Accessor<string>;
   readonly size: number | undefined;
 }): JSX.Element {
+  const cues = useGameCuePort();
   const pending = () => args.ctrl.model.interaction().pendingPromotion;
   return (
     <>
@@ -82,6 +85,7 @@ export function ChessBoardOverlays(args: {
             onCancel={() => {
               const square = p().from;
               args.ctrl.model.actions.cancelPromotion();
+              if (args.sound) cues.play('deselect');
               args.ctrl.focusSquare(square);
             }}
           />
