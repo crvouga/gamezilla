@@ -50,8 +50,8 @@ test('pressing a cell places the selected ship with its bow there, across by def
 test('rotate turns the next placement down, and the five ships make the canonical fleet', () => {
   const board = setupBoard();
   fireEvent.click(cell('a1'));
-  fireEvent.click(byTestId('setup-rotate'));
-  expect(byTestId('setup-rotate').textContent).toBe('Rotate across');
+  fireEvent.click(byTestId('setup-ship-battleship'));
+  expect(byTestId('setup-guidance').textContent).toContain('down');
   fireEvent.click(cell('a3'));
   expect(board.setup()).toBe('fleet:carrier@a1h;battleship@a3v');
   fireEvent.click(cell('c3'));
@@ -67,9 +67,9 @@ test('rotate turns the next placement down, and the five ships make the canonica
 });
 
 test('an overlapping placement is refused with its reason and leaves the fleet unchanged', () => {
-  const board = setupBoard('fleet:carrier@a1h');
-  fireEvent.click(cell('c1'));
-  expect(board.setup()).toBe('fleet:carrier@a1h');
+  const board = setupBoard('fleet:carrier@b1h');
+  fireEvent.click(cell('a1'));
+  expect(board.setup()).toBe('fleet:carrier@b1h');
   expect(board.changes).toEqual([]);
   const refusal = byTestId('setup-refusal');
   expect(refusal.getAttribute('role')).toBe('alert');
@@ -107,38 +107,43 @@ test('the preview marks the cells a placement would cover, and which it cannot',
 });
 
 // regression: battleship-preview-over-placed-ship
-test('a preview over a placed ship reads as refused and the guidance says the spot is taken', () => {
+test('hovering a hull never paints a refused preview for the next ship', () => {
   setupBoard('fleet:carrier@b2h');
   fireEvent.focus(cell('b2'));
-  for (const id of ['b2', 'c2', 'd2', 'e2']) {
-    expect(cell(id).getAttribute('data-emphasis')).toBe('refused');
-    expect(tone(id)).toBe('alert');
-    expect(cell(id).textContent).toBe('⊘');
-  }
-  expect(cell('b2').getAttribute('aria-label')).toBe('B2: Carrier');
-  expect(tone('f2')).toBe('occupied');
-  expect(byTestId('setup-guidance').textContent).toBe(
-    'The Battleship cannot go there: it would overlap the Carrier. That spot is taken: choose another bow cell or rotate.'
-  );
-  expect(document.querySelector('[data-testid="setup-refusal"]')).toBeNull();
-  fireEvent.focus(cell('b4'));
-  expect(byTestId('setup-guidance').textContent).toContain(
-    'Tap its first cell to place it'
-  );
+  expect(tone('b2')).toBe('occupied');
+  expect(cell('b2')).toHaveAttribute('aria-label', 'B2: Carrier');
+  fireEvent.focus(cell('a2'));
+  expect(tone('a2')).toBe('alert');
+  expect(byTestId('setup-guidance').textContent).toContain('overlap');
+});
+
+test('tap any segment to rotate, refusing collisions and edge rotations atomically', () => {
+  const board = setupBoard('fleet:carrier@a1h;battleship@a3h;destroyer@i10h');
+  fireEvent.click(cell('c1'));
+  expect(byTestId('setup-refusal')).toHaveTextContent('overlap');
+  fireEvent.click(cell('j10'));
+  expect(byTestId('setup-refusal')).toHaveTextContent('run off');
+  expect(board.changes).toEqual([]);
+  fireEvent.click(cell('c3'));
+  expect(board.setup()).toContain('battleship@a3v');
+  fireEvent.click(cell('a6'));
+  expect(board.setup()).toContain('battleship@a3h');
+  fireEvent.keyDown(cell('a3'), { key: 'Delete' });
+  expect(board.setup()).not.toContain('battleship');
 });
 
 test('placing a placed ship again moves it; rotating it in place is refused off the board', () => {
   const board = setupBoard('fleet:carrier@a1h;battleship@a3h');
-  fireEvent.click(byTestId('setup-ship-carrier'));
+  fireEvent.keyDown(cell('a1'), { key: ' ' });
   fireEvent.click(cell('a5'));
   expect(board.setup()).toBe('fleet:carrier@a5h;battleship@a3h');
-  fireEvent.click(byTestId('setup-ship-carrier'));
-  fireEvent.click(byTestId('setup-rotate'));
+  fireEvent.keyDown(cell('a5'), { key: ' ' });
+  fireEvent.click(cell('b5'));
   expect(board.setup()).toBe('fleet:carrier@a5v;battleship@a3h');
-  fireEvent.click(cell('a8'));
+  fireEvent.click(cell('a10'));
   expect(board.setup()).toBe('fleet:carrier@a5v;battleship@a3h');
   expect(byTestId('setup-refusal').textContent).toContain('run off the board');
-  fireEvent.click(byTestId('setup-remove'));
+  fireEvent.keyDown(cell('a5'), { key: ' ' });
   expect(board.setup()).toBe('fleet:battleship@a3h');
 });
 
@@ -155,7 +160,7 @@ test('the keyboard selects a cell with arrows, rotates with R and places with En
   expect(document.activeElement).toBe(cell('b2'));
   expect(cell('b2').tabIndex).toBe(0);
   fireEvent.keyDown(cell('b2'), { key: 'r' });
-  expect(byTestId('setup-rotate').textContent).toBe('Rotate across');
+  expect(byTestId('setup-guidance').textContent).toContain('down');
   fireEvent.keyDown(cell('b2'), { key: 'End' });
   expect(document.activeElement).toBe(cell('j2'));
   fireEvent.keyDown(cell('j2'), { key: 'Home' });
@@ -180,7 +185,6 @@ test('a locked setup hides editing controls and says why', () => {
   expect(
     document.querySelector('[data-testid="setup-ship-battleship"]')
   ).toBeNull();
-  expect(byTestId('setup-enlarge').hasAttribute('disabled')).toBe(false);
   fireEvent.click(cell('a5'));
   fireEvent.keyDown(cell('a5'), { key: 'r' });
   expect(board.setup()).toBe('fleet:carrier@a1h');
@@ -194,28 +198,26 @@ test("the placing progress has its own id, leaving `<testId>-status` to the scre
   expect(byTestId('setup-progress').getAttribute('role')).toBe('status');
 });
 
-test('enlarged completed fleet names its fields and offers repositioning instead of Select', () => {
+test('a completed fleet can return a ship to the reserve from the grid', () => {
   // regression: battleship-placement-unlabeled-complete-selection
   setupBoard(
     'fleet:carrier@a1h;battleship@a3v;cruiser@c3v;submarine@e3v;destroyer@g3v'
   );
-  fireEvent.click(byTestId('setup-enlarge'));
-  const board = byTestId('setup');
-  expect(
-    board.querySelector('button[aria-label^="Ship to place:"]')
-  ).not.toBeNull();
-  expect(board.textContent).toContain('Choose region');
-  expect(
-    board.querySelector('button[aria-label^="Ship to place:"]')?.textContent
-  ).toContain('Choose a ship to reposition');
-  expect(board.textContent).not.toContain('Select...');
-  expect(
-    board.querySelectorAll('[data-component="CellGridBoard"]').length
-  ).toBe(2);
-  expect(byTestId('setup-grid').closest('[inert]')).not.toBeNull();
-  fireEvent.click(byTestId('setup-enlarge'));
+  expect(byTestId('setup-ship-destroyer')).toHaveAttribute('data-bow', 'g3');
   expect(byTestId('setup-grid').closest('[inert]')).toBeNull();
-  fireEvent.click(byTestId('setup-ship-destroyer'));
-  fireEvent.click(byTestId('setup-remove'));
+  fireEvent.keyDown(cell('g3'), { key: 'Delete' });
   expect(byTestId('setup-progress').textContent).toContain('4 of 5');
+});
+
+test('moving a placement preview retains the mounted fleet', () => {
+  setupBoard('fleet:carrier@a1h');
+  const carrier = () => document.querySelector('[data-ship-class="carrier"]');
+  const original = carrier();
+  expect(original).toBeTruthy();
+  fireEvent.focus(cell('b2'));
+  expect(cell('b2').getAttribute('data-emphasis')).toBe('preview');
+  expect(carrier()).toBe(original);
+  fireEvent.focus(cell('c1'));
+  expect(cell('c1').getAttribute('data-emphasis')).toBe('none');
+  expect(carrier()).toBe(original);
 });

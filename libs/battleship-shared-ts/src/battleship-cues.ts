@@ -3,9 +3,9 @@ import type {
   TableCue,
 } from '@pkgs/turn-game-shared-ts/game-cue';
 import {
-  parseShotAction,
   readBattleshipPosition,
   type ShotOutcome,
+  strongestShot,
 } from './battleship-position';
 
 const OUTCOME_CUES: Readonly<Record<ShotOutcome, TableCue>> = {
@@ -26,7 +26,7 @@ export function battleshipCues(
   const before = actionsOf(transition.before);
   const after = actionsOf(transition.after);
   const fired = after.at(-1);
-  const shot = fired === undefined ? null : parseShotAction(fired);
+  const shot = fired === undefined ? null : strongestShot(fired);
   if (shot === null || after.length !== before.length + 1) return [];
   return ['shot-fired', OUTCOME_CUES[shot.outcome]];
 }
