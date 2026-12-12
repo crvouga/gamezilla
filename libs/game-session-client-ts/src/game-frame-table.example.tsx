@@ -254,6 +254,11 @@ function tableRecord(props: TableProps): FrameRecord {
   };
 }
 
+function reviewableTable(props: TableProps, viewer: () => GameSide | null) {
+  const [reviewing, setReviewing] = createSignal(false);
+  return { session: sessionBoard(props, viewer, reviewing), setReviewing };
+}
+
 function tableShape(props: TableProps): FrameTable['shape'] {
   if (props.presentation.frame.boardSeats === true) return 'board';
   return props.sides.length > 2 ? 'rail' : 'strip';
@@ -290,11 +295,6 @@ function sessionBoard(
       useDeviceBoardProps(board, () => props.presentation.canFlip)
     );
   });
-}
-
-function reviewableTable(props: TableProps, viewer: () => GameSide | null) {
-  const [reviewing, setReviewing] = createSignal(false);
-  return { session: sessionBoard(props, viewer, reviewing), setReviewing };
 }
 
 function GameFrameTable(props: TableProps): JSX.Element {
