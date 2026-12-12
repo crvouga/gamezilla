@@ -49,7 +49,9 @@ export function GameActionButton(props: {
       get success() {
         return props.successLabel;
       },
-      error: t`Couldn't do that`,
+      get error() {
+        return t`Couldn't do that`;
+      },
     },
     get disabled() {
       return props.disabled;

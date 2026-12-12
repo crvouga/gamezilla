@@ -5,7 +5,10 @@ import {
   ROBIN,
 } from '@libs/spaces-client-ts/spaces-story.example';
 import { useSpaceSessionStatus } from '@pkgs/space-ui-client-ts/space-shell';
-import type { GameFrameBoardProps } from '@pkgs/turn-game-shared-ts/game-frame';
+import {
+  frameOffersDraws,
+  type GameFrameBoardProps,
+} from '@pkgs/turn-game-shared-ts/game-frame';
 import type {
   GameBoardProps,
   GamePresentation,
@@ -28,6 +31,7 @@ import type {
   FrameClock,
   FrameConnection,
   FramePhase,
+  FramePlay,
   FramePlaySeat,
   FrameRecord,
   FrameResult,
@@ -86,6 +90,7 @@ export type GameTableStory = {
       }
     | undefined;
   readonly connection?: FrameConnection | undefined;
+  readonly drawOfferedBy?: GameSide | undefined;
 };
 
 const HOLDERS = {
@@ -264,6 +269,36 @@ function tableShape(props: TableProps): FrameTable['shape'] {
   return props.sides.length > 2 ? 'rail' : 'strip';
 }
 
+function tableDrawOffer(
+  props: TableProps,
+  seated: boolean
+): Partial<Pick<FramePlay, 'drawOffered' | 'drawOfferer' | 'canAnswerDraw'>> {
+  const by = props.drawOfferedBy;
+  if (by === undefined) return {};
+  return {
+    drawOffered: true,
+    drawOfferer: { person: HOLDERS[by].id, plainName: HOLDERS[by].name },
+    canAnswerDraw: seated,
+  };
+}
+
+function tablePlay(
+  props: TableProps,
+  seated: boolean,
+  actions: Parameters<typeof frameActionItems>[0]
+): FramePlay {
+  return {
+    ...FRAME_NO_PLAY,
+    ...tableDrawOffer(props, seated),
+    canOfferDraw:
+      seated &&
+      frameOffersDraws(props.presentation.frame, props.board.position) &&
+      props.drawOfferedBy === undefined,
+    canResign: seated,
+    ...frameActionItems(actions, props.board.testId),
+  };
+}
+
 function sessionBoard(
   props: TableProps,
   viewer: () => GameSide | null,
@@ -335,12 +370,7 @@ function GameFrameTable(props: TableProps): JSX.Element {
         over() ? null : (session.line?.() ?? null)
       )}
       table={tableSeats(props, near())}
-      play={{
-        ...FRAME_NO_PLAY,
-        canOfferDraw: seated() && props.presentation.frame.drawOffers,
-        canResign: seated(),
-        ...frameActionItems(session.actions(), props.board.testId),
-      }}
+      play={tablePlay(props, seated(), session.actions())}
       result={
         props.ending === undefined ? null : tableResult(props, props.ending)
       }
@@ -383,7 +413,11 @@ export function renderGameTable(
 export function GameSetupPlace(props: {
   readonly title: string;
   readonly setupBoard: JSX.Element;
+  readonly complete?: boolean | undefined;
+  readonly locked?: boolean | undefined;
 }): JSX.Element {
+  const complete = (): boolean => props.complete === true;
+  const locked = (): boolean => props.locked === true;
   return (
     <FramePrivateSetupSheet
       {...frameArgs()}
@@ -395,11 +429,11 @@ export function GameSetupPlace(props: {
       onClose={() => undefined}
       title={props.title}
       setup={setup(FRAME_CONFIGURING.setup?.seats ?? [], {
-        privateSetup: { complete: false, locked: false },
+        privateSetup: { complete: complete(), locked: locked() },
         start: {
           reason: { kind: 'unready', count: 1 },
           hostStarts: false,
-          readiness: { ready: false, blocked: true },
+          readiness: { ready: locked(), blocked: !complete() },
           canStart: true,
         },
       })}

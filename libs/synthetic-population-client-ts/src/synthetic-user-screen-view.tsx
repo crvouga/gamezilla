@@ -159,6 +159,7 @@ function SyntheticUserInspector(
       fallback={
         <ContentScreen
           screenId="synthetic-user"
+          width="list"
           breadcrumbs={breadcrumbs()}
           actions={actions()}
         >

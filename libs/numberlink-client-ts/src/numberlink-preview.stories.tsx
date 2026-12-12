@@ -23,3 +23,6 @@ type Story = StoryObj<typeof meta>;
 
 /** The puzzle as published: endpoints only, no paths. */
 export const Default: Story = {};
+
+/** A puzzle this app cannot read says so instead of showing an empty space. */
+export const Unreadable: Story = { args: { definition: 'not a drawing' } };

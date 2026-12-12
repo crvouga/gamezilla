@@ -33,7 +33,7 @@ export type SelectTriggerProps<T extends SelectValue> = {
  */
 export function SelectLabel(props: { label: JSX.Element }): JSX.Element {
   return (
-    <SelectParts.Label class="text textCaption mb-1 text-text-secondary">
+    <SelectParts.Label class="text textLabel mb-1">
       {props.label}
     </SelectParts.Label>
   );

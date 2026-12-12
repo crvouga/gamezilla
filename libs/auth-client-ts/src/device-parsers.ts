@@ -17,6 +17,17 @@ export function formatTimestamp(value: string | null): string {
   }).format(ms);
 }
 
+const PLATFORM_NAMES: Readonly<Record<string, string>> = {
+  web: 'Web',
+  ios: 'iOS',
+  android: 'Android',
+};
+
+export function formatPlatform(platform: string | null): string {
+  if (platform === null) return EM_DASH;
+  return PLATFORM_NAMES[platform.toLowerCase()] ?? platform;
+}
+
 export function formatOsLine(
   osName: string | null,
   osVersion: string | null

@@ -1,10 +1,10 @@
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import {
-  ActivityIcon,
+  DoorOpenIcon,
   Gamepad2Icon,
   PowerIcon,
 } from '@pkgs/ui-root-client-ts/icons';
-import { expect, fn, userEvent, within } from 'storybook/test';
+import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
 import { SpaceStoppedScreenView } from './space-stopped-screen-view';
 import { LONG_NAME } from './spaces-story.example';
@@ -32,7 +32,10 @@ export const UnknownHost: Story = {
   args: { title: 'avery’s space', hostName: '' },
 };
 
-/** Long titles and host names wrap in the body and truncate in the crumb. */
+/**
+ * Long titles and host names wrap in the body and truncate in the crumb; the
+ * message sits centred near the top, as on every space that cannot go on.
+ */
 export const LongContent: Story = {
   args: {
     title:
@@ -50,7 +53,7 @@ export const LongContent: Story = {
     await expect(
       Math.abs(heading.left + heading.right - frame.left - frame.right)
     ).toBeLessThan(3);
-    await expect(heading.top).toBeGreaterThan(frame.top + frame.height / 4);
+    await expect(heading.top).toBeLessThan(frame.top + frame.height / 2);
   },
 };
 
@@ -66,7 +69,7 @@ export const BackToSpaces: Story = {
 /** What this device kept of the space: the game it was on and its activity. */
 export const WithHistory: Story = {
   args: {
-    lastGame: 'Word Ladder',
+    lastGame: 'Word Tiles',
     days: [
       {
         key: 'today',
@@ -74,24 +77,24 @@ export const WithHistory: Story = {
         rows: [
           {
             id: '3:0',
-            text: 'The space ended',
+            text: 'The space stopped',
             time: '6:15 AM',
             icon: PowerIcon,
             tone: 'warning',
           },
           {
             id: '2:0',
-            text: 'avery chose Word Ladder',
+            text: 'avery chose Word Tiles',
             time: '6:12 AM',
             icon: Gamepad2Icon,
-            tone: 'neutral',
+            tone: 'brand',
           },
           {
             id: '1:0',
             text: 'jordan joined',
             time: '6:10 AM',
-            icon: ActivityIcon,
-            tone: 'neutral',
+            icon: DoorOpenIcon,
+            tone: 'success',
           },
         ],
       },
@@ -101,9 +104,18 @@ export const WithHistory: Story = {
     const canvas = within(canvasElement);
     await expect(
       await canvas.findByTestId(Handles.spaceStoppedLastGame)
-    ).toHaveTextContent('It stopped while on Word Ladder');
-    await expect(
-      canvas.getByTestId(Handles.spaceActivityList).querySelectorAll('li')
-    ).toHaveLength(3);
+    ).toHaveTextContent('It stopped while on Word Tiles');
+    const list = canvas.getByTestId(Handles.spaceActivityList);
+    await waitFor(() =>
+      expect(
+        [...list.querySelectorAll('[data-component="TimelineEntry"]')].map(
+          (row) => row.textContent ?? ''
+        )
+      ).toEqual([
+        expect.stringContaining('The space stopped'),
+        expect.stringContaining('avery chose Word Tiles'),
+        expect.stringContaining('jordan joined'),
+      ])
+    );
   },
 };

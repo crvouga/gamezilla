@@ -1,4 +1,3 @@
-import { fn } from 'storybook/test';
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
 import { CatalogueLoadScreenView } from './catalogue-load-screen-view';
 import {
@@ -19,19 +18,12 @@ const meta = {
       exclude: ['frame', 'copy', 'place', 'denial', 'job', 'source'],
     },
   },
-  args: {
-    ...STORY_LOAD_ARGS,
-    frame: {
-      kind: 'routed',
-      parent: { name: 'Settings', href: '/more' },
-      onBack: fn(),
-    },
-  },
+  args: STORY_LOAD_ARGS,
 } satisfies Meta<typeof CatalogueLoadScreenView>;
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** The loader on its own page under Settings: the page's bar names it. */
+/** The loader on its own page under Puzzle catalogues: the page's bar names it. */
 export const Load: Story = { args: { stage: 'loading', job: STORY_LOAD_JOB } };
 
 /** The file's place on the page: its trail leads back to the loader. */

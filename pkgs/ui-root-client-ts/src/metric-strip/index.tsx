@@ -13,7 +13,11 @@ export type MetricStripProps = {
   readonly metrics: readonly SummaryMetric[];
   readonly 'aria-label': string;
   readonly dataSet?: ComponentDataSet;
+  /** `md` fits two tiles across a phone, for longer captions; default `sm`. */
+  readonly tileMinWidth?: 'sm' | 'md' | undefined;
 };
+
+const TILE_MIN_WIDTH = { sm: '104px', md: '152px' } as const;
 
 /**
  * A row of equal stat tiles, wrapping when they no longer fit: a caption,
@@ -26,17 +30,17 @@ export function MetricStrip(props: MetricStripProps): JSX.Element {
       aria-label={props['aria-label']}
       class="grid m-0 gap-2"
       style={{
-        'grid-template-columns': 'repeat(auto-fit, minmax(104px, 1fr))',
+        'grid-template-columns': `repeat(auto-fit, minmax(${TILE_MIN_WIDTH[props.tileMinWidth ?? 'sm']}, 1fr))`,
       }}
       {...dataAttrs({ component: 'MetricStrip', ...props.dataSet })}
     >
       <For each={props.metrics}>
         {(metric) => (
           <div
-            class="box gap-1 min-w-0 rounded-card bg-surface px-3 py-3"
+            class="grid grid-rows-subgrid row-span-3 gap-1 min-w-0 rounded-card bg-surface px-3 py-3"
             data-testid={metric.testId}
           >
-            <dt class="text textCaption line-clamp-1">{metric.label}</dt>
+            <dt class="text textCaption line-clamp-2">{metric.label}</dt>
             <dd class="text textStat m-0">{metric.value}</dd>
             <dd class="text textFootnote m-0">{metric.detail}</dd>
           </div>

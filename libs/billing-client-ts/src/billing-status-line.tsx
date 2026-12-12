@@ -72,6 +72,8 @@ export function BillingStatusLine(props: LineProps): JSX.Element {
       : props.formatDate(props.view.periodEndMs);
   const days = (): number => props.view.daysLeft ?? 0;
   const state = (): BillingView['state'] => props.view.state;
+  const periodEndPassed = (): boolean =>
+    props.view.periodEndMs !== null && props.view.daysLeft === null;
   return (
     <P
       tone="secondary"
@@ -81,6 +83,12 @@ export function BillingStatusLine(props: LineProps): JSX.Element {
       <Switch>
         <Match when={state() === 'loading'}>
           <Trans>Checking your membership…</Trans>
+        </Match>
+        <Match when={state() === 'trialing' && periodEndPassed()}>
+          <Trans>Free trial ended {date()} · payment not confirmed yet</Trans>
+        </Match>
+        <Match when={state() === 'active' && periodEndPassed()}>
+          <Trans>Renewal due {date()} · not confirmed yet</Trans>
         </Match>
         <Match when={state() === 'trialing'}>
           <Trans>

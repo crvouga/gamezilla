@@ -4,6 +4,7 @@ import type { Meta, StoryObj } from 'storybook-solidjs-vite';
 import { MarkdownContent } from './index';
 
 const meta = {
+  parameters: { layout: 'padded' },
   id: 'components-content-markdowncontent',
   title: 'Molecules/MarkdownContent',
   component: MarkdownContent,

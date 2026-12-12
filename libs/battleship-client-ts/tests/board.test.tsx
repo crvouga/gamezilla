@@ -15,6 +15,7 @@ import type {
   GameAmbienceTheme,
   GameCue,
 } from '@pkgs/turn-game-shared-ts/game-cue';
+import type { GameFrameSeat } from '@pkgs/turn-game-shared-ts/game-frame';
 import type { GameSide } from '@pkgs/turn-game-shared-ts/game-rules';
 import { fireEvent } from '@solidjs/testing-library';
 import { createSignal, flush } from 'solid-js';
@@ -34,6 +35,7 @@ function board(options: {
   orientation?: GameSide;
   interactive?: boolean;
   position?: string;
+  seats?: readonly GameFrameSeat[];
 }) {
   const [position, setPosition] = createSignal(options.position ?? POSITION);
   const actions: string[] = [];
@@ -49,6 +51,7 @@ function board(options: {
       committed={[]}
       commitment={null}
       testId="board"
+      seats={options.seats}
       onAction={(action) => actions.push(action)}
     />
   ));
@@ -198,6 +201,16 @@ test("the frame's turn line announces the latest shot and whose turn it is", () 
   );
 });
 
+test("the frame's turn line names the player whose turn it is, like other boards", () => {
+  const names = (side: string) => (side === 'white' ? 'avery' : 'jordan');
+  expect(battleshipFrame.turnStatus(POSITION, 'black', [], names)).toBe(
+    'Hit at C3. avery to fire.'
+  );
+  expect(battleshipFrame.turnStatus(POSITION, null, [], names)).toBe(
+    'Hit at C3. avery to fire.'
+  );
+});
+
 test('the other side sees its own fleet and shots from its orientation', () => {
   board({
     setup:
@@ -228,6 +241,22 @@ test('a watcher sees two public shot boards named by side, with no ships', () =>
   expect(own('d3').getAttribute('data-tone')).toBe('open');
   expect(battleshipFrame.turnStatus(POSITION, null, [], () => null)).toBe(
     'Hit at C3. Blue to fire.'
+  );
+});
+
+test('a watcher sees each board named for the player whose waters it is', () => {
+  board({
+    setup: null,
+    seats: [
+      { side: 'white', look: { mark: 'B' }, name: 'jordan' },
+      { side: 'black', look: { mark: 'R' }, name: 'avery' },
+    ],
+  });
+  expect(byTestId('board-own-grid').getAttribute('aria-label')).toBe(
+    'jordan’s waters'
+  );
+  expect(byTestId('board-target-grid').getAttribute('aria-label')).toBe(
+    'avery’s waters'
   );
 });
 

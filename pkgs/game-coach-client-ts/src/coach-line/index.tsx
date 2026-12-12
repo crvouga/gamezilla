@@ -32,6 +32,11 @@ export type CoachLineProps = Pick<
   readonly move?: CoachLineMove | null | undefined;
   /** The coach is still thinking. */
   readonly thinking?: boolean | undefined;
+  /**
+   * What it talks about: one move (default), whose line it holds, or the
+   * whole game, which holds no move line and shows every word.
+   */
+  readonly about?: 'move' | 'game' | undefined;
   readonly dataSet?: ComponentDataSet | undefined;
 };
 
@@ -94,10 +99,10 @@ export function CoachLine(props: CoachLineProps): JSX.Element {
         }
         hushed={props.hushed}
         numberOfLines={props.numberOfLines ?? 3}
-        fixedHeight={props.fixedHeight ?? true}
+        fixedHeight={props.fixedHeight ?? props.about !== 'game'}
         dataSet={{ testid: 'coach-line', ...props.dataSet }}
         header={
-          props.move ? (
+          props.about === 'game' ? undefined : props.move ? (
             <div class={styles['header']}>
               <CoachLineHeader move={props.move} />
             </div>

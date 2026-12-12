@@ -13,9 +13,24 @@ import {
 } from './content-pack-preview';
 
 const PACK_ITEMS: readonly ContentPackPreviewItem[] = [
-  { id: 'puzzle-count-to-five', title: 'Count to five', published: true },
-  { id: 'puzzle-count-to-seven', title: 'Count to seven', published: true },
-  { id: 'puzzle-count-to-nine', title: 'Count to nine', published: false },
+  {
+    id: 'puzzle-count-to-five',
+    title: 'Count to five',
+    published: true,
+    available: true,
+  },
+  {
+    id: 'puzzle-count-to-seven',
+    title: 'Count to seven',
+    published: true,
+    available: true,
+  },
+  {
+    id: 'puzzle-count-to-nine',
+    title: 'Count to nine',
+    published: false,
+    available: true,
+  },
 ];
 
 const meta = {
@@ -109,7 +124,12 @@ export const UntitledPuzzle: Story = {
   args: {
     items: [
       ...PACK_ITEMS,
-      { id: 'puzzle-untitled', title: '', published: false },
+      {
+        id: 'puzzle-untitled',
+        title: '',
+        published: false,
+        available: true,
+      },
     ],
     previewed: {
       title: '',
@@ -150,7 +170,12 @@ export const UnavailablePuzzle: Story = {
   args: {
     items: [
       ...PACK_ITEMS,
-      { id: 'puzzle-unavailable', title: '', published: false },
+      {
+        id: 'puzzle-unavailable',
+        title: '',
+        published: false,
+        available: false,
+      },
     ],
   },
 };

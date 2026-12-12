@@ -1,4 +1,5 @@
 import { LiveSpacePill } from '@pkgs/ui-root-client-ts/app-bar';
+import { AppFrame } from '@pkgs/ui-root-client-ts/app-frame';
 import { StackHorizontal } from '@pkgs/ui-root-client-ts/stack';
 import { expect, fn, userEvent, within } from 'storybook/test';
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
@@ -56,6 +57,7 @@ const meta = {
     controls: { exclude: ['tabs', 'trailing', 'live'] },
   },
   args: { tabs: STORY_APP_TABS, pathname: '/', onSelect: fn() },
+  decorators: [(Story) => <AppFrame header={<Story />}>{null}</AppFrame>],
   render: (args) => <AppBarView {...args} trailing={accountMenu()} />,
 } satisfies Meta<typeof AppBarView>;
 export default meta;

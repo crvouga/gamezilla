@@ -44,7 +44,7 @@ test('people coming and going read as one would say them', () => {
 });
 
 test('changes to the space say who made them', () => {
-  expect(words({ kind: 'ended' }).text).toBe('The space ended');
+  expect(words({ kind: 'ended' }).text).toBe('The space stopped');
   expect(words({ kind: 'game-chosen', game: 'game-a' }, 'alice').text).toBe(
     'Alice chose Game A'
   );

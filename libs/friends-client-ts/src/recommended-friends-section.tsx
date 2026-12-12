@@ -5,7 +5,7 @@ import {
 } from '@libs/friends-shared-ts/recommended-friends-query';
 import { sendFriendRequestMutation } from '@libs/friends-shared-ts/send-friend-request-mutation';
 import { useModeration } from '@libs/moderation-client-ts/moderation-context';
-import { placeText, usernameText } from '@libs/moderation-shared-ts/display';
+import { placeText, usernameLabel } from '@libs/moderation-shared-ts/display';
 import { DeviceAvatar } from '@libs/profile-client-ts/device-avatar';
 import { parseAvatarConfig } from '@libs/profile-shared-ts/avatar-config';
 import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
@@ -50,7 +50,7 @@ function useReasonLabel(): (reason: FriendRecommendationReason) => string {
   };
 }
 
-/** One suggested person: their own avatar, name, why, and an Add. */
+/** One suggested person: their own avatar, name, why, and Add friend. */
 export function RecommendedFriendCard(props: {
   readonly person: RecommendedFriend;
   readonly sent: boolean;
@@ -61,7 +61,7 @@ export function RecommendedFriendCard(props: {
   const label = useReasonLabel();
   const moderation = useModeration();
   const name = () =>
-    usernameText(moderation(), props.person.username, props.person.userId);
+    usernameLabel(moderation(), props.person.username, props.person.userId);
   const why = (): string => props.person.reasons.map(label).join(' · ');
   return (
     <MenuRow
@@ -85,7 +85,7 @@ export function RecommendedFriendCard(props: {
       onClick={props.onOpen}
       accessory={
         <Button
-          title={props.sent ? t`Requested` : t`Add`}
+          title={props.sent ? t`Request sent` : t`Add friend`}
           size="sm"
           intent="neutral"
           variant="outline"
@@ -101,8 +101,8 @@ export function RecommendedFriendCard(props: {
 
 /**
  * "People you may know" on the person's own Friends tab, presentational:
- * one row per suggestion with why it was suggested and Add (Requested once
- * sent). Nothing while there is nobody to suggest.
+ * one row per suggestion with why it was suggested and Add friend (Request
+ * sent once sent). Nothing while there is nobody to suggest.
  */
 export function RecommendedFriendsView(props: {
   readonly people: readonly RecommendedFriend[];

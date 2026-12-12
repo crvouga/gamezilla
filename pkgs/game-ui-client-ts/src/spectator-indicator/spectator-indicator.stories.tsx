@@ -5,6 +5,7 @@ export default {
   title: 'Organisms/Games/Shared/GameSpectatorIndicator',
   component: SpectatorIndicator,
   tags: ['autodocs'],
+  parameters: { layout: 'padded' },
 } satisfies Meta<typeof SpectatorIndicator>;
 export const Spectating: StoryObj<typeof SpectatorIndicator> = {};
 export const WithWatchers: StoryObj<typeof SpectatorIndicator> = {
