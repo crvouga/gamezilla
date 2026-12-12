@@ -287,60 +287,7 @@ export function Letters(): JSX.Element {
   );
 }
 
-const COURT_MARKS = gameColor('pong', 'muted');
-
-function Paddle(props: { y: number; x: number; fill: string }): JSX.Element {
-  return (
-    <rect
-      x={props.x}
-      y={props.y}
-      width="5"
-      height="13"
-      rx="2"
-      fill={props.fill}
-      stroke={gameColor('pong', 'ink')}
-      stroke-width=".7"
-    />
-  );
-}
-
-/** A violet court with dashed markings, a centre circle, two outlined paddles and the ball. */
-export function CourtArtwork(): JSX.Element {
-  return (
-    <>
-      <IconFrame fill={gameColor('pong', 'surface')} />
-      <IconWell fill={gameColor('pong', 'canvas')} />
-      <path
-        d="M7 11V8h26v3M7 29v3h26v-3M20 8v24"
-        fill="none"
-        stroke={COURT_MARKS}
-        stroke-opacity=".8"
-        stroke-width=".6"
-        stroke-dasharray="2 2"
-      />
-      <circle
-        cx="20"
-        cy="20"
-        r="5"
-        fill="none"
-        stroke={COURT_MARKS}
-        stroke-opacity=".8"
-        stroke-width=".6"
-      />
-      <Paddle x={6} y={11} fill="var(--ui-color-player1)" />
-      <Paddle x={29} y={17} fill="var(--ui-color-player2)" />
-      <circle
-        cx="24"
-        cy="16"
-        r="2.8"
-        fill={gameColor('pong', 'ink')}
-        stroke={gameColor('pong', 'canvas')}
-        stroke-width=".8"
-      />
-      <IconRim />
-    </>
-  );
-}
+export { CourtArtwork } from './court-art';
 
 export const TRAIL_PALETTE = {
   deck: 'var(--ui-color-game-light-cycles-canvas)',

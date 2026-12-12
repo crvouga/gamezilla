@@ -7,12 +7,14 @@ type Collision = {
   readonly side: PongSide;
 };
 export type PongMotion = {
+  readonly curve: number;
   readonly ball: PongBall;
   readonly scorer: PongSide | null;
   readonly walls: number;
   readonly paddles: number;
 };
 type PaddleMotion = {
+  readonly curve?: number | undefined;
   readonly before: Readonly<Record<PongSide, PongPaddle>>;
   readonly after: Readonly<Record<PongSide, PongPaddle>>;
 };
@@ -128,6 +130,7 @@ export function movePongBall(
   seconds: number
 ): PongMotion {
   let current = ball;
+  let curve = motion.curve ?? 0;
   let remaining = seconds;
   let walls = 0;
   let paddles = 0;
@@ -150,7 +153,7 @@ export function movePongBall(
     remaining -= travel;
     if (collision === null) break;
     if (collision.kind === 'point')
-      return { ball: current, scorer: collision.side, walls, paddles };
+      return { ball: current, scorer: collision.side, walls, paddles, curve };
     if (collision.kind === 'wall') {
       current = {
         ...current,
@@ -161,6 +164,7 @@ export function movePongBall(
         vy: -current.vy,
       };
       walls++;
+      curve = -curve;
     } else {
       const side = collision.side;
       const progress = (seconds - remaining) / seconds;
@@ -168,8 +172,23 @@ export function movePongBall(
         motion.before[side].y +
         (motion.after[side].y - motion.before[side].y) * progress;
       current = bounceFromPaddle(current, collision, config, paddleY);
+      curve = contactSpin(motion, side, seconds, config);
       paddles++;
     }
   }
-  return { ball: current, scorer: null, walls, paddles };
+  return { ball: current, scorer: null, walls, paddles, curve };
+}
+
+function contactSpin(
+  motion: PaddleMotion,
+  side: PongSide,
+  seconds: number,
+  config: PongConfig
+): number {
+  if (motion.curve === undefined) return 0;
+  const displacement = motion.after[side].y - motion.before[side].y;
+  return Math.max(
+    -1,
+    Math.min(1, displacement / (seconds * config.paddleSpeed))
+  );
 }
