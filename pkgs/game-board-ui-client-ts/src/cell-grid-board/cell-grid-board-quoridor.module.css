@@ -237,6 +237,9 @@
   [data-quoridor-mode] {
     --quoridor-tool-room: calc(var(--ui-control-size-md) * 2);
   }
+  [data-game-fixed="true"] [data-quoridor-access] + [data-quoridor-notes] {
+    min-block-size: calc(var(--quoridor-tool-room) - var(--ui-space-1));
+  }
   [data-quoridor-mode]:has(> [data-quoridor-coordinates]) {
     display: grid;
     grid-template-columns: max-content minmax(0, 1fr) max-content;
