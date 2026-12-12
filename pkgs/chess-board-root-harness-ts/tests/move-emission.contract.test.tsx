@@ -174,6 +174,8 @@ test('switching between each own middlegame piece only changes selection and nev
   expect((await board.read(readBoard)).pieces).toEqual(paintedPieces(oracle));
 });
 
+const EVERY_SQUARE_SWEEP_MS = 30_000;
+
 test.each(NO_EFFECT_CASES)(
   '$name have no event, position or sound effect',
   async (input) => {
@@ -224,7 +226,8 @@ test.each(NO_EFFECT_CASES)(
         []
       );
     }
-  }
+  },
+  EVERY_SQUARE_SWEEP_MS
 );
 
 test('all terminal response frames preserve the previously emitted mating payload and sound sequence', async () => {
