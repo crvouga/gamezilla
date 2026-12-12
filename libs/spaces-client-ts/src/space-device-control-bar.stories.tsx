@@ -8,7 +8,7 @@ import {
 import type { SpaceActivityPill } from '@pkgs/space-ui-client-ts/space-types';
 import { advanceStoryTime } from '@pkgs/ui-root-client-ts/story-time';
 import { createEffect, createSignal } from 'solid-js';
-import { expect, fn, userEvent, within } from 'storybook/test';
+import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
 import {
   SpaceControlSession,
@@ -149,11 +149,15 @@ export const HostReturns: Story = {
   render: (args) => <TransitionStory {...args} event="return" />,
   play: async ({ canvasElement }) => {
     await expect(
-      await within(canvasElement).findByText(/avery is offline/)
+      await within(canvasElement.ownerDocument.body).findByText(
+        /avery is offline/
+      )
     ).toBeVisible();
     advanceStoryTime(canvasElement, 600);
     await expect(
-      await within(canvasElement).findByText('Reconnected to the space.')
+      await within(canvasElement.ownerDocument.body).findByText(
+        'Reconnected to the space.'
+      )
     ).toBeVisible();
   },
 };
@@ -167,11 +171,13 @@ export const ControlMovedElsewhere: Story = {
     ).toBeEmptyDOMElement();
     advanceStoryTime(canvasElement, 600);
     await expect(
-      await canvas.findByText('Control moved to another device.')
+      await within(canvasElement.ownerDocument.body).findByText(
+        'Control moved to another device.'
+      )
     ).toBeVisible();
-    await expect(
-      canvas.queryByRole('button', { name: 'Stop space' })
-    ).toBeNull();
+    await waitFor(() =>
+      expect(canvas.queryByRole('button', { name: 'Stop space' })).toBeNull()
+    );
   },
 };
 
@@ -217,12 +223,15 @@ export const TakeControl: Story = {
     );
     await expect(args.onTakeControl).toHaveBeenCalled();
     await expect(
-      await within(canvasElement).findByText('Control moved here.')
+      await within(canvasElement.ownerDocument.body).findByText(
+        'Control moved here.'
+      )
     ).toBeVisible();
     advanceStoryTime(canvasElement, 5000);
-    await expect(
-      within(canvasElement).queryByText('Control moved here.')
-    ).toBeNull();
+    const body = within(canvasElement.ownerDocument.body);
+    await waitFor(() =>
+      expect(body.queryByText('Control moved here.')).toBeNull()
+    );
   },
 };
 
