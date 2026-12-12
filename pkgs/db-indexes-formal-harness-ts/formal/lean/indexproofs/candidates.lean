@@ -54,6 +54,13 @@ theorem candidate_not_pk_led {p : Path} {s : Shape} (h : candidate p = some s) :
         Bool.not_false]
       rw [filter_const_true, dedup_head]
       intro hh
-      simp [hh] at hrest
+      cases hr : p.range with
+      | cons x xs =>
+        simp [hr] at hh
+        simp [hr, hh] at hrest
+      | nil =>
+        rw [hr, List.nil_append] at hh
+        have hm := List.mem_of_mem_head? hh
+        simp at hm
 
 end indexproofs
