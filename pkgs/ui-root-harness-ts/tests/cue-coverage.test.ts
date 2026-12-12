@@ -138,6 +138,10 @@ const SILENT: Readonly<Record<string, string>> = {
     'the trace hands each cell to the game, which cues the stroke it commits; Escape only abandons it',
   'game-board-ui-client-ts/word-tile-board/word-tile-navigation.tsx':
     'the rack and the board cue their own accepted tile drops',
+  'sokoban-board-client-ts/gestures.ts':
+    'the game cues committed moves and the board owner cues view or seat changes. Cancelled contacts stay silent',
+  'sokoban-board-client-ts/view-tools.tsx':
+    'keyboard and assistive clicks dispatch the same square action as a tap, so only the action owner plays its cue',
   'battleship-board-client-ts/navigable-grid/bind.ts':
     'pan, pinch, wheel and zoom keys only move the view; a ship drag is handed to the setup, which voices where it lands',
   'quoridor-board-client-ts/surface.tsx':
@@ -405,7 +409,10 @@ describe('the boards of single games are scanned like the shared ones', () => {
       "addEventListener('click')"
     );
     expect(handlersOf('sokoban-board-client-ts/gestures.ts')).toContain(
-      "addEventListener('keydown')"
+      "addEventListener('pointerup')"
+    );
+    expect(handlersOf('sokoban-board-client-ts/view-tools.tsx')).toContain(
+      'onClick on <button>'
     );
     expect(handlersOf('hearts-board-client-ts/input.ts')).toContain(
       "addEventListener('pointerup')"

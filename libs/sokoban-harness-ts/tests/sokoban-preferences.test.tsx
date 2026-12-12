@@ -5,7 +5,6 @@ import { MAXIMUM_BOARD } from '@libs/sokoban-client-ts/sokoban-player.example';
 import {
   holdToRepeat,
   largeBoardView,
-  moveButtons,
   tapToStep,
 } from '@libs/sokoban-client-ts/sokoban-preferences';
 import { sokobanSettings } from '@libs/sokoban-client-ts/sokoban-settings';
@@ -104,40 +103,26 @@ test('the game client is defined with its settings, controls and board, each wit
       : []
   );
   expect(named).toEqual([
-    ['move-buttons', 'hold-to-repeat', 'tap-to-step'],
+    ['hold-to-repeat', 'tap-to-step'],
     ['large-board-view'],
   ]);
 });
 
 test('every preference keeps today’s behavior until it is changed', () => {
-  expect(moveButtons.default).toBe(true);
   expect(holdToRepeat.default).toBe(true);
   expect(tapToStep.default).toBe(true);
   expect(largeBoardView.default).toBe('whole');
 });
 
-test('the move buttons show by default and go when turned off, the keys still steering', async () => {
-  const shown = await player();
-  expect(shown.view.queryByTestId('sokoban-move')).not.toBeNull();
-  shown.view.unmount();
-  const hidden = await player([[moveButtons, false]]);
-  expect(hidden.view.queryByTestId('sokoban-move')).toBeNull();
-  fireEvent.keyDown(hidden.board, { key: 'ArrowRight' });
-  expect(hidden.actions).toEqual(['r']);
-  hidden.view.unmount();
-});
-
-test('holding a move button keeps walking by default and takes one step when turned off', async () => {
-  const hold = async (saved: Saved) => {
-    const { view, actions, time } = await player(saved);
-    fireEvent.pointerDown(view.getByTestId('sokoban-move-right'));
-    time.clock.advance(360);
-    time.clock.advance(150);
+test('keyboard repeat respects the saved preference without an external pad', async () => {
+  for (const repeat of [false, true]) {
+    const { board, view, actions } = await player([[holdToRepeat, repeat]]);
+    expect(view.queryByTestId('sokoban-move')).toBeNull();
+    fireEvent.keyDown(board, { key: 'ArrowRight' });
+    fireEvent.keyDown(board, { key: 'ArrowRight', repeat: true });
+    expect(actions).toHaveLength(repeat ? 2 : 1);
     view.unmount();
-    return actions;
-  };
-  expect((await hold([])).length).toBeGreaterThan(1);
-  expect(await hold([[holdToRepeat, false]])).toEqual(['r']);
+  }
 });
 
 test('a tap beside the worker steps by default and does nothing when turned off', async () => {
@@ -172,4 +157,14 @@ test('a board that fits the screen has no close view to start in', async () => {
   const small = await player([[largeBoardView, 'closer']]);
   expect(small.board.getAttribute('aria-label')).toBe('Sokoban board');
   small.view.unmount();
+});
+
+test('an interrupted touch never repeats or submits a move', async () => {
+  const { board, view, actions, time } = await player();
+  fireEvent.pointerDown(board, { clientX: 10, clientY: 20 });
+  time.clock.advance(800);
+  fireEvent(board.ownerDocument, new Event('visibilitychange'));
+  fireEvent.pointerUp(board, { clientX: 150, clientY: 20 });
+  expect(actions).toEqual([]);
+  view.unmount();
 });

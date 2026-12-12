@@ -17,7 +17,7 @@ import {
 export const SOKOBAN_MOVE_LIMIT = 1_000_000;
 const POSITION_TEXT_LIMIT = 65_536;
 
-export const SOKOBAN_ACTIONS: Readonly<Record<SokobanDirection, string>> = {
+const SOKOBAN_ACTIONS: Readonly<Record<SokobanDirection, string>> = {
   up: 'u',
   down: 'd',
   left: 'l',
@@ -172,4 +172,29 @@ export function sokobanComplete(
   position: SokobanPosition
 ): boolean {
   return position.crates.every((crate) => squareAt(board, crate) === 'goal');
+}
+
+export function walkingRoute(
+  width: number,
+  start: number,
+  target: number,
+  open: (index: number) => boolean
+): SokobanDirection[] {
+  const queue: { at: number; path: SokobanDirection[] }[] = [
+    { at: start, path: [] },
+  ];
+  const visited = new Set([start]);
+  for (const { at, path } of queue) {
+    if (at === target) return path;
+    const cell = { x: at % width, y: Math.floor(at / width) };
+    for (const direction of SOKOBAN_DIRECTIONS) {
+      const next = stepCell(cell, direction);
+      const index = next.y * width + next.x;
+      if (next.x < 0 || next.x >= width || visited.has(index) || !open(index))
+        continue;
+      visited.add(index);
+      queue.push({ at: index, path: [...path, direction] });
+    }
+  }
+  return [];
 }
