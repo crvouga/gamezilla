@@ -387,3 +387,26 @@ test('cached shared libraries cannot crowd client type checks onto the same runn
       .sort()
   ).toEqual(tasks.map((t) => t.taskId).sort());
 });
+
+test('the root harness gets a runner before client lint checks fill it', () => {
+  const tasks = [
+    '@libs/harness-ts#tc',
+    '@libs/alpha-harness-ts#tc',
+    '@libs/beta-harness-ts#tc',
+    '@libs/gamma-harness-ts#tc',
+    ...['a', 'b', 'c', 'd'].map((name) => '@libs/' + name + '-client-ts#lint'),
+  ].map((taskId) => ({
+    taskId,
+    hash: taskId,
+    command: 'bun run',
+    directory: 'libs/x',
+    dependencies: [],
+  }));
+  const shards = Array.from({ length: 4 }, (_, i) =>
+    partitionPrTasks(tasks, { index: i + 1, total: 4 }, {})
+  );
+  for (const shard of shards)
+    expect(
+      shard.filter((task) => task.taskId.endsWith('-client-ts#lint'))
+    ).toHaveLength(1);
+});

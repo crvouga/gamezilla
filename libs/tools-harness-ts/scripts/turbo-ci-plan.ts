@@ -121,7 +121,9 @@ function runnerForTask(loads: readonly number[]) {
 }
 
 function uiOrHarness(taskId: string): boolean {
-  return taskId.startsWith('@apps/') || /-(client|harness)-ts#/.test(taskId);
+  return (
+    taskId.startsWith('@apps/') || /[-\/](client|harness)-ts#/.test(taskId)
+  );
 }
 
 export function partitionPrTasks(
