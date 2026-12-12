@@ -135,6 +135,8 @@ test('storybook integration: word-tiles gesture phone selects another tile immed
   const nextTile = page.getByTestId('game-session-board-rack-0');
   await nextTile.tap();
   await expect(nextTile).toHaveAttribute('aria-pressed', 'true');
+  await nextTile.tap();
+  await expect(nextTile).toHaveAttribute('aria-pressed', 'false');
 });
 
 test('scrolling past the star with a selected tile leaves the draft empty', async ({

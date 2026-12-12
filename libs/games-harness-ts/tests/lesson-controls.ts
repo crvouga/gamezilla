@@ -134,13 +134,16 @@ function word(
   };
 }
 
+const playCat = word([
+  [11, 'g8'],
+  [0, 'h8'],
+  [80, 'i8'],
+]);
+const extendCats = word([[76, 'j8']]);
+
 const words: readonly Action[] = [
-  word([
-    [11, 'g8'],
-    [0, 'h8'],
-    [80, 'i8'],
-  ]),
-  word([[76, 'j8']]),
+  playCat,
+  extendCats,
   word([
     [97, 'f8'],
     [59, 'g8'],
@@ -161,6 +164,14 @@ const words: readonly Action[] = [
     [53, 'i8'],
     [76, 'j8'],
   ]),
+  sequence(
+    playCat,
+    word([
+      [59, 'i9'],
+      [17, 'i10'],
+    ]),
+    extendCats
+  ),
 ];
 
 const ride: readonly Action[] = [
