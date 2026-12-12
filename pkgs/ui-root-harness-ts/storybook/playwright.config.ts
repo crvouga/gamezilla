@@ -1,25 +1,12 @@
-// @io-wall-ok process environment
-import { spawnSync } from 'node:child_process';
-import {
-  CHROME_FOR_TESTING_TOOL,
-  chromeForTestingBinary,
-} from '@pkgs/ui-testing-bun-webview-server-ts/chrome-for-testing';
+// @io-wall-ok environment
 import { defineConfig } from '@playwright/test';
 import { storybookTestNetwork } from './network';
+import { executablePath } from './renderer';
 import { storybookShard } from './shard';
 
 const network = storybookTestNetwork(process.env);
 const shard = process.env['STORYBOOK_SHARD'];
 const baseURL = `http://${network.host}:${network.port}`;
-
-const chromeDirectory = spawnSync('mise', ['where', CHROME_FOR_TESTING_TOOL], {
-  encoding: 'utf8',
-});
-if (chromeDirectory.status !== 0)
-  throw new Error(
-    'Install the pinned renderer with mise install http:chrome-for-testing'
-  );
-const executablePath = chromeForTestingBinary(chromeDirectory.stdout.trim());
 
 export default defineConfig({
   testDir: '../tests/storybook',
