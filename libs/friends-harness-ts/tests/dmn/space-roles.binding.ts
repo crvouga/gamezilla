@@ -19,6 +19,7 @@ import {
   seedPlaceInSpace,
   seedPlaceInSpaceOnDevice,
   showSpaceScreen,
+  takePartInSpace,
 } from '@libs/spaces-harness-ts/space-decision-world';
 import { addSpaceUserMutation } from '@libs/spaces-shared-ts/add-space-user-mutation';
 import type { GameDefinition } from '@libs/spaces-shared-ts/game';
@@ -37,6 +38,7 @@ const PUZZLE_ROOM: GameDefinition = {
 };
 
 const OPERATIONS: Readonly<Record<string, ServerOperation>> = {
+  'take part in the space': takePartInSpace,
   'leave the space': replayOperation(leaveSpaceMutation, () => ({
     spaceId: SPACE_ID,
   })),

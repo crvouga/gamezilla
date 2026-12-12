@@ -14,6 +14,7 @@ import {
 } from './participation-ids';
 import { isSpaceHostActor } from './space-participation-policy';
 import { changeSpaceRoomMembership } from './space-withdrawal';
+import type { SpaceActor } from './stored-space-presence';
 import { storedSpacePresence } from './stored-space-presence';
 
 type SpaceHostRow = {
@@ -73,6 +74,29 @@ export function isHost(env: MutationEnv, row: SpaceHostRow): boolean {
   });
 }
 
+export function spaceActorOf(env: MutationEnv): SpaceActor {
+  return {
+    memberId: memberId(env),
+    accountId: env.accountId,
+    deviceId: env.deviceId,
+  };
+}
+
+export async function decideSpacePermission(
+  tx: MutationDb,
+  env: MutationEnv,
+  args: { readonly spaceId: string; readonly permission: AppPermission }
+): ReturnType<typeof decideInMutation> {
+  await getSpaceHost(tx, args.spaceId);
+  return decideInMutation({ tx, env }, args.permission, {
+    spacePresence: await storedSpacePresence(
+      tx,
+      args.spaceId,
+      spaceActorOf(env)
+    ),
+  });
+}
+
 export async function requireSpacePermission(
   tx: MutationDb,
   env: MutationEnv,
@@ -82,14 +106,7 @@ export async function requireSpacePermission(
     readonly message: string;
   }
 ): Promise<void> {
-  await getSpaceHost(tx, args.spaceId);
-  const decision = await decideInMutation({ tx, env }, args.permission, {
-    spacePresence: await storedSpacePresence(tx, args.spaceId, {
-      memberId: memberId(env),
-      accountId: env.accountId,
-      deviceId: env.deviceId,
-    }),
-  });
+  const decision = await decideSpacePermission(tx, env, args);
   if (!decision.allowed) {
     throw new MutationError('SPACE_PERMISSION_DENIED', args.message);
   }

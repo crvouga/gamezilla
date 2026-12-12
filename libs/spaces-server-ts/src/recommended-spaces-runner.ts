@@ -1,3 +1,10 @@
+import type {
+  AppLimit,
+  AppPolicyKey,
+} from '@libs/permissions-shared-ts/permission-catalog';
+import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
+import { DEFAULT_PERMISSION_POLICY } from '@libs/permissions-shared-ts/permission-policy';
+import { isRestrictedInScope } from '@libs/permissions-shared-ts/scoped-subject';
 import {
   formatVisibleLocation,
   type LocationVisibilityLevel,
@@ -7,6 +14,8 @@ import {
   recommendedSpaces,
   type SpaceRecommendationReason,
 } from '@libs/spaces-shared-ts/recommended-spaces-query';
+import type { PolicyVersion } from '@pkgs/permissions-shared-ts/policy';
+import { policyAt } from '@pkgs/permissions-shared-ts/policy';
 import type { Sql } from '@pkgs/sql-root-shared-ts/sql';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import { implementQuery } from '@pkgs/sync-engine-server-ts/implement-query';
@@ -150,7 +159,8 @@ function spaceCandidatesCtes(viewerId: string) {
     ),
     candidate_spaces AS (
       SELECT
-        s.id, s.title, s.host_id,
+        s.id, s.title, s.host_id, s.visibility,
+        s.host_account_id, s.host_member_id,
         p.username AS host_username, p.avatar_config AS host_avatar_config
       FROM spaces AS s
       INNER JOIN profile AS p ON p.id = s.host_id AND p.deleted_at IS NULL
@@ -190,6 +200,16 @@ function queryCandidateSpaces(db: RunnerDb, viewerId: string) {
       ps.presence_visibility AS host_presence_vis,
       ps.account_private AS host_account_private,
       CASE WHEN hvf.friend_id IS NOT NULL THEN 1 ELSE 0 END AS host_is_friend,
+      CASE WHEN EXISTS (
+        SELECT 1 FROM viewer_friends AS af
+        WHERE af.friend_id = cs.host_account_id OR af.friend_id = cs.host_member_id
+      ) THEN 1 ELSE 0 END AS host_account_is_friend,
+      CASE WHEN EXISTS (
+        SELECT 1 FROM spaces_users AS seat
+        WHERE seat.space_id = cs.id AND seat.user_id = ${viewerId}
+          AND seat.deleted_at IS NULL
+      ) THEN 1 ELSE 0 END AS viewer_listed,
+      cs.visibility,
       COALESCE(ss.participant_count, 0) AS participant_count,
       COALESCE(ss.friends_inside, 0) AS friends_inside,
       vd.city AS viewer_city, vd.favorite_games AS viewer_favorite_games
@@ -202,6 +222,24 @@ function queryCandidateSpaces(db: RunnerDb, viewerId: string) {
   `);
 }
 
+function viewerMayJoin(
+  policy: PolicyVersion<AppPolicyKey, AppLimit>,
+  row: Record<string, unknown>
+): boolean {
+  return !isRestrictedInScope({
+    policy,
+    key: PERMISSION.spacesJoin,
+    scope: {
+      spacePresence: null,
+      spaceAdmission: {
+        visibility: strOrNull(row['visibility']) ?? 'private',
+        listed: numOrZero(row['viewer_listed']) > 0,
+        friendOfHost: numOrZero(row['host_account_is_friend']) > 0,
+      },
+    },
+  });
+}
+
 export const recommendedSpacesRunner = implementQuery(recommendedSpaces, {
   singleStatement: true,
   authorize: async (ctx) => ctx.env.actorId.length > 0,
@@ -210,7 +248,9 @@ export const recommendedSpacesRunner = implementQuery(recommendedSpaces, {
     const first = candidates[0];
     const viewerCity = strOrNull(first?.['viewer_city']);
     const viewerGames = new Set(parseGames(first?.['viewer_favorite_games']));
+    const policy = policyAt(DEFAULT_PERMISSION_POLICY, env.now().getTime());
     const spaces = candidates
+      .filter((row) => viewerMayJoin(policy, row))
       .map((row) => scoreSpace(row, viewerCity, viewerGames))
       .filter((item): item is RecommendedSpace => item !== null)
       .sort((a, b) => b.score - a.score)

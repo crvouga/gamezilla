@@ -255,28 +255,28 @@ test('device envelope cannot bypass host, membership, game, or service permissio
       grants
     );
   expect(
-    (await check(SelectGame({ game: 'test' }), [PERMISSION.spacesLeave])).ok
+    (await check(SelectGame({ game: 'test' }), [PERMISSION.spacesParticipate])).ok
   ).toBe(false);
-  expect((await check(Increment({}), [PERMISSION.spacesLeave])).ok).toBe(false);
+  expect((await check(Increment({}), [PERMISSION.spacesParticipate])).ok).toBe(false);
   expect(
     (
       await check(
         ApplySpaceMembership({ memberId: 'alice', change: 'joined' }),
-        [PERMISSION.spacesLeave]
+        [PERMISSION.spacesParticipate]
       )
     ).ok
   ).toBe(false);
   expect(
     (
       await check(SelectGame({ game: 'test' }), [
-        PERMISSION.spacesLeave,
+        PERMISSION.spacesParticipate,
         PERMISSION.spacesSelectGame,
       ])
     ).ok
   ).toBe(true);
   expect((await check(SelectGame({ game: 'test' }), [])).ok).toBe(false);
   expect(
-    (await check(wrapped('first', 't'), [PERMISSION.spacesLeave])).ok
+    (await check(wrapped('first', 't'), [PERMISSION.spacesParticipate])).ok
   ).toBe(false);
 });
 

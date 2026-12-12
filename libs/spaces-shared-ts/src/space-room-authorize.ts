@@ -29,6 +29,8 @@ import {
 } from './space-service-command';
 
 export const SPACE_ROOM_GRANT_KEYS = [
+  PERMISSION.spacesParticipate,
+  PERMISSION.spacesRunRoom,
   PERMISSION.spacesSelectGame,
   PERMISSION.spacesLeave,
   PERMISSION.spacesStop,
@@ -103,7 +105,7 @@ function isUnjoinedSender(
 ): boolean {
   return (
     !SYSTEM_IDENTITIES.has(identity) &&
-    !grants.includes(PERMISSION.spacesLeave) &&
+    !grants.includes(PERMISSION.spacesParticipate) &&
     !matchRooms.has(present(topic.split(':')[0], "topic.split(':')[0]"))
   );
 }

@@ -7,8 +7,7 @@ import { z } from 'zod';
 import { spaceUserEntityId } from './participation-ids';
 import {
   closeSession,
-  getSpaceHost,
-  isHost,
+  decideSpacePermission,
   memberId,
   requireSpacePermission,
   spaceIdArgs,
@@ -29,14 +28,19 @@ export const leaveSpaceMutation = defineMutation({
       permission: PERMISSION.spacesLeave,
       message: 'You are not in this space.',
     });
-    const row = await getSpaceHost(tx, spaceId);
-    if (isHost(env, row) || stopIfLastSeat) {
-      if (!isHost(env, row) && stopIfLastSeat) {
-        throw new MutationError(
-          'SPACE_WRITE_DENIED',
-          'Not allowed to stop this space.'
-        );
-      }
+    const mayStop = (
+      await decideSpacePermission(tx, env, {
+        spaceId,
+        permission: PERMISSION.spacesStop,
+      })
+    ).allowed;
+    if (stopIfLastSeat && !mayStop) {
+      throw new MutationError(
+        'SPACE_WRITE_DENIED',
+        'Not allowed to stop this space.'
+      );
+    }
+    if (mayStop) {
       await stopSpace(tx, env, spaceId);
       return;
     }

@@ -11,6 +11,7 @@ import { SelectGame } from '@libs/spaces-shared-ts/games';
 import { spaceUserEntityId } from '@libs/spaces-shared-ts/participation-ids';
 import { SpaceDeviceCommand } from '@libs/spaces-shared-ts/space-device-control';
 import { SPACES_TABLES } from '@libs/spaces-shared-ts/tables';
+import { FRIENDS_TABLES } from '@libs/friends-shared-ts/tables';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
 import type { Message } from '@pkgs/message-shared-ts/message';
 import { ROOM_ERROR_TYPE } from '@pkgs/room-root-shared-ts/types';
@@ -100,7 +101,7 @@ async function send(db: SqlClient, person: string, payload: Message) {
 }
 
 async function withSpace(run: (db: SqlClient) => Promise<void>) {
-  const db = await openConformanceDb(SPACES_TABLES);
+  const db = await openConformanceDb([...SPACES_TABLES, ...FRIENDS_TABLES]);
   try {
     await seedSpace(db);
     await run(db);

@@ -1,4 +1,5 @@
 import { BILLING_TABLES } from '@libs/billing-shared-ts/tables';
+import { FRIENDS_TABLES } from '@libs/friends-shared-ts/tables';
 import type { HarnessRoomGateway } from '@libs/harness-ts/composition';
 import {
   countInput,
@@ -11,6 +12,7 @@ import type {
 } from '@libs/permissions-shared-ts/server';
 import { OperationRefused } from '@libs/permissions-shared-ts/server';
 import { spaceRoomGrants } from '@libs/spaces-server-ts/space-room-grants';
+import { Increment } from '@libs/spaces-shared-ts/counter';
 import type { GameDefinition } from '@libs/spaces-shared-ts/game';
 import { SelectGame, ShowGameScreen } from '@libs/spaces-shared-ts/games';
 import {
@@ -27,6 +29,7 @@ import { answerOfRoomCommand } from './room-command-probe';
 
 export const SPACE_TABLES = [
   ...BILLING_TABLES,
+  ...FRIENDS_TABLES,
   ...SPACES_TABLES,
   ...OUTBOX_TABLES,
 ];
@@ -152,6 +155,10 @@ export function roomCommandOperation(
 
 export const chooseGame: ServerOperation = roomCommandOperation(
   SelectGame({ game: null })
+);
+
+export const takePartInSpace: ServerOperation = roomCommandOperation(
+  Increment({})
 );
 
 export const showSpaceScreen: ServerOperation = roomCommandOperation(

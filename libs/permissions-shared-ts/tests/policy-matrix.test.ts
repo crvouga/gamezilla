@@ -78,6 +78,7 @@ const EXPECTED: ReadonlyArray<readonly [string, string, string, string]> = [
   [PERMISSION.spacesCreate, 'allow', 'allow', 'allow'],
   [PERMISSION.spacesJoin, 'allow', 'allow', 'allow'],
   [PERMISSION.spacesLeave, 'deny', 'deny', 'deny'],
+  [PERMISSION.spacesParticipate, 'deny', 'deny', 'deny'],
   [PERMISSION.spacesRename, 'deny', 'deny', 'deny'],
   [PERMISSION.spacesStop, 'deny', 'deny', 'deny'],
   [PERMISSION.spacesEnd, 'deny', 'deny', 'deny'],

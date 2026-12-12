@@ -1,16 +1,19 @@
+import { decideInMutation } from '@libs/permissions-shared-ts/mutation-permission';
+import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import { defineMutation } from '@pkgs/sync-engine-shared-ts/define-mutation';
 import type { MutationCtx } from '@pkgs/sync-engine-shared-ts/mutations-types';
 import { MutationError } from '@pkgs/sync-engine-shared-ts/mutations-types';
-import { areFriends } from './friendship-sql';
 import { spaceUserEntityId } from './participation-ids';
 import {
   getSpaceHost,
   isHost,
   memberId,
   openSession,
+  spaceActorOf,
   spaceIdArgs,
 } from './space-mutation-helpers';
+import { storedSpaceJoinScope } from './space-join-scope';
 import { isSpaceStopped } from './space-participation-policy';
 import { changeSpaceRoomMembership } from './space-withdrawal';
 import { playerJoinedEvent } from './telemetry';
@@ -23,25 +26,17 @@ function assertSpaceNotStopped(row: SpaceHost): void {
   }
 }
 
-async function assertMayJoin(
-  ctx: MutationCtx,
-  row: SpaceHost,
-  viewerMemberId: string,
-  alreadyParticipant: boolean
-): Promise<void> {
-  if (
-    row.visibility === 'public' ||
-    alreadyParticipant ||
-    isHost(ctx.env, row)
-  ) {
-    return;
-  }
-  const friends = await areFriends(ctx.tx, {
-    viewerMemberId,
-    hostAccountId: row.host_account_id,
-    hostMemberId: row.host_member_id,
-  });
-  if (!friends) {
+async function assertMayJoin(ctx: MutationCtx, spaceId: string): Promise<void> {
+  const scope = await storedSpaceJoinScope(
+    ctx.tx,
+    spaceId,
+    spaceActorOf(ctx.env)
+  );
+  const decision =
+    scope === null
+      ? null
+      : await decideInMutation(ctx, PERMISSION.spacesJoin, scope);
+  if (decision?.allowed !== true) {
     throw new MutationError(
       'SPACE_VISIBILITY_DENIED',
       'Not allowed to join this space.'
@@ -108,7 +103,7 @@ export const joinSpaceMutation = defineMutation({
       LIMIT 1
     `);
     const alreadyParticipant = present.length > 0;
-    await assertMayJoin(ctx, row, actorMemberId, alreadyParticipant);
+    await assertMayJoin(ctx, spaceId);
     if (!alreadyParticipant) {
       await registerParticipant(ctx, spaceId, id, actorMemberId);
     }
