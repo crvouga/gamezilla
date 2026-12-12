@@ -6,6 +6,7 @@
     "./fit": "./src/fit.tsx",
     "./gestures": "./src/gestures.ts",
     "./piece": "./src/piece.tsx",
+    "./relay": "./src/relay.tsx",
     "./view-tools": "./src/view-tools.tsx",
     "./workshop": "./src/workshop.tsx"
   },

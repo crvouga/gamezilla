@@ -1,3 +1,4 @@
+import { useMyId } from '@libs/auth-client-ts/use-current-user';
 import { FindOpponentOffer } from '@libs/game-matchmaking-client-ts/find-opponent-offer';
 import MultiplayerScreen from '@libs/game-matchmaking-client-ts/multiplayer-screen';
 import type { ContentSection } from '@libs/game-puzzle-client-ts/content-places';
@@ -54,9 +55,21 @@ export function sharedScreens(
   navigation: VisitedGameScreen
 ): readonly SharedScreen[] {
   const back = navigation.showChoices;
+  const Cooperative = game.cooperative;
   const toHub = () => navigation.show(SHARED_GAME_SCREEN.historyHome);
   return [
     ...playScreens(game, offers, navigation),
+    ...(Cooperative
+      ? [
+          {
+            screen: SHARED_GAME_SCREEN.cooperative,
+            Screen: () => {
+              const id = useMyId();
+              return <Cooperative identity={id()} onBack={back} />;
+            },
+          },
+        ]
+      : []),
     ...contentSharedScreens(game, offers, navigation),
     ...(game.puzzles === undefined
       ? []
@@ -397,6 +410,15 @@ function puzzleChoices(game: GameClient): GameChoiceItem[] {
             caption: () => <Trans>Make your own puzzles and packs</Trans>,
           },
         ]),
+    ...(game.cooperative
+      ? [
+          {
+            screen: SHARED_GAME_SCREEN.cooperative,
+            title: () => <Trans>Play together</Trans>,
+            caption: () => <Trans>Solve co-op puzzles in this space</Trans>,
+          },
+        ]
+      : []),
     ...(game.puzzles === undefined
       ? []
       : [

@@ -235,3 +235,25 @@
   [data-tone="open"]:not([data-identity]) {
   color: var(--ui-color-game-sokoban-ink);
 }
+
+.piece [data-partner="two"] [data-warehouse="porter"],
+.piece [data-load="ice"] [data-frame] {
+  fill: var(--ui-color-game-sokoban-two);
+}
+.piece [data-load] [data-panel] {
+  fill-opacity: 1;
+}
+.piece [data-load] [data-warehouse="freight"] [data-brace] {
+  display: none;
+}
+[data-board-theme="warehouse"]
+  [data-tone="actor"]
+  > span:has([data-pilot="true"]) {
+  border-radius: 20%;
+  outline: 2px solid var(--ui-color-game-sokoban-ink);
+}
+[data-board-theme="warehouse"][data-swipe]
+  [data-tone="actor"]
+  > span:has([data-pilot="false"]) {
+  transform: none;
+}
