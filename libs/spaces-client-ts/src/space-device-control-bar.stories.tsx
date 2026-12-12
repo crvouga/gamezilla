@@ -148,12 +148,11 @@ export const HostReturns: Story = {
   args: { runsRoom: false },
   render: (args) => <TransitionStory {...args} event="return" />,
   play: async ({ canvasElement }) => {
-    await expect(
-      await within(canvasElement).findByText(/avery is offline/)
-    ).toBeVisible();
+    const notice = within(canvasElement.ownerDocument.body);
+    await expect(await notice.findByText(/avery is offline/)).toBeVisible();
     advanceStoryTime(canvasElement, 600);
     await expect(
-      await within(canvasElement).findByText('Reconnected to the space.')
+      await notice.findByText('Reconnected to the space.')
     ).toBeVisible();
   },
 };
@@ -167,7 +166,9 @@ export const ControlMovedElsewhere: Story = {
     ).toBeEmptyDOMElement();
     advanceStoryTime(canvasElement, 600);
     await expect(
-      await canvas.findByText('Control moved to another device.')
+      await within(canvasElement.ownerDocument.body).findByText(
+        'Control moved to another device.'
+      )
     ).toBeVisible();
     await expect(
       canvas.queryByRole('button', { name: 'Stop space' })
@@ -216,13 +217,10 @@ export const TakeControl: Story = {
       })
     );
     await expect(args.onTakeControl).toHaveBeenCalled();
-    await expect(
-      await within(canvasElement).findByText('Control moved here.')
-    ).toBeVisible();
+    const notice = within(canvasElement.ownerDocument.body);
+    await expect(await notice.findByText('Control moved here.')).toBeVisible();
     advanceStoryTime(canvasElement, 5000);
-    await expect(
-      within(canvasElement).queryByText('Control moved here.')
-    ).toBeNull();
+    await expect(notice.queryByText('Control moved here.')).toBeNull();
   },
 };
 
