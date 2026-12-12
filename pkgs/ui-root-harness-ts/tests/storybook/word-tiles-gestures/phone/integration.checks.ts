@@ -160,3 +160,48 @@ test('scrolling past the star with a selected tile leaves the draft empty', asyn
     0
   );
 });
+
+// regression: word-tiles-pinch-midpoint-snaps
+// regression: word-tiles-phone-fit-after-drop
+test('a two-finger gesture around h8 keeps the drop target and the rack usable', async ({
+  page,
+}) => {
+  await openStory(page, 'four-player-match');
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Emulation.setTouchEmulationEnabled', {
+    enabled: true,
+    maxTouchPoints: 2,
+  });
+  const touch = touchSender(cdp);
+  const anchor = await point(centerCell(page));
+  await touch('touchStart', fingerAt(anchor, 1, -24), fingerAt(anchor, 2, 24));
+  for (const span of [32, 40, 48, 40, 32, 24]) {
+    await touch(
+      'touchMove',
+      fingerAt(anchor, 1, -span),
+      fingerAt(anchor, 2, span)
+    );
+  }
+  await touch('touchEnd');
+  await expect
+    .poll(() =>
+      page.evaluate(
+        ({ x, y }) =>
+          document
+            .elementFromPoint(x, y)
+            ?.closest('[data-cell]')
+            ?.getAttribute('data-cell'),
+        anchor
+      )
+    )
+    .toBe('h8');
+  await expect(centerCell(page)).toHaveAttribute('data-state', 'empty');
+  const source = await point(rackTile(page));
+  await touch('touchStart', fingerAt(source, 1, 0));
+  await touch('touchMove', fingerAt(anchor, 1, 0));
+  await touch('touchEnd');
+  await assertPlacement(page);
+  await expect(viewport(page)).toHaveAttribute('data-enlarged', 'true');
+  await rackTile(page).tap();
+  await expect(centerCell(page)).toHaveAttribute('data-state', 'empty');
+});
