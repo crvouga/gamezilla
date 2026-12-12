@@ -290,7 +290,10 @@ export function wallClientEnv(args: WallClientEnvArgs): ClientEnv {
     ...platform,
     ...webDevicePorts(
       {
-        ...createWebAudioPlaybackPort({ fetch: innerFetch, now: wallClock.now }),
+        ...createWebAudioPlaybackPort({
+          fetch: innerFetch,
+          now: wallClock.now,
+        }),
         canPlayCues: pageHasBeenActivated,
       },
       kv,
