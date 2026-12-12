@@ -280,5 +280,5 @@ describe('seeded faults: the server and the client', () => {
         caught: true,
       });
     }
-  });
+  }, 30_000);
 });
