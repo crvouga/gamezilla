@@ -110,15 +110,15 @@
   }
 }
 @container game-column (max-width: 879.98px) {
+  .playerRail:has(.chipTrailing):has(.chipFacts > *) .chipAvatar {
+    display: none;
+  }
+  .playerRail:has(.chipTrailing):has(.chipFacts > *) .chipName {
+    grid-column-start: 1;
+  }
   @media not ((max-height: 560px) and (min-width: 600px)) {
     .playerRail:has(> :nth-child(3)) > * {
       flex-basis: calc(50% - var(--ui-space-1));
-    }
-    .playerRail:has(> :nth-child(3)) .chipAvatar {
-      display: none;
-    }
-    .playerRail:has(> :nth-child(3)) .chipName {
-      grid-column-start: 1;
     }
     .playerRail:has(> :nth-child(3))
       .chipFacts:has(> [data-component="GamePlayerState"])
