@@ -202,6 +202,13 @@ test('a two-finger gesture around h8 keeps the drop target and the rack usable',
   await touch('touchEnd');
   await assertPlacement(page);
   await expect(viewport(page)).toHaveAttribute('data-enlarged', 'true');
+  const slot = await point(rackTile(page));
+  await touch('touchStart', fingerAt(slot, 1, 0));
+  await touch('touchMove', fingerAt(slot, 1, 16));
+  await touch('touchEnd');
+  await assertPlacement(page);
   await rackTile(page).tap();
   await expect(centerCell(page)).toHaveAttribute('data-state', 'empty');
+  await expect(rackTile(page)).toHaveAttribute('data-placed', 'false');
+  await expect(rackTile(page)).toHaveAttribute('aria-pressed', 'false');
 });
