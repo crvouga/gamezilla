@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import { numberlinkPuzzleContent } from '@libs/numberlink-shared-ts/numberlink-puzzle-content';
-import { fireEvent } from '@solidjs/testing-library';
+import { fireEvent, within } from '@solidjs/testing-library';
 import { createSignal, flush } from 'solid-js';
 import { editorFixture, playerFixture } from './numberlink-client-fixture';
 
@@ -140,7 +140,11 @@ test('endpoint removal keeps the confirmed identity when incoming content change
   f.setDefinition(
     JSON.stringify({ ...f.board(), pairs: f.board().pairs.slice(1) })
   );
-  fireEvent.click(f.view.getByRole('button', { name: 'Remove endpoints' }));
+  fireEvent.click(
+    within(f.view.getByRole('dialog')).getByRole('button', {
+      name: 'Remove pair',
+    })
+  );
   expect(f.board().pairs.map((pair) => pair.id)).toEqual(['pair-2', 'pair-3']);
   f.view.unmount();
 });

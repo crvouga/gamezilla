@@ -113,6 +113,21 @@ function PairPlacement(props: {
   );
 }
 
+function removalCopy(kind: 'pair' | 'all' | undefined): {
+  title: JSX.Element;
+  confirm: JSX.Element;
+} {
+  return kind === 'pair'
+    ? {
+        title: <Trans>Remove this pair?</Trans>,
+        confirm: <Trans>Remove pair</Trans>,
+      }
+    : {
+        title: <Trans>Clear every endpoint?</Trans>,
+        confirm: <Trans>Clear endpoints</Trans>,
+      };
+}
+
 function RemoveEndpoints(props: {
   editor: Editor;
   disabled: boolean;
@@ -147,20 +162,14 @@ function RemoveEndpoints(props: {
       <ConfirmationModal
         visible={operation() !== null}
         onCancel={() => setOperation(null)}
-        title={
-          operation()?.kind === 'pair' ? (
-            <Trans>Remove this pair?</Trans>
-          ) : (
-            <Trans>Clear every endpoint?</Trans>
-          )
-        }
+        title={removalCopy(operation()?.kind).title}
         message={
           <Trans>
             This changes your working draft. Published editions keep their
             endpoints.
           </Trans>
         }
-        confirmLabel={<Trans>Remove endpoints</Trans>}
+        confirmLabel={removalCopy(operation()?.kind).confirm}
         variant="destructive"
         onConfirm={() => {
           const pending = operation();
