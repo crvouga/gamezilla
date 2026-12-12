@@ -1,6 +1,7 @@
 import { readAttemptLibrary } from '@libs/game-puzzle-shared-ts/attempt-library';
 import { readContentLibrary } from '@libs/game-puzzle-shared-ts/content-library';
 import { packProgress } from '@libs/game-puzzle-shared-ts/pack-progress';
+import { storedText } from '@libs/moderation-shared-ts/user-written';
 import { currentAttemptView } from './attempt-observations';
 import { contentClient } from './content-actions';
 import type { ContentHarness } from './content-system';
@@ -21,12 +22,16 @@ export async function namedPackProgress(
   const content = await readContentLibrary(contentClient(s, clientId).db);
   const selected = content.revisions.find(
     (edition) =>
-      edition.id === s.packViews.get(clientId) && edition.title === title
+      edition.id === s.packViews.get(clientId) &&
+      storedText(edition.title) === title
   );
   const pack =
     selected ??
     content.revisions
-      .filter((edition) => edition.kind === 'pack' && edition.title === title)
+      .filter(
+        (edition) =>
+          edition.kind === 'pack' && storedText(edition.title) === title
+      )
       .toSorted((a, b) => b.edition - a.edition)[0];
   if (pack === undefined) return null;
   return packProgress({

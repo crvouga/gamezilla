@@ -1,36 +1,26 @@
+import { userTextArg } from '@libs/moderation-shared-ts/moderated-args';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import { defineMutation } from '@pkgs/sync-engine-shared-ts/define-mutation';
 import { z } from 'zod';
-import {
-  PROFILE_BIO_MAX_LENGTH,
-  PROFILE_DISPLAY_NAME_MAX_LENGTH,
-  PROFILE_LIST_MAX_ITEMS,
-  playStyleSchema,
-} from './social-types';
+import { isTimeZone, playStyleSchema } from './social-types';
 
-const optionalShortText = (max: number) =>
-  z
-    .string()
-    .trim()
-    .max(max)
-    .nullable()
-    .optional()
-    .transform((v) => (v === undefined || v === null || v === '' ? null : v));
+const emptyAsNull = (v: string | null | undefined) =>
+  v === undefined || v === null || v === '' ? null : v;
 
-const stringList = z
-  .array(z.string().trim().min(1).max(40))
-  .max(PROFILE_LIST_MAX_ITEMS)
-  .default([]);
+const optionalPlace = userTextArg('placeName', z.string().trim().max(80))
+  .nullable()
+  .optional()
+  .transform(emptyAsNull);
 
 export const updateProfileDetailsArgs = z.object({
-  displayName: optionalShortText(PROFILE_DISPLAY_NAME_MAX_LENGTH),
-  bio: optionalShortText(PROFILE_BIO_MAX_LENGTH),
-  streetAddress: optionalShortText(160),
-  city: optionalShortText(80),
-  region: optionalShortText(80),
-  postalCode: optionalShortText(32),
-  country: optionalShortText(80),
-  timezone: optionalShortText(64),
+  city: optionalPlace,
+  region: optionalPlace,
+  country: optionalPlace,
+  timezone: z
+    .string()
+    .nullable()
+    .optional()
+    .transform((v) => (isTimeZone(v) ? v : null)),
   latitudeMicros: z
     .number()
     .int()
@@ -47,9 +37,6 @@ export const updateProfileDetailsArgs = z.object({
     .nullable()
     .optional()
     .transform((v) => v ?? null),
-  languages: stringList,
-  favoriteGames: stringList,
-  interests: stringList,
   playStyle: playStyleSchema
     .nullable()
     .optional()
@@ -65,34 +52,22 @@ export const updateProfileDetailsMutation = defineMutation({
   args: updateProfileDetailsArgs,
   async run({ tx, env }, args) {
     const id = env.actorId;
-    const languagesJson = JSON.stringify(args.languages);
-    const gamesJson = JSON.stringify(args.favoriteGames);
-    const interestsJson = JSON.stringify(args.interests);
     await tx.run(sql`
       INSERT INTO profile_details (
-        id, owner_id, display_name, bio, street_address, city, region,
-        postal_code, country, timezone, latitude_micros, longitude_micros,
-        languages, favorite_games, interests, play_style, deleted_at
+        id, owner_id, city, region, country, timezone, latitude_micros,
+        longitude_micros, play_style, deleted_at
       ) VALUES (
-        ${id}, ${id}, ${args.displayName}, ${args.bio}, ${args.streetAddress},
-        ${args.city}, ${args.region}, ${args.postalCode}, ${args.country},
+        ${id}, ${id}, ${args.city}, ${args.region}, ${args.country},
         ${args.timezone}, ${args.latitudeMicros}, ${args.longitudeMicros},
-        ${languagesJson}, ${gamesJson}, ${interestsJson}, ${args.playStyle}, NULL
+        ${args.playStyle}, NULL
       )
       ON CONFLICT (owner_id) DO UPDATE SET
-        display_name = EXCLUDED.display_name,
-        bio = EXCLUDED.bio,
-        street_address = EXCLUDED.street_address,
         city = EXCLUDED.city,
         region = EXCLUDED.region,
-        postal_code = EXCLUDED.postal_code,
         country = EXCLUDED.country,
         timezone = EXCLUDED.timezone,
         latitude_micros = EXCLUDED.latitude_micros,
         longitude_micros = EXCLUDED.longitude_micros,
-        languages = EXCLUDED.languages,
-        favorite_games = EXCLUDED.favorite_games,
-        interests = EXCLUDED.interests,
         play_style = EXCLUDED.play_style,
         deleted_at = NULL
     `);

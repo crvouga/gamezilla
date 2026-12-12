@@ -1,4 +1,5 @@
 import { readContentLibrary } from '@libs/game-puzzle-shared-ts/content-library';
+import { storedText } from '@libs/moderation-shared-ts/user-written';
 import { contentClient } from './content-actions';
 import { currentSavedContentDraft } from './content-observations';
 import { waitForContent } from './content-sync';
@@ -56,7 +57,7 @@ export async function contentEditionTitles(
   return library.revisions
     .filter((edition) => edition.document_id === editor.documentId)
     .sort((a, b) => a.edition - b.edition)
-    .map((edition) => edition.title);
+    .map((edition) => storedText(edition.title));
 }
 
 export async function contentValidationStatus(

@@ -4,6 +4,7 @@ import {
   discoverContent,
   readContentLibrary,
 } from '@libs/game-puzzle-shared-ts/content-library';
+import { storedText } from '@libs/moderation-shared-ts/user-written';
 import { defineAction } from '@pkgs/harness-root-shared-ts/define-action';
 import {
   contentClient,
@@ -32,7 +33,9 @@ export async function startAttemptFor(
 ): Promise<void> {
   const library = await readContentLibrary(contentClient(s, clientId).db);
   const revision = discoverContent(library, 'counting').find(
-    (edition) => edition.kind === 'puzzle' && edition.title === args.title
+    (edition) =>
+      edition.kind === 'puzzle' &&
+      storedText(edition.title) === storedText(args.title)
   );
   const attemptId = s.session.ports.createId();
   const positionId = s.session.ports.createId();
