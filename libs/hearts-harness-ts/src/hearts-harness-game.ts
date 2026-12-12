@@ -8,6 +8,7 @@ import { HEARTS_PLAYABLE } from './hearts-playable';
 export const HEARTS_HARNESS_GAME: HarnessGame = assertHarnessGame({
   ...HEARTS_PLAYABLE,
   client: heartsGameClient,
+  configurationChoices: ['single', 'spot'],
   actions: HEARTS_ACTIONS,
   cueExamples: heartsCueExamples(),
 });
