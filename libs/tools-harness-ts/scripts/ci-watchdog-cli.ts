@@ -36,7 +36,7 @@ export type WatchdogResult = {
 };
 
 const RUN_FIELDS =
-  '{id, path, event, displayTitle: .display_title, status, createdAt: .created_at, url: .html_url}';
+  '{id, path, event, displayTitle: .display_title, status, createdAt: (.run_started_at // .created_at), url: .html_url}';
 
 const JOB_FIELDS =
   '{name, status, conclusion, createdAt: .created_at, startedAt: .started_at, completedAt: .completed_at, steps: [.steps[]? | {name, status, startedAt: .started_at, completedAt: .completed_at}]}';

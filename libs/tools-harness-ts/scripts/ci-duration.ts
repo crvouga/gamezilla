@@ -32,6 +32,7 @@ export type WorkflowRun = {
   readonly head_branch?: string;
   readonly display_title?: string;
   readonly created_at: string;
+  readonly run_started_at?: string | null;
   readonly updated_at: string;
   readonly html_url: string;
 };
@@ -134,7 +135,7 @@ function classify(run: WorkflowRun, tally: Tally): void {
 }
 
 function runSeconds(run: WorkflowRun, now: Date): number {
-  const start = Date.parse(run.created_at);
+  const start = Date.parse(run.run_started_at ?? run.created_at);
   const end =
     run.status === 'completed' ? Date.parse(run.updated_at) : now.getTime();
   const seconds = (end - start) / 1000;
