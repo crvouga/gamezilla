@@ -13,6 +13,7 @@ import { cacheFlushStop } from './verify-cache-flush';
 import type { StopReason, StreamSnapshot } from './verify-shard-diagnosis';
 import { redactSecrets, taskStream } from './verify-shard-stream';
 import type { VerifyPlan } from './verify-shards';
+import { assignedTests } from './verify-unit-batches';
 
 const ROOT = join(import.meta.dirname, '../../..');
 
@@ -382,13 +383,24 @@ function verifyExecution(
   tasks: VerifyPlan['tasks'],
   env: NodeJS.ProcessEnv
 ): void {
+  const members = assignedTests(ids, env);
   const dry = dryRunPlan(
-    ['run', ...ids, '--framework-inference=false', '--cache=local:rw'],
+    [
+      'run',
+      ...ids,
+      ...members.keys(),
+      '--framework-inference=false',
+      '--cache=local:rw',
+    ],
     ROOT,
     env
   );
   const expected = new Map(tasks.map((task) => [task.taskId, task]));
   for (const task of dry.tasks) {
+    if (members.get(task.taskId) === task.hash) {
+      members.delete(task.taskId);
+      continue;
+    }
     const planned = expected.get(task.taskId);
     if (!planned)
       throw new Error(
@@ -403,4 +415,6 @@ function verifyExecution(
         `Prerequisite cache missing: ${task.taskId}; refusing to execute outside assignment`
       );
   }
+  if (members.size > 0)
+    throw new Error('Missing batch members ' + [...members.keys()].join(', '));
 }

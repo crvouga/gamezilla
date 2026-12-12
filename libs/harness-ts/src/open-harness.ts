@@ -1,4 +1,3 @@
-// @io-wall-ok environment
 import type { Client } from '@libs/app-root-client-ts/create-client';
 import type { HarnessSystemSnapshot } from '@pkgs/harness-console-shared-ts/system-snapshot';
 import { defineAction } from '@pkgs/harness-root-shared-ts/define-action';
@@ -11,12 +10,11 @@ import { productExtra } from './harness';
 import type { HarnessHttpListener } from './localhost-http';
 import { listenHarnessHttpServer } from './localhost-http';
 import type { OpenHarnessOptions } from './mode';
-import { isLiveBrowserMode, resolveHarnessMode } from './mode';
+import { harnessHost, resolveHarnessMode } from './mode';
 import {
   clearNodeLocalStoragePolyfill,
   ensureNodeLocalStoragePolyfill,
 } from './node-local-storage-polyfill';
-import type { ProductHostName } from './ports';
 import { readHarnessSystemSnapshot } from './snapshot-fixture';
 import type { HarnessSql } from './sql-types';
 import { stackRunSeed } from './stack-manifest';
@@ -24,14 +22,6 @@ import type { SystemSnapshotCtx } from './system-snapshot';
 import { restoreSystemSnapshot } from './system-snapshot';
 import { wireProductRuntime } from './wire-product-runtime';
 export type OpenHarness = Run<ProductHarness>;
-
-function resolveHostName(
-  options: OpenHarnessOptions | undefined
-): ProductHostName {
-  return isLiveBrowserMode(resolveHarnessMode(options))
-    ? 'bun-webview'
-    : 'in-process';
-}
 
 async function restoreSnapshot(
   harness: Harness,
@@ -68,23 +58,10 @@ async function runSystemInMode(
   options: OpenHarnessOptions | undefined
 ): Promise<Run<ProductHarness>> {
   const mode = resolveHarnessMode(options);
-  const previousMode = process.env['HARNESS_MODE'];
-  const changedMode = options?.mode !== undefined && mode !== 'fast';
-  if (changedMode) process.env['HARNESS_MODE'] = mode;
-  try {
-    return await system.run({
-      seed: options?.seed ?? (mode === 'stack' ? stackRunSeed() : 1),
-      runtime: resolveHostName(options),
-    });
-  } finally {
-    if (changedMode) {
-      if (previousMode === undefined) {
-        Reflect.deleteProperty(process.env, 'HARNESS_MODE');
-      } else {
-        process.env['HARNESS_MODE'] = previousMode;
-      }
-    }
-  }
+  return system.run({
+    seed: options?.seed ?? (mode === 'stack' ? stackRunSeed() : 1),
+    runtime: harnessHost(mode),
+  });
 }
 
 export async function openHarness(
