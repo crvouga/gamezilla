@@ -13,6 +13,7 @@ import {
   initialSokobanPosition,
   sokobanComplete,
 } from './sokoban-position';
+import { solveSokobanByPushes } from './sokoban-push-solver';
 import type {
   SokobanBoard,
   SokobanPosition,
@@ -123,6 +124,25 @@ function validatePublication(
   };
 }
 
+const HINT_MAX_EXPANSIONS = 50_000;
+
+function hintOf(
+  reader: Reader,
+  definition: string,
+  state: string
+): string | null {
+  const read = reader.position(definition, state);
+  if (!read.valid) return null;
+  const { board, position } = read.value;
+  const solved = solveSokobanByPushes(
+    { ...board, worker: position.worker, crates: position.crates },
+    { maxExpansions: HINT_MAX_EXPANSIONS }
+  );
+  if (solved.status !== 'solved') return null;
+  const first = solved.moves.charAt(0);
+  return first === '' ? null : first;
+}
+
 function statisticsOf(
   reader: Reader,
   definition: string,
@@ -140,6 +160,7 @@ function createSokobanPuzzleContent(): PuzzleContent {
     rulesVersion: 1,
     history: 'snapshots',
     rules: rulesFor(reader),
+    hint: (definition, state) => hintOf(reader, definition, state),
     validatePublication: (definition, evidence) =>
       validatePublication(reader, definition, evidence),
     statistics: (definition, state) => statisticsOf(reader, definition, state),
