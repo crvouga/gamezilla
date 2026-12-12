@@ -1,6 +1,7 @@
 import { SvgFinish } from '@pkgs/ui-root-client-ts/create-icon';
 import type { JSX } from '@solidjs/web';
 import { createUniqueId, Show } from 'solid-js';
+import { DiscStamp, rackPaint } from './disc-art';
 export const SCRIM = 'var(--ui-color-on-tint-scrim)';
 export const HIGHLIGHT = 'var(--ui-color-highlight)';
 
@@ -163,62 +164,34 @@ export function Checkered(): JSX.Element {
   );
 }
 
-const COLUMNS = [0, 1, 2, 3] as const;
-const ROWS = [0, 1, 2, 3] as const;
+// Three columns keep the stamps legible even at row size.
+const RACK = [0, 1, 0, 1, 2, 0, 2, 1, 2] as const;
 
-function discIsPlaced(row: number, column: number): boolean {
-  return row >= 2 || (row === 1 && column === 2);
-}
-
-function discIsFirstPlayers(row: number, column: number): boolean {
-  return row === 3 || column === 2;
-}
-
-function Socket(props: { row: number; column: number }): JSX.Element {
-  const cx = () => 7.25 + props.column * 8.5;
-  const cy = () => 7.25 + props.row * 8.5;
-  return (
-    <>
-      <circle
-        cx={cx()}
-        cy={cy()}
-        r="3.5"
-        fill={gameColor('connect-four', 'canvas')}
-      />
-      <Show when={discIsPlaced(props.row, props.column)}>
-        <circle
-          cx={cx()}
-          cy={cy()}
-          r="3.5"
-          fill={gameColor(
-            'connect-four',
-            discIsFirstPlayers(props.row, props.column) ? 'one' : 'two'
-          )}
-        />
-        <circle
-          cx={cx()}
-          cy={cy()}
-          r="2.2"
-          fill="none"
-          stroke={SCRIM}
-          stroke-opacity=".22"
-          stroke-width=".6"
-        />
-      </Show>
-    </>
-  );
-}
-
-/** A cobalt rack with matte red and gold discs seated in dark sockets, like the board. */
 export function DiscsIcon(): JSX.Element {
   return (
     <>
-      <IconFrame fill={gameColor('connect-four', 'surface')} />
-      <IconWell fill={gameColor('connect-four', 'canvas')} opacity={0.55} />
-      {ROWS.flatMap((row) =>
-        COLUMNS.map((column) => <Socket row={row} column={column} />)
-      )}
-      <IconRim />
+      <IconFrame fill={rackPaint.surface} />
+      {RACK.map((side, index) => (
+        <g
+          transform={`translate(${3 + (index % 3) * 12} ${3 + Math.floor(index / 3) * 12}) scale(.25)`}
+        >
+          <circle
+            cx="20"
+            cy="20"
+            r="20"
+            fill={
+              side === 0
+                ? rackPaint.hole
+                : side === 1
+                  ? rackPaint.red
+                  : rackPaint.gold
+            }
+          />
+          <Show when={side !== 0}>
+            <DiscStamp side={side} />
+          </Show>
+        </g>
+      ))}
     </>
   );
 }

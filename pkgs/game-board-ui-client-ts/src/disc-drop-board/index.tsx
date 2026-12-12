@@ -1,7 +1,9 @@
 import {
-  createBoardArrival,
   useGameBoardPreview,
 } from '@pkgs/game-ui-client-ts/game-board-stage/board-presentation';
+import {
+  rackPaint,
+} from '@pkgs/game-ui-client-ts/game-tile/disc-art';
 import { SwapText } from '@pkgs/ui-root-client-ts/text';
 import { useUiCue } from '@pkgs/ui-root-client-ts/theme-context';
 import { ariaBoolean } from '@pkgs/ui-root-shared-ts/aria-boolean';
@@ -17,6 +19,7 @@ import {
   Show,
 } from 'solid-js';
 import { focusVisible, nextColumn } from './column-focus';
+import {DiscCell} from './disc-cell';
 import styles from './disc-drop-board.module.css';
 import { RackViewport } from './rack-gestures';
 export type DiscDropBoardProps = {
@@ -109,11 +112,20 @@ export function DiscDropBoard(props: DiscDropBoardProps): JSX.Element {
       data-board-drawing
       data-preview-cell={input.target() ?? -1}
       data-cells={JSON.stringify(props.cells)}
+      data-playable={String(props.interactive && !thumbnail() && !input.inspecting())}
       data-won={String(props.winning.length > 0)}
       data-keyboard-help={String(input.keyboard())}
       data-inspecting={String(input.inspecting())}
       {...dataAttrs({ component: 'DiscDropBoard', testid: props.testId })}
-      style={{ '--disc-columns': props.columns }}
+      style={{
+        '--disc-columns': props.columns,
+        '--disc-hole': rackPaint.hole,
+        '--disc-rack': rackPaint.surface,
+        '--disc-red': rackPaint.red,
+        '--disc-gold': rackPaint.gold,
+        '--disc-circle': rackPaint.circle,
+        '--disc-diamond': rackPaint.diamond,
+      }}
     >
       <Show when={promptLine()}>
         <BoardPrompt board={props} input={input} id={promptId} />
@@ -383,39 +395,6 @@ function landing(board: DiscDropBoardProps, column: number): number | null {
       return row * board.columns + column;
   return null;
 }
-function DiscCell(props: {
-  board: DiscDropBoardProps;
-  column: number;
-  row: number;
-  target: number | null;
-}): JSX.Element {
-  const index = () => props.row * props.board.columns + props.column;
-  const disc = () => props.board.cells[index()] ?? 0;
-  const arrived = createBoardArrival(() => disc() !== 0);
-  const marker = () => (disc() !== 0 ? discMark(disc()) : '');
-  return (
-    <span
-      class={styles['cell']}
-      data-testid={`${props.board.testId}-cell-${index()}`}
-      data-cell={index()}
-      data-disc={disc()}
-      data-arrived={(props.board.animated !== false && arrived()) || undefined}
-      data-preview={String(props.target === index())}
-      data-preview-disc={props.target === index() ? props.board.active : 0}
-      data-winning={String(props.board.winning.includes(index()))}
-      data-last={String(props.board.lastCell === index() && disc() !== 0)}
-      style={{ '--disc-distance': `${-(props.board.rows - props.row) * 100}%` }}
-    >
-      <span class={styles['disc']} aria-hidden="true">
-        {marker()}
-      </span>
-    </span>
-  );
-}
-function discMark(disc: number): string {
-  return disc === 1 ? '●' : disc === 2 ? '◆' : '';
-}
-
 function DropMarker(props: {
   board: DiscDropBoardProps;
   column: number;

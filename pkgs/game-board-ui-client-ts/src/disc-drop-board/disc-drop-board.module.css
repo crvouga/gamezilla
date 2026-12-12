@@ -1,6 +1,5 @@
 .board {
   --disc-gap: var(--ui-space-hairline);
-  --disc-hole: var(--ui-color-game-connect-four-hole);
   position: relative;
   display: grid;
   grid-template-columns: repeat(var(--disc-columns), minmax(0, 1fr));
@@ -9,7 +8,7 @@
   gap: var(--disc-gap);
   padding: var(--ui-space-2);
   border-radius: var(--ui-radius-card);
-  background: var(--ui-color-game-connect-four-surface);
+  background: var(--disc-rack);
   color: var(--ui-color-text);
   overflow: hidden;
 }
@@ -58,7 +57,29 @@
   transition: opacity var(--ui-duration-fast) var(--ui-easing-standard);
 }
 .column[data-previewed="true"]::before {
-  opacity: 0.14;
+  opacity: 0.23;
+}
+.column[data-previewed="true"]
+  .cell[data-disc="0"]:not([data-preview="true"])::after {
+  content: "";
+  width: 26%;
+  height: 17%;
+  background: var(--ui-color-text);
+  opacity: 0.56;
+  clip-path: polygon(0 0, 50% 44%, 100% 0, 100% 48%, 50% 100%, 0 48%);
+}
+.board[data-playable="true"] .column[data-full="true"] {
+  background: var(--ui-color-game-connect-four-canvas);
+  cursor: not-allowed;
+}
+
+.board[data-playable="true"] .column[data-full="true"]::after {
+  content: "";
+  position: absolute;
+  inset: 0 25% auto;
+  height: var(--ui-space-1);
+  border-radius: var(--ui-radius-full);
+  background: var(--ui-color-text);
 }
 .column:focus-visible {
   outline: 2px solid var(--ui-color-focus-ring);
@@ -114,7 +135,13 @@
   min-height: 0;
   border-radius: 50%;
   background: var(--disc-hole);
-  container-type: inline-size;
+  position: relative;
+  margin-inline: 4%;
+  margin-block: 4%;
+}
+.cell[data-disc="0"] .disc {
+  position: absolute;
+  inset: 0;
 }
 .disc {
   display: grid;
@@ -122,16 +149,15 @@
   width: 100%;
   height: 100%;
   border-radius: 50%;
-  font-size: min(var(--ui-font-size-xl), 36cqi);
-  line-height: 1;
+  pointer-events: none;
 }
 .cell[data-disc="1"] .disc {
-  background-color: var(--ui-color-game-connect-four-one);
-  color: var(--ui-color-game-connect-four-mark-one);
+  background-color: var(--disc-red);
+  color: var(--disc-circle);
 }
 .cell[data-disc="2"] .disc {
-  background-color: var(--ui-color-game-connect-four-two);
-  color: var(--ui-color-game-connect-four-mark-two);
+  background-color: var(--disc-gold);
+  color: var(--disc-diamond);
 }
 .cell[data-preview-disc="1"] .disc,
 .cell[data-preview-disc="2"] .disc {
@@ -139,13 +165,14 @@
   border: 4px dashed var(--disc-preview);
 }
 .cell[data-preview-disc="1"] {
-  --disc-preview: var(--ui-color-destructive);
+  --disc-preview: var(--disc-red);
 }
 .cell[data-preview-disc="2"] {
-  --disc-preview: var(--ui-color-warning);
+  --disc-preview: var(--disc-gold);
 }
 .cell[data-last="true"]:not([data-winning="true"]) .disc {
-  box-shadow: 0 0 0 var(--ui-ring-focus) var(--ui-color-text);
+  outline: var(--ui-ring-focus) solid var(--ui-color-text);
+  outline-offset: var(--disc-gap);
 }
 .cell[data-winning="true"] {
   background: var(--ui-color-text);
@@ -156,28 +183,35 @@
   inline-size: 72%;
   block-size: 72%;
 }
-.cell[data-arrived][data-last="true"] .disc {
-  animation: disc-drop var(--ui-duration-slow) linear;
+.cell[data-arrived] .disc {
+  animation: disc-drop var(--disc-time) linear;
 }
 @keyframes disc-drop {
   from {
     transform: translateY(var(--disc-distance));
   }
-  25% {
+  22% {
     transform: translateY(calc(var(--disc-distance) * 0.9375));
   }
-  50% {
+  44% {
     transform: translateY(calc(var(--disc-distance) * 0.75));
   }
-  75% {
+  66% {
     transform: translateY(calc(var(--disc-distance) * 0.4375));
   }
+  88%,
   to {
     transform: translateY(0);
   }
+  94% {
+    transform: translateY(-5%);
+  }
+}
+:global([data-reduced-motion="true"]) .cell[data-arrived] .disc {
+  animation: none;
 }
 @media (prefers-reduced-motion: reduce) {
-  .cell[data-arrived][data-last="true"] .disc {
+  .cell[data-arrived] .disc {
     animation: none;
   }
   .column::before {
@@ -219,7 +253,7 @@
   border: none;
   border-radius: var(--ui-radius-full);
   background: var(--ui-color-text);
-  color: var(--ui-color-game-connect-four-surface);
+  color: var(--disc-rack);
   font-weight: var(--ui-font-weight-bold);
   cursor: pointer;
 }

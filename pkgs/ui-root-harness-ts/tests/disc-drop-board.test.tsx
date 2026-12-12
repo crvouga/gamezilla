@@ -8,6 +8,7 @@ import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
 import { DiscDropBoard } from '@pkgs/game-board-ui-client-ts/disc-drop-board';
 import GameArenaExample from '@pkgs/game-board-ui-client-ts/disc-drop-board/game-arena.example';
 import { GameBoardStage } from '@pkgs/game-ui-client-ts/game-board-stage';
+import { GameTile } from '@pkgs/game-ui-client-ts/game-tile';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
 import { COLOR_PALETTES } from '@pkgs/ui-root-shared-ts/color-palette';
 import { contrastRatio, parseColor } from '@pkgs/ui-root-shared-ts/contrast';
@@ -114,7 +115,7 @@ test('the board says what to do and marks where the disc would land', () => {
   const marker = (column: HTMLElement) =>
     column.querySelector('[data-disc][aria-hidden="true"]');
   const second = view.getByRole('button', { name: 'Column 2, 0 discs' });
-  expect(board.querySelector('svg')).toBeNull();
+  expect(board.querySelector('[data-cell][data-disc="0"] svg')).toBeNull();
   expect(marker(second)).toHaveAttribute('data-disc', '0');
   fireEvent.focus(second);
   expect(marker(second)).toHaveAttribute('data-disc', '1');
@@ -332,4 +333,25 @@ test('portrait phones keep the Connect Four board fitted to its stage room inste
   expect(boardCss()).not.toMatch(
     /\[data-game-board-content\]:has\(\.board\)\s*\{\s*max-width:\s*none;/
   );
+});
+
+test('the discs tile and rack share socket paint, seat colors and stamp geometry', () => {
+  const board = bareBoard({});
+  const rack = board.getByTestId('bare-board');
+  const icon = render(() => <GameTile motif="discs" size="hero" />);
+  const tile = icon.container.querySelector('[data-motif="discs"]');
+  const paint = (role: string) => rack.style.getPropertyValue(`--disc-${role}`);
+  expect(tile?.querySelector('rect')?.getAttribute('fill')).toBe(paint('rack'));
+  expect(tile?.querySelector(`circle[fill="${paint('hole')}"]`)).toBeTruthy();
+  for (const [seat, role] of [
+    [1, 'red'],
+    [2, 'gold'],
+  ] as const) {
+    const face = tile?.querySelector(`circle[fill="${paint(role)}"]`);
+    const stamp = rack.querySelector(`[data-cell][data-disc="${seat}"] svg g`);
+    expect(stamp?.querySelector('path')).toBeTruthy();
+    expect(face?.nextElementSibling?.outerHTML).toBe(stamp?.outerHTML);
+  }
+  icon.unmount();
+  board.unmount();
 });
