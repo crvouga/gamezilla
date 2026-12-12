@@ -46,7 +46,7 @@ import {
   serveBanner,
 } from './pong-preferences';
 import { pongStatus } from './pong-status';
-import { matchGoal, useVariantDisplay } from './pong-variant';
+import { useVariantDisplay } from './pong-variant';
 
 const config = pongConfig();
 
@@ -175,11 +175,8 @@ function CourtHint(props: {
   state: PongState;
   board: PongBoardViewProps;
 }): JSX.Element {
-  const goal = createMemo(() => props.state, {
-    equals: (a, b) =>
-      a.variant?.scoring === b.variant?.scoring &&
-      a.targetScore === b.targetScore,
-  });
+  const target = createMemo(() => props.state.targetScore);
+  const deuce = createMemo(() => props.state.variant?.scoring === 'deuce');
   const finished = createMemo(() => props.state.phase === 'completed');
   const mode = useLayoutMode();
   const hoverCapable = useHoverCapable();
@@ -187,7 +184,7 @@ function CourtHint(props: {
   return (
     <VisuallyHidden id={props.id}>
       <Text variant="inherit" testId={`${props.board.testId}-target`}>
-        {matchGoal(goal())}
+        {deuce() ? t`Win by two from ${target()}` : t`First to ${target()}`}
       </Text>
       {' · '}
       <Show
@@ -268,12 +265,17 @@ function fitHalf(name: string | undefined): string | undefined {
 
 function sideLabels(
   board: PongBoardViewProps,
-  controlled: readonly CourtSide[]
+  controlled: readonly CourtSide[],
+  compact: boolean
 ): Partial<Record<CourtSide, string | undefined>> {
   const label = (side: CourtSide): string | undefined =>
     controlled.length > 1
       ? (fitHalf(board.seats?.find((one) => one.side === seat(side))?.name) ??
-        (side === 'first' ? t`Left player` : t`Right player`))
+        (compact
+          ? playerName(board, side === 'first' ? 'left' : 'right')
+          : side === 'first'
+            ? t`Left player`
+            : t`Right player`))
       : controlled.includes(side)
         ? t`You`
         : fitHalf(board.seats?.find((one) => one.side === seat(side))?.name);
@@ -437,10 +439,20 @@ function controlledSides(board: PongBoardViewProps): CourtSide[] {
   );
 }
 
+function useCourtSides(props: PongSceneProps) {
+  const names = courtNames.use();
+  const compact = createMemo(() => props.state.variant !== undefined);
+  const controlled = createMemo(() => controlledSides(props.board));
+  const labels = createMemo(() =>
+    names() ? sideLabels(props.board, controlled(), compact()) : undefined
+  );
+  return { controlled, labels };
+}
+
 function PongScene(props: PongSceneProps): JSX.Element {
   const instructionsId = createUniqueId();
   const mode = useLayoutMode();
-  const controlled = createMemo(() => controlledSides(props.board));
+  const { controlled, labels } = useCourtSides(props);
   const enabled = createMemo(() =>
     canMovePaddles(props.board.simulation, props.state.phase)
   );
@@ -449,7 +461,6 @@ function PongScene(props: PongSceneProps): JSX.Element {
   const paddles = courtPaddles(props);
   const ball = courtBall(props);
   const portrait = createMediaQuery('(orientation: portrait)');
-  const names = courtNames.use();
   const sensitivity = dragSensitivity.use();
   return (
     <>
@@ -479,7 +490,7 @@ function PongScene(props: PongSceneProps): JSX.Element {
           second: String(props.state.score.right),
         }}
         scoreboard="short-landscape"
-        sideLabels={names() ? sideLabels(props.board, controlled()) : undefined}
+        sideLabels={labels()}
         halfControl={halfSlider(props, enabled)}
         width={config.width}
         height={config.height}
