@@ -18,6 +18,13 @@ async function awaitSpaceStage(driver: Driver): Promise<void> {
   }
 }
 
+async function takeOverFromOtherDevice(driver: Driver): Promise<void> {
+  const handoff = driver.get('space-use-this-device');
+  if (!(await handoff.isVisible())) return;
+  if ((await handoff.attribute('disabled')) !== null) return;
+  await handoff.tap();
+}
+
 async function tapSpaceChoice(driver: Driver, testId: string): Promise<void> {
   const choice = driver.get(testId);
   await choice.wait('enabled', { timeoutMs: SPACE_STAGE_WAIT_MS });
@@ -31,6 +38,7 @@ export async function openMultiplayer(
   preferred: readonly string[] = []
 ): Promise<void> {
   await awaitSpaceStage(driver);
+  await takeOverFromOtherDevice(driver);
   if (await driver.get(FIND_AN_OPPONENT).isVisible()) {
     await tapSpaceChoice(driver, FIND_AN_OPPONENT);
     return;
