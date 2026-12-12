@@ -15,6 +15,7 @@ import type {
   PostgresSqlClient,
   SqlClient,
 } from '@pkgs/sql-client-root-shared-ts/interface';
+import type { Sql } from '@pkgs/sql-root-shared-ts/sql';
 import sql, { ident, raw } from '@pkgs/sql-root-shared-ts/sql';
 import {
   mapSqlPerTable,
@@ -29,6 +30,7 @@ import {
 import {
   emitAddColumnWithConstant,
   emitServerOperation,
+  FORBIDDEN_SERVER_DDL,
   isConcurrentlyUnsupportedError,
 } from './emit';
 import {
@@ -60,6 +62,22 @@ type IndexOp = Extract<
 
 function isIndexOperation(op: ServerOperation): op is IndexOp {
   return op.kind === 'create_index' || op.kind === 'drop_invalid_index';
+}
+
+export function assertServerSqlAllowed(statementSql: string): void {
+  if (FORBIDDEN_SERVER_DDL.test(statementSql)) {
+    throw new Error(
+      `db-schema postgres refused destructive SQL: ${statementSql}`
+    );
+  }
+}
+
+async function runServerSql(
+  client: SqlClient,
+  statement: Sql<unknown>
+): Promise<void> {
+  assertServerSqlAllowed(statement.sql);
+  await client.run(statement);
 }
 
 function planFor(
@@ -103,7 +121,8 @@ async function runBatchedBackfill(
     if (batch.length === 0) return { done: true, value: true };
     const first = present(batch[0], 'batch[0]').id;
     const last = present(batch[batch.length - 1], 'batch[batch.length - 1]').id;
-    await client.run(
+    await runServerSql(
+      client,
       sql`UPDATE ${ident(op.table)} SET ${ident(op.column)} = ${expression} WHERE id >= ${first} AND id <= ${last} AND ${ident(op.column)} IS NULL`
     );
     cursor = last;
@@ -122,14 +141,14 @@ async function runIndexOp(
   concurrently: boolean
 ): Promise<void> {
   if (!concurrently) {
-    await client.run(emitServerOperation(op, { concurrently: false }));
+    await runServerSql(client, emitServerOperation(op, { concurrently: false }));
     return;
   }
   try {
-    await client.run(emitServerOperation(op));
+    await runServerSql(client, emitServerOperation(op));
   } catch (err) {
     if (!isConcurrentlyUnsupportedError(err)) throw err;
-    await client.run(emitServerOperation(op, { concurrently: false }));
+    await runServerSql(client, emitServerOperation(op, { concurrently: false }));
   }
 }
 
@@ -143,7 +162,7 @@ export async function executeTablePlan(
     if (step.kind === 'add_with_constant') {
       await mapSqlPerTable(
         emitAddColumnWithConstant(step.op, step.value),
-        (statement) => tx.run(statement)
+        (statement) => runServerSql(tx, statement)
       );
       return;
     }
@@ -155,7 +174,7 @@ export async function executeTablePlan(
       await runBatchedBackfill(tx, op);
       return;
     }
-    await tx.run(emitServerOperation(op, { concurrently: false }));
+    await runServerSql(tx, emitServerOperation(op, { concurrently: false }));
   });
 }
 
@@ -207,9 +226,9 @@ export function postgres(
   let reusableCatalog: IntrospectedCatalog | undefined;
 
   const tablePhase = async (tx: SqlClient): Promise<void> => {
-    if (!skipAdvisoryLock) await tx.run(reconcileLockSql());
-    await tx.run(lockTimeoutSql());
-    await tx.run(createSchemaSql(client.dbScope.schema));
+    if (!skipAdvisoryLock) await runServerSql(tx, reconcileLockSql());
+    await runServerSql(tx, lockTimeoutSql());
+    await runServerSql(tx, createSchemaSql(client.dbScope.schema));
     const catalog =
       options?.preloadedCatalog !== undefined
         ? sliceCatalogForSchema(options.preloadedCatalog, declared)

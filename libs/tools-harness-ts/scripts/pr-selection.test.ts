@@ -458,7 +458,7 @@ test('describePrSelection emits a visible warning when structural tasks are defe
   ]);
   expect(lines.some((line) => line.startsWith('::warning::'))).toBe(true);
   expect(
-    lines.some((line) => line.includes('Verify Merge Queue / verify-full.yml'))
+    lines.some((line) => line.includes('nightly stage'))
   ).toBe(true);
 });
 

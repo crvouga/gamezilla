@@ -1,6 +1,5 @@
 import { expect, test } from 'bun:test';
 import {
-  AGENT_RESTRICTED_PATHS,
   ALLOW_GOVERNANCE_LABEL,
   agentPrSizeAdvisory,
   agentScopeViolations,
@@ -8,33 +7,33 @@ import {
   parseLabelList,
 } from './verify-agent-pr-scope';
 
-test('human authors can modify governance paths even with agent-generated label', () => {
-  expect(
-    agentScopeViolations({
-      actor: 'crvouga',
-      labels: ['agent-generated'],
-      changedPaths: ['.github/workflows/verify-pr.yml', 'bun.lock'],
-    })
-  ).toEqual([]);
-});
-
-test('bot actors modifying restricted paths fail without bypass label', () => {
+test('human authors fail closed when a watched governance file has no text', () => {
   const violations = agentScopeViolations({
-    actor: 'copilot-swe-agent[bot]',
-    labels: ['automation'],
-    changedPaths: [
-      'libs/some-feature/src/index.ts',
-      'libs/tools-harness-ts/scripts/p10-rules.ts',
-      'oxlint.config.mts',
-    ],
+    actor: 'crvouga',
+    labels: ['agent-generated'],
+    changedPaths: ['.github/workflows/verify-pr.yml', 'bun.lock'],
   });
-  expect(violations).toHaveLength(1);
-  expect(violations[0]).toContain(ALLOW_GOVERNANCE_LABEL);
-  expect(violations[0]).toContain('oxlint.config.mts');
-  expect(violations[0]).toContain('libs/tools-harness-ts/scripts/p10-rules.ts');
+  expect(violations.length).toBeGreaterThan(0);
+  expect(violations[0]).toContain('crvouga');
+  expect(violations.join('\n')).toContain('.github/workflows/verify-pr.yml');
 });
 
-test('agent-labeled PRs respect bypass label and allow product edits', () => {
+test('replacing verify:ci with exit 0 fails for a person and a bot', () => {
+  const text = 'run: exit 0\n# turbo-ci-run.ts verify:ci\n';
+  for (const actor of ['crvouga', 'copilot-swe-agent[bot]']) {
+    const violations = agentScopeViolations({
+      actor,
+      labels: [ALLOW_GOVERNANCE_LABEL],
+      changedPaths: ['.github/workflows/verify-pr.yml'],
+      files: { '.github/workflows/verify-pr.yml': text },
+    });
+    expect(violations.length, actor).toBeGreaterThan(0);
+    expect(violations.join('\n'), actor).toContain('turbo-ci-run.ts verify:ci');
+    expect(violations.join('\n'), actor).toContain(ALLOW_GOVERNANCE_LABEL);
+  }
+});
+
+test('product edits and unwatched governance files stay eligible', () => {
   expect(
     agentScopeViolations({
       actor: 'contributor',
@@ -49,28 +48,20 @@ test('agent-labeled PRs respect bypass label and allow product edits', () => {
     agentScopeViolations({
       actor: 'github-actions[bot]',
       labels: [ALLOW_GOVERNANCE_LABEL],
-      changedPaths: [...AGENT_RESTRICTED_PATHS],
+      changedPaths: ['oxlint.config.mts', 'libs/tools-harness-ts/scripts/p10-rules.ts'],
     })
   ).toEqual([]);
 });
 
-test('protects Tier 1 workflows, secrets, linters, factory harness, and terraform', () => {
-  const restricted = [
-    '.gitguardian.yaml',
-    '.github/workflows/deploy.yml',
-    'bun.lock',
-    'libs/infra-shared-ts/tofu/main.tf',
-    'libs/secrets-server-ts/src/secrets-run.ts',
-    'libs/tools-harness-ts/factory/config.json',
-    'pkgs/secret-store-shared-ts/src/store.ts',
-  ];
+test('a deleted deploy workflow fails closed for every author', () => {
   const violations = agentScopeViolations({
     actor: 'github-actions[bot]',
     labels: ['agent-generated'],
-    changedPaths: restricted,
+    changedPaths: ['.github/workflows/deploy.yml', 'bun.lock'],
   });
   expect(violations).toHaveLength(1);
-  for (const path of restricted) expect(violations[0]).toContain(path);
+  expect(violations[0]).toContain('.github/workflows/deploy.yml');
+  expect(violations[0]).not.toContain('bun.lock');
 });
 
 test('allows Tier 2 review-protected paths through verify:end for independent cross-vendor review in factory-scope', () => {

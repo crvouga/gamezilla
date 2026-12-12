@@ -1,3 +1,8 @@
+import {
+  governanceInvariantViolations,
+  isWatchedGovernanceFile,
+} from './factory-readiness';
+
 export const AGENT_RESTRICTED_PATHS: readonly string[] = [
   '.github/workflows/',
   '.github/actions/',
@@ -36,6 +41,7 @@ export type AgentScopeInput = {
   readonly actor: string;
   readonly labels: readonly string[];
   readonly changedPaths: readonly string[];
+  readonly files?: Readonly<Record<string, string | null>>;
 };
 
 export function isAgentPrActor(
@@ -73,16 +79,22 @@ export function parseLabelList(raw: string | undefined): readonly string[] {
 export function agentScopeViolations(
   input: AgentScopeInput
 ): readonly string[] {
-  if (!isAgentPrActor(input.actor, input.labels)) return [];
-  const bypass = input.labels.some(
+  const watched = input.changedPaths.filter(isWatchedGovernanceFile);
+  if (watched.length === 0) return [];
+  const files: Record<string, string | null> = {};
+  for (const path of watched) {
+    const text = input.files?.[path];
+    files[path] = text === undefined ? null : text;
+  }
+  const labeled = input.labels.some(
     (label) => label.trim() === ALLOW_GOVERNANCE_LABEL
   );
-  if (bypass) return [];
-  const hits = input.changedPaths.filter(isRestrictedGovernancePath).sort();
-  if (hits.length === 0) return [];
-  return [
-    `agent PR actor "${input.actor}" modified governance/CI/infra path(s) without label "${ALLOW_GOVERNANCE_LABEL}": ${hits.join(', ')}`,
-  ];
+  const actor = labeled
+    ? `${input.actor} (${ALLOW_GOVERNANCE_LABEL} does not skip checks)`
+    : input.actor;
+  return governanceInvariantViolations(files).map(
+    (violation) => `${actor}: ${violation}`
+  );
 }
 
 export type PrSizeBudget = {

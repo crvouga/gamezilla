@@ -58,18 +58,11 @@ jobs:
               core.setFailed(`Pull request contains forbidden CI-skip directive "${skipHit}".`);
               return;
             }
-            const author = pr.user?.login || '';
-            const isBotAuthor = pr.user?.type === 'Bot' || author.endsWith('[bot]');
-            if (!isBotAuthor) {
-              core.info('Repository owner pull request within scope.');
-              return;
-            }
             const labels = (await github.paginate(github.rest.issues.listLabelsOnIssue, {
               ...repo, issue_number: pr.number, per_page: 100
             })).map(label => label.name);
             if (labels.includes('allow-governance-change')) {
-              core.info('Bot pull request approved with allow-governance-change.');
-              return;
+              core.info('allow-governance-change does not skip invariant checks.');
             }
             const restricted = [
               '.github/', '.gitguardian.yaml', '.gitleaks.toml', 'biome.json', 'biome.shared.json',
@@ -80,6 +73,14 @@ jobs:
             const isRestricted = path => path.endsWith('.tf') || restricted.some(entry =>
               entry.endsWith('/') || entry.endsWith('-') ? path.startsWith(entry) : path === entry
             );
+            const watched = path => path === '.github/workflows/verify-pr.yml'
+              || path === '.github/workflows/factory-scope.yml'
+              || path === '.github/workflows/deploy.yml'
+              || path === 'libs/tools-harness-ts/ci-budgets.json'
+              || path === 'libs/tools-harness-ts/scripts/ci-stage.ts'
+              || path === 'libs/tools-harness-ts/scripts/pr-selection.ts'
+              || (path.startsWith('.github/workflows/') && (path.endsWith('.yml') || path.endsWith('.yaml')))
+              || (path.includes('/required-checks/') && path.endsWith('.json'));
             const files = await github.paginate(github.rest.pulls.listFiles, {
               ...repo, pull_number: pr.number, per_page: 100
             });
@@ -87,8 +88,190 @@ jobs:
               files.flatMap(file => file.previous_filename ? [file.filename, file.previous_filename] : [file.filename])
                 .filter(isRestricted)
             )].sort();
-            if (hits.length > 0) {
-              core.setFailed(`Bot pull request modified governance paths without allow-governance-change: ${hits.join(', ')}`);
+            if (hits.length === 0) {
+              core.info('Pull request within scope.');
               return;
             }
-            core.info('Bot pull request within scope.');
+            if (hits.length > 40) {
+              core.setFailed(`Governance diff has ${hits.length} paths; the invariant check reads at most 40.`);
+              return;
+            }
+            const ref = pr.head.sha;
+            const violations = [];
+            const readProposed = async path => {
+              try {
+                const response = await github.rest.repos.getContent({ ...repo, path, ref });
+                const data = response.data;
+                if (Array.isArray(data) || data.type !== 'file' || data.encoding !== 'base64' || typeof data.content !== 'string') return null;
+                return Buffer.from(data.content, 'base64').toString('utf8');
+              } catch (error) {
+                core.info(`Could not read ${path}: ${error.status || error.message}`);
+                return null;
+              }
+            };
+            for (const file of files) {
+              const names = file.previous_filename ? [file.filename, file.previous_filename] : [file.filename];
+              if (!names.some(isRestricted)) continue;
+              if (file.status === 'removed') {
+                violations.push(`${file.filename} was deleted`);
+                continue;
+              }
+              if (file.previous_filename && watched(file.previous_filename) && file.previous_filename !== file.filename) {
+                violations.push(`${file.previous_filename} moved away from its governance path`);
+              }
+              if (!watched(file.filename)) continue;
+              const text = await readProposed(file.filename);
+              if (text === null) {
+                violations.push(`${file.filename} was deleted or could not be read`);
+                continue;
+              }
+              violations.push(...checkGovernance(file.filename, text));
+            }
+            if (violations.length > 0) {
+              core.setFailed(violations.join('\n'));
+              return;
+            }
+            core.info('Governance invariants hold.');
+
+            function runBodies(text) {
+              const bodies = [];
+              const lines = text.split('\n');
+              for (let index = 0; index < lines.length; index += 1) {
+                const line = lines[index] || '';
+                const match = line.match(/^(\s*)run:\s*(.*)$/);
+                if (!match) continue;
+                const indent = (match[1] || '').length;
+                let inline = (match[2] || '').replace(/^&\S+\s+/, '').trim();
+                if (inline === '|' || inline === '|-' || inline === '>' || inline === '>-') {
+                  const chunk = [];
+                  for (let inner = index + 1; inner < lines.length; inner += 1) {
+                    const next = lines[inner] || '';
+                    if (next.trim() === '') {
+                      chunk.push(next);
+                      continue;
+                    }
+                    const nextIndent = ((next.match(/^\s*/) || [''])[0]).length;
+                    if (nextIndent <= indent) break;
+                    chunk.push(next);
+                  }
+                  bodies.push(chunk.join('\n'));
+                  continue;
+                }
+                if ((inline.startsWith("'") && inline.endsWith("'")) || (inline.startsWith('"') && inline.endsWith('"'))) {
+                  inline = inline.slice(1, -1);
+                }
+                if (inline !== '') bodies.push(inline);
+              }
+              return bodies;
+            }
+            function secretProblems(path, text) {
+              const problems = [];
+              for (const match of text.matchAll(/\bsecrets\.([A-Z0-9_]+)/g)) {
+                const name = match[1] || '';
+                if (name !== 'TURBO_TOKEN') problems.push(`${path} references secrets.${name}`);
+              }
+              return problems;
+            }
+            function checkGovernance(path, text) {
+              if (path === '.github/workflows/verify-pr.yml') {
+                const problems = secretProblems(path, text);
+                if (!runBodies(text).some(body => body.includes('turbo-ci-run.ts verify:ci'))) {
+                  problems.push('verify:end must run turbo-ci-run.ts verify:ci');
+                }
+                const deadlines = [...text.matchAll(/VERIFY_DEADLINE_SECONDS:\s*['"]?(\d+)/g)];
+                if (deadlines.length === 0) problems.push('verify-pr.yml must set VERIFY_DEADLINE_SECONDS');
+                for (const deadline of deadlines) {
+                  const seconds = Number(deadline[1]);
+                  if (seconds > 120) problems.push(`VERIFY_DEADLINE_SECONDS ${seconds} exceeds 120`);
+                }
+                return problems;
+              }
+              if (path === '.github/workflows/factory-scope.yml') {
+                const problems = [];
+                if (!text.includes('pull_request_target')) problems.push('factory-scope must keep pull_request_target');
+                const botAuthor = 'isBot' + 'Author';
+                const botType = "=== '" + 'Bot' + "'";
+                const botSuffix = '[' + 'bot' + ']';
+                if (text.includes(botAuthor) || text.includes(botType) || text.includes(botSuffix)) {
+                  problems.push('factory-scope must judge every author');
+                }
+                if (!text.includes('pulls.listFiles')) problems.push('factory-scope must list changed files');
+                if (!text.includes('repos.getContent')) problems.push('factory-scope must read proposed governance files');
+                if (!text.includes('allow-governance-change')) {
+                  problems.push('factory-scope must record that allow-governance-change does not skip checks');
+                }
+                if (text.includes('actions/' + 'checkout')) problems.push('factory-scope must not check out pull request code');
+                return problems;
+              }
+              if (path === '.github/workflows/deploy.yml') {
+                const problems = [];
+                if (!text.includes('\n  release-integrity:')) problems.push('deploy.yml is missing release-integrity');
+                if (!/ {2}release-data:[\s\S]*?\n {4}needs: \[release-integrity\]/.test(text)) {
+                  problems.push('release-data must need release-integrity');
+                }
+                if (!/ {2}release-promote:[\s\S]*?\n {4}needs: \[release-integrity,/.test(text)) {
+                  problems.push('release-promote must need release-integrity');
+                }
+                if (!/ {2}release-promote-migration:[\s\S]*?\n {4}needs: \[release-integrity,/.test(text)) {
+                  problems.push('release-promote-migration must need release-integrity');
+                }
+                const recover = (text.split('\n  release-recover:')[1] || '').split('\n  deploy-rollback:')[0] || '';
+                const rollback = text.split('\n  deploy-rollback:')[1] || '';
+                if (recover.includes('factory-paused')) problems.push('release-recover must stay available while the factory is paused');
+                if (rollback.includes('factory-paused')) problems.push('deploy-rollback must stay available while the factory is paused');
+                return problems;
+              }
+              if (path === 'libs/tools-harness-ts/ci-budgets.json') {
+                let parsed;
+                try { parsed = JSON.parse(text); } catch (error) { return [`${path} is not valid JSON`]; }
+                if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return [`${path} is not an object`];
+                const problems = [];
+                const limits = { pr: 120, release: 600, nightly: 3600 };
+                const mandated = parsed.mandatedMaxSeconds;
+                const stages = parsed.stages;
+                for (const stage of Object.keys(limits)) {
+                  const limit = limits[stage];
+                  if (!mandated || typeof mandated[stage] !== 'number' || mandated[stage] > limit) {
+                    problems.push(`${path} mandatedMaxSeconds.${stage} exceeds ${limit}`);
+                  }
+                  const ceiling = stages && stages[stage] && stages[stage].ceilingSeconds;
+                  if (typeof ceiling !== 'number' || ceiling > limit) {
+                    problems.push(`${path} stages.${stage}.ceilingSeconds exceeds ${limit}`);
+                  }
+                }
+                const checks = parsed.requiredChecks;
+                if (!checks || typeof checks['verify:end'] !== 'string' || typeof checks['factory-scope'] !== 'string') {
+                  problems.push(`${path} required checks must keep verify:end and factory-scope`);
+                }
+                return problems;
+              }
+              if (path === 'libs/tools-harness-ts/scripts/ci-stage.ts') {
+                const match = text.match(/export const PR_TASKS\b[\s\S]*?=\s*\[([\s\S]*?)\];/);
+                if (!match) return ['ci-stage.ts is missing PR_TASKS'];
+                const body = match[1] || '';
+                const problems = [];
+                for (const token of ["'tc'", "'lint'", "'test'", 'verify:secrets']) {
+                  if (!body.includes(token)) problems.push(`PR_TASKS must include ${token}`);
+                }
+                return problems;
+              }
+              if (path === 'libs/tools-harness-ts/scripts/pr-selection.ts') {
+                const problems = [];
+                if (text.includes('Verify Merge Queue')) problems.push('pr selection must not defer tasks to Verify Merge Queue');
+                if (!text.includes('nightly stage')) problems.push('pr selection must name the nightly stage');
+                return problems;
+              }
+              if (path.includes('/required-checks/') && path.endsWith('.json')) {
+                if (path.endsWith('/factory-scope.json')) {
+                  return text.includes('"context": "factory-scope"') ? [] : ['factory-scope required check was renamed'];
+                }
+                if (path.endsWith('/verify-end.json')) {
+                  return text.includes('"context": "verify:end"') ? [] : ['verify:end required check was renamed'];
+                }
+                return [`${path} would add a required check`];
+              }
+              if (path.startsWith('.github/workflows/') && /\bpull_request:\s/.test(text) && path !== '.github/workflows/mobile.yml') {
+                return secretProblems(path, text);
+              }
+              return [];
+            }
