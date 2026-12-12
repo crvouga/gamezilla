@@ -11,29 +11,29 @@ import {
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { t } from '@lingui/core/macro';
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
-import { Button } from '@pkgs/ui-root-client-ts/button';
-import { EmbeddedScreen } from '@pkgs/ui-root-client-ts/embedded-screen';
 import { MenuRow } from '@pkgs/ui-root-client-ts/menu-row';
 import { MenuSection } from '@pkgs/ui-root-client-ts/menu-section';
 import { NumberStepper } from '@pkgs/ui-root-client-ts/number-stepper';
-import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
+import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { P } from '@pkgs/ui-root-client-ts/text';
 import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
-import type { PuzzleStageScreenViewProps } from './puzzle-play-screen-model';
+import type { PuzzleFeedSettingsModel } from './puzzle-play-screen-model';
 
 const CUSTOM_RATING_STEP = 50;
 
-function TargetMode(props: PuzzleStageScreenViewProps): JSX.Element {
+type FeedProps = { readonly feed: PuzzleFeedSettingsModel };
+
+function TargetMode(props: FeedProps): JSX.Element {
   const rating = (): string =>
     props.feed.profileRating > 0 ? String(props.feed.profileRating) : '—';
   const choose = (mode: PuzzleFeedMode): void => props.feed.onChange({ mode });
   return (
-    <MenuSection title={<Trans>Difficulty</Trans>}>
+    <MenuSection title={<Trans>Target rating</Trans>}>
       <MenuRow
         title={<Trans>Automatic</Trans>}
         caption={<Trans>Your rating ({rating()}), plus an offset.</Trans>}
-        selected={props.feed.draft.mode === 'auto'}
+        selected={props.feed.config.mode === 'auto'}
         hideChevron
         onClick={() => choose('auto')}
         dataSet={{ testid: Handles.chessPuzzleFeedModeSegment('auto') }}
@@ -41,7 +41,7 @@ function TargetMode(props: PuzzleStageScreenViewProps): JSX.Element {
       <MenuRow
         title={<Trans>Custom</Trans>}
         caption={<Trans>A fixed rating you choose.</Trans>}
-        selected={props.feed.draft.mode === 'custom'}
+        selected={props.feed.config.mode === 'custom'}
         hideChevron
         onClick={() => choose('custom')}
         dataSet={{ testid: Handles.chessPuzzleFeedModeSegment('custom') }}
@@ -50,14 +50,14 @@ function TargetMode(props: PuzzleStageScreenViewProps): JSX.Element {
   );
 }
 
-function TargetStepper(props: PuzzleStageScreenViewProps): JSX.Element {
+function TargetStepper(props: FeedProps): JSX.Element {
   return (
     <Show
-      when={props.feed.draft.mode === 'auto'}
+      when={props.feed.config.mode === 'auto'}
       fallback={
         <NumberStepper
           label={t`Target rating`}
-          value={props.feed.draft.customRating}
+          value={props.feed.config.customRating}
           onChange={(rating) =>
             props.feed.onChange({ customRating: clampPuzzleFeedRating(rating) })
           }
@@ -71,7 +71,7 @@ function TargetStepper(props: PuzzleStageScreenViewProps): JSX.Element {
       <StackVertical gap="sm">
         <NumberStepper
           label={t`Rating offset`}
-          value={props.feed.draft.autoOffset}
+          value={props.feed.config.autoOffset}
           onChange={(offset) =>
             props.feed.onChange({
               autoOffset: clampPuzzleFeedAutoOffset(offset),
@@ -83,7 +83,7 @@ function TargetStepper(props: PuzzleStageScreenViewProps): JSX.Element {
           dataSet={{ testid: 'chess-puzzle-feed-offset' }}
         />
         <P variant="caption" testId={Handles.chessPuzzleFeedTarget}>
-          <Trans>Target rating: {props.feed.draftTarget}</Trans>
+          <Trans>Target rating: {props.feed.target}</Trans>
         </P>
       </StackVertical>
     </Show>
@@ -91,31 +91,14 @@ function TargetStepper(props: PuzzleStageScreenViewProps): JSX.Element {
 }
 
 /**
- * The `feed-target` place: the rating the feed aims at. Automatic follows
- * the player's own rating by an offset; custom is a fixed rating. The
- * choice goes to the draft the settings save.
+ * The rating the feed aims at. Automatic follows the player's own rating
+ * by an offset; custom is a fixed rating.
  */
-export function PuzzleFeedTargetView(
-  props: PuzzleStageScreenViewProps
-): JSX.Element {
+export function PuzzleFeedTargetView(props: FeedProps): JSX.Element {
   return (
-    <EmbeddedScreen
-      screenId="puzzles-home-target"
-      title={<Trans>Target rating</Trans>}
-    >
-      <StackVertical gap="xl">
-        <TargetMode {...props} />
-        <TargetStepper {...props} />
-        <StackHorizontal>
-          <Button
-            title={<Trans>Done</Trans>}
-            size="lg"
-            flex={1}
-            onClick={() => props.onBack()}
-            dataSet={{ testid: 'chess-puzzle-feed-target-done' }}
-          />
-        </StackHorizontal>
-      </StackVertical>
-    </EmbeddedScreen>
+    <StackVertical gap="sm">
+      <TargetMode {...props} />
+      <TargetStepper {...props} />
+    </StackVertical>
   );
 }

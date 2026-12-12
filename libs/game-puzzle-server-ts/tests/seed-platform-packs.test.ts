@@ -8,6 +8,7 @@ import {
 } from '@libs/game-puzzle-shared-ts/content-queries';
 import { PUBLISHED_PAGE_START } from '@libs/game-puzzle-shared-ts/content-query-scope';
 import { CONTENT_TABLES } from '@libs/game-puzzle-shared-ts/content-tables';
+import { storedText } from '@libs/moderation-shared-ts/user-written';
 import { registerTables } from '@pkgs/db-schema-root-shared-ts/register-tables';
 import { reconcileSqliteSchema } from '@pkgs/db-schema-sqlite-shared-ts/reconcile-sqlite-schema';
 import { createNoopLogger } from '@pkgs/logger-shared-ts/logger';
@@ -148,8 +149,10 @@ test('a changed puzzle moves its head to the new revision and keeps the old one'
   await withDb(async (db) => {
     await seeder(db).run(SET(packs()));
     const old = platformEditions('pile', { rulesVersion: 1 }, packs());
-    const oldRevision = old.revisions.find((r) => r.title === 'Puzzle a1');
-    const oldPack = old.revisions.find((r) => r.title === 'Alpha');
+    const oldRevision = old.revisions.find(
+      (r) => storedText(r.title) === 'Puzzle a1'
+    );
+    const oldPack = old.revisions.find((r) => storedText(r.title) === 'Alpha');
     const summary = await seeder(db, 60_000).run(SET(packs('pile:4:white')));
 
     expect(summary).toEqual([

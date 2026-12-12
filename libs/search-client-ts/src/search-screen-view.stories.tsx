@@ -1,3 +1,4 @@
+import { withShippedModeration } from '@libs/moderation-client-ts/moderation-story.example';
 import { FriendsArt } from '@pkgs/ui-root-client-ts/illustration';
 import { expect, fn, userEvent, within } from 'storybook/test';
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
@@ -32,6 +33,7 @@ const meta = {
   title: 'Screens/Search/Search',
   component: SearchScreenView,
   tags: ['autodocs'],
+  decorators: [withShippedModeration],
   parameters: {
     appRouter: true,
     controls: { exclude: ['search', 'denial', 'renderUserRow', 'aside'] },

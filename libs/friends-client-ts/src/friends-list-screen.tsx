@@ -1,4 +1,5 @@
 import type { Friend } from '@libs/friends-shared-ts/friends-types';
+import { storedText } from '@libs/moderation-shared-ts/user-written';
 import { DecisionGate } from '@libs/permissions-client-ts/decision-gate';
 import { useDecision } from '@libs/permissions-client-ts/use-can';
 import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
@@ -33,7 +34,7 @@ function useFriendsListNavigation() {
         pathname: '/profile/user/[userId]',
         params: {
           userId: friend.userId,
-          username: friend.username,
+          username: storedText(friend.username),
           avatarConfig: friend.avatarConfig ?? '',
         },
       }),

@@ -1,3 +1,4 @@
+import { writtenText } from '@libs/moderation-shared-ts/user-written';
 import {
   type PersonScope,
   readPersonScope,
@@ -21,11 +22,7 @@ import {
 import { implementQuery } from '@pkgs/sync-engine-server-ts/implement-query';
 import type { QueryCtx } from '@pkgs/sync-engine-shared-ts/queries-types';
 import { rowsOrEmpty } from './missing-relation';
-import {
-  haversineKm,
-  loadPrivacySettings,
-  parseStringList,
-} from './social-privacy-db';
+import { haversineKm, loadPrivacySettings } from './social-privacy-db';
 
 type QueryDb = QueryCtx['db'];
 
@@ -178,12 +175,6 @@ async function decideProfileFlags(
 }
 
 type PublicProfileFields = {
-  readonly displayName: string | null;
-  readonly bio: string | null;
-  readonly timezone: string | null;
-  readonly languages: string[];
-  readonly favoriteGames: string[];
-  readonly interests: string[];
   readonly playStyle: PlayStyle | null;
 };
 
@@ -191,24 +182,8 @@ function extractPublicDetails(
   canViewProfile: boolean,
   det: Record<string, unknown> | undefined
 ): PublicProfileFields {
-  if (!canViewProfile) {
-    return {
-      displayName: null,
-      bio: null,
-      timezone: null,
-      languages: [],
-      favoriteGames: [],
-      interests: [],
-      playStyle: null,
-    };
-  }
+  if (!canViewProfile) return { playStyle: null };
   return {
-    displayName: strOrNull(det?.['display_name']),
-    bio: strOrNull(det?.['bio']),
-    timezone: strOrNull(det?.['timezone']),
-    languages: [...parseStringList(det?.['languages'])],
-    favoriteGames: [...parseStringList(det?.['favorite_games'])],
-    interests: [...parseStringList(det?.['interests'])],
     playStyle: asPlayStyle(det?.['play_style']),
   };
 }
@@ -241,7 +216,10 @@ function computeDistanceAndLocation(args: {
         numOrNull(args.det?.['longitude_micros'])
       )
     : null;
-  return { locationLabel, distanceKm };
+  return {
+    locationLabel: writtenText('placeName', locationLabel),
+    distanceKm,
+  };
 }
 
 function buildProfileView(args: {
@@ -272,7 +250,7 @@ function buildProfileView(args: {
   const createdAt = args.prof?.['created_at'];
   return {
     userId: args.userId,
-    username: strOrNull(args.prof?.['username']),
+    username: writtenText('username', args.prof?.['username']),
     ...pub,
     ...loc,
     joinedAt:
@@ -308,8 +286,8 @@ export const userProfileViewRunner = implementQuery(userProfileView, {
         sql`SELECT username, created_at FROM profile WHERE id = ${userId} AND deleted_at IS NULL LIMIT 1`
       ),
       db.query(sql`
-        SELECT display_name, bio, city, region, country, timezone,
-          latitude_micros, longitude_micros, languages, favorite_games, interests, play_style
+        SELECT city, region, country,
+          latitude_micros, longitude_micros, play_style
         FROM profile_details WHERE owner_id = ${userId} AND deleted_at IS NULL LIMIT 1
       `),
       viewerId === userId

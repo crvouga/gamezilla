@@ -14,7 +14,6 @@ type FriendRequestRow = {
   readonly from_user_id: string;
   readonly to_user_id: string;
   readonly status: string;
-  readonly message: string | null;
   readonly created_at: string;
   readonly updated_at: string;
   readonly responded_at: string | null;
@@ -27,7 +26,6 @@ function emptyRequestsSql(): Sql<FriendRequestRow> {
       CAST(NULL AS TEXT) AS from_user_id,
       CAST(NULL AS TEXT) AS to_user_id,
       CAST(NULL AS TEXT) AS status,
-      CAST(NULL AS TEXT) AS message,
       CAST(NULL AS TEXT) AS created_at,
       CAST(NULL AS TEXT) AS updated_at,
       CAST(NULL AS TEXT) AS responded_at
@@ -46,7 +44,6 @@ function pendingIncomingSql(
       from_user_id, 
       to_user_id, 
       status, 
-      message, 
       created_at, 
       updated_at, 
       responded_at
@@ -68,7 +65,6 @@ function pendingOutgoingSql(
       from_user_id, 
       to_user_id, 
       status, 
-      message, 
       created_at, 
       updated_at, 
       responded_at
@@ -100,7 +96,6 @@ function mapRequestRow(row: FriendRequestRow): FriendRequest {
     fromUserId: row.from_user_id,
     toUserId: row.to_user_id,
     status: requestStatusOf(row.status),
-    message: row.message,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
     respondedAt: row.responded_at,

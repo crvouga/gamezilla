@@ -24,7 +24,7 @@ export const seekOpponentWithKeyboard = scenarioAction({
     await Promise.resolve(openFindingAnOpponent.act(s, actor, gameId));
     const ui = await actorUi(s, actor);
     forgetMultiplayerReply(s, actor);
-    await openWithKeyboard(s, actor, 'time-control');
+    await openWithKeyboard(s, actor, 'home');
     await ui
       .get(
         `multiplayer-time-control-${timeControlKey(clockChoiceOf(timeControl))}`

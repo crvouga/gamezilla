@@ -5,6 +5,7 @@ import {
   openMultiplayer,
 } from '@libs/synthetic-population-behavior-shared-ts/game-automation';
 import { SyntheticUserApplication } from '@libs/synthetic-population-behavior-shared-ts/synthetic-user-application';
+import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { GameAutomation } from '@pkgs/turn-game-shared-ts/game-automation';
 import type { GameRules } from '@pkgs/turn-game-shared-ts/game-rules';
@@ -239,14 +240,11 @@ test('a Synthetic User thinks for a human-like time before each move, never at o
 
 test('after a game, a Synthetic User finds its next opponent from the result', async () => {
   // regression: synthetic-user-find-after-game
-  const visible = new Set([
-    'multiplayer-open-find',
-    'multiplayer-new-opponent',
-  ]);
+  const visible = new Set([Handles.navBack, 'multiplayer-new-opponent']);
   const surface = automationDriver({
     visible,
     onTap: (id) => {
-      if (id !== 'multiplayer-open-find') return;
+      if (id !== Handles.navBack) return;
       visible.clear();
       visible.add('multiplayer-find');
     },
@@ -276,8 +274,5 @@ test('after a game, a Synthetic User finds its next opponent from the result', a
   } finally {
     application.close();
   }
-  expect(surface.actions).toEqual([
-    'multiplayer-open-find',
-    'multiplayer-find',
-  ]);
+  expect(surface.actions).toEqual([Handles.navBack, 'multiplayer-find']);
 });

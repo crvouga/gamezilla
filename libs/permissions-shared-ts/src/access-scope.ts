@@ -37,7 +37,6 @@ export type AccessScope = {
   readonly spaceAdmission?: SpaceAdmission;
   readonly puzzleOwnerId?: string;
   readonly puzzlePlayerId?: string;
-  readonly activityAuthorId?: string;
   readonly friendRequest?: FriendRequestScope;
   readonly person?: PersonScope;
   readonly gameSessionCreatorId?: string;

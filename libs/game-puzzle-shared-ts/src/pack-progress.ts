@@ -1,3 +1,4 @@
+import type { UserWritten } from '@libs/moderation-shared-ts/user-written';
 import type { AttemptLibrary } from './attempt-library';
 import type { ContentAttempt } from './attempt-types';
 import type { ContentLibrary } from './content-library';
@@ -6,7 +7,7 @@ import { decodePackDefinition } from './content-pack';
 export type PackPuzzleProgress = {
   readonly puzzleId: string;
   readonly revisionId: string;
-  readonly title: string;
+  readonly title: UserWritten<'puzzleTitle'>;
   readonly status: 'unplayed' | 'in-progress' | 'completed';
   readonly attemptId: string | null;
 };

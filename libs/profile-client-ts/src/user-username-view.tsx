@@ -1,5 +1,6 @@
 import { useModeration } from '@libs/moderation-client-ts/moderation-context';
 import { usernameLabel } from '@libs/moderation-shared-ts/display';
+import type { UserWritten } from '@libs/moderation-shared-ts/user-written';
 import type { HeadingSize } from '@pkgs/ui-root-client-ts/heading';
 import { H2 } from '@pkgs/ui-root-client-ts/heading';
 import { StackHorizontal } from '@pkgs/ui-root-client-ts/stack';
@@ -25,7 +26,7 @@ export type UserUsernameViewProps = {
   /** Profile entity id (account or install id): the masked alias's seed. */
   readonly profileId: string;
   /** The stored username, or null while the row has not synced. */
-  readonly username: string | null;
+  readonly username: UserWritten<'username'> | null;
   /** Server-controlled: the account is synthetic, so it carries a Bot badge. */
   readonly isBot: boolean;
   /** Default `body`. A display size renders the name as the identity heading. */

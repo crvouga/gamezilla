@@ -3,6 +3,7 @@ import {
   workingContentDraft,
 } from '@libs/game-puzzle-shared-ts/content-library';
 import { contentBody } from '@libs/game-puzzle-shared-ts/content-types';
+import { storedText } from '@libs/moderation-shared-ts/user-written';
 import { defineAction } from '@pkgs/harness-root-shared-ts/define-action';
 import { fireEvent } from '@solidjs/testing-library';
 import { contentClient } from './content-actions';
@@ -22,7 +23,7 @@ type View = Awaited<ReturnType<typeof mountContentExample>>;
 
 export function builderField(
   view: Pick<View, 'getByLabelText'>,
-  label: 'Title' | 'Description' | 'Difficulty (optional)'
+  label: 'Title' | 'Description'
 ): HTMLElement {
   return view.getByLabelText(label);
 }
@@ -92,7 +93,7 @@ export async function settleBuilder(
     session.documentId
   );
   if (draft === null) throw new Error('The builder lost its working draft');
-  s.documents.set(draft.title, session.documentId);
+  s.documents.set(storedText(draft.title), session.documentId);
   const editor = s.editors.get(clientId);
   if (editor?.documentId === session.documentId)
     s.editors.set(clientId, {

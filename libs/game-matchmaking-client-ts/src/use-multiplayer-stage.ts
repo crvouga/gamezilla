@@ -9,29 +9,59 @@ import { createKvState, useKvOptional } from '@pkgs/kv-root-client-ts/solid';
 import type { Kv } from '@pkgs/kv-root-shared-ts/interface';
 import { jsonKvCodec } from '@pkgs/kv-root-shared-ts/kv-state-codec';
 import { useTurnGames } from '@pkgs/turn-game-client-ts/turn-games-context';
-import {
-  type ScreenPlaceNavigation,
-  useScreenPlace,
-} from '@pkgs/turn-game-client-ts/use-screen-place';
 import { gameSides } from '@pkgs/turn-game-shared-ts/game-rules';
 import {
   type Accessor,
   createEffect,
   createMemo,
   createSignal,
-  untrack,
 } from 'solid-js';
 import type { MultiplayerFindChoice } from './matchmaking-home-view';
 import type { MultiplayerConfirm } from './multiplayer-game-view';
-import {
-  MULTIPLAYER_PLACES,
-  type MultiplayerPlace,
-  type MultiplayerStage,
-  multiplayerPlaceKept,
-  multiplayerStageOf,
-} from './multiplayer-places';
 import type { MultiplayerControlsModel } from './use-multiplayer-controls';
 import type { MultiplayerData } from './use-multiplayer-data';
+
+export type MultiplayerStage =
+  | 'loading'
+  | 'unavailable'
+  | 'denied'
+  | 'idle'
+  | 'searching'
+  | 'setup'
+  | 'playing'
+  | 'finished';
+
+export type MultiplayerStanding = {
+  readonly denied: boolean;
+  readonly loading: boolean;
+  readonly game: {
+    readonly ongoing: boolean;
+    readonly awaitingSetups: boolean;
+  } | null;
+  readonly searching: boolean;
+  readonly mayFind: boolean;
+};
+
+export function multiplayerStageOf(
+  standing: MultiplayerStanding
+): MultiplayerStage {
+  if (standing.denied) return 'denied';
+  if (standing.game?.ongoing === true)
+    return standing.game.awaitingSetups ? 'setup' : 'playing';
+  if (standing.searching) return 'searching';
+  if (standing.game !== null) return 'finished';
+  if (standing.loading) return 'loading';
+  return standing.mayFind ? 'idle' : 'unavailable';
+}
+
+export function multiplayerPlaying(stage: MultiplayerStage): boolean {
+  return (
+    stage === 'searching' ||
+    stage === 'setup' ||
+    stage === 'playing' ||
+    stage === 'finished'
+  );
+}
 
 export function useMultiplayerStage(
   data: MultiplayerData,
@@ -58,40 +88,6 @@ export function useMultiplayerStage(
       mayFind: data.participant() || data.seeksForSpace(),
     });
   });
-}
-
-type Shown = {
-  readonly stage: MultiplayerStage;
-  readonly place: MultiplayerPlace;
-};
-
-export function useMultiplayerPlaces(
-  stage: Accessor<MultiplayerStage>,
-  leaveMoves: () => void
-): ScreenPlaceNavigation<MultiplayerPlace> {
-  const nav = useScreenPlace(MULTIPLAYER_PLACES, stage);
-  let before: Shown | undefined;
-  const settle = (shown: Shown): Shown => {
-    if (before === undefined) return shown;
-    if (shown.stage !== before.stage) {
-      const kept = multiplayerPlaceKept(before, shown.stage);
-      if (kept !== null) {
-        nav.open(kept);
-        return { stage: shown.stage, place: kept };
-      }
-      nav.home();
-    }
-    if (before.place.screen === 'moves' && shown.place.screen !== 'moves')
-      untrack(leaveMoves);
-    return shown;
-  };
-  createEffect(
-    (): Shown => ({ stage: stage(), place: nav.place() }),
-    (shown) => {
-      before = settle(shown);
-    }
-  );
-  return nav;
 }
 
 const TIME_CONTROLS_KEY = asKeyword('chess.multiplayer/chosen-time-control');
@@ -160,9 +156,12 @@ export function useMultiplayerConfirm(
   const [confirming, setConfirming] = createSignal<MultiplayerConfirm | null>(
     null
   );
+  const [leaving, setLeaving] = createSignal(false);
   return {
     confirming,
-    open: (kind: MultiplayerConfirm): void => {
+    leaving,
+    open: (kind: MultiplayerConfirm, fromBack = false): void => {
+      setLeaving(fromBack);
       setConfirming(kind);
     },
     close: (): void => {

@@ -1,3 +1,4 @@
+import type { UserWritten } from '@libs/moderation-shared-ts/user-written';
 import type { Sql } from '@pkgs/sql-root-shared-ts/sql';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 
@@ -5,7 +6,6 @@ import { createQuery } from '@pkgs/sync-engine-client-ts/create-query';
 import { type Accessor, createMemo } from 'solid-js';
 
 export const SpaceField = {
-  title: 'title',
   hostId: 'host_id',
   createdAt: 'created_at',
   stoppedAt: 'stopped_at',
@@ -20,7 +20,7 @@ export type SpaceFieldColumn = (typeof SpaceField)[SpaceFieldKey];
 
 type SpaceColumnRow = {
   readonly id: string;
-  readonly title: string | null;
+  readonly title: UserWritten<'spaceTitle'> | null;
   readonly host_id: string | null;
   readonly created_at: string | null;
   readonly stopped_at: string | null;
@@ -57,5 +57,20 @@ export function useSpaceColumn(
     const column = current[field];
     return typeof column === 'string' ? column : null;
   });
+  return { value, isLoading: query.isLoading };
+}
+
+export type SpaceTitleColumn = {
+  readonly value: Accessor<UserWritten<'spaceTitle'> | null>;
+  readonly isLoading: Accessor<boolean>;
+};
+
+export function useSpaceTitle(
+  spaceId: string | Accessor<string>
+): SpaceTitleColumn {
+  const resolveId = (): string =>
+    typeof spaceId === 'string' ? spaceId : spaceId();
+  const query = createQuery(() => spaceRowByIdSql(resolveId()));
+  const value = createMemo(() => query.rows()[0]?.title ?? null);
   return { value, isLoading: query.isLoading };
 }

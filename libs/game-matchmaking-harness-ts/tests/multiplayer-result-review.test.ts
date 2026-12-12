@@ -10,6 +10,7 @@ test('a watcher opens Review when the result dialog covers the first move', asyn
       isVisible: async () =>
         id === 'multiplayer-screen' ||
         id === 'multiplayer-move-list' ||
+        (place === 'moves' && id === 'multiplayer-moves-close') ||
         (place === 'result' &&
           (id === 'game-result-close' || id === 'multiplayer-open-moves')),
       attribute: async (name: string) =>
@@ -38,6 +39,7 @@ test('a visible stage history container does not replace opening the readable mo
       isVisible: async () =>
         id === 'multiplayer-screen' ||
         id === 'multiplayer-move-list' ||
+        (place === 'moves' && id === 'multiplayer-moves-close') ||
         (place === 'stage' && id === 'multiplayer-open-moves'),
       attribute: async (name: string) =>
         name === 'data-stage' ? 'playing' : place,
