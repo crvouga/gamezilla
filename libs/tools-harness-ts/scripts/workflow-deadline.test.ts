@@ -430,9 +430,13 @@ test('PR sizing catches shared sources even in a one-file change or a rename', (
   if (typeof command !== 'string') throw new Error('missing PR sizing');
   const dir = mkdtempSync(join(tmpdir(), 'pr-size-'));
   try {
-    writeFileSync(join(dir, 'gh'), '#!/bin/sh\necho "$FILES"\n', {
-      mode: 0o755,
-    });
+    writeFileSync(
+      join(dir, 'gh'),
+      '#!/bin/sh\ncase "$2" in */contents/bun.lock*) cat "$LOCK" ;; *) echo "$FILES" ;; esac\n',
+      {
+        mode: 0o755,
+      }
+    );
     for (const [count, file, expected] of [
       [1, { filename: 'README.md' }, 1],
       [1, { filename: 'pkgs/turn-game-shared-ts/src/game-simulation.ts' }, 12],
@@ -445,13 +449,18 @@ test('PR sizing catches shared sources even in a one-file change or a rename', (
         12,
       ],
       [8, { filename: 'apps/product-ts/src/main.tsx' }, 2],
-      [41, { filename: 'README.md' }, 12],
+      [1, { filename: 'pkgs/chess-board-root-harness-ts/src/scene.ts' }, 1],
+      [41, { filename: 'libs/profile-client-ts/tests/example.test.ts' }, 1],
+      [1, { filename: 'libs/profile-client-ts/src/profile.ts' }, 8],
+      [101, { filename: 'README.md' }, 12],
     ] as const) {
       const env = {
         ...stageEnv(dir),
         NUMBER: '1',
         COUNT: String(count),
-        FILES: JSON.stringify([file]),
+        PR_HEAD: 'test-head',
+        LOCK: join(import.meta.dirname, '../../../bun.lock'),
+        FILES: JSON.stringify(Array.from({ length: count }, () => file)),
       };
       writeFileSync(env.GITHUB_OUTPUT, '');
       expect(runBudget(command, env)).toBe(0);

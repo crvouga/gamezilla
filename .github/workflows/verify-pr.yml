@@ -40,6 +40,7 @@ jobs:
     permissions:
       actions: read # read the workflow deadline
       pull-requests: read # size the matrix from changed paths
+      contents: read
     outputs:
       started: ${{ steps.budget.outputs.started }}
       shards: ${{ steps.size.outputs.shards }}
@@ -103,19 +104,63 @@ jobs:
           COUNT: ${{ github.event.pull_request.changed_files }}
         run: |
           set -euo pipefail
-          runners=1
-          if (( COUNT > 40 )); then runners=12
-          elif (( COUNT > 20 )); then runners=8
-          elif (( COUNT > 10 )); then runners=4
-          elif (( COUNT > 6 )); then runners=2
-          fi
-          if (( runners < 12 )); then
-            files=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$NUMBER/files?per_page=100")
-            if jq -e 'any(.[] | (.filename, .previous_filename // ""); test("^(pkgs/[^/]+/src/|libs/(game-simulation|runtime|app-root|game-session|spaces)-shared-ts/src/|package.json$|turbo.json$|tsconfig[^/]*.json$)"))' <<< "$files" >/dev/null; then
-              runners=12
-            fi
-          fi
-          echo "shards=$(jq -cn --argjson n "$runners" '[range(1; $n+1)]')" >> "$GITHUB_OUTPUT"
+          node --input-type=module <<'JS'
+          import { execFile } from 'node:child_process';
+          import { appendFileSync } from 'node:fs';
+          import { promisify } from 'node:util';
+
+          const { COUNT, NUMBER, PR_HEAD, GITHUB_REPOSITORY, GITHUB_OUTPUT } = process.env;
+          const count = Number(COUNT);
+          async function read(path) {
+            const args = ['api', 'repos/' + GITHUB_REPOSITORY + '/' + path, '-H', 'Accept: application/vnd.github.raw+json'];
+            const { stdout } = await promisify(execFile)('gh', args, { timeout: 6000, maxBuffer: 4 * 1024 ** 2 });
+            return stdout;
+          }
+
+          function expand(sources, workspaces) {
+            const reverse = new Map();
+            for (const [dir, pkg] of Object.entries(workspaces)) {
+              for (const group of ['dependencies', 'devDependencies', 'peerDependencies', 'optionalDependencies']) {
+                for (const dep of Object.keys(pkg[group] ?? {})) {
+                  if (!reverse.has(dep)) reverse.set(dep, new Set());
+                  reverse.get(dep).add(dir);
+                }
+              }
+            }
+            for (const dir of sources) {
+              for (const dependent of reverse.get(workspaces[dir].name) ?? []) sources.add(dependent);
+            }
+          }
+
+          async function size() {
+            if (count > 100) return 12;
+            const files = JSON.parse(await read('pulls/' + NUMBER + '/files?per_page=100'));
+            if (files.length !== count) return 12;
+            const direct = new Set(), sources = new Set();
+            for (const { filename, previous_filename } of files) {
+              for (const path of [filename, previous_filename].filter(Boolean)) {
+                if (/^(package\.json|bun\.lock|turbo\.json|tsconfig[^/]*\.json)$/.test(path)) return 12;
+                const match = /^((?:apps|libs|pkgs)\/[^/]+)\/(.*)$/.exec(path);
+                if (!match) continue;
+                direct.add(match[1]);
+                if (/^(src\/|package\.json$)/.test(match[2])) sources.add(match[1]);
+              }
+            }
+            if (!sources.size) return direct.size <= 3 ? 1 : Math.min(12, direct.size);
+            const lock = await read('contents/bun.lock?ref=' + PR_HEAD);
+            expand(sources, JSON.parse(lock.replace(/,(?=\s*[}\]])/g, '')).workspaces);
+            const reach = new Set([...direct, ...sources]).size;
+            console.log(count, 'changed files reach', reach, 'workspaces');
+            return reach > 64 ? 12 : reach > 32 ? 8 : reach > 12 ? 4 : reach > 5 || count > 6 ? 2 : 1;
+          }
+
+          const runners = await size().catch(() => {
+            console.log('::warning::Workspace estimate unavailable, sizing by file count');
+            return count > 40 ? 12 : count > 20 ? 8 : count > 10 ? 4 : count > 6 ? 2 : 1;
+          });
+          const shards = Array.from({ length: runners }, (_, i) => i + 1);
+          appendFileSync(GITHUB_OUTPUT, 'shards=' + JSON.stringify(shards) + '\n');
+          JS
 
   verify-shards:
     needs: [verify-size]
