@@ -1,3 +1,13 @@
+import {
+  actionMode,
+  type BattleMode,
+  hasPowers,
+  isPower,
+  keepsTurn,
+  type Power,
+  type Round,
+  roundCells,
+} from './battleship-rounds';
 export type BattleshipSide = 'white' | 'black';
 
 import { present } from '@pkgs/assert-root-shared-ts/present';
@@ -18,6 +28,7 @@ export type Shot = {
   readonly cell: string;
   readonly outcome: ShotOutcome;
   readonly ship?: ShipId;
+  readonly roundSize?: number;
 };
 const SHOTS = new Map<string, Shot>(
   CELLS.flatMap((cell) => {
@@ -33,19 +44,14 @@ const SHOTS = new Map<string, Shot>(
   })
 );
 export type BattleshipPosition = {
+  readonly mode?: BattleMode;
+  readonly lastMover?: BattleshipSide;
+  readonly spent?: Readonly<Record<BattleshipSide, readonly Power[]>>;
   readonly actions: readonly string[];
   readonly shots: Readonly<Record<BattleshipSide, readonly Shot[]>>;
   readonly turn: BattleshipSide;
   readonly winner: BattleshipSide | null;
 };
-type Volley = {
-  readonly shots: Shot[];
-  readonly targeted: Set<string>;
-  hits: number;
-  readonly sunk: Set<ShipId>;
-  sunkLength: number;
-};
-
 export function otherSide(side: BattleshipSide): BattleshipSide {
   return side === 'white' ? 'black' : 'white';
 }
@@ -60,75 +66,74 @@ export function shotAction(shot: Shot): string {
 export function shotLabel(shot: Shot): string {
   return `${cellLabel(shot.cell)} ${shot.outcome}`;
 }
-function emptyVolley(): Volley {
-  return {
-    shots: [],
-    targeted: new Set(),
-    hits: 0,
-    sunk: new Set(),
-    sunkLength: 0,
-  };
-}
-function consistent(volley: Volley, shot: Shot): boolean {
-  if (volley.targeted.has(shot.cell)) return false;
-  if (shot.outcome === 'miss') return true;
-  const hits = volley.hits + 1;
-  if (hits > FLEET_CELL_COUNT) return false;
-  const sinks = shot.ship;
-  if (sinks !== undefined && volley.sunk.has(sinks)) return false;
-  const sunkCount = volley.sunk.size + (sinks === undefined ? 0 : 1);
-  const sunkLength =
-    volley.sunkLength + (sinks === undefined ? 0 : shipLength(sinks));
-  if (sunkLength > hits) return false;
-  return (sunkCount === SHIP_IDS.length) === (hits === FLEET_CELL_COUNT);
-}
-function record(volley: Volley, shot: Shot): void {
-  volley.shots.push(shot);
-  volley.targeted.add(shot.cell);
-  if (shot.outcome === 'miss') return;
-  volley.hits += 1;
-  if (shot.ship === undefined) return;
-  volley.sunk.add(shot.ship);
-  volley.sunkLength += shipLength(shot.ship);
-}
-type Replayed = {
-  readonly volleys: Readonly<Record<BattleshipSide, Volley>>;
-  readonly winner: BattleshipSide | null;
-};
-function replayVolleys(actions: readonly string[]): Replayed | null {
-  if (actions.length > MAX_ACTIONS) return null;
-  const volleys = { white: emptyVolley(), black: emptyVolley() };
-  let winner: BattleshipSide | null = null;
-  for (const [ply, action] of actions.entries()) {
+export function parseRound(
+  action: string
+): { round: Round; shots: readonly Shot[] } | null {
+  const mode = actionMode(action);
+  if (mode === 'classic') {
     const shot = parseShotAction(action);
-    const attacker: BattleshipSide = ply % 2 === 0 ? 'white' : 'black';
-    const volley = volleys[attacker];
-    if (winner !== null || shot === null || !consistent(volley, shot))
-      return null;
-    record(volley, shot);
-    if (volley.sunk.size === SHIP_IDS.length) winner = attacker;
+    return shot ? { round: 'single', shots: [shot] } : null;
   }
-  return { volleys, winner };
+  const [, round, body, ...extra] = action.split('/');
+  if (
+    !body ||
+    extra.length ||
+    !round ||
+    (round !== 'single' && !isPower(round))
+  )
+    return null;
+  const shots: Shot[] = [];
+  for (const token of body.split('+')) {
+    const shot = parseShotAction(token);
+    if (!shot) return null;
+    shots.push(shot);
+  }
+  return { round, shots };
+}
+export function roundLabel(action: string): string {
+  const { round, shots } = present(parseRound(action), 'resolved round');
+  const label = shots.map(shotLabel).join(' · ');
+  return round === 'single' ? label : `${round} · ${label}`;
+}
+export function strongestShot(action: string): Shot | null {
+  const shots = parseRound(action)?.shots;
+  return (
+    shots?.find((shot) => shot.outcome === 'sunk') ??
+    shots?.find((shot) => shot.outcome === 'hit') ??
+    shots?.[0] ??
+    null
+  );
+}
+function emptyBattle(mode: BattleMode): BattleshipPosition {
+  return {
+    actions: [],
+    shots: { white: [], black: [] },
+    turn: 'white',
+    winner: null,
+    ...(mode === 'classic' ? {} : { mode, spent: { white: [], black: [] } }),
+  };
 }
 export function replayBattleship(
-  actions: readonly string[]
+  actions: readonly string[],
+  mode: BattleMode = actionMode(actions[0] ?? '')
 ): BattleshipPosition | null {
-  const replayed = replayVolleys(actions);
-  if (replayed === null) return null;
-  return {
-    actions: [...actions],
-    shots: {
-      white: replayed.volleys.white.shots,
-      black: replayed.volleys.black.shots,
-    },
-    turn: actions.length % 2 === 0 ? 'white' : 'black',
-    winner: replayed.winner,
-  };
+  if (actions.length > MAX_ACTIONS) return null;
+  let battle = emptyBattle(mode);
+  for (const action of actions) {
+    const next = stepBattleship(battle, action);
+    if (!next) return null;
+    battle = next;
+  }
+  return battle;
 }
-function positionActions(position: string): readonly string[] | null {
-  if (!position.startsWith(BATTLESHIP_PREFIX)) return null;
-  const body = position.slice(BATTLESHIP_PREFIX.length);
-  return body === '' ? [] : body.split(',');
+function positionPrefix(mode: BattleMode): string {
+  return mode === 'classic' ? BATTLESHIP_PREFIX : `bs:2:${mode}:`;
+}
+function positionMode(position: string): BattleMode | null {
+  if (position.startsWith(BATTLESHIP_PREFIX)) return 'classic';
+  for (const mode of ['streak', 'arcade', 'combo'] as const)
+    if (position.startsWith(positionPrefix(mode))) return mode;
+  return null;
 }
 const READ_POSITIONS = new Map<string, BattleshipPosition>();
 const MAX_READ_POSITIONS = 256;
@@ -174,48 +179,85 @@ function stepConsistent(
   return stepHitStatus(shots, shot);
 }
 
+export function availableRound(
+  battle: BattleshipPosition,
+  round: Round
+): boolean {
+  return (
+    round === 'single' ||
+    (hasPowers(battle.mode) && !battle.spent?.[battle.turn].includes(round))
+  );
+}
+
+function validateRound(prev: BattleshipPosition, action: string) {
+  const parsed = parseRound(action);
+  const anchor = parsed?.shots[0];
+  if (!parsed || !anchor || !availableRound(prev, parsed.round)) return null;
+  const prior = prev.shots[prev.turn];
+  const { round, shots } = parsed;
+  const expected =
+    round === 'single'
+      ? [anchor.cell]
+      : roundCells(round, anchor.cell, new Set(prior.map((shot) => shot.cell)));
+  return resolveVolley(prior, expected, shots, round);
+}
+function resolveVolley(
+  prior: readonly Shot[],
+  expected: readonly string[],
+  shots: readonly Shot[],
+  round: Round
+) {
+  const volley = [...prior];
+  let won = false;
+  let hit = false;
+  for (const [index, shot] of shots.entries()) {
+    if (won || shot.cell !== expected[index]) return null;
+    const status = stepConsistent(volley, shot);
+    if (!status.ok) return null;
+    won = status.won;
+    hit ||= shot.outcome !== 'miss';
+    volley.push(
+      shots.length > 1 && index === shots.length - 1
+        ? { ...shot, roundSize: shots.length }
+        : shot
+    );
+  }
+  if (!won && shots.length !== expected.length) return null;
+  return { volley, hit, won, round };
+}
+function updateInventory(prev: BattleshipPosition, round: Round) {
+  if (!prev.spent) return {};
+  const mover = prev.turn;
+  const spent =
+    round === 'single'
+      ? prev.spent
+      : { ...prev.spent, [mover]: [...prev.spent[mover], round] };
+  return { lastMover: mover, spent };
+}
 function stepBattleship(
   prev: BattleshipPosition,
   action: string
 ): BattleshipPosition | null {
-  if (prev.winner !== null || prev.actions.length >= MAX_ACTIONS) return null;
-  const shot = parseShotAction(action);
-  if (shot === null) return null;
-  const { ok, won } = stepConsistent(prev.shots[prev.turn], shot);
-  if (!ok) return null;
-  const turnShots = [...prev.shots[prev.turn], shot];
+  const mode = prev.mode ?? 'classic';
+  if (
+    prev.winner !== null ||
+    action.length > 256 ||
+    actionMode(action) !== mode
+  )
+    return null;
+  const result = validateRound(prev, action);
+  if (!result) return null;
+  const { round, volley, hit, won } = result;
+  const mover = prev.turn;
   return {
+    ...prev,
     actions: [...prev.actions, action],
-    shots: {
-      white: prev.turn === 'white' ? turnShots : prev.shots.white,
-      black: prev.turn === 'black' ? turnShots : prev.shots.black,
-    },
-    turn: otherSide(prev.turn),
-    winner: won ? prev.turn : null,
+    shots: { ...prev.shots, [mover]: volley },
+    turn: keepsTurn(mode) && hit && !won ? mover : otherSide(mover),
+    winner: won ? mover : null,
+    ...updateInventory(prev, round),
   };
 }
-
-function tryStepCached(
-  position: string
-): BattleshipPosition | null | undefined {
-  if (
-    !position.startsWith(BATTLESHIP_PREFIX) ||
-    position.length === BATTLESHIP_PREFIX.length
-  ) {
-    return undefined;
-  }
-  const lastComma = position.lastIndexOf(',');
-  const prevKey =
-    lastComma === -1 ? BATTLESHIP_PREFIX : position.slice(0, lastComma);
-  const prev = READ_POSITIONS.get(prevKey);
-  if (prev === undefined) return undefined;
-  const lastAction =
-    lastComma === -1
-      ? position.slice(BATTLESHIP_PREFIX.length)
-      : position.slice(lastComma + 1);
-  return stepBattleship(prev, lastAction);
-}
-
 function cachePosition(
   position: string,
   battle: BattleshipPosition
@@ -236,11 +278,21 @@ export function readBattleshipPosition(
 ): BattleshipPosition | null {
   const known = READ_POSITIONS.get(position);
   if (known !== undefined) return known;
-  const stepped = tryStepCached(position);
-  if (stepped === null) return null;
-  if (stepped !== undefined) return cachePosition(position, stepped);
-  const actions = positionActions(position);
-  const battle = actions === null ? null : replayBattleship(actions);
+  const mode = positionMode(position);
+  if (!mode || position.length > MAX_ACTIONS * 257 + 20) return null;
+  const prefix = positionPrefix(mode);
+  const body = position.slice(prefix.length);
+  if (body.startsWith(',')) return null;
+  const split = position.lastIndexOf(',');
+  const prev = READ_POSITIONS.get(
+    split === -1 ? prefix : position.slice(0, split)
+  );
+  const battle =
+    body === ''
+      ? emptyBattle(mode)
+      : prev
+        ? stepBattleship(prev, split === -1 ? body : position.slice(split + 1))
+        : replayBattleship(body.split(','), mode);
   return battle === null ? null : cachePosition(position, battle);
 }
 export function decodeBattleshipPosition(position: string): BattleshipPosition {
@@ -248,8 +300,11 @@ export function decodeBattleshipPosition(position: string): BattleshipPosition {
   if (battle === null) throw new Error('Invalid Battleship position');
   return battle;
 }
-export function encodeBattleshipPosition(actions: readonly string[]): string {
-  return BATTLESHIP_PREFIX + actions.join(',');
+export function encodeBattleshipPosition(
+  actions: readonly string[],
+  mode: BattleMode = actionMode(actions[0] ?? '')
+): string {
+  return positionPrefix(mode) + actions.join(',');
 }
 export function untargetedCells(battle: BattleshipPosition): readonly string[] {
   if (battle.winner !== null) return [];

@@ -19,6 +19,8 @@ export type BattleshipShipOverlayItem = {
   readonly length: number;
   readonly orientation: 'h' | 'v';
   readonly state: WarshipState;
+  readonly bow?: string | undefined;
+  readonly testId?: string | undefined;
   readonly selected?: boolean | undefined;
 };
 
@@ -62,14 +64,17 @@ export function BattleshipShipsLayer(props: {
     >
       <For each={visible()}>
         {(item) => {
-          const colStart = () => item.col - origin().col + 1;
-          const rowStart = () => item.row - origin().row + 1;
+          const colStart = () => item.col - origin().col;
+          const rowStart = () => item.row - origin().row;
           const colSpan = () => (item.orientation === 'h' ? item.length : 1);
           const rowSpan = () => (item.orientation === 'v' ? item.length : 1);
           return (
             <div
               class={styles['shipSlot']}
               data-ship-class={item.ship}
+              data-testid={props.origin ? undefined : item.testId}
+              data-bow={item.bow}
+              data-orientation={item.orientation}
               data-ship-state={item.state}
               data-selected={item.selected ? 'true' : undefined}
               style={{

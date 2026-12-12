@@ -1,13 +1,11 @@
 import { LOCK_ON_MS } from '@libs/battleship-client-ts/battleship-board';
 import { battleshipAutomation } from '@libs/battleship-shared-ts/battleship-automation';
-import {
-  SHIP_IDS,
-  type ShipId,
-} from '@libs/battleship-shared-ts/battleship-board';
+import type { ShipId } from '@libs/battleship-shared-ts/battleship-board';
 import {
   chooseSetupShip,
   placeShipOnSetupBoard,
   setupBoardIsEditable,
+  turnSetupShip,
 } from '@libs/battleship-shared-ts/battleship-setup-gestures';
 import { operateGameSessionControls } from '@libs/game-session-harness-ts/game-session-controls';
 import type { GameSessionSeat } from '@libs/game-session-harness-ts/game-session-lineup';
@@ -105,16 +103,6 @@ async function chooseShip(
   await s.session.waitForIdle();
 }
 
-async function rotateChosen(
-  s: ProductHarness,
-  actor: string,
-  keyboard: boolean | undefined
-): Promise<void> {
-  const ui = await actorUi(s, actor);
-  await press(ui.get(`${BATTLESHIP_SETUP_BOARD}-rotate`), keyboard);
-  await s.session.waitForIdle();
-}
-
 export type ShipPlacement = Parameters<typeof placeShipOnSetupBoard>[2];
 
 export const placeBattleshipShip = scenarioAction<
@@ -146,7 +134,13 @@ export const rotateBattleshipShip = scenarioAction<
   act: async (s, actor: string, ship: ShipId, keyboard?: boolean) => {
     if ((await setupBoard(s, actor)) === null) return;
     await chooseShip(s, actor, ship, keyboard);
-    await rotateChosen(s, actor, keyboard);
+    await turnSetupShip(
+      await actorUi(s, actor),
+      BATTLESHIP_SETUP_BOARD,
+      ship,
+      keyboard
+    );
+    await s.session.waitForIdle();
   },
 });
 
@@ -155,12 +149,6 @@ export const arrangeBattleshipFleet = scenarioAction({
   act: async (s, actor: string, fleet: string) => {
     const ui = await setupBoard(s, actor);
     if (ui === null) return;
-    for (const ship of SHIP_IDS) {
-      await chooseShip(s, actor, ship, false);
-      const remove = ui.get(`${BATTLESHIP_SETUP_BOARD}-remove`);
-      if (await pressable(remove)) await remove.tap();
-      await s.session.waitForIdle();
-    }
     await battleshipAutomation.arrange?.(ui, BATTLESHIP_SETUP_BOARD, fleet);
     await s.session.waitForIdle();
   },
@@ -227,7 +215,6 @@ export const shootBattleship = scenarioAction<
     if (screen?.current == null) throw new Error(`${actor} sees no game`);
     const ui = await actorUi(s, actor);
     const target = ui.get(`${GAME_SESSION_BOARD}-target-${cell}`);
-    const hasRegion = await ui.get(`${GAME_SESSION_BOARD}-region`).isVisible();
     const queueing =
       (await ui.get(`${GAME_SESSION_BOARD}-queue-hint`).isVisible()) ||
       (await ui.get(`${GAME_SESSION_BOARD}-queued`).isVisible());
@@ -238,24 +225,10 @@ export const shootBattleship = scenarioAction<
     if (canAim) {
       await playOnGameSessionBoard(s, actor, async () => {
         const boardUi = await actorUi(s, actor);
-        if (hasRegion) {
-          const area =
-            Number(cell.charAt(0) >= 'f') +
-            Math.floor((Number(cell.slice(1)) - 1) / 2) * 2;
-          await press(
-            boardUi.get(`${GAME_SESSION_BOARD}-area-${area}`),
-            keyboard
-          );
-          await press(
-            boardUi.get(`${GAME_SESSION_BOARD}-aim-${cell}`),
-            keyboard
-          );
-        } else {
-          await press(
-            boardUi.get(`${GAME_SESSION_BOARD}-target-${cell}`),
-            keyboard
-          );
-        }
+        await press(
+          boardUi.get(`${GAME_SESSION_BOARD}-target-${cell}`),
+          keyboard
+        );
         const lock = boardUi.get(`${GAME_SESSION_BOARD}-lock-on`);
         await lock.wait('visible');
         await s.session.advanceTime(LOCK_ON_MS);
@@ -276,15 +249,7 @@ export const chooseBattleshipTarget = scenarioAction({
   name: 'chooseBattleshipTarget',
   act: async (s, actor: string, cell: string) => {
     const ui = await actorUi(s, actor);
-    if (await ui.get(`${GAME_SESSION_BOARD}-region`).isVisible()) {
-      const area =
-        Number(cell.charAt(0) >= 'f') +
-        Math.floor((Number(cell.slice(1)) - 1) / 2) * 2;
-      await ui.get(`${GAME_SESSION_BOARD}-area-${area}`).key('enter');
-      await ui.get(`${GAME_SESSION_BOARD}-aim-${cell}`).key('enter');
-    } else {
-      await ui.get(`${GAME_SESSION_BOARD}-target-${cell}`).key('enter');
-    }
+    await ui.get(`${GAME_SESSION_BOARD}-target-${cell}`).key('enter');
     await s.session.waitForIdle();
   },
 });
