@@ -83,3 +83,20 @@ test('the opening splash shows its activity indicator only once the startup is s
     head.indexOf('.startup-shell-slow .activity-socket {')
   );
 });
+
+test('the opening reserves the indicator footprint before its SVG arrives', async () => {
+  const html = await Bun.file(join(import.meta.dir, '..', 'index.html')).text();
+  const doc = new DOMParser().parseFromString(
+    opening.transformIndexHtml.handler(html),
+    'text/html'
+  );
+  const socket = /\.startup-shell \.activity-socket\s*\{([^}]+)\}/.exec(
+    doc.head.textContent ?? ''
+  )?.[1];
+  const indicator = doc.querySelector('.activity-socket svg');
+  for (const dimension of ['width', 'height']) {
+    const size = indicator?.getAttribute(dimension);
+    expect(size).toBeTruthy();
+    expect(socket).toContain(dimension + ': ' + size + 'px');
+  }
+});
