@@ -158,11 +158,12 @@ runs:
       shell: bash
       env:
         TURBO_CACHE_DIR: .cache/setup-generation
+        PRODUCT_IDENTITY_MODE: fixture
         TURBO_TOKEN: ''
         SETUP_GENERATE: ${{ inputs.generate }}
       run: |
         if [[ "$SETUP_GENERATE" == 'runtime' ]]; then
-          exec bunx turbo run //#task:tokens:generate //#task:sounds:generate @pkgs/object-store-s3-server-ts#generate:browser @libs/infra-shared-ts#generate:infra-map //#task:i18n:compile @libs/tools-harness-ts#generate:brand-artifacts @libs/observability-server-ts#generate:slo
+          exec bunx turbo run --framework-inference=false //#task:tokens:generate //#task:sounds:generate @pkgs/object-store-s3-server-ts#generate:browser @libs/infra-shared-ts#generate:infra-map //#task:i18n:compile @libs/tools-harness-ts#generate:brand-artifacts @libs/observability-server-ts#generate:slo
         fi
         exec bun run generate
 

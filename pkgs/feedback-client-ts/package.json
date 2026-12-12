@@ -24,6 +24,7 @@
     "@pkgs/feedback-shared-ts": "workspace:*",
     "@pkgs/http-client-shared-ts": "workspace:*",
     "@pkgs/i18n-shared-ts": "workspace:*",
+    "@pkgs/intl-format-client-ts": "workspace:*",
     "@pkgs/lingui-solid-client-ts": "workspace:*",
     "@pkgs/object-store-opfs-shared-ts": "workspace:*",
     "@pkgs/object-store-root-shared-ts": "workspace:*",

@@ -1,6 +1,6 @@
-// @io-wall-ok locale
 import { useOptionalClientEnv } from '@libs/app-env-client-ts/client-env-context';
 import { coordsToMicros } from '@libs/profile-shared-ts/social-types';
+import { dateTimeFormat } from '@pkgs/intl-format-client-ts/intl-format';
 import type { JSX } from '@solidjs/web';
 import { createEffect, createSignal } from 'solid-js';
 import {
@@ -28,7 +28,7 @@ function draftFromDetails(
     ? T
     : never
 ): ProfileDetailsDraft {
-  const defaultTz = Intl.DateTimeFormat().resolvedOptions().timeZone ?? '';
+  const defaultTz = dateTimeFormat(undefined).resolvedOptions().timeZone ?? '';
   return {
     city: nonNullStr(d.city),
     region: nonNullStr(d.region),
@@ -66,7 +66,9 @@ function useGeolocationCapture(
       latMicros: coordsToMicros(coords.latitude),
       lngMicros: coordsToMicros(coords.longitude),
       timezone:
-        existingTz || Intl.DateTimeFormat().resolvedOptions().timeZone || '',
+        existingTz ||
+        dateTimeFormat(undefined).resolvedOptions().timeZone ||
+        '',
     });
   };
   return { capture, supported: () => env?.geolocation !== undefined };

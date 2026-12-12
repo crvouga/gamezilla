@@ -1,4 +1,3 @@
-// @io-wall-ok locale
 import { useClientConfig } from '@libs/app-config-client-ts/use-client-config';
 import { useOptionalClientEnv } from '@libs/app-env-client-ts/client-env-context';
 import { useCurrentUser } from '@libs/auth-client-ts/use-current-user';
@@ -13,6 +12,7 @@ import {
 } from '@pkgs/billing-root-shared-ts/checkout-return';
 import type { StoreBillingPort } from '@pkgs/billing-root-shared-ts/store-billing-port';
 import { createTimedValue, useClock } from '@pkgs/clock-client-ts/solid';
+import { dateTimeFormat } from '@pkgs/intl-format-client-ts/intl-format';
 import { useLingui as useLinguiRuntime } from '@pkgs/lingui-solid-client-ts/runtime';
 import type { Decision } from '@pkgs/permissions-shared-ts/decision';
 import { useSyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-context';
@@ -155,7 +155,7 @@ function useClearShownCheckoutReturn(
 
 function dateFormatterFor(readLocale: () => string): (ms: number) => string {
   return (ms) =>
-    new Intl.DateTimeFormat(readLocale(), {
+    dateTimeFormat(readLocale(), {
       year: 'numeric',
       month: 'short',
       day: 'numeric',

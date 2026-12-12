@@ -1,0 +1,4 @@
+{
+  "summary": "A pull request run that had already failed at its own deadline was cancelled by the watchdog while only its verdict job remained. The cancel turned the required check from failure into cancelled and failed the watchdog on main.",
+  "regressionTest": "libs/tools-harness-ts/scripts/ci-watchdog-stopping.test.ts"
+}

@@ -32,6 +32,7 @@
     "solid-js": "catalog:"
   },
   "devDependencies": {
+    "@libs/moderation-client-ts": "workspace:*",
     "@libs/profile-client-ts": "workspace:*",
     "@libs/profile-shared-ts": "workspace:*",
     "@typescript/native": "catalog:",

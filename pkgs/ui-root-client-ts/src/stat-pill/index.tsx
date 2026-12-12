@@ -1,9 +1,9 @@
+import { formatCompactNumber } from '@pkgs/intl-format-client-ts/compact-number';
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import { dynamic, type JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
-import { formatCompactNumber } from '../compact-number';
 import type { IconComponent } from '../create-icon/index';
 import { iconPixels } from '../create-icon/index';
 
