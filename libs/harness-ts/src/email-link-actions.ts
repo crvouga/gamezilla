@@ -56,17 +56,6 @@ export const signInWithEmailLink = scenarioAction({
   },
 });
 
-export const changeEmailLinkAddress = scenarioAction({
-  name: 'changeEmailLinkAddress',
-  act: async (s, actorId: string) => {
-    const ui = await actorUi(s, actorId);
-    await ui.get(Handles.authEmailChangeAddress).tap();
-    await ui
-      .get(Handles.authEmailAddress)
-      .expect.visible({ timeoutMs: WAIT_MS });
-  },
-});
-
 export const startSigningIn = scenarioAction({
   name: 'startSigningIn',
   act: async (s, actorId: string) => {
@@ -97,11 +86,4 @@ export function requestsLeavingTheSimulation(
   s: ProductHarness
 ): Promise<readonly string[]> {
   return Promise.resolve(s.harness.unansweredServerRequests());
-}
-
-export async function emailLinkRefusalShown(
-  s: ProductHarness,
-  actorId: string
-): Promise<string | null> {
-  return (await actorUi(s, actorId)).get(Handles.authSignInFailed).text();
 }
