@@ -77,6 +77,7 @@ const STACK_ROUTES: Readonly<Record<string, string>> = {
   'screens-space-stop': '/space/story-room',
   'screens-space-leave': '/space/story-room',
   'screens-spaces-members': '/space/story-room',
+  'screens-spaces-members-viewpoint': '/space/story-room',
   'screens-space-activity': '/space/story-room',
   'screens-spaces-remove-person': '/space/story-room',
   'screens-spaces-rename': '/space/story-room',

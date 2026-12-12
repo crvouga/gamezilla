@@ -99,7 +99,7 @@ export type PuzzleSuggestionSeen = {
 
 export type PuzzleWatchProbe = {
   readonly spectating: boolean;
-  readonly role: 'host' | 'guest' | 'unknown';
+  readonly leadsPuzzle: boolean;
   readonly statusKind: string;
   readonly clockMs: number | null;
   readonly suggestions: readonly PuzzleSuggestionSeen[];
@@ -130,10 +130,9 @@ export async function readPuzzleWatch(
       if (at > 0) fields[part.slice(0, at)] = part.slice(at + 1);
     }
     const clock = fields['clock'];
-    const role = fields['role'];
     return {
       spectating: fields['spectating'] === '1',
-      role: role === 'host' || role === 'guest' ? role : 'unknown',
+      leadsPuzzle: fields['leads'] === '1',
       statusKind: fields['kind'] ?? '',
       clockMs: clock !== undefined && clock !== '-' ? Number(clock) : null,
       suggestions: parseSuggestions(fields['recs'] ?? ''),
