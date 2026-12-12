@@ -1,9 +1,11 @@
 import { expect, test } from 'bun:test';
+import { parseNumberlinkAction } from '@libs/numberlink-shared-ts/numberlink-action';
 import {
   numberlinkImportedPacks,
   numberlinkShippedPacks,
   numberlinkImportedSource as tsunagiCatalog,
 } from '@libs/numberlink-shared-ts/numberlink-catalog';
+import { witnessOf } from '@libs/numberlink-shared-ts/numberlink-catalog-puzzle';
 import { decodeNumberlinkDefinition } from '@libs/numberlink-shared-ts/numberlink-definition';
 import { solveNumberlink } from '@libs/numberlink-shared-ts/numberlink-solver';
 import {
@@ -150,6 +152,31 @@ test('small imported boards have exactly one answer, as upstream proves', () => 
     });
     expect(result).toMatchObject({ status: 'solved', uniqueness: 'unique' });
   }
+});
+
+test('the 6x6 Tsunagi fixture proves its shipped answer unique within 2220 nodes', () => {
+  const notation = 'NL1:4AB/4C1/2DB2/5D/5C/5A';
+  const puzzle = present(
+    tsunagiCatalog.packs
+      .find((pack) => pack.id === 'numberlink-tsunagi-6x6')
+      ?.puzzles.find((entry) => entry.board === notation),
+    notation
+  );
+  const board = decodeNumberlinkDefinition(notation);
+  if (!board.valid) throw new Error(notation);
+  const result = solveNumberlink(board.value, {
+    maxNodes: 200_000,
+    checkUniqueness: true,
+  });
+  if (result.status !== 'solved') throw new Error(result.status);
+  expect(result.uniqueness).toBe('unique');
+  expect(result.nodes).toBeLessThanOrEqual(2220);
+  const expected = witnessOf(notation, puzzle.solution).map(
+    parseNumberlinkAction
+  );
+  expect(result.solution.paths).toHaveLength(expected.length);
+  for (const path of expected)
+    expect(result.solution.paths).toContainEqual(present(path, 'shipped path'));
 });
 
 test('a board that spells a word the repository bans is left out', () => {
