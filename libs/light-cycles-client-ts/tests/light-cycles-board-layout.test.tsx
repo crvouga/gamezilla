@@ -4,7 +4,11 @@ import { join } from 'node:path';
 import { LightCyclesBoardView } from '@libs/light-cycles-client-ts/light-cycles-board-view';
 import { lightCyclesConfig } from '@libs/light-cycles-shared-ts/light-cycles-config';
 import { lightCyclesPositionCodec } from '@libs/light-cycles-shared-ts/light-cycles-position';
-import { initialLightCyclesState } from '@libs/light-cycles-shared-ts/light-cycles-state';
+import {
+  initialLightCyclesState,
+  type LightCyclesState,
+} from '@libs/light-cycles-shared-ts/light-cycles-state';
+import { createLightCyclesStep } from '@libs/light-cycles-shared-ts/light-cycles-step';
 import { GameSeatSwatch } from '@pkgs/game-ui-client-ts/game-seat-swatch';
 import type { GameSide } from '@pkgs/turn-game-shared-ts/game-rules';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
@@ -230,6 +234,38 @@ test('the unreadable position leads with its recovery on a warning surface', () 
     expect(
       link.compareDocumentPosition(resign) & Node.DOCUMENT_POSITION_FOLLOWING
     ).toBeTruthy();
+});
+
+function after(ticks: number): string {
+  const config = lightCyclesConfig();
+  const step = createLightCyclesStep(config);
+  let state: LightCyclesState = initialLightCyclesState(config, [
+    'white',
+    'black',
+    'red',
+  ]);
+  for (let tick = 1; tick <= ticks; tick++)
+    state = step(state, [], {
+      tick,
+      deltaMs: 1000 / config.tickRate,
+      elapsedMs: (tick * 1000) / config.tickRate,
+      random: () => 0,
+    });
+  return lightCyclesPositionCodec(3).encode(state);
+}
+
+test('wide: the steering keys hide once the rider is out', () => {
+  mount(1440, after(140), ['red']);
+  const keys = screen.getByTestId('arena-steering-keys');
+  expect(keys.getAttribute('data-concealed')).toBe('true');
+});
+
+test('wide: two riders on one device keep only the keys of the one still riding', () => {
+  mount(1440, after(140), ['white', 'red']);
+  const keys = screen.getByTestId('arena-steering-keys');
+  expect(keys.getAttribute('data-concealed')).toBeNull();
+  expect(keys.textContent).toContain('Comet');
+  expect(keys.textContent).not.toContain('Nova');
 });
 
 // regression: light-cycles-wide-keys-resize-arena
