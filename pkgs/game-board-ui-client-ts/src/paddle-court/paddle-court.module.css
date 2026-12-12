@@ -257,17 +257,17 @@
 }
 .gesture {
   position: absolute;
-  bottom: var(--ui-space-3);
+  bottom: calc(3% + var(--ui-space-2));
   color: var(--ui-color-game-pong-ink);
   font-size: var(--ui-font-size-sm);
   font-weight: var(--ui-font-weight-semibold);
   pointer-events: none;
 }
 .gesture[data-side="first"] {
-  left: var(--ui-space-3);
+  left: calc(2% + var(--ui-space-3));
 }
 .gesture[data-side="second"] {
-  right: var(--ui-space-3);
+  right: calc(2% + var(--ui-space-3));
 }
 
 .inspectSurface {
