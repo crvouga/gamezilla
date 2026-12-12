@@ -16,7 +16,7 @@ import { SurfaceStackProvider } from '@pkgs/ui-root-client-ts/surface-stack';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
 import { fireEvent } from '@solidjs/testing-library';
 
-function renderMap() {
+function renderMatch() {
   const { clock, timers } = createHarnessClock();
   return render(() => (
     <ClockProvider clock={clock} timers={timers}>
@@ -31,7 +31,7 @@ function renderMap() {
             interactive
             sound={false}
             syncKey={0}
-            testId="map-fixture"
+            testId="board-fixture"
             setup={null}
             hand="11,0,82,98,25,77,69"
             committed={[]}
@@ -49,22 +49,14 @@ function renderMap() {
   ));
 }
 
-// regression: word-tiles-overview-unreadable-context
-test('fifteen-column CAT/TOE board map locates a remote intersection without consuming a selected tile', () => {
-  const view = renderMap();
-  const rack = view.getByTestId('map-fixture-rack-11');
+test('fifteen-column CAT/TOE board reaches a remote intersection by keyboard without consuming a selected tile', () => {
+  const view = renderMatch();
+  const rack = view.getByTestId('board-fixture-rack-11');
   fireEvent.click(rack);
   expect(
-    view.getByTestId('map-fixture-rack-11').getAttribute('aria-pressed')
+    view.getByTestId('board-fixture-rack-11').getAttribute('aria-pressed')
   ).toBe('true');
-  fireEvent.keyDown(view.getByTestId('map-fixture-cell-h8'), { key: '+' });
-  // regression: word-tiles-region-purpose-hidden
-  expect(view.getByText('View an area')).toBeTruthy();
-  expect(view.getByText('Find a square')).toBeTruthy();
-  expect(
-    view.getByRole('button', { name: 'View a1 to e5' }).textContent
-  ).toContain('↖');
-  const details = view.getByTestId('map-fixture-square-details');
+  const details = view.getByTestId('board-fixture-square-details');
   // regression: word-tiles-square-details-raw-label
   expect(details.querySelector('[aria-hidden="true"]')?.textContent).toBe(
     'h8 · A 1'
@@ -72,92 +64,15 @@ test('fifteen-column CAT/TOE board map locates a remote intersection without con
   expect(
     details.querySelector('[data-component="VisuallyHidden"]')?.textContent
   ).toBe('A 1, h8, committed');
-  // regression: word-tiles-map-fine-target-detour
-  fireEvent.click(view.getByRole('button', { name: 'View a1 to e5' }));
-  expect(document.activeElement).toBe(view.getByTestId('map-fixture-cell-c3'));
-  expect(
-    view.getByTestId('map-fixture-rack-11').getAttribute('aria-pressed')
-  ).toBe('true');
-  expect(
-    view.getByTestId('map-fixture-cell-c3').getAttribute('data-state')
-  ).toBe('empty');
-  expect(view.queryByRole('dialog')).toBeNull();
-  const trigger = view.getByRole('button', {
-    name: 'Find a square',
+  fireEvent.keyDown(view.getByTestId('board-fixture-cell-h8'), {
+    key: 'End',
+    ctrlKey: true,
   });
-  trigger.focus();
-  fireEvent.click(trigger);
-  const map = view.getByTestId('map-fixture-map');
-  expect(map.querySelectorAll('[data-cell]')).toHaveLength(225);
-  expect(view.getByTestId('map-fixture-map-cell-i8').textContent).toContain(
-    'T'
+  expect(document.activeElement).toBe(
+    view.getByTestId('board-fixture-cell-o15')
   );
-  fireEvent.click(view.getByTestId('map-fixture-map-cell-o15'));
-  expect(document.activeElement).toBe(view.getByTestId('map-fixture-cell-o15'));
+  expect(rack.getAttribute('aria-pressed')).toBe('true');
   expect(
-    view.getByTestId('map-fixture-rack-11').getAttribute('aria-pressed')
-  ).toBe('true');
-  expect(
-    view.getByTestId('map-fixture-cell-o15').getAttribute('data-state')
+    view.getByTestId('board-fixture-cell-o15').getAttribute('data-state')
   ).toBe('empty');
-  expect(view.queryByRole('dialog')).toBeNull();
-  trigger.focus();
-  fireEvent.click(trigger);
-  fireEvent.keyDown(view.getByTestId('map-fixture-map-cell-h8'), {
-    key: 'Escape',
-  });
-  expect(document.activeElement).toBe(trigger);
-  expect(view.queryByRole('dialog')).toBeNull();
-});
-
-// regression: word-tiles-map-label-in-name
-test('CAT/TOE board locator announces its visible Find a square label', () => {
-  const view = renderMap();
-  fireEvent.keyDown(view.getByTestId('map-fixture-cell-h8'), { key: '+' });
-  const trigger = view.getByText('Find a square');
-  expect(trigger).toHaveAccessibleName('Find a square');
-  fireEvent.click(trigger);
-  expect(view.getByRole('dialog')).toHaveAccessibleName(
-    'Find a square on the board'
-  );
-});
-
-function asPhone(body: () => void): void {
-  const original = Object.getOwnPropertyDescriptor(window, 'matchMedia');
-  Object.defineProperty(window, 'matchMedia', {
-    configurable: true,
-    value: () => ({
-      matches: true,
-      addEventListener() {},
-      removeEventListener() {},
-    }),
-  });
-  try {
-    body();
-  } finally {
-    if (original) Object.defineProperty(window, 'matchMedia', original);
-    else Reflect.deleteProperty(window, 'matchMedia');
-  }
-}
-
-// regression: word-tiles-board-tools-focus-after-locator
-test('dismissing Board map after its locator hands focus back to the Board map button', () => {
-  asPhone(() => {
-    const view = renderMap();
-    const button = view.getByRole('button', {
-      name: 'Board map: find a square',
-    });
-    button.focus();
-    fireEvent.click(button);
-    const find = view.getByRole('button', { name: 'Find a square' });
-    find.focus();
-    fireEvent.click(find);
-    fireEvent.keyDown(view.getByTestId('map-fixture-map-cell-h8'), {
-      key: 'Escape',
-    });
-    expect(document.activeElement).toBe(find);
-    fireEvent.keyDown(find, { key: 'Escape' });
-    expect(view.queryByRole('dialog')).toBeNull();
-    expect(document.activeElement).toBe(button);
-  });
 });

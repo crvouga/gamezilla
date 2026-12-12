@@ -131,9 +131,7 @@ const SILENT: Readonly<Record<string, string>> = {
   'game-board-ui-client-ts/path-grid-pointer.ts':
     'the trace hands each cell to the game, which cues the stroke it commits; Escape only abandons it',
   'game-board-ui-client-ts/word-tile-board/word-tile-navigation.tsx':
-    'pan and pinch only move the view; the tile drag it hosts is cued by TileRack where it drops',
-  'game-board-ui-client-ts/word-tile-board/word-tile-overview.tsx':
-    'the button opens a surface that plays modal-open as it appears',
+    'the rack and the board cue their own accepted tile drops',
   'battleship-board-client-ts/navigable-grid/bind.ts':
     'pan, pinch, wheel and zoom keys only move the view; a ship drag is handed to the setup, which voices where it lands',
   'quoridor-board-client-ts/surface.tsx':

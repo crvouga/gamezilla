@@ -17,28 +17,16 @@ export const States: StoryObj = {
   render: () => <Example />,
 };
 
-async function chooseView(canvasElement: HTMLElement, key: string) {
-  const active = canvasElement.querySelector<HTMLElement>(
-    '[data-cell][tabindex="0"]'
-  );
-  if (!active) throw new Error('Missing board focus');
-  active.focus();
-  await userEvent.keyboard(key);
-}
-
-/** Enlarge the same board, place a tile, then retain it in the overview. */
-export const EnlargedPlacement: StoryObj = {
+export const RackPlacement: StoryObj = {
   tags: ['viewport-responsive'],
   render: () => <Example />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await userEvent.click(canvas.getByRole('button', { name: 'S, 1 point' }));
-    await chooseView(canvasElement, '=');
     await userEvent.click(canvas.getByRole('button', { name: 'e3, empty' }));
     await expect(
       canvas.getByRole('button', { name: 'S 1, e3, tentative' })
     ).toHaveAttribute('data-state', 'tentative');
-    await chooseView(canvasElement, '0');
     await expect(
       canvas.getByRole('button', { name: 'S 1, e3, tentative' })
     ).toHaveFocus();

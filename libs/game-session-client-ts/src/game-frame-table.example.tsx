@@ -113,16 +113,11 @@ function seatClock(props: TableProps, side: GameSide): FrameClock | null {
   return { value, active: props.ending === undefined && side === props.turn };
 }
 
-function playSeat(
-  props: TableProps,
-  side: GameSide,
-  ownPress?: () => void
-): FramePlaySeat {
+function playSeat(props: TableProps, side: GameSide): FramePlaySeat {
   const seats = props.presentation.frame.seats;
   const position = props.board.position;
   return {
     side,
-    onPress: side === viewerOf(props) ? ownPress : undefined,
     sideLabel: props.presentation.sideLabel(side),
     holder: { kind: 'person', person: HOLDERS[side].id },
     plainName: HOLDERS[side].name,
@@ -315,7 +310,7 @@ function GameFrameTable(props: TableProps): JSX.Element {
       table={{
         shape: tableShape(props),
         compactInset: props.presentation.frame.compactInset,
-        near: playSeat(props, near(), session.onOwnSeatPress),
+        near: playSeat(props, near()),
         others: props.sides
           .filter((side) => side !== near())
           .map((side) => playSeat(props, side)),

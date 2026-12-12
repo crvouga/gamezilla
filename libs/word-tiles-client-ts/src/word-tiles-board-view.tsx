@@ -49,6 +49,10 @@ import {
 } from './word-tiles-panels';
 import type { WordTilesPreview } from './word-tiles-preview';
 
+function canDrag(draft: WordTilesDraft) {
+  return draft.editable() && draft.candidate().exchange === null;
+}
+
 function SeatBoard(props: {
   draft: WordTilesDraft;
   position: WordTilesPosition;
@@ -67,8 +71,7 @@ function SeatBoard(props: {
   );
   const board = (): JSX.Element => (
     <WordTileBoard
-      focusRequest={props.draft.focusRequest()}
-      dropBoardId={boardId}
+      dropBoardId={canDrag(props.draft) ? boardId : undefined}
       onMoveTile={(source, to) =>
         props.draft.update((c) => moveDraftTile(c, source, to))
       }
@@ -117,7 +120,7 @@ function OwnRack(props: {
   return (
     <TileRack
       placement={
-        props.draft.editable() && props.draft.candidate().exchange === null
+        canDrag(props.draft)
           ? {
               boardId: props.boardId,
               swap: (id, other) =>
@@ -309,7 +312,6 @@ export function createWordTilesSession(
 ): WordTilesSession {
   const draft = createWordTilesDraft(props, inputs.lexicon);
   return {
-    onOwnSeatPress: draft.toggleFocus,
     Board: () => <DraftBoard draft={draft} random={inputs.random} />,
     actions: () => [],
     controls: () => null,

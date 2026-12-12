@@ -6,7 +6,7 @@ import {
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
 import { Button as SdkButton } from '@ui-sdk/solid/button';
-import { For, onSettled, Show } from 'solid-js';
+import { createEffect, For, Show } from 'solid-js';
 import {
   bindWordPointers,
   type Contact,
@@ -44,8 +44,10 @@ export type TileRackProps = {
 export function TileRack(props: TileRackProps): JSX.Element {
   const cue = useUiCue();
   let rack: HTMLDivElement | undefined;
-  onSettled(() =>
-    rack ? bindRackDrag(rack, () => props.placement, cue) : undefined
+  createEffect(
+    () => props.placement?.boardId,
+    (id) =>
+      rack && id ? bindRackDrag(rack, () => props.placement, cue) : undefined
   );
   return (
     <div class={styles['frame']}>
@@ -173,10 +175,7 @@ function startRackDrag(
     face.remove();
   };
   return {
-    allowPinch: false,
-    move(_previous, current) {
-      const p = current.get(event.pointerId);
-      if (!p) return;
+    move(p) {
       const next = dropTarget(rack, tile, binding, p);
       face.follow(p);
       if (target !== next) {

@@ -6,7 +6,6 @@ import type { Contact } from './word-tile-navigation';
 export type BoardInput = {
   board: WordTileBoardProps;
   cue: UiCuePort;
-  toggle: () => void;
 };
 
 function destination(board: HTMLElement, rack: HTMLElement, p: Contact) {

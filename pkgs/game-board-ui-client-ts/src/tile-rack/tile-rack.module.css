@@ -109,7 +109,7 @@
 }
 
 .rack[data-drag-enabled="true"] .tile[aria-disabled="false"] {
-  touch-action: none;
+  touch-action: pinch-zoom;
   cursor: grab;
   user-select: none;
 }

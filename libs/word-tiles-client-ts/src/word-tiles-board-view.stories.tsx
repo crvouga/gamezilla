@@ -26,7 +26,6 @@ import {
   STORY_LEXICON_KEY,
 } from './word-tiles-board-view.example';
 import { checkEnlargedCoordinates } from './word-tiles-coordinate.example';
-import { findAndPlace } from './word-tiles-find-square.example';
 import { wordTilesFrame } from './word-tiles-frame';
 import { wordTilesGameClient } from './word-tiles-game-client';
 import {
@@ -36,7 +35,6 @@ import {
 } from './word-tiles-geometry.example';
 import { matchJourney } from './word-tiles-match-journey.example';
 import { expectPrecisionDefault } from './word-tiles-precision.example';
-import { enlargeBoard } from './word-tiles-view.example';
 
 function table(changes: Partial<WordTilesPosition> = {}): string {
   return encodePosition({ ...newPosition(2, STORY_LEXICON_KEY), ...changes });
@@ -135,8 +133,6 @@ export const ThreePlayerMatch: Story = {
 export const FourPlayerMatch: Story = {
   args: { position: encodePosition(newPosition(4, STORY_LEXICON_KEY)) },
   render: (args, context) => renderTable(matchJourney(args), context),
-  play: async ({ canvasElement }) =>
-    findAndPlace(canvasElement, 'game-session-board'),
 };
 
 /** Mid-game on the person's turn: words on the board, a fresh rack. */
@@ -456,7 +452,6 @@ export const RecoverAndSubmit: Story = {
     await expect(
       await page.findByTestId('game-session-board-lexicon-retry')
     ).toBeVisible();
-    await enlargeBoard(canvasElement);
     for (const [tile, cell] of [
       ['11', 'g8'],
       ['0', 'h8'],

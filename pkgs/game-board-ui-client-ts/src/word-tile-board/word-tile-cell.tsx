@@ -1,4 +1,3 @@
-import { t } from '@lingui/core/macro';
 import { createBoardArrival } from '@pkgs/game-ui-client-ts/game-board-stage/board-presentation';
 import paint from '@pkgs/game-ui-client-ts/game-tile/game-tile.module.css';
 import {
@@ -29,10 +28,7 @@ function activateCell(
   props.onFocusIndex(props.index);
   if (!cell?.enabled) return;
   const id = cell.id;
-  if (
-    props.board.purpose !== 'locator' &&
-    props.board.canActivate?.(id) !== false
-  )
+  if (props.board.canActivate?.(id) !== false)
     cue(cell.state === 'tentative' ? 'cancel' : 'pick');
   props.board.onActivate?.(id);
 }
@@ -149,36 +145,12 @@ function BoardCell(props: BoardCellProps): JSX.Element {
   );
 }
 
-function BoardCorner(props: {
-  board: WordTileBoardProps;
-  onMap: (() => void) | undefined;
-}) {
-  return (
-    <Show
-      when={props.onMap}
-      fallback={<span class={styles['axis-corner']} aria-hidden="true" />}
-    >
-      <SdkButton
-        class={styles['axis-corner']}
-        type="button"
-        data-map-trigger=""
-        data-testid={props.board.testId + '-view'}
-        aria-label={t`Board map: find a square`}
-        aria-haspopup="dialog"
-        onClick={() => props.onMap?.()}
-      >
-        ▦
-      </SdkButton>
-    </Show>
-  );
-}
-
 /** Coordinate headers and cells share one row-major keyboard index. */
 export function BoardRows(props: {
   board: WordTileBoardProps;
   enlarged: boolean;
   cells: () => readonly WordTileBoardCell[];
-  onMap: (() => void) | undefined;
+
   focusIndex: () => number;
   onFocusIndex: (index: number) => void;
   onKey: (event: KeyboardEvent, index: number) => void;
@@ -191,7 +163,7 @@ export function BoardRows(props: {
   return (
     <>
       <Show when={props.enlarged}>
-        <BoardCorner board={props.board} onMap={props.onMap} />
+        <span class={styles['axis-corner']} aria-hidden="true" />
         <For each={props.board.columnLabels}>
           {(label) => (
             <span class={styles['axis']} data-axis="column" aria-hidden="true">

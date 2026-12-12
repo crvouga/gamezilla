@@ -185,7 +185,6 @@ function wordCells(
 
 function wordBoard(
   state: WordTileBoardCell['state'],
-  purpose: 'placement' | 'locator' = 'placement',
   canActivate?: (id: string) => boolean
 ): JSX.Element {
   return (
@@ -196,7 +195,6 @@ function wordBoard(
       rowLabels={['1']}
       cells={wordCells(state)}
       squareText={(square) => square}
-      purpose={purpose}
       canActivate={canActivate}
       onActivate={noop}
     />
@@ -315,7 +313,7 @@ const STAGING: readonly Scenario[] = [
   },
   {
     name: 'a press on a square the game says changes nothing',
-    ui: () => wordBoard('empty', 'placement', () => false),
+    ui: () => wordBoard('empty', () => false),
     act: press(/empty/),
     cues: [],
   },
@@ -324,12 +322,6 @@ const STAGING: readonly Scenario[] = [
     ui: () => wordBoard('tentative'),
     act: press(/tentative/),
     cues: ['cancel'],
-  },
-  {
-    name: 'a square chosen in the whole-board locator',
-    ui: () => wordBoard('empty', 'locator'),
-    act: press(/empty/),
-    cues: [],
   },
   {
     name: 'selecting a rack tile, placing it, then taking it back',

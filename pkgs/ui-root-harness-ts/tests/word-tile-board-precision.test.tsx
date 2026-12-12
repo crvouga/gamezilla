@@ -5,7 +5,7 @@ import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
 import { WordTileBoard } from '@pkgs/game-board-ui-client-ts/word-tile-board';
 import { SurfaceStackProvider } from '@pkgs/ui-root-client-ts/surface-stack';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
-import { fireEvent, waitFor, within } from '@solidjs/testing-library';
+import { fireEvent } from '@solidjs/testing-library';
 
 type HarnessClock = ReturnType<typeof createHarnessClock>;
 
@@ -45,7 +45,7 @@ function renderPhoneBoard(
 }
 
 // regression: word-tiles-phone-precision-default
-test('390px phone starts precise and a1–e5 navigation focuses c3 without activating it', async () => {
+test('390px phone starts precise and arrow navigation focuses i8 without activating it', () => {
   const previous = window.matchMedia;
   const phone = previous.call(window, '(max-width: 639px)');
   Object.defineProperty(phone, 'matches', { value: true });
@@ -56,28 +56,9 @@ test('390px phone starts precise and a1–e5 navigation focuses c3 without activ
     expect(view.getByTestId('phone').getAttribute('data-enlarged')).toBe(
       'true'
     );
-    expect(view.queryByRole('button', { name: 'Fit board' })).toBeNull();
-    fireEvent.click(
-      view.getByRole('button', { name: 'Board map: find a square' })
-    );
-    const tools = within(view.getByRole('dialog', { name: 'Board map' }));
-    expect(
-      tools.getAllByRole('button', { name: /^View \w+ to / })
-    ).toHaveLength(9);
-    fireEvent.click(tools.getByRole('button', { name: 'View a1 to e5' }));
-    await waitFor(() =>
-      expect(document.activeElement).toBe(view.getByTestId('phone-cell-c3'))
-    );
+    fireEvent.keyDown(view.getByTestId('phone-cell-h8'), { key: 'ArrowRight' });
+    expect(document.activeElement).toBe(view.getByTestId('phone-cell-i8'));
     expect(activated).toEqual([]);
-    expect(view.queryByRole('dialog')).toBeNull();
-    fireEvent.keyDown(view.getByTestId('phone-cell-c3'), { key: '0' });
-    expect(view.queryByRole('dialog')).toBeNull();
-    expect(view.getByTestId('phone').getAttribute('data-enlarged')).toBe(
-      'false'
-    );
-    await waitFor(() =>
-      expect(document.activeElement).toBe(view.getByTestId('phone-cell-c3'))
-    );
     view.unmount();
   } finally {
     window.matchMedia = previous;

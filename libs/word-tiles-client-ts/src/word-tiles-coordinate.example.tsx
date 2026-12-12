@@ -4,20 +4,9 @@ import {
   assertRackClear,
   checkInitialWordWorkspace,
 } from './word-tiles-geometry.example';
-import { expectBoardMap } from './word-tiles-map.example';
-import { viewPrecisionRegion } from './word-tiles-precision.example';
-import {
-  boardViewButton,
-  boardViewTools,
-  closeBoardView,
-  enlargeBoard,
-} from './word-tiles-view.example';
 
-function underBoard(canvasElement: HTMLElement): HTMLElement {
-  return (
-    within(canvasElement).queryByTestId('game-session-board-overview') ??
-    within(canvasElement).getByTestId('game-session-board-square-details')
-  );
+function underBoard(canvasElement: HTMLElement) {
+  return within(canvasElement).getByTestId('game-session-board-square-details');
 }
 
 async function assertFocusedCoordinates(
@@ -52,43 +41,18 @@ async function assertFocusedCoordinates(
   await expect(left.top).toBe(bounds.top);
   const context = underBoard(canvasElement).getBoundingClientRect();
   await expect(context.bottom).toBeLessThanOrEqual(window.innerHeight);
-  if (context.left >= clip.right) {
-    await expect(context.top).toBeGreaterThanOrEqual(clip.top);
-    await expect(context.bottom).toBeLessThanOrEqual(clip.bottom);
-  } else {
-    await expect(context.top).toBeGreaterThanOrEqual(clip.bottom);
-    await expect(context.left).toBeGreaterThanOrEqual(clip.left);
-    await expect(context.right).toBeLessThanOrEqual(clip.right);
-  }
+  await expect(context.top).toBeGreaterThanOrEqual(clip.bottom);
 }
 
 export async function checkEnlargedCoordinates(canvasElement: HTMLElement) {
   await checkInitialWordWorkspace(canvasElement);
-  await enlargeBoard(canvasElement);
   const canvas = within(canvasElement);
-  const tools = await boardViewTools(canvasElement);
-  const overview = tools.getByTestId('game-session-board-overview');
-  await expect(overview).toBeVisible();
-  await assertClear(overview);
-  await expect(overview.getBoundingClientRect().width).toBeGreaterThanOrEqual(
-    132
-  );
-  await expect(overview.querySelectorAll('[data-state]')).toHaveLength(225);
-  const indicator = overview.querySelector('[data-viewport-indicator]');
-  await expect(indicator).not.toBeNull();
-  await expect(canvas.getByTestId('game-session-board')).toHaveAttribute(
-    'data-enlarged',
-    'true'
-  );
-  await closeBoardView(canvasElement);
+  if (canvas.getByTestId('game-session-board').dataset['enlarged'] !== 'true')
+    return;
   await checkPrecisionWorkspace(canvasElement);
   canvas
     .getByTestId('game-session-board-cell-h8')
     .focus({ preventScroll: true });
-  await assertFocusedCoordinates(canvasElement, 'h8');
-  await viewPrecisionRegion(canvasElement, 'View a1 to e5');
-  await assertFocusedCoordinates(canvasElement, 'c3');
-  await viewPrecisionRegion(canvasElement, 'View f6 to j10');
   await assertFocusedCoordinates(canvasElement, 'h8');
   for (const [keys, cell] of [
     ['{Control>}{Home}{/Control}', 'a1'],
@@ -100,7 +64,6 @@ export async function checkEnlargedCoordinates(canvasElement: HTMLElement) {
     await userEvent.keyboard(keys);
     await assertFocusedCoordinates(canvasElement, cell);
   }
-  await expectBoardMap(canvasElement, 'game-session-board');
 }
 
 async function checkPrecisionWorkspace(
@@ -118,10 +81,6 @@ async function checkPrecisionWorkspace(
   await expect(rect.height).toBeGreaterThanOrEqual(308);
   await assertClear(viewport, false);
   await assertClear(underBoard(canvasElement));
-  if (!boardViewButton(canvasElement))
-    await expect(
-      underBoard(canvasElement).getBoundingClientRect().width
-    ).toBeGreaterThanOrEqual(132);
   await assertRackClear(canvas.getByTestId('game-session-board-rack'));
   await assertClear(canvas.getByTestId('game-session-board-submit'));
 }

@@ -301,7 +301,7 @@ function PuzzleBoardSurface(props: {
     <WordTileWorkspace
       board={
         <WordTileBoard
-          dropBoardId={props.boardId}
+          dropBoardId={props.state.editable() ? props.boardId : undefined}
           onMoveTile={(source, to) => {
             if (props.state.editable())
               props.state.setCandidate((c) => moveDraftTile(c, source, to));

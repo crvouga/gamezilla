@@ -12,7 +12,6 @@ import {
   centerCell,
   point,
   rackTile,
-  squareAt,
   viewport,
 } from '../board-targets';
 import { measureGestures, saveGestures } from '../gesture-evidence';
@@ -67,9 +66,7 @@ async function retainViewport(
   });
 }
 
-// regression: word-tiles-pinch-midpoint-snaps
-// regression: word-tiles-phone-fit-after-drop
-test('storybook integration: word-tiles gesture phone pinch pan interrupted pickup and drop', async ({
+test('storybook integration: word-tiles gesture phone interrupted pickup and drop', async ({
   page,
 }, info) => {
   const cdp = await page.context().newCDPSession(page);
@@ -84,19 +81,6 @@ test('storybook integration: word-tiles gesture phone pinch pan interrupted pick
   const anchor = await point(centerCell(page));
   const finger = (id: number, dx: number, dy = 0) =>
     fingerAt(anchor, id, dx, dy);
-  const first = await centerCell(page).boundingBox();
-  await touch('touchStart', finger(1, -30), finger(2, 30));
-  await touch('touchMove', finger(1, -48), finger(2, 48));
-  await touch('touchEnd');
-  await expect
-    .poll(async () => (await centerCell(page).boundingBox())?.width ?? 0)
-    .toBeGreaterThan((first?.width ?? 0) * 1.2);
-  expect(await squareAt(page, anchor)).toBe('h8');
-  const prior = await point(centerCell(page));
-  await touch('touchStart', finger(1, 0));
-  await touch('touchMove', finger(1, 30, 20));
-  await touch('touchEnd');
-  expect((await point(centerCell(page))).x - prior.x).toBeGreaterThan(15);
   const src = { ...(await point(rackTile(page))), id: 1 };
   const dest = { ...(await point(centerCell(page))), id: 1 };
   await markEvidencePhase(page, 'gesture-drag');
@@ -122,14 +106,11 @@ test('storybook integration: word-tiles gesture phone pinch pan interrupted pick
     'none'
   );
   await retainViewport(page, info, 'placed.png');
-  await fitBoard(page);
-  await assertPlacement(page);
-  await page.screenshot({ path: info.outputPath('fitted-after-drop.png') });
   await expectRackRelease(page);
 });
 
 // regression: word-tiles-tap-after-fast-drag
-test('storybook integration: word-tiles gesture phone fits from a coordinate immediately after a rack drop', async ({
+test('storybook integration: word-tiles gesture phone selects another tile immediately after a rack drop', async ({
   page,
 }) => {
   await openStory(page, 'four-player-match');
@@ -148,7 +129,7 @@ test('storybook integration: word-tiles gesture phone fits from a coordinate imm
     type: 'touchEnd',
     touchPoints: [],
   });
-  await fitBoard(page);
+
   await assertPlacement(page);
   await expectRackRelease(page);
   const nextTile = page.getByTestId('game-session-board-rack-0');
@@ -156,15 +137,24 @@ test('storybook integration: word-tiles gesture phone fits from a coordinate imm
   await expect(nextTile).toHaveAttribute('aria-pressed', 'true');
 });
 
-async function fitBoard(page: Page) {
-  await viewport(page)
-    .locator('[data-axis="column"]')
-    .filter({ hasText: 'h' })
-    .tap();
-  await expect(viewport(page)).toHaveAttribute('data-enlarged', 'false');
-  for (const square of ['a1', 'o15']) {
-    await expect(
-      page.getByTestId(`game-session-board-cell-${square}`)
-    ).toBeInViewport({ ratio: 1 });
+test('scrolling past the star with a selected tile leaves the draft empty', async ({
+  page,
+}) => {
+  await openStory(page, 'four-player-match');
+  const cdp = await page.context().newCDPSession(page);
+  const touch = touchSender(cdp);
+  await rackTile(page).tap();
+  const anchor = await point(centerCell(page));
+  const offset = () => viewport(page).evaluate((clip) => clip.scrollLeft);
+  const before = await offset();
+  await touch('touchStart', fingerAt(anchor, 1, 0));
+  for (const dx of [15, 35, 60, 90]) {
+    await touch('touchMove', fingerAt(anchor, 1, dx));
   }
-}
+  await touch('touchEnd');
+  await expect.poll(offset).toBeLessThan(before);
+  await expect(rackTile(page)).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('[data-cell][data-state="tentative"]')).toHaveCount(
+    0
+  );
+});

@@ -22,14 +22,12 @@ import {
   STORY_LEXICON_KEY,
 } from './word-tiles-board-view.example';
 import { assertClear } from './word-tiles-geometry.example';
-import { expectBoardMap } from './word-tiles-map.example';
 import {
   expectPrecisionDefault,
-  viewPrecisionRegion,
+  scrollPuzzleTo,
 } from './word-tiles-precision.example';
 import { expectPuzzlePlacementContext } from './word-tiles-puzzle-geometry.example';
 import { WordTilesPuzzlePlayerView } from './word-tiles-puzzle-player-view';
-import { enlargeBoard } from './word-tiles-view.example';
 
 const PUZZLE: WordTilesPuzzle = {
   ruleset: RULESET.id,
@@ -151,7 +149,7 @@ export const Unreadable: Story = {
 export const PlaceAWord: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await viewPrecisionRegion(canvasElement, 'View f11 to j15');
+    scrollPuzzleTo(canvasElement, 'i11');
     for (const [tile, cell] of [
       ['17', 'i11'],
       ['0', 'i12'],
@@ -178,7 +176,7 @@ export const PlaceAWord: Story = {
 export const ShortOfTarget: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await viewPrecisionRegion(canvasElement, 'View f6 to j10');
+    scrollPuzzleTo(canvasElement, 'h8');
     await userEvent.click(
       canvas.getByTestId(
         `word-tiles-puzzle-rack-${rackTileIds(PUZZLE.rack)[2]}`
@@ -220,13 +218,13 @@ export const ReachTarget: Story = {
   },
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
-    await viewPrecisionRegion(canvasElement, 'View a1 to e5');
+    scrollPuzzleTo(canvasElement, 'a1');
     await assertClear(canvas.getByTestId('word-tiles-puzzle-cell-a1'));
     await userEvent.click(canvas.getByTestId('word-tiles-puzzle-rack-0'));
     await userEvent.click(canvas.getByTestId('word-tiles-puzzle-cell-a1'));
     await expect(canvas.getByTestId('word-tiles-puzzle-submit')).toBeDisabled();
     await userEvent.click(canvas.getByTestId('word-tiles-puzzle-rack-0'));
-    await viewPrecisionRegion(canvasElement, 'View f6 to j10');
+    scrollPuzzleTo(canvasElement, 'h8');
     await assertClear(canvas.getByTestId('word-tiles-puzzle-cell-j8'));
     await userEvent.click(
       canvas.getByTestId(
@@ -278,12 +276,11 @@ export const ReachTarget: Story = {
   },
 };
 
-/** Assign a blank through the enlarged board and retain its chosen letter. */
+/** Assign a blank on the board and retain its chosen letter. */
 export const EnlargedBlank: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expectPuzzlePlacementContext(canvasElement);
-    await enlargeBoard(canvasElement);
+
     await expectPuzzlePlacementContext(canvasElement);
     await userEvent.click(
       canvas.getByTestId(
@@ -307,7 +304,6 @@ export const EnlargedBlank: Story = {
       canvas.getByTestId('word-tiles-puzzle-bonus')
     ).toHaveTextContent('j8: 3L triples this letter. Blank tiles score 0.');
     await expectPuzzlePlacementContext(canvasElement);
-    await expectBoardMap(canvasElement, 'word-tiles-puzzle');
   },
 };
 

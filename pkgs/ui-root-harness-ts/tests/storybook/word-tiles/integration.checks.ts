@@ -125,44 +125,6 @@ test('storybook integration: word-tiles 1440 fitted row labels keep their own gu
   expect(fitted.overflowing).toEqual([]);
 });
 
-// regression: word-tiles-find-square-reads-as-text
-test('storybook integration: word-tiles find a square looks like an action on the phone', async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await openStory(page, 'opening');
-  const view = page.getByRole('button', {
-    name: 'Board map: find a square',
-    exact: true,
-  });
-  await expect(view).toHaveAttribute('aria-haspopup', 'dialog');
-  await view.click();
-  const find = page
-    .getByRole('dialog', { name: 'Board map' })
-    .getByRole('button', { name: 'Find a square', exact: true });
-  await expect(find).toHaveAttribute('aria-haspopup', 'dialog');
-  const look = await find.evaluate((element) => {
-    const css = getComputedStyle(element);
-    const caption = Array.from(
-      element.closest('[data-overview]')?.querySelectorAll('p') ?? []
-    ).find((paragraph) => paragraph.textContent === 'View an area');
-    const box = element.getBoundingClientRect();
-    return {
-      underline: css.textDecorationLine,
-      weight: Number.parseInt(css.fontWeight, 10),
-      color: css.color,
-      captionColor: caption ? getComputedStyle(caption).color : '',
-      width: box.width,
-      height: box.height,
-    };
-  });
-  expect(look.underline).toContain('underline');
-  expect(look.weight).toBeGreaterThanOrEqual(600);
-  expect(look.color).not.toBe(look.captionColor);
-  expect(look.height).toBeGreaterThanOrEqual(44);
-  expect(look.width).toBeGreaterThanOrEqual(44);
-});
-
 // regression: word-tiles-accepted-move-missing-from-record
 test('storybook integration: word-tiles an accepted word appears in the move record', async ({
   page,
@@ -428,24 +390,6 @@ test('storybook integration: word-tiles desktop keeps the own seat whole in an 8
       .evaluate((element) => element.getBoundingClientRect().bottom);
     expect(seat, story).toBeLessThanOrEqual(844);
   }
-});
-
-// regression: word-tiles-desktop-view-controls-jump
-test('storybook integration: word-tiles desktop zooms at the keyboard without external zoom tools', async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 1440, height: 844 });
-  await openStory(page, 'opening');
-  const board = page.getByTestId('game-session-board');
-  const cell = page.getByTestId('game-session-board-cell-h8');
-  await expect(
-    page.getByRole('button', { name: /^(Fit|Enlarge) board$/ })
-  ).toHaveCount(0);
-  await cell.press('=');
-  await expect(board).toHaveAttribute('data-enlarged', 'true');
-  await cell.press('0');
-  await expect(board).toHaveAttribute('data-enlarged', 'false');
-  await expect(cell).toBeFocused();
 });
 
 // regression: word-tiles-bonus-squares-one-colour
