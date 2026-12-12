@@ -6,7 +6,7 @@
     "SRP-PKG-PREFIX-CLUSTER": 1
   },
   "apps/product-api-ts": {
-    "SRP-MOD-IO-CAPS": 4,
+    "SRP-MOD-IO-CAPS": 3,
     "SRP-PKG-COHESION": 1,
     "SRP-PKG-DEPS": 1,
     "SRP-PKG-FILES": 1
