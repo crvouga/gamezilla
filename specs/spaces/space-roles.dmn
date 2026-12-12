@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <definitions xmlns="https://www.omg.org/spec/DMN/20191111/MODEL/" id="space-role-decisions" name="What each person in a space may do" namespace="urn:product:decisions">
   <decision id="space-roles" name="May this person do this in the space?">
-    <description>The host of a space may do everything in it and leads what it shows; someone who joined follows along and may leave it; someone who is not in a space may do nothing in it. Being a guest, a free account or a Plus member changes none of this.</description>
+    <description>The host of a space may do everything in it and leads what it shows; someone who joined takes part, follows along and may leave it; someone who is not in a space may do nothing in it. Being a guest, a free account or a Plus member changes none of this.</description>
     <decisionTable id="space-roles-table" hitPolicy="UNIQUE">
       <input id="who" label="who is asking">
         <inputExpression id="who-expression" typeRef="string"><text>who is asking</text></inputExpression>
@@ -13,7 +13,7 @@
       </input>
       <input id="capability" label="what they want to do">
         <inputExpression id="capability-expression" typeRef="string"><text>what they want to do</text></inputExpression>
-        <inputValues id="capability-values"><text>"leave the space","rename a space","stop a space","manage who is in the space","make the game choice","change what the space shows","lead the space puzzle","lead the space classroom","run the space from their device","find an opponent for the space","control a matched game for the space"</text></inputValues>
+        <inputValues id="capability-values"><text>"take part in the space","leave the space","rename a space","stop a space","manage who is in the space","make the game choice","change what the space shows","lead the space puzzle","lead the space classroom","run the space from their device","find an opponent for the space","control a matched game for the space"</text></inputValues>
       </input>
       <output id="answer" name="answer" typeRef="string">
         <outputValues id="answer-values"><text>"yes","no"</text></outputValues>
@@ -22,18 +22,18 @@
         <outputValues id="reason-values"><text>"none","only the host","not in the space"</text></outputValues>
       </output>
       <rule id="host-does-everything">
-        <description>The host may leave, rename, stop and manage the space, make the game choice, change what the space shows, lead the space puzzle and classroom, run the space from their device, find an opponent for the space and control the space's matched game.</description>
+        <description>The host takes part and may leave, rename, stop and manage the space, make the game choice, change what the space shows, lead the space puzzle and classroom, run the space from their device, find an opponent for the space and control the space's matched game.</description>
         <inputEntry id="host-does-everything-in-1"><text>-</text></inputEntry>
         <inputEntry id="host-does-everything-in-2"><text>"host"</text></inputEntry>
-        <inputEntry id="host-does-everything-in-3"><text>"leave the space","rename a space","stop a space","manage who is in the space","make the game choice","change what the space shows","lead the space puzzle","lead the space classroom","run the space from their device","find an opponent for the space","control a matched game for the space"</text></inputEntry>
+        <inputEntry id="host-does-everything-in-3"><text>"take part in the space","leave the space","rename a space","stop a space","manage who is in the space","make the game choice","change what the space shows","lead the space puzzle","lead the space classroom","run the space from their device","find an opponent for the space","control a matched game for the space"</text></inputEntry>
         <outputEntry id="host-does-everything-out-1"><text>"yes"</text></outputEntry>
         <outputEntry id="host-does-everything-out-2"><text>"none"</text></outputEntry>
       </rule>
       <rule id="joined-may-leave">
-        <description>Someone who joined may leave the space.</description>
+        <description>Someone who joined takes part in the space and may leave it.</description>
         <inputEntry id="joined-may-leave-in-1"><text>-</text></inputEntry>
         <inputEntry id="joined-may-leave-in-2"><text>"joined"</text></inputEntry>
-        <inputEntry id="joined-may-leave-in-3"><text>"leave the space"</text></inputEntry>
+        <inputEntry id="joined-may-leave-in-3"><text>"take part in the space","leave the space"</text></inputEntry>
         <outputEntry id="joined-may-leave-out-1"><text>"yes"</text></outputEntry>
         <outputEntry id="joined-may-leave-out-2"><text>"none"</text></outputEntry>
       </rule>
@@ -49,7 +49,7 @@
         <description>Someone who is not in the space may do nothing in it.</description>
         <inputEntry id="outsider-nothing-in-1"><text>-</text></inputEntry>
         <inputEntry id="outsider-nothing-in-2"><text>"not in it"</text></inputEntry>
-        <inputEntry id="outsider-nothing-in-3"><text>"leave the space","rename a space","stop a space","manage who is in the space","make the game choice","change what the space shows","lead the space puzzle","lead the space classroom","run the space from their device","find an opponent for the space","control a matched game for the space"</text></inputEntry>
+        <inputEntry id="outsider-nothing-in-3"><text>"take part in the space","leave the space","rename a space","stop a space","manage who is in the space","make the game choice","change what the space shows","lead the space puzzle","lead the space classroom","run the space from their device","find an opponent for the space","control a matched game for the space"</text></inputEntry>
         <outputEntry id="outsider-nothing-out-1"><text>"no"</text></outputEntry>
         <outputEntry id="outsider-nothing-out-2"><text>"not in the space"</text></outputEntry>
       </rule>
