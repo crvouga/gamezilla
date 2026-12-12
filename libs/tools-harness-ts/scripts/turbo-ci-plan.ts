@@ -75,11 +75,14 @@ const TASK_COST_FLOORS: Readonly<Record<string, number>> = {
   '@libs/battleship-harness-ts#tc': 41,
   '@libs/hearts-harness-ts#tc': 41,
   '@libs/connect-four-harness-ts#tc': 39,
-  '@libs/quoridor-harness-ts#test': 51,
+  '@libs/quoridor-harness-ts#test': 56,
+  '@libs/quoridor-harness-ts#tc': 55,
+  '@libs/runtime-client-ts#tc': 54,
+  '@libs/games-harness-ts#lint': 34,
   '@libs/chess-root-harness-ts#test': 47,
   '@libs/connect-four-harness-ts#test': 40,
   '@libs/pong-harness-ts#test': 30,
-  '@libs/battleship-client-ts#test': 45,
+  '@libs/battleship-client-ts#test': 65,
   '@apps/product-ts#verify:bundle-budget': 25,
   '@apps/product-ts#verify:worker-bundle': 25,
   '@apps/product-ts#verify:worker-retirement': 25,
@@ -109,12 +112,23 @@ function estimatedTaskCost(taskId: string, costs: TaskCosts): number {
 
 function runnerForTask(loads: readonly number[]) {
   let buildRunner: number | undefined;
+  const paired = new Map<string, number>();
   return (task: DryRunTask, assigned?: Set<number>): number => {
     if (
       !Array.isArray(task.dependencies) ||
       !task.dependencies.includes('@apps/product-ts#build')
-    )
-      return lightestBucketIndex(loads, assigned);
+    ) {
+      const [pkg, kind] = task.taskId.split('#');
+      if (!pkg || (kind !== 'tc' && kind !== 'test'))
+        return lightestBucketIndex(loads, assigned);
+      const sibling = paired.get(pkg);
+      const weights = loads.map((load, i) =>
+        i === sibling ? load + 30 : load
+      );
+      const runner = lightestBucketIndex(weights, assigned);
+      paired.set(pkg, runner);
+      return runner;
+    }
     buildRunner ??= lightestBucketIndex(loads, assigned);
     return buildRunner;
   };

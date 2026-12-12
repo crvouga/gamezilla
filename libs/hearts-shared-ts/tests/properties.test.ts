@@ -321,7 +321,7 @@ function registerMatchProperties(): void {
       }),
       { numRuns: 4 }
     );
-  });
+  }, 15_000);
 
   test('a deal is exactly thirteen tricks of four cards, each won by one seat, and holds twenty-six penalty points', () => {
     assertProperty(

@@ -410,3 +410,26 @@ test('the root harness gets a runner before client lint checks fill it', () => {
       shard.filter((task) => task.taskId.endsWith('-client-ts#lint'))
     ).toHaveLength(1);
 });
+
+test('a cold suite and its type check use different runners at similar load', () => {
+  const tasks = [
+    '@libs/battleship-client-ts#test',
+    '@libs/quoridor-harness-ts#test',
+    '@libs/quoridor-harness-ts#tc',
+  ].map((taskId) => ({
+    taskId,
+    hash: taskId,
+    command: 'bun run',
+    directory: 'libs/x',
+    dependencies: [],
+  }));
+  const shards = [1, 2].map((index) =>
+    partitionPrTasks(tasks, { index, total: 2 }, {})
+  );
+  for (const shard of shards)
+    expect(
+      shard.filter((task) =>
+        task.taskId.startsWith('@libs/quoridor-harness-ts#')
+      )
+    ).toHaveLength(1);
+});
