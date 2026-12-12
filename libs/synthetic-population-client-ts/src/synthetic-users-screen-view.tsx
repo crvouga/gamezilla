@@ -8,6 +8,7 @@ import { ContentScreen } from '@pkgs/ui-root-client-ts/content-screen';
 import {
   DataTable,
   type DataTableAction,
+  type DataTableEmpty,
   type DataTableFact,
   type DataTablePaging,
 } from '@pkgs/ui-root-client-ts/data-table';
@@ -114,6 +115,20 @@ function useEveryUserActions(
   ];
 }
 
+function useEmptyUsers(): (search: string) => DataTableEmpty {
+  const { t } = useLingui();
+  return (search) =>
+    search.trim() === ''
+      ? {
+          title: t`No Synthetic Users yet`,
+          body: t`They appear here once workers start them, up to the desired synthetic population.`,
+        }
+      : {
+          title: t`No Synthetic Users match that search`,
+          body: t`Check the name, activity, region or worker, or clear the search.`,
+        };
+}
+
 function SyntheticUsersDataTable(
   props: SyntheticUsersDataTableProps
 ): JSX.Element {
@@ -122,6 +137,7 @@ function SyntheticUsersDataTable(
   const facts = useFacts(props);
   const paging = usePaging(props);
   const actions = useEveryUserActions(props.onAsk);
+  const emptyFor = useEmptyUsers();
   const count = () => {
     const shown = String(props.page?.users.length ?? 0);
     return props.page === undefined ? undefined : t`${shown} on this page`;
@@ -160,10 +176,7 @@ function SyntheticUsersDataTable(
             }
           : undefined
       }
-      empty={{
-        title: t`No Synthetic Users found`,
-        body: t`Change the search or increase the desired synthetic population.`,
-      }}
+      empty={emptyFor(props.search)}
       paging={paging()}
       testId="synthetic-population-user"
     />
