@@ -9,7 +9,12 @@ import type {
   PlayedPosition,
 } from '@pkgs/turn-game-shared-ts/game-rules';
 import { plainWinner } from '@pkgs/turn-game-shared-ts/game-rules';
-import { replayHearts, stepHearts, writeHeartsAction } from './hearts-actions';
+import {
+  replayHearts,
+  replayStart,
+  stepHearts,
+  writeHeartsAction,
+} from './hearts-actions';
 import {
   type Card,
   DECK,
@@ -28,11 +33,13 @@ import {
   writeHidden,
 } from './hearts-hidden';
 import {
+  configureHearts,
   decodeHearts,
   encodeHearts,
   HEARTS_SIDES,
   type HeartsPosition,
   INITIAL_HEARTS,
+  initialHearts,
   passDirection,
   passTarget,
   SEATS,
@@ -78,11 +85,12 @@ export function heartsHand(hidden: string, side: GameSide): string {
 function dealsAgain(position: HeartsPosition, card: Card): boolean {
   if (position.plays.length !== 51) return false;
   const finished = { ...position, plays: [...position.plays, card] };
-  const added = dealScores(takenPoints(finished));
+  const added = dealScores(takenPoints(finished), position.format);
   return !matchOver(
     position.scores.map(
       (score, seat) => score + present(added[seat], 'added[seat]')
-    )
+    ),
+    position.format
   );
 }
 
@@ -186,7 +194,11 @@ function resolvePasses(
     hands: hands.map((hand) => DECK.filter((card) => hand.includes(card))),
   };
   return {
-    action: writeHeartsAction({ kind: 'pass', lead: twoOfClubsSeat(after) }),
+    action: writeHeartsAction({
+      kind: 'pass',
+      lead: twoOfClubsSeat(after),
+      format: position.format,
+    }),
     hidden: writeHidden(after),
   };
 }
@@ -224,7 +236,14 @@ function playedPosition(
       step.winners === null
         ? null
         : plainWinner(step.winners.map(sideOfSeat), HEARTS_SIDES),
-    reason: step.winners === null ? null : HEARTS_REASON,
+    reason:
+      step.winners === null
+        ? null
+        : step.position.format === 'single'
+          ? 'single deal'
+          : step.position.format === 'spot'
+            ? 'spot score'
+            : HEARTS_REASON,
   };
 }
 
@@ -233,6 +252,10 @@ export const heartsRules: GameRules = {
   sides: HEARTS_SIDES,
   turnOrder: 'rules',
   hands: heartsHands,
+  configuration: {
+    apply: configureHearts,
+    restart: (text) => encodeHearts(initialHearts(decodeHearts(text)?.format)),
+  },
   recognizes: (position) => decodeHearts(position) !== null,
   initial: () => encodeHearts(INITIAL_HEARTS),
   play(text, action, history) {
@@ -250,7 +273,7 @@ export const heartsRules: GameRules = {
     const steps = replayHearts(accepted);
     if (steps.length !== accepted.length)
       throw new Error(`hearts: ${accepted[steps.length]} is not a move here`);
-    return encodeHearts(steps.at(-1)?.position ?? INITIAL_HEARTS);
+    return encodeHearts(steps.at(-1)?.position ?? replayStart(actions));
   },
   legal: (text) => {
     const position = decodeHearts(text);
@@ -262,7 +285,7 @@ export const heartsRules: GameRules = {
     const steps = replayHearts(actions);
     return steps.map((step, index) => ({
       label: step.label,
-      before: encodeHearts(steps[index - 1]?.position ?? INITIAL_HEARTS),
+      before: encodeHearts(steps[index - 1]?.position ?? replayStart(actions)),
       after: encodeHearts(step.position),
     }));
   },

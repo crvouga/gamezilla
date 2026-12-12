@@ -11,7 +11,17 @@ export const SEATS: readonly Seat[] = [0, 1, 2, 3];
 export type HeartsPhase = 'pass' | 'play' | 'done';
 export const MATCH_TARGET = 100;
 
+export type HeartsFormat = 'classic' | 'single' | 'spot';
+export function isHeartsFormat(value: string): value is HeartsFormat {
+  return value === 'classic' || value === 'single' || value === 'spot';
+}
+
+export function targetScore(format: HeartsFormat = 'classic'): number {
+  return format === 'spot' ? 500 : MATCH_TARGET;
+}
+
 export type HeartsPosition = {
+  readonly format?: HeartsFormat | undefined;
   readonly deal: number;
   readonly phase: HeartsPhase;
   readonly scores: readonly number[];
@@ -68,9 +78,37 @@ function inPlay(position: HeartsPosition): boolean {
   );
 }
 
+function validSingle(position: HeartsPosition): boolean {
+  if (position.deal !== 1) return false;
+  if (position.phase === 'done') return completeSingle(position);
+  if (position.scores.some((score) => score !== 0) || position.last !== null)
+    return false;
+  if (position.phase === 'play') return inPlay(position);
+  return position.lead === null && position.plays.length === 0;
+}
+
+function completeSingle(position: HeartsPosition): boolean {
+  const sum = position.scores.reduce((a, b) => a + b, 0);
+  const validScore =
+    sum === 26 ||
+    (sum === 78 &&
+      position.scores.every((score) => score === 0 || score === 26));
+  return (
+    validScore &&
+    position.lead !== null &&
+    position.plays.length === 52 &&
+    position.plays[0] === '2C' &&
+    position.last !== null &&
+    position.scores.every((score, i) => score === position.last?.[i])
+  );
+}
+
 function consistent(position: HeartsPosition): boolean {
   if (position.deal < 1 || position.deal > 9999) return false;
-  const over = position.scores.some((score) => score >= MATCH_TARGET);
+  if (position.format === 'single') return validSingle(position);
+  const over = position.scores.some(
+    (score) => score >= targetScore(position.format)
+  );
   if (over !== (position.phase === 'done')) return false;
   if (position.phase === 'play') return inPlay(position);
   const idle = position.lead === null && position.plays.length === 0;
@@ -81,11 +119,21 @@ function consistent(position: HeartsPosition): boolean {
 
 function fieldsOf(text: string): readonly string[] | null {
   const parts = text.split(':');
-  return parts.length === 7 && parts[0] === PREFIX ? parts : null;
+  if (parts[0] !== PREFIX) return null;
+  if (parts.length === 7) return parts;
+  return parts.length === 8 && (parts[7] === 'single' || parts[7] === 'spot')
+    ? parts
+    : null;
 }
 
 function phaseNamed(text: string): HeartsPhase | undefined {
   return PHASES.find((phase) => phase === text);
+}
+
+function formatField(
+  format: string | undefined
+): Pick<HeartsPosition, 'format'> {
+  return format === 'single' || format === 'spot' ? { format } : {};
 }
 
 function positionFrom(parts: readonly string[]): HeartsPosition | null {
@@ -98,6 +146,7 @@ function positionFrom(parts: readonly string[]): HeartsPosition | null {
     plays = '',
     last = '',
   ] = parts;
+
   const phase = phaseNamed(phaseText);
   const cumulative = parseScores(scores);
   const leader = parseLead(lead);
@@ -108,6 +157,7 @@ function positionFrom(parts: readonly string[]): HeartsPosition | null {
   if (leader === undefined || played === null) return null;
   if (last !== '-' && previous === null) return null;
   const position: HeartsPosition = {
+    ...formatField(parts[7]),
     deal: Number(deal),
     phase,
     scores: cumulative,
@@ -156,9 +206,15 @@ export function encodeHearts(position: HeartsPosition): string {
     position.lead === null ? '-' : String(position.lead),
     position.plays.join(''),
     position.last === null ? '-' : position.last.join(','),
+    ...(position.format && position.format !== 'classic'
+      ? [position.format]
+      : []),
   ].join(':');
   if (readsBack(position))
     READS.remember(text, {
+      ...(position.format && position.format !== 'classic'
+        ? { format: position.format }
+        : {}),
       deal: position.deal,
       phase: position.phase,
       scores: [...position.scores],
@@ -202,4 +258,21 @@ export function passTarget(seat: Seat, deal: number): Seat {
           ? 2
           : 0
   );
+}
+
+export function initialHearts(
+  format: HeartsFormat = 'classic'
+): HeartsPosition {
+  return format === 'classic' ? INITIAL_HEARTS : { ...INITIAL_HEARTS, format };
+}
+
+export function configureHearts(text: string, choice: string): string | null {
+  const position = decodeHearts(text);
+  if (
+    !position ||
+    !isHeartsFormat(choice) ||
+    text !== encodeHearts(initialHearts(position.format))
+  )
+    return null;
+  return encodeHearts(initialHearts(choice));
 }

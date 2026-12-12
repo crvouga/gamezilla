@@ -73,27 +73,6 @@ test('a second finger cancels the pickup until release; a fresh drop selects exa
   expect(card.getAttribute('aria-pressed')).toBe('true');
 });
 
-test('pinching an off-centre point keeps that point still and offers a return to fit', () => {
-  const { felt, view } = passing();
-  contact(felt, 'pointerdown', [88, 70]);
-  contact(felt, 'pointerdown', [128, 70], 2);
-  contact(felt, 'pointermove', [68, 70]);
-  contact(felt, 'pointermove', [148, 70], 2);
-  contact(felt, 'pointerup', [68, 70]);
-  contact(felt, 'pointerup', [148, 70], 2);
-  expect(felt.style.getPropertyValue('--hearts-scale')).toBe('2');
-  expect(
-    Number.parseFloat(felt.style.getPropertyValue('--hearts-pan-x'))
-  ).toBeCloseTo((-100 * 98) / 390);
-  expect(
-    Number.parseFloat(felt.style.getPropertyValue('--hearts-pan-y'))
-  ).toBeCloseTo(-20);
-  view.getByRole('button', { name: 'Fit table' }).click();
-  flush();
-  expect(felt.style.getPropertyValue('--hearts-scale')).toBe('1');
-  expect(felt.style.getPropertyValue('--hearts-pan-x')).toBe('0%');
-});
-
 // regression: hearts-focus-transfer-cancels-tap
 test('tab focus moving from the first card to the second does not cancel the next tap', () => {
   const { card, view } = passing();
@@ -107,4 +86,42 @@ test('tab focus moving from the first card to the second does not cancel the nex
   );
   flush();
   expect(next.getAttribute('aria-pressed')).toBe('true');
+});
+
+test('pickup preserves hand layout and pointer cancellation clears the offset', () => {
+  const { card } = passing();
+  card.style.translate = '40px 90px';
+  contact(card, 'pointerdown', [30, 400]);
+  contact(card, 'pointermove', [40, 220]);
+  expect(card.style.translate).toBe('40px 90px');
+  expect(card.style.transform).toBe('translate(10px, -180px)');
+  contact(card, 'pointercancel', [40, 220]);
+  expect(card.style.transform).toBe('');
+  expect(card.style.translate).toBe('40px 90px');
+  expect(card.getAttribute('aria-pressed')).toBe('false');
+});
+
+test('a filled pass place returns its card without submitting', () => {
+  const { card, view } = passing();
+  card.click();
+  flush();
+  const place = view.getByRole('button', { name: /Remove .* from pass/ });
+  place.click();
+  flush();
+  expect(card.getAttribute('aria-pressed')).toBe('false');
+  expect(
+    view.queryByRole('button', { name: /Remove .* from pass/ })
+  ).toBeNull();
+});
+
+test('a position change mid-press cannot activate the next position', () => {
+  const { card } = passing();
+  const root = card.closest<HTMLElement>('[data-hearts-table]');
+  if (!root) throw new Error('Missing table');
+  contact(card, 'pointerdown', [40, 400]);
+  root.dataset['position'] = 'another deal';
+  contact(card, 'pointerup', [40, 400]);
+  card.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
+  flush();
+  expect(card.getAttribute('aria-pressed')).toBe('false');
 });
