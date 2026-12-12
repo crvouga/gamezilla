@@ -84,3 +84,37 @@ test('the Spot challenge restores both decisions and refuses a losing follow', (
   if (!end) throw new Error('Eight should be accepted');
   expect(lesson.reachedGoal?.(end, 2)).toBe(true);
 });
+
+test('a spectator can replay only completed tricks and return to an unfinished trick without a hand', () => {
+  const sent: string[] = [];
+  const view = renderBoard(() => (
+    <HeartsBoard
+      position="hearts:1:play:0,0,0,0:0:2CTC4C9C5D6D:-"
+      orientation="red"
+      interactive={false}
+      sound={false}
+      syncKey={0}
+      setup={null}
+      hand={null}
+      committed={[]}
+      commitment={null}
+      testId="spectator"
+      onAction={(action) => sent.push(action)}
+    />
+  ));
+  const visible = () =>
+    Array.from(view.container.querySelectorAll('[data-card]'), (card) =>
+      card.getAttribute('data-card')
+    ).sort();
+  expect(visible()).toEqual(['5D', '6D']);
+  fireEvent.click(view.getByRole('button', { name: 'Review tricks' }));
+  const winners = view.getByRole('toolbar', { name: 'Winning cards by trick' });
+  expect(winners.querySelectorAll('button')).toHaveLength(1);
+  expect(view.queryByRole('toolbar', { name: 'Your hand' })).toBeNull();
+  fireEvent.click(byTestId('spectator-card-TC'));
+  expect(visible()).toEqual(['2C', 'TC']);
+  fireEvent.click(view.getByRole('button', { name: 'Back to table' }));
+  expect(visible()).toEqual(['5D', '6D']);
+  expect(view.queryByRole('toolbar')).toBeNull();
+  expect(sent).toEqual([]);
+});
