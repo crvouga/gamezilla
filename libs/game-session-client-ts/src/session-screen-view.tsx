@@ -72,11 +72,18 @@ function SessionPlay(
   props: FramePlaceProps & SessionPages & { readonly confirming: boolean }
 ): JSX.Element {
   const [moves, setMoves] = createSignal(false);
+  const showMoves = (shown: boolean): void => {
+    setMoves(shown);
+    props.onReviewing?.(shown);
+  };
   const closeMoves = (): void => {
-    setMoves(false);
+    showMoves(false);
     props.onReturnLive();
   };
-  onCleanup(() => props.onReturnLive());
+  onCleanup(() => {
+    props.onReviewing?.(false);
+    props.onReturnLive();
+  });
   return (
     <Switch>
       <Match when={moves() ? props.record : null}>
@@ -85,12 +92,12 @@ function SessionPlay(
         )}
       </Match>
       <Match when={props.phase === 'active'}>
-        <props.Stage {...props} onOpenMoves={() => setMoves(true)} />
+        <props.Stage {...props} onOpenMoves={() => showMoves(true)} />
       </Match>
       <Match when={framePlays(props.phase)}>
         <FrameResultPlace
           {...props}
-          onOpenMoves={() => setMoves(true)}
+          onOpenMoves={() => showMoves(true)}
           confirming={props.confirming}
         />
       </Match>
