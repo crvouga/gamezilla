@@ -7,10 +7,8 @@ import {
   readPuzzleBoardPosition,
   readPuzzleProbe,
 } from '@libs/game-session-harness-ts/puzzle-probe';
-import {
-  choosePuzzleLineMove,
-  stepThroughPuzzleLine,
-} from '@libs/game-session-harness-ts/puzzle-screen';
+import { useReviewControl } from '@libs/game-session-harness-ts/puzzle-review-records';
+import { stepThroughPuzzleLine } from '@libs/game-session-harness-ts/puzzle-screen';
 import { Then, When } from '@libs/harness-ts/define';
 import type { Actor, PuzzleLinePoint } from '@libs/harness-ts/parameter-types';
 import { focusActor } from '@libs/harness-ts/shell-actions';
@@ -96,9 +94,16 @@ When(
 );
 
 When(
-  "{actor} chooses the first move from the puzzle's move list",
+  '{actor} goes to the first move of the revealed line',
   async (w, actor: Actor) => {
     await w.s.apply(focusActor, actor);
-    await w.s.apply(choosePuzzleLineMove, actor, 1);
+    const start = knownPuzzleLinePoint(
+      turnGameOf(w),
+      puzzleOn(w, actor),
+      'start'
+    );
+    await w.s.apply(useReviewControl, actor, 'start');
+    if (start.move === 0)
+      await w.s.apply(stepThroughPuzzleLine, actor, 'forward');
   }
 );
