@@ -6,6 +6,7 @@ import {
   workingContentDraft,
 } from '@libs/game-puzzle-shared-ts/content-library';
 import { decodePackDefinition } from '@libs/game-puzzle-shared-ts/content-pack';
+import { storedText } from '@libs/moderation-shared-ts/user-written';
 import { contentClient } from './content-actions';
 import type { ContentHarness } from './content-system';
 
@@ -27,7 +28,7 @@ export async function packEditionTitles(
   const documentId = s.selectedPacks.get('alice:phone');
   return library.revisions
     .filter((edition) => edition.document_id === documentId)
-    .map((edition) => edition.title);
+    .map((edition) => storedText(edition.title));
 }
 
 export async function namedWorkingPackOrder(
@@ -47,11 +48,12 @@ function packTitles(
   return (
     decodePackDefinition(definition)?.items.map(
       (item) =>
-        library.revisions.find((edition) => edition.id === item.revisionId)
-          ?.title ??
-        library.drafts.find((draft) => draft.document_id === item.puzzleId)
-          ?.title ??
-        'Unavailable puzzle'
+        storedText(
+          library.revisions.find((edition) => edition.id === item.revisionId)
+            ?.title ??
+            library.drafts.find((draft) => draft.document_id === item.puzzleId)
+              ?.title
+        ) ?? 'Unavailable puzzle'
     ) ?? []
   );
 }
@@ -74,7 +76,7 @@ export async function publishedPackTitles(
 ): Promise<readonly string[] | null> {
   const library = await readContentLibrary(contentClient(s, 'bob:phone').db);
   const pack = discoverContent(library, 'counting').find(
-    (edition) => edition.kind === 'pack' && edition.title === title
+    (edition) => edition.kind === 'pack' && storedText(edition.title) === title
   );
   return pack === undefined ? null : packTitles(library, pack.definition);
 }
@@ -89,7 +91,10 @@ export async function packDraftDetails(
   );
   return draft === null
     ? null
-    : { title: draft.title, description: draft.description };
+    : {
+        title: storedText(draft.title),
+        description: storedText(draft.description),
+      };
 }
 
 export async function keptPackOrders(

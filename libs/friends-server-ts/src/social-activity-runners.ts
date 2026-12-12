@@ -1,3 +1,4 @@
+import { writtenText } from '@libs/moderation-shared-ts/user-written';
 import {
   type PersonScope,
   readPersonScope,
@@ -15,10 +16,7 @@ import {
   userActivityFeed,
   userFriendsList,
 } from '@libs/profile-shared-ts/social-result-queries';
-import type {
-  ReactionEmoji,
-  VisibilityLevel,
-} from '@libs/profile-shared-ts/social-types';
+import type { ReactionEmoji } from '@libs/profile-shared-ts/social-types';
 import sql, { join } from '@pkgs/sql-root-shared-ts/sql';
 import { wireInstant } from '@pkgs/sync-engine-results-shared-ts/result-values';
 import { implementQuery } from '@pkgs/sync-engine-server-ts/implement-query';
@@ -36,10 +34,6 @@ import {
 } from './social-activity-sql';
 
 type QueryDb = QueryCtx['db'];
-
-function strOrNull(v: unknown): string | null {
-  return typeof v === 'string' && v.length > 0 ? v : null;
-}
 
 function asReactionEmoji(raw: unknown): ReactionEmoji | null {
   if (
@@ -165,16 +159,7 @@ async function activityAccess(
     decide(key, {
       person: { ...person, sections: { ...person.sections, ...sections } },
     }).allowed;
-  return {
-    can,
-    post: {
-      canSee: (visibility: VisibilityLevel) =>
-        can(PERMISSION.profileViewActivity, { activity: visibility }),
-      canDelete: decide(PERMISSION.profileDeleteActivity, {
-        activityAuthorId: userId,
-      }).allowed,
-    },
-  };
+  return { can };
 }
 
 export const userActivityFeedRunner = implementQuery(userActivityFeed, {
@@ -194,7 +179,7 @@ export const userActivityFeedRunner = implementQuery(userActivityFeed, {
       }
     );
     const combined = [
-      ...mapCoreSocialToFeed(coreRows, access.post),
+      ...mapCoreSocialToFeed(coreRows),
       ...mapMatchesToFeed(userId, matches),
       ...mapLessonsToFeed(lessons),
       ...mapPuzzlesToFeed(puzzles),
@@ -245,10 +230,9 @@ function queryUserFriendRows(db: QueryDb, viewerId: string, userId: string) {
         FROM friends_blocks
         WHERE blocked_id = ${viewerId} AND deleted_at IS NULL
       )
-      SELECT tf.fid, p.username, p.avatar_config, d.display_name
+      SELECT tf.fid, p.username, p.avatar_config
       FROM target_friends AS tf
       INNER JOIN profile AS p ON p.id = tf.fid AND p.deleted_at IS NULL
-      LEFT JOIN profile_details AS d ON d.owner_id = p.id AND d.deleted_at IS NULL
       WHERE NOT EXISTS (
         SELECT 1 FROM blocked_users AS bu WHERE bu.user_id = p.id
       )
@@ -300,8 +284,7 @@ export const userFriendsListRunner = implementQuery(userFriendsList, {
       const fid = String(row['fid'] ?? '');
       return {
         userId: fid,
-        username: strOrNull(row['username']),
-        displayName: strOrNull(row['display_name']),
+        username: writtenText('username', row['username']),
         avatarConfig: row['avatar_config'] ?? null,
         isMutual: fid !== viewerId && sets.friends.has(fid),
         relation: friendRelationOf(fid, viewerId, sets),

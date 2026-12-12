@@ -3,6 +3,7 @@ import type { AttemptLibrary } from '@libs/game-puzzle-shared-ts/attempt-library
 import type { ContentAttempt } from '@libs/game-puzzle-shared-ts/attempt-types';
 import type { ContentRevision } from '@libs/game-puzzle-shared-ts/content-types';
 import { packProgress } from '@libs/game-puzzle-shared-ts/pack-progress';
+import { markWritten } from '@libs/moderation-shared-ts/user-written';
 
 const edition = (
   id: string,
@@ -15,8 +16,8 @@ const edition = (
   game_id: 'pile',
   kind,
   edition: 1,
-  title: id,
-  description: '',
+  title: markWritten('puzzleTitle', id),
+  description: markWritten('puzzleDescription', ''),
   difficulty: '',
   definition,
   rules_version: 1,

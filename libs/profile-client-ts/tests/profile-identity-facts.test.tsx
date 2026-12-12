@@ -1,6 +1,10 @@
 import { afterEach, expect, mock, test } from 'bun:test';
 import { ModerationProvider } from '@libs/moderation-client-ts/moderation-context';
 import { shippedModerationRules } from '@libs/moderation-shared-ts/moderation-rules';
+import {
+  markWritten,
+  writtenText,
+} from '@libs/moderation-shared-ts/user-written';
 import { ProfileScreenView } from '@libs/profile-client-ts/profile-screen-view';
 import { STORY_IDENTITY } from '@libs/profile-client-ts/profile-story.example';
 import { SocialProfileTabs } from '@libs/profile-client-ts/social-profile-tabs-view';
@@ -25,16 +29,11 @@ const router: AppRouter = {
 };
 
 const PHONE = { width: 414, height: 714 };
+const SOCIAL_NAME = 'DeterminedSparrow2026';
 const SOCIAL_VIEW: UserProfileViewResult = {
   userId: STORY_IDENTITY.profileId,
-  username: 'DeterminedSparrow2026',
-  displayName: null,
-  bio: null,
+  username: writtenText('username', SOCIAL_NAME),
   locationLabel: null,
-  timezone: null,
-  languages: [],
-  favoriteGames: [],
-  interests: [],
   playStyle: null,
   joinedAt: null,
   friendsCount: 0,
@@ -82,7 +81,10 @@ function mountProfile(
                   identity={
                     social === undefined
                       ? STORY_IDENTITY
-                      : { ...STORY_IDENTITY, username: SOCIAL_VIEW.username }
+                      : {
+                          ...STORY_IDENTITY,
+                          username: markWritten('username', SOCIAL_NAME),
+                        }
                   }
                   standInName={null}
                   usernameChange={null}

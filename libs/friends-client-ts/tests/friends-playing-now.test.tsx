@@ -14,6 +14,10 @@ import {
 import type { Friend } from '@libs/friends-shared-ts/friends-types';
 import { ModerationProvider } from '@libs/moderation-client-ts/moderation-context';
 import { shippedModerationRules } from '@libs/moderation-shared-ts/moderation-rules';
+import {
+  markWritten,
+  storedText,
+} from '@libs/moderation-shared-ts/user-written';
 import { FriendLiveSpaceJoinView } from '@libs/spaces-client-ts/friend-live-space';
 import { renderWithI18n } from '@pkgs/bun-test-solid-client-ts/render';
 import { ClockProvider } from '@pkgs/clock-client-ts/solid';
@@ -38,7 +42,7 @@ const router: AppRouter = {
 function friend(suffix: string, username: string): Friend {
   return {
     userId: `5a1e0000-0000-4000-8000-0000000000${suffix}`,
-    username,
+    username: markWritten('username', username),
     avatarConfig: null,
     friendsSince: '2026-01-01T00:00:00.000Z',
   };
@@ -184,7 +188,7 @@ test('on a desktop the friends list column carries no Join: each live friend has
 test('the friends list puts who is playing, by room, above everyone else', () => {
   const live = roomsByFriend(ROOMS);
   const ordered = liveFriendsFirst([QUINN, ROBIN, SAM, JORDAN, MORGAN], live);
-  expect(ordered.map((entry) => entry.username)).toEqual([
+  expect(ordered.map((entry) => storedText(entry.username))).toEqual([
     'sam',
     'jordan_plays',
     'robin_42',

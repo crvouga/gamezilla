@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test';
 import { contentEditionAvailable } from '@libs/game-puzzle-client-ts/content-availability';
 import type { ContentLibrary } from '@libs/game-puzzle-shared-ts/content-library';
+import { markWritten } from '@libs/moderation-shared-ts/user-written';
 
 test('a selected pack edition stays startable after a later edition becomes current', () => {
   // regression: puzzle-old-pack-disabled-after-republish
@@ -28,8 +29,8 @@ test('a selected pack edition stays startable after a later edition becomes curr
         game_id: 'counting',
         kind: 'pack',
         edition: 1,
-        title: 'River pack',
-        description: '',
+        title: markWritten('puzzleTitle', 'River pack'),
+        description: markWritten('puzzleDescription', ''),
         difficulty: '',
         definition:
           '{"items":[{"puzzleId":"river","revisionId":"river-edition-one"}]}',

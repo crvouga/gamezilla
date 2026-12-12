@@ -146,9 +146,8 @@ export const sendFriendRequestMutation = defineMutation({
   args: z.object({
     requestId: z.string().min(1),
     toUserId: z.string().min(1),
-    message: z.string().nullable().optional(),
   }),
-  async run({ tx, env }, { requestId, toUserId, message }) {
+  async run({ tx, env }, { requestId, toUserId }) {
     const fromUserId = await otherUserId(
       tx,
       env,
@@ -169,10 +168,9 @@ export const sendFriendRequestMutation = defineMutation({
     const now = nowDate.toISOString();
     await tx.run(sql`
       INSERT INTO friends_requests (
-        id, from_user_id, to_user_id, status, message, created_at, updated_at
+        id, from_user_id, to_user_id, status, created_at, updated_at
       ) VALUES (
-        ${requestId}, ${fromUserId}, ${toUserId}, 'pending',
-        ${message?.slice(0, 200) ?? null}, ${now}, ${now}
+        ${requestId}, ${fromUserId}, ${toUserId}, 'pending', ${now}, ${now}
       )
       ON CONFLICT (id) DO NOTHING
     `);

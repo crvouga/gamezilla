@@ -5,7 +5,7 @@ import type {
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
-import { useProfileColumn } from './use-profile-column';
+import { useProfileColumn, useProfileUsername } from './use-profile-column';
 import { type UsernameRole, UserUsernameView } from './user-username-view';
 
 export type UserUsernameProps = {
@@ -52,7 +52,7 @@ type InnerProps = Omit<UserUsernameProps, 'profileId' | 'withAt'> & {
 };
 
 function UserUsernameInner(props: InnerProps): JSX.Element {
-  const username = useProfileColumn(() => props.profileId, 'username');
+  const username = useProfileUsername(() => props.profileId);
   const kind = useProfileColumn(() => props.profileId, 'accountKind');
   return (
     <UserUsernameView

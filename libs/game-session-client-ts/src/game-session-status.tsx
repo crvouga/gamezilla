@@ -13,7 +13,8 @@ import {
 import { useModeration } from '@libs/moderation-client-ts/moderation-context';
 import { usernameText } from '@libs/moderation-shared-ts/display';
 import type { AppModeration } from '@libs/moderation-shared-ts/policy';
-import { useProfileColumn } from '@libs/profile-client-ts/use-profile-column';
+import type { UserWritten } from '@libs/moderation-shared-ts/user-written';
+import { useProfileUsername } from '@libs/profile-client-ts/use-profile-column';
 import { t } from '@lingui/core/macro';
 import { createTimedValue } from '@pkgs/clock-client-ts/solid';
 import type {
@@ -42,7 +43,7 @@ import type {
 
 function shownName(
   moderation: AppModeration,
-  username: string | null,
+  username: UserWritten<'username'> | null,
   profileId: string
 ): string | null {
   const text = usernameText(moderation, username, profileId);
@@ -152,7 +153,7 @@ export function useSeatName(
   side: GameSessionSide
 ): () => string {
   const person = () => model.current()?.[side].person ?? '';
-  const name = useProfileColumn(person, 'username');
+  const name = useProfileUsername(person);
   const moderation = useModeration();
   const level = useBotLevel({ model, side });
   return () => {
@@ -352,7 +353,7 @@ function statusTone(game: GameSession): GameTurnPillTone {
 }
 
 export function usePersonName(person: () => string): () => string {
-  const name = useProfileColumn(person, 'username');
+  const name = useProfileUsername(person);
   const moderation = useModeration();
   return () => {
     if (name.isLoading()) return '';

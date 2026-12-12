@@ -1,5 +1,9 @@
 import { useModeration } from '@libs/moderation-client-ts/moderation-context';
 import { usernameText } from '@libs/moderation-shared-ts/display';
+import {
+  storedText,
+  type UserWritten,
+} from '@libs/moderation-shared-ts/user-written';
 import { useKnownUserProfiles } from '@libs/user-search-client-ts/use-known-user-profiles';
 import {
   UserSearchDenied,
@@ -27,7 +31,7 @@ import { useAddSpaceUser } from './use-add-space-user';
 
 type FoundProfile = {
   readonly userId: string;
-  readonly username: string;
+  readonly username: UserWritten<'username'>;
   readonly avatarConfig?: string | null | undefined;
 };
 
@@ -51,7 +55,7 @@ function useAddCandidates(
         name: usernameText(moderation(), profile.username, profile.userId),
         avatarConfig: profile.avatarConfig ?? null,
         bot: false,
-        searchText: profile.username,
+        searchText: storedText(profile.username),
       }))
   );
 }
