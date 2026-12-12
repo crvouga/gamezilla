@@ -25,7 +25,6 @@ import {
 } from 'solid-js';
 import { GameSetupModeContext } from './game-setup-mode';
 import { useGamesRegistry } from './games-registry-context';
-import { useSpacePresence } from './public-use-space-presence';
 import { encodeSpaceActionKey } from './space-home-actions';
 import { SpaceHomeScreenView } from './space-home-screen-view';
 import { useSpaceOpenRooms } from './space-open-rooms-store';
@@ -36,7 +35,7 @@ import {
   type StoredBrowse,
   useOfflineGameBrowse,
 } from './use-offline-game-browse';
-import { useSpaceCan } from './use-space-can';
+import { useSpaceCan, useSpaceRoleKnown } from './use-space-can';
 import {
   useSpaceRoomDispatch,
   useSpaceRoomSelector,
@@ -224,11 +223,9 @@ function useBackToGames(
 }
 
 function useGameChooser(spaceId: () => string) {
-  const canSelectGame = useSpaceCan(spaceId, PERMISSION.spacesSelectGame);
-  const presence = useSpacePresence(spaceId);
   return {
-    canSelectGame,
-    roleKnown: (): boolean => presence().status !== 'loading',
+    canSelectGame: useSpaceCan(spaceId, PERMISSION.spacesSelectGame),
+    roleKnown: useSpaceRoleKnown(spaceId),
   };
 }
 

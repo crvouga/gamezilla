@@ -22,7 +22,8 @@ export const spaceByLink = defineQuery({
         id, title, host_id, created_at, stopped_at, ended_at, visibility,
         host_account_id, host_member_id, deleted_at
       FROM spaces
-      WHERE id = ${spaceId} AND ${visible}`);
+      WHERE id = ${spaceId} AND ${visible}
+      ORDER BY id`);
     return { spaces: rows };
   },
 });

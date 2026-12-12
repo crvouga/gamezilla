@@ -18,6 +18,7 @@ export type ClassifiedRead = {
   readonly hasDeletedAtColumn: boolean;
   readonly hasDeletedAtPredicate: boolean;
   readonly hasLimit: boolean;
+  readonly hasOrderBy: boolean;
 };
 
 export type ClassifiedStatement =
@@ -167,6 +168,25 @@ function selectHasLimit(limit: unknown): boolean {
   return true;
 }
 
+function orderClausePresent(value: unknown): boolean {
+  if (Array.isArray(value)) return value.length > 0;
+  return isAstNode(value);
+}
+
+function lastUnionArm(ast: AstNode): AstNode {
+  let current = ast;
+  for (let depth = 0; depth < MAX_AST_TABLE_WALK_DEPTH; depth++) {
+    const next = asNode(current['_next']);
+    if (next === undefined) return current;
+    current = next;
+  }
+  return current;
+}
+
+function selectHasOrderBy(ast: AstNode): boolean {
+  return orderClausePresent(lastUnionArm(ast)['orderby']);
+}
+
 function classifyDelete(ast: AstNode): ClassifiedStatement {
   const table =
     tableNameFromNode(ast['from']) ?? tableNameFromNode(ast['table']);
@@ -228,6 +248,7 @@ function classifySelect(ast: AstNode): ClassifiedStatement {
     hasDeletedAtColumn: selectsStar || cols.includes('deleted_at'),
     hasDeletedAtPredicate: hasDeletedAtInWhere(ast['where']),
     hasLimit: selectHasLimit(ast['limit']),
+    hasOrderBy: selectHasOrderBy(ast),
   };
 }
 

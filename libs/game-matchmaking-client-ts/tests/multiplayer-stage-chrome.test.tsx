@@ -1,6 +1,6 @@
 import { afterEach, expect, test } from 'bun:test';
 import { cleanup, screen } from '@solidjs/testing-library';
-import { mountScreen } from './matchmaking-screen-fixture';
+import { FINISHED, mountScreen } from './matchmaking-screen-fixture';
 
 afterEach(cleanup);
 
@@ -109,4 +109,22 @@ test('offline, the search holds still: a still mark, its words, and Stop held ba
   expect(screen.getByTestId('multiplayer-stop').hasAttribute('disabled')).toBe(
     true
   );
+});
+
+// regression: multiplayer-result-covers-confirmation
+// regression: matched-game-choices-menu-sections
+test('resigning only asks, and the confirmation outlives the game ending under it', () => {
+  const view = mountScreen({ stage: 'playing' });
+  screen.getByTestId('multiplayer-open-commands').click();
+  screen.getByTestId('multiplayer-resign').click();
+  expect(view.props().commands.ask).toHaveBeenCalledWith('resign');
+  expect(view.props().onConfirm).not.toHaveBeenCalled();
+  view.set({ confirming: 'resign' });
+  const confirm = screen.getByTestId('multiplayer-confirm');
+  view.set({ game: FINISHED });
+  view.setStage('finished');
+  expect(screen.getByTestId('multiplayer-confirm')).toBe(confirm);
+  expect(screen.queryByTestId('game-result-close')).toBeNull();
+  view.set({ confirming: null });
+  expect(screen.getByTestId('game-result-close')).toBeTruthy();
 });

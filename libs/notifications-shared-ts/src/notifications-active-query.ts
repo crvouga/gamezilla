@@ -15,6 +15,7 @@ export const notificationsActive = defineQuery({
         active, created_at, updated_at, deleted_at
       FROM notifications
       WHERE user_id = ${ctx.env.actorId}
+      ORDER BY id
     `);
     return { notifications: rows };
   },

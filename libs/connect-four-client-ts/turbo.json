@@ -8,9 +8,12 @@
         "@libs/game-menu-client-ts#src",
         "@libs/how-to-play-client-ts#src",
         "@pkgs/async-root-client-ts#src",
+        "@pkgs/clock-client-ts#src",
         "@pkgs/game-board-ui-client-ts#src",
-        "@pkgs/lingui-solid-client-ts#src",
-        "@pkgs/turn-game-shared-ts#src"
+        "@pkgs/game-ui-client-ts#src",
+        "@pkgs/turn-game-client-ts#src",
+        "@pkgs/turn-game-shared-ts#src",
+        "@pkgs/ui-root-client-ts#src"
       ]
     }
   }

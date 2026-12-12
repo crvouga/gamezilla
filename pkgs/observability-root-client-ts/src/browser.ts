@@ -22,7 +22,7 @@ const BROWSER_EVENTS = [WEB_VITAL_EVENT, LAYOUT_STABILITY_EVENT] as const;
 
 export const CONTEXT_CAPABILITY = 'callback' as const;
 
-export type BrowserTelemetryOptions = Omit<TelemetryOptions, 'otlpHeaders'> & {
+type BrowserTelemetryOptions = Omit<TelemetryOptions, 'otlpHeaders'> & {
   readonly document?: Pick<
     Document,
     'addEventListener' | 'removeEventListener'
@@ -35,7 +35,7 @@ export type BrowserTelemetry = TelemetryRuntime & {
   readonly provider: WebTracerProvider;
 };
 
-export type BrowserFetch = (
+type BrowserFetch = (
   input: RequestInfo | URL,
   init?: RequestInit
 ) => Promise<Response>;

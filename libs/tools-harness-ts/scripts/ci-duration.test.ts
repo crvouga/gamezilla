@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test';
 import {
   durationReport,
+  historyWindows,
   WORKFLOW_DURATION_SECONDS,
   type WorkflowRun,
 } from './ci-duration';
@@ -206,3 +207,16 @@ test.each([
     expect(report(goal + 1).violations).toEqual([]);
   }
 );
+
+test('busy PR history splits the same day into disjoint inclusive second ranges', () => {
+  const now = new Date('2026-12-12T12:30:00.999Z');
+  expect(historyWindows('verify-pr.yml', now)).toEqual([
+    '2026-12-11T12:30:00Z..2026-12-11T18:29:59Z',
+    '2026-12-11T18:30:00Z..2026-12-12T00:29:59Z',
+    '2026-12-12T00:30:00Z..2026-12-12T06:29:59Z',
+    '2026-12-12T06:30:00Z..2026-12-12T12:30:00Z',
+  ]);
+  expect(historyWindows('verify-nightly.yml', now)).toEqual([
+    '2026-12-05T12:30:00Z..2026-12-12T12:30:00Z',
+  ]);
+});

@@ -3,7 +3,7 @@ import { localIso, utcIso } from './person-time';
 import type { SeenAt } from './person-types';
 import type { TimeRange, TraceRef, TraceStore } from './types';
 
-export const OUTWARD_MS = 7 * 24 * 60 * 60 * 1000;
+const OUTWARD_MS = 7 * 24 * 60 * 60 * 1000;
 
 export type Seen = { readonly last?: SeenAt; readonly next?: SeenAt };
 

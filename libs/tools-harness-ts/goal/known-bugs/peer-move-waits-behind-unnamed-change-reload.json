@@ -1,0 +1,4 @@
+{
+  "summary": "While a device reloaded after a push that carried no rows, the next push that did carry rows was not contiguous with the last applied sequence, so another person's change waited for a second reload instead of showing at once.",
+  "regressionTest": "pkgs/sync-engine-client-ts/tests/peer-visibility-measurement.test.ts"
+}
