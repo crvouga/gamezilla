@@ -189,6 +189,14 @@ export async function nonDocsErrors(
   return [...brandErrors, ...comments];
 }
 
+async function regressionErrors(
+  paths: readonly string[]
+): Promise<readonly string[]> {
+  if (!paths.some((path) => /\.(?:tsx?|feature|json)$/.test(path))) return [];
+  const { changedRegressionErrors } = await import('./changed-regressions');
+  return changedRegressionErrors(ROOT, paths);
+}
+
 async function userTextErrors(
   tracked: readonly string[]
 ): Promise<readonly string[]> {
@@ -255,6 +263,7 @@ export async function runPrPreflight(): Promise<number> {
           process.env['PRODUCT_IDENTITY_JSON'] ||
             process.env['VERIFY_BRAND_IDENTITY_JSON']
         )),
+    ...(docsOnly ? [] : await regressionErrors(changed.allChanged)),
     ...(docsOnly ? [] : await userTextErrors(tracked)),
   ];
   if (allErrors.length > 0) {
