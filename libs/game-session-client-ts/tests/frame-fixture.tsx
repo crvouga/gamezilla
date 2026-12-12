@@ -218,8 +218,7 @@ export function mountFrame(
   props: () => GameSessionScreenViewProps,
   width: 390 | 1440 = 390,
   mode: keyof typeof SCREEN_VIEWS = 'vs-human',
-  inSpace = false,
-  mirror = false
+  inSpace: boolean | 'mirror' = false
 ) {
   const time = createHarnessClock();
   const View = SCREEN_VIEWS[mode];
@@ -227,8 +226,11 @@ export function mountFrame(
     <ClockProvider clock={time.clock} timers={time.timers}>
       <ThemeProvider fixedLayout={{ width, height: width === 390 ? 844 : 900 }}>
         <SurfaceStackProvider>
-          <Show when={inSpace || mirror} fallback={<View {...props()} />}>
-            <SpaceSessionStatusProvider content={null} readOnly={mirror}>
+          <Show when={inSpace !== false} fallback={<View {...props()} />}>
+            <SpaceSessionStatusProvider
+              content={null}
+              readOnly={inSpace === 'mirror'}
+            >
               <View {...props()} />
             </SpaceSessionStatusProvider>
           </Show>
