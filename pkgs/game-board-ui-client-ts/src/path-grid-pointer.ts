@@ -1,6 +1,11 @@
 import type { PathTone } from '@pkgs/game-ui-client-ts/game-tile/board-art';
 import { definePrimitive } from '@ui-sdk/core';
 import { createParts } from '@ui-sdk/solid/primitive';
+import {
+  hexAt,
+  hexSegment,
+  type PathTerrain,
+} from './path-grid-board/geometry';
 export type PathGridTone = PathTone;
 
 export type PathGridEndpoint = {
@@ -29,6 +34,8 @@ export type PathGridRejection = {
 };
 
 export type PathGridBoardProps = {
+  readonly terrain?: PathTerrain | undefined;
+  readonly traceFocus?: ((index: number) => number) | undefined;
   readonly columns: number;
   readonly rows: number;
   readonly label: string;
@@ -170,12 +177,7 @@ function coalescedSamples(
   return event.getCoalescedEvents?.() ?? [];
 }
 
-function focusStart(
-  root: HTMLElement | undefined,
-  start: Point,
-  columns: number
-) {
-  const index = Math.floor(start.y) * columns + Math.floor(start.x);
+function focusStart(root: HTMLElement | undefined, index: number) {
   root
     ?.querySelector<HTMLButtonElement>(`[data-cell="${index}"]`)
     ?.focus({ preventScroll: true });
@@ -266,6 +268,15 @@ function traceSample(
   const raw = rawGridPoint(sample, box, props);
   const previous = session.previous;
   if (raw === null || previous === null) return;
+  if (props.terrain?.hex) {
+    const next = pathGridClamp(raw, props);
+    session.previous = next;
+    for (const cell of hexSegment(props, previous, next)) {
+      session.traced = true;
+      props.onTraceMove?.(cell);
+    }
+    return;
+  }
   const next = pathGridSettle(previous, raw, props);
   session.previous = next;
   if (
@@ -304,6 +315,10 @@ function beginTrace(ctx: PointerContext, event: PointerEvent): void {
   const clip = element()?.getBoundingClientRect();
   const start = gridPoint(event, clip && bounds(clip), props);
   if (start === null) return;
+  const cell = props.terrain?.hex
+    ? hexAt(props, start)
+    : Math.floor(start.y) * props.columns + Math.floor(start.x);
+  if (cell === null || props.terrain?.holes.has(cell)) return;
   event.preventDefault();
   session.active = event.pointerId;
   session.previous = start;
@@ -312,7 +327,7 @@ function beginTrace(ctx: PointerContext, event: PointerEvent): void {
     cancelTrace(ctx, 'interrupted', false)
   );
   capturePointer(element(), event.pointerId);
-  const index = focusStart(element(), start, props.columns);
+  const index = focusStart(element(), cell);
   props.onTraceStart(index);
 }
 

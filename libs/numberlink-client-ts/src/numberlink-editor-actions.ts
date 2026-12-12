@@ -1,3 +1,7 @@
+import {
+  reserved,
+  terrainIssues,
+} from '@libs/numberlink-shared-ts/numberlink-terrain';
 import type {
   Cell,
   EndpointPair,
@@ -44,9 +48,10 @@ export function resizedNumberlinkBoard(
   size: { width: number; height: number }
 ): NumberlinkDefinition | null {
   const next = { ...board, ...size };
-  return board.pairs.every((pair) =>
-    pair.endpoints.every((at) => inBounds(next, at))
-  )
+  return terrainIssues(next).length === 0 &&
+    board.pairs.every((pair) =>
+      pair.endpoints.every((at) => inBounds(next, at))
+    )
     ? next
     : null;
 }
@@ -67,6 +72,7 @@ export function withNewNumberlinkPair(
     for (let x = 0; x < board.width && open.length < 2; x++) {
       const cell = { x, y };
       if (
+        !reserved(board, cell) &&
         !board.pairs.some((pair) =>
           pair.endpoints.some((at) => sameCell(at, cell))
         )
@@ -96,7 +102,7 @@ export function movedNumberlinkEndpoint(
         (other.id !== pair.id || index !== end) && sameCell(at, cell)
     )
   );
-  if (occupied) return null;
+  if (occupied || reserved(board, cell)) return null;
   const endpoints: readonly [Cell, Cell] =
     end === 0 ? [cell, pair.endpoints[1]] : [pair.endpoints[0], cell];
   return replaceNumberlinkPair(board, { ...pair, endpoints });

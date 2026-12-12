@@ -2,9 +2,9 @@ import { present } from '@pkgs/assert-root-shared-ts/present';
 import { z } from 'zod';
 import { validateNumberlinkDefinition } from './numberlink-definition';
 import { endpointOwners, pathIssues } from './numberlink-path-validation';
+import { slots, track } from './numberlink-terrain';
 import {
   accept,
-  cellKey,
   type NumberlinkAction,
   type NumberlinkDefinition,
   type NumberlinkIssue,
@@ -118,18 +118,23 @@ export function numberlinkComplete(
     return false;
   return (
     state.paths.reduce((count, path) => count + path.cells.length, 0) ===
-    definition.width * definition.height
+    slots(definition)
   );
 }
 
 export function cutPaths(
   paths: readonly NumberlinkPath[],
-  action: NumberlinkAction
+  action: NumberlinkAction,
+  definition?: NumberlinkDefinition
 ): readonly NumberlinkPath[] {
-  const drawn = new Set(action.cells.map(cellKey));
+  const drawn = new Set(
+    action.cells.map((cell, i) => track(definition, cell, action.cells[i - 1]))
+  );
   return paths.flatMap((path): readonly NumberlinkPath[] => {
     if (path.pairId === action.pairId) return [];
-    const cut = path.cells.findIndex((cell) => drawn.has(cellKey(cell)));
+    const cut = path.cells.findIndex((cell, i) =>
+      drawn.has(track(definition, cell, path.cells[i - 1]))
+    );
     if (cut < 0) return [path];
     return cut > 1
       ? [{ pairId: path.pairId, cells: path.cells.slice(0, cut) }]
@@ -139,9 +144,10 @@ export function cutPaths(
 
 export function previewNumberlinkAction(
   state: NumberlinkState,
-  action: NumberlinkAction
+  action: NumberlinkAction,
+  definition?: NumberlinkDefinition
 ): NumberlinkState {
-  const remaining = cutPaths(state.paths, action);
+  const remaining = cutPaths(state.paths, action, definition);
   return {
     paths:
       action.cells.length === 0
@@ -164,7 +170,7 @@ export function applyNumberlinkAction(
         { code: 'unknown_pair', message: 'Choose a pair on this board.' },
       ],
     };
-  const remaining = cutPaths(current.value.paths, action);
+  const remaining = cutPaths(current.value.paths, action, definition);
   const paths: readonly NumberlinkPath[] =
     action.cells.length === 0
       ? remaining

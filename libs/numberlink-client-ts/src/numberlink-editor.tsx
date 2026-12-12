@@ -20,6 +20,7 @@ import type { JSX } from '@solidjs/web';
 import { createSignal, Show } from 'solid-js';
 import { NumberlinkBoard } from './numberlink-board';
 import { NumberlinkPlacementTarget } from './numberlink-placement-target';
+import { TerrainTools } from './numberlink-terrain-tools';
 import {
   type NumberlinkEditorInputs,
   useNumberlinkEditor,
@@ -207,6 +208,7 @@ function selectedCellIndex(
   editor: Editor,
   board: NumberlinkDefinition
 ): number | undefined {
+  if (editor.tools.tool() !== 'pair') return editor.tools.pending();
   const cell = editor.pair()?.endpoints[editor.endpoint()];
   return cell === undefined ? undefined : cell.y * board.width + cell.x;
 }
@@ -240,28 +242,35 @@ function EditorTools(props: {
   const { t } = useLingui();
   return (
     <>
-      <Show when={props.board.pairs.length > 0}>
-        <PairPlacement editor={props.editor} disabled={props.disabled} />
-      </Show>
-      <Show when={props.editor.pair()}>
-        {(pair) => (
-          <PairTools
-            editor={props.editor}
-            pair={pair()}
-            disabled={props.disabled}
-          />
-        )}
-      </Show>
-      <Button
-        fullWidth
-        icon={PlusIcon}
-        title={t`Add pair`}
-        intent={props.board.pairs.length > 0 ? 'neutral' : 'primary'}
-        variant={props.board.pairs.length > 0 ? 'outline' : 'solid'}
+      <TerrainTools
+        controls={props.editor.tools}
+        board={props.board}
         disabled={props.disabled}
-        onClick={props.editor.add}
       />
-      <RemoveEndpoints editor={props.editor} disabled={props.disabled} />
+      <Show when={props.editor.tools.tool() === 'pair'}>
+        <Show when={props.board.pairs.length > 0}>
+          <PairPlacement editor={props.editor} disabled={props.disabled} />
+        </Show>
+        <Show when={props.editor.pair()}>
+          {(pair) => (
+            <PairTools
+              editor={props.editor}
+              pair={pair()}
+              disabled={props.disabled}
+            />
+          )}
+        </Show>
+        <Button
+          fullWidth
+          icon={PlusIcon}
+          title={t`Add pair`}
+          intent={props.board.pairs.length > 0 ? 'neutral' : 'primary'}
+          variant={props.board.pairs.length > 0 ? 'outline' : 'solid'}
+          disabled={props.disabled}
+          onClick={props.editor.add}
+        />
+        <RemoveEndpoints editor={props.editor} disabled={props.disabled} />
+      </Show>
       <BoardSettings
         editor={props.editor}
         board={props.board}

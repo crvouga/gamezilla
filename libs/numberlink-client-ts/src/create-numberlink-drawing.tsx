@@ -1,6 +1,7 @@
 import {
   drawingReachedMatch,
   extendNumberlinkDrawing,
+  pathAt,
   reachedEndPlace,
   severedTails,
   startNumberlinkDrawing,
@@ -45,9 +46,7 @@ function pairAt(
   return (
     definition.pairs.find((pair) =>
       pair.endpoints.some((endpoint) => sameCell(endpoint, cell))
-    )?.id ??
-    state.paths.find((path) => path.cells.some((at) => sameCell(at, cell)))
-      ?.pairId
+    )?.id ?? pathAt(definition, state, cell)?.pairId
   );
 }
 
@@ -76,7 +75,7 @@ function createGesture(ports: DrawingPorts) {
     const action = shown();
     return action === null
       ? ports.state()
-      : previewNumberlinkAction(ports.state(), action);
+      : previewNumberlinkAction(ports.state(), action, ports.definition());
   });
   const severed = createMemo(() =>
     shown() === null ? [] : severedTails(ports.state(), preview())
@@ -215,6 +214,10 @@ export function createNumberlinkDrawing(ports: DrawingPorts) {
   const input = createDrawingInput(ports, drawing, commands, cue);
   return {
     gesture: drawing.shown,
+    traceFocus: (index: number) => {
+      const head = drawing.current()?.cells.at(-1);
+      return head ? head.y * ports.definition().width + head.x : index;
+    },
     preview: drawing.preview,
     severed: drawing.severed,
     rejected: () => rejection.rejected() ?? undefined,

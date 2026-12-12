@@ -12,6 +12,7 @@ import {
   resizedNumberlinkBoard,
   withNewNumberlinkPair,
 } from './numberlink-editor-actions';
+import { createTerrainTools } from './numberlink-terrain-tools';
 
 function createEndpointSelection(board: Accessor<NumberlinkDefinition | null>) {
   const [selected, setSelected] = createSignal((before?: string): string => {
@@ -147,6 +148,11 @@ export function useNumberlinkEditor(props: NumberlinkEditorInputs) {
     const current = board();
     if (current !== null) change(replaceNumberlinkPair(current, next), '');
   };
+  const tools = createTerrainTools(
+    board,
+    change,
+    createEndpointPlacement(board, change, selection).place
+  );
   return {
     board,
     pair: selection.pair,
@@ -159,7 +165,8 @@ export function useNumberlinkEditor(props: NumberlinkEditorInputs) {
     editPair,
     ...createBoardSizing(board, change),
     ...createPairAddition(props, board, change, selection),
-    ...createEndpointPlacement(board, change, selection),
+    tools,
+    place: tools.place,
     ...createEndpointRemoval(board, change),
   };
 }

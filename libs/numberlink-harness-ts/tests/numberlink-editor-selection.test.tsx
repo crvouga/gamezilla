@@ -34,3 +34,43 @@ test('the editor identifies the selected endpoint and updates its location after
     f.view.unmount();
   }
 });
+
+test('builder saves paired features atomically and can erase them after a draft reload', () => {
+  const f = editorFixture();
+  const click = (index: number) =>
+    fireEvent.click(f.view.getByTestId(`numberlink-board-cell-${index}`));
+  const tool = (name: string) => {
+    fireEvent.click(f.view.getByRole('button', { name: 'Board tool' }));
+    fireEvent.click(f.view.getAllByText(name).at(-1) ?? f.view.getByText(name));
+  };
+  try {
+    fireEvent.click(f.view.getByRole('radio', { name: 'Hexagons' }));
+    expect(f.board().hex).toBe(true);
+    tool('Portal pair');
+    click(1);
+    expect(f.board().portals).toBeUndefined();
+    click(7);
+    expect(f.board().portals).toHaveLength(1);
+    tool('Bridge');
+    click(4);
+    expect(f.board().bridges).toEqual([{ x: 1, y: 1 }]);
+    tool('Wall');
+    click(0);
+    click(3);
+    expect(f.board().walls).toHaveLength(1);
+    const saved = f.definition();
+    f.setDefinition('bad draft');
+    f.setDefinition(saved);
+    expect(
+      f.view.getByTestId('numberlink-board').querySelectorAll('[data-portal]')
+    ).toHaveLength(2);
+    tool('Erase features');
+    click(7);
+    expect(f.board().portals).toHaveLength(0);
+    tool('Cutout');
+    click(1);
+    expect(f.board().holes).toEqual([{ x: 1, y: 0 }]);
+  } finally {
+    f.view.unmount();
+  }
+});

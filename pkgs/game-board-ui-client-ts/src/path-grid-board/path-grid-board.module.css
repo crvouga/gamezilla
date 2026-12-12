@@ -214,3 +214,95 @@
   animation: none;
   transform: none;
 }
+
+.board[data-hex] .plane {
+  display: block;
+}
+.board[data-hex] .cell {
+  position: absolute;
+  border: 0;
+  background: transparent;
+}
+.board[data-hex] .cell::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  clip-path: polygon(
+    50% 0,
+    100% 25%,
+    100% 75%,
+    50% 100%,
+    0 75%,
+    0 25%,
+    50% 0,
+    50% 2%,
+    2% 26%,
+    2% 74%,
+    50% 98%,
+    98% 74%,
+    98% 26%,
+    50% 2%
+  );
+  background: var(--path-grid);
+  pointer-events: none;
+}
+.board[data-hex] .cell[data-selected="true"]::after,
+.board[data-hex][data-input="keyboard"] .cell:focus-visible::after {
+  background: var(--ui-color-focus-ring);
+  border: 0;
+  z-index: 3;
+}
+.board[data-hex] .cell:focus-visible::before {
+  content: none;
+}
+.board[data-hex] .endpoint {
+  height: auto;
+  aspect-ratio: 1;
+}
+.board .cell[data-hole] {
+  border: 0;
+  background: var(--path-grid);
+}
+.board[data-hex] .cell[data-hole] {
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+}
+.board .cell[data-hole]::after {
+  background: var(--path-grid);
+}
+.board .cell[data-hole]::before {
+  content: "×";
+  color: var(--ui-color-text-secondary);
+}
+.wall {
+  stroke: var(--ui-color-text);
+  stroke-width: 9;
+  stroke-linecap: round;
+}
+.crossing {
+  fill: var(--path-canvas);
+  stroke: var(--ui-color-text-secondary);
+  stroke-width: 4;
+}
+.lanes {
+  stroke: var(--ui-color-text-secondary);
+  stroke-width: 10;
+}
+.portal {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 64%;
+  aspect-ratio: 1;
+  border: calc(100cqw / var(--path-columns) * 0.06) double
+    var(--portal-ink, var(--ui-color-tint));
+  border-radius: var(--ui-radius-full);
+  background: var(--path-canvas);
+  font-size: calc(100cqw / var(--path-columns) * 0.32);
+  font-weight: var(--ui-font-weight-bold);
+  color: var(--portal-ink, var(--ui-color-tint));
+}
+
+.board[data-hex][data-tracing="false"] .cell[aria-disabled="false"] {
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+}

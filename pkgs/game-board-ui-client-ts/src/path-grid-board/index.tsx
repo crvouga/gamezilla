@@ -2,9 +2,6 @@ import { createBoardArrival } from '@pkgs/game-ui-client-ts/game-board-stage/boa
 import {
   PATH_ART,
   pathColor,
-  pathPoints,
-  pathX,
-  pathY,
 } from '@pkgs/game-ui-client-ts/game-tile/board-art';
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { Button } from '@pkgs/ui-root-client-ts/button';
@@ -27,7 +24,9 @@ import type {
   PathGridLine,
 } from '../path-grid-pointer';
 import { createPathGridPointer, TraceSurface } from '../path-grid-pointer';
+import { cellBox, center, extent, hexKey, runs } from './geometry';
 import styles from './path-grid-board.module.css';
+import { PortalMark, TerrainMarks } from './terrain';
 import {
   boardNavigation,
   createBoardKeyEntry,
@@ -92,9 +91,11 @@ function PathCell(props: {
       type="button"
       class={styles['cell']}
       data-cell={props.index}
+      data-hole={props.board.terrain?.holes.has(props.index) ? '' : undefined}
       data-testid={`${props.board.testId}-cell-${props.index}`}
       data-tone={props.endpoint?.tone}
       style={{
+        ...cellBox(props.board, props.index),
         '--path-color': props.endpoint
           ? pathColor(props.endpoint.tone)
           : undefined,
@@ -123,6 +124,7 @@ function PathCell(props: {
           props.board.onActivate?.(props.index);
       }}
     >
+      <PortalMark board={props.board} cell={props.index} />
       <Show when={props.endpoint}>
         {(endpoint) => <EndpointGlyph endpoint={endpoint()} />}
       </Show>
@@ -130,36 +132,21 @@ function PathCell(props: {
   );
 }
 
-function GhostCable(props: {
+function CableSegment(props: {
   line: PathGridLine;
-  columns: number;
+  points: string;
 }): JSX.Element {
-  const points = createMemo(() => pathPoints(props.line.cells, props.columns));
   return (
-    <polyline
-      class={styles['ghost']}
-      stroke={pathColor(props.line.tone)}
-      data-ghost={props.line.id}
-      data-tone={props.line.tone}
-      points={points()}
-    />
-  );
-}
-
-function NumberlinkCable(props: {
-  line: PathGridLine;
-  columns: number;
-}): JSX.Element {
-  const points = createMemo(() => pathPoints(props.line.cells, props.columns));
-  const tip = createMemo(() =>
-    props.line.connected ? undefined : props.line.cells.at(-1)
-  );
-  return (
-    <g
-      data-tone={props.line.tone}
-      data-stitch={props.line.stitch}
-      style={{ '--path-color': pathColor(props.line.tone) }}
-      data-provisional={String(props.line.provisional === true)}
+    <Show
+      when={!props.line.ghost}
+      fallback={
+        <polyline
+          class={styles['ghost']}
+          stroke={pathColor(props.line.tone)}
+          data-ghost={props.line.id}
+          points={props.points}
+        />
+      }
     >
       <polyline
         class={styles['line']}
@@ -168,25 +155,48 @@ function NumberlinkCable(props: {
         data-tone={props.line.tone}
         data-connected={String(props.line.connected)}
         data-provisional={String(props.line.provisional === true)}
-        points={points()}
+        points={props.points}
       />
-
       <Show
-        when={props.line.stitch !== undefined && props.line.cells.length > 1}
+        when={props.line.stitch !== undefined && props.points.includes(' ')}
       >
         <path
           class={styles['thread']}
           stroke-dasharray={PATH_ART.stitches[props.line.stitch ?? 0]}
-          d={`M${points()}`}
+          d={`M${props.points}`}
         />
       </Show>
+    </Show>
+  );
+}
+
+function NumberlinkCable(props: {
+  line: PathGridLine;
+  board: PathGridBoardProps;
+}): JSX.Element {
+  const points = createMemo(() => runs(props.board, props.line.cells));
+  const tip = createMemo(() =>
+    props.line.connected || props.line.ghost
+      ? undefined
+      : props.line.cells.at(-1)
+  );
+  return (
+    <g
+      data-tone={props.line.tone}
+      data-stitch={props.line.stitch}
+      style={{ '--path-color': pathColor(props.line.tone) }}
+      data-provisional={String(props.line.provisional === true)}
+    >
+      <For each={points()} keyed={false}>
+        {(point) => <CableSegment line={props.line} points={point()} />}
+      </For>
       <Show when={tip() !== undefined}>
         <circle
           class={styles['tip']}
           data-loose-end={props.line.id}
           data-active={String(props.line.provisional === true)}
-          cx={pathX(tip() ?? 0, props.columns)}
-          cy={pathY(tip() ?? 0, props.columns)}
+          cx={center(props.board, tip() ?? 0).x}
+          cy={center(props.board, tip() ?? 0).y}
           r={props.line.provisional === true ? 26 : 18}
         />
       </Show>
@@ -198,7 +208,7 @@ function PathLines(props: { board: PathGridBoardProps }): JSX.Element {
   return (
     <svg
       class={styles['lines']}
-      viewBox={`0 0 ${props.board.columns * 100} ${props.board.rows * 100}`}
+      viewBox={`0 0 ${extent(props.board).width * 100} ${extent(props.board).height * 100}`}
       aria-hidden="true"
     >
       <For
@@ -207,17 +217,9 @@ function PathLines(props: { board: PathGridBoardProps }): JSX.Element {
         }
         each={props.board.lines}
       >
-        {(line) => (
-          <Show
-            when={line().ghost !== true}
-            fallback={
-              <GhostCable line={line()} columns={props.board.columns} />
-            }
-          >
-            <NumberlinkCable line={line()} columns={props.board.columns} />
-          </Show>
-        )}
+        {(line) => <NumberlinkCable line={line()} board={props.board} />}
       </For>
+      <TerrainMarks board={props.board} />
     </svg>
   );
 }
@@ -380,6 +382,18 @@ function createViewFocus(
   };
 }
 
+function gridKey(
+  props: PathGridBoardProps,
+  event: KeyboardEvent,
+  index: number
+): number | null {
+  if (props.terrain?.hex && !event.ctrlKey && !event.metaKey && !event.altKey) {
+    const diagonal = hexKey(props, index, event.key.toLowerCase());
+    if (diagonal !== null) return diagonal;
+  }
+  return cellGridStep(event, index, props);
+}
+
 function createCellKeys(
   props: PathGridBoardProps,
   controls: ReturnType<typeof boardControls>,
@@ -399,13 +413,14 @@ function createCellKeys(
       event.preventDefault();
       return;
     }
-    const next = cellGridStep(event, index, props);
+    const next = gridKey(props, event, index);
     if (next === null) return;
     event.preventDefault();
-    controls.viewport.reveal(next);
-    marks.focus(next);
-    view.focusCell(next);
     if (props.disabled !== true) props.onNavigate?.(next);
+    const target = props.traceFocus?.(next) ?? next;
+    controls.viewport.reveal(target);
+    marks.focus(target);
+    view.focusCell(target);
   };
 }
 
@@ -468,13 +483,13 @@ function createBoardIndexes(props: PathGridBoardProps) {
   return { cells, endpoints };
 }
 
-function pathGridStyle(columns: number, rows: number) {
+function pathGridStyle(size: ReturnType<typeof extent>) {
   return {
     '--path-canvas': PATH_ART.canvas,
     '--path-grid': PATH_ART.grid,
     '--path-diameter': `${PATH_ART.diameter}%`,
-    '--path-columns': columns,
-    '--path-rows': rows,
+    '--path-columns': size.width,
+    '--path-rows': size.height,
   };
 }
 
@@ -516,7 +531,8 @@ export function PathGridBoard(props: PathGridBoardProps): JSX.Element {
       data-input={input()}
       data-pannable={viewport.zoomed() ? '' : undefined}
       {...dataAttrs({ component: 'PathGridBoard' })}
-      style={pathGridStyle(props.columns, props.rows)}
+      data-hex={props.terrain?.hex ? '' : undefined}
+      style={pathGridStyle(extent(props))}
       onPointerDown={(event) => pointerDownOnBoard(event, navigation, setInput)}
       onKeyDown={(event) => keyDownOnBoard(event, view)}
       onPointerMove={navigation.move}

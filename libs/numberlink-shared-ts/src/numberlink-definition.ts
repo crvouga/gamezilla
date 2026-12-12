@@ -4,6 +4,7 @@ import {
   parseNumberlinkNotation,
 } from './numberlink-notation';
 import { definitionOfNotation } from './numberlink-notation-definition';
+import { terrainIssues } from './numberlink-terrain';
 import {
   accept,
   cellKey,
@@ -30,6 +31,17 @@ const pairSchema = z
 export const numberlinkDefinitionSchema = z
   .object({
     format: z.literal(1),
+    hex: z.boolean().optional(),
+    holes: z.array(cellSchema).max(400).optional(),
+    bridges: z.array(cellSchema).max(400).optional(),
+    portals: z
+      .array(z.tuple([cellSchema, cellSchema]))
+      .max(200)
+      .optional(),
+    walls: z
+      .array(z.tuple([cellSchema, cellSchema]))
+      .max(1200)
+      .optional(),
     width: z.number().int().min(2).max(20),
     height: z.number().int().min(2).max(20),
     coverage: z.enum(['all', 'pairs']),
@@ -137,7 +149,10 @@ export function validateNumberlinkDefinition(
         message: `${issue.path.join('.')}: ${issue.message}`,
       })),
     };
-  const issues = endpointIssues(parsed.data);
+  const issues = [
+    ...endpointIssues(parsed.data),
+    ...terrainIssues(parsed.data),
+  ];
   return issues.length === 0
     ? { valid: true, value: accept(parsed.data) }
     : { valid: false, issues };

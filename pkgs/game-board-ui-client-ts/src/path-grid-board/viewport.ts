@@ -4,6 +4,7 @@ import {
   type createPathGridPointer,
   type PathGridBoardProps,
 } from '../path-grid-pointer';
+import { center, extent } from './geometry';
 
 type Point = { x: number; y: number };
 const fit = { x: 0, y: 0, scale: 1 };
@@ -78,9 +79,11 @@ type Camera = ReturnType<typeof camera>;
 
 function cellCenter(view: Camera, board: PathGridBoardProps, cell: number) {
   const v = view.view();
+  const p = center(board, cell);
+  const size = extent(board);
   return {
-    x: v.x + (((cell % board.columns) + 0.5) / board.columns) * v.scale,
-    y: v.y + ((Math.floor(cell / board.columns) + 0.5) / board.rows) * v.scale,
+    x: v.x + (p.x / (100 * size.width)) * v.scale,
+    y: v.y + (p.y / (100 * size.height)) * v.scale,
   };
 }
 

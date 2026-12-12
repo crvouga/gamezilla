@@ -12,6 +12,7 @@ import {
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import type { JSX } from '@solidjs/web';
 import { createMemo } from 'solid-js';
+import { createLayout } from './numberlink-layout';
 
 type NumberlinkBoardProps = Pick<
   PathGridBoardProps,
@@ -20,6 +21,7 @@ type NumberlinkBoardProps = Pick<
   | 'rejected'
   | 'onActivate'
   | 'onNavigate'
+  | 'traceFocus'
   | 'onCellKey'
   | 'onTraceStart'
   | 'onTraceMove'
@@ -167,7 +169,10 @@ export function NumberlinkBoard(props: NumberlinkBoardProps): JSX.Element {
     )
   );
   const lines = createLines(props, connected);
-  const label = createCellLabels(props, connected);
+  const layout = createLayout(
+    () => props.definition,
+    createCellLabels(props, connected)
+  );
   return (
     <PathGridBoard
       columns={props.definition.width}
@@ -177,7 +182,9 @@ export function NumberlinkBoard(props: NumberlinkBoardProps): JSX.Element {
       testId="numberlink-board"
       endpoints={endpoints()}
       lines={lines()}
-      cellLabel={label}
+      cellLabel={layout.cellLabel}
+      terrain={layout.terrain()}
+      traceFocus={props.traceFocus}
       disabled={props.disabled}
       selectedCell={props.selectedCell}
       rejected={props.rejected}

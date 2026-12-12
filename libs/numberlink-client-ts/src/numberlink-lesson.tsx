@@ -2,6 +2,7 @@ import {
   type GameLesson,
   puzzleLessonStep,
 } from '@libs/how-to-play-client-ts/lesson';
+import { crossroads } from '@libs/numberlink-shared-ts/numberlink-crossroads';
 import { numberlinkPuzzleContent } from '@libs/numberlink-shared-ts/numberlink-puzzle-content';
 import {
   connectedPairs,
@@ -145,6 +146,12 @@ const threePairBoard: NumberlinkDefinition = {
 const threePairDefinition = JSON.stringify(threePairBoard);
 
 const rules = numberlinkPuzzleContent.rules;
+function tutorial(index: number): string {
+  const puzzle = crossroads.puzzles[index];
+  if (!puzzle) throw new Error('Missing Crossroads lesson');
+  return puzzle.definition;
+}
+
 export const numberlinkLesson: GameLesson = [
   puzzleLessonStep(rules, NumberlinkPlayer, {
     definition,
@@ -152,7 +159,7 @@ export const numberlinkLesson: GameLesson = [
     objective: () => t`Draw an unbroken path between a pair.`,
     title: () => t`Join matching numbers`,
     explanation: () =>
-      t`Connect each matching pair of numbers with an unbroken orthogonal path. Paths cannot branch or cross over one another.`,
+      t`On a square grid, draw horizontally and vertically. Paths can only cross at a bridge.`,
     prompt: () =>
       t`Join the 1s across the top row. Drag between them, or press Enter at a 1, use the arrows and press Enter again.`,
     success: () =>
@@ -219,5 +226,54 @@ export const numberlinkLesson: GameLesson = [
     success: () =>
       t`All three pairs connected with zero empty cells! Watching dead-end corners makes bigger boards easy to read.`,
     reachedGoal: (state) => rules.complete(threePairDefinition, state),
+  }),
+
+  puzzleLessonStep(rules, NumberlinkPlayer, {
+    definition: tutorial(1),
+    id: 'wall-detour',
+    title: () => t`Go around walls`,
+    objective: () => t`Find a detour for the 1s.`,
+    explanation: () =>
+      t`Bright bars block movement in both directions. On irregular boards, cutouts are outside the puzzle.`,
+    prompt: () =>
+      t`From the top left move down, right, up, right, down, right, up. Join the 2s across the bottom.`,
+    success: () => t`Both paths avoided every wall.`,
+    reachedGoal: (state) => rules.complete(tutorial(1), state),
+  }),
+  puzzleLessonStep(rules, NumberlinkPlayer, {
+    definition: tutorial(3),
+    id: 'two-lanes',
+    title: () => t`Cross a bridge`,
+    objective: () => t`Fill both lanes without turning.`,
+    explanation: () =>
+      t`Two different paths can share this cell. They must both go straight through it.`,
+    prompt: () => t`Connect the 1s vertically and the 2s horizontally.`,
+    success: () => t`Each pair kept its own lane.`,
+    reachedGoal: (state) => rules.complete(tutorial(3), state),
+  }),
+  puzzleLessonStep(rules, NumberlinkPlayer, {
+    definition: tutorial(4),
+    id: 'portal-jump',
+    title: () => t`Use a portal`,
+    objective: () => t`Carry a path between matching letters.`,
+    explanation: () =>
+      t`Entering a letter jumps to its twin. Lift and resume at the exit. Keyboard focus jumps automatically.`,
+    prompt: () =>
+      t`Start at the top right 2 and go left into A. Continue left from the other A. Run the 1s through the middle row.`,
+    success: () => t`You used both halves of the portal.`,
+    reachedGoal: (state) => rules.complete(tutorial(4), state),
+  }),
+  puzzleLessonStep(rules, NumberlinkPlayer, {
+    definition: tutorial(5),
+    id: 'six-neighbors',
+    title: () => t`Six directions`,
+    objective: () => t`Fill all three lanes of a hex bridge.`,
+    explanation: () =>
+      t`Hexagons connect across shared edges. Use left and right arrows, Q and E for upper diagonals, Z and C for lower diagonals.`,
+    prompt: () =>
+      t`Draw each pair through the center and out the opposite side.`,
+    success: () =>
+      t`All three lanes are full. Try Grand junction in the Crossroads pack.`,
+    reachedGoal: (state) => rules.complete(tutorial(5), state),
   }),
 ];
