@@ -25,6 +25,7 @@ export type GameSessionScreenViewProps = FrameReviewHandlers & {
   readonly title: JSX.Element;
   /** How the game is won, in one sentence; absent before there is a game. */
   readonly goal?: string | undefined;
+  readonly ruleReminder?: string | undefined;
   /**
    * Why a game of another game than the one opened is shown, while it is
    * unfinished: said on the lobby, and in the game menu while it is played.

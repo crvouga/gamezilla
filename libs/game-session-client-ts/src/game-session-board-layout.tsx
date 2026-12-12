@@ -16,6 +16,7 @@ import type {
   FramePlaceProps,
   FramePlayProps,
 } from './game-session-screen-view';
+import { SessionCoach } from './session-coach';
 import { createRailCommands } from './use-rail-commands';
 
 /** The title-row facts and exact watcher count. */
@@ -73,7 +74,6 @@ export function GameSessionBoardLayout(
   props: FramePlayProps & {
     readonly facts: JSX.Element;
     readonly statusLine: JSX.Element;
-    readonly coachLine?: JSX.Element;
     readonly statusSpokenOnly?: boolean | undefined;
     readonly primaryAction?: JSX.Element;
     readonly actions: JSX.Element;
@@ -113,7 +113,11 @@ export function GameSessionBoardLayout(
           </Show>
         }
         statusSpokenOnly={props.statusSpokenOnly}
-        coach={<Show when={active()}>{props.coachLine}</Show>}
+        coach={
+          <Show when={props.phase === 'active' && !session?.paused}>
+            <SessionCoach {...props} />
+          </Show>
+        }
         primaryAction={<Show when={active()}>{props.primaryAction}</Show>}
         actions={<Show when={active()}>{props.actions}</Show>}
         history={<FrameMovesCard {...props} />}

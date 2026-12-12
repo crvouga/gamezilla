@@ -102,23 +102,46 @@ test('the client revokes object URLs it no longer needs, and all on dispose', as
   const client = new TtsClient({
     apiUrl: 'https://api.test',
     objectStore: new ObjectStoreImplInMemory(),
-    fetch: async (input) =>
-      String(input).endsWith('/synthesize')
-        ? Response.json({
-            url: '/tts/a.mp3',
-            hash: 'a',
-            contentType: 'audio/mpeg',
-            cached: false,
-          })
-        : new Response(new ArrayBuffer(4), {
-            headers: { 'Content-Type': 'audio/mpeg' },
-          }),
+    fetch: async () =>
+      new Response(new ArrayBuffer(4), {
+        headers: { 'Content-Type': 'audio/mpeg' },
+      }),
   });
   const request = { text: 'hi', voice: Voices.David, format: 'mp3' as const };
   const urls: string[] = [];
   for (let play = 0; play < TTS_LIVE_OBJECT_URLS + 2; play++)
-    urls.push((await client.synthesize(request)).url);
+    urls.push((await client.loadRecording(request)).url);
   expect(revoked).toEqual(urls.slice(0, 2));
   client.dispose();
   expect(revoked.sort()).toEqual(urls.toSorted());
+});
+
+test('restart keeps complete recordings written ahead of an interrupted index', async () => {
+  const store = new ObjectStoreImplInMemory();
+  const cue = 'a'.repeat(32);
+  await store.put(cue, bytes(6), 'audio/mpeg');
+  for (const index of ['[]', '[broken']) {
+    await store.put(
+      TTS_AUDIO_INDEX_KEY,
+      new TextEncoder().encode(index),
+      'application/json'
+    );
+    const cache = new TtsAudioCache(store, LIMITS);
+    await cache.contains('missing');
+    await cache.settled();
+    expect(await cache.contains(cue)).toBe(true);
+    await cache.settled();
+  }
+});
+
+test('the cache rejects a recording truncated since the previous run', async () => {
+  const store = new ObjectStoreImplInMemory();
+  const first = new TtsAudioCache(store, LIMITS);
+  await first.write('cue', bytes(32), 'audio/mpeg');
+  await first.settled();
+  await store.put('cue', bytes(4), 'audio/mpeg');
+  const reopened = new TtsAudioCache(store, LIMITS);
+  expect(await reopened.contains('cue')).toBe(false);
+  expect(await reopened.contains('cue')).toBe(false);
+  await reopened.settled();
 });

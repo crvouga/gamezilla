@@ -76,10 +76,10 @@ function usePromoteStoredBrowse(
   createEffect(
     () => ({
       choice: stored.local(),
-      online: engine.status().online,
+      online: engine.status().online && !session?.readOnly,
       selected: selectedGame(),
       ready: stored.ready(),
-      following: session?.readOnly ?? false,
+      following: session?.following ?? false,
       synced: synced(),
     }),
     (now) => {
@@ -123,7 +123,7 @@ export function useOfflineGameBrowse(
   return {
     live,
     shownGame: () => {
-      if (session?.readOnly) return selectedGame();
+      if (session?.following) return selectedGame();
       const choice = local();
       if (choice.kind === 'list') return null;
       if (choice.kind === 'game') return choice.game;

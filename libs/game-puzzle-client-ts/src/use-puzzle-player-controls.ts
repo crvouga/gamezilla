@@ -2,11 +2,13 @@ import type { HintStage } from '@libs/game-puzzle-shared-ts/hint-stage';
 import { hintStageFromRoom } from '@libs/game-puzzle-shared-ts/hint-stage';
 import type { PuzzlePlayStatus } from '@libs/game-puzzle-shared-ts/play-attr';
 import { puzzleNavFromState } from '@libs/game-puzzle-shared-ts/puzzle-nav';
+import { lineLength } from '@libs/game-puzzle-shared-ts/step';
 import { puzzleLineLayout } from '@pkgs/turn-game-shared-ts/game-puzzles';
 import { type Accessor, createMemo } from 'solid-js';
 import { usePuzzleGame } from './puzzle-game-context';
 import { usePuzzlePlayerEffects } from './use-puzzle-player-effects';
 import { usePuzzlePlayerHandlers } from './use-puzzle-player-handlers';
+import { useIsPuzzleDriver } from './use-puzzle-space-role';
 
 type ControlsArgs = {
   puzzleId: Accessor<string>;
@@ -33,12 +35,7 @@ export function usePuzzlePlayerControls(args: ControlsArgs): {
   onSkip: () => void;
   onNext: () => void;
 } {
-  const firstSolveIdx = puzzleLineLayout(usePuzzleGame().game.puzzles).start;
-  usePuzzlePlayerEffects({
-    puzzleId: args.puzzleId,
-    solveIdx: args.solveIdx,
-    status: args.status,
-  });
+  const firstSolveIdx = usePlayFeedback(args);
   const hintStage = createMemo(() =>
     hintStageFromRoom({
       status: args.status(),
@@ -75,4 +72,19 @@ export function usePuzzlePlayerControls(args: ControlsArgs): {
     onSkip: handlers.onSkip,
     onNext: handlers.onNext,
   };
+}
+
+function usePlayFeedback(args: ControlsArgs) {
+  const { start: firstSolveIdx, solverStep } = puzzleLineLayout(
+    usePuzzleGame().game.puzzles
+  );
+  const driver = useIsPuzzleDriver();
+  usePuzzlePlayerEffects({
+    canCoach: () => driver() && !args.solutionRevealed(),
+    sequence: () => lineLength(args.moves()) > firstSolveIdx + solverStep,
+    puzzleId: args.puzzleId,
+    solveIdx: args.furthestSolveIdx,
+    status: args.status,
+  });
+  return firstSolveIdx;
 }
