@@ -96,7 +96,7 @@ describe('the TypeScript planner agrees with the proved Lean model', () => {
   test('candidate generation matches on every access path over three columns', () => {
     expect(build.ok, build.output).toBe(true);
     const paths = items(field(vectors, 'paths'), 'paths');
-    expect(paths.length).toBeGreaterThan(1000);
+    expect(paths.length).toBe(13 * 40 * 13);
     for (const row of paths) {
       const path = accessPathOf(row);
       expect(typescriptCandidate(path), JSON.stringify(path)).toEqual(
@@ -108,7 +108,7 @@ describe('the TypeScript planner agrees with the proved Lean model', () => {
   test('index coverage matches on every candidate shape, index and predicate', () => {
     expect(build.ok, build.output).toBe(true);
     const rows = items(field(vectors, 'serves'), 'serves');
-    expect(rows.length).toBeGreaterThan(10_000);
+    expect(rows.length).toBeGreaterThanOrEqual(12_096);
     for (const row of rows) {
       expect(typescriptServes(row), JSON.stringify(row)).toBe(
         flag(field(row, 'serves'), 'serves')

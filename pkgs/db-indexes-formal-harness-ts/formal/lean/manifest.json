@@ -1,6 +1,6 @@
 {
   "toolchain": "4.36.0",
-  "model": "Columns, tables and partial predicates are naturals; column 0 is the primary key. An access path is (table, equality columns, range columns, order columns, optional partial predicate). A candidate shape is the deduplicated equality set followed by the remaining range and order columns. An index serves a shape when tables match, its predicate is absent or equal, its first |eqs| columns are a permutation subset of the equality set and the next columns equal the ordered rest. The plan is fresh candidates (not served by a declared index) passed through a greedy keep-unless-served pass in an arbitrary order, then a redundancy prune in an arbitrary visit order, mirroring consolidateCandidates in @pkgs/db-indexes-root-shared-ts.",
+  "model": "Columns, tables and partial predicates are naturals; column 0 is the primary key. An access path is (table, equality columns, range columns, order columns, optional partial predicate). A candidate shape is the deduplicated equality set followed by the remaining range and order columns. The primary key still counts for leading-key detection and range constraints. An order-only primary key is a sync tie-break and adds no index column. An index serves a shape when tables match, its predicate is absent or equal, its first |eqs| columns are a permutation subset of the equality set and the next columns equal the ordered rest. The plan is fresh candidates (not served by a declared index) passed through a greedy keep-unless-served pass in an arbitrary order, then a redundancy prune in an arbitrary visit order, mirroring consolidateCandidates in @pkgs/db-indexes-root-shared-ts.",
   "theorems": [
     {
       "id": "IDX-LEAN-01",
@@ -101,7 +101,7 @@
       "claim": "Candidate generation never produces a shape whose first key column is the primary key."
     }
   ],
-  "conformance": "indexproofs/vectors.lean enumerates every access path over three columns with up to two equality, range and order columns, and every index of up to three columns over four, and the TypeScript test checks generateCandidates, keyServes and predicateServes agree with the Lean definitions on all of them.",
+  "conformance": "indexproofs/vectors.lean enumerates every access path over three columns with up to two equality columns, three range columns and two order columns, and every index of up to three columns over four, and the TypeScript test checks generateCandidates, keyServes and predicateServes agree with the Lean definitions on all of them.",
   "notProved": [
     "That the serves relation matches what the Postgres planner actually uses: the model is the planner's own rule, not Postgres semantics (cost-based choice, statistics, skip scans).",
     "SQL parsing: that parse-node-sql extracts the right access paths from a statement is tested, not proved.",
