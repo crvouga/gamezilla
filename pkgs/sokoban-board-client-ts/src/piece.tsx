@@ -12,9 +12,11 @@ function symbol(draw: () => JSX.Element) {
   };
 }
 
+const cargo = symbol(Freight);
+
 export const warehouseArt = {
   actor: symbol(Porter),
-  object: symbol(() => <Freight />),
-  settled: symbol(() => <Freight settled />),
+  object: cargo,
+  settled: cargo,
   goal: symbol(Dock),
 };

@@ -173,3 +173,14 @@ test('a board that fits the screen has no close view to start in', async () => {
   expect(small.board.getAttribute('aria-label')).toBe('Sokoban board');
   small.view.unmount();
 });
+
+test('a move button stops repeating when page visibility changes', async () => {
+  const { view, actions, time } = await player();
+  const button = view.getByTestId('sokoban-move-right');
+  fireEvent.pointerDown(button);
+  button.ownerDocument.dispatchEvent(new Event('visibilitychange'));
+  time.clock.advance(700);
+  flush();
+  expect(actions).toEqual(['r']);
+  expect(button.getAttribute('data-pressed')).toBe('false');
+});

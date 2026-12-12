@@ -26,7 +26,7 @@ export function Porter(): JSX.Element {
   );
 }
 
-export function Freight(props: { settled?: boolean }): JSX.Element {
+export function Freight(): JSX.Element {
   return (
     <g data-warehouse="freight">
       <rect
@@ -35,7 +35,8 @@ export function Freight(props: { settled?: boolean }): JSX.Element {
         width="38"
         height="38"
         rx="6"
-        fill={props.settled ? mint : amber}
+        data-frame=""
+        fill={amber}
       />
       <rect
         x="6"
@@ -44,20 +45,27 @@ export function Freight(props: { settled?: boolean }): JSX.Element {
         height="28"
         rx="2"
         fill={slate}
-        fill-opacity={props.settled ? 1 : 0.52}
+        data-panel=""
+        fill-opacity=".52"
       />
-      {props.settled ? (
-        <path
-          d="m11 20 6 6 12-13"
-          fill="none"
-          stroke={mint}
-          stroke-width="5"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        />
-      ) : (
-        <path d="M6 6l28 28M6 34 34 6" stroke={pine} stroke-width="5" />
-      )}
+
+      <path
+        data-delivered=""
+        display="none"
+        d="m11 20 6 6 12-13"
+        fill="none"
+        stroke={mint}
+        stroke-width="5"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      />
+
+      <path
+        data-brace=""
+        d="M6 6l28 28M6 34 34 6"
+        stroke={pine}
+        stroke-width="5"
+      />
     </g>
   );
 }

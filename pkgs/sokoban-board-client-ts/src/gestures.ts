@@ -56,12 +56,16 @@ class WarehouseInput {
   ) {
     this.camera = boardCamera(board);
   }
+  clearSwipe() {
+    delete this.board.dataset['swipe'];
+  }
   down = (event: PointerEvent) => {
     if (
       event.button !== 0 ||
       (event.target instanceof Element && event.target.closest('button'))
     )
       return;
+    this.clearSwipe();
     this.camera.measure();
     const point = pixel(event);
     this.contacts.set(event.pointerId, {
@@ -84,8 +88,19 @@ class WarehouseInput {
       this.pinch(previous, contact, contact === a ? b : a);
     } else if (this.canPan(contact)) {
       this.pan(previous, contact);
+    } else if (!this.inspecting && this.camera.read().scale === 1) {
+      this.previewSwipe(contact);
     }
   };
+  previewSwipe(contact: Contact) {
+    const direction = tileBoardSwipe(
+      contact.point.x - contact.origin.x,
+      contact.point.y - contact.origin.y
+    );
+    if (direction === null) this.clearSwipe();
+    else if (direction !== this.board.dataset['swipe'])
+      this.board.dataset['swipe'] = direction;
+  }
   pinch(previous: Point, contact: Contact, other: Contact) {
     const span = distance(previous, other.point);
     if (span > 0)
@@ -114,6 +129,7 @@ class WarehouseInput {
   release = (event: PointerEvent) => {
     const contact = this.contacts.get(event.pointerId);
     if (!contact) return;
+    this.clearSwipe();
     const wasInspecting = this.inspecting;
     this.contacts.delete(event.pointerId);
     if (this.contacts.size === 0) this.inspecting = false;
@@ -147,12 +163,15 @@ class WarehouseInput {
     if (index !== null) this.play.tap(index);
   }
   cancel = (event: PointerEvent) => {
-    if (this.contacts.delete(event.pointerId))
+    if (this.contacts.delete(event.pointerId)) {
+      this.clearSwipe();
       this.inspecting = this.contacts.size > 0;
+    }
   };
   wheel = (event: WheelEvent) => {
     if (!event.ctrlKey && this.camera.read().scale === 1) return;
     event.preventDefault();
+    this.clearSwipe();
     this.inspecting ||= this.contacts.size > 0;
     const box = this.camera.measure();
     const unit =
@@ -177,6 +196,7 @@ class WarehouseInput {
     if (target) {
       event.preventDefault();
       event.stopImmediatePropagation();
+      this.clearSwipe();
       this.inspecting ||= this.contacts.size > 0;
       if (this.camera.read().scale > 1) this.camera.move(center, target, 1);
       return;
@@ -185,18 +205,22 @@ class WarehouseInput {
     const factor = factors[event.key];
     if (factor === undefined) return;
     event.preventDefault();
+    this.clearSwipe();
     this.inspecting ||= this.contacts.size > 0;
     this.camera.move(center, center, factor);
   };
   resetContacts = () => {
+    this.clearSwipe();
     this.activePointers.clear();
     this.contacts.clear();
     this.inspecting = false;
   };
   register = (event: PointerEvent) => {
     this.activePointers.add(event.pointerId);
-    if (this.contacts.size && this.activePointers.size > 1)
+    if (this.contacts.size && this.activePointers.size > 1) {
+      this.clearSwipe();
       this.inspecting = true;
+    }
   };
   unregister = (event: PointerEvent) => {
     this.activePointers.delete(event.pointerId);

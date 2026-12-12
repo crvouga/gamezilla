@@ -39,17 +39,11 @@ export function createSokobanSteering(args: {
   };
   const steer = (direction: SokobanDirection, repeated = false): void => {
     if (args.readOnly?.()) return;
-    if (!args.disabled()) {
-      attempt(direction);
-      return;
+    if (!args.disabled()) attempt(direction);
+    else if (!repeated) {
+      if (queued().length >= QUEUE_LIMIT) setQueueOverflow(true);
+      else setQueued((waiting) => [...waiting, direction]);
     }
-    // Held steps expire with the press. Only deliberate steps survive a save.
-    if (repeated) return;
-    if (queued().length >= QUEUE_LIMIT) {
-      setQueueOverflow(true);
-      return;
-    }
-    setQueued((waiting) => [...waiting, direction]);
   };
   createEffect(
     () => [args.disabled(), args.position(), args.readOnly?.()] as const,

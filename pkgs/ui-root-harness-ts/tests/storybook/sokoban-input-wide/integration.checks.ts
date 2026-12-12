@@ -24,3 +24,27 @@ test('storybook integration: Sokoban wide touch pad keeps full targets and sends
   await counts(page, 2, 2);
   await capture(page, info, 'wide-touch');
 });
+
+test('storybook integration: Sokoban menu art matches the playing surface', async ({
+  page,
+}) => {
+  const symbol = async (part: string) =>
+    page
+      .locator(`[data-warehouse="${part}"]`)
+      .first()
+      .evaluate((element) => [
+        element.outerHTML,
+        ...Array.from(element.children, (child) => {
+          const paint = getComputedStyle(child);
+          return [paint.fill, paint.stroke, paint.fillOpacity, paint.display];
+        }),
+      ]);
+  await openSokoban(page, 'puzzle--fresh');
+  const cargo = await symbol('freight');
+  const goal = await symbol('dock');
+  await page.goto(
+    '/iframe.html?id=games-shared-game-tile--sokoban&viewMode=story'
+  );
+  expect(await symbol('freight')).toEqual(cargo);
+  expect(await symbol('dock')).toEqual(goal);
+});

@@ -92,3 +92,28 @@ test('without a sound theme the hold still magnifies and the swipe still steps',
   expect(moves).toEqual(['right']);
   expect(heard).toEqual([]);
 });
+
+test('swipe preview clears on reversal, cancellation, pinch and release', () => {
+  const { pointer, surface, moves } = warehouse(false);
+  pointer('pointerdown', 1, 50);
+  pointer('pointermove', 1, 90);
+  expect(surface.dataset['swipe']).toBe('right');
+  pointer('pointermove', 1, 51);
+  expect(surface.dataset['swipe']).toBeUndefined();
+  pointer('pointermove', 1, 10);
+  expect(surface.dataset['swipe']).toBe('left');
+  pointer('pointercancel', 1, 10);
+  expect(surface.dataset['swipe']).toBeUndefined();
+  pointer('pointerdown', 2, 50);
+  pointer('pointermove', 2, 90);
+  pointer('pointerdown', 3, 150);
+  expect(surface.dataset['swipe']).toBeUndefined();
+  pointer('pointerup', 3, 150);
+  pointer('pointerup', 2, 90);
+  expect(moves).toEqual([]);
+  pointer('pointerdown', 4, 50);
+  pointer('pointermove', 4, 90);
+  pointer('pointerup', 4, 90);
+  expect(surface.dataset['swipe']).toBeUndefined();
+  expect(moves).toEqual(['right']);
+});
