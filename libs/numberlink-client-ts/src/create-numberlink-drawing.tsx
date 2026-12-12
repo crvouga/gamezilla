@@ -1,6 +1,7 @@
 import {
   drawingReachedMatch,
   extendNumberlinkDrawing,
+  pathAt,
   reachedEndPlace,
   severedTails,
   startNumberlinkDrawing,
@@ -45,13 +46,11 @@ function pairAt(
   return (
     definition.pairs.find((pair) =>
       pair.endpoints.some((endpoint) => sameCell(endpoint, cell))
-    )?.id ??
-    state.paths.find((path) => path.cells.some((at) => sameCell(at, cell)))
-      ?.pairId
+    )?.id ?? pathAt(definition, state, cell)?.pairId
   );
 }
 
-function createRejection() {
+function createRejection(cue: ReturnType<typeof useUiCue>) {
   const [rejected, setRejected] = createSignal<{
     readonly cell: number;
     readonly count: number;
@@ -59,6 +58,7 @@ function createRejection() {
   return {
     rejected,
     reject: (cell: number): void => {
+      cue('drop-rejected');
       setRejected((previous) => ({ cell, count: (previous?.count ?? 0) + 1 }));
     },
   };
@@ -75,7 +75,7 @@ function createGesture(ports: DrawingPorts) {
     const action = shown();
     return action === null
       ? ports.state()
-      : previewNumberlinkAction(ports.state(), action);
+      : previewNumberlinkAction(ports.state(), action, ports.definition());
   });
   const severed = createMemo(() =>
     shown() === null ? [] : severedTails(ports.state(), preview())
@@ -136,7 +136,7 @@ function createDrawingCommands(
       ports.state(),
       cell(index)
     );
-    if (action === null) rejection.reject(index);
+
     drawing.set(action);
   };
   const finish = (): void => {
@@ -209,11 +209,15 @@ function createDrawingInput(
 export function createNumberlinkDrawing(ports: DrawingPorts) {
   const cue = useUiCue();
   const drawing = createGesture(ports);
-  const rejection = createRejection();
+  const rejection = createRejection(cue);
   const commands = createDrawingCommands(ports, drawing, rejection);
   const input = createDrawingInput(ports, drawing, commands, cue);
   return {
     gesture: drawing.shown,
+    traceFocus: (index: number) => {
+      const head = drawing.current()?.cells.at(-1);
+      return head ? head.y * ports.definition().width + head.x : index;
+    },
     preview: drawing.preview,
     severed: drawing.severed,
     rejected: () => rejection.rejected() ?? undefined,

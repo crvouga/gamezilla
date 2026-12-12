@@ -49,7 +49,7 @@ export async function reviseNumberlinkJourney(
     await openContentDetails(device);
     await contentInput(device, 'content-title', `Canyon ${host.runId}`);
     await openContentPlace(device, 'board');
-    await contentInput(device, 'numberlink-pair-label', 'B');
+    await contentInput(device, 'numberlink-pair-label', '18');
     const latest = await publishJourneyDraft(device, `Canyon ${host.runId}`);
     if (
       latest.documentId !== source.documentId ||
@@ -61,7 +61,7 @@ export async function reviseNumberlinkJourney(
     const label = await ui
       .get('numberlink-board-cell-0')
       .attribute('aria-label');
-    if (!label?.includes('endpoint B'))
+    if (!label?.includes('endpoint 18'))
       throw new Error(
         'The new publication did not include the changed drawing'
       );
