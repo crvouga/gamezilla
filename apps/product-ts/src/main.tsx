@@ -46,9 +46,13 @@ assert.ok(root !== null, 'root element is missing');
 
 function AppBoot(): JSX.Element {
   const offline = wallOfflineNetworkController();
+  const http = {
+    fetch: (input: RequestInfo | URL, init?: RequestInit) =>
+      globalThis.fetch(input, init),
+  };
   const env = wallClientEnv({
-    http: { fetch: (input, init) => globalThis.fetch(input, init) },
-    room: wallSpaceRoomTransport,
+    http,
+    room: wallSpaceRoomTransport(http.fetch),
     offline,
   });
   const opening = useBrowserOpening();

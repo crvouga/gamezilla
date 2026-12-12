@@ -96,6 +96,7 @@ function statementsOf(log: readonly string[]): string[] {
     .map((sql) => /'([^']+)'/.exec(sql)?.[1] ?? sql);
 }
 
+// regression: own-change-waits-behind-queued-reads
 describe('a change the person makes while screens are reading', () => {
   test('does not wait for the reads already queued', async () => {
     const db = await openRuntime();

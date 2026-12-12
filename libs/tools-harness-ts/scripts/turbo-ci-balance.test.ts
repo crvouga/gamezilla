@@ -31,6 +31,7 @@ test('the product type check and slow suites get separate runners before lighter
 test('a workspace lint cache miss spreads expensive checks and the remaining lint work', () => {
   const expensive = [
     '@apps/product-ts#lint',
+    '@libs/game-session-shared-ts#lint',
     '@libs/game-session-client-ts#lint',
     '@libs/game-matchmaking-client-ts#lint',
     '@libs/game-puzzle-client-ts#lint',
@@ -56,6 +57,7 @@ test('a workspace lint cache miss spreads expensive checks and the remaining lin
       { index: i + 1, total: expensive.length },
       {
         '@apps/product-ts#lint': 50,
+        '@libs/game-session-shared-ts#lint': 6,
       }
     )
   );
@@ -66,7 +68,7 @@ test('a workspace lint cache miss spreads expensive checks and the remaining lin
     const lintCount = shard.filter((task) =>
       task.taskId.endsWith('#lint')
     ).length;
-    expect([4, 5]).toContain(lintCount);
+    expect([3, 4]).toContain(lintCount);
   }
   expect(
     shards
