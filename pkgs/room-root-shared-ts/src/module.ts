@@ -12,11 +12,12 @@ export type RoomDefinition<
   C extends RoomCommandPayload = RoomCommandPayload,
   E extends RoomEvent = RoomEvent,
   Identity = unknown,
-> = {
+> = Pick<
+  RoomModule<S, C, E, Identity>,
+  'initial' | 'decide' | 'reduce' | 'audience'
+> & {
   readonly name: string;
-  readonly commands: Omit<RoomModule<S, C, E, Identity>['commands'], 'hash'> & {
-    readonly hash?: (state: S) => string;
-  };
+  readonly hash?: (state: S) => string;
   readonly effects?: Partial<RoomModule<S, C, E, Identity>['effects']>;
   readonly connections?: RoomModule<S, C, E, Identity>['connections'];
   readonly live?: RoomModule<S, C, E, Identity>['live'];
@@ -32,10 +33,13 @@ export function defineRoom<
 ): RoomModule<S, C, E, Identity> {
   return {
     name: assertRoomModuleName(definition.name),
-    commands: {
-      ...definition.commands,
-      hash: definition.commands.hash ?? hashRoomState,
-    },
+    initial: definition.initial,
+    decide: definition.decide,
+    reduce: definition.reduce,
+    ...(definition.audience === undefined
+      ? {}
+      : { audience: definition.audience }),
+    hash: definition.hash ?? hashRoomState,
     effects: {
       recover: definition.effects?.recover ?? (() => []),
       handlers: definition.effects?.handlers ?? [],

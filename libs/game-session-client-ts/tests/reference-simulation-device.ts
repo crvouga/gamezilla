@@ -3,13 +3,14 @@ import type { SimulationPresentation } from '@libs/game-session-client-ts/simula
 import { GameSessionsAttr } from '@libs/game-session-shared-ts/game-session-state';
 import { CheckpointLocalSimulation } from '@libs/game-session-shared-ts/simulation-session-state';
 import { SpaceDeviceControlAttr } from '@libs/spaces-shared-ts/space-device-control';
+import { readable } from '@pkgs/room-root-client-ts/room-client';
 import type { RoomLiveState } from '@pkgs/room-root-shared-ts/live-state';
 import { createTurnGames } from '@pkgs/turn-game-shared-ts/game-rules';
 import { raceGame } from './reference-race-game';
 import { virtualFrames } from './virtual-frames';
 
 type Options = Parameters<typeof connectRoomSimulation>[0];
-type Message = Parameters<Options['room']['sendSignal']>[0];
+type Message = Parameters<Options['room']['live']['send']>[0];
 
 import type { DeviceSimulation } from './reference-device-simulation';
 export class SimulationDevice {
@@ -28,34 +29,39 @@ export class SimulationDevice {
     private readonly rig: DeviceSimulation,
     private readonly clientId: string
   ) {
+    const watch = (listener: () => void) => {
+      rig.changed.add(listener);
+      return () => {
+        rig.changed.delete(listener);
+      };
+    };
     this.room = {
-      getSnapshot: () => rig.state,
-      subscribe: (listener) => {
-        rig.changed.add(listener);
-        return () => {
-          rig.changed.delete(listener);
-        };
+      state: readable(() => rig.state, watch),
+      status: readable(() => rig.status, watch),
+      live: {
+        watch: (listener) => {
+          rig.receivers.add(listener);
+          return () => {
+            rig.receivers.delete(listener);
+          };
+        },
+        send: (message) => {
+          this.sent.push(message);
+          rig.emit(message);
+          return rig.nextId();
+        },
       },
-      subscribeSignal: (listener) => {
-        rig.receivers.add(listener);
-        return () => {
-          rig.receivers.delete(listener);
-        };
-      },
-      sendSignal: (message) => {
-        this.sent.push(message);
-        rig.emit(message);
-        return rig.nextId();
-      },
-      dispatch: (message) => this.dispatch(message),
-      flushIo: () => Promise.resolve(),
-      loadLiveState: () => {
-        this.loadCount++;
-        return this.load();
-      },
-      saveLiveState: (message) => {
-        this.saved.push(message);
-        return Promise.resolve(true);
+      command: (message) => ({ id: this.dispatch(message), error: null }),
+      persistence: {
+        flush: () => Promise.resolve(),
+        load: () => {
+          this.loadCount++;
+          return this.load();
+        },
+        save: (message) => {
+          this.saved.push(message);
+          return Promise.resolve(true);
+        },
       },
     };
   }

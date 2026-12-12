@@ -20,7 +20,6 @@ import {
   useOptionalFramePort,
   useOptionalVisibilityPort,
 } from '@pkgs/clock-client-ts/solid';
-import { RoomMetaAttr } from '@pkgs/room-root-client-ts/room-meta';
 import { useSpaceSessionStatus } from '@pkgs/space-ui-client-ts/space-shell';
 import { useTurnGames } from '@pkgs/turn-game-client-ts/turn-games-context';
 import type { GameSimulationControls } from '@pkgs/turn-game-shared-ts/game-presentation';
@@ -65,6 +64,15 @@ type PresentationWiring = {
   readonly setShown: (value: SimulationPresentation) => void;
 };
 
+function watchMatchRoom(room: MatchRoomClient, listener: () => void) {
+  const stopState = room.state.watch(listener);
+  const stopSync = room.status.watch((status) => status.isSynced, listener);
+  return () => {
+    stopState();
+    stopSync();
+  };
+}
+
 function connectPresentation(wiring: PresentationWiring): () => void {
   const {
     live,
@@ -86,7 +94,7 @@ function connectPresentation(wiring: PresentationWiring): () => void {
   const acceptedRoom = () =>
     matchingMultiplayerRoomGame(
       untrack(current),
-      matchRoomGame(live.getSnapshot())
+      matchRoomGame(live.state.read())
     );
   const connection = connectSimulationPresentation({
     simulation: definition,
@@ -102,12 +110,10 @@ function connectPresentation(wiring: PresentationWiring): () => void {
     ...(visibilityPort === undefined ? {} : { visibility: visibilityPort }),
     generation: () => executionGeneration(acceptedRoom()?.execution),
     isReady: () =>
-      untrack(online) &&
-      acceptedRoom() !== null &&
-      RoomMetaAttr.isSynced.from(live.getSnapshot()),
-    send: live.sendSignal.bind(live),
-    subscribeSignal: live.subscribeSignal.bind(live),
-    subscribeRoom: live.subscribe.bind(live),
+      untrack(online) && acceptedRoom() !== null && live.status.read().isSynced,
+    send: live.live.send,
+    subscribeSignal: live.live.watch,
+    subscribeRoom: (listener) => watchMatchRoom(live, listener),
     changed: setShown,
     measure: simulationReplicaMeasures('matched'),
     framed: simulationFrameMeasures('matched'),

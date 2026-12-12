@@ -52,6 +52,7 @@ export async function processRoomCommand(
   if (conn === undefined) return;
   const commandId = args.parsed.id;
   const prior = await args.storage.getDedupOutcome(args.topic, commandId);
+  if (args.connections.get(conn.id) !== conn) return;
   if (prior !== null && conn.view.mode !== 'presence') {
     sendDedupReplay(conn.send, commandId, prior, args.view(conn));
     return;
@@ -87,6 +88,7 @@ async function refuseUnadmitted(
   command: RoomCommand
 ): Promise<boolean> {
   const denied = await args.authorize(command, conn.grants);
+  if (args.connections.get(conn.id) !== conn) return true;
   if (refuseConnectionCommand(conn, args.connections, command.id)) return true;
   const refusal = sessionDenial(denied, conn.grants, args.now());
   if (refusal === null) return false;

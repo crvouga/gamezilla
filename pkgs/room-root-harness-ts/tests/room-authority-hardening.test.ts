@@ -48,7 +48,7 @@ describe('a client cannot claim an id the room mints for itself', () => {
     const rig = await startServer();
     connectPerson(rig, 'alice');
     expect(parseClientToServerWire({ ...addOneCommand(id) })).toBeNull();
-    await rig.server.handleClientMessage('alice', 'alice', addOneCommand(id));
+    await rig.server.peer('alice', 'alice').receive(addOneCommand(id));
     expect(readTally(rig.server.getCommittedState())).toBe(0);
     expect(rig.storage.dedup.size).toBe(0);
     expect(rig.storage.entries).toHaveLength(0);
@@ -60,7 +60,7 @@ describe('a client cannot claim an id the room mints for itself', () => {
     const alice = connectPerson(rig, 'alice');
     const before = alice.frames.length;
     const id = 'x'.repeat(MAX_WIRE_ID_LENGTH + 1);
-    await rig.server.handleClientMessage('alice', 'alice', addOneCommand(id));
+    await rig.server.peer('alice', 'alice').receive(addOneCommand(id));
     expect(alice.frames).toHaveLength(before);
     expect(rig.storage.dedup.size).toBe(0);
   });
@@ -87,8 +87,8 @@ describe('a client cannot claim an id the room mints for itself', () => {
     const rig = await startServer();
     connectPerson(rig, 'alice');
     const id = '0b9c7f5e-1a6d-4c1e-9d3a-5f7e8c2b4a10';
-    await rig.server.handleClientMessage('alice', 'alice', addOneCommand(id));
-    await rig.server.handleClientMessage('alice', 'alice', addOneCommand(id));
+    await rig.server.peer('alice', 'alice').receive(addOneCommand(id));
+    await rig.server.peer('alice', 'alice').receive(addOneCommand(id));
     expect(readTally(rig.server.getCommittedState())).toBe(1);
   });
 });
@@ -102,12 +102,12 @@ describe('only the room itself can act as the room', () => {
     // regression: room-connection-registers-as-system-identity
     const rig = await startServer();
     expect(() =>
-      rig.server.registerConnection(
-        'mallory',
-        dropMessage,
-        { id: identity, clientId: 'phone' },
-        { grants: [] }
-      )
+      rig.server.attach({
+        id: 'mallory',
+        send: dropMessage,
+        actor: { id: identity, clientId: 'phone' },
+        ...{ grants: [] },
+      })
     ).toThrow(/reserved/i);
     expect(rig.server.hasConnection('mallory')).toBe(false);
     expect(rig.server.getRoster()).toEqual([]);
@@ -123,11 +123,7 @@ describe('only the room itself can act as the room', () => {
       },
     });
     connectPerson(rig, 'mallory', [ROOM_SERVICE_GRANT, 'lead']);
-    await rig.server.handleClientMessage(
-      'mallory',
-      'mallory',
-      addOneCommand('probe')
-    );
+    await rig.server.peer('mallory', 'mallory').receive(addOneCommand('probe'));
     expect(seen).toEqual([['lead']]);
   });
 
@@ -137,7 +133,7 @@ describe('only the room itself can act as the room', () => {
     connectPerson(rig, 'alice');
     connectPerson(rig, 'bob');
     expect(() =>
-      rig.server.handleClientMessage('alice', 'bob', addOneCommand('forged'))
+      rig.server.peer('alice', 'bob').receive(addOneCommand('forged'))
     ).toThrow(/identity/i);
     expect(rig.storage.entries).toHaveLength(0);
     expect(rig.storage.dedup.size).toBe(0);
@@ -151,13 +147,11 @@ describe('a sync request costs a bounded read', () => {
     const alice = connectPerson(rig, 'alice');
     const total = MAX_WELCOME_ENTRIES_PER_FRAME + 40;
     for (let i = 0; i < total; i += 1)
-      await rig.server.handleClientMessage(
-        'alice',
-        'alice',
-        addOneCommand(`c${String(i)}`)
-      );
+      await rig.server
+        .peer('alice', 'alice')
+        .receive(addOneCommand(`c${String(i)}`));
     rig.storage.loadRequests.length = 0;
-    await rig.server.handleClientMessage('alice', 'alice', {
+    await rig.server.peer('alice', 'alice').receive({
       v: WIRE_VERSION,
       kind: ROOM_WIRE_KIND.sync,
       fromSeq: 0,
@@ -213,14 +207,38 @@ describe('a decided command keeps its outcome while the authority is away', () =
     });
     connectPerson(rig, 'alice', ['lead']);
     const guest = connectPerson(rig, 'bob');
-    await rig.server.handleClientMessage('bob', 'bob', addOneCommand('first'));
-    rig.server.unregisterConnection('alice');
+    await rig.server.peer('bob', 'bob').receive(addOneCommand('first'));
+    rig.server.detach('alice');
     guest.frames.length = 0;
-    await rig.server.handleClientMessage('bob', 'bob', addOneCommand('first'));
+    await rig.server.peer('bob', 'bob').receive(addOneCommand('first'));
     expect(framesOfKind(guest.frames, ROOM_WIRE_KIND.rejected)).toEqual([]);
     expect(framesOfKind(guest.frames, ROOM_WIRE_KIND.committed)).toHaveLength(
       1
     );
     expect(readTally(rig.server.getCommittedState())).toBe(1);
   });
+});
+
+test('reusing a connection ID cannot transfer queued commands or close the replacement peer', async () => {
+  const { server, storage } = await startServer();
+  const old = server.attach({
+    id: 'tab',
+    actor: { id: 'alice', clientId: 'old' },
+    send: () => {},
+  });
+  const queued = old.receive(addOneCommand('queued'));
+  old.close();
+  const current = server.attach({
+    id: 'tab',
+    actor: { id: 'bob', clientId: 'new' },
+    send: () => {},
+  });
+  old.close();
+  await queued;
+  await old.receive(addOneCommand('stale'));
+  expect(storage.entries).toHaveLength(0);
+  await current.receive(addOneCommand('current'));
+  expect(storage.entries).toHaveLength(1);
+  current.close();
+  server.dispose();
 });

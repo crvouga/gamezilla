@@ -31,7 +31,7 @@ async function localHybrid() {
   await local.flush();
   const current = () =>
     present(
-      GameSessionsAttr.from(alice.getSnapshot()).current,
+      GameSessionsAttr.from(alice.state.read()).current,
       'current game session'
     );
   return { rig, alice, local, errors, current };
@@ -107,7 +107,7 @@ test('an offline turn saves current live progress before its choice and replays 
       rig.transports.get('alice'),
       "rig.transports.get('alice')"
     ).connect();
-    await alice.untilSynced();
+    await alice.whenReady();
     await rig.settle();
     await local.flush();
     expect(rig.current().fen).toBe(current().fen);

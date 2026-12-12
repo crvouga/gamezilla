@@ -9,31 +9,27 @@ import { GameSessionsAttr } from './game-session-state';
 import type { LocalSimulationRoom } from './simulation-local-session';
 import { CheckpointLocalSimulation } from './simulation-session-state';
 
-export type LocalSimulationRefusal = (snapshot: RoomState) => string;
-
 export function dispatchLocalSimulation(
   room: LocalSimulationRoom,
-  message: Message,
-  refusal: LocalSimulationRefusal
+  message: Message
 ): void {
-  const id = room.dispatch(message);
+  const { id, error } = room.command(message);
   if (id === null)
     throw new Error(
-      refusal(room.getSnapshot()) ||
+      (error && 'reason' in error && error.reason) ||
         'the game could not be saved; reopen it to try again'
     );
-  const notice = GameSessionNoticeAttr.from(room.getSnapshot());
+  const notice = GameSessionNoticeAttr.from(room.state.read());
   if (notice.commandId === id && notice.reason !== '')
     throw new Error(notice.reason);
 }
 
 export function checkpointLocalProgress(options: {
   readonly room: LocalSimulationRoom;
-  readonly refusal: LocalSimulationRefusal;
   readonly projected: RoomState;
   readonly clock: Clock;
 }): void {
-  const before = GameSessionsAttr.from(options.room.getSnapshot()).current;
+  const before = GameSessionsAttr.from(options.room.state.read()).current;
   const current = GameSessionsAttr.from(options.projected).current;
   if (
     before?.status !== 'active' ||
@@ -52,20 +48,18 @@ export function checkpointLocalProgress(options: {
       execution: current.execution,
       previousEpoch: current.execution.epoch,
       at: Math.floor(options.clock.now()),
-    }),
-    options.refusal
+    })
   );
 }
 
 export function chooseLocalSimulation(options: {
   readonly room: LocalSimulationRoom;
-  readonly refusal: LocalSimulationRefusal;
   readonly choice: GameSessionChoice;
   readonly projected: RoomState;
   readonly clock: Clock;
 }): void {
-  const { room, choice, refusal } = options;
-  const before = GameSessionsAttr.from(room.getSnapshot()).current;
+  const { room, choice } = options;
+  const before = GameSessionsAttr.from(room.state.read()).current;
   const current = GameSessionsAttr.from(options.projected).current;
   const at = Math.floor(options.clock.now());
   let revision = choice.revision;
@@ -83,17 +77,15 @@ export function chooseLocalSimulation(options: {
         execution: current.execution,
         previousEpoch: current.execution.epoch,
         at,
-      }),
-      refusal
+      })
     );
     revision = present(
-      GameSessionsAttr.from(room.getSnapshot()).current,
-      'GameSessionsAttr.from(room.getSnapshot()).current'
+      GameSessionsAttr.from(room.state.read()).current,
+      'GameSessionsAttr.from(room.state.read()).current'
     ).revision;
   }
   dispatchLocalSimulation(
     room,
-    ChangeLocalGameSession({ choice: { ...choice, revision }, at }),
-    refusal
+    ChangeLocalGameSession({ choice: { ...choice, revision }, at })
   );
 }

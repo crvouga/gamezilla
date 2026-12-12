@@ -12,9 +12,9 @@ import {
 
 const crash: Assert = Assert.crash();
 
-export function addRoomConnection(
-  connections: Map<string, RoomConnection>,
-  connection: RoomConnection
+export function addRoomConnection<T extends RoomConnection>(
+  connections: Map<string, T>,
+  connection: T
 ): void {
   const actor = connection.actor;
   crash.ok(!connections.has(connection.id), 'duplicate connection id', {
