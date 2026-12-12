@@ -13,7 +13,7 @@ import type {
   SpaceGameResult,
   SpaceInGameAside,
   SpacePerson,
-  SpaceRole,
+  SpaceViewerCan,
 } from '../space-types';
 import { SpaceActionBar } from './space-action-bar';
 import styles from './space-in-game-template.module.css';
@@ -28,7 +28,8 @@ export {
 export type SpaceInGameTemplateProps = SpaceScreenChrome & {
   /** The game being played: its `play` fills the stage. */
   game: SpaceGame & { play: SpaceGamePlay };
-  role: SpaceRole;
+  /** What the viewer may do in the space. */
+  can: SpaceViewerCan;
   /** Everyone in the space; the game gives each a color, turn and data. */
   people: readonly SpacePerson[];
   /**
@@ -102,7 +103,7 @@ function InGameStage(props: SpaceInGameTemplateProps): JSX.Element {
       <div class={styles['players']}>
         <SpacePeople
           people={props.people}
-          viewer={props.role}
+          can={props.can}
           phase="inGame"
           seat={play().seat}
           gameActions={play().personActions}
@@ -146,7 +147,6 @@ export function SpaceInGameTemplate(
     <SpaceShell
       spaceName={props.spaceName}
       title={props.title ?? props.game.name}
-      role={props.role}
       onBack={props.onBack}
       backLabel={props.backLabel}
       backDisabled={props.backDisabled}

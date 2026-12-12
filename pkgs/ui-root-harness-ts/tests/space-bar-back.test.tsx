@@ -6,8 +6,6 @@ import { StatusIconSlot } from '@pkgs/ui-root-client-ts/status-icon-slot';
 import { fireEvent, within } from '@solidjs/testing-library';
 import { renderUi } from './render';
 
-const role = 'host' as const;
-
 function mountBar(width: number, onBack: () => void) {
   return renderUi(
     () => (
@@ -20,7 +18,6 @@ function mountBar(width: number, onBack: () => void) {
         <SpaceShell
           spaceName="Game night"
           title="Pick a game"
-          role={role}
           onBack={onBack}
           onMembers={mock()}
           onSettings={mock()}

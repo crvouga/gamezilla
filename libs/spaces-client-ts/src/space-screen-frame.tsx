@@ -39,7 +39,6 @@ export function SpaceScreenFrame(props: {
         <SpaceShell
           spaceName={chrome.spaceName}
           title={chrome.title}
-          role={chrome.role}
           onBack={chrome.onBack}
           backLabel={chrome.backLabel}
           backDisabled={chrome.backDisabled}

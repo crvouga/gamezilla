@@ -1,9 +1,9 @@
 import { expect, within } from 'storybook/test';
-import type { SpaceRole } from '../../src/space-types';
 import type {
   SpaceExampleGameKey,
   SpaceExamplePlayKey,
 } from './space-example-games';
+import type { SpaceStoryViewpoint } from './space-story-viewpoint';
 
 export const SPACE_STORY_GAMES = [
   'light-cycles',
@@ -17,11 +17,14 @@ export type SpaceStoryGame = (typeof SPACE_STORY_GAMES)[number];
 
 export type SpaceStoryPlayGame = Exclude<SpaceStoryGame, 'chess'>;
 
-export const SPACE_STORY_ROLES: readonly SpaceRole[] = ['host', 'guest'];
+export const SPACE_STORY_ROLES: readonly SpaceStoryViewpoint[] = [
+  'host',
+  'guest',
+];
 
 export type SpaceMatrix = {
   readonly games: readonly SpaceStoryGame[];
-  readonly roles: readonly SpaceRole[];
+  readonly roles: readonly SpaceStoryViewpoint[];
 };
 
 export function spaceStoryGame(
@@ -33,7 +36,7 @@ export function spaceStoryGame(
 
 export function spaceStoryRole(
   globals: Readonly<Record<string, unknown>>
-): SpaceRole {
+): SpaceStoryViewpoint {
   return globals['spaceRole'] === 'host' ? 'host' : 'guest';
 }
 
@@ -58,7 +61,7 @@ export const SPACE_STORY_PLAY_FIXTURE: Readonly<
 
 export async function expectSpaceBarActions(
   canvasElement: HTMLElement,
-  role: SpaceRole
+  role: SpaceStoryViewpoint
 ): Promise<void> {
   const bar = within(within(canvasElement).getByRole('banner'));
   const destructive = role === 'host' ? 'Stop space' : 'Leave space';
