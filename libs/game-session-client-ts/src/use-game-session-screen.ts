@@ -233,12 +233,10 @@ function leavingSetup(leaving: {
   readonly current: Accessor<GameSession | null>;
   readonly canCancel: Accessor<boolean>;
   readonly cancel: () => Promise<void>;
-  readonly back: () => void;
 }) {
   return async (): Promise<void> => {
     if (leaving.current()?.status === 'configuring' && leaving.canCancel())
       await leaving.cancel().catch(() => undefined);
-    leaving.back();
   };
 }
 
@@ -355,7 +353,6 @@ export function useGameSessionScreen(
       current,
       canCancel: permissions.canCancel,
       cancel: () => choices.choose({ operation: 'cancel' }),
-      back,
     }),
     openHistory,
   };

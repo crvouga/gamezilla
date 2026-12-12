@@ -1,6 +1,6 @@
 import { afterEach, expect, test } from 'bun:test';
 import { cleanup, screen } from '@solidjs/testing-library';
-import { mountPlaces } from './multiplayer-places-fixture';
+import { mountScreen } from './matchmaking-screen-fixture';
 
 afterEach(cleanup);
 
@@ -11,35 +11,8 @@ const YOU = {
   name: <span data-testid="you-name">River</span>,
 };
 
-test('a timed game puts its chosen clock as one row directly over Find, in the dock', () => {
-  for (const width of WIDTHS) {
-    const { container } = mountPlaces({
-      stage: 'idle',
-      width,
-      props: { find: { players: 2, timed: true, timeControl: '3+2' } },
-    });
-    const dock = container.querySelector('[data-component="GameLobbyDock"]');
-    const row = screen.getByTestId('multiplayer-open-time-control');
-    const find = screen.getByTestId('multiplayer-find');
-    expect(dock?.contains(row)).toBe(true);
-    expect(row.textContent).toContain('3 min');
-    expect(row.textContent).toContain('Blitz');
-    expect(row.getAttribute('aria-label')).toContain('Time control');
-    const choice = screen.getByTestId('multiplayer-time-control-choice');
-    expect(choice.nextElementSibling).toBe(find);
-    expect(
-      container.querySelectorAll(
-        '[data-testid="multiplayer-open-time-control"]'
-      )
-    ).toHaveLength(1);
-    row.click();
-    expect(screen.queryByTestId('multiplayer-find')).toBeNull();
-    cleanup();
-  }
-});
-
 test('an untimed game has no clock row and no fake clock', () => {
-  const { container } = mountPlaces({
+  const { container } = mountScreen({
     stage: 'idle',
     props: { find: { players: 2, timed: false, timeControl: '5+0' } },
   });
@@ -51,10 +24,9 @@ test('an untimed game has no clock row and no fake clock', () => {
   expect(container.querySelector('[data-component="GameClock"]')).toBeNull();
 });
 
-test('the time-control place marks the chosen control pressed and no other', () => {
-  mountPlaces({
+test('the inline clocks mark the chosen control pressed and no other', () => {
+  mountScreen({
     stage: 'idle',
-    open: 'time-control',
     props: { find: { players: 2, timed: true, timeControl: '3+2' } },
   });
   const pressed = [
@@ -67,7 +39,7 @@ test('the time-control place marks the chosen control pressed and no other', () 
 
 test('a search is a state on the board place, over the person and their clock, with Stop in the dock', () => {
   for (const width of WIDTHS) {
-    const { container } = mountPlaces({
+    const { container } = mountScreen({
       stage: 'searching',
       width,
       props: {
@@ -105,7 +77,7 @@ test('a search is a state on the board place, over the person and their clock, w
 });
 
 test('an untimed search says untimed once and shows no clock on the seat', () => {
-  const { container } = mountPlaces({
+  const { container } = mountScreen({
     stage: 'searching',
     props: {
       you: YOU,
@@ -125,7 +97,7 @@ test('an untimed search says untimed once and shows no clock on the seat', () =>
 });
 
 test('offline, the search holds still: a still mark, its words, and Stop held back', () => {
-  const { container } = mountPlaces({
+  const { container } = mountScreen({
     stage: 'searching',
     props: { you: YOU, online: false },
   });

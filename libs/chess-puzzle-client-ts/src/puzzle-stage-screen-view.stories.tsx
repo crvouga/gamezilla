@@ -89,11 +89,6 @@ export const Hint: Story = {
   },
 };
 
-/** Rated puzzles are limited: the settings row says how many are left today. */
-export const RatedAllowance: Story = {
-  args: { allowanceLabel: '2 rated puzzles remaining today' },
-};
-
 /** A repeat of a puzzle already rated: the status line says it is unrated. */
 export const UnratedRepeat: Story = { args: { ratingChange: 'unrated' } };
 
@@ -139,33 +134,5 @@ export const AskForHint: Story = {
       await canvas.findByTestId('chess-puzzle-action-hint')
     );
     await expect(args.onHint).toHaveBeenCalled();
-  },
-};
-
-/** "Look back" opens the line, where the moves are stepped through. */
-export const LookBack: Story = {
-  play: async ({ args, canvasElement }) => {
-    const canvas = within(canvasElement);
-    await userEvent.click(await canvas.findByTestId('chess-puzzle-line-open'));
-    await expect(args.onOpen).toHaveBeenCalledWith({ screen: 'line' });
-    await expect(
-      await canvas.findByTestId('chess-puzzle-move-nav-back')
-    ).toBeVisible();
-    await expect(canvas.queryByTestId('chess-puzzle-action-hint')).toBeNull();
-  },
-};
-
-/** The settings row opens the puzzle settings, and Done returns to the board. */
-export const OpenSettings: Story = {
-  play: async ({ args, canvasElement }) => {
-    const canvas = within(canvasElement);
-    await userEvent.click(
-      await canvas.findByTestId('chess-puzzle-feed-summary')
-    );
-    await expect(args.onOpen).toHaveBeenCalledWith({ screen: 'feed' });
-    await userEvent.click(await canvas.findByTestId('chess-puzzle-feed-done'));
-    await expect(
-      await canvas.findByTestId('chess-puzzle-action-hint')
-    ).toBeVisible();
   },
 };

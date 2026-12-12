@@ -32,16 +32,6 @@ type StartProps = {
    * stays in view after the notice is dismissed.
    */
   readonly offline?: boolean | undefined;
-  /**
-   * A seat the viewer may fill is what holds the game back: the way to fill
-   * it (its label says how) leads, and readiness stays a quiet command.
-   */
-  readonly fillSeat?: FrameFillSeat | undefined;
-};
-
-export type FrameFillSeat = {
-  readonly invite: boolean;
-  readonly onOpen: () => void;
 };
 
 function mustArrange(props: StartProps): boolean {
@@ -76,8 +66,6 @@ function startsAtOnce(props: StartProps): boolean {
  * they are not; taking it back is an outlined one of the same size once they are.
  */
 export function FrameReadinessButton(props: StartProps): JSX.Element {
-  const quiet = (ready: boolean): boolean =>
-    ready || props.fillSeat !== undefined;
   return (
     <Show when={startsAtOnce(props) ? null : props.start.readiness}>
       {(readiness) => (
@@ -88,7 +76,7 @@ export function FrameReadinessButton(props: StartProps): JSX.Element {
             </Show>
           }
           dataSet={{ testid: 'game-session-ready' }}
-          variant={quiet(readiness().ready) ? 'outline' : 'solid'}
+          variant={readiness().ready ? 'outline' : 'solid'}
           size="lg"
           disabled={!readiness().ready && readiness().blocked}
           operation={() =>
@@ -107,8 +95,7 @@ function StartButton(props: StartProps): JSX.Element {
     <Show
       when={
         props.start.canStart &&
-        (!mustGetReady(props.start) || startsAtOnce(props)) &&
-        props.fillSeat === undefined
+        (!mustGetReady(props.start) || startsAtOnce(props))
       }
     >
       <GameActionButton
@@ -132,24 +119,6 @@ function StartButton(props: StartProps): JSX.Element {
   );
 }
 
-function FillSeatButton(props: { readonly fill: FrameFillSeat }): JSX.Element {
-  const title = (): JSX.Element =>
-    props.fill.invite ? (
-      <Trans>Invite a player</Trans>
-    ) : (
-      <Trans>Choose who sits here</Trans>
-    );
-  return (
-    <Button
-      title={title()}
-      variant="solid"
-      size="lg"
-      onClick={() => props.fill.onOpen()}
-      dataSet={{ testid: 'game-session-fill-seat' }}
-    />
-  );
-}
-
 function ReadinessCommand(props: StartProps): JSX.Element {
   return (
     <Show
@@ -158,7 +127,7 @@ function ReadinessCommand(props: StartProps): JSX.Element {
     >
       <Button
         title={<Trans>Arrange your setup</Trans>}
-        variant={props.fillSeat === undefined ? 'solid' : 'outline'}
+        variant="solid"
         size="lg"
         onClick={() => props.onArrange?.()}
         dataSet={{ testid: 'game-session-setup-arrange' }}
@@ -265,9 +234,6 @@ export function FrameStartView(
   return (
     <GameLobbyDock status={<StartStatus {...props} />}>
       {props.seat}
-      <Show when={props.fillSeat}>
-        {(fill) => <FillSeatButton fill={fill()} />}
-      </Show>
       <StartButton {...props} />
       <ReadinessCommand {...props} />
     </GameLobbyDock>

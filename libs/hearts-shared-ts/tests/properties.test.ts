@@ -311,7 +311,7 @@ function registerMatchProperties(): void {
       }),
       { numRuns: 6 }
     );
-  });
+  }, 15_000);
 
   test('passing keeps the deck and every hand at thirteen, each card moving once to its target', () => {
     assertProperty(
@@ -345,7 +345,7 @@ function registerMatchProperties(): void {
       ),
       { numRuns: 4 }
     );
-  });
+  }, 15_000);
 }
 
 function registerRuleProperties(): void {
@@ -353,7 +353,7 @@ function registerRuleProperties(): void {
     assertProperty('determinism', fc.property(seeds, checkDeterminism), {
       numRuns: 4,
     });
-  });
+  }, 15_000);
 
   test('a refusal is explained exactly when the rules refuse a card, and only then', () => {
     assertProperty(

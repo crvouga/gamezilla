@@ -7,14 +7,12 @@ import {
   type MultiplayerPlaceFrame,
   MultiplayerStagePlace,
 } from './multiplayer-place-frame';
-import type { MultiplayerPlace } from './multiplayer-places';
 
 /**
  * A matched game waiting for its private setups: the person's own setup
  * to arrange and choose (or who is still getting ready, once they have,
  * and for a watcher), the board it will be played on, and one control that
- * opens the game's commands. The first move changes the stage, and play
- * takes this place.
+ * opens the game's commands. The first move changes the stage.
  */
 export function MatchmakingPrivateSetupView(
   props: MultiplayerPlaceFrame & {
@@ -26,7 +24,7 @@ export function MatchmakingPrivateSetupView(
     /** The line that says who is still getting ready. */
     readonly status: JSX.Element;
     readonly game: MultiplayerGameView;
-    readonly onOpen: (place: MultiplayerPlace) => void;
+    readonly onMenu: () => void;
   }
 ): JSX.Element {
   return (
@@ -38,7 +36,7 @@ export function MatchmakingPrivateSetupView(
           <MultiplayerCommandsControl
             game={props.game}
             stage={props.stage}
-            onOpen={props.onOpen}
+            onMenu={props.onMenu}
           />
         }
       >
