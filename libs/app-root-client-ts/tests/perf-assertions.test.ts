@@ -1,5 +1,11 @@
 import { expect, test } from 'bun:test';
 import {
+  installLongTaskPerfAssertion,
+  type LongFrameCallback,
+  type LongFrameDetails,
+  type LongFrameObserverClass,
+} from '@libs/app-root-client-ts/long-frame-assertion';
+import {
   assertKeepAliveDeckInvariants,
   assertRouteTransitionBudget,
   assertTabSwitchFrameBudget,
@@ -111,4 +117,153 @@ test('render storm guard allows normal cadence and fails on runaway commits in a
 
   nowMs += RENDER_STORM_LIMIT.windowMs + 10;
   expect(() => guard()).not.toThrow();
+});
+
+function fakeObserver(supportedEntryTypes: readonly string[]) {
+  const observed: string[] = [];
+  let deliver: ((entries: readonly PerformanceEntry[]) => void) | null = null;
+  const Observer: LongFrameObserverClass = class {
+    static readonly supportedEntryTypes = supportedEntryTypes;
+    constructor(callback: LongFrameCallback) {
+      deliver = (entries) => callback({ getEntries: () => [...entries] });
+    }
+    observe(options: PerformanceObserverInit): void {
+      observed.push(options.type ?? '');
+    }
+    disconnect(): void {
+      deliver = null;
+    }
+  };
+  return {
+    Observer,
+    observed,
+    emit: (entries: readonly PerformanceEntry[]) => deliver?.(entries),
+  };
+}
+
+function frame(
+  duration: number,
+  extra: Record<string, unknown> = {}
+): PerformanceEntry {
+  return {
+    entryType: 'long-animation-frame',
+    name: 'long-animation-frame',
+    startTime: 1_000,
+    duration,
+    toJSON: () => ({}),
+    ...extra,
+  };
+}
+
+test('the freeze budget is a tenth of a second and lag starts at fifty milliseconds', () => {
+  expect(PERF_BUDGET_MS.frozenFrame).toBe(100);
+  expect(PERF_BUDGET_MS.laggingFrame).toBe(50);
+});
+
+test('long animation frames are preferred over long tasks', () => {
+  const both = fakeObserver(['longtask', 'long-animation-frame']);
+  installLongTaskPerfAssertion(() => true, { Observer: both.Observer })();
+  expect(both.observed).toEqual(['long-animation-frame']);
+
+  const tasksOnly = fakeObserver(['longtask']);
+  installLongTaskPerfAssertion(() => true, { Observer: tasksOnly.Observer })();
+  expect(tasksOnly.observed).toEqual(['longtask']);
+
+  const neither = fakeObserver(['paint']);
+  installLongTaskPerfAssertion(() => true, { Observer: neither.Observer })();
+  expect(neither.observed).toEqual([]);
+});
+
+test('a frame of a tenth of a second fails and names the script that held the thread', () => {
+  const fake = fakeObserver(['long-animation-frame']);
+  const lagged: number[] = [];
+  const dispose = installLongTaskPerfAssertion(() => true, {
+    Observer: fake.Observer,
+    onLag: (details) => lagged.push(details.durationMs),
+  });
+  try {
+    fake.emit([frame(49), frame(99)]);
+    expect(lagged).toEqual([99]);
+    expect(() =>
+      fake.emit([
+        frame(PERF_BUDGET_MS.frozenFrame, {
+          blockingDuration: 60,
+          renderStart: 1_090,
+          scripts: [
+            {
+              invoker: 'TimerHandler:setTimeout',
+              invokerType: 'user-callback',
+              sourceURL: 'https://app.example/assets/telemetry.js',
+              sourceFunctionName: 'enqueue',
+              sourceCharPosition: 42,
+              duration: 88,
+              forcedStyleAndLayoutDuration: 3,
+            },
+          ],
+        }),
+      ])
+    ).toThrow('Main thread froze');
+  } finally {
+    dispose();
+  }
+});
+
+test('lag details list the longest scripts first with their sources', () => {
+  const fake = fakeObserver(['long-animation-frame']);
+  const lagged: LongFrameDetails[] = [];
+  const dispose = installLongTaskPerfAssertion(() => true, {
+    Observer: fake.Observer,
+    onLag: (details) => lagged.push(details),
+  });
+  fake.emit([
+    frame(90, {
+      blockingDuration: 40,
+      renderStart: 1_070,
+      scripts: [
+        { sourceURL: 'a.js', sourceFunctionName: 'short', duration: 10 },
+        {
+          invoker: 'Window.onmessage',
+          sourceURL: 'b.js',
+          sourceFunctionName: 'long',
+          duration: 60,
+          sourceCharPosition: -1,
+        },
+      ],
+    }),
+  ]);
+  dispose();
+  expect(lagged).toEqual([
+    {
+      entryType: 'long-animation-frame',
+      name: 'long-animation-frame',
+      durationMs: 90,
+      blockingMs: 40,
+      renderMs: 20,
+      scripts: [
+        {
+          invoker: 'Window.onmessage',
+          invokerType: '',
+          sourceURL: 'b.js',
+          sourceFunctionName: 'long',
+          durationMs: 60,
+        },
+        {
+          invoker: '',
+          invokerType: '',
+          sourceURL: 'a.js',
+          sourceFunctionName: 'short',
+          durationMs: 10,
+        },
+      ],
+    },
+  ]);
+});
+
+test('frames in a hidden document are not judged', () => {
+  const fake = fakeObserver(['long-animation-frame']);
+  const dispose = installLongTaskPerfAssertion(() => false, {
+    Observer: fake.Observer,
+  });
+  expect(() => fake.emit([frame(500)])).not.toThrow();
+  dispose();
 });

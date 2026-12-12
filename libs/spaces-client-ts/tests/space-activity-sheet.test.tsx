@@ -59,7 +59,7 @@ function open(items: readonly SpaceFeedItem[], onClose = mock()) {
 const rows = () =>
   screen
     .getByTestId(Handles.spaceActivityList)
-    .querySelectorAll('li')
+    .querySelectorAll('[data-component="TimelineEntry"]')
     .values()
     .map((row) => row.textContent ?? '')
     .toArray();

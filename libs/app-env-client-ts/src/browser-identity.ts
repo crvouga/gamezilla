@@ -1,8 +1,8 @@
-// @io-wall-ok locale
 import {
   recordFeedbackTrace,
   registerFeedbackContext,
 } from '@pkgs/feedback-shared-ts/context';
+import { dateTimeFormat } from '@pkgs/intl-format-client-ts/intl-format';
 import type { ObservabilityIdentity } from '@pkgs/observability-root-shared-ts/identity';
 
 type BrowserIdentityState = {
@@ -67,7 +67,7 @@ export function setBrowserLocalIdentity(
 }
 
 function deviceTimeZone(): string | undefined {
-  const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const zone = dateTimeFormat(undefined).resolvedOptions().timeZone;
   return typeof zone === 'string' && zone.length > 0 ? zone : undefined;
 }
 
