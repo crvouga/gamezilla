@@ -1,13 +1,46 @@
 import { ancestorsOf } from './dom-access';
 
-function computed(element: Element): CSSStyleDeclaration | null {
+type Displayed = {
+  readonly display: string | undefined;
+  readonly visibility: string | undefined;
+};
+
+function read(element: Element): Displayed {
   const view = element.ownerDocument.defaultView;
-  if (view === null) return null;
+  if (view === null) return { display: undefined, visibility: undefined };
   try {
-    return view.getComputedStyle(element);
+    const style = view.getComputedStyle(element);
+    return { display: style.display, visibility: style.visibility };
   } catch {
-    return null;
+    return { display: undefined, visibility: undefined };
   }
+}
+
+function createStyleReads() {
+  const walks: WeakMap<Element, Displayed>[] = [];
+  return {
+    once<Result>(walk: () => Result): Result {
+      walks.push(walks.at(-1) ?? new WeakMap());
+      try {
+        return walk();
+      } finally {
+        walks.pop();
+      }
+    },
+    of(element: Element): Displayed {
+      const known = walks.at(-1)?.get(element);
+      if (known !== undefined) return known;
+      const displayed = read(element);
+      walks.at(-1)?.set(element, displayed);
+      return displayed;
+    },
+  };
+}
+
+const styles = createStyleReads();
+
+export function withStableStyles<Result>(walk: () => Result): Result {
+  return styles.once(walk);
 }
 
 function hasInlineStyle(
@@ -43,14 +76,14 @@ function neverRendered(element: Element): boolean {
 function displayNone(element: Element): boolean {
   if (element.hasAttribute('hidden') || neverRendered(element)) return true;
   if (inlineStyle(element)?.display === 'none') return true;
-  return computed(element)?.display === 'none';
+  return styles.of(element).display === 'none';
 }
 
 function visibilityHidden(element: Element): boolean {
   const own = inlineStyle(element)?.visibility;
   if (own === 'hidden' || own === 'collapse') return true;
   if (own === 'visible') return false;
-  const style = computed(element)?.visibility;
+  const style = styles.of(element).visibility;
   return style === 'hidden' || style === 'collapse';
 }
 

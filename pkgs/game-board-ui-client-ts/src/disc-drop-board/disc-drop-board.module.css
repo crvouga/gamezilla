@@ -1,6 +1,6 @@
 .board {
+  --disc-size: 0.92;
   --disc-gap: var(--ui-space-hairline);
-  --disc-hole: var(--ui-color-game-connect-four-hole);
   position: relative;
   display: grid;
   grid-template-columns: repeat(var(--disc-columns), minmax(0, 1fr));
@@ -9,12 +9,21 @@
   gap: var(--disc-gap);
   padding: var(--ui-space-2);
   border-radius: var(--ui-radius-card);
-  background: var(--ui-color-game-connect-four-surface);
+  background: var(--disc-rack);
   color: var(--ui-color-text);
   overflow: hidden;
 }
 :global([data-game-fixed="true"]) .board {
   width: 100%;
+}
+@container arena-room (min-width: 440px) {
+  :global([data-game-fixed="true"]) .board {
+    max-width: calc(
+      (100cqh - var(--ui-space-2)) *
+      var(--disc-columns) /
+      var(--disc-rows)
+    );
+  }
 }
 @media (max-width: 879px) {
   .board {
@@ -58,7 +67,29 @@
   transition: opacity var(--ui-duration-fast) var(--ui-easing-standard);
 }
 .column[data-previewed="true"]::before {
-  opacity: 0.14;
+  opacity: 0.23;
+}
+.column[data-previewed="true"]
+  .cell[data-disc="0"]:not([data-preview="true"])::after {
+  content: "";
+  width: 26%;
+  height: 17%;
+  background: var(--ui-color-text);
+  opacity: 0.56;
+  clip-path: polygon(0 0, 50% 44%, 100% 0, 100% 48%, 50% 100%, 0 48%);
+}
+.board[data-playable="true"] .column[data-full="true"] {
+  background: var(--ui-color-game-connect-four-canvas);
+  cursor: not-allowed;
+}
+
+.board[data-playable="true"] .column[data-full="true"]::after {
+  content: "";
+  position: absolute;
+  inset: 0 25% auto;
+  height: var(--ui-space-1);
+  border-radius: var(--ui-radius-full);
+  background: var(--ui-color-text);
 }
 .column:focus-visible {
   outline: 2px solid var(--ui-color-focus-ring);
@@ -67,8 +98,7 @@
 
 .drop,
 .hidden,
-.prompt:not([data-notice="true"]),
-.board[data-inspecting="false"] > .inspect {
+.prompt:not([data-notice="true"]) {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -103,7 +133,7 @@
 .board[data-keyboard-help="true"] .keyboardHelp {
   visibility: visible;
 }
-.board[data-inspecting="true"] .keyboardHelp,
+.board:has(.viewport[data-aiming="true"]) .keyboardHelp,
 .prompt[data-notice="true"] ~ .keyboardHelp {
   visibility: hidden;
 }
@@ -114,7 +144,12 @@
   min-height: 0;
   border-radius: 50%;
   background: var(--disc-hole);
-  container-type: inline-size;
+  position: relative;
+  margin: calc((1 - var(--disc-size)) * 50%);
+}
+.cell[data-disc="0"] .disc {
+  position: absolute;
+  inset: 0;
 }
 .disc {
   display: grid;
@@ -122,16 +157,15 @@
   width: 100%;
   height: 100%;
   border-radius: 50%;
-  font-size: min(var(--ui-font-size-xl), 36cqi);
-  line-height: 1;
+  pointer-events: none;
 }
 .cell[data-disc="1"] .disc {
-  background-color: var(--ui-color-game-connect-four-one);
-  color: var(--ui-color-game-connect-four-mark-one);
+  background-color: var(--disc-red);
+  color: var(--disc-circle);
 }
 .cell[data-disc="2"] .disc {
-  background-color: var(--ui-color-game-connect-four-two);
-  color: var(--ui-color-game-connect-four-mark-two);
+  background-color: var(--disc-gold);
+  color: var(--disc-diamond);
 }
 .cell[data-preview-disc="1"] .disc,
 .cell[data-preview-disc="2"] .disc {
@@ -139,13 +173,14 @@
   border: 4px dashed var(--disc-preview);
 }
 .cell[data-preview-disc="1"] {
-  --disc-preview: var(--ui-color-destructive);
+  --disc-preview: var(--disc-red);
 }
 .cell[data-preview-disc="2"] {
-  --disc-preview: var(--ui-color-warning);
+  --disc-preview: var(--disc-gold);
 }
 .cell[data-last="true"]:not([data-winning="true"]) .disc {
-  box-shadow: 0 0 0 var(--ui-ring-focus) var(--ui-color-text);
+  outline: var(--ui-ring-focus) solid var(--ui-color-text);
+  outline-offset: var(--disc-gap);
 }
 .cell[data-winning="true"] {
   background: var(--ui-color-text);
@@ -153,31 +188,47 @@
   outline-offset: -3px;
 }
 .cell[data-winning="true"] .disc {
-  inline-size: 72%;
-  block-size: 72%;
+  --disc-face: 0.72;
+  inline-size: calc(100% * var(--disc-face));
+  block-size: calc(100% * var(--disc-face));
 }
-.cell[data-arrived][data-last="true"] .disc {
-  animation: disc-drop var(--ui-duration-slow) linear;
+.cell[data-arrived] .disc {
+  --disc-distance: calc(
+    -1 *
+    var(--disc-steps) *
+    (100% / var(--disc-size) / var(--disc-face, 1) + 3 * var(--disc-gap))
+  );
+  animation: disc-drop var(--disc-time) linear;
 }
 @keyframes disc-drop {
   from {
     transform: translateY(var(--disc-distance));
   }
-  25% {
+  22% {
     transform: translateY(calc(var(--disc-distance) * 0.9375));
   }
-  50% {
+  44% {
     transform: translateY(calc(var(--disc-distance) * 0.75));
   }
-  75% {
+  66% {
     transform: translateY(calc(var(--disc-distance) * 0.4375));
   }
+  88%,
   to {
     transform: translateY(0);
   }
+  94% {
+    transform: translateY(-5%);
+  }
+}
+:global([data-reduced-motion="true"]) .column::before {
+  transition: none;
+}
+:global([data-reduced-motion="true"]) .cell[data-arrived] .disc {
+  animation: none;
 }
 @media (prefers-reduced-motion: reduce) {
-  .cell[data-arrived][data-last="true"] .disc {
+  .cell[data-arrived] .disc {
     animation: none;
   }
   .column::before {
@@ -191,35 +242,20 @@
   min-width: 0;
   overflow: clip;
   overflow-clip-margin: var(--ui-space-1);
-}
-.plane {
+  position: relative;
   display: grid;
   grid-template-columns: repeat(var(--disc-columns), minmax(0, 1fr));
-  transform: var(--rack-transform, none);
-  transform-origin: top left;
-}
-.viewport,
-.plane {
   column-gap: inherit;
+}
+.line {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
 }
 .viewport[data-gestures="true"],
 .viewport[data-gestures="true"] .column {
-  touch-action: none;
+  touch-action: pan-y pinch-zoom;
   user-select: none;
-}
-.board[data-inspecting="true"] > .inspect {
-  position: absolute;
-  inset-block-end: var(--ui-space-2);
-  inset-inline: 0;
-  z-index: 1;
-  width: fit-content;
-  min-height: var(--ui-control-size-md);
-  margin-inline: auto;
-  padding-inline: var(--ui-space-4);
-  border: none;
-  border-radius: var(--ui-radius-full);
-  background: var(--ui-color-text);
-  color: var(--ui-color-game-connect-four-surface);
-  font-weight: var(--ui-font-weight-bold);
-  cursor: pointer;
 }

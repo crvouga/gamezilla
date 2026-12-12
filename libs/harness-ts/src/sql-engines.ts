@@ -10,7 +10,7 @@ import {
 } from './sql-backend-mem';
 import type { HarnessSql } from './sql-types';
 
-export type HarnessSqlEngines = {
+type HarnessSqlEngines = {
   readonly id: HarnessSqlBackend;
   readonly checkpointSqlFormat: HarnessCheckpointSqlFormat;
   openServer(args: {
@@ -55,8 +55,4 @@ export function getHarnessSqlEngines(): HarnessSqlEngines {
   const created = createMemSqlEngines();
   cached.set(created);
   return created;
-}
-
-export function clearHarnessSqlEnginesCache(): void {
-  cached.set(null);
 }

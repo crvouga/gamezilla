@@ -331,6 +331,55 @@ test('the chess coach guides piece selection, reveals skill-check hints on deman
   await expectRememberedLessons(game, kv, store.saved);
 });
 
+test('connect-four retries a refuted drop, confirms a forced win and restores challenge progress', async () => {
+  const game = present(
+    GAME_CLIENT_DEFINITIONS.find((client) => client.id === 'connect-four'),
+    'connect-four'
+  );
+  const store = memoryProgress();
+  const cues: GameCue[] = [];
+  const ui = mountMenu(game, {
+    progress: store.progress,
+    onCue: (cue) => cues.push(cue),
+  });
+  try {
+    await ui.launch();
+    await ui.get('game-choice-how-to-play').tap();
+    await ui.get('practice-lesson-9').tap();
+    await ui.get('practice-board-column-1').tap();
+    await ui
+      .get('practice-prompt')
+      .expect.text('Yellow could win in column 4', { exact: false });
+    expect(cues).toContain('puzzle-wrong');
+    await ui.get('practice-hint').tap();
+    expect(cues).toContain('puzzle-hint');
+    await ui.get('practice-board-column-4').tap();
+    await ui.get('practice-board-column-7').tap();
+    expect(store.saved.size).toBe(0);
+    await ui.get('practice-board-column-7').tap();
+    await ui.get('practice-complete-dialog').wait('visible');
+    expect(cues).toContain('puzzle-solved');
+    expect([...store.saved]).toEqual(['edge-finish']);
+  } finally {
+    await ui.close();
+  }
+  const reopened = mountMenu(game, {
+    progress: memoryProgress([...store.saved]).progress,
+  });
+  try {
+    await reopened.launch();
+    await reopened.get('game-choice-how-to-play').tap();
+    await reopened
+      .get('practice-lesson-9')
+      .expect.text('Completed', { exact: false });
+    expect(await reopened.get('practice-lesson-8').text()).not.toContain(
+      'Completed'
+    );
+  } finally {
+    await reopened.close();
+  }
+});
+
 test('game lessons play board sounds and game cues on moves and completion', async () => {
   const connectFour = present(
     GAME_CLIENT_DEFINITIONS.find((client) => client.id === 'connect-four'),

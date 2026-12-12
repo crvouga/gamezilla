@@ -14,6 +14,3 @@ export const ObservabilitySecretName = {
   prometheusUser: 'OBS_PROMETHEUS_USER',
   readonlyDatabaseUrl: 'OBS_READONLY_DATABASE_URL',
 } as const;
-
-export type ObservabilitySecretKey =
-  (typeof ObservabilitySecretName)[keyof typeof ObservabilitySecretName];

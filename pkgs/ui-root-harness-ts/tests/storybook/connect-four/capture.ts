@@ -50,7 +50,7 @@ export async function measureDrop(
   column: number,
   input: 'click' | 'touch' | 'keyboard' = 'click'
 ) {
-  await armDropTiming(page);
+  await armDropTiming(page, input === 'keyboard' ? 'click' : 'pointerup');
   const board = page.getByTestId('game-session-board');
   const before = await board.getAttribute('data-cells');
   const control = page.getByTestId(`game-session-board-column-${column}`);
@@ -80,8 +80,8 @@ export async function measureDrop(
   };
 }
 
-async function armDropTiming(page: Page) {
-  await page.evaluate(() => {
+async function armDropTiming(page: Page, activation: 'click' | 'pointerup') {
+  await page.evaluate((eventName) => {
     const root = document.querySelector('#storybook-root');
     if (!root) throw new Error('Missing canvas');
     const listeners = new AbortController();
@@ -98,7 +98,7 @@ async function armDropTiming(page: Page) {
       signal: listeners.signal,
     });
     root.addEventListener(
-      'click',
+      eventName,
       () => {
         const start = performance.now();
         const board = root.querySelector('[data-testid="game-session-board"]');
@@ -122,7 +122,7 @@ async function armDropTiming(page: Page) {
       { once: true, capture: true }
     );
     root.removeAttribute('data-input-frame-ms');
-  });
+  }, activation);
 }
 
 function parseCells(raw: string | null): number[] {
