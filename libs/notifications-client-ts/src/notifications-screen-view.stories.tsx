@@ -232,13 +232,13 @@ type Story = StoryObj<typeof meta>;
 
 /**
  * An active week. What needs you comes first, on every size: two friend
- * requests with Accept / Decline, and two daily games waiting on your move
+ * requests with Respond, and two daily games waiting on your move
  * (one low on time) with an explicit Open step. Then the Activity timeline
  * by day: a request accepted, games won, drawn, lost and aborted, each
  * result with its reason and a quiet Dismiss. Unread items lead with the
  * named accent dot, read ones have none, and every title keeps the body
- * weight. Only a card's own main answer (Accept) is solid; Open is an
- * outline. Archive is the quiet icon at each card's top trailing corner.
+ * weight. Respond and Open are outlines. Archive is the quiet icon at each
+ * card's top trailing corner.
  * Every heading starts on the edge the title and the filter chips start on.
  * While anything is unread, Mark all read sits beside the title.
  */
