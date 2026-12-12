@@ -11,6 +11,7 @@
         "@libs/spaces-device-shared-ts#src",
         "@libs/sub-shared-ts#src",
         "@pkgs/assert-root-shared-ts#src",
+        "@pkgs/async-root-shared-ts#src",
         "@pkgs/attribute-shared-ts#src",
         "@pkgs/db-schema-root-shared-ts#src",
         "@pkgs/message-shared-ts#src",

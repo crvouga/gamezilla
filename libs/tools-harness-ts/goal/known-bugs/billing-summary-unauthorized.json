@@ -1,0 +1,4 @@
+{
+  "summary": "The billingSummary query declared no authorize, so any caller, signed in or not, could make the server read the live billing providers for the actor id it presented. It now requires billing:manage.",
+  "regressionTest": "libs/billing-server-ts/tests/billing-summary.test.ts"
+}

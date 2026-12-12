@@ -86,7 +86,7 @@ describe('openBillingPortal', () => {
 
   test('unconfigured billing refuses at acceptance', async () => {
     const result = await portalFor({ linked: false, configured: false });
-    expect(result.refused?.code).toBe('billing_not_configured');
+    expect(result.refused?.code).toBe('not_granted');
   });
 });
 

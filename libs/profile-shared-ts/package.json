@@ -18,6 +18,7 @@
     "@dicebear/collection": "catalog:",
     "@dicebear/core": "catalog:",
     "@libs/auth-shared-ts": "workspace:*",
+    "@libs/permissions-shared-ts": "workspace:*",
     "@libs/moderation-shared-ts": "workspace:*",
     "@libs/sub-shared-ts": "workspace:*",
     "@pkgs/assert-root-shared-ts": "workspace:*",
