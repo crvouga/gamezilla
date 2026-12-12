@@ -2,7 +2,10 @@ import { expect, test } from 'bun:test';
 import { BILLING_TABLES } from '@libs/billing-shared-ts/tables';
 import { puzzleOwnerKey } from '@libs/game-puzzle-shared-ts/puzzle-namespace';
 import { PUZZLE_TABLES } from '@libs/game-puzzle-shared-ts/puzzle-tables';
-import { ratePuzzleAttemptMutation } from '@libs/game-puzzle-shared-ts/rate-puzzle-attempt-mutation';
+import {
+  chessPuzzlePlayerMoves,
+  ratePuzzleAttemptMutation,
+} from '@libs/game-puzzle-shared-ts/rate-puzzle-attempt-mutation';
 import { authorizeAppMutation } from '@libs/permissions-shared-ts/authorize-app-mutation';
 import { CASE_NOW_MS, DMN_INPUT } from '@libs/permissions-shared-ts/people';
 import type { ServerCase } from '@libs/permissions-shared-ts/server';
@@ -35,8 +38,51 @@ async function open(): Promise<ServerCase> {
 
 type Outcome = 'solved' | 'failed';
 
+async function seedPuzzle(
+  c: ServerCase,
+  record: PuzzleRecord,
+  outcome: Outcome
+): Promise<void> {
+  const moves = record.line.join(' ');
+  const at = new Date(c.nowMs).toISOString();
+  await c.db.run(sql`
+    INSERT INTO chess_puzzles (
+      id, fen, moves, rating, rating_deviation, popularity, nb_plays,
+      themes, opening_tags, position_key, created_at, updated_at
+    ) VALUES (
+      ${record.id}, ${record.position}, ${moves}, ${record.rating},
+      ${record.ratingDeviation}, ${record.popularity}, ${record.plays},
+      ${JSON.stringify(record.themes)}, ${'[]'}, ${record.id}, ${at}, ${at}
+    )
+    ON CONFLICT (id) DO NOTHING
+  `);
+  if (outcome !== 'solved') return;
+  const rated = await c.db.query(sql<{ readonly id: string }>`
+    SELECT id FROM chess_puzzle_rating_events
+    WHERE owner_id = ${c.env.actorId} AND puzzle_id = ${record.id}
+    LIMIT 1
+  `);
+  if (rated.length > 0) return;
+  const playerMoves = chessPuzzlePlayerMoves(moves);
+  for (let index = 0; index < playerMoves.length; index += 1) {
+    const uci = playerMoves[index];
+    if (uci === undefined) continue;
+    await c.db.run(sql`
+      INSERT INTO chess_puzzle_interactions (
+        id, owner_id, puzzle_id, puzzle_rating, kind, solve_idx, uci,
+        at, activity_order, created_at, updated_at
+      ) VALUES (
+        ${`${c.env.actorId}|${record.id}|moved|${String(index)}`},
+        ${c.env.actorId}, ${record.id}, ${record.rating}, ${'moved'},
+        ${index * 2 + 1}, ${uci}, ${at}, ${index + 1}, ${at}, ${at}
+      )
+      ON CONFLICT (id) DO NOTHING
+    `);
+  }
+}
+
 function rate(record: PuzzleRecord, attemptKey: string, outcome: Outcome) {
-  return replayOperation(ratePuzzleAttemptMutation, (c) => ({
+  const play = replayOperation(ratePuzzleAttemptMutation, (c) => ({
     attemptKey,
     solveIdx: record.line.length,
     ownerId: c.env.actorId,
@@ -46,6 +92,10 @@ function rate(record: PuzzleRecord, attemptKey: string, outcome: Outcome) {
     outcome,
     scorePermille: outcome === 'solved' ? 1000 : 0,
   }));
+  return async (c: ServerCase) => {
+    await seedPuzzle(c, record, outcome);
+    await play(c);
+  };
 }
 
 async function ledger(c: ServerCase, record: PuzzleRecord) {
