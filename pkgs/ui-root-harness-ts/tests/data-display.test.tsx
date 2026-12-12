@@ -13,6 +13,7 @@ import { useRelativeTimeLabel } from '@pkgs/ui-root-client-ts/relative-time';
 import { SoundIndicator } from '@pkgs/ui-root-client-ts/sound-indicator';
 import { SpeakingAvatar } from '@pkgs/ui-root-client-ts/speaking-avatar';
 import { StatusDot } from '@pkgs/ui-root-client-ts/status-dot';
+import { SurfaceStackProvider } from '@pkgs/ui-root-client-ts/surface-stack';
 import { fireEvent, screen } from '@solidjs/testing-library';
 import { createSignal, flush } from 'solid-js';
 import { cssOf, renderUi } from './render';
@@ -258,22 +259,24 @@ describe('SpeakingAvatar', () => {
     );
   });
 
-  test('with a speaker, the head toggles mute (aria-pressed)', () => {
+  test('with a speaker, the head opens coach settings where it can be muted', () => {
     const speaker = mock(() => ({
       isLoading: () => false,
       isSpeaking: () => false,
     }));
-    renderUi(() => <SpeakingAvatar message="Hi" speaker={speaker} />);
+    renderUi(() => (
+      <SurfaceStackProvider>
+        <SpeakingAvatar message="Hi" speaker={speaker} />
+      </SurfaceStackProvider>
+    ));
     expect(speaker).toHaveBeenCalledTimes(1);
-    const head = screen.getByRole('button');
-    expect(head).toHaveAttribute('aria-pressed', 'false');
-    fireEvent.click(head);
-    expect(head).toHaveAttribute('aria-pressed', 'true');
-    expect(
-      screen
-        .getAllByRole('status')
-        .some((node) => node.hasAttribute('aria-label'))
-    ).toBe(true);
+    const root = byComponent('SpeakingAvatar');
+    expect(root).toHaveAttribute('data-muted', 'false');
+    fireEvent.click(screen.getByRole('button', { name: 'Coach settings' }));
+    flush();
+    fireEvent.click(screen.getByRole('switch', { name: 'Mute coach' }));
+    flush();
+    expect(root).toHaveAttribute('data-muted', 'true');
   });
 });
 
