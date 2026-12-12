@@ -15,7 +15,10 @@ const INK = 'var(--ui-color-text)';
 
 export type SpeechBubbleProps = {
   text: string;
-  /** Optional strip rendered above the message body. Use null to reserve the strip and center the words. */
+  /**
+   * Optional strip rendered above the message body. Use null to keep the
+   * strip empty, so the words stay put when a header arrives later.
+   */
   header?: JSX.Element | undefined;
   /**
    * Minimum number of lines reserved in the bubble. Longer text expands it.
@@ -199,17 +202,12 @@ export function SpeechBubble(props: SpeechBubbleProps): JSX.Element {
         aria-hidden="true"
       />
       <div class="box flex-1 min-w-0 rounded-card px-3 py-2" style={PAPER}>
-        <Show when={props.header != null}>
+        <Show when={props.header !== undefined}>
           <div class="box min-h-9 justify-center">{props.header}</div>
         </Show>
         <div
           class="box shrink-0 justify-start"
-          style={{
-            'min-height':
-              props.header === null
-                ? `calc(${room()}px + 2.25rem)`
-                : `${room()}px`,
-          }}
+          style={{ 'min-height': `${room()}px` }}
         >
           <SpeechBubbleText
             text={props.text}
