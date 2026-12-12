@@ -215,6 +215,41 @@ describe('effects play through Web Audio', () => {
   });
 });
 
+describe('a hidden page stays silent', () => {
+  // regression: hidden-tab-plays-shared-effects
+  test('an effect stays silent while its page is hidden and sounds once it is shown again', async () => {
+    const fake = fakeEngine();
+    let shown = false;
+    const port = createWebAudioPlaybackPort({
+      ...fake.options,
+      shown: () => shown,
+    });
+    const move = port.createPlayer('/sounds/move.mp3');
+    await settle();
+
+    void move.play();
+    expect(fake.started()).toEqual([]);
+
+    shown = true;
+    void move.play();
+    expect(fake.started()).toEqual(['/sounds/move.mp3@0']);
+  });
+
+  test('music keeps playing while its page is hidden', async () => {
+    const fake = fakeEngine();
+    const port = createWebAudioPlaybackPort({
+      ...fake.options,
+      shown: () => false,
+    });
+    const theme = port.createPlayer('/sounds/theme.mp3', 'music');
+    await settle();
+
+    void theme.play();
+
+    expect(fake.started()).toEqual(['/sounds/theme.mp3@0']);
+  });
+});
+
 describe('an effect starts promptly or not at all', () => {
   test('asked for while still loading, it starts as soon as it has loaded', async () => {
     const fake = fakeEngine();

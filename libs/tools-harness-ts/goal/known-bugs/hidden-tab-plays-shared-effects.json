@@ -1,0 +1,4 @@
+{
+  "summary": "With the app open in two browser tabs, every sound effect played twice: the tab in front and the hidden tab both reacted to the same shared move. A page that is hidden now stays silent for effects.",
+  "regressionTest": "pkgs/sounds-shared-ts/tests/web-audio-playback-port.test.ts"
+}
