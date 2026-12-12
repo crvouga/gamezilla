@@ -20,7 +20,7 @@ test('a superseded recovery frame cannot take back a durably accepted hybrid cho
       await rig.storage.loadLiveState(rig.server.topic),
       '(await rig.storage.loadLiveState(rig.server.topic))'
     );
-    alice.dispatch(
+    alice.command(
       ChangeGameSession({
         gameId: rig.current().id,
         revision: rig.current().revision,

@@ -36,8 +36,8 @@ test('a persisted local choice supersedes an older live recovery value after pro
     const prior = new Map(bytes);
     const current = () =>
       present(
-        GameSessionsAttr.from(room.getSnapshot()).current,
-        'GameSessionsAttr.from(room.getSnapshot()).current'
+        GameSessionsAttr.from(room.state.read()).current,
+        'GameSessionsAttr.from(room.state.read()).current'
       );
     await local.choose({
       gameId: current().id,
@@ -52,7 +52,7 @@ test('a persisted local choice supersedes an older live recovery value after pro
     for (const [key, value] of prior)
       if (key.endsWith(':live-checkpoint')) saved.set(key, value);
     local.dispose();
-    room.destroy();
+    room.close();
     const restored = await rig.connect('alice', localByteStorage(saved));
     local = new LocalSimulationSession({ ...options, room: restored });
     await local.flush();
@@ -60,7 +60,7 @@ test('a persisted local choice supersedes an older live recovery value after pro
     expect(frame.tick).toBe(6);
     expect(frame.state).toBe(accepted);
     expect(
-      GameSessionsAttr.from(restored.getSnapshot()).current?.moves
+      GameSessionsAttr.from(restored.state.read()).current?.moves
     ).toHaveLength(1);
     expect(errors).toEqual([]);
     expect(rig.errors).toEqual([]);

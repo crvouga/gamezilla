@@ -30,7 +30,6 @@ import { InMemoryClientStorage } from '@pkgs/room-adapter-memory-shared-ts/clien
 import { LoopbackRoomTransport } from '@pkgs/room-adapter-memory-shared-ts/loopback-transport';
 import { InMemoryRoomStorage } from '@pkgs/room-adapter-memory-shared-ts/room-storage';
 import { RoomClient } from '@pkgs/room-root-client-ts/room-client';
-import { RoomMetaAttr } from '@pkgs/room-root-client-ts/room-meta';
 import { RoomServer } from '@pkgs/room-root-server-ts/room-server';
 import type { ClientRoomStorage } from '@pkgs/room-root-shared-ts/core-storage';
 import { createTimerScheduleStack } from '@pkgs/room-root-shared-ts/timer-schedule-stack';
@@ -133,22 +132,19 @@ function liveModule(parts: {
   const { base, definition, game, sides, matched } = parts;
   return {
     ...base,
-    commands: {
-      ...base.commands,
-      initialState: (): RoomState => ({
-        ...base.commands.initialState(),
-        ...(matched ? liveMatchState(game, sides, definition) : {}),
-        ...GamesRoomAttr.selected(definition.id),
-        ...SpaceMembersRoomAttr.seats({
-          alice: { joinedAt: '2026-10-23' },
-          bob: { joinedAt: '2026-10-23' },
-          carol: { joinedAt: '2026-10-23' },
-          dave: { joinedAt: '2026-10-23' },
-          eve: { joinedAt: '2026-10-23' },
-        }),
-        ...GameSessionsAttr({ current: game, history: [] }),
+    initial: (): RoomState => ({
+      ...base.initial(),
+      ...(matched ? liveMatchState(game, sides, definition) : {}),
+      ...GamesRoomAttr.selected(definition.id),
+      ...SpaceMembersRoomAttr.seats({
+        alice: { joinedAt: '2026-10-23' },
+        bob: { joinedAt: '2026-10-23' },
+        carol: { joinedAt: '2026-10-23' },
+        dave: { joinedAt: '2026-10-23' },
+        eve: { joinedAt: '2026-10-23' },
       }),
-    },
+      ...GameSessionsAttr({ current: game, history: [] }),
+    }),
   };
 }
 
@@ -199,7 +195,7 @@ async function startLiveServer(setup: LiveSetup) {
     onError: (error) => errors.push(error),
   });
   schedules.bindInject((command) => server.injectCommand(command));
-  await server.hydrateFromStorage();
+  await server.ready;
   return { server, schedules };
 }
 
@@ -267,11 +263,8 @@ function clientModule(
 ): LiveSetup['module'] {
   return {
     ...module,
-    commands: {
-      ...module.commands,
-      handleCommand: (state, command, actor) =>
-        module.commands.handleCommand(state, { ...command, clientId }, actor),
-    },
+    decide: (state, command, actor) =>
+      module.decide(state, { ...command, clientId }, actor),
   };
 }
 
@@ -318,10 +311,10 @@ function connectDevices(
       createId: () => `client-${nextId()}`,
       onError: (error) => errors.push(error),
       effectHandlers: [localSchedules.handler],
-      onDestroy: localSchedules.dispose,
+      onClose: localSchedules.dispose,
     });
-    localSchedules.bindInject(({ payload }) => void room.dispatch(payload));
-    await room.untilSynced();
+    localSchedules.bindInject(({ payload }) => void room.command(payload));
+    await room.whenReady();
     clients.set(device, room);
     transports.set(device, transport);
     await settle();
@@ -354,8 +347,6 @@ export async function liveSessionRoom(
     module: setup.module,
     errors: setup.errors,
     ...devices,
-    refusal: (snapshot: RoomState) =>
-      String(RoomMetaAttr.lastError.from(snapshot)?.['reason'] ?? ''),
     current: () =>
       present(
         GameSessionsAttr.from(server.getCommittedState()).current,
@@ -367,7 +358,7 @@ export async function liveSessionRoom(
         'matchRoomGame(server.getCommittedState())'
       ),
     dispose: () => {
-      for (const room of devices.clients.values()) room.destroy();
+      for (const room of devices.clients.values()) room.close();
       server.dispose();
       schedules.dispose();
     },

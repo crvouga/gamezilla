@@ -16,9 +16,9 @@ function assertCommandOutcome<
   command: RoomCommand<C>,
   identity: string
 ): void {
-  let result: ReturnType<typeof module.commands.handleCommand>;
+  let result: ReturnType<typeof module.decide>;
   try {
-    result = module.commands.handleCommand(state, command, identity);
+    result = module.decide(state, command, identity);
   } catch (err: unknown) {
     throw new Error(
       `assertTotality: handle threw identity=${identity} cmd=${command.id}: ${String(err)}`

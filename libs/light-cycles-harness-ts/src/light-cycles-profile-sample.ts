@@ -60,7 +60,7 @@ export function refusedCommandBatch(profile: Source): void {
   const send = (from: string, change: Record<string, unknown>) => {
     const room = profile.kit.clients.get(from)?.room();
     if (room == null) return;
-    simulationDeviceRoom(room, from).sendSignal(
+    simulationDeviceRoom(room, from).live.send(
       SubmitSimulationInput({
         version: 1,
         epoch: latest.epoch,

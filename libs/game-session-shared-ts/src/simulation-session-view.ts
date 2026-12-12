@@ -27,6 +27,7 @@ export type SelectedSimulation = {
 };
 
 export type SimulationSessionBinding = {
+  readonly serialPersistence?: boolean;
   readonly persist: LiveRoomPorts<Message>['saveLiveState'];
   readonly project?: (
     state: RoomState,

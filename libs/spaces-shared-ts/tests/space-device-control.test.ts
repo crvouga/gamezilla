@@ -43,7 +43,7 @@ function room() {
     random: () => 0.5,
     authority: true,
   });
-  let state = module.commands.initialState();
+  let state = module.initial();
   let seq = 0;
   function post(payload: Message, identity = 'alice', clientId?: string) {
     const command: RoomCommand = {
@@ -52,10 +52,9 @@ function room() {
       payload,
       ...(clientId === undefined ? {} : { clientId }),
     };
-    const result = module.commands.handleCommand(state, command, identity);
+    const result = module.decide(state, command, identity);
     if (result.ok)
-      for (const event of result.events)
-        state = module.commands.applyEvent(state, event);
+      for (const event of result.events) state = module.reduce(state, event);
     return result;
   }
   function presence(roster: readonly RoomActor[]) {
@@ -405,8 +404,8 @@ test('uninitialized offline local rooms accept stamped commands without weakenin
     authority: false,
   });
   expect(
-    module.commands.handleCommand(
-      module.commands.initialState(),
+    module.decide(
+      module.initial(),
       { id: 'local', ts: 0, clientId: 'first', payload: Increment({}) },
       'alice'
     ).ok

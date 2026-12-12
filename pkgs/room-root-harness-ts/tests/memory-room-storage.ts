@@ -2,6 +2,7 @@ import type { Message } from '@pkgs/message-shared-ts/message';
 import {
   type RoomLiveState,
   roomLiveState,
+  supersededLiveState,
 } from '@pkgs/room-root-shared-ts/live-state';
 import type { RoomIdentityErasure } from '@pkgs/room-root-shared-ts/room-service';
 import { eraseRoomIdentity } from '@pkgs/room-root-shared-ts/room-service';
@@ -23,11 +24,14 @@ export class MemoryRoomStorage implements RoomStorage {
   async replaceLiveState(
     _topic: string,
     expectedSeq: number,
-    payload: Message | null
+    payload: Message | null,
+    revision?: number
   ): Promise<boolean> {
     if ((this.entries.at(-1)?.seq ?? 0) !== expectedSeq) return false;
+    if (supersededLiveState(this.liveState, expectedSeq, revision))
+      return false;
     this.liveState =
-      payload === null ? null : roomLiveState(expectedSeq, payload);
+      payload === null ? null : roomLiveState(expectedSeq, payload, revision);
     return true;
   }
 

@@ -74,7 +74,7 @@ async function sendRefused(
     ).room(),
     'arena.kit.clients .get(person)! .room()'
   );
-  const id = simulationDeviceRoom(room, person).sendSignal(
+  const id = simulationDeviceRoom(room, person).live.send(
     SubmitSimulationInput({
       version: 1,
       epoch: latest?.epoch ?? 'no-game',
