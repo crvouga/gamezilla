@@ -209,16 +209,29 @@ function fileViolations(
   workflow: Workflow
 ): string[] {
   const jobs = Object.entries(workflow.jobs ?? {});
-  const problems = jobs.flatMap(([id, job]) => {
-    const match = stageForJob(budgets, file, id);
-    if (match === undefined)
-      return [`${file} job ${id}: belongs to no CI stage in ci-budgets.json`];
-    return [
-      ...jobViolations({ file, id, job, match }),
-      ...requiredCheckViolations(budgets, file, id, job),
-      ...concurrencyViolations(budgets, file, id, job),
-    ];
-  });
+  const required = Object.entries(budgets.requiredChecks)
+    .filter(([, owner]) => owner === file)
+    .map(([name]) => name);
+  const problems = required
+    .filter(
+      (name) =>
+        jobs.filter(([id, job]) => (job.name ?? id) === name).length !== 1
+    )
+    .map(
+      (name) => `${file}: expected exactly one required check named ${name}`
+    );
+  problems.push(
+    ...jobs.flatMap(([id, job]) => {
+      const match = stageForJob(budgets, file, id);
+      if (match === undefined)
+        return [`${file} job ${id}: belongs to no CI stage in ci-budgets.json`];
+      return [
+        ...jobViolations({ file, id, job, match }),
+        ...requiredCheckViolations(budgets, file, id, job),
+        ...concurrencyViolations(budgets, file, id, job),
+      ];
+    })
+  );
   problems.push(...jobs.flatMap(([, job]) => maskedFailures(file, job)));
   const supersedes = stagesForFile(budgets, file).some(
     ({ name }) => name === 'pr'

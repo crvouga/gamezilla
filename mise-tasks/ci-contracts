@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+#MISE description="Check PR, Release and Nightly budgets, gates and runner capacity"
+set -euo pipefail
+cd "${MISE_PROJECT_ROOT:-$PWD}/libs/tools-harness-ts/scripts"
+exec bun test ./ci-budgets.test.ts ./ci-duration.test.ts ./workflow-budget-policy.test.ts \
+  ./workflow-deadline.test.ts ./verify-nightly-workflow.test.ts ./workflow-cache.test.ts \
+  ./nightly-visual-guard.test.ts ./ci-stage.test.ts ./verify-profile.test.ts \
+  ./workflow-remote.test.ts ./pr-selection.test.ts \
+  ./verify-pr-preflight.test.ts ./verify-nightly-verdict.test.ts ./workflow-caller-permissions.test.ts

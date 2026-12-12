@@ -103,7 +103,7 @@ export function decisionConnection(
   return transport;
 }
 
-async function send(
+export async function sendDecisionMessage(
   w: RoomWorld,
   identity: string,
   payload: Message
@@ -139,10 +139,9 @@ async function send(
   throw new OperationRefused(answer.error.type);
 }
 
-export async function choice(
+export async function settleDecisionConnection(
   w: RoomWorld,
-  identity: string,
-  input: GameSessionInput
+  identity: string
 ): Promise<void> {
   const transport = decisionConnection(w, identity);
   try {
@@ -154,10 +153,18 @@ export async function choice(
   }
   for (let turn = 0; turn < 4; turn++)
     await w.node.services.read(`space:${SPACE_ID}`);
+}
+
+export async function choice(
+  w: RoomWorld,
+  identity: string,
+  input: GameSessionInput
+): Promise<void> {
+  await settleDecisionConnection(w, identity);
   const state = w.node.inspect(`space:${SPACE_ID}`)?.committedState;
   const game =
     state === undefined ? null : GameSessionsAttr.from(state).current;
-  await send(
+  await sendDecisionMessage(
     w,
     identity,
     ChangeGameSession({
