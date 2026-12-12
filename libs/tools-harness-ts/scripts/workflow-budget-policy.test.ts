@@ -92,10 +92,10 @@ describe('a workflow that tries to escape its budget', () => {
       violations(
         withWorkflow(
           'verify-pr.yml',
-          pr.replace("STAGE_SECONDS: '110'", "STAGE_SECONDS: '200'")
+          pr.replace("STAGE_SECONDS: '116'", "STAGE_SECONDS: '200'")
         )
       )
-    ).toContain('STAGE_SECONDS 200 differs from the stage stop of 110s');
+    ).toContain('STAGE_SECONDS 200 differs from the stage stop of 116s');
   });
 });
 
@@ -107,7 +107,7 @@ describe('a workflow that tries to escape its budget', () => {
           'verify-pr.yml',
           pr
             .replace('id: budget', 'id: other')
-            .replace("STAGE_SECONDS: '110'", 'OTHER: x')
+            .replace("STAGE_SECONDS: '116'", 'OTHER: x')
         )
       )
     ).toContain('check the remaining stage time');
