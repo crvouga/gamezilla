@@ -40,12 +40,11 @@ export class FriendsNotificationsActionHandler {
       readonly from_user_id: string;
       readonly to_user_id: string;
       readonly status: FriendRequest['status'];
-      readonly message: string | null;
       readonly created_at: string;
       readonly updated_at: string;
       readonly responded_at: string | null;
     }>(sql`
-      SELECT id, from_user_id, to_user_id, status, message, created_at, updated_at, responded_at
+      SELECT id, from_user_id, to_user_id, status, created_at, updated_at, responded_at
       FROM friends_requests WHERE id = ${requestId}
     `);
     const request = rows[0];
@@ -57,7 +56,6 @@ export class FriendsNotificationsActionHandler {
       fromUserId: request.from_user_id,
       toUserId: request.to_user_id,
       status: request.status,
-      message: request.message,
       createdAt: request.created_at,
       updatedAt: request.updated_at,
       respondedAt: request.responded_at,

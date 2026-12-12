@@ -5,6 +5,7 @@
     "src": {
       "dependsOn": [
         "@libs/game-puzzle-shared-ts#src",
+        "@libs/moderation-client-ts#src",
         "@libs/permissions-client-ts#src",
         "@libs/puzzle-draft-client-ts#src",
         "@libs/puzzle-publication-client-ts#src",

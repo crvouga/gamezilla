@@ -1,3 +1,4 @@
+import { writtenText } from '@libs/moderation-shared-ts/user-written';
 import type {
   AppLimit,
   AppPolicyKey,
@@ -25,21 +26,6 @@ type RunnerDb = {
     q: Sql<Record<string, unknown>>
   ) => Promise<readonly Record<string, unknown>[]>;
 };
-
-function parseGames(raw: unknown): readonly string[] {
-  if (Array.isArray(raw)) {
-    return raw.filter((v): v is string => typeof v === 'string');
-  }
-  if (typeof raw !== 'string' || raw.length === 0) return [];
-  try {
-    const parsed: unknown = JSON.parse(raw);
-    return Array.isArray(parsed)
-      ? parsed.filter((v): v is string => typeof v === 'string')
-      : [];
-  } catch {
-    return [];
-  }
-}
 
 function asLocVis(raw: string | null): LocationVisibilityLevel {
   if (raw === 'region' || raw === 'country' || raw === 'nobody') return raw;
@@ -76,8 +62,7 @@ function hostPresenceAllowed(
 
 function computeSpaceScore(
   row: Record<string, unknown>,
-  viewerCity: string | null,
-  viewerGames: ReadonlySet<string>
+  viewerCity: string | null
 ): { readonly score: number; readonly reason: SpaceRecommendationReason } {
   const hostIsFriend = numOrZero(row['host_is_friend']) > 0;
   const friendsInside = numOrZero(row['friends_inside']);
@@ -100,21 +85,16 @@ function computeSpaceScore(
     score += 20;
     if (reason === 'active_now') reason = 'nearby_host';
   }
-  if (parseGames(row['host_games']).some((g) => viewerGames.has(g))) {
-    score += 15;
-    if (reason === 'active_now') reason = 'shared_games';
-  }
   return { score: Math.max(score, 1), reason };
 }
 
 function scoreSpace(
   row: Record<string, unknown>,
-  viewerCity: string | null,
-  viewerGames: ReadonlySet<string>
+  viewerCity: string | null
 ): RecommendedSpace | null {
   const hostIsFriend = numOrZero(row['host_is_friend']) > 0;
   if (!hostPresenceAllowed(row, hostIsFriend)) return null;
-  const { score, reason } = computeSpaceScore(row, viewerCity, viewerGames);
+  const { score, reason } = computeSpaceScore(row, viewerCity);
   const hostLocationLabel = formatVisibleLocation(
     {
       city: strOrNull(row['host_city']),
@@ -125,13 +105,13 @@ function scoreSpace(
   );
   return {
     spaceId: String(row['id'] ?? ''),
-    title: String(row['title'] ?? ''),
+    title: writtenText('spaceTitle', row['title']),
     hostId: String(row['host_id'] ?? ''),
-    hostUsername: strOrNull(row['host_username']),
+    hostUsername: writtenText('username', row['host_username']),
     hostAvatarConfig: row['host_avatar_config'] ?? null,
     participantCount: numOrZero(row['participant_count']),
     friendsInsideCount: numOrZero(row['friends_inside']),
-    hostLocationLabel,
+    hostLocationLabel: writtenText('placeName', hostLocationLabel),
     reason,
     score,
   };
@@ -216,7 +196,7 @@ function queryCandidateSpaces(db: RunnerDb, viewerId: string) {
     SELECT
       cs.id, cs.title, cs.host_id, cs.host_username, cs.host_avatar_config,
       d.city AS host_city, d.region AS host_region, d.country AS host_country,
-      d.favorite_games AS host_games, ps.location_visibility AS host_loc_vis,
+      ps.location_visibility AS host_loc_vis,
       ps.presence_visibility AS host_presence_vis,
       ps.account_private AS host_account_private,
       CASE WHEN hvf.friend_id IS NOT NULL THEN 1 ELSE 0 END AS host_is_friend,
@@ -225,7 +205,7 @@ function queryCandidateSpaces(db: RunnerDb, viewerId: string) {
       cs.visibility,
       COALESCE(ss.participant_count, 0) AS participant_count,
       COALESCE(ss.friends_inside, 0) AS friends_inside,
-      vd.city AS viewer_city, vd.favorite_games AS viewer_favorite_games
+      vd.city AS viewer_city
     FROM candidate_spaces AS cs
     LEFT JOIN profile_details AS d ON d.owner_id = cs.host_id AND d.deleted_at IS NULL
     LEFT JOIN profile_privacy_settings AS ps ON ps.owner_id = cs.host_id AND ps.deleted_at IS NULL
@@ -262,11 +242,10 @@ export const recommendedSpacesRunner = implementQuery(recommendedSpaces, {
     const candidates = await queryCandidateSpaces(db, env.actorId);
     const first = candidates[0];
     const viewerCity = strOrNull(first?.['viewer_city']);
-    const viewerGames = new Set(parseGames(first?.['viewer_favorite_games']));
     const policy = policyAt(DEFAULT_PERMISSION_POLICY, env.now().getTime());
     const spaces = candidates
       .filter((row) => viewerMayJoin(policy, row))
-      .map((row) => scoreSpace(row, viewerCity, viewerGames))
+      .map((row) => scoreSpace(row, viewerCity))
       .filter((item): item is RecommendedSpace => item !== null)
       .sort((a, b) => b.score - a.score)
       .slice(0, limit);

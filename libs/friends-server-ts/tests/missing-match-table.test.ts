@@ -8,6 +8,7 @@ import { recommendedFriendsRunner } from '@libs/friends-server-ts/recommended-fr
 import { userActivityFeedRunner } from '@libs/friends-server-ts/social-activity-runners';
 import { userProfileViewRunner } from '@libs/friends-server-ts/social-profile-runners';
 import { FRIENDS_TABLES } from '@libs/friends-shared-ts/tables';
+import { storedText } from '@libs/moderation-shared-ts/user-written';
 import { openConformanceDb } from '@libs/permissions-shared-ts/world';
 import { PROFILE_TABLES } from '@libs/profile-shared-ts/tables';
 import { defineTable } from '@pkgs/db-schema-root-shared-ts/define-table';
@@ -137,7 +138,7 @@ test('profile, activity, and recommendations stay readable without the match tab
   );
   expect(profile.matchesCount).toBe(0);
   expect(profile.winsCount).toBe(0);
-  expect(profile.username).toBe('bob');
+  expect(storedText(profile.username)).toBe('bob');
   const activity = plain(
     await userActivityFeedRunner.run(ctx(db, 'alice'), {
       userId: 'bob',

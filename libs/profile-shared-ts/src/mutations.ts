@@ -1,8 +1,4 @@
-import {
-  createActivityPostMutation,
-  deleteActivityPostMutation,
-  toggleActivityReactionMutation,
-} from './activity-mutations';
+import { toggleActivityReactionMutation } from './activity-mutations';
 import { applyEnsuredUsernameMutation } from './apply-ensured-username-mutation';
 import { claimUsernameMutation } from './claim-username-mutation';
 import { ensureProfileMutation } from './ensure-profile-mutation';
@@ -17,7 +13,5 @@ export const PROFILE_MUTATIONS = [
   patchAvatarMutation,
   updateProfileDetailsMutation,
   updatePrivacySettingsMutation,
-  createActivityPostMutation,
-  deleteActivityPostMutation,
   toggleActivityReactionMutation,
 ] as const;

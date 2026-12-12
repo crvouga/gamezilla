@@ -1,6 +1,7 @@
 import { useMyId } from '@libs/auth-client-ts/use-current-user';
 import { useModeration } from '@libs/moderation-client-ts/moderation-context';
 import { displayUsername } from '@libs/moderation-shared-ts/display';
+import type { UserWritten } from '@libs/moderation-shared-ts/user-written';
 import { useDenialView } from '@libs/permissions-client-ts/denial-surface';
 import {
   DenialSurfaceView,
@@ -35,7 +36,7 @@ import {
 
 type SearchHitRow = {
   readonly id: string;
-  readonly username: string;
+  readonly username: UserWritten<'username'>;
   readonly avatar_config: string | null;
 };
 

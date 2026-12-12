@@ -1,4 +1,5 @@
 import type { FriendshipStatus } from '@libs/friends-shared-ts/friends-types';
+import { storedText } from '@libs/moderation-shared-ts/user-written';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import type { UserSearchResult } from '@libs/user-search-shared-ts/user-search-types';
 import { useRouter } from '@pkgs/ui-root-client-ts/app-router';
@@ -39,13 +40,15 @@ export function SearchFriendResultRow(props: {
       profile={props.user}
       highlight={props.query}
       subtitle={requestTag(status())}
-      pressTestID={Handles.searchUserResultOpen(props.user.username)}
+      pressTestID={Handles.searchUserResultOpen(
+        storedText(props.user.username)
+      )}
       onPress={() =>
         router.push({
           pathname: '/profile/user/[userId]',
           params: {
             userId: props.user.userId,
-            username: props.user.username,
+            username: storedText(props.user.username),
             avatarConfig: props.user.avatarConfig ?? '',
           },
         })
@@ -55,7 +58,7 @@ export function SearchFriendResultRow(props: {
           {(known) => (
             <FriendActionPills
               userId={props.user.userId}
-              username={props.user.username}
+              username={storedText(props.user.username)}
               status={known}
               incomingRequestId={requestIds.incomingRequestId()}
               outgoingRequestId={requestIds.outgoingRequestId()}

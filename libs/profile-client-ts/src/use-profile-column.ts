@@ -1,9 +1,12 @@
+import {
+  type UserWritten,
+  writtenText,
+} from '@libs/moderation-shared-ts/user-written';
 import { profileRowByIdSql } from '@libs/profile-shared-ts/profile-row-sql';
 import { createQuery } from '@pkgs/sync-engine-client-ts/create-query';
 import { type Accessor, createMemo } from 'solid-js';
 
 export const ProfileField = {
-  username: 'username',
   avatarConfig: 'avatar_config',
   createdAt: 'created_at',
   accountKind: 'account_kind',
@@ -29,5 +32,20 @@ export function useProfileColumn(
     if (typeof cell !== 'string') return null;
     return cell;
   });
+  return { value, isLoading };
+}
+
+export type ProfileUsername = {
+  readonly value: Accessor<UserWritten<'username'> | null>;
+  readonly isLoading: Accessor<boolean>;
+};
+
+export function useProfileUsername(
+  profileId: Accessor<string>
+): ProfileUsername {
+  const { rows, isLoading } = createQuery(() => profileRowByIdSql(profileId()));
+  const value = createMemo(() =>
+    writtenText('username', rows()[0]?.username ?? null)
+  );
   return { value, isLoading };
 }
