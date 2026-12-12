@@ -3,6 +3,7 @@ import { present } from '@pkgs/assert-root-shared-ts/present';
 import { HttpClientProvider } from '@pkgs/http-client-client-ts/solid';
 import { ObjectStoreProvider } from '@pkgs/object-store-root-client-ts/solid';
 import { ObjectStoreImplInMemory } from '@pkgs/object-store-root-shared-ts/impl-in-memory';
+import { ObjectStorePrefix } from '@pkgs/object-store-root-shared-ts/prefixes';
 import { AudioPlaybackProvider } from '@pkgs/sounds-client-ts/solid';
 import { createInMemoryAudioPlaybackPort } from '@pkgs/sounds-shared-ts/in-memory-audio-playback-port';
 import type {
@@ -71,7 +72,11 @@ test('an unchanged observation keeps its pending speech, while a new context can
     text,
     format: 'mp3',
   });
-  await store.put(key, new Uint8Array([1]), 'audio/mpeg');
+  await store.put(
+    `${ObjectStorePrefix.ttsAudio}${key}`,
+    new Uint8Array([1]),
+    'audio/mpeg'
+  );
   const pending = Promise.withResolvers<string>();
   const started = Promise.withResolvers<void>();
   store.getUri = () => {
@@ -116,7 +121,11 @@ async function cacheSpoken(store: ObjectStoreImplInMemory): Promise<void> {
     text: SPOKEN,
     format: 'mp3',
   });
-  await store.put(key, new Uint8Array([1]), 'audio/mpeg');
+  await store.put(
+    `${ObjectStorePrefix.ttsAudio}${key}`,
+    new Uint8Array([1]),
+    'audio/mpeg'
+  );
 }
 
 function withPlayers(

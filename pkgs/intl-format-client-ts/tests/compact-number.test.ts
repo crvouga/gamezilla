@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { formatCompactNumber } from '@pkgs/ui-root-client-ts/compact-number';
+import { formatCompactNumber } from '@pkgs/intl-format-client-ts/compact-number';
 
 describe('formatCompactNumber', () => {
   test('below 1,000 a count is the plain number', () => {

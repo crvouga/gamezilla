@@ -1,5 +1,5 @@
-// @io-wall-ok locale
 import type { DiagnosticProvider } from '@pkgs/feedback-shared-ts/types';
+import { dateTimeFormat } from '@pkgs/intl-format-client-ts/intl-format';
 
 export function browserDetails(
   window: Window,
@@ -15,7 +15,7 @@ export function browserDetails(
         pixelRatio: window.devicePixelRatio,
         language: window.navigator.language,
         languages: window.navigator.languages,
-        timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+        timeZone: dateTimeFormat(undefined).resolvedOptions().timeZone,
         touch: window.navigator.maxTouchPoints > 0,
         online: window.navigator.onLine,
         installed: window.matchMedia('(display-mode: standalone)').matches,

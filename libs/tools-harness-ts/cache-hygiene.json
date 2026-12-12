@@ -79,6 +79,7 @@
     "@pkgs/http-client-client-ts": 68,
     "@pkgs/http-client-shared-ts": 166,
     "@pkgs/i18n-shared-ts": 121,
+    "@pkgs/intl-format-client-ts": 92,
     "@pkgs/keyword-shared-ts": 204,
     "@pkgs/kv-root-client-ts": 87,
     "@pkgs/kv-root-shared-ts": 121,
