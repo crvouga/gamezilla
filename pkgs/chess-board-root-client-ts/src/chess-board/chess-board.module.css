@@ -1,7 +1,7 @@
 .root {
   position: relative;
   container-type: inline-size;
-  touch-action: none;
+  touch-action: pinch-zoom;
   contain: layout style;
   isolation: isolate;
   user-select: none;
@@ -433,4 +433,33 @@
   75% {
     transform: translateX(calc(var(--ui-space-1) / -2));
   }
+}
+
+.root[data-travel]::after {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 3rem;
+  height: 3rem;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  border-radius: var(--ui-radius-card);
+  background: var(--ui-color-surface);
+  color: var(--ui-color-text);
+  box-shadow: var(--ui-elev-card);
+  font-size: var(--ui-font-size-xl);
+  content: "↻";
+}
+.root[data-travel="back"]::after {
+  content: "←";
+}
+.root[data-travel="forward"]::after {
+  content: "→";
+}
+.root[data-travel="start"]::after {
+  content: "⇤";
+}
+.root[data-travel="end"]::after {
+  content: "⇥";
 }

@@ -130,8 +130,7 @@ function pointerApi(host: HTMLElement) {
       clientX: at.x,
       clientY: at.y,
     });
-    const target = host.closest('[data-chess-inspection="magnified"]') ?? host;
-    target.dispatchEvent(event);
+    host.dispatchEvent(event);
     return event;
   };
   return {

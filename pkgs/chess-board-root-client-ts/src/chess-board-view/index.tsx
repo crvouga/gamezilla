@@ -279,10 +279,36 @@ function boardHostStyle(
   };
 }
 
+function reviewKey(
+  args: Pick<BoardBodyArgs, 'props' | 'ctrl'>,
+  e: KeyboardEvent
+) {
+  if (!args.props.onBrowse || args.ctrl.model.interaction().pendingPromotion)
+    return false;
+  const keys: Partial<
+    Record<string, Parameters<NonNullable<ChessBoardProps['onBrowse']>>[0]>
+  > = {
+    PageUp: 'back',
+    PageDown: 'forward',
+    Home: 'start',
+    End: 'end',
+  };
+  const direction = keys[e.key];
+  const turn = e.key.toLowerCase() === 'f';
+  if (!turn && !direction) return false;
+  e.preventDefault();
+  e.stopPropagation();
+  args.ctrl.cancelPress();
+  if (turn) args.ctrl.turn();
+  else if (direction) args.props.onBrowse(direction);
+  return true;
+}
+
 function boardKey(
   args: Pick<BoardBodyArgs, 'props' | 'ctrl'>,
   e: KeyboardEvent
 ) {
+  if (e.ctrlKey || e.metaKey || e.altKey || reviewKey(args, e)) return;
   if (
     (e.key === 'Enter' || e.key === ' ') &&
     browseSquare(args, args.ctrl.cursor())
@@ -328,11 +354,9 @@ export function ChessBoardView(args: {
       aria-label={`Chess board, ${args.ctrl.orientation()} facing you`}
     >
       <span id={helpId} hidden>
-        Pinch, hold an empty square, or use the wheel after focusing to inspect.
-        Plus zooms, arrows pan and Escape fits the board. Swipe vertically from
-        an empty square or press F to flip.
+        Arrow keys move the cursor. Enter or Space selects. Escape cancels.
         {args.props.onBrowse
-          ? 'Swipe sideways or use Page Up, Page Down, Home and End to review moves.'
+          ? 'Swipe sideways or use Page Up, Page Down, Home and End to review moves. Press F to flip.'
           : ''}
       </span>
       <BoardVisuals

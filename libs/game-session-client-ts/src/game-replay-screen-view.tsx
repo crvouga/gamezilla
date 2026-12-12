@@ -2,7 +2,6 @@ import { t } from '@lingui/core/macro';
 import { GameBoardStage } from '@pkgs/game-ui-client-ts/game-board-stage';
 import { GameMoveSteps } from '@pkgs/game-ui-client-ts/game-move-steps';
 import {
-  createPlayerFocus,
   GAME_PLAYER_CHIP_AVATAR_SIZE,
   GamePlayerChip,
   GamePlayerRail,
@@ -213,12 +212,8 @@ function ReplaySteps(props: GameReplayScreenViewProps): JSX.Element {
           }}
         />
       </Show>
-      <Show when={props.onStudy}>
-        <Button
-          size="sm"
-          title={<Trans>Practice</Trans>}
-          onClick={props.onStudy}
-        />
+      <Show when={props.directBoard}>
+        <ReplayPracticeButton {...props} />
       </Show>
       <CoachReviewCommands
         review={props.review}
@@ -267,10 +262,7 @@ function ReplayAvatar(props: {
 }
 
 function ReplaySeat(
-  props: GameReplayScreenViewProps & {
-    readonly player: GameReplayPlayer;
-    readonly focus: ReturnType<typeof createPlayerFocus>;
-  }
+  props: GameReplayScreenViewProps & { readonly player: GameReplayPlayer }
 ): JSX.Element {
   const won = () =>
     props.ply === props.moves.length &&
@@ -278,7 +270,6 @@ function ReplaySeat(
     props.players.some((p) => !p.winner);
   return (
     <GamePlayerChip
-      focus={props.directBoard ? props.focus : undefined}
       name={props.player.plainName}
       nameContent={
         <HistoryPlayers
@@ -305,7 +296,6 @@ function ReplaySeat(
 }
 
 function ReplayPlayers(props: GameReplayScreenViewProps): JSX.Element {
-  const focus = createPlayerFocus();
   const shown = createMemo(() => [
     ...props.players.filter((player) => player.you),
     ...props.players.filter((player) => !player.you),
@@ -316,7 +306,7 @@ function ReplayPlayers(props: GameReplayScreenViewProps): JSX.Element {
       dataSet={{ testid: 'game-history-review-players' }}
     >
       <For each={shown()}>
-        {(player) => <ReplaySeat focus={focus} {...props} player={player} />}
+        {(player) => <ReplaySeat {...props} player={player} />}
       </For>
     </GamePlayerRail>
   );
@@ -381,6 +371,11 @@ export function GameReplayScreenView(
         {(information) => (
           <GameBoardStage
             information={information}
+            tools={
+              <Show when={!props.directBoard}>
+                <ReplayPracticeButton {...props} />
+              </Show>
+            }
             players={<ReplayPlayers {...props} />}
           >
             {props.board}
@@ -388,5 +383,18 @@ export function GameReplayScreenView(
         )}
       </FixedGameSession>
     </GameScreen>
+  );
+}
+
+function ReplayPracticeButton(props: GameReplayScreenViewProps): JSX.Element {
+  return (
+    <Show when={props.onStudy && props.moves.length > 0}>
+      <Button
+        size="sm"
+        title={<Trans>Practice</Trans>}
+        onClick={() => props.onStudy?.()}
+        dataSet={{ testid: 'game-history-practice' }}
+      />
+    </Show>
   );
 }

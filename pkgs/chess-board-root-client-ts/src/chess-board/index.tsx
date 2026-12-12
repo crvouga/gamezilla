@@ -5,7 +5,6 @@ import type { JSX } from '@solidjs/web';
 import { createEffect, createSignal, merge, Show, untrack } from 'solid-js';
 import { createBoardController } from '../chess-board-controller';
 import { ChessBoardFrame } from '../chess-board-frame/index';
-import { ChessBoardInspection } from '../chess-board-inspection/index';
 import { ChessBoardView } from '../chess-board-view/index';
 import { ChessBoardGuidance } from './guidance';
 import { ChessBoardLayout } from './layout';
@@ -32,25 +31,13 @@ export function ChessBoard(input: ChessBoardProps): JSX.Element {
     props,
     timers,
     haptics: useOptionalHaptics(),
+    turn: () => setTurned((v) => !v),
   });
   createEffect(
     () => (props.onSelectionChange ? ctrl.model.interaction().selected : null),
     (square) => untrack(() => props.onSelectionChange)?.(square)
   );
-  const board = () => (
-    <ChessBoardInspection
-      lastFrom={props.lastMove?.from}
-      onBrowse={props.onBrowse}
-      turn={() => {
-        ctrl.model.actions.cancelAll();
-        setTurned((v) => !v);
-      }}
-      fixed={props.size !== undefined}
-      ctrl={ctrl}
-    >
-      <ChessBoardView props={props} ctrl={ctrl} />
-    </ChessBoardInspection>
-  );
+  const board = () => <ChessBoardView props={props} ctrl={ctrl} />;
   return (
     <ChessBoardLayout
       fitSquare={props.fitSquare}

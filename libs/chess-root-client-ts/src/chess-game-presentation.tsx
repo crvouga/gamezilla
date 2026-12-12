@@ -115,7 +115,7 @@ export function ChessGameBoard(
 export const chessPresentation: GameClientPresentation = {
   Study: ChessStudy,
   directBoard: true,
-  canFlip: false,
+  canFlip: true,
   cues: 'board-owned',
   name: () => t`chess`,
   goal: () => t`Checkmate the other king to win.`,

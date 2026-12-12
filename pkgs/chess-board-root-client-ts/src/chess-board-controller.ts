@@ -36,11 +36,11 @@ import { watchBoardInput } from './board-input-lifecycle';
 import { useBoardMotionEnvironment } from './board-motion-context';
 import styles from './chess-board/chess-board.module.css';
 import { createBoardKeyHandler } from './chess-board-keys';
-
 import { BoardPointer } from './chess-board-pointer';
 import { createChessBoardSounds } from './chess-board-sounds';
 import type { UserShapes } from './chess-board-user-shapes';
 import { createUserShapes } from './chess-board-user-shapes';
+import { beginReview } from './chess-review-input';
 import type { ChessBoardModel } from './create-chess-board-model';
 import { createChessBoardModel } from './create-chess-board-model';
 
@@ -58,6 +58,7 @@ export type BoardController = {
   readonly userShapes: UserShapes;
   readonly arrows: Accessor<ReturnType<UserShapes['arrows']>>;
   readonly cancelPress: () => void;
+  readonly turn: () => void;
   readonly onKeyDown: (event: KeyboardEvent) => void;
   readonly activateSquare: (square: Square) => void;
   readonly onSquareFocus: (square: Square) => void;
@@ -215,6 +216,7 @@ type InputArgs = {
   readonly host: Accessor<HTMLElement | undefined>;
   readonly parts: InputParts;
   readonly haptics: HapticsPort;
+  readonly turn: () => void;
 };
 
 function createBoardPointer(
@@ -231,6 +233,15 @@ function createBoardPointer(
   });
   onCleanup(drag.dispose);
   return new BoardPointer({
+    review: (square, e, box) =>
+      props.onBrowse
+        ? beginReview(
+            { props, model: parts.model, turn: args.turn },
+            square,
+            e,
+            box
+          )
+        : undefined,
     boardPx: () => untrack(parts.boardPx),
     orientation: () => untrack(parts.orientation),
     enableUserArrows: () => untrack(() => props.enableUserArrows === true),
@@ -360,12 +371,23 @@ function createSquareActions(args: {
   };
 }
 
-export function createBoardController(args: {
+function turnBoard(model: ChessBoardModel, rotate: () => void) {
+  return () => {
+    model.actions.cancelAll();
+    rotate();
+  };
+}
+
+type ControllerOptions = {
   readonly props: ChessBoardProps;
   readonly timers: Timers;
   readonly haptics: HapticsPort;
-}): BoardController {
-  const props = args.props;
+  readonly turn: () => void;
+};
+export function createBoardController(
+  args: ControllerOptions
+): BoardController {
+  const { props, turn: rotate, ...ports } = args;
   const [host, setHost] = createSignal<HTMLElement | undefined>();
   const boardPx = useBoardPx(host, () => props.size);
   const orientation = () => props.orientation ?? 'white';
@@ -373,16 +395,17 @@ export function createBoardController(args: {
   const { model, setTouch } = createTouchTrackedModel({
     props,
     motion,
-    timers: args.timers,
     boardPx,
-    haptics: args.haptics,
+    ...ports,
   });
   const session = createPointerSession(model.actions);
   const userShapes = createUserShapesFor(props);
+  const turn = turnBoard(model, rotate);
   const input = createInput({
+    turn,
     props,
     host,
-    haptics: args.haptics,
+    haptics: ports.haptics,
     parts: {
       model,
       session,
@@ -395,8 +418,6 @@ export function createBoardController(args: {
       setTouch,
     },
   });
-  const theme = createBoardTheme(props);
-  const arrows = createBoardArrows(props, userShapes);
   return {
     model,
     session,
@@ -407,10 +428,11 @@ export function createBoardController(args: {
     cursor: input.cursor,
     orientation,
     motion,
-    theme,
+    theme: createBoardTheme(props),
     userShapes,
-    arrows,
+    arrows: createBoardArrows(props, userShapes),
     onKeyDown: input.onKeyDown,
+    turn,
     cancelPress: input.cancelPress,
     ...createSquareActions({
       setCursor: input.setCursor,

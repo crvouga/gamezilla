@@ -1,19 +1,11 @@
-import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { Avatar } from '@pkgs/ui-root-client-ts/avatar';
-import { Icon } from '@pkgs/ui-root-client-ts/icon';
-import { IconButton } from '@pkgs/ui-root-client-ts/icon-button';
-import {
-  Maximize2Icon,
-  Minimize2Icon,
-  UserIcon,
-} from '@pkgs/ui-root-client-ts/icons';
 import { createScreenSlot } from '@pkgs/ui-root-client-ts/screen-slot';
 import { useUiCue } from '@pkgs/ui-root-client-ts/theme-context';
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
 import { Button as SdkButton } from '@ui-sdk/solid/button';
-import { createSignal, Show } from 'solid-js';
+import { Show } from 'solid-js';
 import {
   type GamePlayerState,
   GamePlayerStateBadge,
@@ -69,14 +61,7 @@ export function GamePlayerRail(props: GamePlayerRailProps): JSX.Element {
   );
 }
 
-export function createPlayerFocus() {
-  const [active, setActive] = createSignal(false);
-  return { active, toggle: () => setActive((value) => !value) };
-}
-export type PlayerFocus = ReturnType<typeof createPlayerFocus>;
-
 export type GamePlayerChipProps = {
-  focus?: PlayerFocus | undefined;
   /** The player's name; long names are truncated. */
   name: string;
   /**
@@ -194,44 +179,6 @@ function ChipFace(props: GamePlayerChipProps): JSX.Element {
 const CHIP_FRAME =
   'flex-row items-center gap-2 rounded-control border px-2 py-1 min-h-11 w-full min-w-0 flex-1';
 
-function FocusMark(props: GamePlayerChipProps): JSX.Element {
-  return (
-    <Show when={props.focus}>
-      {(focus) => (
-        <span class={styles['focusMark']}>
-          <Icon
-            icon={focus().active() ? Minimize2Icon : Maximize2Icon}
-            size="sm"
-          />
-          <span class="sr-only">
-            <Trans>Focus board</Trans>
-          </span>
-        </span>
-      )}
-    </Show>
-  );
-}
-function ProfileAccess(props: GamePlayerChipProps): JSX.Element {
-  return (
-    <Show when={props.focus?.active() && props.onPress}>
-      {(open) => (
-        <IconButton
-          label={<Trans>Open profile for {props.name}</Trans>}
-          onClick={open()}
-        >
-          <UserIcon />
-        </IconButton>
-      )}
-    </Show>
-  );
-}
-function focusProps(active: boolean | undefined) {
-  if (active === undefined) return {};
-  return {
-    'aria-pressed': active ? ('true' as const) : ('false' as const),
-  };
-}
-
 export function GamePlayerChip(props: GamePlayerChipProps): JSX.Element {
   const cue = useUiCue();
   const active = (): boolean => props.active === true;
@@ -241,7 +188,7 @@ export function GamePlayerChip(props: GamePlayerChipProps): JSX.Element {
   });
   const chip = (): JSX.Element => (
     <div
-      class={['box min-w-0 flex-1', { 'flex-row items-center': !!props.focus }]}
+      class="box min-w-0 flex-1"
       role={props.placeTestId === undefined ? 'listitem' : undefined}
       aria-current={active() ? 'step' : undefined}
       data-active={active() ? 'true' : 'false'}
@@ -249,7 +196,7 @@ export function GamePlayerChip(props: GamePlayerChipProps): JSX.Element {
       {...dataAttrs({ component: 'GamePlayerChip', ...props.dataSet })}
     >
       <Show
-        when={props.focus?.toggle ?? props.onPress}
+        when={props.onPress}
         fallback={
           <div class={[`box ${CHIP_FRAME} ${styles['chipFrame']}`, look()]}>
             <ChipFace {...props} />
@@ -259,8 +206,6 @@ export function GamePlayerChip(props: GamePlayerChipProps): JSX.Element {
         {(press) => (
           <SdkButton
             type="button"
-            data-player-focus={props.focus ? 'true' : undefined}
-            {...focusProps(props.focus?.active())}
             class={[
               `clickable clickableTint ${CHIP_FRAME} ${styles['chipFrame']}`,
               look(),
@@ -271,11 +216,9 @@ export function GamePlayerChip(props: GamePlayerChipProps): JSX.Element {
             }}
           >
             <ChipFace {...props} />
-            <FocusMark {...props} />
           </SdkButton>
         )}
       </Show>
-      <ProfileAccess {...props} />
     </div>
   );
   return (

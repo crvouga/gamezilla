@@ -3,7 +3,6 @@ import { t } from '@lingui/core/macro';
 import { GameActionButton } from '@pkgs/game-ui-client-ts/game-action-button';
 import { GameClock } from '@pkgs/game-ui-client-ts/game-clock';
 import {
-  createPlayerFocus,
   GAME_PLAYER_CHIP_AVATAR_SIZE,
   GamePlayerChip,
   GamePlayerRail,
@@ -73,7 +72,6 @@ export function FrameSeatChipView(props: {
   readonly people?: FramePeople | undefined;
   /** The person's own seat, in a list of every player: tagged `You`. */
   readonly own?: boolean | undefined;
-  readonly focus?: ReturnType<typeof createPlayerFocus> | undefined;
   readonly near?: boolean | undefined;
 }): JSX.Element {
   return (
@@ -121,14 +119,12 @@ export function FrameSeatChipView(props: {
       stat={props.seat.stat}
       state={props.seat.state}
       active={props.seat.deciding}
-      focus={props.focus}
       onPress={props.seat.onPress}
     />
   );
 }
 
 type TableProps = {
-  readonly directBoard?: boolean | undefined;
   readonly table: FrameTable;
   readonly people?: FramePeople | undefined;
   readonly onChoose: Choose;
@@ -142,14 +138,12 @@ type TableProps = {
  * back from here.
  */
 export function FramePlayersView(props: TableProps): JSX.Element {
-  const focus = createPlayerFocus();
   return (
     <Show when={props.table.near}>
       {(near) => (
         <>
           <GamePlayerRail aria-label={t`Players`}>
             <FrameSeatChipView
-              focus={props.directBoard ? focus : undefined}
               seat={near()}
               people={props.people}
               near
@@ -157,11 +151,7 @@ export function FramePlayersView(props: TableProps): JSX.Element {
             />
             <For keyed={false} each={props.table.others}>
               {(seat) => (
-                <FrameSeatChipView
-                  focus={props.directBoard ? focus : undefined}
-                  seat={seat()}
-                  people={props.people}
-                />
+                <FrameSeatChipView seat={seat()} people={props.people} />
               )}
             </For>
           </GamePlayerRail>

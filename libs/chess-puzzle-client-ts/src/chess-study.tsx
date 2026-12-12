@@ -100,7 +100,7 @@ function StudyStatus(props: { state: StudyState }): JSX.Element {
       <P variant="caption" tone="secondary">
         {s.done()
           ? t`Tap the left half to retry.`
-          : t`Swipe vertically to flip · Pinch to inspect`}
+          : t`Swipe vertically from an empty square to flip.`}
       </P>
     </Surface>
   );
