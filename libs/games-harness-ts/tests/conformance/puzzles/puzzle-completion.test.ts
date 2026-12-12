@@ -247,7 +247,7 @@ function attemptsTests(game: TurnHarnessGame): void {
   describe('attempts', () => {
     test('distinct starts at the same clock time retain distinct attempt identities', () => {
       // regression: puzzle-attempt-clock-identity-collision
-      const at = { identity: 'alice', ts: 1700000000000 };
+      const at = { identity: HOST, ts: 1700000000000 };
       const run = (
         state: RoomState,
         id: string,

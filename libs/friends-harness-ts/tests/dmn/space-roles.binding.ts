@@ -13,6 +13,7 @@ import {
 import { useSpaceCan } from '@libs/spaces-client-ts/use-space-can';
 import {
   chooseGame,
+  leadSpaceClassroom,
   roomCommandOperation,
   SPACE_ID,
   SPACE_TABLES,
@@ -69,6 +70,7 @@ const OPERATIONS: Readonly<Record<string, ServerOperation>> = {
     }),
     { games: [PUZZLE_ROOM] }
   ),
+  'lead the space classroom': leadSpaceClassroom,
 };
 
 bindDecisions({

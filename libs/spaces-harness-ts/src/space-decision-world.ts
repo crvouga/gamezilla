@@ -14,7 +14,11 @@ import { OperationRefused } from '@libs/permissions-shared-ts/server';
 import { spaceRoomGrants } from '@libs/spaces-server-ts/space-room-grants';
 import { Increment } from '@libs/spaces-shared-ts/counter';
 import type { GameDefinition } from '@libs/spaces-shared-ts/game';
-import { SelectGame, ShowGameScreen } from '@libs/spaces-shared-ts/games';
+import {
+  CLASSROOM_SCREEN,
+  SelectGame,
+  ShowGameScreen,
+} from '@libs/spaces-shared-ts/games';
 import {
   spaceOpenSessionEntityId,
   spaceUserEntityId,
@@ -181,4 +185,8 @@ export const takePartInSpace: ServerOperation = async (c) => {
 
 export const showSpaceScreen: ServerOperation = roomCommandOperation(
   ShowGameScreen({ screen: 'puzzle' })
+);
+
+export const leadSpaceClassroom: ServerOperation = roomCommandOperation(
+  ShowGameScreen({ screen: CLASSROOM_SCREEN })
 );

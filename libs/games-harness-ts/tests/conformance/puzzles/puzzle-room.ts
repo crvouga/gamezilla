@@ -1,5 +1,8 @@
 import { StartPuzzlePlay } from '@libs/game-puzzle-shared-ts/play-messages';
-import { PUZZLE_SESSIONS } from '@libs/game-puzzle-shared-ts/puzzle-sessions';
+import {
+  PUZZLE_SESSIONS,
+  puzzleSessionCommandPermission,
+} from '@libs/game-puzzle-shared-ts/puzzle-sessions';
 import type { PuzzleGame } from '@libs/game-puzzle-shared-ts/puzzle-setup';
 import { rulesTrail } from '@libs/game-session-harness-ts/game-puzzle-trails';
 import type { TurnHarnessGame } from '@libs/game-session-harness-ts/harness-game';
@@ -33,7 +36,24 @@ const events = createComposedMessageRouter<RoomState, void, RoomState>(
 );
 
 export const HOST = 'host-1';
+export const NEXT_HOST = 'host-2';
 export const GUEST = 'guest-1';
+
+const PUZZLE_LEADS: ReadonlySet<string> = new Set([HOST, NEXT_HOST]);
+
+function refusedByPermission(
+  payload: RoomCommandPayload,
+  identity: string
+): HandleResult | null {
+  if (!isMessageEnvelope(payload) || PUZZLE_LEADS.has(identity)) return null;
+  const required = puzzleSessionCommandPermission(payload);
+  return required === null
+    ? null
+    : {
+        ok: false,
+        error: { type: ROOM_ERROR_TYPE.unauthorized, reason: required.reason },
+      };
+}
 
 export function idleSession(): RoomState {
   return session.initialState?.() ?? {};
@@ -75,6 +95,8 @@ export function sendAs(
       ok: false,
       error: { type: ROOM_ERROR_TYPE.invalidCommand, reason: 'no envelope' },
     };
+  const refused = refusedByPermission(payload, command.identity);
+  if (refused !== null) return refused;
   return commands.dispatch(
     state,
     {

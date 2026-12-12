@@ -6,7 +6,7 @@ import { PUZZLE_TEST_ENABLED } from './puzzle-test-enabled';
 function watchProbe(attempt: PuzzleAttempt): string {
   return [
     `spectating=${attempt.spectating() ? '1' : '0'}`,
-    `role=${attempt.spaceRole()}`,
+    `leads=${attempt.leadsPuzzle() ? '1' : '0'}`,
     `kind=${attempt.statusKind()}`,
     `clock=${attempt.clockElapsedMs() ?? '-'}`,
     `recs=${attempt.suggestionsProbe()}`,

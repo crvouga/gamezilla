@@ -13,10 +13,6 @@ import {
   resolveSeekSolveIdx,
 } from './step';
 
-function unauthorized(reason: string): HandleResult {
-  return { ok: false, error: { type: ROOM_ERROR_TYPE.unauthorized, reason } };
-}
-
 function conflict(reason: string): HandleResult {
   return { ok: false, error: { type: ROOM_ERROR_TYPE.conflict, reason } };
 }
@@ -25,18 +21,7 @@ function internal(reason: string): HandleResult {
   return { ok: false, error: { type: ROOM_ERROR_TYPE.internal, reason } };
 }
 
-function isHostOf(state: RoomState, identity: string): boolean {
-  const host = PuzzlePlayAttr.hostIdentity.from(state);
-  return host !== null && host === identity;
-}
-
-function assertCanSeekLine(
-  state: RoomState,
-  identity: string
-): HandleResult | null {
-  if (!isHostOf(state, identity)) {
-    return unauthorized('only the puzzle host may step the puzzle line');
-  }
+function assertCanSeekLine(state: RoomState): HandleResult | null {
   const status = PuzzlePlayAttr.status.from(state);
   if (
     status !== PUZZLE_PLAY_STATUS.solving &&
@@ -77,11 +62,10 @@ function emitSeekToSolveIdx(
 
 export function handleStepSeek(
   state: RoomState,
-  identity: string,
   direction: 'back' | 'forward',
   lookup: PuzzleGameLookup
 ): HandleResult {
-  const denied = assertCanSeekLine(state, identity);
+  const denied = assertCanSeekLine(state);
   if (denied !== null) return denied;
   const game = gameInPlay(state, lookup);
   if (game === null) return internal('the puzzle in play names no game');
@@ -106,11 +90,10 @@ export function handleStepSeek(
 
 export function handleSeek(
   state: RoomState,
-  identity: string,
   targetSolveIdx: number,
   lookup: PuzzleGameLookup
 ): HandleResult {
-  const denied = assertCanSeekLine(state, identity);
+  const denied = assertCanSeekLine(state);
   if (denied !== null) return denied;
   const game = gameInPlay(state, lookup);
   if (game === null) return internal('the puzzle in play names no game');
