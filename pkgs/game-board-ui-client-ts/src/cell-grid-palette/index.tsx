@@ -11,7 +11,7 @@ import {
 } from '@pkgs/ui-root-shared-ts/roving-focus';
 import type { JSX } from '@solidjs/web';
 import { Button as SdkButton } from '@ui-sdk/solid/button';
-import { createUniqueId, For } from 'solid-js';
+import { createUniqueId, For, Show } from 'solid-js';
 import board from '../cell-grid-board/cell-grid-board.module.css';
 import type {
   CellGridBoardProps,
@@ -25,6 +25,7 @@ export type CellGridPaletteItem<K extends string = string> = {
   readonly label: string;
   readonly tone: CellGridTone;
   readonly glyph?: string | undefined;
+  readonly piece?: CellGridCell['piece'];
   readonly identity?: CellGridCell['identity'];
   readonly testid?: string | undefined;
 };
@@ -90,8 +91,13 @@ function Swatch(props: {
         data-tone={props.item.tone}
         data-identity={props.item.identity}
       >
-        <span class={`${board['glyph']} ${styles['swatchGlyph']}`}>
-          {props.item.glyph ?? ''}
+        <span
+          class={`${board['glyph']} ${styles['swatchGlyph']}`}
+          data-piece={props.item.piece ? '' : undefined}
+        >
+          <Show when={props.item.piece} fallback={props.item.glyph ?? ''}>
+            {(piece) => <>{piece()()}</>}
+          </Show>
         </span>
       </span>
     </span>

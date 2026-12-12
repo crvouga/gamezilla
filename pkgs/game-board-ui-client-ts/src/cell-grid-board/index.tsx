@@ -33,6 +33,7 @@ export type CellGridCell = {
   readonly arrivingShot?: boolean | undefined;
   readonly goal?: boolean | undefined;
   readonly glyph: string;
+  readonly piece?: (() => JSX.Element) | undefined;
   readonly label: string;
   readonly tone: CellGridTone;
   readonly emphasis?: CellGridEmphasis | undefined;
@@ -299,9 +300,12 @@ function CellButton(props: {
     >
       <span
         class={`${styles['glyph']} ${battleship['glyph']}`}
+        data-piece={cell()?.piece ? '' : undefined}
         aria-hidden="true"
       >
-        {cell()?.glyph ?? ''}
+        <Show when={cell()?.piece} fallback={cell()?.glyph ?? ''}>
+          {(piece) => <>{piece()()}</>}
+        </Show>
       </span>
     </SdkButton>
   );

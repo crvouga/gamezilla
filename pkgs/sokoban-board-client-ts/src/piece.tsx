@@ -33,7 +33,8 @@ function Cargo(): JSX.Element {
   );
 }
 
-function WarehouseWorker(): JSX.Element {
+/** The hard-hat worker the player moves, as the Sokoban board draws it. */
+export function WarehouseWorker(): JSX.Element {
   return (
     <svg class={styles['piece']} viewBox="0 0 40 40" aria-hidden="true">
       <Worker />
@@ -41,7 +42,8 @@ function WarehouseWorker(): JSX.Element {
   );
 }
 
-function WarehouseCargo(): JSX.Element {
+/** The planked crate, as the Sokoban board draws it. */
+export function WarehouseCargo(): JSX.Element {
   return (
     <svg class={styles['piece']} viewBox="0 0 40 40" aria-hidden="true">
       <Cargo />
