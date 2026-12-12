@@ -1,7 +1,7 @@
 import { useClientConfig } from '@libs/app-config-client-ts/use-client-config';
 import { useMyId } from '@libs/auth-client-ts/use-current-user';
 import type { AccessScope } from '@libs/permissions-shared-ts/access-scope';
-import { resolveScopedSubject } from '@libs/permissions-shared-ts/scoped-subject';
+import { resolveScopedSubject } from '@libs/permissions-shared-ts/resource-roles';
 import type { Subject } from '@pkgs/permissions-shared-ts/subject';
 import { type Accessor, createMemo } from 'solid-js';
 import { useAccessFacts } from './use-access-facts';

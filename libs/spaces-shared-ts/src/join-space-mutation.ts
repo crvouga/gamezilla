@@ -5,7 +5,6 @@ import { defineMutation } from '@pkgs/sync-engine-shared-ts/define-mutation';
 import type { MutationCtx } from '@pkgs/sync-engine-shared-ts/mutations-types';
 import { MutationError } from '@pkgs/sync-engine-shared-ts/mutations-types';
 import { spaceUserEntityId } from './participation-ids';
-import { storedSpaceJoinScope } from './space-join-scope';
 import {
   getSpaceHost,
   isHost,
@@ -16,6 +15,7 @@ import {
 import { isSpaceStopped } from './space-participation-policy';
 import { spaceActorOf } from './space-permission';
 import { changeSpaceRoomMembership } from './space-withdrawal';
+import { storedSpaceJoinScope } from './stored-space-presence';
 import { playerJoinedEvent } from './telemetry';
 
 type SpaceHost = Awaited<ReturnType<typeof getSpaceHost>>;

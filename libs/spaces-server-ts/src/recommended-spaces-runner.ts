@@ -4,7 +4,7 @@ import type {
 } from '@libs/permissions-shared-ts/permission-catalog';
 import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
 import { DEFAULT_PERMISSION_POLICY } from '@libs/permissions-shared-ts/permission-policy';
-import { isRestrictedInScope } from '@libs/permissions-shared-ts/scoped-subject';
+import { isRestrictedInScope } from '@libs/permissions-shared-ts/resource-roles';
 import {
   formatVisibleLocation,
   type LocationVisibilityLevel,

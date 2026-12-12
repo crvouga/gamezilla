@@ -9,7 +9,7 @@ import type { AccessScope } from './access-scope';
 import type { AppGrantKey, AppLimit, AppPolicyKey } from './permission-catalog';
 import type { AccessIdentity, AccessReader } from './read-access';
 import { readAccess } from './read-access';
-import { resolveScopedSubject } from './scoped-subject';
+import { resolveScopedSubject } from './resource-roles';
 
 export function decideGrant(args: {
   readonly actorId: string;

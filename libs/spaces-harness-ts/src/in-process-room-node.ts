@@ -5,7 +5,7 @@ import type {
 import {
   matchRoomAdmits,
   spaceRoomAdmits,
-} from '@libs/permissions-shared-ts/room-admission';
+} from '@libs/permissions-shared-ts/space-roles';
 import type { CreateRoomTransport } from '@libs/spaces-client-ts/room-transport-factory';
 import type { GameDefinition } from '@libs/spaces-shared-ts/game';
 import { composeRoomModules } from '@libs/spaces-shared-ts/load-game-plugins';
