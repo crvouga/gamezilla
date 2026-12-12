@@ -12,6 +12,7 @@ import {
 import type { JSX } from '@solidjs/web';
 import { createMemo, Show } from 'solid-js';
 import { nextPackAfter } from './content-packs';
+import { PackPlayFailure, PackPlayFailureNotice } from './pack-play-failure';
 import { useContentPlay } from './use-content-play';
 
 export function useNextPuzzle(
@@ -101,25 +102,31 @@ export function ContentAttemptNextButton(props: {
     () => props.complete
   );
   return (
-    <Show when={next()}>
-      {(item) => (
-        <Button
-          title={t`Next puzzle`}
-          icon={ArrowRightIcon}
-          aria-label={t`Next puzzle: ${item().title}`}
-          intent="primary"
-          variant="solid"
-          size="md"
-          keyHint="N"
-          shortcuts={NEXT_PUZZLE_SHORTCUTS}
-          disabled={player.starting() !== null}
-          onClick={() =>
-            player.play(item().revisionId, props.attempt.pack_revision_id)
-          }
-          dataSet={{ testid: 'content-board-next-puzzle' }}
-        />
-      )}
-    </Show>
+    <>
+      <Show when={next()}>
+        {(item) => (
+          <Button
+            title={t`Next puzzle`}
+            icon={ArrowRightIcon}
+            aria-label={t`Next puzzle: ${item().title}`}
+            intent="primary"
+            variant="solid"
+            size="md"
+            keyHint="N"
+            shortcuts={NEXT_PUZZLE_SHORTCUTS}
+            disabled={player.starting() !== null}
+            onClick={() =>
+              player.play(item().revisionId, props.attempt.pack_revision_id)
+            }
+            dataSet={{ testid: 'content-board-next-puzzle' }}
+          />
+        )}
+      </Show>
+      <PackPlayFailureNotice
+        failure={player.failure()?.message ?? null}
+        onRetry={player.retry}
+      />
+    </>
   );
 }
 
@@ -169,6 +176,25 @@ function PackOverviewButton(props: { attempt: ContentAttempt }): JSX.Element {
   );
 }
 
+function ReturnToBuilderButton(props: { documentId: string }): JSX.Element {
+  const { t } = useLingui();
+  const game = useContentGame();
+  return (
+    <Button
+      title={t`Return to builder`}
+      icon={ArrowLeftIcon}
+      variant="outline"
+      intent="neutral"
+      size="md"
+      fullWidth
+      onClick={() =>
+        game.open({ kind: 'builder', documentId: props.documentId })
+      }
+      dataSet={{ testid: 'content-return-builder' }}
+    />
+  );
+}
+
 /**
  * An attempt's way on, on its progress screen: a pack puzzle's next
  * puzzle (once this one is solved, the one filled command) or, with the
@@ -180,7 +206,6 @@ export function ContentAttemptNext(props: {
   complete: boolean;
 }): JSX.Element {
   const { t } = useLingui();
-  const game = useContentGame();
   const player = useContentPlay();
   const next = useNextPuzzle(
     () => props.attempt,
@@ -193,21 +218,7 @@ export function ContentAttemptNext(props: {
   return (
     <>
       <Show when={props.attempt.mode === 'playtest'}>
-        <Button
-          title={t`Return to builder`}
-          icon={ArrowLeftIcon}
-          variant="outline"
-          intent="neutral"
-          size="md"
-          fullWidth
-          onClick={() =>
-            game.open({
-              kind: 'builder',
-              documentId: props.attempt.puzzle_id,
-            })
-          }
-          dataSet={{ testid: 'content-return-builder' }}
-        />
+        <ReturnToBuilderButton documentId={props.attempt.puzzle_id} />
       </Show>
       <Show when={next()}>
         {(item) => (
@@ -218,6 +229,7 @@ export function ContentAttemptNext(props: {
             fullWidth
             keyHint="N"
             shortcuts={NEXT_PUZZLE_SHORTCUTS}
+            disabled={player.starting() !== null}
             onClick={() =>
               player.play(item().revisionId, props.attempt.pack_revision_id)
             }
@@ -225,6 +237,10 @@ export function ContentAttemptNext(props: {
           />
         )}
       </Show>
+      <PackPlayFailure
+        failure={player.failure()?.message ?? null}
+        onRetry={player.retry}
+      />
       <Show when={packCompleted()}>
         <NextPackButton />
       </Show>
