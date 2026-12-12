@@ -1,4 +1,5 @@
 import { present } from '@pkgs/assert-root-shared-ts/present';
+import type { HeartsFormat } from './hearts-position';
 export const SUITS = ['C', 'D', 'S', 'H'] as const;
 export type Suit = (typeof SUITS)[number];
 export const RANKS = [
@@ -68,7 +69,20 @@ function deckIndex(card: Card): number {
   return suitAt(card) * RANKS.length + rankAt(card);
 }
 
-export function cardPoints(card: Card): number {
+export function dealPoints(format: HeartsFormat = 'classic'): number {
+  return format === 'spot' ? 129 : DEAL_POINTS;
+}
+
+export function cardPoints(
+  card: Card,
+  format: HeartsFormat = 'classic'
+): number {
+  if (format === 'spot')
+    return card === QUEEN_OF_SPADES
+      ? 25
+      : suitOf(card) === 'H'
+        ? rankOf(card) + 2
+        : 0;
   if (card === QUEEN_OF_SPADES) return 13;
   return suitOf(card) === 'H' ? 1 : 0;
 }

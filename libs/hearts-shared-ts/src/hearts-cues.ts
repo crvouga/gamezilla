@@ -2,7 +2,7 @@ import type {
   GameCueTransition,
   TableCue,
 } from '@pkgs/turn-game-shared-ts/game-cue';
-import { DEAL_POINTS } from './hearts-cards';
+import { dealPoints } from './hearts-cards';
 import { decodeHearts, type HeartsPosition } from './hearts-position';
 import { heartsBroken } from './hearts-tricks';
 
@@ -45,7 +45,8 @@ function cardCues(
 
 function dealEndCues(after: HeartsPosition): readonly TableCue[] {
   const cues: TableCue[] = ['card-play', 'trick-taken'];
-  if (after.last?.includes(DEAL_POINTS) === true) cues.push('shoot-the-moon');
+  if (after.last?.includes(dealPoints(after.format)) === true)
+    cues.push('shoot-the-moon');
   if (after.phase !== 'done') cues.push('card-deal');
   return cues;
 }
