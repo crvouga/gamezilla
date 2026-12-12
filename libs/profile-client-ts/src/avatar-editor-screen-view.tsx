@@ -165,7 +165,11 @@ export function AvatarEditorScreenView(
 ): JSX.Element {
   const { t } = useLingui();
   const breadcrumbs = (): FormScreenProps['breadcrumbs'] => [
-    { name: <Trans>Profile</Trans>, onClick: () => props.onBack() },
+    {
+      name: <Trans>Profile</Trans>,
+      href: '/profile',
+      onClick: () => props.onBack(),
+    },
     { name: <Trans>Avatar</Trans> },
   ];
   const opened = createMemo<boolean>(
