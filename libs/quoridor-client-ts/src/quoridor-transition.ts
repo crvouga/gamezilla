@@ -7,16 +7,13 @@ import { type Accessor, createMemo } from 'solid-js';
 
 function nextMove(
   before: Quoridor | undefined,
-  after: Quoridor
+  after: Quoridor,
+  training: boolean
 ): BoardMove | null {
-  if (
-    !before ||
-    before.mode !== after.mode ||
-    before.actions.length + 1 !== after.actions.length ||
-    !before.actions.every((action, index) => action === after.actions[index])
-  )
-    return null;
-  const action = after.actions.at(-1);
+  if (!before || before.mode !== after.mode) return null;
+  const count = after.actions.length - before.actions.length;
+  if (!matchesTurn(before, after, count, training)) return null;
+  const action = after.actions[before.actions.length];
   if (!action || action === 'pass') return null;
   if (action.length === 3)
     return {
@@ -30,9 +27,27 @@ function nextMove(
     : { kind: 'pawn', from: quoridorCellName(from), to: action };
 }
 
-export function createQuoridorTransition(game: Accessor<Quoridor>) {
+export function createQuoridorTransition(
+  game: Accessor<Quoridor>,
+  training: Accessor<boolean>
+) {
   return createMemo<{ game: Quoridor; move: BoardMove | null }>((previous) => {
     const current = game();
-    return { game: current, move: nextMove(previous?.game, current) };
+    return {
+      game: current,
+      move: nextMove(previous?.game, current, training()),
+    };
   });
+}
+
+function matchesTurn(
+  before: Quoridor,
+  after: Quoridor,
+  count: number,
+  training: boolean
+) {
+  return (
+    (count === 1 || (training && count === before.pawns.length)) &&
+    before.actions.every((action, index) => action === after.actions[index])
+  );
 }

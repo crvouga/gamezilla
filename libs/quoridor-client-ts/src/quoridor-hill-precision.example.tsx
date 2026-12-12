@@ -11,7 +11,8 @@ import {
 
 export async function playHillPreciseCoordinates(canvasElement: HTMLElement) {
   const canvas = within(canvasElement);
-  await userEvent.click(canvas.getByTestId('game-session-board-coordinates'));
+  canvas.getByTestId('game-session-board-coordinates').focus();
+  await userEvent.keyboard('{Enter}');
   await expectQuoridorSpatialArea(canvasElement);
   await expectQuoridorGoalMarker(canvasElement, 'e5');
   await expectHillDestinationVisible(canvasElement);
@@ -32,7 +33,8 @@ export async function playHillPreciseCoordinates(canvasElement: HTMLElement) {
 
 export async function playHillWallPreview(canvasElement: HTMLElement) {
   const canvas = within(canvasElement);
-  await userEvent.click(canvas.getByTestId('game-session-board-coordinates'));
+  canvas.getByTestId('game-session-board-coordinates').focus();
+  await userEvent.keyboard('{Enter}');
   await expectQuoridorSpatialArea(canvasElement);
   await userEvent.click(canvas.getByTestId('game-session-board-mode-h'));
   await expectQuoridorSpatialArea(canvasElement);
