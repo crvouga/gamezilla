@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test';
+import { createCoachDialogue } from '@pkgs/tts-root-shared-ts/coach-dialogue';
 import {
   CoachVoiceProvider,
   useCoachCue,
@@ -25,6 +26,7 @@ test('only game events speak and the settings switch never replays a line', asyn
   }
   const { clock } = renderUi(() => (
     <CoachVoiceProvider
+      createDialogue={createCoachDialogue}
       value={(args) => {
         createEffect(args, (line) => {
           if (line.enabled) said.push(line.text);

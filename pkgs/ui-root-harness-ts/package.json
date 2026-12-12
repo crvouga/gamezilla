@@ -60,6 +60,7 @@
     "@pkgs/property-shared-ts": "workspace:*",
     "@pkgs/space-ui-client-ts": "workspace:*",
     "@pkgs/ui-catalog-client-ts": "workspace:*",
+    "@pkgs/tts-root-shared-ts": "workspace:*",
     "@pkgs/ui-root-client-ts": "workspace:*",
     "@pkgs/ui-root-shared-ts": "workspace:*",
     "@pkgs/ui-testing-bun-webview-server-ts": "workspace:*",

@@ -116,11 +116,6 @@ export const DATA_TRANSPORT_OWNERS: readonly DataTransportOwner[] = [
     reason: 'attaches the session credentials to the shared fetch',
   },
   {
-    path: 'libs/app-root-shared-ts/src/is-api-request-path.ts',
-    category: 'CONNECTIVITY_PROBE',
-    reason: 'tells an API request from a static asset request',
-  },
-  {
     path: 'libs/auth-client-ts/src/auth-bridge.tsx',
     category: 'AUTH_BOOTSTRAP',
     reason: AUTH_PORT,

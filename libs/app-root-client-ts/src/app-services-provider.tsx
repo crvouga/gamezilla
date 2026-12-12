@@ -4,6 +4,7 @@ import { useKv } from '@pkgs/kv-root-client-ts/solid';
 import { LlmContextProvider } from '@pkgs/llm-root-client-ts/solid';
 import { ObjectStoreProvider } from '@pkgs/object-store-root-client-ts/solid';
 import { createSpeak, TtsProvider } from '@pkgs/tts-root-client-ts/solid';
+import { createCoachDialogue } from '@pkgs/tts-root-shared-ts/coach-dialogue';
 import { CoachVoiceProvider } from '@pkgs/ui-root-client-ts/coach-voice';
 import type { JSX } from '@solidjs/web';
 
@@ -26,7 +27,10 @@ export function AppServicesProvider(props: {
     <ObjectStoreProvider value={env.objectStore}>
       <AppLlm>
         <TtsProvider apiUrl={env.serverUrl} preloadCoach>
-          <CoachVoiceProvider value={createSpeak}>
+          <CoachVoiceProvider
+            createDialogue={createCoachDialogue}
+            value={createSpeak}
+          >
             {props.children}
           </CoachVoiceProvider>
         </TtsProvider>

@@ -80,6 +80,7 @@
     "@pkgs/sync-engine-client-ts": "workspace:*",
     "@pkgs/sync-engine-shared-ts": "workspace:*",
     "@pkgs/tts-root-client-ts": "workspace:*",
+    "@pkgs/tts-root-shared-ts": "workspace:*",
     "@pkgs/turn-game-shared-ts": "workspace:*",
     "@pkgs/ui-root-client-ts": "workspace:*",
     "@pkgs/ui-root-shared-ts": "workspace:*",

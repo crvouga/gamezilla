@@ -6,8 +6,6 @@ import { asKeyword } from '@pkgs/keyword-shared-ts/keyword';
 import { createKvState } from '@pkgs/kv-root-client-ts/solid';
 import { booleanKvCodec } from '@pkgs/kv-root-shared-ts/kv-state-codec';
 import { defineContext } from '@pkgs/solid-context-client-ts/define-context';
-import { createCoachDialogue } from '@pkgs/tts-root-shared-ts/coach-dialogue';
-import type { CoachCue } from '@pkgs/tts-root-shared-ts/coach-script';
 import {
   type Accessor,
   createEffect,
@@ -41,6 +39,38 @@ function createPreference(onHydrated?: () => void) {
   });
 }
 
+type CoachCue =
+  | 'start'
+  | 'puzzle'
+  | 'sequence'
+  | 'persistence'
+  | 'retry'
+  | 'lesson'
+  | 'guided'
+  | 'course'
+  | 'finish'
+  | 'win'
+  | 'draw'
+  | 'lose'
+  | 'timeout'
+  | 'strong'
+  | 'fork'
+  | 'pin'
+  | 'promotion'
+  | 'doubleCheck'
+  | 'recovery'
+  | 'foundHint'
+  | 'mateThreat'
+  | 'threat'
+  | 'mateChance'
+  | 'loose'
+  | 'review'
+  | 'reviewStrong'
+  | 'reviewAlternative'
+  | 'reviewCapture'
+  | 'reviewMate'
+  | 'reviewOpponent';
+
 const CoachVoiceContext = defineContext<{
   preference: ReturnType<typeof createPreference>;
   speech: SpeakingAvatarSpeech;
@@ -48,10 +78,16 @@ const CoachVoiceContext = defineContext<{
   cancel: (owner: object) => void;
 }>('CoachVoice');
 
-export function CoachVoiceProvider(
-  props: ParentProps<{ value: SpeakingAvatarSpeaker }>
-) {
-  const choose = createCoachDialogue();
+type CoachVoiceProps = ParentProps<{
+  value: SpeakingAvatarSpeaker;
+  createDialogue: () => (
+    cue: CoachCue,
+    now: number
+  ) => string | null | undefined;
+}>;
+
+export function CoachVoiceProvider(props: CoachVoiceProps) {
+  const choose = untrack(() => props.createDialogue());
   const clock = useClock();
   const visibility = useOptionalVisibilityPort();
   let ready = false;

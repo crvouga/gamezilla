@@ -64,6 +64,7 @@
         "@pkgs/sync-engine-client-ts#src",
         "@pkgs/sync-engine-shared-ts#src",
         "@pkgs/tts-root-client-ts#src",
+        "@pkgs/tts-root-shared-ts#src",
         "@pkgs/turn-game-shared-ts#src",
         "@pkgs/ui-root-client-ts#src",
         "@pkgs/ui-root-shared-ts#src",
