@@ -1,15 +1,20 @@
+import { DEFAULT_LEXICON_KEY } from '@libs/word-tiles-shared-ts/word-tiles-lexicon';
 import { evaluatePlacement } from '@libs/word-tiles-shared-ts/word-tiles-placement';
 import {
   encodePuzzle,
   placementOf,
   rackTileIds,
   type WordTilesPuzzle,
+  wordTilesPuzzleContent,
 } from '@libs/word-tiles-shared-ts/word-tiles-puzzle';
+import { INITIAL_RELAY } from '@libs/word-tiles-shared-ts/word-tiles-relay';
 import { RULESET } from '@libs/word-tiles-shared-ts/word-tiles-ruleset';
+import { wordTilesSeedPacks } from '@libs/word-tiles-shared-ts/word-tiles-seed-packs';
 import { createSignal } from 'solid-js';
 import { expect, fn, userEvent, within } from 'storybook/test';
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
 import type { LexiconState } from './use-word-tiles-lexicon';
+import { useWordTilesLexicon } from './use-word-tiles-lexicon';
 import { expectBlankTargets } from './word-tiles-blank-geometry.example';
 import {
   CAT_AND_TOE,
@@ -303,5 +308,30 @@ export const EnlargedBlank: Story = {
     ).toHaveTextContent('j8: 3L triples this letter. Blank tiles score 0.');
     await expectPuzzlePlacementContext(canvasElement);
     await expectBoardMap(canvasElement, 'word-tiles-puzzle');
+  },
+};
+
+export const ThreeRackRelay: Story = {
+  render: (args) => {
+    const [state, setState] = createSignal(INITIAL_RELAY);
+    const lexicon = useWordTilesLexicon(() => DEFAULT_LEXICON_KEY);
+    const definition = wordTilesSeedPacks[0]?.puzzles[0]?.definition ?? '';
+    return (
+      <WordTilesPuzzlePlayerView
+        {...args}
+        definition={definition}
+        state={state()}
+        lexicon={lexicon.state()}
+        onRetryLexicon={lexicon.retry}
+        onAction={(action) => {
+          const next = wordTilesPuzzleContent.rules.apply(
+            definition,
+            state(),
+            action
+          );
+          if (next.accepted) setState(next.state);
+        }}
+      />
+    );
   },
 };

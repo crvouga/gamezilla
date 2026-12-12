@@ -1,4 +1,5 @@
 import type { PuzzlePlayerProps } from '@libs/game-puzzle-client-ts/puzzle-content-client';
+import { formatAction } from '@libs/word-tiles-shared-ts/word-tiles-action';
 import { parseCell } from '@libs/word-tiles-shared-ts/word-tiles-board';
 import {
   encodePosition,
@@ -11,25 +12,20 @@ import {
   rackTileIds,
   readPuzzle,
   type WordTilesPuzzle,
+  withinInventory,
 } from '@libs/word-tiles-shared-ts/word-tiles-puzzle';
+import { replayRelay } from '@libs/word-tiles-shared-ts/word-tiles-relay';
 import { t } from '@lingui/core/macro';
 import { TileRack } from '@pkgs/game-board-ui-client-ts/tile-rack';
 import { WordTileBoard } from '@pkgs/game-board-ui-client-ts/word-tile-board';
 import { WordTileWorkspace } from '@pkgs/game-board-ui-client-ts/word-tile-workbench';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { IconButton } from '@pkgs/ui-root-client-ts/icon-button';
-import { CheckIcon, XIcon } from '@pkgs/ui-root-client-ts/icons';
+import { XIcon } from '@pkgs/ui-root-client-ts/icons';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { useLayoutMode } from '@pkgs/ui-root-client-ts/use-layout-mode';
 import type { JSX } from '@solidjs/web';
-import {
-  createEffect,
-  createMemo,
-  createSignal,
-  createUniqueId,
-  Show,
-  untrack,
-} from 'solid-js';
+import { createMemo, createSignal, createUniqueId, Show } from 'solid-js';
 import type { LexiconState } from './use-word-tiles-lexicon';
 import {
   assignBlank,
@@ -40,7 +36,6 @@ import {
   pressCell,
   pressChangesCandidate,
   pressTile,
-  rebase,
   recallAll,
   swapRackTiles,
 } from './word-tiles-candidate';
@@ -59,6 +54,7 @@ import {
   UnreadablePuzzle,
 } from './word-tiles-puzzle-feedback';
 import { WordTilesPuzzleStatus } from './word-tiles-puzzle-status';
+import { RelayStatus } from './word-tiles-relay-status';
 
 export function framePosition(puzzle: WordTilesPuzzle): WordTilesPosition {
   return { ...newPosition(2, puzzle.lexicon), board: puzzle.board };
@@ -92,42 +88,64 @@ type PuzzleBoardProps = {
   onReturnToLibrary: () => void;
 };
 
+function createPuzzleFrame(props: PuzzleBoardProps) {
+  const relay = createMemo(() => {
+    if (!props.puzzle.nextRacks || props.lexicon.status !== 'ready')
+      return null;
+    const result = replayRelay(props.puzzle, props.state);
+    return result.valid ? result.value : null;
+  });
+  const current = createMemo(() => {
+    const run = relay();
+    return run
+      ? {
+          ...props.puzzle,
+          board: run.board,
+          rack: run.racks[run.moves.length] ?? '',
+        }
+      : props.puzzle;
+  });
+  return { relay, current };
+}
+
 function createPuzzleBoard(props: PuzzleBoardProps) {
-  const ids = createMemo(() => rackTileIds(props.puzzle.rack));
+  const look = useWordTilesLook();
+  const { relay, current } = createPuzzleFrame(props);
+  const ids = createMemo(() => rackTileIds(current().rack));
   const hand = () => ids().join(',');
-  const base = () => encodePosition(framePosition(props.puzzle));
-  const [candidate, setCandidate] = createSignal<Candidate>(
-    untrack(() => newCandidate(base(), hand()))
-  );
-  createEffect(
-    () => [base(), hand()] as const,
-    ([frame, rack]) => {
-      setCandidate((c) => rebase(c, frame, rack));
-    }
-  );
+  const base = () => encodePosition(framePosition(current()));
+  const [candidate, setCandidate] = createSignal<Candidate>(() => {
+    void props.state;
+    return newCandidate(base(), hand());
+  });
   const preview = createMemo(() =>
-    previewCandidate(framePosition(props.puzzle), candidate(), props.lexicon)
+    previewCandidate(framePosition(current()), candidate(), props.lexicon)
   );
   const progress = () => puzzleProgress(props.state);
   const target = () => props.puzzle.target;
-  const complete = () => (progress().score ?? 0) >= target();
-  const editable = () => !props.disabled && !complete();
+  const complete = () =>
+    props.puzzle.nextRacks
+      ? Boolean(relay()?.finished && (relay()?.total ?? 0) >= target())
+      : (progress().score ?? 0) >= target();
+  const finished = () => relay()?.finished ?? complete();
+  const editable = () =>
+    !props.disabled &&
+    !finished() &&
+    (!props.puzzle.nextRacks || relay() !== null);
   const shownPosition = createMemo(() => {
-    const position = framePosition(props.puzzle);
-    if (!complete()) return position;
+    const position = framePosition(current());
+    if (props.puzzle.nextRacks || !complete()) return position;
     const board = position.board.split('');
     for (const tile of placementOf(props.puzzle, progress().played ?? '') ?? [])
       board[tile.cell] = tile.blank ? tile.letter.toLowerCase() : tile.letter;
     return { ...position, board: board.join('') };
   });
-  createEffect(
-    () => props.state,
-    () => {
-      setCandidate(recallAll);
-    },
-    { defer: true }
-  );
-  const cells = createDraftCells(shownPosition, candidate, editable);
+  const cells = createDraftCells(shownPosition, candidate, editable, () => {
+    const last = relay()?.moves.at(-1);
+    return last && look.showLastMove()
+      ? formatAction({ kind: 'place', placed: last.placed, end: null })
+      : null;
+  });
   const tiles = createMemo(() => rackTiles(candidate(), editable()));
   const submit = () => {
     const proposal = candidateProposal(candidate());
@@ -135,6 +153,8 @@ function createPuzzleBoard(props: PuzzleBoardProps) {
     if (action !== null) props.onAction(action);
   };
   return {
+    relay,
+    finished,
     submit,
     candidate,
     setCandidate,
@@ -232,7 +252,6 @@ function PuzzleActions(props: {
       <StackVertical grow>
         <Button
           title={t`Play word`}
-          icon={CheckIcon}
           fullWidth
           disabled={
             !props.state.editable() ||
@@ -262,6 +281,7 @@ function PuzzleFeedback(props: {
         <PuzzlePlacementFeedback
           preview={props.state.preview()}
           target={props.state.target()}
+          relay={props.state.relay()}
           hasPlacement={props.state.candidate().placed.length > 0}
         />
       </Show>
@@ -321,14 +341,14 @@ function PuzzleBoardSurface(props: {
         </WordTilesInset>
       }
       rack={
-        <Show when={!props.state.complete()}>
+        <Show when={!props.state.finished()}>
           <WordTilesInset>
             <PuzzleRack state={props.state} boardId={props.boardId} />
           </WordTilesInset>
         </Show>
       }
       actions={
-        <Show when={!props.state.complete()}>
+        <Show when={!props.state.finished()}>
           <WordTilesInset>
             <PuzzleActions state={props.state} lexicon={props.lexicon} />
           </WordTilesInset>
@@ -353,15 +373,30 @@ function PuzzleBoard(props: PuzzleBoardProps): JSX.Element {
     >
       <WordTilesInset>
         <StackVertical gap="sm" paddingY="sm">
-          <WordTilesPuzzleStatus
-            target={target()}
-            score={progress().score}
-            complete={complete()}
-            disabled={props.disabled}
-            lexicon={props.lexicon}
-            onReturnToLibrary={props.onReturnToLibrary}
-            onRetryLexicon={props.onRetryLexicon}
-          />
+          <Show
+            when={props.puzzle.nextRacks}
+            fallback={
+              <WordTilesPuzzleStatus
+                target={target()}
+                score={progress().score}
+                complete={complete()}
+                disabled={props.disabled}
+                lexicon={props.lexicon}
+                onReturnToLibrary={props.onReturnToLibrary}
+                onRetryLexicon={props.onRetryLexicon}
+              />
+            }
+          >
+            <RelayStatus
+              run={state.relay()}
+              target={target()}
+              disabled={props.disabled}
+              lexicon={props.lexicon}
+              onRetryLexicon={props.onRetryLexicon}
+              onReturnToLibrary={props.onReturnToLibrary}
+              onUndo={() => props.onAction('rewind')}
+            />
+          </Show>
         </StackVertical>
       </WordTilesInset>
       <Show when={!complete()}>
@@ -387,7 +422,7 @@ export type WordTilesPuzzlePlayerViewProps = PuzzlePlayerProps & {
 };
 
 /**
- * A one-move Word Tiles challenge, presentational: the target, the last
+ * A Word Tiles challenge showing the target, the last
  * move's score, the frozen board and the rack, the move's preview against
  * the word list, and play or recall. `WordTilesPuzzlePlayer` loads the word
  * list the puzzle pins.
@@ -400,7 +435,7 @@ export function WordTilesPuzzlePlayerView(
     <Show
       when={(() => {
         const read = puzzle();
-        return read.valid ? read.value : null;
+        return read.valid && withinInventory(read.value) ? read.value : null;
       })()}
       fallback={
         <UnreadablePuzzle onReturnToLibrary={props.onReturnToLibrary} />

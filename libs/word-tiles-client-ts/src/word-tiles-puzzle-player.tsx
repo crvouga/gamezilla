@@ -26,7 +26,7 @@ import {
   WordTilesPuzzlePlayerView,
 } from './word-tiles-puzzle-player-view';
 
-/** One-move challenge: the shared player keeps the attempt; this board makes each move. */
+/** Word challenge: the shared player keeps the attempt; this board makes each move. */
 export function WordTilesPuzzlePlayer(props: PuzzlePlayerProps): JSX.Element {
   const openLibrary = usePuzzleLibraryNavigation();
   const puzzle = createMemo(() => readPuzzle(props.definition));
@@ -77,7 +77,9 @@ function PreviewBoard(props: { puzzle: WordTilesPuzzle }): JSX.Element {
         squareText={squareText}
       />
       <P>
-        {t`Rack: ${props.puzzle.rack.replaceAll('?', '·')}. Target: ${props.puzzle.target} points.`}
+        {props.puzzle.nextRacks
+          ? t`Three racks: ${[props.puzzle.rack, ...props.puzzle.nextRacks].join(' · ')}. Target: ${props.puzzle.target} points.`
+          : t`Rack: ${props.puzzle.rack.replaceAll('?', '·')}. Target: ${props.puzzle.target} points.`}
       </P>
     </StackVertical>
   );

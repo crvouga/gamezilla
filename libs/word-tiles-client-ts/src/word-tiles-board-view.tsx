@@ -1,4 +1,5 @@
 import { parseCell } from '@libs/word-tiles-shared-ts/word-tiles-board';
+import { finalScoring } from '@libs/word-tiles-shared-ts/word-tiles-play';
 import type { WordTilesPosition } from '@libs/word-tiles-shared-ts/word-tiles-position';
 import { t } from '@lingui/core/macro';
 import { TileRack } from '@pkgs/game-board-ui-client-ts/tile-rack';
@@ -17,7 +18,7 @@ import { P } from '@pkgs/ui-root-client-ts/text';
 import { TextLink } from '@pkgs/ui-root-client-ts/text-link';
 import { ToastStack } from '@pkgs/ui-root-client-ts/toast-stack';
 import type { JSX } from '@solidjs/web';
-import { createMemo, createUniqueId, Show } from 'solid-js';
+import { createMemo, createUniqueId, For, Show } from 'solid-js';
 import type { LexiconState } from './use-word-tiles-lexicon';
 import { WordTilesActionRow } from './word-tiles-action-row';
 import { wordTilesActions } from './word-tiles-actions';
@@ -132,7 +133,7 @@ function OwnRack(props: {
   );
 }
 
-function SeatWorkspace(props: {
+type SeatWorkspaceProps = {
   boardId: string;
   draft: WordTilesDraft;
   position: WordTilesPosition;
@@ -140,13 +141,17 @@ function SeatWorkspace(props: {
   tiles: ReturnType<typeof rackTiles>;
   look: WordTilesLook;
   board: () => JSX.Element;
-}): JSX.Element {
+};
+
+function SeatWorkspace(props: SeatWorkspaceProps): JSX.Element {
   const device = useSpaceSessionStatus();
+  const review = () => <FinalScoring {...props} />;
   return (
     <Show
       when={props.draft.props.hand !== null}
       fallback={
         <WordTileWorkspace
+          notice={review()}
           finished={props.position.ended !== null}
           rack={
             <P
@@ -159,6 +164,7 @@ function SeatWorkspace(props: {
       }
     >
       <WordTileWorkspace
+        notice={review()}
         finished={props.position.ended !== null}
         rack={
           <OwnRack
@@ -381,5 +387,34 @@ function LocalActions(props: {
       />
       <confirmation.Dialog />
     </>
+  );
+}
+
+function FinalScoring(props: SeatWorkspaceProps) {
+  const scores = createMemo(() =>
+    finalScoring(props.position, props.draft.props.lastAction)
+  );
+  return (
+    <Show when={scores().length}>
+      <WordTilesInset>
+        <StackVertical gap="xs" paddingY="sm">
+          <P variant="bodyBold">{t`Final scoring`}</P>
+          <P variant="caption" tone="secondary">
+            {props.position.ended === 'out'
+              ? t`Unplayed points go to the player who emptied their rack.`
+              : t`After six scoreless turns, each player loses the points left on their rack.`}
+          </P>
+          <For each={scores()}>
+            {(score, index) => (
+              <P>
+                {seatName(index())} · {score.before}{' '}
+                {score.adjustment < 0 ? '−' : '+'} {Math.abs(score.adjustment)}{' '}
+                = {score.total}
+              </P>
+            )}
+          </For>
+        </StackVertical>
+      </WordTilesInset>
+    </Show>
   );
 }

@@ -104,7 +104,17 @@ function BoardCellAxes(props: {
 
 function BoardCell(props: BoardCellProps): JSX.Element {
   const cue = useUiCue();
-  const cell = createMemo(() => props.cells()[props.index]);
+  const current = createMemo(() => props.cells()[props.index]);
+  const cell = createMemo<WordTileBoardCell | undefined>((previous) => {
+    const next = current();
+    return previous?.state === 'empty' &&
+      next?.state === 'empty' &&
+      previous.label === next.label &&
+      previous.square === next.square &&
+      previous.id === next.id
+      ? previous
+      : next;
+  });
   const arrived = createBoardArrival(
     () => cell()?.state === 'committed' || cell()?.state === 'recent'
   );
@@ -120,11 +130,11 @@ function BoardCell(props: BoardCellProps): JSX.Element {
         data-state={cell()?.state ?? 'empty'}
         data-square={cell()?.square ?? 'none'}
         aria-label={cell()?.label}
-        aria-disabled={cell()?.enabled === true ? 'false' : 'true'}
+        aria-disabled={current()?.enabled === true ? 'false' : 'true'}
         tabindex={props.focusable ? 0 : -1}
         onFocus={() => props.onFocusIndex(props.index)}
         onKeyDown={(event) => props.onKey(event, props.index)}
-        onClick={() => activateCell(props, cell(), cue)}
+        onClick={() => activateCell(props, current(), cue)}
       >
         <CellContent board={props.board} cell={cell} />
       </SdkButton>

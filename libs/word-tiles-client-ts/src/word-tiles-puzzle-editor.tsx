@@ -55,37 +55,82 @@ function painted(board: string, cell: number, brush: Brush): string {
   return cells.join('');
 }
 
-function Fields(props: {
+type FieldsProps = {
   puzzle: WordTilesPuzzle;
   disabled: boolean;
   onChange: (next: WordTilesPuzzle) => void;
-}): JSX.Element {
+};
+
+function RackField(props: {
+  label: string;
+  value: string;
+  disabled: boolean;
+  id: string;
+  change: (rack: string) => void;
+}) {
+  const [draft, setDraft] = createSignal(() => props.value);
+  return (
+    <TextInput
+      label={props.label}
+      value={draft()}
+      disabled={props.disabled}
+      dataSet={{ testid: props.id }}
+      onChangeText={(text) => {
+        const rack = text
+          .toUpperCase()
+          .replace(/[^A-Z?]/g, '')
+          .slice(0, 7);
+        setDraft(rack);
+        if (rack) props.change(rack);
+      }}
+      onBlur={() => setDraft(props.value)}
+    />
+  );
+}
+
+function Fields(props: FieldsProps): JSX.Element {
+  const [points, setPoints] = createSignal(() => String(props.puzzle.target));
   return (
     <>
-      <TextInput
-        label={t`Rack (up to seven letters, ? for a blank)`}
-        value={props.puzzle.rack}
+      <Button
+        title={
+          props.puzzle.nextRacks
+            ? t`Switch to one move`
+            : t`Create a three-rack relay`
+        }
+        intent="neutral"
+        variant="outline"
         disabled={props.disabled}
-        dataSet={{ testid: 'word-tiles-editor-rack' }}
-        onChangeText={(text) =>
+        onClick={() =>
           props.onChange({
             ...props.puzzle,
-            rack: text
-              .toUpperCase()
-              .replace(/[^A-Z?]/g, '')
-              .slice(0, 7),
+            nextRacks: props.puzzle.nextRacks
+              ? undefined
+              : ['CATDOGS', 'MOPLUEY'],
           })
         }
       />
+      <RackField
+        label={t`Rack (up to seven letters, ? for a blank)`}
+        id="word-tiles-editor-rack"
+        value={props.puzzle.rack}
+        disabled={props.disabled}
+        change={(rack) => props.onChange({ ...props.puzzle, rack })}
+      />
+      <FutureRacks {...props} />
       <TextInput
         type="number"
         label={t`Target points`}
-        value={String(props.puzzle.target)}
+        value={points()}
         disabled={props.disabled}
         dataSet={{ testid: 'word-tiles-editor-target' }}
-        onChangeText={(text) =>
-          props.onChange({ ...props.puzzle, target: Number(text) || 0 })
-        }
+        onChangeText={(text) => {
+          setPoints(text);
+          const target = Number(text);
+          if (Number.isInteger(target) && target > 0 && target <= 2000)
+            props.onChange({ ...props.puzzle, target });
+        }}
+        onBlur={() => setPoints(String(props.puzzle.target))}
       />
     </>
   );
@@ -223,6 +268,42 @@ export function WordTilesPuzzleEditorView(
           onBrushChange={(value) => setBrush(value)}
           onChange={change}
         />
+      )}
+    </Show>
+  );
+}
+
+function FutureRacks(props: FieldsProps) {
+  return (
+    <Show when={props.puzzle.nextRacks}>
+      {(racks) => (
+        <>
+          <RackField
+            label={t`Second rack`}
+            id="word-tiles-editor-second"
+            value={racks()[0]}
+            disabled={props.disabled}
+            change={(rack) =>
+              props.onChange({
+                ...props.puzzle,
+                nextRacks: [rack, racks()[1]],
+              })
+            }
+          />
+          <RackField
+            label={t`Third rack`}
+            id="word-tiles-editor-third"
+            value={racks()[1]}
+            disabled={props.disabled}
+            change={(rack) =>
+              props.onChange({
+                ...props.puzzle,
+                nextRacks: [racks()[0], rack],
+              })
+            }
+          />
+          <P variant="caption">{t`Play once per rack. Words stay on the board. All racks and board tiles share one bag. Reach the combined target in a playtest to publish.`}</P>
+        </>
       )}
     </Show>
   );
