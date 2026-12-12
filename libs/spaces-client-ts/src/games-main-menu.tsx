@@ -26,6 +26,7 @@ import {
 } from 'solid-js';
 import { GameSetupModeContext } from './game-setup-mode';
 import { useGamesRegistry } from './games-registry-context';
+import { useSpacePresence } from './public-use-space-presence';
 import { encodeSpaceActionKey } from './space-home-actions';
 import { SpaceHomeScreenView } from './space-home-screen-view';
 import { useSpaceOpenRooms } from './space-open-rooms-store';
@@ -221,6 +222,15 @@ function useBackToGames(
   return { hostChooses, onBackToGames };
 }
 
+function useGameChooser(spaceId: () => string) {
+  const canSelectGame = useSpaceCan(spaceId, PERMISSION.spacesSelectGame);
+  const presence = useSpacePresence(spaceId);
+  return {
+    canSelectGame,
+    roleKnown: (): boolean => presence().status !== 'loading',
+  };
+}
+
 /**
  * The body of `/space/:id`: the game choice ({@link SpaceHomeScreenView})
  * until the host picks a game, then that game's own menu. Wired to the
@@ -243,10 +253,7 @@ export function GamesMainMenu(props: {
     live
   );
   const sessionUi = useSpaceSessionUi();
-  const canSelectGame = useSpaceCan(
-    () => sessionUi.spaceId,
-    PERMISSION.spacesSelectGame
-  );
+  const { canSelectGame, roleKnown } = useGameChooser(() => sessionUi.spaceId);
   const offline = (): boolean =>
     !engine.status().online || origin().phase !== 'available';
   const { hostChooses, onBackToGames } = useBackToGames(
@@ -266,6 +273,7 @@ export function GamesMainMenu(props: {
         <SpaceHomeScreenView
           games={games}
           canSelectGame={canSelectGame()}
+          roleKnown={roleKnown()}
           onSelectGame={chooseGame}
           recentActionKeys={recentActionKeys()}
           onSelectAction={onSelectAction}

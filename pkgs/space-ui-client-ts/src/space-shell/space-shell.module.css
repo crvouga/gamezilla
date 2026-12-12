@@ -78,10 +78,10 @@
 
 .spaceBarContext {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   gap: var(--ui-space-xs);
-  flex: 0 1 auto;
+  flex: 1 1 0;
   min-width: 0;
 }
 
@@ -117,7 +117,7 @@
   align-items: center;
   justify-content: flex-end;
   gap: var(--ui-space-sm);
-  flex: 1 0 auto;
+  flex: 0 0 auto;
 }
 
 @container space-bar (max-width: 600px) {

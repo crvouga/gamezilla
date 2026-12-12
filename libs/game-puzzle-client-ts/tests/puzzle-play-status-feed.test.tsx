@@ -22,13 +22,13 @@ const SHELL = {
   share: null,
 } as const;
 
-test('status, loading: one activity indicator and the settings row, no board', () => {
+test('status, loading: one activity indicator and nothing under it to move, no board', () => {
   mountPlay('status', { ...SHELL, stage: 'loading' });
   expect(document.querySelector('[data-component="LoadingState"]')).not.toBe(
     null
   );
   expect(shown('board')).toBe(false);
-  expect(shown('chess-puzzle-feed-summary')).toBe(true);
+  expect(shown('chess-puzzle-feed-summary')).toBe(false);
   expect(shown('chess-puzzle-action-hint')).toBe(false);
 });
 

@@ -31,8 +31,11 @@ export type ModalContentProps = {
    * narrow layouts so it reads as its own, narrower dialog. Default `false`.
    */
   inset?: boolean | undefined;
-  /** Content-sized by default; stable reserves the size bucket across tab changes. */
-  height?: 'content' | 'stable' | undefined;
+  /**
+   * Content-sized by default; stable reserves the size bucket across tab
+   * changes; full takes all the height it may, for content that keeps arriving.
+   */
+  height?: 'content' | 'stable' | 'full' | undefined;
   /** Optional max height in px (e.g. tall inspector modals). */
   maxHeight?: number | undefined;
   /**
@@ -61,6 +64,17 @@ export function useModalContentMaxHeight(
   };
 }
 
+function modalHeight(
+  props: ModalContentProps,
+  maxHeightPx: number
+): string | undefined {
+  if (props.edge === 'side') return '100%';
+  if (props.height === 'full') return `${maxHeightPx}px`;
+  return props.height === 'stable'
+    ? `${MODAL_HEIGHT_PX[props.size ?? 'medium']}px`
+    : undefined;
+}
+
 function modalContentStyle(args: {
   readonly props: ModalContentProps;
   readonly maxWidthPx: number;
@@ -69,12 +83,7 @@ function modalContentStyle(args: {
 }): JSX.CSSProperties {
   const { props, maxWidthPx, maxHeightPx, swipeStyle } = args;
   return {
-    height:
-      props.edge === 'side'
-        ? '100%'
-        : props.height === 'stable'
-          ? `${MODAL_HEIGHT_PX[props.size ?? 'medium']}px`
-          : undefined,
+    height: modalHeight(props, maxHeightPx),
     'max-width': props.edge === 'bottom' ? '100%' : `${maxWidthPx}px`,
     'max-height':
       props.edge === 'side' && props.maxHeight === undefined

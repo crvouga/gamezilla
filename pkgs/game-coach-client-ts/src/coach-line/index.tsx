@@ -26,7 +26,9 @@ export type CoachLineProps = Pick<
   | 'mood'
   | 'hushed'
   | 'numberOfLines'
+  | 'fixedHeight'
 > & {
+  /** The move it talks about; its line keeps its room while there is none. */
   readonly move?: CoachLineMove | null | undefined;
   /** The coach is still thinking. */
   readonly thinking?: boolean | undefined;
@@ -52,7 +54,7 @@ const GRADE_MOODS: Readonly<Record<MoveGrade, SpeakingAvatarProps['mood']>> = {
 function CoachLineHeader(props: { readonly move: CoachLineMove }): JSX.Element {
   const label = useMoveGradeLabel();
   return (
-    <div class={styles['header']}>
+    <>
       <MoveGradeMark grade={props.move.grade} />
       <P variant="label">
         <Trans>
@@ -62,13 +64,15 @@ function CoachLineHeader(props: { readonly move: CoachLineMove }): JSX.Element {
       <Show when={props.move.score}>
         {(score) => <span class={styles['score']}>{score()}</span>}
       </Show>
-    </div>
+    </>
   );
 }
 
 /**
  * The coach beside a board: its portrait, what it says, and over that the
- * move it is talking about with how good it was.
+ * move it is talking about with how good it was. It keeps its height as its
+ * words and move change (`fixedHeight`, the move's line always held), so the
+ * board under it never moves.
  *
  * @example
  * ```tsx
@@ -90,8 +94,15 @@ export function CoachLine(props: CoachLineProps): JSX.Element {
         }
         hushed={props.hushed}
         numberOfLines={props.numberOfLines}
+        fixedHeight={props.fixedHeight ?? true}
         dataSet={{ testid: 'coach-line', ...props.dataSet }}
-        header={props.move ? <CoachLineHeader move={props.move} /> : undefined}
+        header={
+          <div class={styles['header']}>
+            <Show when={props.move}>
+              {(move) => <CoachLineHeader move={move()} />}
+            </Show>
+          </div>
+        }
       />
     </div>
   );

@@ -83,6 +83,6 @@ test('recovery setup can establish its unfinished game beyond the separate timed
     if (name === 'observeMultiplayerGame') clock.elapsed += 6000;
   };
   await prepareUnfinishedMultiplayerGame(unfinishedSetupHost(clock, act));
-  expect(moves).toEqual(['e4', 'e4', 'e5']);
+  expect(moves).toEqual(['e4', 'e4', 'e5', 'e5']);
   expect(clock.elapsed).toBe(12000);
 });

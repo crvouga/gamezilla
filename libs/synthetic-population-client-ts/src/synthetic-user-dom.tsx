@@ -57,7 +57,7 @@ export function SyntheticUserDom(props: {
   return (
     <MenuSection
       title={<Trans>In-process UI inspector</Trans>}
-      footer={
+      description={
         <Trans>
           This is a sanitized DOM snapshot of the selected application instance.
           It is not a screenshot.

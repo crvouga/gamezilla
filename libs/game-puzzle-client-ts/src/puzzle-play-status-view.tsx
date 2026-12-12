@@ -127,7 +127,7 @@ export function PuzzlePlayStatusView(
     >
       <StackVertical gap="xl">
         <StatusState {...props} />
-        <Show when={props.stage !== 'waiting'}>
+        <Show when={props.stage !== 'waiting' && props.stage !== 'loading'}>
           <MenuSection>
             <PuzzleSettingsRow
               feed={props.feed}

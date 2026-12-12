@@ -52,7 +52,7 @@ function WidePageActions(
           buttonSize={chrome().buttonSize}
           gap={chrome().gap}
           slotWidth={chrome().slotWidth}
-          showInlineLabels
+          showInlineLabels={props.keepsActionRow !== true}
           renderMenu={props.renderActionsMenu}
           overflowDataSet={{ testid: 'header-overflow-menu' }}
         />
@@ -80,7 +80,11 @@ function WidePageHeader(
     <header
       class={[
         'box flex-row gap-3 shrink-0',
-        props.trailInBar ? 'pt-1 pb-2' : 'min-h-13 pt-2 pb-4',
+        props.trailInBar
+          ? 'pt-1 pb-2'
+          : props.keepsActionRow === true
+            ? 'min-h-17 pt-2 pb-4'
+            : 'min-h-13 pt-2 pb-4',
         {
           'mx-auto': measure().centered,
           'w-full': props.measure !== undefined,
@@ -192,6 +196,7 @@ function WideShell(
   const trailInBar = () => shellNavigation() && props.breadcrumbs.length > 1;
   const labelledByBar = () => trailInBar() && !titleInContent();
   const hasLocalActions = () =>
+    props.keepsActionRow === true ||
     (props.actions?.length ?? 0) > 0 ||
     props.leading !== undefined ||
     primaryActionVisible(props.primary);

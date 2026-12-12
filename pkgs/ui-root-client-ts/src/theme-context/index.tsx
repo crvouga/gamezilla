@@ -276,12 +276,19 @@ function createThemePreferenceState(
   return { preference: local, setPreference: setLocal, settled: () => true };
 }
 
+function pageLayout(): ThemeLayout {
+  if (typeof document === 'undefined') return { width: 0, height: 0 };
+  const { clientWidth, clientHeight } = document.documentElement;
+  return { width: clientWidth, height: clientHeight };
+}
+
 function createHostLayout(
   host: () => HTMLElement | undefined,
-  fixed: ThemeLayout | undefined
+  fixed: ThemeLayout | undefined,
+  isRoot: boolean
 ): Accessor<ThemeLayout> {
   const [layout, setLayout] = createSignal<ThemeLayout>(
-    fixed ?? { width: 0, height: 0 }
+    fixed ?? (isRoot ? pageLayout() : { width: 0, height: 0 })
   );
   if (fixed !== undefined || typeof ResizeObserver === 'undefined') {
     return layout;
@@ -380,7 +387,7 @@ export function ThemeProvider(props: ThemeProviderProps): JSX.Element {
     fonts,
   };
   const [host, setHost] = createSignal<HTMLElement>();
-  const layout = createHostLayout(host, fixed.layout);
+  const layout = createHostLayout(host, fixed.layout, isRoot);
   const breakpoint = createMemo(() => getBreakpoint(layout().width));
 
   return (

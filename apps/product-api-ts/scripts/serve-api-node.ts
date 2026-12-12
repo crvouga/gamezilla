@@ -29,6 +29,7 @@ import {
 import { prepareTurnGames } from '@pkgs/turn-game-shared-ts/game-rules';
 import {
   createLocalPubSubHub,
+  LOCAL_PUBSUB_PUBLISH_BATCH_PATH,
   LOCAL_PUBSUB_PUBLISH_PATH,
   LOCAL_PUBSUB_SERVICE_PATH,
   type PubSubSocketData,
@@ -264,7 +265,10 @@ const server = Bun.serve<SocketData>({
     if (url.pathname === '/__room-service') {
       return roomServiceResponse(request, url);
     }
-    if (url.pathname === LOCAL_PUBSUB_PUBLISH_PATH) {
+    if (
+      url.pathname === LOCAL_PUBSUB_PUBLISH_PATH ||
+      url.pathname === LOCAL_PUBSUB_PUBLISH_BATCH_PATH
+    ) {
       return await pubsubHub.publish(request);
     }
     if (url.pathname === LOCAL_PUBSUB_SERVICE_PATH && isUpgrade(request)) {

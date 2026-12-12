@@ -8,7 +8,7 @@ import { createScreenSlot } from '../screen-slot';
 
 export type ProfileScreenLayoutProps = Pick<
   ScreenBaseProps,
-  'screenId' | 'breadcrumbs' | 'actions' | 'dataSet'
+  'screenId' | 'breadcrumbs' | 'actions' | 'keepsActionRow' | 'dataSet'
 > & {
   /**
    * The person's picture, apart from the rest of the identity. Given, a
@@ -98,12 +98,14 @@ export function ProfileScreenLayout(
       screenId={props.screenId}
       breadcrumbs={props.breadcrumbs}
       actions={props.actions}
+      keepsActionRow={props.keepsActionRow}
       width="list"
       dataSet={{ component: 'ProfileScreenLayout', ...props.dataSet }}
     >
       <div class={styles['profileFrame']}>
         <div
           class={styles['profile']}
+          data-waits-in-order
           data-split={arrangement() === 'split' ? 'true' : 'false'}
           data-rail={arrangement() === 'rail' ? 'true' : 'false'}
           data-identity-banner={
@@ -119,9 +121,13 @@ export function ProfileScreenLayout(
               actions={props.identityActions}
             />
           </div>
-          <div class={styles['profileSections']}>{sections.content()}</div>
+          <div class={styles['profileSections']} data-waits-in-order>
+            {sections.content()}
+          </div>
           <Show when={rail.present()}>
-            <div class={styles['profileRail']}>{rail.content()}</div>
+            <div class={styles['profileRail']} data-waits-in-order>
+              {rail.content()}
+            </div>
           </Show>
         </div>
       </div>

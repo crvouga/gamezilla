@@ -67,7 +67,6 @@ export function PlayBotsEntryPlace(props: FramePlaceProps): JSX.Element {
         </Show>
       }
     >
-      {props.otherGame}
       <GameSetupMode />
       <GameModeCard
         eyebrow={
@@ -101,6 +100,7 @@ export function PlayBotsEntryPlace(props: FramePlaceProps): JSX.Element {
           <Trans>Waiting for the host to start a game.</Trans>
         </Notice>
       </Show>
+      {props.otherGame}
     </FrameLobbyPage>
   );
 }

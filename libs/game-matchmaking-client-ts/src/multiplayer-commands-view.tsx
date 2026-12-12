@@ -79,6 +79,7 @@ function LeaveRows(
                   Resign<VisuallyHidden> multiplayer game</VisuallyHidden>
                 </Trans>
               }
+              caption={<Trans>Ends the game now.</Trans>}
               tone="destructive"
               hideChevron
               disabled={props.busy || props.offline === true}

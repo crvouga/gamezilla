@@ -5,6 +5,7 @@ import {
   createEffect,
   createMemo,
   createSignal,
+  onCleanup,
   onSettled,
   useContext,
 } from 'solid-js';
@@ -63,7 +64,9 @@ export type AppFrameChromeProviderProps = {
 };
 
 function useRegistration<T>(): [Accessor<T | null>, (node: T) => () => void] {
-  const [entry, setEntry] = createSignal<Entry<T> | null>(null);
+  const [entry, setEntry] = createSignal<Entry<T> | null>(null, {
+    ownedWrite: true,
+  });
   const node = createMemo(() => entry()?.node ?? null);
   const register = (next: T) => {
     const mine = { node: next };
@@ -116,7 +119,7 @@ export function AppFrameChromeProvider(
 export function useSetAppFrameHeader(node: AppFrameHeaderOverride): void {
   const ctx = useContext(AppFrameChromeContext);
   if (ctx === null) return;
-  onSettled(() => ctx.overrideHeader(node));
+  onCleanup(ctx.overrideHeader(node));
 }
 
 export function usePublishLiveSpace(node: JSX.Element): void {

@@ -178,7 +178,7 @@ test('a stopped space uses the Spaces empty state and offers a way back', () => 
   expect(returned).toBe(true);
 });
 
-test('an unanswered space reserves the same heading and icon slots as a missing space', () => {
+test('an unanswered space is replaced whole, in the same slots, by a missing space', () => {
   const [status, setStatus] = createSignal<SpaceJoinStatus>('loading');
   const view = mount(() => (
     <SpinnerProvider quietActivity={() => true}>
@@ -198,8 +198,10 @@ test('an unanswered space reserves the same heading and icon slots as a missing 
 
   expect(
     view.container.querySelector('[data-component="StateBlockIcon"]')
-  ).toBe(icon);
-  expect(
-    screen.getByRole('heading', { name: "This space can't be found" })
-  ).toBe(heading);
+  ).not.toBeNull();
+  const settled = screen.getByRole('heading', {
+    name: "This space can't be found",
+  });
+  expect(settled.className).toBe(heading.className);
+  expect(heading.isConnected).toBe(false);
 });

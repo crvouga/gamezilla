@@ -56,6 +56,8 @@ function testIdSet(testId: string | undefined): ComponentDataSet | undefined {
 export function DataTableHeader(props: {
   count: string | undefined;
   refreshing: boolean;
+  /** Nothing is read yet: the line keeps its height for what is coming. */
+  waiting: boolean;
   actions: readonly DataTableAction[];
 }): JSX.Element {
   const { t } = useLingui();
@@ -64,10 +66,11 @@ export function DataTableHeader(props: {
       when={
         props.count !== undefined ||
         props.refreshing ||
+        props.waiting ||
         props.actions.length > 0
       }
     >
-      <div class="box flex-row flex-wrap items-center justify-between gap-ui-sm">
+      <div class="box gap-ui-sm md:flex-row md:flex-wrap md:items-center md:justify-between">
         <div class="box flex-row items-center gap-ui-sm min-h-8">
           <Show when={props.count}>
             {(count) => (

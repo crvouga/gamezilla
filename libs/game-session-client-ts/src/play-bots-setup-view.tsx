@@ -369,20 +369,12 @@ export function PlayBotsSetupPlace(props: Props): JSX.Element {
       screenId="vs-bot-setup"
       dock={<BotStartDock {...props} />}
     >
-      {props.otherGame}
       <GameModeCard
         eyebrow={<BotModeEyebrow {...props} />}
         title={props.title}
         summary={props.goal}
         dataSet={{ testid: 'play-bots-mode' }}
       />
-      <Show when={props.setup.viewerNotice}>
-        {(text) => (
-          <P tone="secondary" testId="play-bots-viewer">
-            {text()}
-          </P>
-        )}
-      </Show>
       <BotTable {...props} />
       <AgreedRows {...props} />
       <Show when={props.play.canCancel}>
@@ -397,6 +389,14 @@ export function PlayBotsSetupPlace(props: Props): JSX.Element {
           />
         </GameActions>
       </Show>
+      <Show when={props.setup.viewerNotice}>
+        {(text) => (
+          <P tone="secondary" testId="play-bots-viewer">
+            {text()}
+          </P>
+        )}
+      </Show>
+      {props.otherGame}
     </FrameLobbyPage>
   );
 }

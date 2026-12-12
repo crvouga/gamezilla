@@ -45,9 +45,11 @@ function ReviewTitle(props: {
   );
 }
 
+const HELD_LINE = '\u00a0';
+
 function ReviewSubtitle(props: { rating: number }): JSX.Element {
   return (
-    <Show when={props.rating > 0}>
+    <Show when={props.rating > 0} fallback={HELD_LINE}>
       <Trans>Puzzle rated {props.rating}</Trans>
     </Show>
   );
@@ -83,11 +85,7 @@ export function PuzzleReviewScreenView(
         screenId="puzzle-review"
         nested={props.nested}
         title={<ReviewTitle outcome={props.outcome} />}
-        subtitle={
-          props.puzzleRating > 0 ? (
-            <ReviewSubtitle rating={props.puzzleRating} />
-          ) : undefined
-        }
+        subtitle={<ReviewSubtitle rating={props.puzzleRating} />}
       >
         <Show when={props.status !== 'loading'} fallback={<LoadingState />}>
           <Show

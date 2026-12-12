@@ -182,7 +182,9 @@ export function PuzzlesHomeView(
             </P>
           </StackVertical>
         </Show>
-        <ThisPuzzle {...props} />
+        <Show when={props.feed.status !== 'loading'}>
+          <ThisPuzzle {...props} />
+        </Show>
       </StackVertical>
     </EmbeddedScreen>
   );

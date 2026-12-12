@@ -16,7 +16,7 @@ import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { P, Text } from '@pkgs/ui-root-client-ts/text';
 import { ToastStack } from '@pkgs/ui-root-client-ts/toast-stack';
 import type { JSX } from '@solidjs/web';
-import { For, Match, Show, Switch } from 'solid-js';
+import { createMemo, For, Match, Show, Switch } from 'solid-js';
 import type { SpaceCardData } from './space-card-view';
 import {
   SpaceBadgeView,
@@ -131,7 +131,7 @@ function SpaceJoinWhoIsHere(props: {
   );
 }
 
-type SpaceJoinHost = 'ready' | 'checking' | 'offline' | 'unknown';
+type SpaceJoinHost = 'ready' | 'offline' | 'unknown';
 
 function spaceJoinPeopleHere(
   space: SpaceCardData,
@@ -167,10 +167,26 @@ function SpaceJoinInvitation(props: {
   readonly space: SpaceCardData;
   readonly host: SpaceJoinHost;
 }): JSX.Element {
+  const shown = createMemo(() => JSON.stringify([props.space, props.host]));
+  return (
+    <Card>
+      <Show when={shown()} keyed>
+        {(_shown) => (
+          <SpaceJoinInvitationBody space={props.space} host={props.host} />
+        )}
+      </Show>
+    </Card>
+  );
+}
+
+function SpaceJoinInvitationBody(props: {
+  readonly space: SpaceCardData;
+  readonly host: SpaceJoinHost;
+}): JSX.Element {
   const here = (): readonly SpacePerson[] =>
     spaceJoinPeopleHere(props.space, props.host);
   return (
-    <Card>
+    <>
       <StackVertical gap="lg" align="center" paddingY="md">
         <SpaceCardMark space={props.space} size="xl" />
         <StackVertical gap="sm" align="center">
@@ -203,16 +219,8 @@ function SpaceJoinInvitation(props: {
           <SpaceJoinWhoIsHere people={here()} />
         </Show>
       </StackVertical>
-    </Card>
+    </>
   );
-}
-
-function joinHostState(props: {
-  readonly checkingHost: boolean;
-  readonly needsConnection: boolean;
-}): SpaceJoinHost {
-  if (props.needsConnection) return 'unknown';
-  return props.checkingHost ? 'checking' : 'ready';
 }
 
 function SpaceJoinLiveBody(props: {
@@ -221,20 +229,25 @@ function SpaceJoinLiveBody(props: {
   readonly needsConnection: boolean;
 }): JSX.Element {
   return (
-    <StackVertical gap="lg">
-      <Show when={props.space}>
-        {(space) => (
-          <SpaceJoinInvitation space={space()} host={joinHostState(props)} />
-        )}
-      </Show>
-      <Show when={props.checkingHost}>
+    <Show
+      when={!props.checkingHost}
+      fallback={
         <LoadingState
           variant="compact"
           caption={<Trans>Checking the host’s connection…</Trans>}
           dataSet={{ testid: Handles.spaceJoinCheckingHost }}
         />
+      }
+    >
+      <Show when={props.space}>
+        {(space) => (
+          <SpaceJoinInvitation
+            space={space()}
+            host={props.needsConnection ? 'unknown' : 'ready'}
+          />
+        )}
       </Show>
-    </StackVertical>
+    </Show>
   );
 }
 
@@ -275,20 +288,23 @@ function useJoinRecoveryCopy(): (status: SpaceJoinStatus) => JoinRecoveryCopy {
 
 function JoinPromptBody(props: SpaceJoinScreenViewProps): JSX.Element {
   const recovery = useJoinRecoveryCopy();
-  const copy = () => recovery(props.status);
   return (
     <Show
       when={props.status === 'live'}
       fallback={
-        <SpaceRecoveryState
-          title={copy().title}
-          body={copy().body}
-          icon={copy().icon}
-          testId={copy().testId}
-          role={props.status === 'loading' ? 'status' : undefined}
-        >
-          <SpaceJoinRecoveryActions {...props} />
-        </SpaceRecoveryState>
+        <Show when={props.status} keyed>
+          {(status) => (
+            <SpaceRecoveryState
+              title={recovery(status).title}
+              body={recovery(status).body}
+              icon={recovery(status).icon}
+              testId={recovery(status).testId}
+              role={status === 'loading' ? 'status' : undefined}
+            >
+              <SpaceJoinRecoveryActions {...props} />
+            </SpaceRecoveryState>
+          )}
+        </Show>
       }
     >
       <SpaceJoinLiveBody
@@ -335,7 +351,9 @@ export function SpaceJoinScreenView(
       width={props.status === 'live' ? 'prose' : 'full'}
       titlePlacement={props.status === 'live' ? 'header' : 'content'}
       footer={
-        props.status === 'live' ? <SpaceJoinFooter {...props} /> : undefined
+        props.status === 'live' && props.connection !== 'loading' ? (
+          <SpaceJoinFooter {...props} />
+        ) : undefined
       }
     >
       <StackVertical grow gap="md">

@@ -62,7 +62,7 @@ export function MutationLoading(props: {
 }): JSX.Element {
   const { t } = useLingui();
   return (
-    <>
+    <div class="contents" data-settles="together">
       <StateArea>
         <LoadingState caption={props.labels.loadingLabel ?? t`Working…`} />
       </StateArea>
@@ -77,7 +77,7 @@ export function MutationLoading(props: {
           dataSet={{ action: 'close-pending' }}
         />
       </FooterSlot>
-    </>
+    </div>
   );
 }
 

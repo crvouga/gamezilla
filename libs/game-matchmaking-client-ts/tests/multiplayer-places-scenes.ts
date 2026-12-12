@@ -213,7 +213,7 @@ export function sceneGameChoicesOpensBrowsingAndResign() {
   ]);
   expect(ids('slot-board')).toEqual(['slot-board']);
   const resign = within(menu).getByRole('button', {
-    name: 'Resign multiplayer game',
+    name: /^Resign multiplayer game/,
   });
   expect(resign.closest('section')?.querySelectorAll('button')).toHaveLength(1);
   expect(within(menu).getByTestId('multiplayer-offer-draw').textContent).toBe(
