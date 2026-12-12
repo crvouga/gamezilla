@@ -1,4 +1,4 @@
-import type { PathTone } from '@pkgs/game-ui-client-ts/path-art';
+import type { PathTone } from '@pkgs/game-ui-client-ts/game-tile/board-art';
 import { definePrimitive } from '@ui-sdk/core';
 import { createParts } from '@ui-sdk/solid/primitive';
 export type PathGridTone = PathTone;

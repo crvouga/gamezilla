@@ -1,7 +1,17 @@
 import type { JSX } from '@solidjs/web';
 import { createUniqueId, For } from 'solid-js';
-import { PATH_ART, pathColor, pathPoints, pathX, pathY } from '../path-art';
-import { gameColor, IconFrame, IconRim, IconWell, SCRIM } from './board-art';
+import {
+  gameColor,
+  IconFrame,
+  IconRim,
+  IconWell,
+  PATH_ART,
+  pathColor,
+  pathPoints,
+  pathX,
+  pathY,
+  SCRIM,
+} from './board-art';
 
 const TRACK = [0, 1, 2] as const;
 const TIMBER = gameColor('quoridor', 'timber');

@@ -5,7 +5,7 @@ import {
   pathPoints,
   pathX,
   pathY,
-} from '@pkgs/game-ui-client-ts/path-art';
+} from '@pkgs/game-ui-client-ts/game-tile/board-art';
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
