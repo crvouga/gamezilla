@@ -21,7 +21,7 @@ export const heartsPreferences = {
   }),
   confirmPlay: hearts.toggle('confirm-play', {
     title: () => t`Confirm before playing a card`,
-    caption: () => t`Tap a card to pick it, then press Play card.`,
+    caption: () => t`Tap a card to pick it, then tap its place on the table.`,
     default: false,
   }),
 };
