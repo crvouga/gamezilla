@@ -6,6 +6,18 @@ import {
   readDevelopmentServices,
 } from '@apps/product-ts/scripts/development-readiness';
 import { DEVELOPMENT_PLAN } from './development-readiness-fixture';
+import { browserTestOutput } from './start-web';
+
+test('only frozen browser tests build into their own stack directory', () => {
+  const stack = { frozen: true, testHooks: true, dataDir: '/stack/a' };
+  expect(browserTestOutput(stack, true)).toBe('/stack/a/browser-test-build');
+  expect(browserTestOutput({ ...stack, dataDir: '/stack/b' }, true)).toBe(
+    '/stack/b/browser-test-build'
+  );
+  expect(browserTestOutput({ ...stack, frozen: false }, true)).toBeNull();
+  expect(browserTestOutput({ ...stack, testHooks: false }, true)).toBeNull();
+  expect(browserTestOutput(stack, false)).toBeNull();
+});
 
 // regression: unavailable-api-prevents-local-client-start
 test('the local client starts despite the retained database and API failing', async () => {
