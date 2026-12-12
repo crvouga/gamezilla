@@ -23,9 +23,10 @@ import { Chess, SQUARES } from 'chess.js';
 import {
   MATE_IN_ONE,
   MIDDLEGAME,
-  NO_EFFECT_CASES,
+  NO_EFFECT_SWEEPS,
   REFUSAL_INPUTS,
   SELECTION_CASES,
+  SOURCE_HALVES,
   START,
   WHITE_PROMOTION,
 } from './move-emission-contract-fixtures';
@@ -174,8 +175,8 @@ test('switching between each own middlegame piece only changes selection and nev
   expect((await board.read(readBoard)).pieces).toEqual(paintedPieces(oracle));
 });
 
-test.each(NO_EFFECT_CASES)(
-  '$name have no event, position or sound effect',
+test.each(NO_EFFECT_SWEEPS)(
+  '$name ($half) have no event, position or sound effect',
   async (input) => {
     await using board = await boardSystem.run({ seed: 424242 });
     const oracle = new Chess(input.fen);
@@ -193,7 +194,9 @@ test.each(NO_EFFECT_CASES)(
       interactive: input.interactive,
       animations: false,
     });
-    for (const square of candidates) {
+    for (const square of candidates.filter((source) =>
+      input.ranks.includes(source.charAt(1))
+    )) {
       await board.apply(selectSquare, square);
       expect(await board.read(readProbe)).toMatchObject({
         fen: oracle.fen(),
@@ -227,39 +230,44 @@ test.each(NO_EFFECT_CASES)(
   }
 );
 
-test('all terminal response frames preserve the previously emitted mating payload and sound sequence', async () => {
-  await using board = await boardSystem.run({ seed: 424242 });
-  const oracle = new Chess(MATE_IN_ONE);
-  const expected = payloadOf(oracle.move({ from: 'f3', to: 'f7' }));
-  await board.apply(setupBoard, { fen: MATE_IN_ONE, animations: false });
-  await board.apply(dragPiece, 'f3', 'f7');
-  expect(await board.until(readCompletedFeedback, { maxMs: 1000 })).toEqual([
-    'capture',
-    'check',
-    'gameEnd',
-  ]);
-  for (const square of SQUARES) {
-    await board.apply(selectSquare, square);
-    await board.apply(
-      dragPiece,
-      square,
-      square === 'f7' || square === 'g8' ? 'f6' : 'f7'
-    );
-    expect(await board.read(readMovePayloads)).toEqual([expected]);
-    expect(await board.read(readProbe)).toMatchObject({
-      fen: oracle.fen(),
-      selected: null,
-      legalTargets: [],
-      status: 'checkmate',
-    });
-    expect((await board.read(readBoard)).pieces).toEqual(paintedPieces(oracle));
+test.each(SOURCE_HALVES)(
+  'all terminal response frames ($half) preserve the previously emitted mating payload and sound sequence',
+  async (sources) => {
+    await using board = await boardSystem.run({ seed: 424242 });
+    const oracle = new Chess(MATE_IN_ONE);
+    const expected = payloadOf(oracle.move({ from: 'f3', to: 'f7' }));
+    await board.apply(setupBoard, { fen: MATE_IN_ONE, animations: false });
+    await board.apply(dragPiece, 'f3', 'f7');
     expect(await board.until(readCompletedFeedback, { maxMs: 1000 })).toEqual([
       'capture',
       'check',
       'gameEnd',
     ]);
+    for (const square of SQUARES.filter((source) =>
+      sources.ranks.includes(source.charAt(1))
+    )) {
+      await board.apply(selectSquare, square);
+      await board.apply(
+        dragPiece,
+        square,
+        square === 'f7' || square === 'g8' ? 'f6' : 'f7'
+      );
+      expect(await board.read(readMovePayloads)).toEqual([expected]);
+      expect(await board.read(readProbe)).toMatchObject({
+        fen: oracle.fen(),
+        selected: null,
+        legalTargets: [],
+        status: 'checkmate',
+      });
+      expect((await board.read(readBoard)).pieces).toEqual(
+        paintedPieces(oracle)
+      );
+      expect(await board.until(readCompletedFeedback, { maxMs: 1000 })).toEqual(
+        ['capture', 'check', 'gameEnd']
+      );
+    }
   }
-});
+);
 
 test.each(REFUSAL_INPUTS)(
   '$name has no callback payload and retains the entire canonical position',
