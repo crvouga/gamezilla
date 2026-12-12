@@ -11,6 +11,7 @@ import { registerTables } from '@pkgs/db-schema-root-shared-ts/register-tables';
 import { installSyncPerformance } from '@pkgs/observability-root-shared-ts/metric-contract';
 import type { PubSub } from '@pkgs/pubsub-root-shared-ts/interface';
 import { SqlClientImplMockingbirdSqlite } from '@pkgs/sql-client-sqlite-root-shared-ts/impl-mockingbird-sqlite';
+import sql from '@pkgs/sql-root-shared-ts/sql';
 import {
   commitPendingPushSeqs,
   handlePush,
@@ -205,7 +206,11 @@ function movesMergeDeps(db: SqlClientImplMockingbirdSqlite, now: () => number) {
   };
 }
 
-async function fanoutHearingDevice() {
+type PostQueries = ConstructorParameters<
+  typeof SubscriptionRuntime
+>[0]['postQueries'];
+
+async function fanoutHearingDevice(answer: PostQueries = async () => []) {
   const { clock, timers } = createHarnessClock({ startMs: 0 });
   const stop = installSyncPerformance(clock.now, {
     timers,
@@ -218,9 +223,9 @@ async function fanoutHearingDevice() {
     actorId: () => 'reader',
     db,
     queryRegistry: { activeMoves: movesQuery },
-    postQueries: async () => {
+    postQueries: async (requests) => {
       refetches += 1;
-      return [];
+      return answer(requests);
     },
     getMergeDeps: () => mergeDeps,
     onError: unexpectedCall,
@@ -248,6 +253,7 @@ async function fanoutHearingDevice() {
   return {
     clock,
     db,
+    runtime,
     bag,
     refetches: () => refetches,
     cleanup: async () => {
@@ -336,6 +342,112 @@ test('a non-contiguous push for an unsubscribed table does not mask a dropped pu
       await readLastPushSeq(h.db, 'user:reader', { now: h.clock.now })
     ).toBe('1');
   } finally {
+    await h.cleanup();
+  }
+});
+
+function moveRow(fen: string, second: number) {
+  return {
+    id: 'm1',
+    fen,
+    created_at: '2026-01-01T00:00:00.000Z',
+    updated_at: `2026-01-01T00:00:0${second}.000Z`,
+    deleted_at: null,
+  };
+}
+
+function movePush(
+  pushSeq: string,
+  checkpoint: string,
+  fen: string,
+  at: number
+) {
+  return {
+    pushSeq,
+    checkpoint,
+    tables: ['moves'],
+    rows: { moves: [moveRow(fen, at)] },
+  };
+}
+
+async function shownFen(db: SqlClientImplMockingbirdSqlite) {
+  const rows = await db.query(
+    sql<{ fen: string }>`SELECT fen FROM moves WHERE id = 'm1'`
+  );
+  return rows[0]?.fen;
+}
+
+// regression: peer-move-waits-behind-unnamed-change-reload
+test('a move that follows a change still being fetched shows at once', async () => {
+  const outcomes = peerOutcomes();
+  const h = await fanoutHearingDevice();
+  try {
+    await handlePush(h.bag, 'user:reader', movePush('1', '10', 'pos-1', 1));
+    await handlePush(h.bag, 'user:reader', { pushSeq: '2' });
+    outcomes.length = 0;
+
+    await handlePush(h.bag, 'user:reader', movePush('3', '30', 'pos-2', 2));
+
+    expect(await shownFen(h.db)).toBe('pos-2');
+    expect(
+      outcomes.map((o) => [o['app.sync.target'], o['app.outcome']])
+    ).toEqual([
+      ['peer-fast', 'good'],
+      ['peer-tail', 'good'],
+    ]);
+    expect(h.bag.pendingTopicPushSeqs.get('user:reader')).toBe('3');
+    expect(
+      await readLastPushSeq(h.db, 'user:reader', { now: h.clock.now })
+    ).toBe('1');
+  } finally {
+    await h.cleanup();
+  }
+});
+
+function movesSnapshot(checkpoint: string, fen: string, at: number) {
+  return {
+    status: 'ok' as const,
+    checkpoint,
+    hash: `hash-${checkpoint}`,
+    tables: { moves: [moveRow(fen, at)] },
+  };
+}
+
+// regression: peer-move-waits-behind-unnamed-change-reload
+test('an older reload answered late does not undo a move already shown', async () => {
+  const reload = () => ({
+    asked: Promise.withResolvers<void>(),
+    answered: Promise.withResolvers<void>(),
+  });
+  const [first, late, follow] = [reload(), reload(), reload()];
+  const waiting = [
+    { ...first, snapshot: movesSnapshot('10', 'pos-1', 1) },
+    { ...late, snapshot: movesSnapshot('20', 'pos-1', 1) },
+    { ...follow, snapshot: movesSnapshot('40', 'pos-2', 2) },
+  ];
+  const h = await fanoutHearingDevice(async () => {
+    const next = waiting.shift();
+    if (next === undefined) return [];
+    next.asked.resolve();
+    await next.answered.promise;
+    return [next.snapshot];
+  });
+  try {
+    h.runtime.start();
+    await first.asked.promise;
+    first.answered.resolve();
+    await h.runtime.waitForScopes();
+    await handlePush(h.bag, 'user:reader', { pushSeq: '2' });
+    await late.asked.promise;
+
+    await handlePush(h.bag, 'user:reader', movePush('3', '30', 'pos-2', 2));
+    late.answered.resolve();
+    await follow.asked.promise;
+
+    expect(await shownFen(h.db)).toBe('pos-2');
+    follow.answered.resolve();
+  } finally {
+    await h.runtime.stopAndDrain();
     await h.cleanup();
   }
 });

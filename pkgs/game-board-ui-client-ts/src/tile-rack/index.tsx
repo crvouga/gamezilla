@@ -150,6 +150,11 @@ function dropTarget(
   return undefined;
 }
 
+function tapRackTile(tile: HTMLElement, p: Contact): void {
+  const target = tile.ownerDocument.elementFromPoint(p.x, p.y);
+  if (rackTileAt(target) === tile) tile.click();
+}
+
 function startRackDrag(
   rack: HTMLElement,
   event: PointerEvent,
@@ -175,6 +180,7 @@ function startRackDrag(
     face.remove();
   };
   return {
+    tap: (p) => tapRackTile(tile, p),
     move(p) {
       const next = dropTarget(rack, tile, binding, p);
       face.follow(p);
