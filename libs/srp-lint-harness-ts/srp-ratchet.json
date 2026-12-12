@@ -386,7 +386,6 @@
     "SRP-PKG-DEPS": 1
   },
   "libs/profile-shared-ts": {
-    "SRP-FN-BOOL-FLAG": 1,
     "SRP-MOD-EXPORTS": 2,
     "SRP-PKG-COHESION": 1,
     "SRP-PKG-DEPS": 1,

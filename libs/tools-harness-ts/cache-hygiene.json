@@ -51,7 +51,7 @@
     "@pkgs/assert-root-shared-ts": 269,
     "@pkgs/async-local-shared-ts": 168,
     "@pkgs/async-root-client-ts": 65,
-    "@pkgs/async-root-shared-ts": 91,
+    "@pkgs/async-root-shared-ts": 117,
     "@pkgs/attribute-shared-ts": 162,
     "@pkgs/auth-inhouse-shared-ts": 79,
     "@pkgs/auth-root-client-ts": 69,

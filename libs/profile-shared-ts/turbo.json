@@ -6,6 +6,7 @@
       "dependsOn": [
         "@libs/auth-shared-ts#src",
         "@libs/moderation-shared-ts#src",
+        "@libs/permissions-shared-ts#src",
         "@libs/sub-shared-ts#src",
         "@pkgs/assert-root-shared-ts#src",
         "@pkgs/attribute-shared-ts#src",
