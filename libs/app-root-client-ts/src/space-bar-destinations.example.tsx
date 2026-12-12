@@ -48,7 +48,12 @@ export function SpaceBarDestinationsExample(props: {
           canGoBack: () => false,
         }}
       >
-        <StackVertical minHeight="screen" paddingX="md" paddingTop="sm">
+        <StackVertical
+          minHeight="screen"
+          paddingX="md"
+          paddingTop="sm"
+          align="end"
+        >
           <SpaceBarDestinations />
         </StackVertical>
       </StaticAppRouterProvider>
