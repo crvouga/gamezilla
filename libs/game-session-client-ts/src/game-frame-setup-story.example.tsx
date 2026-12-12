@@ -20,7 +20,7 @@ import type { GameSessionScreenViewProps } from './game-session-screen-view';
 
 export const HOST_CHOICES: FrameSeatChoices = {
   localPlayers: true,
-  bots: true,
+  bots: false,
   difficulties: [],
   difficulty: undefined,
   invitees: [
@@ -32,6 +32,8 @@ export const HOST_CHOICES: FrameSeatChoices = {
 
 export const BOT_CHOICES: FrameSeatChoices = {
   ...HOST_CHOICES,
+  localPlayers: false,
+  bots: true,
   difficulties: ['easy', 'medium', 'hard'],
   difficulty: 'medium',
 };
@@ -49,6 +51,18 @@ export const HOST_SEAT: FrameSetupSeat = setupSeat(AVERY, {
 export const BOT_SEAT: FrameSetupSeat = setupSeat(BOT, {
   ready: true,
   choices: BOT_CHOICES,
+});
+
+export const FRIEND_SEAT: FrameSetupSeat = setupSeat(JORDAN, {
+  ready: true,
+  choices: {
+    ...HOST_CHOICES,
+    invitees: [
+      { person: PEOPLE.avery, plainName: 'avery', disabled: true },
+      { person: PEOPLE.jordan, plainName: 'jordan_plays', disabled: true },
+      { person: PEOPLE.morgan, plainName: 'morgan', disabled: false },
+    ],
+  },
 });
 
 export const INVITED_SEAT: FrameSetupSeat = setupSeat(
@@ -85,19 +99,30 @@ export const FRAME_CONFIGURING: Partial<GameSessionScreenViewProps> = {
   phase: 'configuring',
   place: { screen: 'setup' },
   status: status({
+    lineup: 'Red circle: avery. Yellow diamond: jordan_plays.',
+    description: 'Ready to start.',
+    emphasis: 'neutral',
+    tone: 'success',
+  }),
+  setup: setup([HOST_SEAT, FRIEND_SEAT], { options: HOST_CLOCK_ONLY }),
+  play: { ...FRAME_NO_PLAY, canCancel: true },
+  record: record([]),
+};
+
+export const FRAME_BOT_CONFIGURING: Partial<GameSessionScreenViewProps> = {
+  ...FRAME_CONFIGURING,
+  status: status({
     lineup: 'Red circle: avery. Yellow diamond: Bot (medium).',
     description: 'Ready to start.',
     emphasis: 'neutral',
     tone: 'success',
   }),
   setup: setup([HOST_SEAT, BOT_SEAT], { options: HOST_CLOCK_ONLY }),
-  play: { ...FRAME_NO_PLAY, canCancel: true },
-  record: record([]),
 };
 
 export const FRAME_WITH_OPTIONS: Partial<GameSessionScreenViewProps> = {
   ...FRAME_CONFIGURING,
-  setup: setup([HOST_SEAT, BOT_SEAT], { options: HOST_OPTIONS }),
+  setup: setup([HOST_SEAT, FRIEND_SEAT], { options: HOST_OPTIONS }),
 };
 
 export const FRAME_GUEST: Partial<GameSessionScreenViewProps> = {

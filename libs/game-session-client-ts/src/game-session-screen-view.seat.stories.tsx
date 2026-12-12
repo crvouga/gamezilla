@@ -42,8 +42,8 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** A seat a bot holds, as the host changes it: who sits here, the bot marked, then its level. */
-export const BotSeat: Story = {};
+/** A seat a friend holds, as the host changes it: who sits here, then the other ways to fill it. */
+export const FriendSeat: Story = {};
 
 /** The host's own seat: leaving it, or putting someone else in it. */
 export const HostOwnSeat: Story = {
@@ -85,13 +85,13 @@ export const MemberSits: Story = {
   },
 };
 
-/** A game with no bots and no guests on one device: only people, open or closed. */
+/** A game with no guests on one device: only people, open or closed. */
 export const PeopleOnly: Story = {
   args: {
     setup: setup([
       HOST_SEAT,
       setupSeat(OPEN_SEAT, {
-        choices: { ...HOST_CHOICES, bots: false, localPlayers: false },
+        choices: { ...HOST_CHOICES, localPlayers: false },
       }),
     ]),
   },

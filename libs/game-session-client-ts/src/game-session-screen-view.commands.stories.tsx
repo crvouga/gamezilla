@@ -129,7 +129,7 @@ export const ConfirmResignFourPlayers: Story = {
       others: [
         playSeat(JORDAN),
         playSeat(seat('red', person('morgan'), 'morgan')),
-        playSeat(seat('blue', { kind: 'bot' }, 'Bot')),
+        playSeat(seat('blue', person('robin'), 'robin')),
       ],
     },
   },

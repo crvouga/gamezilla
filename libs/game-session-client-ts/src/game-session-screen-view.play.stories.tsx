@@ -160,7 +160,7 @@ export const FourSeats: Story = {
     sides: ['white', 'black', 'red', 'blue'],
     status: status({
       lineup:
-        'Red circle: avery. Yellow diamond: jordan_plays. Third seat: morgan. Fourth seat: Bot.',
+        'Red circle: avery. Yellow diamond: jordan_plays. Third seat: morgan. Fourth seat: robin.',
       description: 'Secret choices: 2 of 3 made. Make yours on the board.',
       plainTurn: false,
     }),
@@ -176,7 +176,7 @@ export const FourSeats: Story = {
           committed: true,
           state: { kind: 'reconnecting', label: 'Away' },
         }),
-        playSeat(seat('blue', { kind: 'bot' }, 'Bot'), {
+        playSeat(seat('blue', person('robin'), 'robin'), {
           state: { kind: 'out', label: 'Out' },
         }),
       ],
@@ -403,7 +403,7 @@ export const AwayAtBiggerTable: Story = {
     sides: ['white', 'black', 'red', 'blue'],
     status: status({
       lineup:
-        'Red circle: avery. Yellow diamond: jordan_plays. Third seat: morgan. Fourth seat: Bot.',
+        'Red circle: avery. Yellow diamond: jordan_plays. Third seat: morgan. Fourth seat: robin.',
       description: 'Third seat to move.',
       emphasis: 'thinking',
     }),
@@ -416,7 +416,7 @@ export const AwayAtBiggerTable: Story = {
           deciding: true,
           state: { kind: 'reconnecting', label: 'Away' },
         }),
-        playSeat(seat('blue', { kind: 'bot' }, 'Bot')),
+        playSeat(seat('blue', person('robin'), 'robin')),
       ],
     },
     play: {

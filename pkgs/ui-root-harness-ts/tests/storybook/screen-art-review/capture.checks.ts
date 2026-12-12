@@ -35,7 +35,7 @@ const listScreens = new Set([
   'screens-settings-index--preferences-changed',
   'screens-shell-account-menu--open',
   'screens-account--signed-in',
-  'screens-game-sessions-setup-seat--bot-seat',
+  'screens-game-sessions-setup-seat--friend-seat',
   'screens-game-sessions-stage-menu--player',
   'screens-matchmaking-home--find-timed',
   'screens-admin-synthetic-population--operator',
