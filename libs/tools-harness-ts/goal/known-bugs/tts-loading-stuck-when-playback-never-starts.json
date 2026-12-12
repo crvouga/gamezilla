@@ -1,0 +1,4 @@
+{
+  "summary": "Speech stayed loading forever when the browser refused to start the audio, because loading only cleared once playback had begun. The player now reports when the clip was handed over or refused, and the speaker stops loading if nothing is playing by then.",
+  "regressionTest": "pkgs/tts-root-client-ts/tests/speak-context.test.tsx"
+}

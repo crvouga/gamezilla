@@ -18,6 +18,7 @@ export type TtsPlayerController = {
   readonly getSnapshot: () => TtsPlayerSnapshot;
   readonly subscribe: (listener: () => void) => () => void;
   readonly play: (url: string) => Promise<void>;
+  readonly settledStart: () => Promise<void>;
   readonly stop: () => void;
   readonly dispose: () => void;
 };
@@ -40,6 +41,8 @@ class TtsPlayerControllerImpl implements TtsPlayerController {
   private requestVersion = 0;
   private seekingVersion: number | null = null;
   private playingLeadIn = false;
+  private start: Promise<void> = Promise.resolve();
+  private settleStart: (() => void) | null = null;
   private snapshot: TtsPlayerSnapshot = {
     isPlaying: false,
     currentUrl: null,
@@ -57,8 +60,14 @@ class TtsPlayerControllerImpl implements TtsPlayerController {
     };
   };
 
+  readonly settledStart = (): Promise<void> => this.start;
+
   readonly play = async (url: string): Promise<void> => {
     const version = ++this.requestVersion;
+    this.release();
+    this.start = new Promise<void>((resolve) => {
+      this.settleStart = resolve;
+    });
     const target = this.ensurePlayer();
     this.requestedUrl = url;
     if (this.currentUrl === url) {
@@ -80,6 +89,7 @@ class TtsPlayerControllerImpl implements TtsPlayerController {
     this.requestVersion += 1;
     this.requestedUrl = null;
     this.playingLeadIn = false;
+    this.release();
     if (this.player !== null && this.currentUrl !== null) {
       try {
         this.player.pause();
@@ -93,6 +103,7 @@ class TtsPlayerControllerImpl implements TtsPlayerController {
   readonly dispose = (): void => {
     this.requestVersion += 1;
     this.requestedUrl = null;
+    this.release();
     this.unsubscribeStatus?.();
     this.unsubscribeStatus = null;
     try {
@@ -103,6 +114,12 @@ class TtsPlayerControllerImpl implements TtsPlayerController {
     this.player = null;
     this.listeners.clear();
   };
+
+  private release(): void {
+    const settle = this.settleStart;
+    this.settleStart = null;
+    settle?.();
+  }
 
   private notify(): void {
     const duration = this.status?.duration ?? 0;
@@ -158,14 +175,20 @@ class TtsPlayerControllerImpl implements TtsPlayerController {
     const clearLeadIn = (): void => {
       this.playingLeadIn = false;
       this.notify();
+      this.release();
     };
     try {
       const result = target.play();
       if (result !== undefined && typeof result.then === 'function') {
-        void result.catch((error: unknown) => {
-          if (!isIgnorablePlayError(error)) throw error;
-          clearLeadIn();
-        });
+        void result.then(
+          () => this.release(),
+          (error: unknown) => {
+            if (!isIgnorablePlayError(error)) throw error;
+            clearLeadIn();
+          }
+        );
+      } else {
+        this.release();
       }
     } catch (error) {
       if (!isIgnorablePlayError(error)) throw error;
