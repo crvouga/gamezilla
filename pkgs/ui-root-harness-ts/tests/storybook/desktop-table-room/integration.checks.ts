@@ -14,7 +14,7 @@ test('Quoridor desktop keeps the opening grid and wall targets in the first view
   const grid = page.getByTestId('game-session-board');
   const opening = await grid.boundingBox();
   expect(opening?.width).toBeGreaterThanOrEqual(440);
-  await page.getByTestId('game-session-board-coordinates').click();
+  await page.getByTestId('game-session-board-coordinates').press('Enter');
   await page.getByRole('button', { name: 'Horizontal wall' }).click();
   await grid.locator('[data-cell="d4"]').click();
   await expect(grid.locator('[data-cell="d4"]')).toHaveAttribute(

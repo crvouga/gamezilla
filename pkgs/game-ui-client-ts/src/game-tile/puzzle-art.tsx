@@ -3,81 +3,56 @@ import { createUniqueId, For, Show } from 'solid-js';
 import { gameColor, IconFrame, IconRim, IconWell, SCRIM } from './board-art';
 
 const TRACK = [0, 1, 2] as const;
-const TIMBER = gameColor('quoridor', 'timber');
-const SAND = gameColor('quoridor', 'surface');
 
-function Pawn(props: { transform: string; fill: string }): JSX.Element {
+function Seal(props: {
+  identity: 'one' | 'two';
+  x: number;
+  y: number;
+}): JSX.Element {
   return (
-    <g transform={props.transform} fill={props.fill}>
-      <ellipse cy="5.2" rx="5" ry="1.8" fill={SCRIM} fill-opacity=".3" />
-      <path d="M-4 5q3-1.5 2.4-6.5h3.2Q1 3.5 4 5z" />
-      <circle cy="-4" r="3.4" />
+    <g
+      data-identity={props.identity}
+      transform={`translate(${props.x} ${props.y})`}
+    >
+      <circle r="4.3" fill="var(--quoridor-pawn)" />
+      <rect
+        x="-2.25"
+        y="-2.25"
+        width="4.5"
+        height="4.5"
+        fill="var(--quoridor-bed)"
+        style={{
+          'transform-box': 'fill-box',
+          'clip-path': 'var(--quoridor-seal)',
+        }}
+      />
     </g>
   );
 }
 
-function Barriers(): JSX.Element {
-  return (
-    <>
-      <rect
-        x="3.2"
-        y="14"
-        width="22"
-        height="3"
-        rx="1"
-        fill={SCRIM}
-        fill-opacity=".3"
-      />
-      <rect
-        x="24.8"
-        y="15.8"
-        width="3"
-        height="22"
-        rx="1"
-        fill={SCRIM}
-        fill-opacity=".3"
-      />
-      <rect x="3.2" y="13.2" width="22" height="3" rx="1" fill={TIMBER} />
-      <rect x="24" y="14.2" width="3" height="22.4" rx="1" fill={TIMBER} />
-      <path
-        d="M4 13.8h20.5M24.6 15v20"
-        stroke={SAND}
-        stroke-opacity=".35"
-        stroke-width=".5"
-        stroke-linecap="round"
-      />
-    </>
-  );
-}
-
-/** Sand squares in a timber frame with two timber barriers and a red and a green pawn. */
+/** A three-file crop of Classic, with two perpendicular two-square rails. */
 export function Walls(): JSX.Element {
   return (
     <>
-      <IconFrame fill={TIMBER} />
-      <IconWell fill={gameColor('quoridor', 'canvas')} opacity={0.85} />
+      <IconFrame fill="var(--quoridor-bed)" />
       {TRACK.flatMap((row) =>
         TRACK.map((col) => (
           <rect
-            x={4 + col * 11}
-            y={4 + row * 11}
+            x={3 + col * 12}
+            y={3 + row * 12}
             width="10"
             height="10"
-            rx="1.6"
-            fill={SAND}
+            rx="2"
+            fill={row === 0 ? 'var(--quoridor-goal)' : 'var(--quoridor-square)'}
           />
         ))
       )}
-      <Barriers />
-      <Pawn
-        transform="translate(9 30.5) scale(.8)"
-        fill={gameColor('quoridor', 'one')}
-      />
-      <Pawn
-        transform="translate(31 10) scale(.8)"
-        fill={gameColor('quoridor', 'two')}
-      />
-      <IconRim />
+      <g fill="var(--quoridor-rail)">
+        <rect x="3" y="12.75" width="22" height="2.5" rx="1.25" />
+        <rect x="24.75" y="15" width="2.5" height="22" rx="1.25" />
+      </g>
+      <Seal identity="one" x={8} y={32} />
+      <Seal identity="two" x={32} y={8} />
     </>
   );
 }
