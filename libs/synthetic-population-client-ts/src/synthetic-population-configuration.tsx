@@ -21,6 +21,7 @@ export type ConfigurationField =
   | (typeof numericFields)[number]
   | 'preferredVersion';
 export type ConfigurationDraft = Record<ConfigurationField, string>;
+type NumericField = (typeof numericFields)[number];
 
 export function toConfigurationDraft(
   config: SyntheticPopulationConfig
@@ -70,6 +71,33 @@ export function useSyntheticPopulationConfiguration() {
   };
 }
 
+function isNumericField(field: ConfigurationField): field is NumericField {
+  return field !== 'preferredVersion';
+}
+
+function withinBounds(field: NumericField, value: string): boolean {
+  return (
+    /^\d+$/.test(value) &&
+    syntheticPopulationConfigSchema.shape[field].safeParse(Number(value))
+      .success
+  );
+}
+
+function useOutOfBoundsError(): (
+  field: ConfigurationField,
+  value: string
+) => string | undefined {
+  const { t, i18n } = useLingui();
+  return (field, value) => {
+    if (!isNumericField(field) || withinBounds(field, value)) return undefined;
+    const bounds = syntheticPopulationConfigSchema.shape[field];
+    const format = new Intl.NumberFormat(i18n().locale);
+    const min = format.format(bounds.minValue ?? 0);
+    const max = format.format(bounds.maxValue ?? 0);
+    return t`Enter a whole number from ${min} to ${max}`;
+  };
+}
+
 /**
  * The configuration form, its fields inset in one panel; values are text
  * until the save validates them.
@@ -79,6 +107,7 @@ export function SyntheticPopulationConfiguration(props: {
   change: (field: ConfigurationField, value: string) => void;
 }): JSX.Element {
   const { t } = useLingui();
+  const outOfBounds = useOutOfBoundsError();
   const labels: Record<ConfigurationField, string> = {
     desired: t`Desired synthetic population`,
     capacityPerWorker: t`Admission limit per worker`,
@@ -104,6 +133,7 @@ export function SyntheticPopulationConfiguration(props: {
               label={labels[field]}
               type={field === 'preferredVersion' ? 'text' : 'number'}
               value={props.fields[field]}
+              error={outOfBounds(field, props.fields[field])}
               onChangeText={(value) => props.change(field, value)}
               dataSet={{
                 testid:
