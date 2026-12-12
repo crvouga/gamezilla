@@ -31,6 +31,7 @@ export function SpaceRecoveryState(
 ): JSX.Element {
   return (
     <StateBlock
+      anchored
       role={props.role}
       dataSet={{
         component: 'SpaceRecoveryState',

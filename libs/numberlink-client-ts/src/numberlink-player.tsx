@@ -14,6 +14,7 @@ import type {
   NumberlinkState,
 } from '@libs/numberlink-shared-ts/numberlink-types';
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
+import { useSpaceSessionStatus } from '@pkgs/space-ui-client-ts/space-shell';
 import { Notice } from '@pkgs/ui-root-client-ts/notice';
 import type { JSX } from '@solidjs/web';
 import { createEffect, createMemo, Show } from 'solid-js';
@@ -110,6 +111,8 @@ function createNumberlinkInput(props: PuzzlePlayerProps) {
 
 /** Join matching numbered endpoints while filling the board with paths. */
 export function NumberlinkPlayer(props: PuzzlePlayerProps): JSX.Element {
+  const device = useSpaceSessionStatus();
+  const disabled = createMemo(() => props.disabled || !!device?.readOnly);
   const input = createNumberlinkInput(props);
   return (
     <Show
@@ -127,7 +130,7 @@ export function NumberlinkPlayer(props: PuzzlePlayerProps): JSX.Element {
         <Drawing
           definition={value().definition}
           state={value().state}
-          disabled={props.disabled}
+          disabled={disabled()}
           onAction={props.onAction}
           pathPreview={props.pathPreview}
         />

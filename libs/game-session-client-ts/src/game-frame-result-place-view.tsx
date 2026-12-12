@@ -151,6 +151,7 @@ export function FrameResultPlace(
         dataSet={{
           component: 'GameSessionContent',
           testid: 'game-session-content',
+          'bottom-actions': '',
           phase: props.phase,
           place: props.place.screen,
         }}

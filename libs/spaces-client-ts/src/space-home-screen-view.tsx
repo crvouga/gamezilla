@@ -11,8 +11,9 @@ import {
 } from '@pkgs/space-ui-client-ts/space-launcher';
 import { SpaceStageTemplate } from '@pkgs/space-ui-client-ts/space-stage-template';
 import type { SpacePerson } from '@pkgs/space-ui-client-ts/space-types';
+import { LoadingState } from '@pkgs/ui-root-client-ts/loading-state';
 import type { JSX } from '@solidjs/web';
-import { createMemo } from 'solid-js';
+import { createMemo, Show } from 'solid-js';
 import {
   SPACE_QUICK_ACTIONS_TEST_ID,
   SPACE_RECENT_ACTIONS_TEST_ID,
@@ -39,6 +40,11 @@ export type SpaceHomeScreenViewProps = {
   readonly games: readonly SpaceHomeGame[];
   /** The host picks the game; guests see what the host can pick. */
   readonly canSelectGame: boolean;
+  /**
+   * `false` while it is not yet known whether this person hosts: the games
+   * wait, so a host's first press is never taken as a guest's.
+   */
+  readonly roleKnown?: boolean | undefined;
   readonly onSelectGame: (gameId: string) => void;
   readonly recentActionKeys?: readonly string[] | undefined;
   readonly onSelectAction?:
@@ -147,24 +153,29 @@ export function SpaceHomeScreenView(
         notice={<SpaceScreenNotice />}
         testIds={model.chrome.testIds}
       >
-        <SpaceOffer />
-        <SpaceLauncher
-          role={props.canSelectGame ? 'host' : 'guest'}
-          hostName={model.chrome.hostName}
-          present={model.presentCount()}
-          games={model.games()}
-          quickActions={model.quickActions()}
-          recentActions={model.recentActions()}
-          onChoose={(key) => props.onSelectGame(key)}
-          onAction={model.onAction}
-          testIds={{
-            status: props.canSelectGame
-              ? undefined
-              : Handles.spaceHostChoosesGame,
-            quickActions: SPACE_QUICK_ACTIONS_TEST_ID,
-            recentActions: SPACE_RECENT_ACTIONS_TEST_ID,
-          }}
-        />
+        <Show
+          when={props.roleKnown !== false}
+          fallback={<LoadingState dataSet={{ testid: Handles.spaceLoading }} />}
+        >
+          <SpaceOffer />
+          <SpaceLauncher
+            role={props.canSelectGame ? 'host' : 'guest'}
+            hostName={model.chrome.hostName}
+            present={model.presentCount()}
+            games={model.games()}
+            quickActions={model.quickActions()}
+            recentActions={model.recentActions()}
+            onChoose={(key) => props.onSelectGame(key)}
+            onAction={model.onAction}
+            testIds={{
+              status: props.canSelectGame
+                ? undefined
+                : Handles.spaceHostChoosesGame,
+              quickActions: SPACE_QUICK_ACTIONS_TEST_ID,
+              recentActions: SPACE_RECENT_ACTIONS_TEST_ID,
+            }}
+          />
+        </Show>
       </SpaceStageTemplate>
     </>
   );

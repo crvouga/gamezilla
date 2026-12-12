@@ -52,10 +52,12 @@
   color: var(--ui-color-text);
 }
 .line {
+  min-block-size: 1lh;
   color: var(--ui-color-text-secondary);
 }
 .elapsed {
-  flex: none;
+  flex: 1 0 auto;
+  text-align: end;
   color: var(--ui-color-text);
   white-space: nowrap;
 }

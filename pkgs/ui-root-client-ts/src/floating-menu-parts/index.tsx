@@ -8,6 +8,7 @@ import type {
   FloatingMenuItemRow,
 } from '../floating-menu-content';
 import type { TextVariant } from '../text/index';
+import { SwapText } from '../text/index';
 
 const ROW_ICON_SIZE = 'md';
 
@@ -150,7 +151,7 @@ export function FloatingMenuItem(props: {
       </p>
       <Show when={props.row.subtitle !== undefined}>
         <p class="text textCaption line-clamp-1 text-text-secondary shrink-0 max-w-9/20 text-right">
-          {props.row.subtitle}
+          <SwapText>{props.row.subtitle}</SwapText>
         </p>
       </Show>
       {props.row.trailing}

@@ -298,37 +298,39 @@ export function CatalogueLoadSourceView(
     status() === 'check-failed' || status() === 'saved' || choosing();
   return (
     <StackVertical gap="lg" testId="puzzle-source-place">
-      <SourceCheck {...props} />
       <SourceFiles source={props.source} sourceName={props.copy.sourceName} />
-      <Show when={status() === 'saved'}>
-        <SourceReady {...props} />
-      </Show>
-      <ToastStack>
-        <Show when={props.source.saveError} keyed>
-          {(error) => (
-            <Notice
-              tone="error"
-              dataSet={{ testid: 'puzzle-source-save-error' }}
-            >
-              {error}
-            </Notice>
+      <SourceCheck {...props} />
+      <Show when={status() !== 'checking'}>
+        <Show when={status() === 'saved'}>
+          <SourceReady {...props} />
+        </Show>
+        <ToastStack>
+          <Show when={props.source.saveError} keyed>
+            {(error) => (
+              <Notice
+                tone="error"
+                dataSet={{ testid: 'puzzle-source-save-error' }}
+              >
+                {error}
+              </Notice>
+            )}
+          </Show>
+        </ToastStack>
+        <Show when={choosing()}>
+          <SourceChoice {...props} />
+        </Show>
+        <Show when={props.source.upload}>
+          {(upload) => (
+            <SourceUpload
+              upload={upload()}
+              sourceName={props.copy.sourceName}
+              onAskStop={props.onAskStop}
+            />
           )}
         </Show>
-      </ToastStack>
-      <Show when={choosing()}>
-        <SourceChoice {...props} />
-      </Show>
-      <Show when={props.source.upload}>
-        {(upload) => (
-          <SourceUpload
-            upload={upload()}
-            sourceName={props.copy.sourceName}
-            onAskStop={props.onAskStop}
-          />
-        )}
-      </Show>
-      <Show when={recheckOffered()}>
-        <SourceRecheck {...props} />
+        <Show when={recheckOffered()}>
+          <SourceRecheck {...props} />
+        </Show>
       </Show>
     </StackVertical>
   );

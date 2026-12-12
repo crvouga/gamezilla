@@ -1,5 +1,6 @@
 // @io-wall-ok clock timers
-import { expect, type Page, type TestInfo } from '@playwright/test';
+import type { Page, TestInfo } from '@playwright/test';
+import { expect } from '../../../storybook/browser-test';
 import { finishMeasurements, startMeasurements } from './measure';
 import { logEvidence, longTasks, percentile } from './summary';
 

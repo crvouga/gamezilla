@@ -2,7 +2,7 @@ import { describe, expect, mock, test } from 'bun:test';
 import {
   DismissibleBanner,
   DismissibleBannerPortalProvider,
-  InFlowBanner,
+  EdgeBanner,
 } from '@pkgs/ui-root-client-ts/dismissible-top-banner';
 import { EmptyState } from '@pkgs/ui-root-client-ts/empty-state';
 import { ErrorState } from '@pkgs/ui-root-client-ts/error-state';
@@ -264,11 +264,11 @@ describe('State blocks', () => {
 
   test('a whole-screen LoadingState shows the large spinner, an inline one the default', () => {
     renderUi(() => (
-      <>
+      <div data-settles="together">
         <LoadingState />
         <LoadingState variant="compact" />
         <LoadingState variant="compact" size="sm" />
-      </>
+      </div>
     ));
     const sizes = [
       ...document.querySelectorAll('[data-component="Spinner"]'),
@@ -365,7 +365,7 @@ describe('State blocks: errors', () => {
 describe('State blocks: mixed states', () => {
   test('loading, empty, error, and success each render their state', () => {
     const { container } = renderUi(() => (
-      <>
+      <div data-settles="together">
         <LoadingState caption="Loading spaces…" />
         <EmptyState title="No spaces yet" body="Start one to play." />
         <ErrorState
@@ -374,7 +374,7 @@ describe('State blocks: mixed states', () => {
           retry={{ onClick: () => {} }}
         />
         <SuccessState title="Space saved" />
-      </>
+      </div>
     ));
     expect(within(container).getAllByRole('status')).toHaveLength(2);
     expect(screen.getByText('Loading spaces…')).toBeInTheDocument();
@@ -470,14 +470,14 @@ describe('Tooltip', () => {
   });
 });
 
-describe('InFlowBanner', () => {
+describe('EdgeBanner', () => {
   test('portals custom chrome into the in-flow host', () => {
     renderUi(() => (
       <DismissibleBannerPortalProvider>
         <p data-testid="body">{'body'}</p>
-        <InFlowBanner>
+        <EdgeBanner>
           <div data-testid="custom-banner">{'perf'}</div>
-        </InFlowBanner>
+        </EdgeBanner>
       </DismissibleBannerPortalProvider>
     ));
     const banner = screen.getByTestId('custom-banner');

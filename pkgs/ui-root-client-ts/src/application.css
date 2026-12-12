@@ -65,3 +65,23 @@
     padding-bottom: env(safe-area-inset-bottom, 0px);
   }
 }
+
+@layer base {
+  [data-modal-placement] {
+    position: absolute;
+    inset-inline: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  [data-modal-placement="center"] {
+    top: 50%;
+    align-items: center;
+    padding: var(--ui-space-4);
+    translate: 0 -50%;
+    translate: 0 round(-50%, 1px);
+  }
+  [data-modal-placement="bottom"] {
+    top: 100%;
+    translate: 0 -100%;
+  }
+}

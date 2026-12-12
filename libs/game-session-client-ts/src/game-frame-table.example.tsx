@@ -4,6 +4,7 @@ import {
   MORGAN,
   ROBIN,
 } from '@libs/spaces-client-ts/spaces-story.example';
+import { useSpaceSessionStatus } from '@pkgs/space-ui-client-ts/space-shell';
 import type { GameFrameBoardProps } from '@pkgs/turn-game-shared-ts/game-frame';
 import type {
   GameBoardProps,
@@ -19,7 +20,7 @@ import { fn } from 'storybook/test';
 import { FrameStory } from './game-frame-board.example';
 import { FRAME_NO_NEXT, FRAME_NO_PLAY } from './game-frame-empty';
 import { frameSwatch } from './game-frame-look';
-import { frameActionItems } from './game-frame-play';
+import { frameActionItems, useDeviceBoardProps } from './game-frame-play';
 import { FRAME_CONFIGURING } from './game-frame-setup-story.example';
 import { frameArgs, PEOPLE, record, setup } from './game-frame-story.example';
 import type {
@@ -275,11 +276,14 @@ function sessionBoard(props: TableProps, viewer: () => GameSide | null) {
         }));
       },
     });
-    return props.presentation.frame.createBoard(board);
+    return props.presentation.frame.createBoard(
+      useDeviceBoardProps(board, () => props.presentation.canFlip)
+    );
   });
 }
 
 function GameFrameTable(props: TableProps): JSX.Element {
+  const device = useSpaceSessionStatus();
   const viewer = (): GameSide | null => viewerOf(props);
   const session = sessionBoard(props, viewer);
   const near = (): GameSide => viewer() ?? props.board.orientation;
@@ -293,8 +297,8 @@ function GameFrameTable(props: TableProps): JSX.Element {
       title={props.title ?? props.presentation.name()}
       error={props.error ?? ''}
       boardFit={props.presentation.frame.boardFit}
+      canFlip={props.presentation.canFlip}
       boardAlign={props.presentation.frame.boardAlign}
-      menuMatchCommands={props.presentation.frame.menuMatchCommands}
       boardWorkspace={props.presentation.frame.boardWorkspace === true}
       connection={props.connection ?? 'online'}
       phase={phase()}
@@ -329,7 +333,9 @@ function GameFrameTable(props: TableProps): JSX.Element {
       board={
         <>
           <session.Board />
-          <Show when={session.controls}>{(controls) => controls()()}</Show>
+          <Show when={!device?.readOnly && session.controls}>
+            {(controls) => controls()()}
+          </Show>
         </>
       }
     />

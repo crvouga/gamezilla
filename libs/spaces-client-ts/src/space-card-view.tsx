@@ -287,6 +287,8 @@ const gamePictures = deferredModule(
   () => import('@pkgs/game-ui-client-ts/game-tile')
 );
 
+const SPACE_MARK_SIZE = { md: 'md', lg: 'xl', xl: '2xl' } as const;
+
 function useGamePicture(motif: () => string | null | undefined) {
   const [pictures, setPictures] = createSignal(gamePictures.peek());
   createEffect(motif, (wanted) => {
@@ -320,7 +322,7 @@ export function SpaceCardMark(props: {
         <SpaceMarkView
           spaceId={props.space.spaceId}
           title={props.space.title}
-          size={props.size === 'md' ? 'md' : 'lg'}
+          size={SPACE_MARK_SIZE[props.size]}
         />
       }
     >

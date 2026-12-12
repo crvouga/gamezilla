@@ -4,8 +4,9 @@ import { NoteActivity } from '@libs/spaces-shared-ts/space-activity';
 import type { SpaceFeedItem } from '@libs/spaces-shared-ts/space-feed';
 import { useClock } from '@pkgs/clock-client-ts/solid';
 import { createHeldValue } from '@pkgs/game-ui-client-ts/held-value';
+import { useSpaceSessionStatus } from '@pkgs/space-ui-client-ts/space-shell';
 import type { JSX } from '@solidjs/web';
-import { createSignal, Show } from 'solid-js';
+import { createEffect, createSignal, Show } from 'solid-js';
 import { RemoveSpacePersonModal } from './remove-space-person-modal';
 import { RenameSpaceModal } from './rename-space-modal';
 import { SpaceActivitySheet } from './space-activity-sheet';
@@ -60,6 +61,19 @@ function shownPage(
   return canManage ? current : SPACE_SETTINGS_HOME.member;
 }
 
+function useCloseOnHandoff(overlays: SpaceOverlays, closeRename: () => void) {
+  const session = useSpaceSessionStatus();
+  createEffect(
+    () => session?.following,
+    (following) => {
+      if (!following) return;
+      overlays.navigate(null);
+      overlays.setRemoving(null);
+      closeRename();
+    }
+  );
+}
+
 export function SpaceScreenOverlays(props: {
   readonly spaceId: string;
   readonly spaceName: string;
@@ -72,6 +86,7 @@ export function SpaceScreenOverlays(props: {
 }): JSX.Element {
   const canRename = useSpaceCan(() => props.spaceId, PERMISSION.spacesRename);
   const [renaming, setRenaming] = createSignal(false);
+  useCloseOnHandoff(props.overlays, () => setRenaming(false));
   const page = () => shownPage(props.overlays.page(), props.canManage);
   const removed = createHeldValue(props.overlays.removing);
   const editing = () =>

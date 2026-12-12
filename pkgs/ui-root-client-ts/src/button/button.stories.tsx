@@ -1,6 +1,7 @@
 import { useArgs } from 'storybook/preview-api';
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
+import { StackHorizontal } from '../stack';
 import Example from './button.example';
 import { Button } from './index';
 
@@ -38,6 +39,11 @@ export const States: StoryObj = {
  */
 export const Interactive: StoryObj<typeof meta> = {
   args: { title: 'Save', intent: 'primary', size: 'md', variant: 'solid' },
+  render: (args) => (
+    <StackHorizontal>
+      <Button {...args} />
+    </StackHorizontal>
+  ),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const button = canvas.getByRole('button', { name: 'Save' });

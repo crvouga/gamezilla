@@ -1,16 +1,21 @@
+import { createRailCommands } from '@libs/game-session-client-ts/use-rail-commands';
 import { t } from '@lingui/core/macro';
 import { GameActionBar } from '@pkgs/game-ui-client-ts/game-action-bar';
 import { GameActionButton } from '@pkgs/game-ui-client-ts/game-action-button';
 import { GameActions, GameSection } from '@pkgs/game-ui-client-ts/game-section';
 import { FixedGameSession } from '@pkgs/game-ui-client-ts/game-session-layout';
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
+import { useSpaceSessionStatus } from '@pkgs/space-ui-client-ts/space-shell';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import {
   ArrowLeftRightIcon,
   CheckIcon,
   EllipsisIcon,
   FlagIcon,
+  Gamepad2Icon,
   HistoryIcon,
+  ListIcon,
+  RefreshCwIcon,
   XIcon,
 } from '@pkgs/ui-root-client-ts/icons';
 import { VisuallyHidden } from '@pkgs/ui-root-client-ts/visually-hidden';
@@ -30,6 +35,8 @@ import type { MultiplayerPlace, MultiplayerStage } from './multiplayer-places';
 
 type PlayProps = MultiplayerPlaceFrame & {
   readonly title: string;
+  readonly menuOpen: boolean;
+  readonly onBrowse: () => void;
   /** The seats around the board on the live position, with its information. */
   readonly board: MultiplayerBoardSlot | undefined;
   /** The line that says whose turn it is. */
@@ -140,24 +147,40 @@ function DrawOfferedAction(props: PlayProps): JSX.Element {
   );
 }
 
-function QuickCommands(props: PlayProps): JSX.Element {
+type QuickProps = PlayProps & { readonly menu: boolean };
+
+function OfferDrawAction(props: QuickProps): JSX.Element {
+  return (
+    <Show when={props.game.draw === 'offer'}>
+      <GameActionButton
+        operation={props.commands.offerDraw}
+        icon={ArrowLeftRightIcon}
+        title={
+          <Trans>
+            Offer<VisuallyHidden> a multiplayer</VisuallyHidden> draw
+          </Trans>
+        }
+        disabled={props.offline === true}
+        dataSet={{
+          testid: props.menu
+            ? 'multiplayer-offer-draw-now'
+            : 'multiplayer-offer-draw',
+        }}
+      />
+    </Show>
+  );
+}
+
+function QuickCommands(props: QuickProps): JSX.Element {
   return (
     <>
-      <Show when={props.game.draw === 'offer'}>
-        <GameActionButton
-          operation={props.commands.offerDraw}
-          icon={ArrowLeftRightIcon}
-          title={
-            <Trans>
-              Offer<VisuallyHidden> a multiplayer</VisuallyHidden> draw
-            </Trans>
-          }
-          disabled={props.offline === true}
-          dataSet={{ testid: 'multiplayer-offer-draw-now' }}
-        />
-      </Show>
+      <OfferDrawAction {...props} />
       <DrawOfferedAction {...props} />
-      <Show when={props.game.draw === 'answer' ? null : props.game.leave}>
+      <Show
+        when={
+          props.game.draw === 'answer' && props.menu ? null : props.game.leave
+        }
+      >
         {(leave) => (
           <Button
             title={
@@ -179,7 +202,12 @@ function QuickCommands(props: PlayProps): JSX.Element {
             intent={props.offline === true ? 'neutral' : 'danger'}
             disabled={props.offline === true}
             onClick={() => props.commands.ask(leave())}
-            dataSet={{ testid: 'multiplayer-leave-now', leave: leave() }}
+            dataSet={{
+              testid: props.menu
+                ? 'multiplayer-leave-now'
+                : 'multiplayer-' + leave(),
+              leave: leave(),
+            }}
           />
         )}
       </Show>
@@ -197,7 +225,27 @@ function allMovesLink(props: PlayProps) {
     : undefined;
 }
 
+function matchChoices(game: MultiplayerGameView, slots: number) {
+  const answering = game.draw === 'answer';
+  const used = answering
+    ? 2
+    : Number(game.draw !== 'none') + Number(!!game.leave);
+  const tools = [
+    ...(game.flip ? ['flip'] : []),
+    ...(game.moves ? ['moves'] : []),
+    'browse',
+  ];
+  const menu = slots < used + tools.length + Number(answering && !!game.leave);
+  return {
+    menu,
+    direct: tools.slice(0, Math.max(0, slots - used - Number(menu))),
+  };
+}
+
 function MatchCommandBar(props: PlayProps): JSX.Element {
+  const rail = createRailCommands();
+  const choices = () =>
+    matchChoices(props.game, props.menuOpen ? 0 : rail.slots());
   return (
     <GameActionBar
       aria-label={t`Game actions`}
@@ -207,12 +255,45 @@ function MatchCommandBar(props: PlayProps): JSX.Element {
     >
       <DrawAcceptAction {...props} />
       <DrawDeclineAction {...props} />
-      <QuickCommands {...props} />
-      <MultiplayerCommandsControl
-        game={props.game}
-        stage={props.stage}
-        onOpen={props.onOpen}
-      />
+      <Show when={choices().direct.includes('flip')}>
+        <Button
+          title={<Trans>Flip board</Trans>}
+          icon={RefreshCwIcon}
+          variant="outline"
+          intent="neutral"
+          aria-pressed={props.game.flip?.flipped}
+          onClick={props.commands.flip}
+          dataSet={{ testid: 'multiplayer-flip-board' }}
+        />
+      </Show>
+      <Show when={choices().direct.includes('moves')}>
+        <Button
+          title={<Trans>Moves</Trans>}
+          icon={ListIcon}
+          variant="outline"
+          intent="neutral"
+          onClick={() => props.onOpen({ screen: 'moves' })}
+          dataSet={{ testid: 'multiplayer-open-moves' }}
+        />
+      </Show>
+      <Show when={choices().direct.includes('browse')}>
+        <Button
+          title={<Trans>Games</Trans>}
+          icon={Gamepad2Icon}
+          variant="outline"
+          intent="neutral"
+          onClick={props.onBrowse}
+          dataSet={{ testid: 'multiplayer-browse-games' }}
+        />
+      </Show>
+      <QuickCommands {...props} menu={choices().menu} />
+      <Show when={choices().menu}>
+        <MultiplayerCommandsControl
+          game={props.game}
+          stage={props.stage}
+          onOpen={props.onOpen}
+        />
+      </Show>
     </GameActionBar>
   );
 }
@@ -251,22 +332,19 @@ function MatchHistory(props: PlayProps): JSX.Element {
   );
 }
 
-/**
- * The matched game in play, on the live position, as one view a phone
- * never scrolls: the seats around the board, and under it the line that
- * says whose turn it is and one bar of commands: an offered draw's answer,
- * offering a draw, resigning (confirmed) and the game's menu, where the
- * rest waits. The moves played sit beside a wide board; choosing one opens
- * the moves, on that position.
- */
 export function MatchmakingStageView(props: PlayProps): JSX.Element {
+  const device = useSpaceSessionStatus();
   return (
     <MultiplayerStagePlace {...props} title={props.title}>
       <FixedGameSession
+        dataSet={{
+          'bottom-actions': '',
+          'can-flip': String(props.game.flip !== null),
+        }}
         notices={props.notices}
-        status={props.status}
-        allMoves={allMovesLink(props)}
-        actions={<MatchCommandBar {...props} />}
+        status={device?.readOnly ? undefined : props.status}
+        allMoves={device?.readOnly ? undefined : allMovesLink(props)}
+        actions={device?.readOnly ? undefined : <MatchCommandBar {...props} />}
         history={<MatchHistory {...props} />}
       >
         {(information) =>

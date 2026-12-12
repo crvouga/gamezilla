@@ -1,9 +1,5 @@
-import {
-  expect,
-  type Locator,
-  type Page,
-  type TestInfo,
-} from '@playwright/test';
+import type { Locator, Page, TestInfo } from '@playwright/test';
+import { expect } from '../../../../storybook/browser-test';
 import { retainEvidence } from '../../word-tiles/retained-evidence';
 import { openBattleStory } from '../evidence';
 import { center, dragShip, snapshot, touch } from './input';

@@ -28,7 +28,7 @@ export const EXPERIENCE_TARGETS = [
   { id: 'screen-return-fast', stage: 'screen-return', limit: 100, unit: 'ms' },
   { id: 'resize-frame', stage: 'resize-frame', limit: 17, unit: 'ms' },
   { id: 'play-frame', stage: 'play-frame', limit: 17, unit: 'ms' },
-  { id: 'layout-stable', stage: 'layout-shift', limit: 0.1, unit: 'score' },
+  { id: 'layout-stable', stage: 'layout-shift', limit: 0, unit: 'score' },
   {
     id: 'session-without-crash',
     stage: 'session',

@@ -34,7 +34,7 @@ export default function DismissibleBannerExample(): JSX.Element {
       <ExampleRoot grow minHeight="md">
         <p class="text textCaption">
           {
-            'Banner UI portals into in-flow top/bottom slots. Product apps host the portal on AppFrame so the sheet full-bleeds while content stays on the max-width column. This example mounts its own provider so the banner stays inside the preview.'
+            'Banner UI portals into top/bottom slots over the edge of the app. Product apps host the portal on AppFrame so the sheet full-bleeds while content stays on the max-width column. This example mounts its own provider so the banner stays inside the preview.'
           }
         </p>
         <Button title="Show banner" onClick={() => setVisible(true)} />

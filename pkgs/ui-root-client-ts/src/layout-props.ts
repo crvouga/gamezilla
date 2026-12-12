@@ -15,7 +15,13 @@ export type SelfAlign = 'auto' | 'start' | 'center' | 'end' | 'stretch';
 
 export type Direction = 'vertical' | 'horizontal';
 
-export type MinHeight = 'none' | 'control' | 'row' | 'state' | 'screen';
+export type MinHeight =
+  | 'none'
+  | 'control'
+  | 'row'
+  | 'lead'
+  | 'state'
+  | 'screen';
 
 export type FlexItemProps = {
   /**

@@ -7,10 +7,9 @@ import { useProfileColumn } from '@libs/profile-client-ts/use-profile-column';
 import { createQuery } from '@pkgs/sync-engine-client-ts/create-query';
 import { queryRegion } from '@pkgs/sync-engine-client-ts/query-region';
 import { useSyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-context';
-import { AbsentWhilePending } from '@pkgs/ui-root-client-ts/absent-while-pending';
 import { useRouter } from '@pkgs/ui-root-client-ts/app-router';
 import type { JSX } from '@solidjs/web';
-import { createMemo, Match, Show, Switch } from 'solid-js';
+import { createMemo, Match, Switch } from 'solid-js';
 import {
   type MatchLeaderboardState,
   ProfileMatchLeaderboardView,
@@ -25,15 +24,10 @@ function Opponent(props: { readonly person: string }): JSX.Element {
   return (
     <>
       {name()}{' '}
-      <Show
-        when={!kind.isLoading()}
-        fallback={<AbsentWhilePending reason="trailing" />}
-      >
-        <AccountAutomationBadge
-          profileId={props.person}
-          isBot={kind.value() === 'synthetic'}
-        />
-      </Show>
+      <AccountAutomationBadge
+        profileId={props.person}
+        isBot={!kind.isLoading() && kind.value() === 'synthetic'}
+      />
     </>
   );
 }

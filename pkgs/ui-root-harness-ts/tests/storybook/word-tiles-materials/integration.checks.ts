@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../../../storybook/browser-test';
 import { verifyStoryScenario } from '../verify-story-scenario';
 
 for (const width of [390, 1440]) {

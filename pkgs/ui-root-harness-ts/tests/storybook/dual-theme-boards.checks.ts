@@ -1,4 +1,5 @@
-import { expect, type Page, test } from '@playwright/test';
+import type { Page } from '@playwright/test';
+import { expect, test } from '../../storybook/browser-test';
 
 type DualThemeStory = {
   readonly id: string;
@@ -188,7 +189,7 @@ function measureConnectFourMobileFit() {
     controlsTop: controls.getBoundingClientRect().top,
     resignPath:
       document
-        .querySelector('[data-testid="game-session-resign-now"] svg path')
+        .querySelector('[data-testid="game-session-resign"] svg path')
         ?.getAttribute('d') ?? '',
     endPath:
       document

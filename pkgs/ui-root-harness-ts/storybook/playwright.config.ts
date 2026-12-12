@@ -51,6 +51,7 @@ export default defineConfig({
     '**/word-tiles-round-five.checks.ts',
     '**/integration.checks.ts',
     '**/font-readiness.checks.ts',
+    '**/layout-stability.checks.ts',
     '**/essentials.checks.ts',
     '**/game-layout.checks.ts',
     '**/dual-theme-boards.checks.ts',
@@ -60,6 +61,10 @@ export default defineConfig({
   fullyParallel: true,
   workers: 3,
   retries: 0,
+  reporter: [
+    [process.env['CI'] ? 'dot' : 'list'],
+    ['./layout-stability-reporter.ts'],
+  ],
   updateSnapshots: 'none',
   use: {
     baseURL,

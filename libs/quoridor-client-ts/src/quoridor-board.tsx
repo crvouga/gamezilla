@@ -250,6 +250,7 @@ function CoordinatesButton(props: BoardControls): JSX.Element {
       aria-label={t`Coordinates`}
       focusTarget={props.toolFocus.target}
       testId={`${props.board.testId}-coordinates`}
+      disabled={!playable(props.board)}
       onPress={() => {
         props.selection.cancel();
         props.setPrecise(true);
@@ -274,9 +275,7 @@ function TrayRow(props: BoardControls): JSX.Element {
         when={playable(props.board) && props.selection.selected() !== null}
         fallback={
           <StackHorizontal gap="xs" align="center">
-            <Show when={playable(props.board)}>
-              <CoordinatesButton {...props} />
-            </Show>
+            <CoordinatesButton {...props} />
             <ZoomButton testId={props.board.testId} zoom={props.zoom} />
           </StackHorizontal>
         }

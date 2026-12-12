@@ -2,7 +2,7 @@ import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
 
-export type MonogramTileSize = 'xs' | 'sm' | 'md' | 'lg';
+export type MonogramTileSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl' | '2xl';
 
 export const MONOGRAM_PAINTS = [
   'monogram1',
@@ -29,6 +29,8 @@ const SIZE: Readonly<Record<MonogramTileSize, string>> = {
   sm: 'size-8 rounded-control textBodyBold',
   md: 'size-10 rounded-control textRowTitle',
   lg: 'size-12 rounded-control textSubtitle',
+  xl: 'size-14 rounded-control textSubtitle',
+  '2xl': 'size-24 rounded-control textTitle',
 };
 
 function hashSeed(seed: string): number {

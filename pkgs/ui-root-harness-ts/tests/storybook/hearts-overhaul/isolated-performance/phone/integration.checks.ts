@@ -1,4 +1,4 @@
-import { test } from '@playwright/test';
+import { test } from '../../../../../storybook/browser-test';
 import { measureHeartsTrials } from '../trials';
 
 test.use({

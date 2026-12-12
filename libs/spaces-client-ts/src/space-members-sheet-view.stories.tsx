@@ -27,6 +27,68 @@ type Story = StoryObj<typeof meta>;
 /** The host (you, this tab), an idle guest, a guest, and a bot. */
 export const Populated: Story = {};
 
+function severalDevices(controller: 'here' | 'other' | 'absent') {
+  return MEMBERS.map((member) => ({
+    ...member,
+    devices: member.isYou
+      ? { count: controller === 'absent' ? 1 : 2, here: true, controller }
+      : {
+          count: member.idle || member.person?.bot ? 1 : 2,
+          here: false,
+          controller: 'other' as const,
+        },
+  }));
+}
+
+export const SeveralDevices: Story = {
+  args: { members: severalDevices('here') },
+};
+
+export const Spectating: Story = {
+  args: { members: severalDevices('other'), presenceOnly: true },
+  play: async ({ canvasElement }) => {
+    const dialog = within(
+      await within(canvasElement.ownerDocument.body).findByRole('dialog')
+    );
+    await expect(dialog.getByText('This device · Spectating')).toBeVisible();
+    await expect(dialog.getByText('Other device · In control')).toBeVisible();
+    await expect(dialog.queryByRole('button', { name: 'Remove' })).toBeNull();
+    await expect(dialog.queryByRole('tab', { name: 'Sharing' })).toBeNull();
+  },
+};
+
+export const ControllerOffline: Story = {
+  args: { members: severalDevices('absent'), presenceOnly: true },
+};
+
+export const HostInLobby: Story = {
+  args: {
+    members: MEMBERS.map((member, index) => ({
+      ...member,
+      isYou: index === 1,
+      devices: {
+        count: member.isHost ? 0 : 1,
+        here: index === 1,
+        controller: 'unknown' as const,
+      },
+    })),
+    guest: true,
+  },
+};
+
+export const Offline: Story = {
+  args: {
+    members: MEMBERS.filter((member) => member.isYou).map((member) => ({
+      ...member,
+      devices: null,
+    })),
+  },
+};
+
+export const HostOffline: Story = {
+  args: { members: [], presenceOnly: true },
+};
+
 /** Nobody connected yet: Share sits right under the invitation. */
 export const Empty: Story = { args: { members: [] } };
 
@@ -51,7 +113,7 @@ export const LongContent: Story = {
       ...faces([LONG_NAME, UNSYNCED]).map((face) => ({
         ...face,
         isYou: false,
-        isThisTab: false,
+        devices: { count: 1, here: false, controller: 'other' as const },
         idle: true,
         isHost: false,
       })),
@@ -87,7 +149,7 @@ export const Settings: Story = {
     const height = frame.offsetHeight;
     await expect(height).toBeGreaterThan(0);
     await userEvent.click(dialog.getByRole('tab', { name: 'People' }));
-    await expect(dialog.getByText('This device')).toBeVisible();
+    await expect(dialog.getByText(/This device/)).toBeVisible();
     await expect(frame.offsetHeight).toBe(height);
     await userEvent.click(dialog.getByRole('tab', { name: 'Sharing' }));
     await expect(

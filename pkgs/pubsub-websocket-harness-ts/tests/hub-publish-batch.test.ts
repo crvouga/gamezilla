@@ -4,10 +4,12 @@ import {
   createHubDurableObjectClass,
   type HubDurableObjectState,
 } from '@pkgs/pubsub-websocket-server-ts/durable-object-hub';
+import { createHubHost } from '@pkgs/pubsub-websocket-server-ts/hub-host';
 import {
   createHubPublisher,
   type HubNamespace,
 } from '@pkgs/pubsub-websocket-server-ts/hub-publisher';
+import { encodeFrame } from '@pkgs/pubsub-websocket-shared-ts/wire';
 
 function createMemoryHubState(): HubDurableObjectState {
   const map = new Map<string, unknown>();
@@ -62,4 +64,36 @@ test('createHubPublisher batches multi-topic publishes into a single Durable Obj
     { topic: 'room:space-2', data: { pushSeq: '4' } },
   ]);
   expect(fetchCount).toBe(1);
+});
+
+test('the local hub host delivers a batched publish to every listening topic', async () => {
+  let ids = 0;
+  const host = createHubHost({
+    createId: () => `conn-${String(++ids)}`,
+    logger: createLogger({ name: 'test-local-hub', now: () => 0 }),
+    upgradeHeader: 'x-test-upgrade',
+  });
+  const heard: string[] = [];
+  const listener = host.service();
+  await host.open(listener, {
+    send: (raw) => heard.push(raw),
+    close: () => undefined,
+  });
+  await host.message(
+    listener,
+    encodeFrame({ op: 'sub', topic: 'room:space-1' }),
+    { send: (raw) => heard.push(raw), close: () => undefined }
+  );
+  const pubsub = createHubPublisher(host.namespace);
+  await pubsub.publishBatch?.([
+    { topic: 'user:alice', data: { pushSeq: '1' } },
+    { topic: 'room:space-1', data: { pushSeq: '2' } },
+  ]);
+  expect(heard).toContain(
+    encodeFrame({
+      op: 'msg',
+      topic: 'room:space-1',
+      data: JSON.stringify({ pushSeq: '2' }),
+    })
+  );
 });

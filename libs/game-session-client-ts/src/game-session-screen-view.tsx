@@ -77,6 +77,7 @@ export type GameFrameScreenData = FrameReviewHandlers & {
   readonly coachReview?: CoachReview | null | undefined;
   /** The game's own board and its controls; the only part the game draws. */
   readonly board?: JSX.Element;
+  readonly canFlip?: boolean | undefined;
   /** The game's own private setup board, while the viewer arranges theirs. */
   readonly setupBoard?: JSX.Element;
   /** Public render state on the board stage, for automated observers. */
@@ -90,7 +91,6 @@ export type GameFrameScreenData = FrameReviewHandlers & {
    * fixed view holds its box like any board's but never narrows it.
    */
   readonly boardWorkspace?: boolean | undefined;
-  readonly menuMatchCommands?: boolean | undefined;
   readonly people?: FramePeople | undefined;
   /** Every choice about the game, as the room accepts it. */
   readonly onChoose: (input: GameSessionInput) => Promise<void>;

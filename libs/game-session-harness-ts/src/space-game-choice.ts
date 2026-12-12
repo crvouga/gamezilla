@@ -74,8 +74,9 @@ async function backToGameChoices(
       await ui.get('game-back-stay').tap();
       return false;
     }
-    if (await ui.get('multiplayer-open-commands').isVisible()) {
-      await ui.get('multiplayer-open-commands').tap();
+    const menu = await ui.get('multiplayer-open-commands').isVisible();
+    if (menu || (await ui.get('multiplayer-browse-games').isVisible())) {
+      if (menu) await ui.get('multiplayer-open-commands').tap();
       if (await ui.get('multiplayer-browse-games').isVisible()) {
         await ui.get('multiplayer-browse-games').tap();
         await s.session.waitForIdle();

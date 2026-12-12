@@ -186,6 +186,28 @@ function DeletionSection(props: PrivacyScreenViewProps): JSX.Element {
   );
 }
 
+function PrivacySections(props: PrivacyScreenViewProps): JSX.Element {
+  return (
+    <>
+      <Card dataSet={{ testid: 'privacy-export-task' }}>
+        <TaskHeading icon={DatabaseIcon}>
+          <Trans>Export your data</Trans>
+        </TaskHeading>
+        <P tone="secondary">
+          <Trans>
+            A copy of your profile, friends, progress and preferences
+          </Trans>
+        </P>
+        <PrivacyExport {...props} />
+      </Card>
+      <Show when={props.status === 'ready'}>
+        <DeletionSection {...props} />
+        <PrivacyExplanation legalNotice={<PrivacyLegalNotice {...props} />} />
+      </Show>
+    </>
+  );
+}
+
 /**
  * `/profile/privacy` and `/profile/privacy/export/:accountId`,
  * presentational: what deletion means, the personal-data export (request,
@@ -197,22 +219,17 @@ export function PrivacyScreenView(props: PrivacyScreenViewProps): JSX.Element {
   return (
     <PrivacyScreenLayout>
       <StackVertical gap="2xl">
-        <Show when={props.deletionReceipt}>
-          {(receipt) => <DeletionOutcome receipt={receipt()} />}
+        <Show
+          when={props.deletionReceipt}
+          fallback={<PrivacySections {...props} />}
+        >
+          {(receipt) => (
+            <>
+              <DeletionOutcome receipt={receipt()} />
+              <PrivacySections {...props} />
+            </>
+          )}
         </Show>
-        <Card dataSet={{ testid: 'privacy-export-task' }}>
-          <TaskHeading icon={DatabaseIcon}>
-            <Trans>Export your data</Trans>
-          </TaskHeading>
-          <P tone="secondary">
-            <Trans>
-              A copy of your profile, friends, progress and preferences
-            </Trans>
-          </P>
-          <PrivacyExport {...props} />
-        </Card>
-        <DeletionSection {...props} />
-        <PrivacyExplanation legalNotice={<PrivacyLegalNotice {...props} />} />
       </StackVertical>
       <MutationModal
         visible={props.deletionConfirming}

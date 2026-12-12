@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../../storybook/browser-test';
 import { verifyBoardRegression } from './board-regression-verifier';
 import { verifySharedSwipeCapture } from './light-cycles-pointer';
 

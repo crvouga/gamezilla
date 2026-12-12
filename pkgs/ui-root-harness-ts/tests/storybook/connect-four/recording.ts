@@ -1,10 +1,6 @@
 import { readFile } from 'node:fs/promises';
-import {
-  type Browser,
-  expect,
-  type Page,
-  type TestInfo,
-} from '@playwright/test';
+import type { Browser, Page, TestInfo } from '@playwright/test';
+import { expect } from '../../../storybook/browser-test';
 
 export async function verifyRecordingCanvas(
   browser: Browser,

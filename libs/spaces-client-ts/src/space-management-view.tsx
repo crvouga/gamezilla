@@ -17,6 +17,7 @@ export type SpaceManagementViewProps = {
   readonly onClose: () => void;
   readonly people: JSX.Element;
   readonly sharing: JSX.Element;
+  readonly presenceOnly?: boolean | undefined;
   readonly spaceName: string;
   readonly onRename?: (() => void) | undefined;
   /** Shows the General tab in Settings; everyone else sees Sound onward. */
@@ -102,7 +103,7 @@ export function SpaceManagementView(
       visible
       title={settings() ? t`Space settings` : t`People in this space`}
       size={settings() ? 'large' : 'medium'}
-      height={settings() ? 'stable' : 'content'}
+      height="stable"
       onClose={() => props.onClose()}
       closeDataSet={{
         testid:
@@ -111,23 +112,25 @@ export function SpaceManagementView(
             : Handles.spaceMembersClose,
       }}
     >
-      <Tabs
-        aria-label={settings() ? t`Space settings` : t`People and sharing`}
-        testId={Handles.spaceManagementTabs}
-        items={tabs()}
-        value={props.page.tab}
-        onValueChange={navigateTab}
-      >
-        {(tab) => (
-          <ManagementTabBody
-            tab={tab}
-            spaceName={props.spaceName}
-            onRename={props.onRename}
-            people={props.people}
-            sharing={props.sharing}
-          />
-        )}
-      </Tabs>
+      <Show when={!props.presenceOnly} fallback={props.people}>
+        <Tabs
+          aria-label={settings() ? t`Space settings` : t`People and sharing`}
+          testId={Handles.spaceManagementTabs}
+          items={tabs()}
+          value={props.page.tab}
+          onValueChange={navigateTab}
+        >
+          {(tab) => (
+            <ManagementTabBody
+              tab={tab}
+              spaceName={props.spaceName}
+              onRename={props.onRename}
+              people={props.people}
+              sharing={props.sharing}
+            />
+          )}
+        </Tabs>
+      </Show>
     </ResponsiveSurface>
   );
 }

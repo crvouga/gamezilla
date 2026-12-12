@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../../../storybook/browser-test';
 import { capture, openSokoban } from '../sokoban-overhaul/evidence';
 
 const viewport = { width: 1440, height: 844 };

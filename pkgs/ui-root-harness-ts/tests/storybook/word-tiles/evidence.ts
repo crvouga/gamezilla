@@ -1,6 +1,7 @@
 // @io-wall-ok clock timers
-import { expect, type Page, type TestInfo } from '@playwright/test';
+import type { Page, TestInfo } from '@playwright/test';
 import type { Result } from 'axe-core';
+import { expect } from '../../../storybook/browser-test';
 import { isSeriousViolation, messageKeyOf, runStoryAxe } from '../story-axe';
 import { recordGeometry } from './geometry-evidence';
 import { retainEvidence } from './retained-evidence';

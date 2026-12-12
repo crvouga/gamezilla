@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
-import { type Page, test } from '@playwright/test';
+import type { Page } from '@playwright/test';
+import { test } from '../../../storybook/browser-test';
 
 export const diagnosticRun = (): boolean =>
   test.info().config.updateSnapshots !== 'none';

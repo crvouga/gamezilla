@@ -12,6 +12,7 @@ export type CollectionScreenProps = Pick<
   | 'screenId'
   | 'breadcrumbs'
   | 'actions'
+  | 'keepsActionRow'
   | 'primaryAction'
   | 'dataSet'
   | 'renderActionsMenu'
@@ -45,6 +46,7 @@ export function CollectionScreen(props: CollectionScreenProps): JSX.Element {
       screenId={props.screenId}
       breadcrumbs={props.breadcrumbs}
       actions={props.actions}
+      keepsActionRow={props.keepsActionRow}
       primaryAction={props.primaryAction}
       renderActionsMenu={props.renderActionsMenu}
       measure="list"

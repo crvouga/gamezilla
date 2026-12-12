@@ -55,8 +55,8 @@ export const Loading: Story = { args: { status: 'loading', identity: null } };
 export const Failed: Story = {
   args: { status: 'failed', identity: null },
   play: async ({ args, canvasElement }) => {
-    const canvas = within(canvasElement);
-    await userEvent.click(await canvas.findByRole('button', { name: 'Retry' }));
+    const page = within(canvasElement.ownerDocument.body);
+    await userEvent.click(await page.findByRole('button', { name: 'Retry' }));
     await expect(args.onRetry).toHaveBeenCalledOnce();
   },
 };

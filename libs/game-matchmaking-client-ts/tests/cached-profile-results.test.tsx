@@ -156,8 +156,10 @@ async function renderWhileOffline(db: Db) {
       <ThemeProvider fixedLayout={{ width: 390, height: 844 }}>
         <SurfaceStackProvider>
           <SyncEngineProvider value={engine}>
-            <SyncedMatchActivity userId={ME} />
-            <SyncedMatchLeaderboard userId={ME} />
+            <div data-waits-in-order>
+              <SyncedMatchActivity userId={ME} />
+              <SyncedMatchLeaderboard userId={ME} />
+            </div>
           </SyncEngineProvider>
         </SurfaceStackProvider>
       </ThemeProvider>

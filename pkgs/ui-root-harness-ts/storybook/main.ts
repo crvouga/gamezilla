@@ -27,6 +27,22 @@ const storyDirectories = ['pkgs', 'libs']
       .map((name) => resolve(root, tier, name, 'src'))
   )
   .sort();
+const playInput = resolve(import.meta.dirname, 'play-input.ts');
+const PLAY_SOURCE = /\.(?:stories|example)\.tsx(?:$|\?)/;
+const TEST_IMPORT =
+  /import \{([^}]*)\buserEvent\b,?([^}]*)\} from 'storybook\/test'/;
+const realPlayInput = {
+  name: 'real-play-input',
+  enforce: 'pre' as const,
+  transform: (code: string, id: string) =>
+    PLAY_SOURCE.test(id)
+      ? code.replace(
+          TEST_IMPORT,
+          (_whole, before: string, after: string) =>
+            `import { userEvent } from '${playInput}'; import {${before}${after}} from 'storybook/test'`
+        )
+      : undefined,
+};
 const config: StorybookConfig = {
   framework: 'storybook-solidjs-vite',
   stories: storyDirectories.map((directory) => ({
@@ -51,6 +67,7 @@ const config: StorybookConfig = {
         configureDocgen(plugin, storyDirectories);
     }
     config.plugins = [
+      realPlayInput,
       ...(config.plugins ?? []),
       workspaceExportsResolver({
         repoRoot: root,

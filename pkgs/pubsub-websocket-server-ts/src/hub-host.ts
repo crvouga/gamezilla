@@ -8,8 +8,10 @@ import { type HubSocket, PubSubHub } from './hub';
 import {
   decodeHubGrants,
   HUB_GRANTS_HEADER,
+  HUB_PUBLISH_BATCH_PATH,
   HUB_PUBLISH_PATH,
   readHubPublish,
+  readHubPublishBatch,
 } from './hub-http';
 import type { HubNamespace } from './hub-publisher';
 import { createMemoryHubStore } from './memory-hub-store';
@@ -43,7 +45,25 @@ function listenerSocketOf(
   };
 }
 
+function isBatchPublish(request: Request): boolean {
+  return new URL(request.url).pathname.endsWith(HUB_PUBLISH_BATCH_PATH);
+}
+
+function isPublishRequest(request: Request): boolean {
+  const path = new URL(request.url).pathname;
+  return (
+    request.method === 'POST' &&
+    (path === HUB_PUBLISH_PATH || path === HUB_PUBLISH_BATCH_PATH)
+  );
+}
+
 async function publishTo(hub: PubSubHub, request: Request): Promise<Response> {
+  if (isBatchPublish(request)) {
+    const messages = await readHubPublishBatch(request);
+    if (messages === null) return new Response(null, { status: 400 });
+    await hub.publishBatch(messages);
+    return new Response(null, { status: 204 });
+  }
   const body = await readHubPublish(request);
   if (body === null) return new Response(null, { status: 400 });
   await hub.publish(body.topic, body.data);
@@ -72,10 +92,7 @@ function hubNamespace(
     idFromName: (name) => ({ name }),
     get: () => ({
       fetch: async (request) => {
-        const isPublish =
-          new URL(request.url).pathname === HUB_PUBLISH_PATH &&
-          request.method === 'POST';
-        if (!isPublish) return admit(request);
+        if (!isPublishRequest(request)) return admit(request);
         return await publish(request);
       },
     }),

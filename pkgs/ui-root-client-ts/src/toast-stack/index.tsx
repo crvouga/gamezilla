@@ -9,6 +9,7 @@ import {
   createEffect,
   createMemo,
   createSignal,
+  onCleanup,
   Show,
   untrack,
   useContext,
@@ -74,6 +75,29 @@ function toastHost(
   host.dataset['placement'] = anchor;
   parent.append(host);
   return host;
+}
+
+function portalStart(stack: HTMLElement): ChildNode {
+  const marker = stack.previousSibling;
+  return marker === null || marker instanceof Element ? stack : marker;
+}
+
+function holdPlace(stack: Element | undefined): void {
+  const host = stack?.parentElement;
+  if (!(stack instanceof HTMLElement) || host == null) return;
+  const others = [...host.children].filter(
+    (other) => other !== stack && !other.hasAttribute('data-toast-place')
+  );
+  if (others.length === 0) {
+    for (const place of host.querySelectorAll(':scope > [data-toast-place]'))
+      place.remove();
+    return;
+  }
+  if (stack.nextElementSibling === null) return;
+  const place = document.createElement('div');
+  place.dataset['toastPlace'] = '';
+  place.style.height = `${String(stack.offsetHeight)}px`;
+  portalStart(stack).before(place);
 }
 
 function alertsKey(nodes: readonly unknown[]): string {
@@ -178,28 +202,50 @@ function useToastSwipe(
   });
 }
 
-function StackBody(
-  props: ToastStackProps & { readonly ownDismissal: AlertDismissalClaims }
-): JSX.Element {
-  const resolved = children(() => props.children);
+function createHeldPlace(mounted: Accessor<boolean>) {
+  let stack: Element | undefined;
+  const placed = createMemo(() => {
+    const standing = mounted();
+    if (standing) onCleanup(() => holdPlace(stack));
+    return standing;
+  });
+  return {
+    mounted: placed,
+    ref: (element: Element): void => {
+      stack = element;
+    },
+  };
+}
+
+function createHeldAlerts(alerts: () => JSX.Element) {
+  const resolved = children(() => alerts());
   const nodes = createMemo(() =>
     resolved.toArray().filter((node) => node !== null && node !== undefined)
   );
+  const held = createMemo((prev: readonly unknown[] | undefined) =>
+    nodes().length > 0 ? nodes() : (prev ?? [])
+  );
   const key = createMemo(() => alertsKey(nodes()));
+  return { nodes, held, key };
+}
+
+function StackBody(
+  props: ToastStackProps & { readonly ownDismissal: AlertDismissalClaims }
+): JSX.Element {
+  const alerts = createHeldAlerts(() => props.children);
+  const { nodes, held, key } = alerts;
   const [dismissed, setDismissed] = createSignal<string | null>(null);
   createEffect(key, (now) => {
     if (now !== untrack(dismissed)) setDismissed(null);
   });
   const shown = (): boolean => nodes().length > 0 && dismissed() !== key();
-  const held = createMemo((prev: readonly unknown[] | undefined) =>
-    nodes().length > 0 ? nodes() : (prev ?? [])
-  );
   const presence = createPresence(shown);
   const containedPortalHost = useContainedPortalHost();
   const dockedPill = useAppFrameDockedPill();
   const swipe = useToastSwipe(props, () => setDismissed(key()));
+  const place = createHeldPlace(presence.mounted);
   return (
-    <Show when={presence.mounted()}>
+    <Show when={place.mounted()}>
       <Portal
         mount={toastHost(props.placement ?? 'bottom', containedPortalHost())}
       >
@@ -211,7 +257,10 @@ function StackBody(
           data-placement={props.placement ?? 'bottom'}
           data-docked-pill={dockedPill() ? '' : undefined}
           {...dataAttrs({ component: 'ToastStack', ...props.dataSet })}
-          ref={presence.ref}
+          ref={(element) => {
+            presence.ref(element);
+            place.ref(element);
+          }}
           data-ending-style={endingStyleAttr(presence.ending())}
           inert={presence.ending()}
         >

@@ -20,7 +20,7 @@ export function RouteStub(props: RouteStubProps): JSX.Element {
     <RouteStubScreenView
       screenId={props.screenId}
       title={props.title}
-      parent={props.parent}
+      ancestors={props.ancestors}
       notFound={props.notFound}
       onGoToSpaces={() => router.replace('/')}
       onGoBack={router.canGoBack() ? () => router.back() : undefined}

@@ -1,5 +1,6 @@
-import { expect, type Page, test } from '@playwright/test';
+import type { Page } from '@playwright/test';
 import axe from 'axe-core';
+import { expect, test } from '../../../storybook/browser-test';
 
 function describeSeatFact(fact: Element, plate: DOMRect): string {
   const box = fact.getBoundingClientRect();

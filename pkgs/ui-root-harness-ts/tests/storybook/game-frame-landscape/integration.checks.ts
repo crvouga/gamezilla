@@ -1,4 +1,5 @@
-import { expect, type Page, test } from '@playwright/test';
+import type { Page } from '@playwright/test';
+import { expect, test } from '../../../storybook/browser-test';
 
 test.use({ trace: 'retain-on-failure', hasTouch: true });
 
@@ -28,7 +29,7 @@ async function checkLandscapeFrame(page: Page) {
     const bounds = await seat.boundingBox();
     expect(bounds?.x).toBeGreaterThanOrEqual(board.x + board.width);
   }
-  const actions = await box(page, '[data-testid="game-session-commands"]');
+  const actions = await box(page, '[data-testid="space-flip-board"]');
   expect(actions.x).toBeGreaterThanOrEqual(board.x + board.width);
   expect(actions.y + actions.height).toBeLessThanOrEqual(390);
   for (const square of ['a1', 'h8']) {
@@ -38,7 +39,7 @@ async function checkLandscapeFrame(page: Page) {
     expect(
       (await box(page, `[data-square="${square}"]`)).width
     ).toBeGreaterThanOrEqual(32);
-    expect(await box(page, '[data-testid="game-session-commands"]')).toEqual(
+    expect(await box(page, '[data-testid="space-flip-board"]')).toEqual(
       actions
     );
   }
@@ -50,3 +51,36 @@ test('storybook integration: chess game frame 844x390 keeps board, seats and act
 }) => {
   await checkLandscapeFrame(page);
 });
+
+for (const width of [320, 1440]) {
+  test(`storybook integration: names and game actions at ${width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    for (const story of [
+      'screens-games-chess-board--your-turn',
+      'screens-games-chess-board--spectator-view',
+      'screens-matchmaking-stage--long-name',
+    ]) {
+      await openStory(page, story);
+      const names = page.locator('[data-component="GamePlayerChip"] [title]');
+      await expect(names.first()).toBeVisible();
+      for (const name of await names.all()) {
+        expect(
+          await name.evaluate((node) => node.scrollWidth <= node.clientWidth)
+        ).toBe(true);
+      }
+      const actions = page.locator(
+        '[data-component="GameCommandBar"] button:visible'
+      );
+      await expect(actions.first()).toBeVisible();
+      const board = await box(page, '[data-game-board]');
+      for (const action of await actions.all()) {
+        await expect(action).toBeInViewport({ ratio: 1 });
+        expect((await action.boundingBox())?.y).toBeGreaterThanOrEqual(
+          board.y + board.height - 1
+        );
+      }
+    }
+  });
+}

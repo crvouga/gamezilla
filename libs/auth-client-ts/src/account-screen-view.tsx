@@ -150,8 +150,10 @@ function AccountSignedInSections(props: AccountSignedInProps): JSX.Element {
         onCancelRemove={props.onCancelRemoveMethod}
         onConfirmRemove={props.onConfirmRemoveMethod}
       />
-      <AccountDataSection onOpenPrivacy={props.onOpenPrivacy} />
-      <AccountDangerZone onOpenDeletion={props.onOpenDeletion} />
+      <Show when={props.methods.status === 'ready'}>
+        <AccountDataSection onOpenPrivacy={props.onOpenPrivacy} />
+        <AccountDangerZone onOpenDeletion={props.onOpenDeletion} />
+      </Show>
     </>
   );
 }

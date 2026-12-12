@@ -1,3 +1,4 @@
+import { GameCommandBar } from '@pkgs/game-ui-client-ts/game-action-bar';
 import { createHeldValue } from '@pkgs/game-ui-client-ts/held-value';
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { Bar } from '@pkgs/ui-root-client-ts/app-bar';
@@ -12,8 +13,10 @@ import {
   ActivityIcon,
   ChevronLeftIcon,
   LogOutIcon,
+  Maximize2Icon,
   Minimize2Icon,
   PowerIcon,
+  RefreshCwIcon,
   SettingsIcon,
   UsersIcon,
 } from '@pkgs/ui-root-client-ts/icons';
@@ -24,23 +27,86 @@ import { VisuallyHidden } from '@pkgs/ui-root-client-ts/visually-hidden';
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
-import { createContext, Show, useContext } from 'solid-js';
+import { createContext, createSignal, Show, useContext } from 'solid-js';
 import { spaceDataSet } from '../space-data-set';
 import type { SpacePersonCapability } from '../space-person-actions';
 import type { SpaceActivityPill, SpaceRole } from '../space-types';
 import styles from './space-shell.module.css';
 
 type SpaceSessionStatus = {
+  readonly toolbar?: JSX.Element;
+  readonly following?: boolean;
+  readonly paused?: boolean;
   readonly content: JSX.Element;
   readonly readOnly: boolean;
 };
 
 const Context = createContext<SpaceSessionStatus | null>(null);
 
+function createBoardView() {
+  const [flipped, setFlipped] = createSignal(false);
+  return {
+    flipped,
+    flip: () => setFlipped((value) => !value),
+  };
+}
+
+const BoardView = createContext<ReturnType<typeof createBoardView> | null>(
+  null
+);
+
+export function useBoardView() {
+  return useContext(BoardView);
+}
+
+export function BoardViewActions(props: {
+  readonly canFlip?: boolean | undefined;
+  readonly focus?: boolean | undefined;
+}): JSX.Element {
+  const view = useBoardView();
+  const [focused, setFocused] = createSignal(false);
+  const { t } = useLingui();
+  return (
+    <Show when={view} keyed>
+      {(current) => (
+        <>
+          <Show when={props.canFlip}>
+            <Button
+              title={t`Flip board`}
+              icon={RefreshCwIcon}
+              intent="neutral"
+              variant="outline"
+              aria-pressed={current.flipped()}
+              onClick={current.flip}
+              dataSet={{ testid: 'space-flip-board', action: 'flip-board' }}
+            />
+          </Show>
+          <Show when={props.focus}>
+            <Button
+              title={focused() ? t`Show details` : t`Focus board`}
+              icon={focused() ? Minimize2Icon : Maximize2Icon}
+              intent="neutral"
+              variant="outline"
+              aria-pressed={focused()}
+              onClick={() => setFocused((value) => !value)}
+              dataSet={{ testid: 'space-focus-board', action: 'focus-board' }}
+            />
+          </Show>
+        </>
+      )}
+    </Show>
+  );
+}
+
 export function SpaceSessionStatusProvider(
   props: SpaceSessionStatus & { readonly children: JSX.Element }
 ): JSX.Element {
-  return <Context value={props}>{props.children}</Context>;
+  const view = createBoardView();
+  return (
+    <Context value={props}>
+      <BoardView value={view}>{props.children}</BoardView>
+    </Context>
+  );
 }
 
 export function useSpaceSessionStatus(): SpaceSessionStatus | null {
@@ -133,18 +199,26 @@ export function SpaceShell(props: SpaceShellProps): JSX.Element {
   return (
     <div
       class={styles['shell']}
+      data-space-session={session ? '' : undefined}
       data-role={props.role}
       data-layout={mode()}
       {...dataAttrs({ component: 'SpaceShell', ...props.dataSet })}
     >
       <SpaceBar {...props} />
-      {session?.content}
+      <ToastStack
+        persistent
+        placement="top"
+        dataSet={{ component: 'SpaceSessionNotice' }}
+      >
+        {session?.content}
+      </ToastStack>
       <ToastStack dataSet={{ component: 'SpaceNotice' }}>
         {props.notice}
       </ToastStack>
       <main
-        class={styles['stage']}
+        class={`${styles['stage']} flex-1`}
         data-space-row="stage"
+        data-settles="together"
         data-scroll={props.stage ?? 'scroll'}
         {...keyboardScroll()}
       >
@@ -155,6 +229,13 @@ export function SpaceShell(props: SpaceShellProps): JSX.Element {
           {props.children}
         </fieldset>
       </main>
+      <Show when={session?.readOnly}>
+        <div class={styles['viewActions']} data-view-actions>
+          <GameCommandBar>
+            <BoardViewActions canFlip focus />
+          </GameCommandBar>
+        </div>
+      </Show>
     </div>
   );
 }
@@ -216,7 +297,6 @@ function BarButton(props: BarButtonProps): JSX.Element {
 
 type ActivityFaceProps = {
   activity: SpaceActivityPill | null | undefined;
-  told: SpaceActivityPill | null | undefined;
   dataSet: ComponentDataSet;
   onPress: () => void;
 };
@@ -225,11 +305,7 @@ function WideActivityButton(props: ActivityFaceProps): JSX.Element {
   const { t } = useLingui();
   return (
     <Button
-      title={
-        <span class={styles['activityLabel']}>
-          {props.activity == null ? t`Activity` : props.told?.text}
-        </span>
-      }
+      title={t`Activity`}
       aria-label={t`Space activity`}
       size="sm"
       icon={ActivityIcon}
@@ -249,7 +325,7 @@ function CompactActivityButton(props: ActivityFaceProps): JSX.Element {
       type="button"
       class={styles['activity']}
       data-open={props.activity == null ? 'false' : 'true'}
-      data-tone={props.told?.tone}
+      data-tone={props.activity?.tone}
       aria-label={t`Space activity`}
       title={t`Space activity`}
       onClick={() => {
@@ -259,25 +335,40 @@ function CompactActivityButton(props: ActivityFaceProps): JSX.Element {
       {...dataAttrs({ component: 'SpaceActivityButton', ...props.dataSet })}
     >
       <ActivityIcon size="lg" color="icon" />
-      <span class={styles['activityTold']} aria-hidden="true">
-        <span class={styles['activityText']}>{props.told?.text}</span>
-      </span>
+      <ActivityTold activity={props.activity} />
     </button>
+  );
+}
+
+function ActivityTold(props: {
+  activity: SpaceActivityPill | null | undefined;
+}): JSX.Element {
+  const told = createHeldValue(() => props.activity);
+  return (
+    <Show when={told()} keyed>
+      {(activity) => (
+        <span
+          class={styles['activityTold']}
+          data-open={props.activity == null ? 'false' : 'true'}
+          data-tone={activity.tone}
+          aria-hidden="true"
+        >
+          <ActivityIcon size="lg" color="icon" />
+          <span class={styles['activityText']}>{activity.text}</span>
+        </span>
+      )}
+    </Show>
   );
 }
 
 function ActivityButton(props: SpaceBarProps): JSX.Element {
   const mode = useLayoutMode();
-  const told = createHeldValue(() => props.activity);
   return (
     <Show when={props.onActivity} keyed>
       {(press) => {
         const face: ActivityFaceProps = {
           get activity() {
             return props.activity;
-          },
-          get told() {
-            return told();
           },
           get dataSet() {
             return spaceDataSet(
@@ -288,17 +379,18 @@ function ActivityButton(props: SpaceBarProps): JSX.Element {
           onPress: press,
         };
         return (
-          <>
+          <span class={styles['activityPlace']}>
             <Show
               when={mode() === 'wide'}
               fallback={<CompactActivityButton {...face} />}
             >
               <WideActivityButton {...face} />
+              <ActivityTold activity={props.activity} />
             </Show>
             <VisuallyHidden role="status" aria-live="polite">
               {props.activity?.text}
             </VisuallyHidden>
-          </>
+          </span>
         );
       }}
     </Show>
@@ -307,12 +399,17 @@ function ActivityButton(props: SpaceBarProps): JSX.Element {
 
 function SpaceTools(props: SpaceBarProps): JSX.Element {
   const { t } = useLingui();
+  const session = useSpaceSessionStatus();
   return (
-    <div
-      class={styles['spaceBarTools']}
-      data-space-row="tools"
-      data-activity={props.activity == null ? 'quiet' : 'told'}
-    >
+    <div class={styles['spaceBarTools']} data-space-row="tools">
+      <BarButton
+        action="settings"
+        label={t`Space settings`}
+        shortLabel={t`Settings`}
+        icon={SettingsIcon}
+        onPress={session?.following ? undefined : props.onSettings}
+        testId={props.testIds?.settings}
+      />
       <BarButton
         action="people"
         label={t`People in this space`}
@@ -322,14 +419,6 @@ function SpaceTools(props: SpaceBarProps): JSX.Element {
         testId={props.testIds?.people}
       />
       <ActivityButton {...props} />
-      <BarButton
-        action="settings"
-        label={t`Space settings`}
-        shortLabel={t`Settings`}
-        icon={SettingsIcon}
-        onPress={props.onSettings}
-        testId={props.testIds?.settings}
-      />
       <BarButton
         action="minimize"
         label={t`Minimize space`}
@@ -344,7 +433,11 @@ function SpaceTools(props: SpaceBarProps): JSX.Element {
         shortLabel={t`Leave`}
         icon={LogOutIcon}
         destructive
-        onPress={props.onStop ? undefined : props.onLeave}
+        onPress={
+          props.onStop || (session?.following && !session.paused)
+            ? undefined
+            : props.onLeave
+        }
         testId={props.testIds?.leave}
       />
       <BarButton
@@ -353,7 +446,7 @@ function SpaceTools(props: SpaceBarProps): JSX.Element {
         shortLabel={t`Stop`}
         icon={PowerIcon}
         destructive
-        onPress={props.onStop}
+        onPress={session?.following ? undefined : props.onStop}
         testId={props.testIds?.stop}
       />
     </div>
@@ -407,6 +500,7 @@ function Where(props: SpaceBarProps): JSX.Element {
  */
 export function SpaceBar(props: SpaceBarProps): JSX.Element {
   const { t } = useLingui();
+  const session = useSpaceSessionStatus();
   const globalStatus = useAppFrameGlobalStatus();
   const notifications = useAppFrameNotifications();
   return (
@@ -427,6 +521,7 @@ export function SpaceBar(props: SpaceBarProps): JSX.Element {
           <Where {...props} />
           {notifications()}
           {globalStatus()}
+          {session?.toolbar}
         </div>
         <SpaceTools {...props} />
       </Bar>

@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../../../storybook/browser-test';
 
 // regression: board-stage-centred-off-title-edge
 test('storybook integration: pong board starts under the game title on one column', async ({

@@ -10,6 +10,7 @@ import {
   SpaceAwayChanged,
   type SpaceAwayMap,
   SpaceSeatJoined,
+  SpaceSeatLeft,
 } from './space-members-messages';
 
 export type SpaceFeedEvent =
@@ -71,6 +72,8 @@ const IMPORTANT: ReadonlySet<SpaceFeedKind> = new Set<SpaceFeedKind>([
   'joined',
   'left',
   'removed',
+  'back',
+  'game-chosen',
   'ended',
   'game-started',
   'game-ended',
@@ -138,6 +141,12 @@ function comings(): Telling {
 function steppingOut(): Telling {
   let away: SpaceAwayMap = {};
   return ({ event }) => {
+    if (SpaceSeatLeft.is(event)) {
+      const remaining = { ...away };
+      delete remaining[event.payload.memberId];
+      away = remaining;
+      return [];
+    }
     if (!SpaceAwayChanged.is(event)) return null;
     const events = awayChanges(away, event.payload.away);
     away = event.payload.away;

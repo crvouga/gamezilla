@@ -45,6 +45,7 @@ const PADDING_RIGHT = 12;
 
 export const SOCIAL_BUTTON_HEIGHT = 40;
 const ICON_SIZE = 20;
+const PROVIDERS_ROOM_PX = 96;
 const STROKE_WIDTH = 1;
 
 const RECTANGULAR_RADIUS = 4;
@@ -155,5 +156,24 @@ export function SocialSignInButton(
         {visibleLabel()}
       </p>
     </SdkButton>
+  );
+}
+
+/** Holds the room of two provider buttons, so a dialog waiting for them keeps its size. */
+export function SocialSignInRoom(props: {
+  waiting: boolean;
+  children: JSX.Element;
+}): JSX.Element {
+  return (
+    <div
+      class={['box gap-ui-sm', { 'justify-center': props.waiting }]}
+      style={{
+        'min-height': `${PROVIDERS_ROOM_PX}px`,
+        height: props.waiting ? `${PROVIDERS_ROOM_PX}px` : undefined,
+      }}
+      data-component="SocialSignInRoom"
+    >
+      {props.children}
+    </div>
   );
 }

@@ -1,4 +1,5 @@
-import { type Page, test } from '@playwright/test';
+import type { Page } from '@playwright/test';
+import { test } from '../../storybook/browser-test';
 import { visualScenarios } from '../../storybook/scenarios';
 import { readStoryIndex } from './story-index';
 import { verifyStoryScenario } from './verify-story-scenario';

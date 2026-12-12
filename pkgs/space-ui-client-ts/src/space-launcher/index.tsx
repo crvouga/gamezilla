@@ -6,18 +6,20 @@ import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { Badge } from '@pkgs/ui-root-client-ts/badge';
 import { ChevronRightIcon } from '@pkgs/ui-root-client-ts/icons';
 import { Spinner } from '@pkgs/ui-root-client-ts/spinner';
+import { SwapText } from '@pkgs/ui-root-client-ts/text';
 import { useUiCue } from '@pkgs/ui-root-client-ts/theme-context';
 import { useLayoutMode } from '@pkgs/ui-root-client-ts/use-layout-mode';
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
 import { Button as SdkButton } from '@ui-sdk/solid/button';
-import { For, Match, Show, Switch } from 'solid-js';
+import { createMemo, For, Match, Show, Switch, untrack } from 'solid-js';
 import {
   type SpaceGameFit,
   spaceGameFit,
   spaceGameFitDimmed,
 } from '../space-game-fit';
+import { useSpaceSessionStatus } from '../space-shell';
 import type { SpaceGame, SpaceRole } from '../space-types';
 import styles from './space-launcher.module.css';
 
@@ -68,6 +70,7 @@ export type SpaceLauncherProps = {
 
 function useCopy(props: SpaceLauncherProps) {
   const { t } = useLingui();
+  const session = useSpaceSessionStatus();
   const host = () => props.role === 'host';
   const suggests = () => props.onSuggest !== undefined;
   const choosing = () =>
@@ -87,11 +90,21 @@ function useCopy(props: SpaceLauncherProps) {
       ? t`Only the host starts a game. Dimmed games don't fit ${props.present} players.`
       : t`Only the host starts a game.`;
   return {
-    status: () => (host() ? picking() : choosing()),
-    hint: () =>
-      host()
+    status: () => {
+      if (session?.paused) return t`Waiting to reconnect`;
+      if (session?.following && host()) return t`Watching game selection`;
+      return host() ? picking() : choosing();
+    },
+    hint: () => {
+      if (session?.paused)
+        return t`Game choices will update when the space reconnects.`;
+      if (session?.following)
+        return t`The game will appear here when it starts.`;
+      return host()
         ? t`Choose one to set it up. You'll pick its mode and any bots next.`
-        : guestHint(),
+        : guestHint();
+    },
+    showActions: () => host() && !session?.readOnly,
     section: () => (host() || !suggests() ? t`Games` : t`Suggest a game`),
     quickActions: () => t`Quick actions`,
     recentActions: () => t`Recent actions`,
@@ -147,13 +160,13 @@ export function SpaceLauncher(props: SpaceLauncherProps): JSX.Element {
     >
       <section class={styles['status']}>
         <h2 class="text textTitle" data-testid={props.testIds?.status}>
-          {copy.status()}
+          <SwapText>{copy.status()}</SwapText>
         </h2>
         <p class={`text textBody ${styles['muted']} ${styles['hint']}`}>
           <Show when={props.role === 'guest'}>
             <Spinner size="sm" decorative />
           </Show>
-          <span>{copy.hint()}</span>
+          <SwapText>{copy.hint()}</SwapText>
         </p>
       </section>
       <SpaceLauncherGamesSection
@@ -161,7 +174,7 @@ export function SpaceLauncher(props: SpaceLauncherProps): JSX.Element {
         label={copy.section()}
         foot={copy.foot()}
       />
-      <Show when={props.role === 'host'}>
+      <Show when={copy.showActions()}>
         <SpaceLauncherActionSection
           title={copy.quickActions()}
           actions={props.quickActions ?? []}
@@ -258,19 +271,26 @@ function SpaceLauncherGamesSection(props: {
         : props.launcher.onSuggest;
     return pressed === undefined ? undefined : () => pressed(key);
   };
+  const shelf = untrack(() =>
+    orderedGames(
+      props.launcher.games,
+      props.launcher.present,
+      props.launcher.role === 'guest' && props.launcher.onSuggest === undefined
+        ? 'host'
+        : props.launcher.role
+    ).map((game) => game.key)
+  );
+  const placeOf = (game: SpaceLauncherGame): number => {
+    const place = shelf.indexOf(game.key);
+    return place === -1 ? shelf.length : place;
+  };
+  const games = createMemo(() =>
+    [...props.launcher.games].sort((a, b) => placeOf(a) - placeOf(b))
+  );
   return (
     <section class={styles['games']} aria-label={props.label}>
       <div class={styles['grid']}>
-        <For
-          each={orderedGames(
-            props.launcher.games,
-            props.launcher.present,
-            props.launcher.role === 'guest' &&
-              props.launcher.onSuggest === undefined
-              ? 'host'
-              : props.launcher.role
-          )}
-        >
+        <For each={games()}>
           {(game) => (
             <SpaceLauncherTile
               game={game}
@@ -287,7 +307,9 @@ function SpaceLauncherGamesSection(props: {
         </For>
       </div>
       <Show when={props.launcher.games.length > 0 && props.foot !== ''}>
-        <p class={`text textCaption ${styles['foot']}`}>{props.foot}</p>
+        <p class={`text textCaption ${styles['foot']}`}>
+          <SwapText>{props.foot}</SwapText>
+        </p>
       </Show>
     </section>
   );
@@ -442,14 +464,16 @@ export function SpaceLauncherTile(props: {
         <span class={`text textBodyBold ${styles['name']}`}>
           {props.game.name}
         </span>
-        <TileMark
-          game={props.game}
-          fit={fit()}
-          present={props.present}
-          guest={props.role === 'guest' && !watching()}
-          looking={props.looking}
-          hostName={props.hostName}
-        />
+        <span class={styles['mark']}>
+          <TileMark
+            game={props.game}
+            fit={fit()}
+            present={props.present}
+            guest={props.role === 'guest' && !watching()}
+            looking={props.looking}
+            hostName={props.hostName}
+          />
+        </span>
       </span>
     </SdkButton>
   );

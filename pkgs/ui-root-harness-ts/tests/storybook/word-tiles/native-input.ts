@@ -1,4 +1,5 @@
-import { expect, type Locator, type Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
+import { expect } from '../../../storybook/browser-test';
 import { measuredStep } from './action-evidence';
 import { markEvidencePhase } from './evidence';
 

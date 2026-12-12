@@ -4,6 +4,7 @@ import {
   frameHeadlineText,
   frameStandingRows,
 } from '@libs/game-session-client-ts/game-frame-headline';
+import { useDeviceBoardProps } from '@libs/game-session-client-ts/game-frame-play';
 import {
   gameSessionDrawReason,
   gameSessionWinner,
@@ -20,6 +21,7 @@ import {
 } from '@libs/game-session-shared-ts/game-session-state';
 import { renderWithI18n } from '@pkgs/bun-test-solid-client-ts/render';
 import { GameStandings } from '@pkgs/game-ui-client-ts/game-result';
+import { SpaceSessionStatusProvider } from '@pkgs/space-ui-client-ts/space-shell';
 import {
   standingsByScore,
   standingsFromWinner,
@@ -31,6 +33,7 @@ import {
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
 import { screen } from '@solidjs/testing-library';
 import type { JSX } from '@solidjs/web';
+import { createSignal, flush } from 'solid-js';
 
 const NAMES: Readonly<Record<GameSide, string>> = {
   white: 'Erin',
@@ -43,6 +46,59 @@ const nameOf = (side: GameSide): string => NAMES[side];
 function themed(ui: () => JSX.Element) {
   return renderWithI18n(() => <ThemeProvider>{ui()}</ThemeProvider>);
 }
+
+test('handoff locks mounted boards and previously bound real-time callbacks', () => {
+  const [locked, setLocked] = createSignal(false);
+  const events: string[] = [];
+  let board: ReturnType<typeof useDeviceBoardProps> | undefined;
+  function Board() {
+    board = useDeviceBoardProps({
+      testId: 'game',
+      position: '',
+      interactive: true,
+      syncKey: 0,
+      orientation: 'white',
+      viewer: 'white',
+      seats: [],
+      setup: null,
+      hand: null,
+      committed: [],
+      commitment: null,
+      onAction: (move) => events.push(move),
+      simulation: {
+        sides: ['white'],
+        paused: false,
+        stale: false,
+        claim: () => events.push('claim'),
+        onInput: () => events.push('input'),
+        onRelease: () => {},
+      },
+    });
+    return null;
+  }
+  themed(() => (
+    <SpaceSessionStatusProvider readOnly={locked()} content={null}>
+      <Board />
+    </SpaceSessionStatusProvider>
+  ));
+  if (!board) throw new Error('Board did not mount');
+  const controls = board.simulation;
+  expect(board.interactive).toBe(true);
+  setLocked(true);
+  flush();
+  expect(board.interactive).toBe(false);
+  expect(board.simulation?.sides).toEqual([]);
+  expect(board.simulation?.claim).toBeUndefined();
+  controls?.onInput('white', {});
+  controls?.claim?.();
+  board.onAction('move');
+  expect(events).toEqual([]);
+  setLocked(false);
+  flush();
+  board.onAction('move');
+  board.simulation?.onInput('white', {});
+  expect(events).toEqual(['move', 'input']);
+});
 
 describe('the table around the board', () => {
   test('one other seat is a strip, two or more a rail, a solo table none', () => {

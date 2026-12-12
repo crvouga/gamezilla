@@ -53,7 +53,7 @@ export const SourceMissing: Story = {
 };
 
 /** A load is adding puzzles: its progress, its figures and the one command stops it. */
-export const Loading: Story = {
+export const LoadRunning: Story = {
   args: { stage: 'loading', job: STORY_LOAD_JOB },
 };
 

@@ -17,6 +17,7 @@
   "dependencies": {
     "@pkgs/assert-root-shared-ts": "workspace:*",
     "@pkgs/clock-shared-ts": "workspace:*",
+    "@pkgs/layout-stability-shared-ts": "workspace:*",
     "@pkgs/os-server-ts": "workspace:*",
     "@pkgs/ui-testing-bun-webview-shared-ts": "workspace:*",
     "@pkgs/ui-testing-root-shared-ts": "workspace:*"

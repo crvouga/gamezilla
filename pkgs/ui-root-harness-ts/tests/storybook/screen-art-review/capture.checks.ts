@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../../../storybook/browser-test';
 import { supportsStoryViewport } from '../../../storybook/scenarios';
 import { readStoryIndex } from '../story-index';
 import { verifyStoryScenario } from '../verify-story-scenario';

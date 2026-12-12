@@ -8,7 +8,7 @@ import type { JSX } from '@solidjs/web';
 /** What the Profile draws for its match sections while their code downloads, kept small because it ships with the opening code. */
 export function MatchActivityFallback(): JSX.Element {
   return (
-    <StackVertical gap="lg">
+    <StackVertical gap="lg" dataSet={{ 'waits-in-order': '' }}>
       <Card>
         <H2 size="subtitle">
           <Trans>Match stats</Trans>

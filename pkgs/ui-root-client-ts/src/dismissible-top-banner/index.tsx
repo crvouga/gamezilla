@@ -24,9 +24,9 @@ export {
 export type DismissibleBannerTone = 'paper' | 'warning' | 'info';
 
 const MISSING_PORTAL_MSG =
-  'In-flow banners require DismissibleBannerPortalProvider at the app root. Wrap your app inside the theme root with <DismissibleBannerPortalProvider>…</DismissibleBannerPortalProvider>.';
+  'Edge banners require DismissibleBannerPortalProvider at the app root. Wrap your app inside the theme root with <DismissibleBannerPortalProvider>…</DismissibleBannerPortalProvider>.';
 
-export type InFlowBannerProps = {
+export type EdgeBannerProps = {
   children: JSX.Element;
   /** Edge host to mount into. Default `top`. */
   position?: DismissibleBannerPosition | undefined;
@@ -42,7 +42,7 @@ export type InFlowBannerProps = {
   testId?: string | undefined;
 };
 
-function InFlowBannerSheet(props: InFlowBannerProps): JSX.Element {
+function EdgeBannerSheet(props: EdgeBannerProps): JSX.Element {
   return (
     <Show when={props.sheet} fallback={props.children}>
       {(tone) => (
@@ -57,8 +57,8 @@ function InFlowBannerSheet(props: InFlowBannerProps): JSX.Element {
   );
 }
 
-/** Portal arbitrary chrome into an in-flow banner host (pushes app content). */
-export function InFlowBanner(props: InFlowBannerProps): JSX.Element {
+/** Portal arbitrary chrome into a banner host, over the edge of the app. */
+export function EdgeBanner(props: EdgeBannerProps): JSX.Element {
   const portal = useContext(DismissibleBannerPortalContext);
   const position = (): DismissibleBannerPosition => props.position ?? 'top';
   const visible = (): boolean => props.visible ?? true;
@@ -75,8 +75,8 @@ export function InFlowBanner(props: InFlowBannerProps): JSX.Element {
       {(host) => (
         <Portal mount={host()}>
           <Show when={visible()}>
-            <div class="box w-full overflow-hidden shrink-0">
-              <InFlowBannerSheet {...props} />
+            <div class="box w-full overflow-hidden shrink-0 shadow-float">
+              <EdgeBannerSheet {...props} />
             </div>
           </Show>
         </Portal>
@@ -217,7 +217,7 @@ function DismissibleBannerFrame(
 
 /**
  * Show a dismissible status message in the shell's top or bottom banner host.
- * Mount DismissibleBannerPortalProvider once around the shell; use InFlowBanner
+ * Mount DismissibleBannerPortalProvider once around the shell; use EdgeBanner
  * when the content needs custom chrome instead of the standard message sheet.
  * @summary Show a dismissible status message in shell chrome
  */
@@ -236,7 +236,7 @@ export function DismissibleBanner(props: DismissibleBannerProps): JSX.Element {
   });
 
   return (
-    <InFlowBanner position={position()} visible={props.visible}>
+    <EdgeBanner position={position()} visible={props.visible}>
       <div
         ref={swipe.ref}
         class="box w-full"
@@ -256,6 +256,6 @@ export function DismissibleBanner(props: DismissibleBannerProps): JSX.Element {
           dismiss={() => props.onDismiss()}
         />
       </div>
-    </InFlowBanner>
+    </EdgeBanner>
   );
 }

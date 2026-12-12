@@ -129,7 +129,7 @@ function attachWebVitals(snap: MutableSnapshot, logger: Logger): void {
       snap.lcpMs = Math.round(metric.value);
     });
     onCLS((metric) => {
-      snap.cls = Math.round(metric.value * 1000) / 1000;
+      snap.cls = metric.value;
     });
   } catch (error) {
     logger.warn('web vitals unavailable', { error: String(error) });
