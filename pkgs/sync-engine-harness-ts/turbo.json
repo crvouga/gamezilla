@@ -2,6 +2,13 @@
   "$schema": "https://turborepo.com/schema.json",
   "extends": ["//"],
   "tasks": {
+    "test": {
+      "inputs": [
+        "$TURBO_EXTENDS$",
+        "$TURBO_ROOT$/apps/product*/src/**/*.{ts,tsx}",
+        "$TURBO_ROOT$/libs/*/src/**/*.{ts,tsx}"
+      ]
+    },
     "test:spec:0": {
       "inputs": ["$TURBO_EXTENDS$"]
     },

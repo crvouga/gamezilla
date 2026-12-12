@@ -132,7 +132,10 @@
         "pkgs/sync-engine-server-ts/src/stored-replay-verdict.ts",
         "pkgs/sync-engine-server-ts/src/replay-mutation.ts"
       ],
-      "conformance": ["pkgs/sync-engine-harness-ts/src/abstract-state.ts"],
+      "conformance": [
+        "pkgs/sync-engine-harness-ts/src/abstract-state.ts",
+        "pkgs/sync-engine-harness-ts/tests/product-mutation-determinism.test.ts"
+      ],
       "dst": [
         "pkgs/sync-engine-harness-ts/tests/long-offline.property.test.ts",
         "pkgs/sync-engine-harness-ts/tests/write-refusal-acknowledgement.test.ts"
@@ -141,7 +144,8 @@
       "mutants": [],
       "assumptions": ["Mutation determinism"],
       "limitations": [
-        "Mutation determinism is assumed, not verified for product mutation bodies"
+        "A static TypeScript scan checks product source files under libs and apps/product* with direct defineMutation or implementMutation calls for named ambient clock, randomness, timer, network and environment APIs. It covers whole files and is narrower than the repository determinism policy. No matching product files were excluded for violations.",
+        "Mutation determinism remains assumed for handler registrations the scan cannot see, indirect capability reads through aliases or imports, injected capabilities, native SQL and time generated inside the database. Lean and TLA+ assume mutation determinism."
       ]
     },
     {
