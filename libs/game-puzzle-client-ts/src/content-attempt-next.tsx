@@ -12,7 +12,7 @@ import {
 import type { JSX } from '@solidjs/web';
 import { createMemo, Show } from 'solid-js';
 import { nextPackAfter } from './content-packs';
-import { PackPlayFailure } from './pack-play-failure';
+import { PackPlayFailure, PackPlayFailureNotice } from './pack-play-failure';
 import { useContentPlay } from './use-content-play';
 
 export function useNextPuzzle(
@@ -122,7 +122,7 @@ export function ContentAttemptNextButton(props: {
           />
         )}
       </Show>
-      <PackPlayFailure
+      <PackPlayFailureNotice
         failure={player.failure()?.message ?? null}
         onRetry={player.retry}
       />

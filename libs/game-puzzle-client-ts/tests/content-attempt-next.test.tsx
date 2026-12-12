@@ -3,6 +3,7 @@ import {
   ContentAttemptNext,
   ContentAttemptNextButton,
 } from '@libs/game-puzzle-client-ts/content-attempt-next';
+import { PuzzlePackStageScreenView } from '@libs/game-puzzle-client-ts/puzzle-pack-stage-screen-view';
 import type { ContentAttempt } from '@libs/game-puzzle-shared-ts/attempt-types';
 import type { ContentRevision } from '@libs/game-puzzle-shared-ts/content-types';
 import { markWritten } from '@libs/moderation-shared-ts/user-written';
@@ -161,22 +162,48 @@ function mount(
   ));
 }
 
-test('both Next puzzle actions wait for the start and let the player retry a failed start', async () => {
-  type Result = Awaited<ReturnType<MutationClient['mutate']>>;
-  const surfaces = [
-    {
-      Component: ContentAttemptNextButton,
-      testId: 'content-board-next-puzzle',
-    },
-    { Component: ContentAttemptNext, testId: 'content-next-puzzle' },
-  ];
-  for (const { Component, testId } of surfaces) {
+test.each([
+  { place: 'attempt', testId: 'content-board-next-puzzle' },
+  { place: 'progress', testId: 'content-next-puzzle' },
+] as const)(
+  'Next puzzle on $place waits for the start and lets the player retry a failed start',
+  async ({ place, testId }) => {
+    type Result = Awaited<ReturnType<MutationClient['mutate']>>;
     const start = Promise.withResolvers<Result>();
     const retry = Promise.withResolvers<Result>();
     const mutate = mock<MutationClient['mutate']>(() => retry.promise);
     mutate.mockImplementationOnce(() => start.promise);
     const open = mock(() => undefined);
-    mount(() => <Component attempt={attempt} complete />, mutate, open);
+    mount(
+      () => (
+        <PuzzlePackStageScreenView
+          status="ready"
+          place={{ screen: place }}
+          onOpen={unused}
+          attempt={{
+            id: attempt.id,
+            sourceId: first.id,
+            packRevisionId: pack.id,
+            title: 'First puzzle',
+            difficulty: '',
+            description: '',
+          }}
+          pack={{ title: 'Test pack', position: 1, total: 2 }}
+          playtest={false}
+          saving={false}
+          changeError={null}
+          complete
+          rulesChanged={false}
+          unopenable={false}
+          next={<ContentAttemptNextButton attempt={attempt} complete />}
+          wayOn={<ContentAttemptNext attempt={attempt} complete />}
+          onRetryChange={unused}
+          onReturnToLibrary={unused}
+        />
+      ),
+      mutate,
+      open
+    );
 
     const button = screen.getByTestId(testId);
     expect(screen.queryByTestId('content-play-failed')).toBeNull();
@@ -196,7 +223,16 @@ test('both Next puzzle actions wait for the start and let the player retry a fai
     expect(button.hasAttribute('disabled')).toBe(false);
     expect(open).not.toHaveBeenCalled();
 
-    fireEvent.click(within(notice).getByRole('button', { name: 'Retry' }));
+    const retryButton = within(notice).getByRole('button', { name: 'Retry' });
+    if (place === 'attempt') {
+      const dialog = screen.getByRole('dialog', { name: 'Puzzle solved' });
+      expect(dialog.contains(notice)).toBe(true);
+      expect(within(dialog).getByRole('button', { name: 'Retry' })).toBe(
+        retryButton
+      );
+      expect(retryButton.tabIndex).toBe(0);
+    }
+    fireEvent.click(retryButton);
     flush();
     expect(button.hasAttribute('disabled')).toBe(true);
     expect(mutate).toHaveBeenCalledTimes(2);
@@ -212,6 +248,5 @@ test('both Next puzzle actions wait for the start and let the player retry a fai
         attemptId: 'new-id-3',
       })
     );
-    cleanup();
   }
-});
+);
