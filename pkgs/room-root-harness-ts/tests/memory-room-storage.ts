@@ -14,10 +14,10 @@ import type { LogEntry } from '@pkgs/room-root-shared-ts/types';
 export class MemoryRoomStorage implements RoomStorage {
   entries: LogEntry[] = [];
   dedup = new Map<string, CommandDedupOutcome>();
-  private liveCheckpoint: RoomLiveState | null = null;
+  private liveState: RoomLiveState | null = null;
 
   async loadLiveState(): Promise<RoomLiveState | null> {
-    return structuredClone(this.liveCheckpoint);
+    return structuredClone(this.liveState);
   }
 
   async replaceLiveState(
@@ -26,7 +26,7 @@ export class MemoryRoomStorage implements RoomStorage {
     payload: Message | null
   ): Promise<boolean> {
     if ((this.entries.at(-1)?.seq ?? 0) !== expectedSeq) return false;
-    this.liveCheckpoint =
+    this.liveState =
       payload === null ? null : roomLiveState(expectedSeq, payload);
     return true;
   }
@@ -36,7 +36,7 @@ export class MemoryRoomStorage implements RoomStorage {
     erasure: RoomIdentityErasure,
     invalidation: { commandId: string; entry: LogEntry }
   ): Promise<void> {
-    this.liveCheckpoint = eraseRoomIdentity(this.liveCheckpoint, erasure);
+    this.liveState = eraseRoomIdentity(this.liveState, erasure);
     this.entries = eraseRoomIdentity(
       [...this.entries, invalidation.entry],
       erasure

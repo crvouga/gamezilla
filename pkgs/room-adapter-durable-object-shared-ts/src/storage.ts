@@ -60,7 +60,7 @@ export class DurableObjectRoomStorage implements RoomStorage {
 
   async loadLiveState(_topic: string): Promise<RoomLiveState | null> {
     await this.ensureV3();
-    return parseRoomLiveState(await this.kv.get(this.ns.liveCheckpoint));
+    return parseRoomLiveState(await this.kv.get(this.ns.liveState));
   }
 
   async replaceLiveState(
@@ -69,7 +69,7 @@ export class DurableObjectRoomStorage implements RoomStorage {
     payload: Message | null
   ): Promise<boolean> {
     await this.ensureV3();
-    const checkpoint =
+    const liveState =
       payload === null ? null : roomLiveState(expectedSeq, payload);
     return this.kv.transaction(async (tx) => {
       const meta = await tx.get<RoomDoMeta>(this.ns.meta);
@@ -77,8 +77,8 @@ export class DurableObjectRoomStorage implements RoomStorage {
         this.lastSeq = null;
         return false;
       }
-      if (checkpoint === null) await tx.delete(this.ns.liveCheckpoint);
-      else await tx.put(this.ns.liveCheckpoint, checkpoint);
+      if (liveState === null) await tx.delete(this.ns.liveState);
+      else await tx.put(this.ns.liveState, liveState);
       return true;
     });
   }
@@ -104,12 +104,9 @@ export class DurableObjectRoomStorage implements RoomStorage {
         }
         await putEntriesBatched(tx, batch);
       }
-      const checkpoint = await tx.get<RoomLiveState>(this.ns.liveCheckpoint);
-      if (checkpoint !== undefined)
-        await tx.put(
-          this.ns.liveCheckpoint,
-          eraseRoomIdentity(checkpoint, erasure)
-        );
+      const liveState = await tx.get<RoomLiveState>(this.ns.liveState);
+      if (liveState !== undefined)
+        await tx.put(this.ns.liveState, eraseRoomIdentity(liveState, erasure));
       await tx.put({
         [eventKey(this.ns, invalidation.entry.seq)]: invalidation.entry,
         [dedupKey(this.ns, invalidation.commandId)]: {

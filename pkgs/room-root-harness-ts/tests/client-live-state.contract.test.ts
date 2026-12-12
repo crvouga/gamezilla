@@ -40,7 +40,7 @@ function stores(kind: StoreKind) {
 function replacesFramesWithoutTouchingHistory(kind: StoreKind): void {
   test('live frames replace one bounded value without changing committed history or queued choices', async () => {
     await assertProperty(
-      `client live checkpoint replacement ${kind}`,
+      `client live state replacement ${kind}`,
       fc.asyncProperty(
         fc.array(fc.integer({ min: 0, max: 1000 }), {
           minLength: 1,
@@ -97,7 +97,7 @@ function keepsSavedFrameIsolated(kind: StoreKind): void {
     const read = await storage.loadLiveState();
     const readPayload = present(read, 'read').payload.payload;
     if (!isPlainRecord(readPayload)) {
-      throw new Error('saved live checkpoint payload is not a record');
+      throw new Error('saved live state payload is not a record');
     }
     readPayload['by'] = 1;
     await expect(

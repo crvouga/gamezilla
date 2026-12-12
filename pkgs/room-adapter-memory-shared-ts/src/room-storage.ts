@@ -16,11 +16,11 @@ import type { LogEntry } from '@pkgs/room-root-shared-ts/types';
 type TopicState = {
   entries: LogEntry[];
   dedup: Map<string, CommandDedupOutcome>;
-  liveCheckpoint: RoomLiveState | null;
+  liveState: RoomLiveState | null;
 };
 
 export type RoomStorageTopicSnapshot = {
-  readonly liveCheckpoint: RoomLiveState | null;
+  readonly liveState: RoomLiveState | null;
   readonly lastSeq: number;
   readonly entries: readonly LogEntry[];
   readonly dedupSize: number;
@@ -28,7 +28,7 @@ export type RoomStorageTopicSnapshot = {
 };
 
 export type RoomStorageTopicReplace = {
-  readonly liveCheckpoint: RoomLiveState | null;
+  readonly liveState: RoomLiveState | null;
   readonly entries: readonly LogEntry[];
   readonly dedup: Readonly<Record<string, CommandDedupOutcome>>;
 };
@@ -46,12 +46,12 @@ export class InMemoryRoomStorage implements RoomStorage {
       dedupSize: 0,
       entries: [],
       dedup: {},
-      liveCheckpoint: null,
+      liveState: null,
     };
     if (current.dedup?.[invalidation.commandId] !== undefined) return;
     const next = eraseRoomIdentity(
       {
-        liveCheckpoint: current.liveCheckpoint,
+        liveState: current.liveState,
         entries: [...current.entries, invalidation.entry],
         dedup: {
           ...current.dedup,
@@ -69,7 +69,7 @@ export class InMemoryRoomStorage implements RoomStorage {
   private getOrCreate(topic: string): TopicState {
     let s = this.topics.get(topic);
     if (s === undefined) {
-      s = { entries: [], dedup: new Map(), liveCheckpoint: null };
+      s = { entries: [], dedup: new Map(), liveState: null };
       this.topics.set(topic, s);
     }
     return s;
@@ -90,7 +90,7 @@ export class InMemoryRoomStorage implements RoomStorage {
             's.entries[s.entries.length - 1]'
           ).seq;
     return {
-      liveCheckpoint: structuredClone(s.liveCheckpoint),
+      liveState: structuredClone(s.liveState),
       lastSeq,
       entries: [...s.entries],
       dedupSize: s.dedup.size,
@@ -110,7 +110,7 @@ export class InMemoryRoomStorage implements RoomStorage {
     const dedup: Record<string, CommandDedupOutcome> = {};
     for (const [k, v] of s.dedup) dedup[k] = v;
     return {
-      liveCheckpoint: structuredClone(s.liveCheckpoint),
+      liveState: structuredClone(s.liveState),
       lastSeq,
       entries: [...s.entries],
       dedupSize: s.dedup.size,
@@ -124,7 +124,7 @@ export class InMemoryRoomStorage implements RoomStorage {
       dedup.set(k, v);
     }
     this.topics.set(topic, {
-      liveCheckpoint: structuredClone(next.liveCheckpoint),
+      liveState: structuredClone(next.liveState),
       entries: [...next.entries],
       dedup,
     });
@@ -135,7 +135,7 @@ export class InMemoryRoomStorage implements RoomStorage {
   }
 
   async loadLiveState(topic: string): Promise<RoomLiveState | null> {
-    return parseRoomLiveState(this.topics.get(topic)?.liveCheckpoint);
+    return parseRoomLiveState(this.topics.get(topic)?.liveState);
   }
 
   async replaceLiveState(
@@ -145,7 +145,7 @@ export class InMemoryRoomStorage implements RoomStorage {
   ): Promise<boolean> {
     const current = this.getOrCreate(topic);
     if ((current.entries.at(-1)?.seq ?? 0) !== expectedSeq) return false;
-    current.liveCheckpoint =
+    current.liveState =
       payload === null ? null : roomLiveState(expectedSeq, payload);
     return true;
   }

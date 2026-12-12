@@ -119,7 +119,7 @@ export class RoomServer<
         broadcast: (payload, audience) => this.publishSignal(payload, audience),
         enqueue: (work) => this.enqueue(work),
         tip: () => this.lastSeq,
-        acceptsCheckpoint: (payload) =>
+        acceptsLiveState: (payload) =>
           this.runtime.recover(this.committedState, payload) !== null,
         inject: async (id, payload) => {
           const receipt = await this.injectSerial(
@@ -210,8 +210,7 @@ export class RoomServer<
             { id, payload, identity: ROOM_SERVICE_IDENTITY },
             [ROOM_SERVICE_GRANT]
           );
-          if (!receipt.ok)
-            throw new Error('live recovery checkpoint was refused');
+          if (!receipt.ok) throw new Error('live recovery state was refused');
         },
       });
     await this.applyCommittedEffects(

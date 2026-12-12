@@ -170,14 +170,14 @@ export async function restoreSharedSimulation(
   const node = s.harness.roomNode;
   for (const topic of node.listTopics()) {
     const room = node.exportTopic(topic);
-    const saved = room?.liveCheckpoint;
+    const saved = room?.liveState;
     if (room == null || saved == null) continue;
     const payload = rearranged(saved.payload, arrange);
     if (payload === null) continue;
     await node.replaceTopic(topic, {
       entries: room.entries,
       dedup: room.dedup ?? {},
-      liveCheckpoint: { atSeq: saved.atSeq, payload },
+      liveState: { atSeq: saved.atSeq, payload },
     });
     await s.session.waitForIdle();
     return;

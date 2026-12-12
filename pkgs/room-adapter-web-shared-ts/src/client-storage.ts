@@ -144,15 +144,15 @@ export class WebClientStorage implements ClientRoomStorage {
     expectedSeq: number,
     payload: Message | null
   ): Promise<boolean> {
-    const checkpoint =
+    const liveState =
       payload === null ? null : roomLiveState(expectedSeq, payload);
     const manifest = parseManifest(
       readJson(this.storage.getItem(`${this.prefix}:committed`))
     );
     if ((manifest?.lastSeq ?? 0) !== expectedSeq) return false;
     const key = `${this.prefix}:live-checkpoint`;
-    if (checkpoint === null) this.storage.removeItem(key);
-    else this.storage.setItem(key, JSON.stringify(checkpoint));
+    if (liveState === null) this.storage.removeItem(key);
+    else this.storage.setItem(key, JSON.stringify(liveState));
     return true;
   }
 }

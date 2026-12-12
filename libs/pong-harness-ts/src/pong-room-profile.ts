@@ -145,7 +145,7 @@ async function readRoomSample(
     publishedTickDelta: snapshot.tick - start.tick,
     traffic: s.traffic.read(),
     durableEventsAdded: events.length - start.events,
-    liveCheckpointBytes: new TextEncoder().encode(JSON.stringify(recovery))
+    liveStateBytes: new TextEncoder().encode(JSON.stringify(recovery))
       .byteLength,
     endingState: pongPositionCodec.decode(snapshot.state),
     acknowledgments: snapshot.acknowledged,

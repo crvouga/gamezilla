@@ -21,7 +21,7 @@ export function roomRuntimePorts<C extends RoomCommandPayload>(args: {
   readonly broadcast: LiveRoomPorts<C>['broadcast'];
   readonly enqueue: <T>(work: () => Promise<T>) => Promise<T>;
   readonly tip: () => number;
-  readonly acceptsCheckpoint: (payload: RoomCommandPayload) => boolean;
+  readonly acceptsLiveState: (payload: RoomCommandPayload) => boolean;
   readonly inject: (id: string, payload: C) => Promise<void>;
   readonly onError: (error: unknown) => void;
 }): Pick<
@@ -40,7 +40,7 @@ export function roomRuntimePorts<C extends RoomCommandPayload>(args: {
           throw new Error(
             'reason' in outcome.error
               ? outcome.error.reason
-              : 'live game checkpoint was refused'
+              : 'live game state was refused'
           );
       }),
     enqueue: (work) => {

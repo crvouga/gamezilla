@@ -18,7 +18,7 @@ export class CountingClientStorage implements ClientRoomStorage {
   resets = 0;
   queueSaves = 0;
   appendedEntries = 0;
-  private liveCheckpoint: RoomLiveState | null = null;
+  private liveState: RoomLiveState | null = null;
 
   async loadCommitted(): Promise<{ lastSeq: number; entries: LogEntry[] }> {
     const n = this.entries.length;
@@ -38,7 +38,7 @@ export class CountingClientStorage implements ClientRoomStorage {
   async resetCommitted(): Promise<void> {
     this.resets += 1;
     this.entries = [];
-    this.liveCheckpoint = null;
+    this.liveState = null;
   }
 
   async loadQueued(): Promise<QueuedCommand[]> {
@@ -51,7 +51,7 @@ export class CountingClientStorage implements ClientRoomStorage {
   }
 
   async loadLiveState(): Promise<RoomLiveState | null> {
-    return parseRoomLiveState(this.liveCheckpoint);
+    return parseRoomLiveState(this.liveState);
   }
 
   async replaceLiveState(
@@ -59,7 +59,7 @@ export class CountingClientStorage implements ClientRoomStorage {
     payload: Message | null
   ): Promise<boolean> {
     if ((this.entries.at(-1)?.seq ?? 0) !== expectedSeq) return false;
-    this.liveCheckpoint =
+    this.liveState =
       payload === null ? null : roomLiveState(expectedSeq, payload);
     return true;
   }

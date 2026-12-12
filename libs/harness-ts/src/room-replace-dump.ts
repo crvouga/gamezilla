@@ -52,11 +52,11 @@ function isDedupOutcome(value: unknown): value is CommandDedupOutcome {
   return false;
 }
 
-function liveCheckpointOf(value: unknown): RoomReplace['liveCheckpoint'] {
+function liveStateOf(value: unknown): RoomReplace['liveState'] {
   if (value === null) return null;
   const parsed = parseRoomLiveState(value);
   if (parsed === null)
-    throw new Error('checkpoint room has an invalid live checkpoint');
+    throw new Error('checkpoint room has an invalid live state');
   return parsed;
 }
 
@@ -84,7 +84,7 @@ export function roomReplaceFromDump(
   room: HarnessCheckpointRoomDump
 ): RoomReplace {
   return {
-    liveCheckpoint: liveCheckpointOf(room.liveCheckpoint),
+    liveState: liveStateOf(room.liveCheckpoint),
     entries: entriesOf(room.entries),
     dedup: dedupOf(room.dedup),
   };

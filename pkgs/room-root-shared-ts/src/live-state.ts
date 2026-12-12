@@ -10,15 +10,15 @@ export type RoomLiveState = {
 
 export function roomLiveState(atSeq: number, payload: Message): RoomLiveState {
   if (!Number.isSafeInteger(atSeq) || atSeq < 0 || !isMessageEnvelope(payload))
-    throw new Error('invalid room live checkpoint');
-  const checkpoint = { atSeq, payload };
-  const text = JSON.stringify(checkpoint);
+    throw new Error('invalid room live state');
+  const state = { atSeq, payload };
+  const text = JSON.stringify(state);
   if (
     text.length * MAX_UTF8_BYTES_PER_UTF16_UNIT > ROOM_LIVE_STATE_MAX_BYTES &&
     new TextEncoder().encode(text).byteLength > ROOM_LIVE_STATE_MAX_BYTES
   )
-    throw new Error('room live checkpoint exceeds its byte limit');
-  return structuredClone(checkpoint);
+    throw new Error('room live state exceeds its byte limit');
+  return structuredClone(state);
 }
 
 export function parseRoomLiveState(value: unknown): RoomLiveState | null {

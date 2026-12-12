@@ -88,13 +88,13 @@ export const STORAGE_CONFORMANCE_CASES: readonly StorageConformanceCase[] = [
     id: 'empty-room-is-empty',
     requires: null,
     guarantee:
-      'An unused room has tip 0, no events, no verdicts, no checkpoint.',
+      'An unused room has tip 0, no events, no verdicts, no live state.',
     run: async (make) => {
       const { storage } = make();
       same(await storage.getLastSeq(TOPIC), 0, 'tip');
       same(await seqs(storage), [], 'events');
       same(await storage.getDedupOutcome(TOPIC, 'any'), null, 'verdict');
-      same(await storage.loadLiveState(TOPIC), null, 'checkpoint');
+      same(await storage.loadLiveState(TOPIC), null, 'live state');
     },
   },
   {
@@ -275,10 +275,10 @@ export const STORAGE_CONFORMANCE_CASES: readonly StorageConformanceCase[] = [
     },
   },
   {
-    id: 'a-checkpoint-binds-to-the-tip',
+    id: 'live-state-binds-to-the-tip',
     requires: null,
     guarantee:
-      'A live checkpoint is replaced only against the current tip; a stale tip changes nothing; null clears.',
+      'Live state is replaced only against the current tip; a stale tip changes nothing; null clears.',
     run: async (make) => {
       const { storage } = make();
       await storage.commitCommand(TOPIC, 'a', entries(1, 2));

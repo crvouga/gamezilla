@@ -12,7 +12,7 @@ import { WIRE_VERSION } from '@pkgs/room-root-shared-ts/wire';
 import { CountingRoomStorage } from './counting-room-storage';
 import { addOneCommand, connectPerson, startServer } from './server-rig';
 
-class HeldCheckpointStorage extends CountingRoomStorage {
+class HeldLiveStateStorage extends CountingRoomStorage {
   readonly held: (() => void)[] = [];
   hold = false;
   liveWrites = 0;
@@ -32,7 +32,7 @@ class HeldCheckpointStorage extends CountingRoomStorage {
 }
 
 async function liveRig() {
-  const storage = new HeldCheckpointStorage();
+  const storage = new HeldLiveStateStorage();
   const received: string[] = [];
   const live: { ports: LiveRoomPorts<Message> | null } = { ports: null };
   const rig = await startServer({
@@ -60,7 +60,7 @@ async function liveRig() {
   return { rig, storage, received, ports };
 }
 
-test('a slow live checkpoint write delays neither signals nor commands', async () => {
+test('a slow live state write delays neither signals nor commands', async () => {
   const { rig, storage, received, ports } = await liveRig();
   connectPerson(rig, 'alice');
   storage.hold = true;
@@ -79,7 +79,7 @@ test('a slow live checkpoint write delays neither signals nor commands', async (
   expect(await saved).toBe(false);
 });
 
-test('checkpoint writes run one at a time and a write behind a commit is refused', async () => {
+test('live state writes run one at a time and a write behind a commit is refused', async () => {
   const { rig, storage, ports } = await liveRig();
   connectPerson(rig, 'alice');
   storage.hold = true;
@@ -105,7 +105,7 @@ test('checkpoint writes run one at a time and a write behind a commit is refused
   );
 });
 
-test('a checkpoint the runtime cannot recover from is refused without a write', async () => {
+test('live state the runtime cannot recover from is refused without a write', async () => {
   const { storage, ports } = await liveRig();
   const writes = storage.liveWrites;
   expect(await ports.saveLiveState(AddOne({}))).toBe(false);
