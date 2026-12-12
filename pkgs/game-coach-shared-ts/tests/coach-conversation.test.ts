@@ -1,16 +1,16 @@
 import { describe, expect, test } from 'bun:test';
 import {
-  afterSaying,
   type CoachConversation,
-  inWords,
   isCoachMemory,
   NEW_CONVERSATION,
   NEW_MEMORY,
+  recordRemark,
+  remarkText,
   remembering,
+  selectRemark,
   standingWords,
   startingGame,
-  worthSaying,
-} from '@pkgs/turn-game-shared-ts/coach-conversation';
+} from '@pkgs/game-coach-shared-ts/coach-conversation';
 import type { CoachRemark } from '@pkgs/turn-game-shared-ts/game-coach';
 
 function remark(over: Partial<CoachRemark> = {}): CoachRemark {
@@ -18,7 +18,7 @@ function remark(over: Partial<CoachRemark> = {}): CoachRemark {
     topic: 'fork',
     tone: 'guide',
     mood: 'calm',
-    patience: 1,
+    minimumTurns: 1,
     lines: ['one', 'two'],
     ...over,
   };
@@ -32,7 +32,7 @@ function saying(
   remarks: readonly (readonly [CoachRemark, number])[]
 ): CoachConversation {
   return remarks.reduce(
-    (conversation, [said, turn]) => afterSaying(conversation, said, turn),
+    (conversation, [said, turn]) => recordRemark(conversation, said, turn),
     NEW_CONVERSATION
   );
 }
@@ -40,28 +40,28 @@ function saying(
 describe('when the coach speaks', () => {
   test('waits as many turns as a remark is patient', () => {
     const spoken = saying([[remark({ topic: 'greeting' }), 2]]);
-    const patient = remark({ patience: 4 });
-    expect(worthSaying([patient], spoken, 5)).toBeNull();
-    expect(worthSaying([patient], spoken, 6)).toBe(patient);
+    const patient = remark({ minimumTurns: 4 });
+    expect(selectRemark([patient], spoken, 5)).toBeNull();
+    expect(selectRemark([patient], spoken, 6)).toBe(patient);
   });
 
   test('says the most pressing thing, and only that', () => {
-    const urgent = remark({ topic: 'mate', patience: 0 });
-    expect(worthSaying([remark(), urgent], NEW_CONVERSATION, 3)).toBe(urgent);
+    const urgent = remark({ topic: 'mate', minimumTurns: 0 });
+    expect(selectRemark([remark(), urgent], NEW_CONVERSATION, 3)).toBe(urgent);
   });
 
   test('an urgent remark may cut in on a turn already spoken for, but not on another', () => {
-    const urgent = remark({ topic: 'mate', patience: 0 });
-    expect(worthSaying([urgent], saying([[remark(), 3]]), 3)).toBe(urgent);
-    expect(worthSaying([urgent], saying([[urgent, 3]]), 3)).toBeNull();
+    const urgent = remark({ topic: 'mate', minimumTurns: 0 });
+    expect(selectRemark([urgent], saying([[remark(), 3]]), 3)).toBe(urgent);
+    expect(selectRemark([urgent], saying([[urgent, 3]]), 3)).toBeNull();
   });
 
   test('does not repeat what is worth saying once, unless it is about something else', () => {
     const knight = remark({ once: true, subject: 'n' });
     const spoken = saying([[knight, 1]]);
-    expect(worthSaying([knight], spoken, 9)).toBeNull();
+    expect(selectRemark([knight], spoken, 9)).toBeNull();
     const rook = remark({ once: true, subject: 'r' });
-    expect(worthSaying([rook], spoken, 9)).toBe(rook);
+    expect(selectRemark([rook], spoken, 9)).toBe(rook);
   });
 
   test('lets a run of slips pass after two in a row', () => {
@@ -69,26 +69,26 @@ describe('when the coach speaks', () => {
       [critique('a'), 1],
       [critique('b'), 2],
     ]);
-    expect(worthSaying([critique('c')], spoken, 3)).toBeNull();
-    expect(worthSaying([critique('c')], spoken, 5)).not.toBeNull();
-    const mate = { ...critique('mate'), patience: 0 as const };
-    expect(worthSaying([mate], spoken, 3)).toBe(mate);
+    expect(selectRemark([critique('c')], spoken, 3)).toBeNull();
+    expect(selectRemark([critique('c')], spoken, 5)).not.toBeNull();
+    const mate = { ...critique('mate'), minimumTurns: 0 as const };
+    expect(selectRemark([mate], spoken, 3)).toBe(mate);
   });
 });
 
 describe('what the coach remembers', () => {
   test('words a thing differently every time, from one game to the next', () => {
     const once = remembering(NEW_MEMORY, remark());
-    expect(inWords(remark(), NEW_MEMORY).message).toBe('one');
-    expect(inWords(remark(), once).message).toBe('two');
-    expect(inWords(remark(), startingGame(once, 'next')).message).toBe('two');
+    expect(remarkText(remark(), NEW_MEMORY)).toBe('one');
+    expect(remarkText(remark(), once)).toBe('two');
+    expect(remarkText(remark(), startingGame(once, 'next'))).toBe('two');
   });
 
   test('has other words for a slip made again in the same game', () => {
-    const again = remark({ again: ['not again'] });
+    const again = remark({ repeatLines: ['not again'] });
     const spoken = saying([[again, 1]]);
-    expect(inWords(again, NEW_MEMORY, spoken).message).toBe('not again');
-    expect(inWords(again, NEW_MEMORY).message).toBe('one');
+    expect(remarkText(again, NEW_MEMORY, spoken)).toBe('not again');
+    expect(remarkText(again, NEW_MEMORY)).toBe('one');
   });
 
   test('keeps count of slips, and forgives them game by game', () => {

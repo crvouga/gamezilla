@@ -57,7 +57,7 @@ function remark(line: string, over: Partial<CoachRemark> = {}): CoachRemark {
     topic: line,
     tone: 'guide',
     mood: 'calm',
-    patience: 0,
+    minimumTurns: 0,
     lines: [line],
     ...over,
   };
@@ -67,7 +67,7 @@ function slip(line: string, over: Partial<CoachRemark> = {}): CoachRemark {
   return remark(line, {
     tone: 'critique',
     mood: 'concerned',
-    patience: 1,
+    minimumTurns: 1,
     ...over,
   });
 }
@@ -261,7 +261,7 @@ describe('the coach in a game against a bot', () => {
   test('a danger on the board is said before anything else', async () => {
     const live = await coached(botGame(['a']), {
       dangers: [remark('mind your queen', { mood: 'alarmed' })],
-      remarks: { B: [remark('they slipped', { patience: 1 })] },
+      remarks: { B: [remark('they slipped', { minimumTurns: 1 })] },
     });
     live.play('a', 'b');
     expect(live.line()).toMatchObject({

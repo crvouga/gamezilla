@@ -636,6 +636,7 @@
         "@pkgs/device-client-ts": "workspace:*",
         "@pkgs/device-shared-ts": "workspace:*",
         "@pkgs/feedback-client-ts": "workspace:*",
+        "@pkgs/game-coach-shared-ts": "workspace:*",
         "@pkgs/git-shared-ts": "workspace:*",
         "@pkgs/harness-console-client-ts": "workspace:*",
         "@pkgs/http-client-client-ts": "workspace:*",
@@ -674,7 +675,6 @@
         "@pkgs/sync-engine-client-ts": "workspace:*",
         "@pkgs/sync-engine-shared-ts": "workspace:*",
         "@pkgs/tts-root-client-ts": "workspace:*",
-        "@pkgs/tts-root-shared-ts": "workspace:*",
         "@pkgs/turn-game-shared-ts": "workspace:*",
         "@pkgs/ui-root-client-ts": "workspace:*",
         "@pkgs/ui-root-shared-ts": "workspace:*",
@@ -2115,6 +2115,7 @@
         "@pkgs/clock-shared-ts": "workspace:*",
         "@pkgs/game-board-ui-client-ts": "workspace:*",
         "@pkgs/game-coach-client-ts": "workspace:*",
+        "@pkgs/game-coach-shared-ts": "workspace:*",
         "@pkgs/game-ui-client-ts": "workspace:*",
         "@pkgs/keyword-shared-ts": "workspace:*",
         "@pkgs/kv-root-client-ts": "workspace:*",
@@ -5850,6 +5851,15 @@
         "typescript": "catalog:",
       },
     },
+    "pkgs/dialogue-root-shared-ts": {
+      "name": "@pkgs/dialogue-root-shared-ts",
+      "version": "0.0.0",
+      "devDependencies": {
+        "@types/bun": "catalog:",
+        "@typescript/native": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
     "pkgs/dmn-server-ts": {
       "name": "@pkgs/dmn-server-ts",
       "version": "0.0.0",
@@ -6062,6 +6072,20 @@
         "@typescript/native": "catalog:",
         "storybook": "catalog:",
         "storybook-solidjs-vite": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
+    "pkgs/game-coach-shared-ts": {
+      "name": "@pkgs/game-coach-shared-ts",
+      "version": "0.0.0",
+      "dependencies": {
+        "@pkgs/dialogue-root-shared-ts": "workspace:*",
+        "@pkgs/tts-root-shared-ts": "workspace:*",
+        "@pkgs/turn-game-shared-ts": "workspace:*",
+      },
+      "devDependencies": {
+        "@types/bun": "catalog:",
+        "@typescript/native": "catalog:",
         "typescript": "catalog:",
       },
     },
@@ -8487,13 +8511,13 @@
         "@pkgs/design-system-client-ts": "workspace:*",
         "@pkgs/fs-server-ts": "workspace:*",
         "@pkgs/game-board-ui-client-ts": "workspace:*",
+        "@pkgs/game-coach-shared-ts": "workspace:*",
         "@pkgs/game-ui-client-ts": "workspace:*",
         "@pkgs/i18n-shared-ts": "workspace:*",
         "@pkgs/layout-stability-shared-ts": "workspace:*",
         "@pkgs/os-shared-ts": "workspace:*",
         "@pkgs/property-shared-ts": "workspace:*",
         "@pkgs/space-ui-client-ts": "workspace:*",
-        "@pkgs/tts-root-shared-ts": "workspace:*",
         "@pkgs/ui-catalog-client-ts": "workspace:*",
         "@pkgs/ui-root-client-ts": "workspace:*",
         "@pkgs/ui-root-shared-ts": "workspace:*",
@@ -9920,6 +9944,8 @@
 
     "@pkgs/device-shared-ts": ["@pkgs/device-shared-ts@workspace:pkgs/device-shared-ts"],
 
+    "@pkgs/dialogue-root-shared-ts": ["@pkgs/dialogue-root-shared-ts@workspace:pkgs/dialogue-root-shared-ts"],
+
     "@pkgs/dmn-server-ts": ["@pkgs/dmn-server-ts@workspace:pkgs/dmn-server-ts"],
 
     "@pkgs/dmn-shared-ts": ["@pkgs/dmn-shared-ts@workspace:pkgs/dmn-shared-ts"],
@@ -9943,6 +9969,8 @@
     "@pkgs/game-board-ui-client-ts": ["@pkgs/game-board-ui-client-ts@workspace:pkgs/game-board-ui-client-ts"],
 
     "@pkgs/game-coach-client-ts": ["@pkgs/game-coach-client-ts@workspace:pkgs/game-coach-client-ts"],
+
+    "@pkgs/game-coach-shared-ts": ["@pkgs/game-coach-shared-ts@workspace:pkgs/game-coach-shared-ts"],
 
     "@pkgs/game-sensory-client-ts": ["@pkgs/game-sensory-client-ts@workspace:pkgs/game-sensory-client-ts"],
 

@@ -63,7 +63,7 @@ export function useContentAttemptCues(args: {
             port.play(cue);
       }
       if (!before.complete && now.complete) {
-        say('puzzle');
+        say({ concept: 'puzzleSolved' });
         port.play(completionCue(now.packComplete));
       }
     });

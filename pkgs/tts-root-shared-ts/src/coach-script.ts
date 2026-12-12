@@ -21,7 +21,7 @@ export const coachScript = {
     'Right through to the finish.',
     'Each move set up the next.',
   ],
-  persistence: [
+  solvedAfterRetry: [
     'That change did it.',
     'You found another way.',
     'There it is. Glad you stuck with it.',
@@ -132,7 +132,7 @@ export const coachScript = {
     "There's a mate here.",
     'Where can their king escape?',
   ],
-  loose: [
+  winningCapture: [
     'What can you take here?',
     'Look for a loose piece.',
     'Which capture works?',
@@ -173,7 +173,7 @@ export const coachScript = {
   ],
 } as const;
 
-export type CoachCue = keyof typeof coachScript;
+export type ResponseGroup = keyof typeof coachScript;
 
 export function coachRecordings() {
   const banks = Object.values(coachScript);

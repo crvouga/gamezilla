@@ -16,24 +16,35 @@ type Pointed = {
   readonly reason: string;
 };
 
-export function reviewCue(
+export function reviewQuery(
   verdict: MoveVerdict,
   sides: readonly CoachReviewSide[]
 ) {
   const viewer = sides.find((side) => side.you);
-  if (!viewer) return 'review';
-  if (viewer.side !== verdict.side) return 'reviewOpponent';
-  if (!isRegretted(verdict.grade)) return 'reviewStrong';
-  if (verdict.remarks.some((r) => r.topic === 'slip missed mate'))
-    return 'reviewMate';
-  if (verdict.remarks.some((r) => r.topic === 'slip free piece'))
-    return 'reviewCapture';
-  return 'reviewAlternative';
+  const player = viewer?.side === verdict.side;
+  return {
+    concept: 'moveReviewed',
+    perspective: viewer ? (player ? 'player' : 'opponent') : 'spectator',
+    mistake: isRegretted(verdict.grade),
+    missedMate: verdict.remarks.some((r) => r.topic === 'slip missed mate'),
+    missedCapture: verdict.remarks.some((r) => r.topic === 'slip free piece'),
+  } as const;
+}
+
+export function currentReviewQuery(
+  game: string,
+  ply: number,
+  review: CoachReview | null
+) {
+  if (!review || game !== review.id) return null;
+  const verdict = review.verdicts[ply - 1];
+  if (!verdict || verdict.ply !== ply || !isNotable(verdict.grade)) return null;
+  return reviewQuery(verdict, review.sides);
 }
 
 function useReviewSpeech(
   id: Accessor<string>,
-  sides: Accessor<readonly CoachReviewSide[]>
+  review: Accessor<CoachReview | null>
 ) {
   const say = useCoachCue(id);
   const timers = useOptionalTimers();
@@ -47,9 +58,10 @@ function useReviewSpeech(
     const key = `${game}:${verdict.ply}`;
     if (visited.has(key)) return;
     const handle = timers.setTimeout(() => {
-      if (game !== id()) return;
+      const query = currentReviewQuery(game, verdict.ply, review());
+      if (!query) return;
       visited.add(key);
-      say(reviewCue(verdict, sides()));
+      say(query);
     }, 450);
     cancel = () => timers.clearTimeout(handle);
   };
@@ -61,7 +73,6 @@ export function useCoachReview(
   sides: Accessor<readonly CoachReviewSide[]>,
   seek: (ply: number) => void
 ) {
-  const speak = useReviewSpeech(id, sides);
   const [pointed, setPointed] = createSignal<Pointed | null>(null);
   const point = (verdict: MoveVerdict | null): void => {
     const better = verdict?.better ?? null;
@@ -83,6 +94,7 @@ export function useCoachReview(
           onPoint: point,
         };
   });
+  const speak = useReviewSpeech(id, review);
   return {
     review,
     pointed: (ply: number): string | null => {

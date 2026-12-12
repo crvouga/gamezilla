@@ -22,7 +22,7 @@ function chance(
     topic,
     tone: 'guide',
     mood: 'surprised',
-    patience: 1,
+    minimumTurns: 1,
     lines,
     ...over,
   };
@@ -37,7 +37,7 @@ function giftRemark(fact: MoveFact): CoachRemark | null {
           t`There's a way to give mate here. Which check would you try first?`,
           t`Their king is in trouble. Try every check.`,
         ],
-        { patience: 0 }
+        { minimumTurns: 0 }
       );
     case 'loses piece':
       return chance(
@@ -48,8 +48,8 @@ function giftRemark(fact: MoveFact): CoachRemark | null {
           t`Check each capture. What would they take back?`,
         ],
         {
-          patience: fact.piece === 'p' ? 4 : 2,
-          again: [
+          minimumTurns: fact.piece === 'p' ? 4 : 2,
+          repeatLines: [
             t`Look once more for a piece you can win.`,
             t`Which of their pieces has the least support?`,
           ],
@@ -62,7 +62,7 @@ function giftRemark(fact: MoveFact): CoachRemark | null {
           t`They missed a mate. Can you give your king some room?`,
           t`There's time to help your king. Which squares are safe?`,
         ],
-        { patience: 0, mood: 'alarmed' }
+        { minimumTurns: 0, mood: 'alarmed' }
       );
     default:
       return null;
@@ -102,7 +102,7 @@ function threatRemark(threat: Threat): CoachRemark {
       ...warning,
       topic: 'threat mate',
       mood: 'alarmed',
-      patience: 0,
+      minimumTurns: 0,
       once: false,
       lines: [
         t`They're threatening mate. Can you block it or move your king?`,
@@ -116,7 +116,7 @@ function threatRemark(threat: Threat): CoachRemark {
     ...warning,
     topic: 'threat',
     subject: `${threat.piece}${square}`,
-    patience: threat.piece === 'q' || threat.piece === 'r' ? 0 : 1,
+    minimumTurns: threat.piece === 'q' || threat.piece === 'r' ? 0 : 1,
     lines:
       threat.kind === 'loose'
         ? [
@@ -235,7 +235,7 @@ export function planChess(position: string, viewer: GameSide): CoachRemark {
     topic: `plan ${goal.kind}`,
     tone: 'guide',
     mood: 'calm',
-    patience: 0,
+    minimumTurns: 0,
     lines: planLines(goal),
   };
 }
@@ -280,7 +280,7 @@ export function greetChess(habits: CoachHabits): CoachRemark {
     topic: reminder === null ? 'greeting' : `greeting ${habit}`,
     tone: 'guide',
     mood: 'pleased',
-    patience: 0,
+    minimumTurns: 0,
     lines: reminder ?? [
       t`Good to see you. I'll speak up when something matters.`,
       t`Ready when you are. Ask for a hint any time.`,
