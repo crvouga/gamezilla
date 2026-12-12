@@ -170,8 +170,8 @@ export function coordinateLabelUnits(boardPx: number): number {
 
 function labelPlacement(size: number) {
   return {
-    fileInset: 6,
-    fileBaselineInset: 9,
+    fileInset: 5,
+    fileBaselineInset: 8,
     rankInset: 5,
     rankBaseline: Math.round(size * 1.12),
   };
