@@ -1,3 +1,4 @@
+import type { AccessScope } from '@libs/permissions-shared-ts/access-scope';
 import { grantKeyOf } from '@libs/permissions-shared-ts/capabilities';
 import { unitsSince } from '@libs/permissions-shared-ts/ledger-time';
 import { decideMatchedGameAllowance } from '@libs/permissions-shared-ts/matched-game-allowance';
@@ -25,6 +26,7 @@ import {
   HOSTING_LIMIT_REASONS,
   tableAnswer,
 } from '@libs/permissions-shared-ts/reasons';
+import { resolveResourceRoles } from '@libs/permissions-shared-ts/resource-roles';
 import { resolveSpaceRoles } from '@libs/permissions-shared-ts/space-roles';
 import type { AppPolicy } from '@libs/permissions-shared-ts/world';
 import type { DecisionLayer } from '@pkgs/dmn-shared-ts/registry';
@@ -78,6 +80,22 @@ export function spaceRolesApplicationLayer(
     decide: (input) => {
       const active = activePolicy(policy);
       const roles = resolveSpaceRoles(spacePresenceOf(input));
+      const key = grantKeyOf(capabilityOf(input));
+      return answerOnly(decide(active, subjectOf(active, input, roles), key));
+    },
+  };
+}
+
+export function resourceRolesApplicationLayer(
+  scopeOf: (input: CaseInput, actorId: string) => AccessScope,
+  policy: AppPolicy = DEFAULT_PERMISSION_POLICY
+): DecisionLayer {
+  return {
+    observes: ['answer'],
+    decide: (input) => {
+      const active = activePolicy(policy);
+      const actorId = 'decision-actor';
+      const roles = resolveResourceRoles(actorId, scopeOf(input, actorId));
       const key = grantKeyOf(capabilityOf(input));
       return answerOnly(decide(active, subjectOf(active, input, roles), key));
     },

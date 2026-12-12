@@ -10,7 +10,10 @@ import {
   type SpaceLauncherGame,
 } from '@pkgs/space-ui-client-ts/space-launcher';
 import { SpaceStageTemplate } from '@pkgs/space-ui-client-ts/space-stage-template';
-import type { SpacePerson } from '@pkgs/space-ui-client-ts/space-types';
+import type {
+  SpacePerson,
+  SpaceViewerCan,
+} from '@pkgs/space-ui-client-ts/space-types';
 import { LoadingState } from '@pkgs/ui-root-client-ts/loading-state';
 import type { JSX } from '@solidjs/web';
 import { createMemo, Show } from 'solid-js';
@@ -38,8 +41,7 @@ export type SpaceHomeGame = {
 
 export type SpaceHomeScreenViewProps = {
   readonly games: readonly SpaceHomeGame[];
-  /** The host picks the game; guests see what the host can pick. */
-  readonly canSelectGame: boolean;
+  readonly can: SpaceViewerCan;
   /**
    * `false` while it is not yet known whether this person hosts: the games
    * wait, so a host's first press is never taken as a guest's.
@@ -95,12 +97,12 @@ function useSpaceHomeModel(props: SpaceHomeScreenViewProps) {
   const presentCount = createMemo(() => Math.max(1, people().length));
   const games = createMemo(() => spaceLauncherGames(props.games));
   const quickActions = createMemo(() =>
-    props.canSelectGame
+    props.can.chooseGame
       ? spaceQuickActions(props.games, presentCount(), actionCopy)
       : []
   );
   const recentActions = createMemo(() =>
-    props.canSelectGame
+    props.can.chooseGame
       ? spaceRecentActions(
           props.games,
           props.recentActionKeys ?? [],
@@ -138,7 +140,6 @@ export function SpaceHomeScreenView(
       <SpaceStageTemplate
         spaceName={model.chrome.spaceName}
         title={model.chrome.spaceName}
-        role={model.chrome.role}
         onBack={model.chrome.onBack}
         backLabel={model.chrome.backLabel}
         backDisabled={model.chrome.backDisabled}
@@ -160,7 +161,7 @@ export function SpaceHomeScreenView(
         >
           <SpaceOffer />
           <SpaceLauncher
-            role={props.canSelectGame ? 'host' : 'guest'}
+            can={props.can}
             hostName={model.chrome.hostName}
             present={model.presentCount()}
             games={model.games()}
@@ -169,7 +170,7 @@ export function SpaceHomeScreenView(
             onChoose={(key) => props.onSelectGame(key)}
             onAction={model.onAction}
             testIds={{
-              status: props.canSelectGame
+              status: props.can.chooseGame
                 ? undefined
                 : Handles.spaceHostChoosesGame,
               quickActions: SPACE_QUICK_ACTIONS_TEST_ID,
