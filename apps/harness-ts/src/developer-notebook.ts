@@ -21,7 +21,7 @@ async function notebookExecutor(s: ProductHarness, actorId: string) {
 export const FRIENDS_QUESTION =
   'SELECT id, user_low, user_high FROM friends_friendships';
 export const SPACES_QUESTION = 'SELECT id, title FROM spaces';
-export const ANSWER_ROW_LIMIT = 5000;
+const ANSWER_ROW_LIMIT = 5000;
 
 function countingQuestion(rows: number): string {
   return `WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < ${String(rows)}) SELECT i FROM n`;

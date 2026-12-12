@@ -5,7 +5,7 @@ const BREATH_EVERY_MS = 8;
 
 export type Breathe = () => Promise<void>;
 
-export type HandBack = () => Promise<void>;
+type HandBack = () => Promise<void>;
 
 export function createHandBack(timers: Timers): HandBack {
   if (typeof MessageChannel === 'undefined')
