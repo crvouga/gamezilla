@@ -1,0 +1,4 @@
+{
+  "summary": "Recommended spaces listed every live space without checking visibility, so a private space hosted by a stranger was recommended to people who may not join it. The recommendations now keep only spaces the spaces:join policy admits the viewer to (public, hosted by a friend, or the viewer is already listed).",
+  "regressionTest": "libs/spaces-harness-ts/tests/recommended-spaces-visibility.test.ts"
+}

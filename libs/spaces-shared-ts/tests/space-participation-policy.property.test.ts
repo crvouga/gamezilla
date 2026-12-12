@@ -1,10 +1,9 @@
 import { describe, expect, test } from 'bun:test';
-import type {
-  SpaceAccessDecision,
-  SpaceAccessInput,
-} from '@libs/spaces-shared-ts/space-participation-policy';
+import type { AccessScope } from '@libs/permissions-shared-ts/access-scope';
+import { decideGrant } from '@libs/permissions-shared-ts/decide-for-actor';
+import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
+import { DEFAULT_PERMISSION_POLICY } from '@libs/permissions-shared-ts/permission-policy';
 import {
-  decideJoin,
   isHostMember,
   isSpaceHostActor,
   resolveMemberId,
@@ -16,6 +15,18 @@ import fc from 'fast-check';
 
 const arbId = fc.constantFrom('', 'a', 'b', 'c');
 const arbAccountId = fc.option(arbId, { nil: null });
+
+type SpaceAccessInput = {
+  readonly visibility: 'public' | 'private';
+  readonly hostId: string;
+  readonly hostAccountId: string | null;
+  readonly hostMemberId: string;
+  readonly viewerAccountId: string | null;
+  readonly viewerDeviceId: string;
+  readonly viewerMemberId: string;
+  readonly hasSpaceUser: boolean;
+  readonly isFriendOfHost: boolean;
+};
 
 const arbInput: fc.Arbitrary<SpaceAccessInput> = fc.record({
   visibility: fc.constantFrom('public' as const, 'private' as const),
@@ -41,62 +52,42 @@ function isHostOracle(input: SpaceAccessInput): boolean {
   );
 }
 
-type Row = readonly [
-  host: boolean,
-  acl: boolean,
-  visibility: SpaceAccessInput['visibility'],
-  friend: boolean,
-];
-
-type Pattern = readonly [
-  host: boolean | null,
-  acl: boolean | null,
-  visibility: SpaceAccessInput['visibility'] | null,
-  friend: boolean | null,
-];
-
-const TABLE: readonly (readonly [Pattern, SpaceAccessDecision])[] = [
-  [[true, null, null, null], { allowed: true, reason: 'host' }],
-  [[false, true, null, null], { allowed: true, reason: 'already' }],
-  [[false, false, 'public', null], { allowed: true, reason: 'open' }],
-  [[false, false, 'private', true], { allowed: true, reason: 'friend' }],
-  [
-    [false, false, 'private', false],
-    { allowed: false, code: 'SPACE_VISIBILITY_DENIED' },
-  ],
-];
-
-function oracle(input: SpaceAccessInput): SpaceAccessDecision {
-  const row: Row = [
-    isHostOracle(input),
-    input.hasSpaceUser,
-    input.visibility,
-    input.isFriendOfHost,
-  ];
-  const hit = TABLE.find(([pattern]) =>
-    pattern.every((cell, i) => cell === null || cell === row[i])
-  );
-  if (hit === undefined) throw new Error(`no table row for ${String(row)}`);
-  return hit[1];
+function scopeOf(input: SpaceAccessInput): AccessScope {
+  return {
+    spacePresence: isHostOracle(input) ? 'host' : null,
+    spaceAdmission: {
+      visibility: input.visibility,
+      listed: input.hasSpaceUser,
+      friendOfHost: input.isFriendOfHost,
+    },
+  };
 }
 
-describe('decideJoin', () => {
-  test('matches the decision table', () => {
-    assertProperty(
-      'decideJoin = table',
-      fc.property(arbInput, (input) => {
-        expect(decideJoin(input)).toEqual(oracle(input));
-      })
-    );
-  });
+function mayJoin(input: SpaceAccessInput): boolean {
+  return decideGrant({
+    actorId: input.viewerDeviceId,
+    policy: DEFAULT_PERMISSION_POLICY,
+    facts: { auth: 'verified', membership: 'none' },
+    key: PERMISSION.spacesJoin,
+    scope: scopeOf(input),
+  }).allowed;
+}
 
-  test('the host is always allowed, whatever the space', () => {
+function joinOracle(input: SpaceAccessInput): boolean {
+  return (
+    isHostOracle(input) ||
+    input.hasSpaceUser ||
+    input.visibility === 'public' ||
+    input.isFriendOfHost
+  );
+}
+
+describe('spaces:join in a space', () => {
+  test('the policy admits the host, a listed person, a friend of the host or anyone to a public space', () => {
     assertProperty(
-      'host always allowed',
+      'spaces:join = admission table',
       fc.property(arbInput, (input) => {
-        const asHostDevice = { ...input, viewerDeviceId: 'host-device' };
-        const decision = decideJoin({ ...asHostDevice, hostId: 'host-device' });
-        expect(decision).toEqual({ allowed: true, reason: 'host' });
+        expect(mayJoin(input)).toBe(joinOracle(input));
       })
     );
   });
@@ -114,24 +105,9 @@ describe('decideJoin', () => {
               : grant === 'friend'
                 ? { ...input, isFriendOfHost: true }
                 : { ...input, visibility: 'public' };
-          if (decideJoin(input).allowed) {
-            expect(decideJoin(widened).allowed).toBe(true);
-          }
+          if (mayJoin(input)) expect(mayJoin(widened)).toBe(true);
         }
       )
-    );
-  });
-
-  test('a denial is only ever the visibility code', () => {
-    assertProperty(
-      'denial code',
-      fc.property(arbInput, (input) => {
-        const decision = decideJoin(input);
-        if (!decision.allowed) {
-          expect(decision.code).toBe('SPACE_VISIBILITY_DENIED');
-          expect(input.visibility).toBe('private');
-        }
-      })
     );
   });
 });

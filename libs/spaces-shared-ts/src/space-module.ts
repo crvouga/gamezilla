@@ -245,9 +245,8 @@ function composedRuntime(
 }
 
 function spaceConnectionView(grants: readonly string[]): RoomConnectionView {
-  if (grants.includes(PERMISSION.spacesSelectGame))
-    return { mode: 'authority' };
-  return grants.includes(PERMISSION.spacesLeave)
+  if (grants.includes(PERMISSION.spacesRunRoom)) return { mode: 'authority' };
+  return grants.includes(PERMISSION.spacesParticipate)
     ? { mode: 'dependent-read', reason: 'the host is offline' }
     : { mode: 'presence', reason: 'not in the space' };
 }

@@ -130,13 +130,13 @@ async function withBoundDevice(
 function grantingAndRecording(seen: RoomGrantsCtx[]) {
   return (ctx: RoomGrantsCtx): Promise<readonly string[]> => {
     seen.push(ctx);
-    return Promise.resolve(['spaces:leave', 'spaces:select-game']);
+    return Promise.resolve(['spaces:participate', 'spaces:select-game']);
   };
 }
 
 function grantsOnlyForAccount(ctx: RoomGrantsCtx): Promise<readonly string[]> {
   return Promise.resolve(
-    ctx.actor.accountId === ACCOUNT_ID ? ['spaces:leave'] : []
+    ctx.actor.accountId === ACCOUNT_ID ? ['spaces:participate'] : []
   );
 }
 
@@ -214,13 +214,13 @@ describe('room gateway: the decisions forwarded to the space', () => {
     const seen: RoomGrantsCtx[] = [];
     const result = await upgrade((ctx) => {
       seen.push(ctx);
-      return Promise.resolve(['spaces:leave', 'spaces:select-game']);
+      return Promise.resolve(['spaces:participate', 'spaces:select-game']);
     }, {});
     expect(result.response.status).toBe(200);
     expect(result.forwarded).toHaveLength(1);
     const request = present(result.forwarded[0], 'result.forwarded[0]');
     expect(request.headers.get(ROOM_ACTOR_GRANTS_HEADER)).toBe(
-      'spaces:leave,spaces:select-game'
+      'spaces:participate,spaces:select-game'
     );
     expect(request.headers.get(ROOM_ACTOR_ID_HEADER)).toBe(INSTALL_ID);
     expect(seen.map((ctx) => [ctx.topic, ctx.actor, ctx.nowMs])).toEqual([
@@ -269,7 +269,7 @@ class RejectingSessionAuth extends SessionAuth {
 describe('room gateway: whether a device would be admitted, without connecting', () => {
   test('a device in the space is admitted', async () => {
     const result = await askAdmission(
-      () => Promise.resolve(['spaces:leave']),
+      () => Promise.resolve(['spaces:participate']),
       ''
     );
     expect(result.response.status).toBe(204);
@@ -308,7 +308,7 @@ describe('room gateway: whether a device would be admitted, without connecting',
   });
 
   test('a host without room bindings still answers', async () => {
-    const app = createRoomApp(() => Promise.resolve(['spaces:leave']));
+    const app = createRoomApp(() => Promise.resolve(['spaces:participate']));
     const response = await apiRequestAsyncLocalStorage.run(store, () =>
       app.request(
         `/room?topic=${encodeURIComponent(TOPIC)}&anonId=${INSTALL_ID}`
