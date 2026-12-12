@@ -447,6 +447,24 @@ function useSolvedDialogMemory(props: PuzzlePackStageScreenViewProps) {
   return [dismissed, setDismissed] as const;
 }
 
+function AttemptDenied(props: {
+  denial: DenialView;
+  onReturnToLibrary: () => void;
+}): JSX.Element {
+  const { t } = useLingui();
+  return (
+    <DenialSurfaceView
+      denial={{
+        ...props.denial,
+        action: props.denial.action ?? {
+          label: t`Return to puzzles`,
+          onPress: () => props.onReturnToLibrary(),
+        },
+      }}
+    />
+  );
+}
+
 /**
  * A saved attempt at a published puzzle or a private playtest,
  * presentational, as two small screens. `attempt` is the stage: the
@@ -468,7 +486,12 @@ export function PuzzlePackStageScreenView(
         <LoadingState />
       </Match>
       <Match when={props.denial}>
-        {(denial) => <DenialSurfaceView denial={denial()} />}
+        {(denial) => (
+          <AttemptDenied
+            denial={denial()}
+            onReturnToLibrary={props.onReturnToLibrary}
+          />
+        )}
       </Match>
       <Match when={props.status === 'ready'}>
         <Switch>
