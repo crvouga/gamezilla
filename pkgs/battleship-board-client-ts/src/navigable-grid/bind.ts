@@ -72,9 +72,9 @@ function bindRootPress({ root, gesture, opts, ports }: Grid) {
   );
 }
 
-function bindDocumentMoves({ root, gesture, opts }: Grid) {
-  const doc = root.ownerDocument;
-  doc.addEventListener(
+function bindWindowMoves({ root, gesture, opts }: Grid) {
+  const win = window;
+  win.addEventListener(
     'pointermove',
     (e) => {
       if (!gesture.active(e.pointerId)) return;
@@ -90,12 +90,12 @@ function bindDocumentMoves({ root, gesture, opts }: Grid) {
     },
     opts
   );
-  doc.addEventListener(
+  win.addEventListener(
     'pointerup',
     (e) => gesture.up(e.pointerId, point(e)),
     opts
   );
-  doc.addEventListener(
+  win.addEventListener(
     'pointercancel',
     (e) => {
       if (gesture.active(e.pointerId)) gesture.cancel();
@@ -133,7 +133,7 @@ function bindClickSuppression({ root, gesture, opts }: Grid) {
 function bindContacts(grid: Grid) {
   bindOutsidePress(grid);
   bindRootPress(grid);
-  bindDocumentMoves(grid);
+  bindWindowMoves(grid);
   bindCaptureLoss(grid);
   bindClickSuppression(grid);
 }
