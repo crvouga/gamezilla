@@ -287,6 +287,7 @@
     }
     & > [data-game-slot="history"] {
       flex-grow: 2;
+      min-width: 9rem;
     }
     &
       .line
@@ -337,6 +338,14 @@
     padding-block: var(--ui-space-1);
     & > [data-component="P"] {
       flex-basis: 100%;
+    }
+  }
+}
+@container game-column (min-width: 880px) {
+  [data-game-fixed] [data-game-information] > [data-game-slot="history"] {
+    overflow: hidden auto;
+    & > section {
+      min-height: 3.5rem;
     }
   }
 }
