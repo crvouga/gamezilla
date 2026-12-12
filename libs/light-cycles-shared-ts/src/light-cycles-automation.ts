@@ -34,7 +34,8 @@ export function lightCyclesAutomation(
       const input = parseLightCyclesInput(value);
       if (input === null)
         throw new Error('Invalid automated Light Cycles turn');
-      await ui.get(`${board}-${side}-pad-${input.heading}`).tap();
+      const index = ['white', 'black', 'red', 'blue'].indexOf(side);
+      await ui.get(`${board}-arena-steer-${index}-${input.heading}`).tap();
     },
   };
 }

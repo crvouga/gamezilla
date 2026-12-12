@@ -1,6 +1,7 @@
 import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { SimulationContext } from '@pkgs/turn-game-shared-ts/simulation';
 import type { LightCyclesConfig } from './light-cycles-config';
+import { gateExit } from './light-cycles-course';
 import {
   type LightCyclesHeading,
   legalHeadings,
@@ -48,7 +49,7 @@ function headingScore(
   heading: LightCyclesHeading,
   context: ScoreContext
 ): number {
-  const target = stepCell(rider, heading);
+  const target = gateExit(state, stepCell(rider, heading));
   const index = openCellIndex(state, target);
   if (index === null) return -1;
   const space =

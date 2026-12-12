@@ -1,24 +1,18 @@
+import { t } from '@lingui/core/macro';
+import { VisuallyHidden } from '@pkgs/ui-root-client-ts/visually-hidden';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
 import { createMemo, createSignal, createUniqueId, For, Show } from 'solid-js';
 import {
-  ArenaInspection,
   ArenaSurface,
   controlledSlots,
-  RiderCameraPicker,
   trailArenaInput,
 } from '../trail-arena-input';
-import {
-  type ArenaCamera,
-  FIT,
-  FOLLOW_ZOOM,
-  followAxis,
-  inspectionCamera,
-  trailShapes,
-} from './geometry';
+import { FOLLOW_ZOOM, followAxis, trailShapes } from './geometry';
 import {
   ArenaOverlay,
   ArenaPatterns,
+  CourseMarkers,
   CrashMarker,
   RiderHead,
   TrailPath,
@@ -27,7 +21,6 @@ import styles from './trail-arena.module.css';
 import {
   TRAIL_RIDER_INDICES,
   type TrailArenaProps,
-  type TrailRider,
   type TrailRiderIndex,
 } from './types';
 
@@ -68,10 +61,12 @@ function arenaShape(width: number, height: number, room: number) {
  */
 export function TrailArena(props: TrailArenaProps): JSX.Element {
   const arenaId = `trail-arena-${createUniqueId()}`;
-  const [camera, setCamera] = createSignal(FIT);
-  const controller = inspectionCamera(setCamera);
   const follow = riderCamera(props);
-  const input = trailArenaInput(props);
+  const origin = followOrigin(props, follow);
+  const input = trailArenaInput(props, {
+    followed: () => follow.rider()?.index,
+    select: follow.select,
+  });
   const interactive = () => props.enabled && controlledSlots(props) > 0;
   return (
     <ArenaSurface
@@ -83,9 +78,8 @@ export function TrailArena(props: TrailArenaProps): JSX.Element {
       style={arenaShape(props.width, props.height, wallRoom(props))}
       data-interactive={String(interactive())}
       data-dimmed={String(props.dimmed === true)}
-      data-zoom={zoomOf(follow, camera())}
+      data-shared={controlledSlots(props) > 1 ? '' : undefined}
       data-round={props.round}
-      data-clear-corner={clearCorner(props, follow.rider())}
       data-follow={follow.rider()?.index ?? 'arena'}
       data-width={props.width}
       data-height={props.height}
@@ -95,95 +89,70 @@ export function TrailArena(props: TrailArenaProps): JSX.Element {
       {...dataAttrs({ component: 'TrailArena', testid: props.testId })}
       role="application"
       aria-label={props.label}
-      aria-describedby={props.instructionsId}
-      tabindex={interactive() ? 0 : -1}
+      aria-describedby={
+        props.round === undefined
+          ? props.instructionsId
+          : `${props.instructionsId} ${arenaId}-help`
+      }
+      tabindex={interactive() || props.round !== undefined ? 0 : -1}
       onKeyDown={input.keyDown}
       onPointerDown={input.pointerDown}
       onPointerMove={input.pointerMove}
       onPointerUp={input.pointerUp}
       onPointerCancel={input.pointerUp}
       onLostPointerCapture={input.pointerUp}
+      onBlur={input.clear}
     >
-      <ArenaBody
+      <Drawing
         board={props}
         arenaId={arenaId}
-        camera={camera()}
-        controller={controller}
         follow={follow}
-        interactive={interactive()}
+        input={input}
+        origin={origin}
       />
     </ArenaSurface>
   );
 }
 
-function zoomOf(follow: RiderCamera, camera: ArenaCamera): number {
-  return follow.rider() ? FOLLOW_ZOOM : camera.zoom;
-}
-
-function clearCorner(
-  board: TrailArenaProps,
-  rider: TrailRider | undefined
-): 'right' | undefined {
-  if (rider === undefined) return undefined;
-  return rider.x >= board.width / 2 && rider.y < 5 ? 'right' : undefined;
-}
-
-type RiderCamera = ReturnType<typeof riderCamera>;
-
-function mountedDrawing(drawing: SVGSVGElement | undefined): SVGSVGElement {
-  if (drawing === undefined)
-    throw new Error('The arena drawing is not mounted.');
-  return drawing;
-}
-
-function ArenaBody(props: {
+function Drawing(props: {
   board: TrailArenaProps;
   arenaId: string;
-  camera: ArenaCamera;
-  controller: ReturnType<typeof inspectionCamera>;
   follow: RiderCamera;
-  interactive: boolean;
+  input: ReturnType<typeof trailArenaInput>;
+  origin: ReturnType<typeof followOrigin>;
 }) {
-  let drawing: SVGSVGElement | undefined;
   return (
     <>
       <svg
-        ref={(element) => {
-          drawing = element;
-        }}
         class={styles['drawing']}
         data-testid={`${props.board.testId}-drawing`}
-        viewBox={arenaBox(
-          props.board,
-          props.follow.rider() ? FIT : props.camera
-        )}
+        viewBox={arenaBox(props.board)}
         preserveAspectRatio="xMidYMid meet"
-        aria-hidden="true"
+        aria-hidden={props.board.round === undefined ? 'true' : undefined}
       >
-        <TrackedField
-          board={props.board}
-          follow={props.follow}
-          arenaId={props.arenaId}
-        />
+        <g
+          data-follow-field={props.origin() ? '' : undefined}
+          class={
+            props.origin()?.jump === false
+              ? styles['followingField']
+              : undefined
+          }
+          style={{ transform: props.origin()?.transform }}
+        >
+          <ArenaField
+            board={props.board}
+            arenaId={props.arenaId}
+            followed={props.follow.rider()?.index}
+            toggle={props.input.toggle}
+          />
+        </g>
       </svg>
-      <Show
-        when={
-          props.board.inspectable && !props.interactive && !props.follow.rider()
-        }
-      >
-        <ArenaInspection
-          drawing={() => mountedDrawing(drawing)}
-          camera={props.camera}
-          controller={props.controller}
-        />
+      <Show when={props.board.round !== undefined}>
+        <VisuallyHidden id={`${props.arenaId}-help`}>
+          {t`Tap a rider or press Enter on it to toggle follow.`}
+        </VisuallyHidden>
+        <SpokenTurns board={props.board} />
       </Show>
-      <ArenaPicker
-        board={props.board}
-        camera={props.camera}
-        controller={props.controller}
-        follow={props.follow}
-        drawing={() => drawing}
-      />
       <TouchRegions
         regions={props.board.touchRegions}
         testId={props.board.testId}
@@ -192,41 +161,12 @@ function ArenaBody(props: {
     </>
   );
 }
-
-function ArenaPicker(props: {
-  board: TrailArenaProps;
-  camera: ArenaCamera;
-  controller: ReturnType<typeof inspectionCamera>;
-  follow: RiderCamera;
-  drawing: () => SVGSVGElement | undefined;
-}) {
-  const choose = (target: TrailRiderIndex | 'arena' | 'free') => {
-    props.follow.select(target === 'free' ? 'arena' : target);
-    props.controller.fit();
-    if (target === 'free') props.controller.scale(2);
-    if (controlledSlots(props.board) > 0)
-      props.drawing()?.parentElement?.focus({ preventScroll: true });
-  };
-  return (
-    <Show when={props.board.round !== undefined}>
-      <RiderCameraPicker
-        riders={props.board.riders}
-        inspectable={props.board.inspectable === true}
-        selected={String(
-          props.follow.rider()?.index ??
-            (props.camera.zoom > 1 ? 'free' : 'arena')
-        )}
-        choose={choose}
-      />
-    </Show>
-  );
-}
-
-function arenaBox(board: TrailArenaProps, camera: ArenaCamera) {
+type RiderCamera = ReturnType<typeof riderCamera>;
+function arenaBox(board: TrailArenaProps) {
   const margin = wallRoom(board);
   const width = board.width + 2 * margin;
   const height = board.height + 2 * margin;
-  return `${camera.x * width - margin} ${camera.y * height - margin} ${width / camera.zoom} ${height / camera.zoom}`;
+  return `${-margin} ${-margin} ${width} ${height}`;
 }
 
 function riderCamera(props: TrailArenaProps) {
@@ -256,61 +196,55 @@ function riderCamera(props: TrailArenaProps) {
   };
 }
 
-function TrackedField(props: {
-  board: TrailArenaProps;
-  follow: ReturnType<typeof riderCamera>;
-  arenaId: string;
-}) {
-  return (
-    <Show
-      when={props.follow.session()}
-      keyed
-      fallback={<ArenaField board={props.board} arenaId={props.arenaId} />}
-    >
-      {(_session) => (
-        <FollowingField
-          board={props.board}
-          rider={props.follow.rider}
-          arenaId={props.arenaId}
-        />
-      )}
-    </Show>
-  );
-}
-
-function FollowingField(props: {
-  board: TrailArenaProps;
-  rider: () => TrailArenaProps['riders'][number] | undefined;
-  arenaId: string;
-}) {
-  const margin = () => wallRoom(props.board);
-  const origin = createMemo<{ x: number; y: number }>((previous) => {
-    const rider = props.rider();
-    const axis = (cell: number, size: number, prior?: number) =>
-      followAxis(cell + 0.5 + margin(), size + 2 * margin(), prior);
+function followOrigin(board: TrailArenaProps, follow: RiderCamera) {
+  type Tracking = {
+    x: number;
+    y: number;
+    session: string;
+    jump: boolean;
+    transform: string;
+  };
+  return createMemo<Tracking | undefined>((previous) => {
+    const session = follow.session();
+    const rider = follow.rider();
+    if (!session || !rider) return;
+    const margin = wallRoom(board);
+    const width = board.width + 2 * margin,
+      height = board.height + 2 * margin;
+    const prior = previous?.session === session ? previous : undefined;
+    const axis = (cell: number, size: number, last?: number) =>
+      followAxis(
+        cell + 0.5 + margin,
+        size,
+        last === undefined ? undefined : last * size
+      );
+    const x = axis(rider.x, width, prior?.x),
+      y = axis(rider.y, height, prior?.y);
+    const jump =
+      !prior ||
+      Math.abs(x - prior.x * width) > 2 ||
+      Math.abs(y - prior.y * height) > 2;
+    const offset = (v: number) => (FOLLOW_ZOOM - 1) * margin - v * FOLLOW_ZOOM;
     return {
-      x: axis(rider?.x ?? 0, props.board.width, previous?.x),
-      y: axis(rider?.y ?? 0, props.board.height, previous?.y),
+      session,
+      x: x / width,
+      y: y / height,
+      jump,
+      transform: `matrix(${FOLLOW_ZOOM},0,0,${FOLLOW_ZOOM},${offset(x)},${offset(y)})`,
     };
   });
-  const offset = (v: number) => (FOLLOW_ZOOM - 1) * margin() - v * FOLLOW_ZOOM;
-  return (
-    <g
-      data-follow-field=""
-      class={styles['followingField']}
-      style={{
-        transform: `matrix(${FOLLOW_ZOOM},0,0,${FOLLOW_ZOOM},${offset(origin().x)},${offset(origin().y)})`,
-      }}
-    >
-      <ArenaField board={props.board} arenaId={props.arenaId} />
-    </g>
-  );
 }
 
-function ArenaField(props: { board: TrailArenaProps; arenaId: string }) {
+type FocusProps = {
+  followed: TrailRiderIndex | undefined;
+  toggle: (index: TrailRiderIndex) => void;
+};
+type FieldProps = FocusProps & { board: TrailArenaProps; arenaId: string };
+function ArenaField(props: FieldProps) {
   const ground = () => groundRoom(props.board);
+  const cells = createMemo(() => props.board.cells);
   const shapes = createMemo(() =>
-    trailShapes(props.board.cells, props.board.width, props.board.height)
+    trailShapes(cells(), props.board.width, props.board.height)
   );
   return (
     <>
@@ -331,12 +265,8 @@ function ArenaField(props: { board: TrailArenaProps; arenaId: string }) {
         rx="0.5"
         fill={`url(#${props.arenaId}-grid)`}
       />
-      <Show when={props.board.touchRegions}>
-        <path
-          class={styles['touchDivider']}
-          d={`M ${props.board.width / 2} ${-ground()} V ${props.board.height + ground()}`}
-        />
-      </Show>
+      <CourseMarkers arenaId={props.arenaId} board={props.board} />
+      <TouchDivider board={props.board} ground={ground()} />
       <For each={TRAIL_RIDER_INDICES}>
         {(index) => (
           <TrailPath
@@ -357,6 +287,9 @@ function ArenaField(props: { board: TrailArenaProps; arenaId: string }) {
         rx="0.5"
       />
       <Markers
+        followed={props.followed}
+        toggle={props.toggle}
+        focusable={props.board.round !== undefined}
         riders={props.board.riders}
         crashes={props.board.crashes}
         counts={(index) => shapes()[index]?.count ?? 0}
@@ -367,18 +300,23 @@ function ArenaField(props: { board: TrailArenaProps; arenaId: string }) {
   );
 }
 
-function Markers(props: {
-  riders: TrailArenaProps['riders'];
-  crashes: TrailArenaProps['crashes'];
-  counts: (index: TrailRiderIndex) => number;
-  scale: number;
-  testId: string;
-}): JSX.Element {
+function Markers(
+  props: FocusProps & {
+    focusable: boolean;
+    riders: TrailArenaProps['riders'];
+    crashes: TrailArenaProps['crashes'];
+    counts: (index: TrailRiderIndex) => number;
+    scale: number;
+    testId: string;
+  }
+): JSX.Element {
   return (
     <>
       <For keyed={false} each={props.riders}>
         {(rider) => (
           <RiderHead
+            focused={props.followed === rider().index}
+            toggle={props.focusable ? props.toggle : undefined}
             rider={rider()}
             trailCount={props.counts(rider().index)}
             scale={props.scale}
@@ -420,5 +358,48 @@ function TouchRegions(props: {
         </div>
       )}
     </Show>
+  );
+}
+
+function TouchDivider(props: { board: TrailArenaProps; ground: number }) {
+  return (
+    <Show when={props.board.touchRegions}>
+      <path
+        class={styles['touchDivider']}
+        d={`M ${props.board.width / 2} ${-props.ground} V ${props.board.height + props.ground}`}
+      />
+    </Show>
+  );
+}
+
+function SpokenTurns(props: { board: TrailArenaProps }) {
+  return (
+    <VisuallyHidden>
+      <For keyed={false} each={props.board.riders}>
+        {(read) => (
+          <Show
+            when={
+              props.board.enabled && read().alive && read().controlSlot !== null
+            }
+          >
+            <For each={['up', 'right', 'down', 'left'] as const}>
+              {(heading) => (
+                <button
+                  onPointerDown={(event) => event.stopPropagation()}
+                  type="button"
+                  tabindex={-1}
+                  data-testid={`${props.board.testId}-steer-${read().index}-${heading}`}
+                  onClick={() => {
+                    const slot = read().controlSlot;
+                    if (slot !== null && props.board.enabled && read().alive)
+                      props.board.onDirection(heading, slot);
+                  }}
+                >{t`Steer ${read().label} ${heading}`}</button>
+              )}
+            </For>
+          </Show>
+        )}
+      </For>
+    </VisuallyHidden>
   );
 }
