@@ -43,3 +43,5 @@ export const CAT_AND_TOE = boardWith([
   { from: 'g8', letters: 'CAT' },
   { from: 'i8', letters: 'TOE', down: true },
 ]);
+
+export const CAT_AND_TOE_MOVES: readonly string[] = ['CAT g8 10', 'TOE i9 4'];

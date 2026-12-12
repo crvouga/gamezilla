@@ -13,7 +13,9 @@ import type { Meta, StoryObj } from 'storybook-solidjs-vite';
 import { expectBlankTargets } from './word-tiles-blank-geometry.example';
 import { WordTilesBoardView } from './word-tiles-board-view';
 import {
+  boardWith,
   CAT_AND_TOE,
+  CAT_AND_TOE_MOVES,
   STORY_LEXICON,
   STORY_LEXICON_KEY,
 } from './word-tiles-board-view.example';
@@ -37,9 +39,19 @@ const RACK = '11,0,82,98,25,77,69';
 const LATER_RACK = '59,17,70,80,36,53,99';
 const MID_GAME = table({
   board: CAT_AND_TOE,
-  scores: [10, 3],
+  scores: [10, 4],
   bag: 81,
 });
+const MID_GAME_TABLE = {
+  table: { turn: 'white', moves: CAT_AND_TOE_MOVES } satisfies GameTableStory,
+};
+const WATCHING_RED = {
+  table: {
+    viewer: null,
+    turn: 'red',
+    moves: CAT_AND_TOE_MOVES,
+  } satisfies GameTableStory,
+};
 
 const meta = {
   id: 'screens-games-word-tiles-board',
@@ -94,6 +106,7 @@ export const FourPlayerMatch: Story = {
 /** Mid-game on the person's turn: words on the board, a fresh rack. */
 export const YourTurn: Story = {
   args: { position: MID_GAME, hand: LATER_RACK, lastAction: 'play:i9O.i10E' },
+  parameters: MID_GAME_TABLE,
   play: async ({ canvasElement }) => {
     const board = within(canvasElement);
     await expect(
@@ -110,17 +123,34 @@ export const YourTurn: Story = {
 /** Teal is playing: the rack shows, but nothing can be sent. */
 export const WaitingForOpponent: Story = {
   args: {
-    position: table({ board: CAT_AND_TOE, scores: [10, 3], turn: 1 }),
+    position: table({
+      board: CAT_AND_TOE,
+      scores: [10, 4],
+      bag: 81,
+      turn: 1,
+      scoreless: 1,
+    }),
     hand: LATER_RACK,
     interactive: false,
   },
-  parameters: { table: { turn: 'black' } satisfies GameTableStory },
+  parameters: {
+    table: {
+      turn: 'black',
+      moves: [...CAT_AND_TOE_MOVES, 'pass'],
+    } satisfies GameTableStory,
+  },
 };
 
 /** A watcher sees the board and is told racks stay private. */
 export const Watching: Story = {
   args: { position: MID_GAME, hand: null, interactive: false },
-  parameters: { table: { viewer: null, turn: 'white' } },
+  parameters: {
+    table: {
+      viewer: null,
+      turn: 'white',
+      moves: CAT_AND_TOE_MOVES,
+    } satisfies GameTableStory,
+  },
 };
 
 /** The word list would not load here: the board offers loading it again. */
@@ -139,14 +169,14 @@ export const ThreePlayers: Story = {
     position: encodePosition({
       ...newPosition(3, STORY_LEXICON_KEY),
       board: CAT_AND_TOE,
-      scores: [10, 3, 0],
+      scores: [10, 4, 0],
       bag: 74,
       turn: 2,
     }),
     hand: null,
     interactive: false,
   },
-  parameters: { table: { viewer: null, turn: 'red' } },
+  parameters: WATCHING_RED,
 };
 
 /** Four seats: every rack's count beside its seat, one board between them. */
@@ -155,22 +185,25 @@ export const FourPlayers: Story = {
     position: encodePosition({
       ...newPosition(4, STORY_LEXICON_KEY),
       board: CAT_AND_TOE,
-      scores: [10, 3, 0, 0],
+      scores: [10, 4, 0, 0],
       bag: 67,
       turn: 2,
     }),
     hand: null,
     interactive: false,
   },
-  parameters: { table: { viewer: null, turn: 'red' } },
+  parameters: WATCHING_RED,
 };
 
-/** Amber used the last tile with the bag empty: the game is over. */
+/** Amber played her last tile with the bag empty: the game is over, and Teal's two tiles count against Teal and go to Amber. */
 export const GameOver: Story = {
   args: {
     position: table({
-      board: CAT_AND_TOE,
-      scores: [187, 154],
+      board: boardWith([
+        { from: 'g8', letters: 'CATS' },
+        { from: 'i8', letters: 'TOE', down: true },
+      ]),
+      scores: [20, 2],
       racks: [0, 2],
       bag: 0,
       turn: 1,
@@ -182,6 +215,7 @@ export const GameOver: Story = {
   parameters: {
     table: {
       ending: { winner: 'white', reason: 'rack emptied' },
+      moves: [...CAT_AND_TOE_MOVES, 'CATS j8 8'],
     } satisfies GameTableStory,
   },
 };
@@ -288,6 +322,7 @@ export const BlankLetterPicker: Story = {
  */
 export const ChoosingTilesToExchange: Story = {
   args: { position: MID_GAME },
+  parameters: MID_GAME_TABLE,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await userEvent.click(canvas.getByTestId('game-session-board-more'));
@@ -308,12 +343,18 @@ export const BagEmpty: Story = {
   args: {
     position: table({
       board: CAT_AND_TOE,
-      scores: [176, 168],
+      scores: [10, 4],
       racks: [4, 3],
       bag: 0,
       scoreless: 2,
     }),
     hand: '17,70,36,53',
+  },
+  parameters: {
+    table: {
+      turn: 'white',
+      moves: [...CAT_AND_TOE_MOVES, 'pass', 'pass'],
+    } satisfies GameTableStory,
   },
 };
 
@@ -343,6 +384,7 @@ export const CheckingWords: Story = {
 /** More actions open under the row: undo and redo, passing and exchanging. */
 export const MoreActions: Story = {
   args: { position: MID_GAME },
+  parameters: MID_GAME_TABLE,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await userEvent.click(await canvas.findByTestId('game-session-board-more'));

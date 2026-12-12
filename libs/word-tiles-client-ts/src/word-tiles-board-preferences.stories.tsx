@@ -1,4 +1,7 @@
-import { boardArgs } from '@libs/game-session-client-ts/game-frame-table.example';
+import {
+  boardArgs,
+  type GameTableStory,
+} from '@libs/game-session-client-ts/game-frame-table.example';
 import {
   encodePosition,
   newPosition,
@@ -14,6 +17,7 @@ import {
 } from './word-tiles-board-view';
 import {
   CAT_AND_TOE,
+  CAT_AND_TOE_MOVES,
   STORY_LEXICON,
   STORY_LEXICON_KEY,
 } from './word-tiles-board-view.example';
@@ -23,7 +27,7 @@ const VALUE = asKeyword('ui.prefs/value');
 const MID_GAME = encodePosition({
   ...newPosition(2, STORY_LEXICON_KEY),
   board: CAT_AND_TOE,
-  scores: [10, 3],
+  scores: [10, 4],
   bag: 81,
 });
 
@@ -47,7 +51,11 @@ const meta = {
   title: 'Screens/Space/Boards/Word Tiles/Preferences',
   component: WordTilesBoardView,
   tags: ['autodocs'],
-  parameters: { appRouter: true, controls: { disable: true } },
+  parameters: {
+    appRouter: true,
+    controls: { disable: true },
+    table: { turn: 'white', moves: CAT_AND_TOE_MOVES } satisfies GameTableStory,
+  },
   args: {
     ...boardArgs(MID_GAME, {
       interactive: true,
