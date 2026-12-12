@@ -12,6 +12,7 @@ import {
 import type { JSX } from '@solidjs/web';
 import { createMemo, Show } from 'solid-js';
 import { nextPackAfter } from './content-packs';
+import { PackPlayFailure } from './pack-play-failure';
 import { useContentPlay } from './use-content-play';
 
 export function useNextPuzzle(
@@ -101,25 +102,31 @@ export function ContentAttemptNextButton(props: {
     () => props.complete
   );
   return (
-    <Show when={next()}>
-      {(item) => (
-        <Button
-          title={t`Next puzzle`}
-          icon={ArrowRightIcon}
-          aria-label={t`Next puzzle: ${item().title}`}
-          intent="primary"
-          variant="solid"
-          size="md"
-          keyHint="N"
-          shortcuts={NEXT_PUZZLE_SHORTCUTS}
-          disabled={player.starting() !== null}
-          onClick={() =>
-            player.play(item().revisionId, props.attempt.pack_revision_id)
-          }
-          dataSet={{ testid: 'content-board-next-puzzle' }}
-        />
-      )}
-    </Show>
+    <>
+      <Show when={next()}>
+        {(item) => (
+          <Button
+            title={t`Next puzzle`}
+            icon={ArrowRightIcon}
+            aria-label={t`Next puzzle: ${item().title}`}
+            intent="primary"
+            variant="solid"
+            size="md"
+            keyHint="N"
+            shortcuts={NEXT_PUZZLE_SHORTCUTS}
+            disabled={player.starting() !== null}
+            onClick={() =>
+              player.play(item().revisionId, props.attempt.pack_revision_id)
+            }
+            dataSet={{ testid: 'content-board-next-puzzle' }}
+          />
+        )}
+      </Show>
+      <PackPlayFailure
+        failure={player.failure()?.message ?? null}
+        onRetry={player.retry}
+      />
+    </>
   );
 }
 
@@ -218,6 +225,7 @@ export function ContentAttemptNext(props: {
             fullWidth
             keyHint="N"
             shortcuts={NEXT_PUZZLE_SHORTCUTS}
+            disabled={player.starting() !== null}
             onClick={() =>
               player.play(item().revisionId, props.attempt.pack_revision_id)
             }
@@ -225,6 +233,10 @@ export function ContentAttemptNext(props: {
           />
         )}
       </Show>
+      <PackPlayFailure
+        failure={player.failure()?.message ?? null}
+        onRetry={player.retry}
+      />
       <Show when={packCompleted()}>
         <NextPackButton />
       </Show>
