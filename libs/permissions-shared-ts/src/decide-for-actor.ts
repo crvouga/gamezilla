@@ -9,7 +9,7 @@ import type { AccessScope } from './access-scope';
 import type { AppGrantKey, AppLimit, AppPolicyKey } from './permission-catalog';
 import type { AccessIdentity, AccessReader } from './read-access';
 import { readAccess } from './read-access';
-import { resolveResourceRoles } from './resource-roles';
+import { resolveScopedSubject } from './resource-roles';
 
 export function decideGrant(args: {
   readonly actorId: string;
@@ -18,12 +18,7 @@ export function decideGrant(args: {
   readonly key: AppGrantKey;
   readonly scope?: AccessScope | undefined;
 }): Decision {
-  const subject = resolveSubject(
-    args.policy,
-    args.facts,
-    resolveResourceRoles(args.actorId, args.scope)
-  );
-  return decide(args.policy, subject, args.key);
+  return decide(args.policy, resolveScopedSubject(args), args.key);
 }
 
 export async function decideForActor(
@@ -86,4 +81,29 @@ export async function decideLimitForActor(
   const policy = policyAt(access.policy, args.clientAtMs);
   const subject = resolveSubject(policy, access.facts, []);
   return decideLimit(policy, subject, args.limit, args.used);
+}
+
+export type ScopedDecider = (
+  key: AppGrantKey,
+  scope?: AccessScope | undefined
+) => Decision;
+
+export async function scopedDeciderForActor(
+  db: AccessReader,
+  args: {
+    readonly identity: AccessIdentity;
+    readonly nowMs: number;
+    readonly clientAtMs: number;
+  }
+): Promise<ScopedDecider> {
+  const access = await readAccess(db, args.identity, args.nowMs);
+  const policy = policyAt(access.policy, args.clientAtMs);
+  return (key, scope) =>
+    decideGrant({
+      actorId: args.identity.actorId,
+      policy,
+      facts: access.facts,
+      key,
+      scope,
+    });
 }

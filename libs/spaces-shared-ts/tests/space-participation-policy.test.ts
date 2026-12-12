@@ -1,21 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 
-import {
-  decideJoin,
-  isSpaceHostActor,
-} from '@libs/spaces-shared-ts/space-participation-policy';
-
-const base = {
-  visibility: 'public' as const,
-  hostId: 'host-device',
-  hostAccountId: 'host-acct',
-  hostMemberId: 'host-acct',
-  viewerAccountId: 'guest-acct',
-  viewerDeviceId: 'guest-device',
-  viewerMemberId: 'guest-acct',
-  hasSpaceUser: false,
-  isFriendOfHost: false,
-};
+import { isSpaceHostActor } from '@libs/spaces-shared-ts/space-participation-policy';
 
 describe('host identity drift', () => {
   test('host account owns the space after its member id drifted to a device id', () => {
@@ -31,33 +16,29 @@ describe('host identity drift', () => {
     ).toBe(true);
   });
 
-  test('creating device may join private space when member id drifted', () => {
+  test('the creating device stays the host when the member id drifted', () => {
     expect(
-      decideJoin({
-        ...base,
-        visibility: 'private',
+      isSpaceHostActor({
         hostId: 'dev-anon',
         hostMemberId: 'dev-anon',
         hostAccountId: null,
-        viewerAccountId: 'host-acct',
-        viewerMemberId: 'host-acct',
-        viewerDeviceId: 'dev-anon',
+        memberId: 'host-acct',
+        accountId: 'host-acct',
+        deviceId: 'dev-anon',
       })
-    ).toEqual({ allowed: true, reason: 'host' });
+    ).toBe(true);
   });
 
-  test('host account may join private space when member id drifted', () => {
+  test('the host account stays the host when the member id drifted', () => {
     expect(
-      decideJoin({
-        ...base,
-        visibility: 'private',
+      isSpaceHostActor({
         hostId: 'other-device',
         hostMemberId: 'dev-anon',
         hostAccountId: 'host-acct',
-        viewerAccountId: 'host-acct',
-        viewerMemberId: 'host-acct',
-        viewerDeviceId: 'host-device-2',
+        memberId: 'host-acct',
+        accountId: 'host-acct',
+        deviceId: 'host-device-2',
       })
-    ).toEqual({ allowed: true, reason: 'host' });
+    ).toBe(true);
   });
 });

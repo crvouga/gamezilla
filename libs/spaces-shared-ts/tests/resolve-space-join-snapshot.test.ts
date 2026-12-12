@@ -11,11 +11,7 @@ function input(
     row,
     linkAnswered: true,
     online: true,
-    hasSpaceUser: true,
-    isFriendOfHost: false,
-    viewerAccountId: 'account',
-    viewerMemberId: 'account',
-    viewerDeviceId: 'device',
+    mayJoin: true,
   };
 }
 
@@ -70,11 +66,7 @@ describe('resolveSpaceJoinSnapshot', () => {
         host_account_id: 'alice',
         visibility: 'private',
       }),
-      hasSpaceUser: false,
-      isFriendOfHost: false,
-      viewerAccountId: 'bob',
-      viewerMemberId: 'bob',
-      viewerDeviceId: 'bob-device',
+      mayJoin: false,
     });
     expect(snapshot).toEqual({ status: 'unavailable' });
   });

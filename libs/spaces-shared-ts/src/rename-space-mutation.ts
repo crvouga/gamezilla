@@ -3,11 +3,8 @@ import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import { defineMutation } from '@pkgs/sync-engine-shared-ts/define-mutation';
 
-import {
-  memberId,
-  requireSpacePermission,
-  spaceIdArgs,
-} from './space-mutation-helpers';
+import { memberId, spaceIdArgs } from './space-mutation-helpers';
+import { requireSpacePermission } from './space-permission';
 export const renameSpaceMutation = defineMutation({
   name: 'renameSpace',
   args: spaceIdArgs.extend({ title: userTextArg('spaceTitle') }),

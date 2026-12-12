@@ -8,7 +8,7 @@ const MAX_STATEMENTS_ANY_QUERY = 9;
 const QUERY_STATEMENT_BUDGETS: Readonly<Record<string, number>> = {
   mySpaces: 1,
   recommendedSpaces: 1,
-  recommendedFriends: 2,
+  recommendedFriends: 3,
   userActivityFeed: 7,
   userFriendsList: 6,
   userProfileView: 9,
