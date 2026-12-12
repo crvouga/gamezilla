@@ -278,6 +278,18 @@ function CoachSettings(props: {
   );
 }
 
+/**
+ * The coach's portrait paired with its speech bubble. It speaks through the
+ * ambient `CoachVoiceProvider`, or the `speaker` given for a standalone
+ * preview. When it can speak, pressing the portrait opens Coach settings,
+ * where the coach is muted; otherwise the portrait is decorative.
+ *
+ * @example
+ * ```tsx
+ * <SpeakingAvatar message="Your move" />
+ * <SpeakingAvatar message="That wins the queen!" mood="delighted" />
+ * ```
+ */
 export function SpeakingAvatar(props: SpeakingAvatarProps): JSX.Element {
   const rest = speakingAvatarRest(props);
   const { t } = useLingui();
