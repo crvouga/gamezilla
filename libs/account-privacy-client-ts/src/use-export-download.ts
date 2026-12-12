@@ -52,6 +52,6 @@ export function useExportDownload(
     const detail = current?.export_detail;
     return summary && detail
       ? { kind: 'ready', summary, detail }
-      : { kind: 'none' };
+      : { kind: 'arriving' };
   });
 }
