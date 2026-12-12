@@ -32,7 +32,6 @@ import {
   CardTableContext,
   ConfirmSlot,
   Pile,
-  SeatFocus,
   TrickStep,
 } from './table-context';
 
@@ -79,7 +78,6 @@ export type CardTableAction = {
 export type CardTableProps = {
   readonly label: string;
   readonly hearts?: {
-    focus: (name: string) => string;
     remove: (name: string) => string;
     confirm: CardTableAction | undefined;
     pile:
@@ -94,13 +92,7 @@ export type CardTableProps = {
           hint: string;
         }
       | undefined;
-    fit: string;
-    input: {
-      view: () => { x: number; y: number; scale: number };
-      bind: (element: HTMLElement) => void;
-      focus: (element: HTMLElement) => void;
-      reset: () => void;
-    };
+    input: { bind: (element: HTMLElement) => void };
   };
   /** Disclosure label for the player table while passing on short phones. */
   readonly tableSummary?: string | undefined;
@@ -169,11 +161,7 @@ function CardFace(props: { card: CardTableCard }): JSX.Element {
   );
 }
 
-function Seat(props: {
-  hearts: HeartsControls | undefined;
-  seat: () => CardTableSeat;
-  trick: boolean;
-}) {
+function Seat(props: { seat: () => CardTableSeat; trick: boolean }) {
   const seat = () => props.seat();
   return (
     <section
@@ -187,9 +175,6 @@ function Seat(props: {
       aria-label={seat().name}
       aria-current={seat().active ? 'step' : undefined}
     >
-      <Show when={props.hearts}>
-        {(controls) => <SeatFocus controls={controls()} seat={seat()} />}
-      </Show>
       <Show
         when={seat().player}
         fallback={<span class={styles['name']}>{seat().name}</span>}
@@ -605,14 +590,6 @@ function requireSeat(
   return seat;
 }
 
-function heartsPan(hearts: HeartsControls): JSX.CSSProperties {
-  return {
-    '--hearts-pan-x': `${hearts.input.view().x * 100}%`,
-    '--hearts-pan-y': `${hearts.input.view().y * 100}%`,
-    '--hearts-scale': String(hearts.input.view().scale),
-  };
-}
-
 function TableFelt(props: CardTableProps): JSX.Element {
   const seatIds = createMemo(() => props.seats.map((seat) => seat.testId));
   const seatsById = createMemo(
@@ -629,7 +606,6 @@ function TableFelt(props: CardTableProps): JSX.Element {
       <For each={seatIds()}>
         {(id) => (
           <Seat
-            hearts={props.hearts}
             seat={() => requireSeat(seatsById(), id)}
             trick={props.trick === true}
           />
@@ -683,10 +659,7 @@ export function CardTable(props: CardTableProps): JSX.Element {
         summary={props.tableSummary}
         testId={props.testId}
       >
-        <div
-          data-hearts-viewport={props.hearts ? '' : undefined}
-          style={props.hearts && heartsPan(props.hearts)}
-        >
+        <div data-hearts-viewport={props.hearts ? '' : undefined}>
           <TableFelt {...props} />
           <Show when={props.hearts}>
             {(controls) => <Pile hearts={controls()} />}

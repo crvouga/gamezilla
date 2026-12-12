@@ -350,8 +350,6 @@ export function HeartsBoard(props: GameBoardProps): JSX.Element {
     <CardTable
       hearts={{
         input,
-        focus: (name: string) => t`Focus on ${name}`,
-        fit: t`Fit table`,
         remove: (name: string) => t`Remove ${name} from pass`,
         confirm: review.reviewing() ? undefined : table.confirmAction(),
         pile: review.pile(),

@@ -35,15 +35,9 @@
 [data-hearts-viewport] {
   overflow: clip;
   border-radius: var(--ui-radius-sheet);
-  touch-action: none;
-}
-[data-hearts-viewport] > [data-table-felt] {
-  transform-origin: top left;
-  transform: translate(var(--hearts-pan-x), var(--hearts-pan-y))
-    scale(var(--hearts-scale));
 }
 [data-hearts-table] button[data-card] {
-  touch-action: none;
+  touch-action: pinch-zoom;
 }
 [data-hearts-table] button[data-picked-up] {
   z-index: 3;
@@ -378,17 +372,11 @@
   transition: none;
 }
 [data-hearts-viewport],
-[data-hearts-viewport] section,
 [data-hearts-viewport] div[data-trick] {
   position: relative;
 }
 [data-hearts-viewport]
-  :is(
-    [data-seat-focus],
-    [data-return-card],
-    [data-confirm-slot],
-    [data-trick-step]
-  ) {
+  :is([data-return-card], [data-confirm-slot], [data-trick-step]) {
   position: absolute;
   inset: 0;
   z-index: 1;
@@ -400,18 +388,8 @@
   cursor: pointer;
   padding: 0;
 }
-[data-hearts-viewport] [data-seat-focus] {
-  cursor: zoom-in;
-}
-[data-hearts-viewport] [data-component="GameTableSeat"] button {
-  position: relative;
-  z-index: 2;
-}
 [data-hearts-viewport]
-  :is([data-seat-focus], [data-return-card], [data-trick-step]):is(
-    :hover,
-    :focus-visible
-  ),
+  :is([data-return-card], [data-trick-step]):is(:hover, :focus-visible),
 [data-hearts-viewport] [data-confirm-slot]:enabled {
   outline: 2px solid var(--deck-trim);
   outline-offset: -2px;

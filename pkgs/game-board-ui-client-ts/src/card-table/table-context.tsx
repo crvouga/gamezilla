@@ -7,7 +7,7 @@ import type { JSX } from '@solidjs/web';
 import { Button as SdkButton } from '@ui-sdk/solid/button';
 import { children, Show } from 'solid-js';
 import { GameDisclosure } from '../game-disclosure';
-import type { CardTableAction, CardTableProps, CardTableSeat } from './index';
+import type { CardTableAction, CardTableProps } from './index';
 
 type HeartsControls = NonNullable<CardTableProps['hearts']>;
 
@@ -37,29 +37,6 @@ export function CardTableContext(props: {
         {content()}
       </GameDisclosure>
     </Show>
-  );
-}
-
-export function SeatFocus(props: {
-  controls: HeartsControls;
-  seat: CardTableSeat;
-}) {
-  const cue = useUiCue();
-  const label = () =>
-    props.controls.input.view().scale > 1
-      ? props.controls.fit + ' · ' + props.seat.name
-      : props.controls.focus(props.seat.name);
-  return (
-    <SdkButton
-      type="button"
-      data-seat-focus=""
-      aria-label={label()}
-      title={label()}
-      onClick={(e) => {
-        cue('choose');
-        props.controls.input.focus(e.currentTarget);
-      }}
-    />
   );
 }
 
@@ -93,7 +70,6 @@ export function Pile(props: { hearts: HeartsControls }) {
           aria-expanded={ariaBoolean(pile().open)}
           onClick={() => {
             cue(pile().open ? 'cancel' : 'choose');
-            props.hearts.input.reset();
             pile().toggle();
           }}
         >
