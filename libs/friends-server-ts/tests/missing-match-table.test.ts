@@ -127,7 +127,7 @@ test('a profile view still fails when the friends table is missing', async () =>
   ).rejects.toThrow(/no such table/);
 });
 
-test('profile details and privacy are read independently of the profile row', async () => {
+async function openDeletedBobProfile(): Promise<SqlClient> {
   const db = await openConformanceDb(SOCIAL_TABLES);
   await insertProfile(db, 'bob');
   await db.run(sql`UPDATE profile SET deleted_at = ${STAMP} WHERE id = 'bob'`);
@@ -144,10 +144,18 @@ test('profile details and privacy are read independently of the profile row', as
       id, owner_id, location_visibility, created_at, updated_at
     ) VALUES ('bob-privacy', 'bob', 'country', ${STAMP}, ${STAMP})
   `);
+  return db;
+}
 
-  const viewAs = async (actorId: string) =>
-    plain(await userProfileViewRunner.run(ctx(db, actorId), { userId: 'bob' }));
-  const publicView = await viewAs('alice');
+function viewBob(db: SqlClient, actorId: string) {
+  return userProfileViewRunner
+    .run(ctx(db, actorId), { userId: 'bob' })
+    .then(plain);
+}
+
+test('profile details and privacy are read independently of the profile row', async () => {
+  const db = await openDeletedBobProfile();
+  const publicView = await viewBob(db, 'alice');
   expect(publicView).toMatchObject({
     username: null,
     joinedAt: null,
@@ -160,7 +168,7 @@ test('profile details and privacy are read independently of the profile row', as
   await db.run(sql`
     UPDATE profile_privacy_settings SET account_private = TRUE WHERE owner_id = 'bob'
   `);
-  expect(await viewAs('alice')).toMatchObject({
+  expect(await viewBob(db, 'alice')).toMatchObject({
     isPrivateAccount: true,
     canViewProfile: false,
     playStyle: null,
@@ -170,7 +178,7 @@ test('profile details and privacy are read independently of the profile row', as
     matchesCount: null,
     winsCount: null,
   });
-  const selfView = await viewAs('bob');
+  const selfView = await viewBob(db, 'bob');
   expect(selfView).toMatchObject({
     isPrivateAccount: true,
     canViewProfile: true,
@@ -178,14 +186,20 @@ test('profile details and privacy are read independently of the profile row', as
     distanceKm: null,
   });
   expect(storedText(selfView.locationLabel)).toBe('Phoenix, US');
+});
 
+test('deleted privacy settings fall back while remaining details stay visible', async () => {
+  const db = await openDeletedBobProfile();
+  await db.run(sql`
+    UPDATE profile_privacy_settings SET account_private = TRUE WHERE owner_id = 'bob'
+  `);
   await db.run(sql`
     UPDATE profile_privacy_settings SET deleted_at = ${STAMP} WHERE owner_id = 'bob'
   `);
   await db.run(sql`
     UPDATE profile_details SET deleted_at = ${STAMP} WHERE owner_id = 'alice'
   `);
-  const defaultView = await viewAs('alice');
+  const defaultView = await viewBob(db, 'alice');
   expect(defaultView).toMatchObject({
     isPrivateAccount: false,
     canViewProfile: true,
