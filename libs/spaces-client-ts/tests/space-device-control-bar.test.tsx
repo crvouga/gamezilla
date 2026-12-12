@@ -66,6 +66,21 @@ function renderGuestSession() {
   return { disabled, setOnline, setHostOffline, setChecking, setFollowing };
 }
 
+test('sync checks leave the stage in place and an offline host gets reserved room', () => {
+  const { setChecking, setHostOffline } = renderGuestSession();
+  const reserved = () =>
+    document.querySelector('[data-component="ToastStackReserve"]');
+  setChecking(true);
+  flush();
+  expect(screen.getByText(/Waiting for the space to sync/)).toBeTruthy();
+  expect(reserved()).toBeNull();
+  setChecking(false);
+  setHostOffline(true);
+  flush();
+  expect(screen.getByText(/Alice is offline/)).toBeTruthy();
+  expect(reserved()).not.toBeNull();
+});
+
 test('a guest cannot play while disconnected, checking the host or spectating', () => {
   const { disabled, setOnline, setHostOffline, setChecking, setFollowing } =
     renderGuestSession();
