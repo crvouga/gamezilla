@@ -23,19 +23,19 @@ const IMPORT_TYPE_PROPERTY_RE = /^\s*\)\s*\./;
 const BRACKET_OPENERS: ReadonlySet<string> = new Set(['{', '(', '[']);
 const BRACKET_CLOSERS: ReadonlySet<string> = new Set(['}', ')', ']']);
 
-export type PathAlias = {
+type PathAlias = {
   readonly pattern: string;
   readonly targets: string[];
 };
 
-export type DynamicImportHit = {
+type DynamicImportHit = {
   readonly specifier: string;
   readonly line: number;
   readonly topLevel: boolean;
   readonly declared: boolean;
 };
 
-export const DEFERRAL_CALLS = ['deferredModule', 'deferredComponent'] as const;
+const DEFERRAL_CALLS = ['deferredModule', 'deferredComponent'] as const;
 
 const DECLARED_DEFERRAL_RE = new RegExp(
   `\\b(?:${DEFERRAL_CALLS.join('|')})(?:<[^>]*>)?\\(\\s*(?:async\\s*)?\\(\\s*\\)\\s*=>\\s*$`
@@ -117,7 +117,7 @@ const SEEDED_CATALOG_MODULES: ReadonlySet<string> = new Set([
 
 const SEED_PACKS_SUFFIX = '-seed-packs';
 
-export function isSeededCatalogSpecifier(specifier: string): boolean {
+function isSeededCatalogSpecifier(specifier: string): boolean {
   const last = specifier.split('/').at(-1) ?? '';
   const name = last.replace(/\.(?:[cm]?[jt]sx?)$/, '');
   return SEEDED_CATALOG_MODULES.has(name) || name.endsWith(SEED_PACKS_SUFFIX);
@@ -320,7 +320,7 @@ export function resolveImport(args: {
   );
 }
 
-export type CriticalPathViolation = {
+type CriticalPathViolation = {
   readonly fromRel: string;
   readonly specifier: string;
   readonly reason: string;
