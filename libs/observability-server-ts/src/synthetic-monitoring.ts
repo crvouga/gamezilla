@@ -4,10 +4,6 @@ export const PROBE_CHECKS = ['app-shell', 'api-ready', 'broker'] as const;
 
 export type ProbeCheck = (typeof PROBE_CHECKS)[number];
 
-export function probeJob(check: ProbeCheck, environment: string): string {
-  return `${check}-${environment}`;
-}
-
 export const PROBE_SUCCESS_METRIC: MetricContract = {
   name: 'probe_success',
   description:
@@ -33,10 +29,4 @@ export const PROBE_CERT_EXPIRY_METRIC: MetricContract = {
   type: 'gauge',
   unit: '',
   dimensions: { job: PROBE_CHECKS },
-};
-
-export const PROBE_EVERY_SECONDS: Readonly<Record<ProbeCheck, number>> = {
-  'app-shell': 60,
-  'api-ready': 60,
-  broker: 600,
 };
