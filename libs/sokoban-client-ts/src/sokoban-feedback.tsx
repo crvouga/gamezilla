@@ -37,7 +37,11 @@ export function SokobanRefusal(props: {
             role="status"
             variant="caption"
             tone="default"
-            dataSet={{ testid: 'sokoban-refusal', code: refused().code }}
+            dataSet={{
+              testid: 'sokoban-refusal',
+              'warehouse-blocked': 'true',
+              code: refused().code,
+            }}
           >
             {words.refusal(refused().code, refused().message)}
           </P>

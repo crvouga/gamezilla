@@ -9,6 +9,7 @@ import type {
   TileBoardPiece,
   TileBoardTile,
 } from '@pkgs/game-board-ui-client-ts/tile-board';
+import { warehouseArt } from '@pkgs/sokoban-board-client-ts/piece';
 import type { useSokobanWords } from './use-sokoban-words';
 
 type Words = ReturnType<typeof useSokobanWords>;
@@ -88,6 +89,7 @@ export function createSokobanTiles(
       return {
         terrain: TERRAIN[square],
         marked: square === 'goal',
+        markArt: warehouseArt.goal,
         label: `${squareName(cellOf(board, index))}: ${squareWord(square)}`,
       };
     }

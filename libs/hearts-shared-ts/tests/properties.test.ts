@@ -239,8 +239,12 @@ function checkPlay(
   strangersRefused(before, strangers);
 }
 
-function checkDeterminism(seed: number): void {
-  const first = match(seed);
+function checkMatch(seed: number): void {
+  const first = match(seed, (table, before) => {
+    conserved(table);
+    checkPassing(table, before);
+    checkTricksAndPoints(table, before);
+  });
   const second = match(seed);
   must(
     JSON.stringify(first) === JSON.stringify(second),
@@ -303,35 +307,15 @@ function botsFinish(seed: number, difficulty: 'easy' | 'medium'): void {
 }
 
 function registerMatchProperties(): void {
-  test('card conservation holds after every decision of a match', () => {
+  test('every deal conserves cards, passes to the right seats, scores thirteen tricks and replays deterministically', () => {
     assertProperty(
-      'card conservation',
-      fc.property(seeds, (seed) => {
-        match(seed, (table) => conserved(table));
-      }),
-      { numRuns: 6 }
+      'match invariants and replay',
+      fc.property(seeds, checkMatch),
+      {
+        numRuns: 8,
+      }
     );
-  }, 15_000);
-
-  test('passing keeps the deck and every hand at thirteen, each card moving once to its target', () => {
-    assertProperty(
-      'passing',
-      fc.property(seeds, (seed) => {
-        match(seed, checkPassing);
-      }),
-      { numRuns: 4 }
-    );
-  }, 15_000);
-
-  test('a deal is exactly thirteen tricks of four cards, each won by one seat, and holds twenty-six penalty points', () => {
-    assertProperty(
-      'tricks and points',
-      fc.property(seeds, (seed) => {
-        match(seed, checkTricksAndPoints);
-      }),
-      { numRuns: 8 }
-    );
-  });
+  }, 35_000);
 
   test("a legal card leaves exactly its player's hand; a refused card changes nothing", () => {
     assertProperty(
@@ -349,12 +333,6 @@ function registerMatchProperties(): void {
 }
 
 function registerRuleProperties(): void {
-  test('the same seed and decisions give the same match, public and hidden', () => {
-    assertProperty('determinism', fc.property(seeds, checkDeterminism), {
-      numRuns: 4,
-    });
-  }, 15_000);
-
   test('a refusal is explained exactly when the rules refuse a card, and only then', () => {
     assertProperty(
       'refusals',
@@ -373,7 +351,7 @@ function registerRuleProperties(): void {
       ),
       { numRuns: 6 }
     );
-  });
+  }, 15_000);
 }
 
 describe('Hearts properties', () => {

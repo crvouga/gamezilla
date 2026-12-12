@@ -104,11 +104,13 @@ export function parseOptions(
 ): Options {
   const state: OptionState = {
     filters: [],
-    jobs: env['VERIFY_COVERAGE_JOBS'] === '2' ? 2 : DEFAULT_JOBS,
+    jobs: DEFAULT_JOBS,
     verbose: false,
     pending: undefined,
     thresholds: new Map(),
   };
+  const workers = env['VERIFY_COVERAGE_JOBS'];
+  if (workers === '2' || workers === '3') state.jobs = Number(workers);
   for (const arg of argv) applyArg(state, arg);
   if (state.pending !== undefined) applyValue(state, state.pending, '');
   return {
@@ -246,12 +248,42 @@ async function drainQueue(context: DrainContext): Promise<void> {
   }
 }
 
+const COVERAGE_SECONDS: Readonly<Record<string, number>> = {
+  '@pkgs/outbox-formal-harness-ts': 547,
+  '@libs/games-harness-ts': 485,
+  '@libs/game-session-formal-harness-ts': 303,
+  '@libs/billing-harness-ts': 291,
+  '@libs/light-cycles-harness-ts': 239,
+  '@apps/synthetic-population-worker-ts': 236,
+  '@pkgs/sync-engine-harness-ts': 236,
+  '@pkgs/matchmaking-formal-harness-ts': 203,
+  '@pkgs/db-schema-root-harness-ts': 163,
+  '@libs/runtime-harness-ts': 111,
+  '@pkgs/room-formal-harness-ts': 88,
+  '@pkgs/db-indexes-formal-harness-ts': 69,
+  '@pkgs/ui-root-harness-ts': 61,
+};
+
+export function coverageQueue<T extends { plan: { name: string } }>(
+  batches: readonly T[][],
+  jobs: number
+): T[][] {
+  const queue = [...batches];
+  if (jobs <= 1) return queue;
+  const seconds = (batch: T[]): number =>
+    batch.reduce(
+      (sum, item) => sum + (COVERAGE_SECONDS[item.plan.name] ?? 0),
+      0
+    );
+  return queue.sort((a, b) => seconds(b) - seconds(a));
+}
+
 async function runSpecs(
   specs: readonly RunSpec[][],
   jobs: number,
   onDone: (result: RunResult) => void
 ): Promise<RunResult[]> {
-  const queue = [...specs];
+  const queue = coverageQueue(specs, jobs);
   const results: RunResult[] = [];
   const env = coverageWorkerEnv(process.env, availableParallelism(), jobs);
   const workers = Array.from(

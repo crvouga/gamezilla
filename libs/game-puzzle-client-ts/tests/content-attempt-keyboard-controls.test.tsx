@@ -246,6 +246,24 @@ test('keyboard devices hide colocated keycaps by default and show them only whil
   fireEvent.keyUp(document.body, { key: 'Meta', metaKey: false });
 });
 
+test('changing history availability keeps both command icons mounted', () => {
+  const stage = mountStage({ canUndo: true, canRedo: true });
+  const icon = () => screen.getByTestId('content-undo').querySelector('svg');
+  const redoIcon = () =>
+    screen.getByTestId('content-redo').querySelector('svg');
+  const redoBefore = redoIcon();
+  expect(redoBefore).not.toBeNull();
+  const before = icon();
+  expect(before).not.toBeNull();
+  stage.setCanRedo(false);
+  flush();
+  expect(screen.getByTestId('content-redo').hasAttribute('disabled')).toBe(
+    true
+  );
+  expect(icon() === before).toBe(true);
+  expect(redoIcon() === redoBefore).toBe(true);
+});
+
 test('keyboard shortcuts activate Undo, Redo, Restart, and Progress and put each button into its active state', () => {
   const stage = mountStage({ keyboard: true });
 

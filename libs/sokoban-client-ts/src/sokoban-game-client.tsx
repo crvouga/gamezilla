@@ -8,6 +8,11 @@ import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { sokobanLesson } from './sokoban-lesson';
 import { sokobanSettings } from './sokoban-settings';
 
+const RelayScreen = deferredComponent(
+  () => import('./sokoban-relay-screen'),
+  'RelayScreen'
+);
+
 const SokobanEditor = deferredComponent(
   () => import('./sokoban-editor'),
   'SokobanEditor'
@@ -28,6 +33,7 @@ export const sokobanGameClient = defineGameClient({
   tile: 'crates',
   subtitle: () => <Trans>Push every crate onto a goal, one at a time.</Trans>,
   lesson: sokobanLesson,
+  cooperative: RelayScreen,
   quickActions: ['puzzle-packs'],
   settings: sokobanSettings,
   loadBoardAssets: () =>

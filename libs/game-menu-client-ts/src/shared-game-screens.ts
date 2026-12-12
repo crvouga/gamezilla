@@ -7,6 +7,7 @@ import {
 import { CLASSROOM_SCREEN } from '@libs/spaces-shared-ts/games';
 
 export const SHARED_GAME_SCREEN = {
+  cooperative: 'cooperative',
   puzzlePacksHome: 'puzzle-library',
   puzzleBuildHome: 'puzzle-build',
   puzzleHistoryHome: 'puzzle-history',
