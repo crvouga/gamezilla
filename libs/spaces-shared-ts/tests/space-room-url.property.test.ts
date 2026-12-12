@@ -1,10 +1,13 @@
 import { describe, expect, test } from 'bun:test';
-import type { SpaceRoomWebSocketUrlArgs } from '@libs/spaces-shared-ts/space-room-url';
-import { apiUrlToRoomWebSocketUrl } from '@libs/spaces-shared-ts/space-room-url';
+import {
+  apiUrlToRoomAdmissionUrl,
+  apiUrlToRoomWebSocketUrl,
+  type SpaceRoomWebSocketUrlArgs,
+} from '@libs/spaces-shared-ts/space-room-url';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import fc from 'fast-check';
 
-const arbOptionalToken = fc.option(
+const arbOptionalText = fc.option(
   fc.oneof(fc.constant(''), fc.string({ minLength: 1, maxLength: 24 })),
   { nil: null }
 );
@@ -23,9 +26,9 @@ const arbArgs: fc.Arbitrary<SpaceRoomWebSocketUrlArgs> = fc.record({
     ),
   topic: fc.string({ maxLength: 40 }),
   module: fc.constantFrom('space', 'chess-match'),
-  sessionToken: arbOptionalToken,
-  installId: arbOptionalToken,
-  clientId: arbOptionalToken,
+  roomTicket: arbOptionalText,
+  installId: arbOptionalText,
+  clientId: arbOptionalText,
 });
 
 function present(value: string | null): value is string {
@@ -50,21 +53,38 @@ describe('apiUrlToRoomWebSocketUrl', () => {
 
   test('query params round-trip and appear only when non-empty', () => {
     assertProperty(
-      'ws url params',
+      'room url params',
       fc.property(arbArgs, (args) => {
-        const params = new URL(apiUrlToRoomWebSocketUrl(args)).searchParams;
-        expect(params.get('topic')).toBe(args.topic);
-        expect(params.get('module')).toBe(args.module);
-        expect(params.get('token')).toBe(
-          present(args.sessionToken) ? args.sessionToken : null
-        );
-        expect(params.get('anonId')).toBe(
-          present(args.installId) ? args.installId : null
-        );
-        expect(params.get('clientId')).toBe(
-          present(args.clientId) ? args.clientId : null
-        );
+        const sessionToken = 'session-bearer-secret';
+        const argsWithBearer = { ...args, sessionToken };
+        const socket = apiUrlToRoomWebSocketUrl(argsWithBearer);
+        const admission = apiUrlToRoomAdmissionUrl(argsWithBearer);
+        const expectedAdmission = new URL(socket);
+        expectedAdmission.protocol = new URL(args.apiUrl).protocol;
+        expect(admission).toBe(expectedAdmission.toString());
+        for (const url of [socket, admission]) {
+          expect(url).not.toContain(sessionToken);
+          expectRoomParams(new URL(url).searchParams, args);
+        }
       })
     );
   });
 });
+
+function expectRoomParams(
+  params: URLSearchParams,
+  args: SpaceRoomWebSocketUrlArgs
+): void {
+  expect(params.get('topic')).toBe(args.topic);
+  expect(params.get('module')).toBe(args.module);
+  expect(params.has('token')).toBe(false);
+  expect(params.get('ticket')).toBe(
+    present(args.roomTicket) ? args.roomTicket : null
+  );
+  expect(params.get('anonId')).toBe(
+    present(args.installId) ? args.installId : null
+  );
+  expect(params.get('clientId')).toBe(
+    present(args.clientId) ? args.clientId : null
+  );
+}

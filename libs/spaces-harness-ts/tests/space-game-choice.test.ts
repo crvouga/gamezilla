@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { FRIENDS_TABLES } from '@libs/friends-shared-ts/tables';
 import type { HarnessRoomGateway } from '@libs/harness-ts/composition';
+import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
 import { openConformanceDb } from '@libs/permissions-shared-ts/world';
 import { initialSpaceDeviceToken } from '@libs/spaces-device-shared-ts/space-device-state';
 import { createInProcessRoomNode } from '@libs/spaces-harness-ts/in-process-room-node';
@@ -46,7 +47,36 @@ async function seedSpace(db: SqlClient): Promise<void> {
   }
 }
 
-async function send(db: SqlClient, person: string, payload: Message) {
+function hostTransport(
+  node: ReturnType<typeof createInProcessRoomNode>,
+  grants: readonly string[] | undefined
+) {
+  const identity = {
+    topic: `space:${SPACE_ID}`,
+    identity: HOST,
+    clientId: 'host-presence',
+  };
+  if (grants !== undefined)
+    return node.createAdmittedTransport({ ...identity, grants });
+  const { clock, timers, random } = node.env;
+  return node.createTransport({
+    ...identity,
+    module: 'space',
+    apiUrl: '',
+    installId: HOST,
+    getSessionToken: () => null,
+    clock,
+    timers,
+    random,
+  });
+}
+
+async function send(
+  db: SqlClient,
+  person: string,
+  payload: Message,
+  admittedGrants?: readonly string[]
+) {
   const { clock, timers } = createHarnessClock({ startMs: Date.parse(NOW) });
   let ids = 0;
   const gateway: HarnessRoomGateway = {
@@ -62,18 +92,7 @@ async function send(db: SqlClient, person: string, payload: Message) {
     seed: 1n,
   };
   const node = createInProcessRoomNode(env, { games: [], gateway });
-  const host = node.createTransport({
-    topic: `space:${SPACE_ID}`,
-    module: 'space',
-    apiUrl: '',
-    identity: HOST,
-    installId: HOST,
-    clientId: 'host-presence',
-    getSessionToken: () => null,
-    clock,
-    timers,
-    random: env.random,
-  });
+  const host = hostTransport(node, admittedGrants);
   try {
     await host.connect();
     const clientId =
@@ -110,6 +129,25 @@ async function withSpace(run: (db: SqlClient) => Promise<void>) {
 }
 
 const chooseNoGame = SelectGame({ game: null });
+
+test('a gateway-admitted host uses the forwarded grants for room commands', async () => {
+  await withSpace(async (db) => {
+    const hostGrants = [PERMISSION.spacesParticipate, PERMISSION.spacesRunRoom];
+    expect(await send(db, HOST, chooseNoGame, hostGrants)).toMatchObject({
+      kind: 'rejected',
+      error: {
+        type: ROOM_ERROR_TYPE.unauthorized,
+        reason: 'only the host makes the game choice',
+      },
+    });
+    expect(
+      await send(db, HOST, chooseNoGame, [
+        ...hostGrants,
+        PERMISSION.spacesSelectGame,
+      ])
+    ).toEqual({ kind: 'committed' });
+  });
+});
 
 describe('the game choice in a space room', () => {
   test('the host makes it', async () => {

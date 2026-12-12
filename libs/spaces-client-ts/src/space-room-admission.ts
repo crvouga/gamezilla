@@ -5,7 +5,10 @@ import {
   useGetFreshAuthToken,
 } from '@libs/auth-client-ts/use-fresh-auth-token';
 import { SPACE_ROOM_MODULE_NAME } from '@libs/spaces-shared-ts/space-room-topic';
-import { apiUrlToRoomAdmissionUrl } from '@libs/spaces-shared-ts/space-room-url';
+import {
+  apiUrlToRoomAdmissionUrl,
+  requestRoomTicket,
+} from '@libs/spaces-shared-ts/space-room-url';
 import { useHttpClient } from '@pkgs/http-client-client-ts/solid';
 import { type Accessor, untrack } from 'solid-js';
 
@@ -50,13 +53,20 @@ export function useSpaceRoomAdmission(
     try {
       const token =
         (await getFreshToken().catch(() => null)) ?? untrack(ambientToken);
+      const apiUrl = configService.getApiUrl();
+      const topic = `space:${untrack(spaceId)}`;
+      const installId = untrack(deviceId);
+      const roomTicket = await requestRoomTicket(
+        (url, init) => http.fetch(url, init),
+        { apiUrl, topic, installId, sessionToken: token }
+      );
       const response = await http.fetch(
         apiUrlToRoomAdmissionUrl({
-          apiUrl: configService.getApiUrl(),
-          topic: `space:${untrack(spaceId)}`,
+          apiUrl,
+          topic,
           module: SPACE_ROOM_MODULE_NAME,
-          sessionToken: token,
-          installId: untrack(deviceId),
+          roomTicket,
+          installId,
           clientId: null,
         })
       );

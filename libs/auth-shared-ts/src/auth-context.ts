@@ -57,6 +57,10 @@ export function appAuth(
   };
 }
 
+export function sessionAccountId(auth: AppAuth | null): string | null {
+  return auth?.isAnon === false ? auth.accountId : null;
+}
+
 export type SyncActor = {
   readonly synthetic?: boolean;
   readonly actorId: string;

@@ -1,6 +1,10 @@
 import { requireRequestStore } from '@libs/app-root-shared-ts/request-scope';
 import type { ApiHonoEnv } from '@libs/auth-shared-ts/api-hono-env';
-import { appAuth } from '@libs/auth-shared-ts/auth-context';
+import {
+  type AppAuth,
+  appAuth,
+  sessionAccountId,
+} from '@libs/auth-shared-ts/auth-context';
 import { ANON_ID_HEADER } from '@libs/auth-shared-ts/session-middleware';
 import {
   matchRoomAdmits,
@@ -11,6 +15,7 @@ import { injectRequestHeaders } from '@pkgs/observability-root-server-ts/worker-
 import { isUuid } from '@pkgs/uuid-shared-ts/uuid';
 import type { Context } from 'hono';
 import { Hono } from 'hono';
+import { mintRoomTicket, verifyRoomTicket } from './room-ticket';
 
 export const ROOM_ACTOR_ID_HEADER = 'x-actor-id';
 
@@ -33,40 +38,87 @@ type RoomActor = {
 };
 
 export function createRoomApp(roomGrants: ComposedSubServers['roomGrants']) {
-  return new Hono<ApiHonoEnv>().get('/room', async (c) => {
-    const topic =
-      new URL(c.req.raw.url).searchParams.get('topic')?.trim() ?? '';
-    if (topic.length === 0) {
-      return c.json({ error: 'missing topic query parameter' }, 400);
-    }
-    const unknown = roomTopicRefusal(topic);
-    if (unknown !== null) return c.json({ error: unknown }, 403);
+  return new Hono<ApiHonoEnv>()
+    .post('/room-ticket', issueRoomTicket)
+    .get('/room', async (c) => {
+      const topic =
+        new URL(c.req.raw.url).searchParams.get('topic')?.trim() ?? '';
+      if (topic.length === 0) {
+        return c.json({ error: 'missing topic query parameter' }, 400);
+      }
+      const unknown = roomTopicRefusal(topic);
+      if (unknown !== null) return c.json({ error: unknown }, 403);
 
-    if (!isWebSocketUpgrade(c.req.raw))
-      return await answerAdmission(c, roomGrants, topic);
+      if (!isWebSocketUpgrade(c.req.raw))
+        return await answerAdmission(c, roomGrants, topic);
+      return await openRoom(c, roomGrants, topic);
+    });
+}
 
-    const ns = c.env?.ROOM;
-    if (ns === undefined || ns === null) {
-      return c.json({ error: 'ROOM binding not configured' }, 503);
-    }
+async function openRoom(
+  c: Context<ApiHonoEnv>,
+  roomGrants: ComposedSubServers['roomGrants'],
+  topic: string
+): Promise<Response> {
+  const ns = c.env?.ROOM;
+  if (ns === undefined || ns === null) {
+    return c.json({ error: 'ROOM binding not configured' }, 503);
+  }
 
-    const actor = await resolveRoomActor(c);
-    const grants = (await decideRoomGrants(roomGrants, { topic, actor })) ?? [];
-    const refusal = roomRefusal(topic, grants);
-    if (refusal !== null) return c.json({ error: refusal }, 403);
-    const clientId = parseClientId(c.req.raw);
-    const stub = ns.get(ns.idFromName(topic));
-    const headers = new Headers(c.req.raw.headers);
-    injectRequestHeaders(headers);
-    headers.set(ROOM_ACTOR_ID_HEADER, actor.memberId);
-    headers.delete(ROOM_ACTOR_GRANTS_HEADER);
-    headers.set(ROOM_ACTOR_GRANTS_HEADER, grants.join(','));
-    if (clientId !== null) {
-      headers.set(ROOM_ACTOR_CLIENT_ID_HEADER, clientId);
-    }
+  const actor = await resolveRoomActor(c.req.raw, topic);
+  if (actor === null) return c.json({ error: 'invalid room ticket' }, 401);
+  const grants = (await decideRoomGrants(roomGrants, { topic, actor })) ?? [];
+  const refusal = roomRefusal(topic, grants);
+  if (refusal !== null) return c.json({ error: refusal }, 403);
+  const clientId = parseClientId(c.req.raw);
+  const stub = ns.get(ns.idFromName(topic));
+  const headers = new Headers(c.req.raw.headers);
+  injectRequestHeaders(headers);
+  headers.delete('Authorization');
+  headers.set(ROOM_ACTOR_ID_HEADER, actor.memberId);
+  headers.set(ROOM_ACTOR_GRANTS_HEADER, grants.join(','));
+  if (clientId !== null) {
+    headers.set(ROOM_ACTOR_CLIENT_ID_HEADER, clientId);
+  }
 
-    return stub.fetch(new Request(c.req.raw, { headers }));
+  const url = new URL(c.req.raw.url);
+  url.searchParams.delete('ticket');
+  url.searchParams.delete('token');
+  return stub.fetch(new Request(url, { headers }));
+}
+
+async function readTicketTopic(request: Request): Promise<string | null> {
+  const body: unknown = await request.json().catch(() => null);
+  if (typeof body !== 'object' || body === null || !('topic' in body)) {
+    return null;
+  }
+  return typeof body.topic === 'string' ? body.topic.trim() : null;
+}
+
+async function issueRoomTicket(c: Context<ApiHonoEnv>): Promise<Response> {
+  const request = c.req.raw;
+  const bearer = parseBearer(request);
+  const deviceId = parseAnonId(request);
+  if (bearer === null || deviceId === null || !isUuid(deviceId)) {
+    return c.json({ error: 'session not recognised' }, 401);
+  }
+  const topic = await readTicketTopic(request);
+  if (topic === null) return c.json({ error: 'missing room topic' }, 400);
+  const unknown = roomTopicRefusal(topic);
+  if (unknown !== null) return c.json({ error: unknown }, 403);
+
+  const accountId = sessionAccountId(
+    await tryResolveAuth(request, bearer, deviceId)
+  );
+  if (accountId === null) {
+    return c.json({ error: 'session not recognised' }, 401);
+  }
+  const ticket = await mintRoomTicket({
+    accountId,
+    deviceId,
+    topic,
   });
+  return c.json({ ticket }, 200, { 'Cache-Control': 'no-store' });
 }
 
 async function answerAdmission(
@@ -74,9 +126,8 @@ async function answerAdmission(
   roomGrants: ComposedSubServers['roomGrants'],
   topic: string
 ): Promise<Response> {
-  const unknown = roomTopicRefusal(topic);
-  if (unknown !== null) return c.json({ error: unknown }, 403);
-  const actor = await resolveRoomActor(c);
+  const actor = await resolveRoomActor(c.req.raw, topic);
+  if (actor === null) return c.json({ error: 'invalid room ticket' }, 401);
   const grants = await decideRoomGrants(roomGrants, { topic, actor });
   if (grants === null) return c.json({ error: 'undecided' }, 503);
   const refusal = roomRefusal(topic, grants);
@@ -133,14 +184,26 @@ type ResolvedRoomActor = RoomActor & {
 };
 
 async function resolveRoomActor(
-  c: Context<ApiHonoEnv>
-): Promise<ResolvedRoomActor> {
-  const request = c.req.raw;
+  request: Request,
+  topic: string
+): Promise<ResolvedRoomActor | null> {
+  const ticket = new URL(request.url).searchParams.get('ticket');
+  if (ticket !== null) {
+    const claims = await verifyRoomTicket(ticket, topic);
+    if (claims === null) return null;
+    return {
+      memberId: claims.accountId,
+      accountId: claims.accountId,
+      deviceId: claims.deviceId,
+      sessionUnrecognised: false,
+    };
+  }
   const bearer = parseBearer(request);
   const anonId = parseAnonId(request);
 
   if (anonId !== null && isUuid(anonId)) {
-    const accountId = await tryResolveAccount(request, bearer, anonId);
+    const auth = await tryResolveAuth(request, bearer, anonId);
+    const accountId = auth?.accountId ?? null;
     if (accountId !== null) {
       return {
         memberId: accountId,
@@ -180,30 +243,29 @@ async function decideRoomGrants(
   }
 }
 
-async function tryResolveAccount(
+async function tryResolveAuth(
   request: Request,
   bearerToken: string | null,
   deviceId: string
-): Promise<string | null> {
+): Promise<AppAuth | null> {
   try {
     const { sqlClient, sessionAuth } = requireRequestStore();
     const headers = new Headers({ [ANON_ID_HEADER]: deviceId });
     if (bearerToken !== null)
       headers.set('Authorization', `Bearer ${bearerToken}`);
+    const url = new URL(request.url);
+    url.search = '';
     const claims = await sessionAuth.resolveAuthContext(
       sqlClient,
-      new Request(request.url, { headers })
+      new Request(url, { headers })
     );
-    return appAuth(claims)?.accountId ?? null;
+    return appAuth(claims);
   } catch {
     return null;
   }
 }
 
 function parseBearer(request: Request): string | null {
-  const url = new URL(request.url);
-  const q = url.searchParams.get('token')?.trim() ?? '';
-  if (q.length > 0) return q;
   const header = request.headers.get('Authorization');
   if (header === null || !header.startsWith('Bearer ')) return null;
   const t = header.slice('Bearer '.length).trim();

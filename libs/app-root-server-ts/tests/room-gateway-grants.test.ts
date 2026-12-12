@@ -7,86 +7,31 @@ import {
 import type { ApiRequestAsyncStore } from '@libs/app-root-shared-ts/request-scope';
 import { apiRequestAsyncLocalStorage } from '@libs/app-root-shared-ts/request-scope';
 import { AnonUserService } from '@libs/auth-shared-ts/anon-user-service';
-import { SessionAuth } from '@libs/auth-shared-ts/session-middleware';
+import {
+  ANON_ID_HEADER,
+  SessionAuth,
+} from '@libs/auth-shared-ts/session-middleware';
 import { AUTH_TABLES } from '@libs/auth-shared-ts/tables';
 import type { RoomGrantsCtx } from '@libs/sub-shared-ts/server';
 import { present } from '@pkgs/assert-root-shared-ts/present';
-import type { AuthServerPort } from '@pkgs/auth-root-shared-ts/auth-server-port';
 import { registerTables } from '@pkgs/db-schema-root-shared-ts/register-tables';
 import { reconcileSqliteSchema } from '@pkgs/db-schema-sqlite-shared-ts/reconcile-sqlite-schema';
 import { OUTBOX_TABLES } from '@pkgs/outbox-shared-ts/tables';
-import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import { SqlClientImplBunSqlite } from '@pkgs/sql-client-sqlite-root-server-ts/impl-bun-sqlite';
 import sql from '@pkgs/sql-root-shared-ts/sql';
+import { createHarnessAdapters } from '@pkgs/uuid-shared-ts/harness-adapters';
 import {
-  createHarnessAdapters,
-  type HarnessAdapters,
-} from '@pkgs/uuid-shared-ts/harness-adapters';
+  ACCOUNT_ID,
+  INSTALL_ID,
+  NO_BEARER_AUTH_SERVER,
+  requestStore,
+  SESSION_BEARER,
+  TrackingSessionAuth,
+  unusedSqlClient,
+} from './room-gateway.fixture';
 
-const INSTALL_ID = '0b6f6a52-5f0e-4a39-9d1c-2f7f3f1f7a10';
 const TOPIC = 'space:the-space';
-const ACCOUNT_ID = '68148fea-7fbd-4134-ae05-4b35fbfa1bcb';
 const START_MS = 1_000;
-
-function unused(): never {
-  throw new Error('port is not used by the room gateway');
-}
-
-const unusedSqlClient: SqlClient = {
-  connect: unused,
-  disconnect: unused,
-  query: unused,
-  run: unused,
-  transaction: unused,
-  prepare: unused,
-};
-
-const unusedPorts: Pick<
-  ApiRequestAsyncStore,
-  'objectStore' | 'kv' | 'secretStore' | 'http'
-> = {
-  objectStore: {
-    get: unused,
-    put: unused,
-    head: unused,
-    delete: unused,
-    deleteMany: unused,
-    getUri: unused,
-    listKeys: unused,
-    withPrefix: unused,
-  },
-  kv: { get: unused, put: unused, zap: unused, tx: unused },
-  secretStore: {
-    getRequired: unused,
-    getOptional: unused,
-    getRequiredMany: unused,
-    getOptionalMany: unused,
-    setSecret: unused,
-  },
-  http: { fetch: unused },
-};
-
-const NO_BEARER_AUTH_SERVER: AuthServerPort = {
-  provider: 'room-gateway-test',
-  verifySessionToken: async () => null,
-  getUser: async () => null,
-  deleteUser: async () => {},
-};
-
-function requestStore(
-  time: HarnessAdapters,
-  sqlClient: SqlClient,
-  sessionAuth: SessionAuth
-): ApiRequestAsyncStore {
-  return {
-    ...unusedPorts,
-    sqlClient,
-    sessionAuth,
-    clock: time.clock,
-    timers: time.timers,
-    createId: time.createId,
-  };
-}
 
 function plainStore(): ApiRequestAsyncStore {
   const time = createHarnessAdapters({ seed: 1, startMs: START_MS });
@@ -159,13 +104,14 @@ function recordingRoomHost() {
 async function upgrade(
   grantsFor: (ctx: RoomGrantsCtx) => Promise<readonly string[]>,
   headers: Record<string, string>,
-  requestStore = store
+  requestStore = store,
+  query = ''
 ) {
   const host = recordingRoomHost();
   const app = createRoomApp(grantsFor);
   const response = await apiRequestAsyncLocalStorage.run(requestStore, () =>
     app.request(
-      `/room?topic=${encodeURIComponent(TOPIC)}&anonId=${INSTALL_ID}`,
+      `/room?topic=${encodeURIComponent(TOPIC)}&anonId=${INSTALL_ID}${query}`,
       { headers: { upgrade: 'websocket', ...headers } },
       { ROOM: host.ROOM }
     )
@@ -244,14 +190,15 @@ describe('room gateway: the decisions forwarded to the space', () => {
 async function askAdmission(
   grantsFor: (ctx: RoomGrantsCtx) => Promise<readonly string[]>,
   query: string,
-  requestStore = store
+  requestStore = store,
+  headers: Record<string, string> = {}
 ) {
   const host = recordingRoomHost();
   const app = createRoomApp(grantsFor);
   const response = await apiRequestAsyncLocalStorage.run(requestStore, () =>
     app.request(
       `/room?topic=${encodeURIComponent(TOPIC)}&anonId=${INSTALL_ID}${query}`,
-      {},
+      { headers },
       { ROOM: host.ROOM }
     )
   );
@@ -287,12 +234,13 @@ describe('room gateway: whether a device would be admitted, without connecting',
     const time = createHarnessAdapters({ seed: 1, startMs: START_MS });
     const result = await askAdmission(
       grantsOnlyForAccount,
-      '&token=expired-session',
+      '',
       requestStore(
         time,
         unusedSqlClient,
         new RejectingSessionAuth(NO_BEARER_AUTH_SERVER, time)
-      )
+      ),
+      { Authorization: 'Bearer expired-session' }
     );
     expect(result.response.status).toBe(401);
     expect(result.forwarded).toEqual([]);
@@ -315,6 +263,159 @@ describe('room gateway: whether a device would be admitted, without connecting',
       )
     );
     expect(response.status).toBe(204);
+  });
+});
+
+function ticketFixture() {
+  const time = createHarnessAdapters({ seed: 1, startMs: START_MS });
+  const auth = new TrackingSessionAuth(NO_BEARER_AUTH_SERVER, time);
+  return { time, auth, store: requestStore(time, unusedSqlClient, auth) };
+}
+
+function requestTicket(
+  store: ApiRequestAsyncStore,
+  topic: string,
+  authorization?: string
+): Promise<Response> {
+  const app = createRoomApp(grantsOnlyForAccount);
+  const headers = new Headers({
+    [ANON_ID_HEADER]: INSTALL_ID,
+    'Content-Type': 'application/json',
+  });
+  if (authorization !== undefined) headers.set('Authorization', authorization);
+  return apiRequestAsyncLocalStorage.run(store, async () =>
+    app.request('/room-ticket', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ topic }),
+    })
+  );
+}
+
+async function issueTicket(
+  store: ApiRequestAsyncStore,
+  topic = TOPIC
+): Promise<string> {
+  const response = await requestTicket(
+    store,
+    topic,
+    `Bearer ${SESSION_BEARER}`
+  );
+  expect(response.status).toBe(200);
+  expect(response.headers.get('Cache-Control')).toBe('no-store');
+  const body: unknown = await response.json();
+  if (
+    typeof body !== 'object' ||
+    body === null ||
+    !('ticket' in body) ||
+    typeof body.ticket !== 'string'
+  ) {
+    throw new Error('expected a room ticket');
+  }
+  return body.ticket;
+}
+
+function ticketQuery(ticket: string): string {
+  return `&ticket=${encodeURIComponent(ticket)}`;
+}
+
+async function expectInvalidTicket(
+  store: ApiRequestAsyncStore,
+  ticket: string
+) {
+  const admission = await askAdmission(
+    grantingAndRecording([]),
+    ticketQuery(ticket),
+    store
+  );
+  const connection = await upgrade(
+    grantingAndRecording([]),
+    {},
+    store,
+    ticketQuery(ticket)
+  );
+  for (const result of [admission, connection]) {
+    expect(result.response.status).toBe(401);
+    expect(result.forwarded).toEqual([]);
+  }
+}
+
+describe('room gateway authentication', () => {
+  test('a query token cannot authenticate a session that works in a header', async () => {
+    const { store, auth } = ticketFixture();
+    const query = `&token=${SESSION_BEARER}`;
+    const admission = await askAdmission(grantsOnlyForAccount, query, store);
+    const connection = await upgrade(grantsOnlyForAccount, {}, store, query);
+    expect(admission.response.status).toBe(403);
+    expect(connection.response.status).toBe(403);
+    expect(connection.forwarded).toEqual([]);
+    expect(auth.bearers).toEqual([null, null]);
+
+    const header = await upgrade(
+      grantsOnlyForAccount,
+      { Authorization: `Bearer ${SESSION_BEARER}` },
+      store
+    );
+    expect(header.response.status).toBe(200);
+  });
+
+  test('a valid ticket supplies the account without verifying a session again', async () => {
+    const { store, auth } = ticketFixture();
+    const ticket = await issueTicket(store);
+    const admission = await askAdmission(
+      grantsOnlyForAccount,
+      ticketQuery(ticket),
+      store
+    );
+    const connection = await upgrade(
+      grantsOnlyForAccount,
+      {},
+      store,
+      ticketQuery(ticket)
+    );
+    expect(admission.response.status).toBe(204);
+    expect(connection.response.status).toBe(200);
+    const forwarded = present(connection.forwarded[0], 'forwarded request');
+    expect(forwarded.headers.get(ROOM_ACTOR_ID_HEADER)).toBe(ACCOUNT_ID);
+    expect(new URL(forwarded.url).searchParams.has('ticket')).toBe(false);
+    expect(auth.bearers).toEqual([`Bearer ${SESSION_BEARER}`]);
+  });
+
+  test('minting refuses missing and unknown sessions for a bound guest', async () => {
+    await withBoundDevice(true, async (store) => {
+      const missing = await requestTicket(store, TOPIC);
+      const unknown = await requestTicket(store, TOPIC, 'Bearer unknown');
+      expect(missing.status).toBe(401);
+      expect(unknown.status).toBe(401);
+    });
+  });
+});
+
+describe('room gateway rejects invalid tickets', () => {
+  test('a ticket for another topic is refused', async () => {
+    const { store } = ticketFixture();
+    await expectInvalidTicket(
+      store,
+      await issueTicket(store, 'space:elsewhere')
+    );
+  });
+
+  test('a ticket expires at 60 seconds', async () => {
+    const { store, time } = ticketFixture();
+    const ticket = await issueTicket(store);
+    time.clock.advance(60_000);
+    await expectInvalidTicket(store, ticket);
+  });
+
+  test('a ticket with a changed signature is refused', async () => {
+    const { store } = ticketFixture();
+    const ticket = await issueTicket(store);
+    const sigStart = ticket.indexOf('.') + 1;
+    const changed = ticket[sigStart] === 'A' ? 'B' : 'A';
+    await expectInvalidTicket(
+      store,
+      `${ticket.slice(0, sigStart)}${changed}${ticket.slice(sigStart + 1)}`
+    );
   });
 });
 
