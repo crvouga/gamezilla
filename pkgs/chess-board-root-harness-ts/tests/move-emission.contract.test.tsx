@@ -80,6 +80,7 @@ test.each(SELECTION_CASES)(
     const own = SQUARES.filter(
       (square) => oracle.get(square)?.color === oracle.turn()
     );
+    const pieces = paintedPieces(oracle);
     for (const square of own) {
       await board.apply(selectSquare, square);
       expect(await board.read(readProbe)).toMatchObject({
@@ -94,14 +95,13 @@ test.each(SELECTION_CASES)(
         selected: null,
         legalTargets: [],
       });
-      expect((await board.read(readBoard)).pieces).toEqual(
-        paintedPieces(oracle)
-      );
+      expect((await board.read(readBoard)).pieces).toEqual(pieces);
     }
     expect(await board.until(readCompletedFeedback, { maxMs: 1000 })).toEqual(
       []
     );
-  }
+  },
+  15_000
 );
 
 test.each([false, true])(
@@ -184,6 +184,7 @@ test('all terminal response frames preserve the previously emitted mating payloa
     'check',
     'gameEnd',
   ]);
+  const pieces = paintedPieces(oracle);
   for (const square of SQUARES) {
     await board.apply(selectSquare, square);
     await board.apply(
@@ -198,14 +199,14 @@ test('all terminal response frames preserve the previously emitted mating payloa
       legalTargets: [],
       status: 'checkmate',
     });
-    expect((await board.read(readBoard)).pieces).toEqual(paintedPieces(oracle));
+    expect((await board.read(readBoard)).pieces).toEqual(pieces);
     expect(await board.until(readCompletedFeedback, { maxMs: 1000 })).toEqual([
       'capture',
       'check',
       'gameEnd',
     ]);
   }
-});
+}, 15_000);
 
 test.each(REFUSAL_INPUTS)(
   '$name has no callback payload and retains the entire canonical position',

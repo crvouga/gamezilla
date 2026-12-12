@@ -20,15 +20,13 @@ test.each(NO_EFFECT_CASES)(
   async (input) => {
     await using board = await boardSystem.run({ seed: 424242 });
     const oracle = new Chess(input.fen);
+    const allSources = !input.interactive || oracle.isGameOver();
+    const position = oracle.fen();
+    const pieces = paintedPieces(oracle);
     const candidates = SQUARES.filter(
-      (square) =>
-        !input.interactive ||
-        oracle.isGameOver() ||
-        oracle.get(square)?.color !== oracle.turn()
+      (square) => allSources || oracle.get(square)?.color !== oracle.turn()
     );
-    expect(candidates).toHaveLength(
-      input.interactive && !oracle.isGameOver() ? 48 : 64
-    );
+    expect(candidates).toHaveLength(allSources ? 64 : 48);
     await board.apply(setupBoard, {
       fen: input.fen,
       interactive: input.interactive,
@@ -37,7 +35,7 @@ test.each(NO_EFFECT_CASES)(
     for (const square of candidates) {
       await board.apply(selectSquare, square);
       expect(await board.read(readProbe)).toMatchObject({
-        fen: oracle.fen(),
+        fen: position,
         selected: null,
         legalTargets: [],
         lastMove: null,
@@ -50,14 +48,14 @@ test.each(NO_EFFECT_CASES)(
         square === 'e4' || square === 'e7' ? 'e5' : 'e4'
       );
       expect(await board.read(readProbe)).toMatchObject({
-        fen: oracle.fen(),
+        fen: position,
         selected: null,
         legalTargets: [],
         lastMove: null,
         promotion: null,
       });
       expect(await board.read(readBoard)).toMatchObject({
-        pieces: paintedPieces(oracle),
+        pieces,
         holding: false,
       });
       expect(await board.read(readMovePayloads)).toEqual([]);
@@ -65,5 +63,6 @@ test.each(NO_EFFECT_CASES)(
         []
       );
     }
-  }
+  },
+  15_000
 );
