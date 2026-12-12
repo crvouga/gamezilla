@@ -24,11 +24,7 @@ export type MultiplayerLinkScreenViewProps = {
   readonly onGoToSpaces: () => void;
 };
 
-/**
- * The space limit: its own way forward (See plans) when it has one, and
- * always the way to Spaces, where a hosted space is stopped to open another.
- */
-function Limited(props: {
+function SpaceLimitWithWayToSpaces(props: {
   readonly denial: DenialView;
   readonly onGoToSpaces: () => void;
 }): JSX.Element {
@@ -66,7 +62,10 @@ function Opening(props: MultiplayerLinkScreenViewProps): JSX.Element {
       <Switch fallback={<LoadingState />}>
         <Match when={props.status === 'limited' ? props.denial : undefined}>
           {(denial) => (
-            <Limited denial={denial()} onGoToSpaces={props.onGoToSpaces} />
+            <SpaceLimitWithWayToSpaces
+              denial={denial()}
+              onGoToSpaces={props.onGoToSpaces}
+            />
           )}
         </Match>
         <Match when={props.status === 'failed'}>
