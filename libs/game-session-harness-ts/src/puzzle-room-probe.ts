@@ -6,7 +6,9 @@ import { pollUntil, scenarioAction } from '@libs/harness-ts/actor-ui';
 import type { ProductHarness } from '@libs/harness-ts/harness';
 import { productExtra } from '@libs/harness-ts/harness';
 import { accountIdOf } from '@libs/harness-ts/identity';
+import { asControllingDevice } from '@libs/spaces-harness-ts/room-command-probe';
 import { readSpaceLink } from '@libs/spaces-harness-ts/spaces-ui-reads';
+import { SpaceDeviceControlAttr } from '@libs/spaces-shared-ts/space-device-control';
 import { hostLimit } from '@pkgs/gherkin-shared-ts/registry';
 import { newCommandId } from '@pkgs/room-root-shared-ts/ids';
 import type {
@@ -18,6 +20,7 @@ import {
   ROOM_WIRE_KIND,
   WIRE_VERSION,
 } from '@pkgs/room-root-shared-ts/wire';
+import { awaitDeviceDroppedByProbe } from './probe-dropped-device';
 import { readPuzzleProbe } from './puzzle-probe';
 import {
   puzzleSessionCommand,
@@ -88,14 +91,78 @@ function spaceIdOfLink(link: string | null, hostId: string): string {
   return id;
 }
 
+function payloadFromDevice(
+  s: ProductHarness,
+  device: {
+    readonly spaceId: string;
+    readonly identity: string;
+    readonly controlling: string | null;
+  },
+  payload: RoomCommandPayload
+): RoomCommandPayload {
+  const { spaceId, identity, controlling } = device;
+  if (controlling === null) return payload;
+  return asControllingDevice(
+    s.harness.roomNode,
+    { topic: `space:${spaceId}`, identity, clientId: controlling },
+    payload
+  );
+}
+
+async function awaitControllerBack(
+  s: ProductHarness,
+  spaceId: string,
+  clientId: string | null
+): Promise<void> {
+  if (clientId === null) return;
+  await awaitDeviceDroppedByProbe(
+    s,
+    () =>
+      s.harness.roomNode
+        .inspect(`space:${spaceId}`)
+        ?.roster.some((actor) => actor.clientId === clientId) === true,
+    'the probed device to reconnect'
+  );
+}
+
+function controllingClientId(
+  s: ProductHarness,
+  spaceId: string,
+  identity: string
+): string | null {
+  const state = s.harness.roomNode.inspect(`space:${spaceId}`)?.committedState;
+  if (state === undefined) return null;
+  return (
+    SpaceDeviceControlAttr.controls.from(state)[identity]?.clientId ?? null
+  );
+}
+
+async function probeIdentity(
+  s: ProductHarness,
+  probe: {
+    readonly spaceId: string;
+    readonly actorId: string;
+    readonly hostId: string;
+  }
+): Promise<string> {
+  const { spaceId, actorId, hostId } = probe;
+  const state = s.harness.roomNode.inspect(`space:${spaceId}`)?.committedState;
+  const identity =
+    actorId === hostId && state !== undefined
+      ? readPuzzleSession(state).driverIdentity
+      : await accountIdOf(s, actorId);
+  if (identity === null) throw new Error(`${actorId} has no account`);
+  return identity;
+}
+
 async function openProbeTransport(args: {
   readonly s: ProductHarness;
   readonly actorId: string;
   readonly spaceId: string;
   readonly identity: string;
-  readonly commandId: string;
+  readonly clientId: string;
 }) {
-  const { s, actorId, spaceId, identity, commandId } = args;
+  const { s, actorId, spaceId, identity, clientId } = args;
   const env = await s.harness.client(actorId);
   const device = s.actors.get(actorId);
   const sessionToken =
@@ -111,7 +178,7 @@ async function openProbeTransport(args: {
     apiUrl: '',
     identity,
     installId,
-    clientId: `${actorId}-room-probe-${commandId}`,
+    clientId,
     getSessionToken: () => sessionToken,
     clock: env.clock,
     timers: env.timers,
@@ -130,23 +197,18 @@ export const attemptHostPuzzleCommand = scenarioAction({
     if (productExtra(s).http.kind === 'stack')
       throw hostLimit("this host cannot send a command to the stack's room");
     const spaceId = spaceIdOfLink(await readSpaceLink(s, hostId), hostId);
-    const state = s.harness.roomNode.inspect(
-      `space:${spaceId}`
-    )?.committedState;
-    const identity =
-      actorId === hostId && state !== undefined
-        ? readPuzzleSession(state).driverIdentity
-        : await accountIdOf(s, actorId);
-    if (identity === null) throw new Error(`${actorId} has no account`);
+    const identity = await probeIdentity(s, { spaceId, actorId, hostId });
     const payload = await commandPayload(s, hostId, command);
     const commandId = newCommandId(s.harness.server.createId);
     const frames: unknown[] = [];
+    const controlling = controllingClientId(s, spaceId, identity);
+    const clientId = controlling ?? `${actorId}-room-probe-${commandId}`;
     const transport = await openProbeTransport({
       s,
       actorId,
       spaceId,
       identity,
-      commandId,
+      clientId,
     });
     const unsubscribe = transport.subscribe((raw) => {
       frames.push(typeof raw === 'string' ? JSON.parse(raw) : raw);
@@ -158,7 +220,11 @@ export const attemptHostPuzzleCommand = scenarioAction({
         kind: ROOM_WIRE_KIND.command,
         id: commandId,
         ts: s.harness.clock.now(),
-        payload,
+        payload: payloadFromDevice(
+          s,
+          { spaceId, identity, controlling },
+          payload
+        ),
       });
       const reply = await pollUntil(
         s,
@@ -174,6 +240,7 @@ export const attemptHostPuzzleCommand = scenarioAction({
       unsubscribe();
       transport.destroy();
     }
+    await awaitControllerBack(s, spaceId, controlling);
   },
 });
 

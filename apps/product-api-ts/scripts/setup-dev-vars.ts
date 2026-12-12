@@ -5,6 +5,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DEFAULT_LOCAL_PREVIEW_API_ORIGIN } from '@libs/app-config-shared-ts/local-preview-api-origin';
 import { assertNonProdDatabaseUrlForTooling } from '@libs/db-server-ts/database-url-policy-tooling';
+import { DEV_VARS_PATH, encodeDevVarValue } from '@libs/db-server-ts/dev-vars';
 import { PRODUCTION_ENV_NAMES } from '@libs/infra-shared-ts/envs';
 import { getApiWorkerSecrets } from '@libs/secrets-server-ts/registry';
 import { loadSecretsIntoEnv } from '@libs/secrets-server-ts/secrets';
@@ -14,7 +15,6 @@ import { renameReplacing } from '@pkgs/fs-server-ts/rename-replacing';
 import { createRepoTreeObjectStore } from '@pkgs/object-store-node-fs-server-ts/repo-tree-store';
 import { LOCAL_DATABASE_URL } from '@pkgs/postgres-local-shared-ts/ports';
 import { resolveSecretsScope } from '@pkgs/secrets-config-server-ts/secrets-scope';
-import { DEV_VARS_PATH, encodeDevVarValue } from './dev-vars';
 
 const apiRoot = join(dirname(fileURLToPath(import.meta.url)), '..');
 const repoRoot = join(apiRoot, '../..');
