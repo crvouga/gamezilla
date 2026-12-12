@@ -1,19 +1,17 @@
-import { observeElementResize } from '@pkgs/ui-root-client-ts/observe-element-resize';
-import { type Camera, FIT, moveCamera, type Point } from './camera';
-import { contactGesture, type ShipDrag } from './contact';
+import type { useTimers } from '@pkgs/clock-client-ts/solid';
+import { contactGesture, type Point, type ShipDrag } from './contact';
 
 type GridPorts = {
-  view: () => Camera;
-  setView: (c: Camera) => void;
+  timers: ReturnType<typeof useTimers>;
+  hold: ((cell: string) => boolean) | undefined;
+  cancelAim: () => void;
   pickup: (cell: string) => ShipDrag | undefined;
 };
 type Gesture = ReturnType<typeof contactGesture>;
-type Navigate = (from: Point, to: Point, factor: number) => void;
 type Grid = {
   root: HTMLElement;
   ports: GridPorts;
   gesture: Gesture;
-  navigate: Navigate;
   opts: { signal: AbortSignal };
 };
 
@@ -43,11 +41,32 @@ function bindOutsidePress({ root, gesture, opts }: Grid) {
   );
 }
 
-function bindRootPress({ root, gesture, opts }: Grid) {
+function bindRootPress({ root, gesture, opts, ports }: Grid) {
+  let timer: unknown;
+  const clear = () => {
+    if (timer !== undefined) ports.timers.clearTimeout(timer);
+  };
+  opts.signal.addEventListener('abort', clear);
+  root.addEventListener(
+    'contextmenu',
+    (e) => {
+      if (gesture.suppressClick()) e.preventDefault();
+    },
+    opts
+  );
   root.addEventListener(
     'pointerdown',
     (e) => {
-      if (e.button === 0) gesture.down(e.pointerId, point(e), cellOf(e.target));
+      if (e.button !== 0) return;
+      clear();
+      if (gesture.active(e.pointerId)) gesture.cancel();
+      gesture.down(e.pointerId, point(e), cellOf(e.target));
+      if (e.pointerType === 'touch' && !e.isPrimary) {
+        gesture.cancel();
+        return;
+      }
+      if (ports.hold)
+        timer = ports.timers.setTimeout(() => gesture.hold(e.pointerId), 500);
     },
     opts
   );
@@ -119,79 +138,27 @@ function bindContacts(grid: Grid) {
   bindClickSuppression(grid);
 }
 
-const wheelUnit = (e: WheelEvent, root: HTMLElement) =>
-  e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? root.clientHeight : 1;
-
-function bindWheel({ root, ports, gesture, navigate, opts }: Grid) {
-  root.addEventListener(
-    'wheel',
-    (e) => {
-      if (!e.ctrlKey && ports.view().scale === 1) return;
-      e.preventDefault();
-      gesture.cancel();
-      const p = point(e);
-      const unit = wheelUnit(e, root);
-      if (e.ctrlKey) navigate(p, p, Math.exp((-e.deltaY * unit) / 300));
-      else
-        navigate(p, { x: p.x - e.deltaX * unit, y: p.y - e.deltaY * unit }, 1);
-    },
-    { ...opts, passive: false }
-  );
-}
-
-function bindKeys({ root, ports, gesture, navigate, opts }: Grid) {
-  root.addEventListener(
-    'keydown',
-    (e) => {
-      if (e.key === 'Escape' || e.key === '0') {
-        gesture.cancel();
-        ports.setView(FIT);
-        return;
-      }
-      if (!['+', '=', '-'].includes(e.key) || e.ctrlKey || e.metaKey) return;
-      e.preventDefault();
-      const target = e.target instanceof Element ? e.target : root;
-      const box = target.getBoundingClientRect();
-      const at = { x: box.left + box.width / 2, y: box.top + box.height / 2 };
-      navigate(at, at, e.key === '-' ? 1 / 1.5 : 1.5);
-    },
-    opts
-  );
-}
-
 export function bindGrid(root: HTMLElement, ports: GridPorts) {
   const abort = new AbortController();
   const opts = { signal: abort.signal };
-  const navigate: Navigate = (from, to, factor) =>
-    ports.setView(
-      moveCamera(ports.view(), root.getBoundingClientRect(), {
-        from,
-        to,
-        factor,
-      })
-    );
   const gesture = contactGesture({
     pickup: ports.pickup,
-    navigate,
-    magnified: () => ports.view().scale > 1,
+    cancelAim: ports.cancelAim,
+    hold: ports.hold ?? (() => false),
     cellAt: (p) => cellAtPoint(root.ownerDocument, root, p),
   });
-  const grid: Grid = { root, ports, gesture, navigate, opts };
-  bindContacts(grid);
-  bindWheel(grid);
-  bindKeys(grid);
-  const stopResize = observeElementResize(root, () => {
-    const at = { x: 0, y: 0 };
-    navigate(at, at, 1);
-  });
-  const reset = () => {
-    gesture.cancel();
-    ports.setView(FIT);
-  };
-  const win = window;
-  win.addEventListener('resize', reset, opts);
+  bindContacts({ root, ports, gesture, opts });
+  root.addEventListener(
+    'keydown',
+    (e) => {
+      if (e.key === 'Escape') {
+        gesture.cancel();
+        ports.cancelAim();
+      }
+    },
+    opts
+  );
   return () => {
-    stopResize();
     abort.abort();
     gesture.cancel();
   };

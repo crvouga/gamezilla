@@ -114,3 +114,9 @@ test('a whole board never narrows its cells below aiming size to fit a short roo
   ).toBe(349);
   expect(smallestWholeBoard({ boardWidth: 400, cellWidth: 0 })).toBe(160);
 });
+
+test('an arcade board reserves the measured edges and 24 pixels per target', () => {
+  expect(
+    smallestWholeBoard({ boardWidth: 400, cellWidth: 37.2, compact: true })
+  ).toBe(269);
+});

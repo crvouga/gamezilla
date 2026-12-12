@@ -24,8 +24,10 @@ export type ShotGrid = {
   readonly queueing?: boolean | undefined;
 };
 
-function latest(shots: readonly Shot[]): string | null {
-  return shots.at(-1)?.cell ?? null;
+function latest(shots: readonly Shot[]): ReadonlySet<string> {
+  return new Set(
+    shots.slice(-(shots.at(-1)?.roundSize ?? 1)).map((shot) => shot.cell)
+  );
 }
 function withRecent(cell: CellGridCell, recent: boolean): CellGridCell {
   return recent
@@ -107,7 +109,7 @@ export function shotGridCells(grid: ShotGrid): readonly CellGridCell[] {
     const wreck = wrecks.get(cell);
     return withRecent(
       { ...firedCell(shot, wreck?.ship, cellLabel(cell)), edges: wreck?.edges },
-      cell === recent
+      recent.has(cell)
     );
   });
 }
@@ -179,7 +181,7 @@ export function fleetGridCells(
             ...ownShipCell(cell, ship, hits),
             edges: hullEdges(ship.cells, cell),
           };
-    return withRecent(view, cell === recent);
+    return withRecent(view, recent.has(cell));
   });
 }
 

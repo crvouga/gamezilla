@@ -7,6 +7,10 @@ import {
   otherSide,
   readBattleshipPosition,
 } from '@libs/battleship-shared-ts/battleship-position';
+import {
+  hasPowers,
+  keepsTurn,
+} from '@libs/battleship-shared-ts/battleship-rounds';
 import { t } from '@lingui/core/macro';
 import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
 import {
@@ -37,7 +41,34 @@ function battle(position: string): BattleshipPosition {
 export const battleshipFrame: GameFrame<JSX.Element> = {
   drawOffers: false,
   players: fixedPlayers(2),
-  options: [],
+  options: [
+    {
+      kind: 'choice',
+      id: 'turns',
+      label: () => t`Turn rule`,
+      default: 'alternate',
+      options: [
+        { value: 'alternate', label: () => t`One round per turn` },
+        { value: 'streak', label: () => t`Play again on a hit` },
+      ],
+      read: (position) =>
+        keepsTurn(battle(position).mode) ? 'streak' : 'alternate',
+      encode: (value) => value,
+    },
+    {
+      kind: 'choice',
+      id: 'rounds',
+      label: () => t`Power-ups`,
+      default: 'powers-off',
+      options: [
+        { value: 'powers-off', label: () => t`Off` },
+        { value: 'powers-on', label: () => t`Arcade · one of each` },
+      ],
+      read: (position) =>
+        hasPowers(battle(position).mode) ? 'powers-on' : 'powers-off',
+      encode: (value) => value,
+    },
+  ],
   seats: {
     look: (side) => ({ color: side === 'white' ? 1 : 7 }),
     stat: (position, side) => {

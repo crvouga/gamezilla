@@ -110,7 +110,7 @@ describe('Battleship automation', () => {
   test('selects an enabled target, then waits for its lock-on to fire', async () => {
     const calls: string[] = [];
     const ui = fakeDriver((id) => ({
-      isVisible: async () => id === 'board-region',
+      isVisible: async () => false,
       wait: async (state) => {
         calls.push(`${id} wait ${String(state)}`);
       },
@@ -121,10 +121,8 @@ describe('Battleship automation', () => {
     await battleshipAutomation.perform(ui, 'board', 'e5');
     expect(calls).toEqual([
       'board-confirmation wait visible',
-      'board-area-4 wait enabled',
-      'board-area-4 key enter',
-      'board-aim-e5 wait enabled',
-      'board-aim-e5 key enter',
+      'board-target-e5 wait enabled',
+      'board-target-e5 key enter',
       'board-lock-on wait visible',
       'board-lock-on wait hidden',
     ]);
@@ -134,21 +132,20 @@ describe('Battleship automation', () => {
   });
 });
 
-// regression: battleship-journey-target-region-not-ready
-test('a shot waits for its region after the opponent move arrives', async () => {
+test('a shot waits for the target after the opponent move arrives', async () => {
   let controlsShown = false;
-  let regionReady = false;
+  let targetReady = false;
   let fired = false;
   const ui = fakeDriver((id) => ({
-    isVisible: async () => controlsShown && id === 'multiplayer-board-region',
+    isVisible: async () => false,
     wait: async (state) => {
       if (id === 'multiplayer-board-confirmation') controlsShown = true;
-      if (id === 'multiplayer-board-area-1') regionReady = true;
+      if (id === 'multiplayer-board-target-i2') targetReady = controlsShown;
       if (id === 'multiplayer-board-lock-on' && state === 'hidden')
         fired = true;
     },
     key: async () => {
-      if (!regionReady) throw new Error('Keyboard target not found');
+      if (!targetReady) throw new Error('Keyboard target not found');
     },
   }));
   await battleshipAutomation.perform(ui, 'multiplayer-board', 'i2');

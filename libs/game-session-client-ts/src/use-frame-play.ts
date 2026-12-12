@@ -7,6 +7,7 @@ import {
 } from '@pkgs/turn-game-client-ts/turn-games-context';
 import { useGameSideLabel } from '@pkgs/turn-game-client-ts/use-game-side-label';
 import { frameOffersDraws } from '@pkgs/turn-game-shared-ts/game-frame';
+import { rulesChooseTurn } from '@pkgs/turn-game-shared-ts/game-rules';
 import { type Accessor, createMemo } from 'solid-js';
 import { FRAME_NO_PLAY } from './game-frame-empty';
 import { frameSwatch } from './game-frame-look';
@@ -158,7 +159,7 @@ function useRecordMovers(review: GameSessionReview) {
     if (
       game === null ||
       turns === undefined ||
-      turns.turnOrder === 'rules' ||
+      rulesChooseTurn(turns, game.fen) ||
       turns.hands !== undefined
     )
       return { perTurn: 1, movers: [] };
