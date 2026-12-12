@@ -14,8 +14,8 @@ import { StackHorizontal } from '@pkgs/ui-root-client-ts/stack';
 import { VisuallyHidden } from '@pkgs/ui-root-client-ts/visually-hidden';
 import type { JSX } from '@solidjs/web';
 import { createMemo, createSignal, Show, untrack } from 'solid-js';
+import { sokobanPuzzleFrame } from './sokoban-game-client';
 import { SokobanPlayerView } from './sokoban-player';
-import { sokobanPuzzleFrame } from './sokoban-puzzle-frame';
 
 function StoryWayOn(props: {
   opened: string;

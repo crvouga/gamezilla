@@ -1,5 +1,5 @@
 import { present } from '@pkgs/assert-root-shared-ts/present';
-import { SOKOBAN_ACTIONS } from './sokoban-position';
+import { encodeSokobanAction } from './sokoban-position';
 import {
   isStandable,
   SOKOBAN_DIRECTIONS,
@@ -357,7 +357,7 @@ function movesOf(grid: Grid, start: SokobanBoard, goal: Node): string {
     );
     worker = push.from;
   }
-  return moves.map((direction) => SOKOBAN_ACTIONS[direction]).join('');
+  return moves.map((direction) => encodeSokobanAction(direction)).join('');
 }
 
 export function solveSokobanByPushes(

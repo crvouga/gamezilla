@@ -102,6 +102,8 @@ const SILENT: Readonly<Record<string, string>> = {
     'the dialog closing is cued by the ModalRoot presence (modal-close)',
   'ui-root-client-ts/modal-backdrop/index.tsx':
     'a scrim press closes the modal, which plays modal-close as it leaves',
+  'ui-root-client-ts/speaking-avatar/index.tsx':
+    'pressing the coach opens the settings dialog, whose ModalRoot plays modal-open',
   'ui-root-client-ts/tooltip/index.tsx': 'hover and focus are silent by policy',
   'ui-root-client-ts/text-input/index.tsx': 'typing is silent by policy',
   'ui-root-client-ts/textarea/index.tsx': 'typing is silent by policy',
@@ -118,6 +120,10 @@ const SILENT: Readonly<Record<string, string>> = {
     'a drag through the game would sound every move it passes, so scrubbing is silent',
   'game-board-ui-client-ts/direction-pad/index.tsx':
     'a press steers the game, which plays the cue of the move it makes',
+  'game-board-ui-client-ts/trail-arena/index.tsx':
+    'Light Cycles plays steer when the requested direction changes the rider’s heading',
+  'game-board-ui-client-ts/trail-arena/parts.tsx':
+    'rider activation delegates to the trail arena input toggle, which plays choose',
   'game-board-ui-client-ts/tile-board/index.tsx':
     'a step or a swipe is a committed move that the game cues from its position',
   'game-board-ui-client-ts/disc-drop-board/rack-gestures.tsx':
@@ -140,6 +146,10 @@ const SILENT: Readonly<Record<string, string>> = {
     'a hidden steer button turns a rider, which the Light Cycles game answers with its own steer cue',
   'game-board-ui-client-ts/trail-arena/parts.tsx':
     'a rider press calls the follow toggle of trailArenaInput, which plays choose where the camera switches',
+  'sokoban-board-client-ts/gestures.ts':
+    'the game cues committed moves and the board owner cues view or seat changes. Cancelled contacts stay silent',
+  'sokoban-board-client-ts/view-tools.tsx':
+    'keyboard and assistive clicks dispatch the same square action as a tap, so only the action owner plays its cue',
   'battleship-board-client-ts/navigable-grid/bind.ts':
     'pan, pinch, wheel and zoom keys only move the view; a ship drag is handed to the setup, which voices where it lands',
   'quoridor-board-client-ts/surface.tsx':
@@ -407,7 +417,10 @@ describe('the boards of single games are scanned like the shared ones', () => {
       "addEventListener('click')"
     );
     expect(handlersOf('sokoban-board-client-ts/gestures.ts')).toContain(
-      "addEventListener('keydown')"
+      "addEventListener('pointerup')"
+    );
+    expect(handlersOf('sokoban-board-client-ts/view-tools.tsx')).toContain(
+      'onClick on <button>'
     );
     expect(handlersOf('hearts-board-client-ts/input.ts')).toContain(
       "addEventListener('pointerup')"

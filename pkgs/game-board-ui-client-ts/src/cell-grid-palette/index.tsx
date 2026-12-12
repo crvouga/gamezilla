@@ -24,8 +24,8 @@ export type CellGridPaletteItem<K extends string = string> = {
   readonly key: K;
   readonly label: string;
   readonly tone: CellGridTone;
+  readonly art?: CellGridCell['art'];
   readonly glyph?: string | undefined;
-  readonly piece?: CellGridCell['piece'];
   readonly identity?: CellGridCell['identity'];
   readonly testid?: string | undefined;
 };
@@ -91,12 +91,9 @@ function Swatch(props: {
         data-tone={props.item.tone}
         data-identity={props.item.identity}
       >
-        <span
-          class={`${board['glyph']} ${styles['swatchGlyph']}`}
-          data-piece={props.item.piece ? '' : undefined}
-        >
-          <Show when={props.item.piece} fallback={props.item.glyph ?? ''}>
-            {(piece) => <>{piece()()}</>}
+        <span class={`${board['glyph']} ${styles['swatchGlyph']}`}>
+          <Show when={props.item.art} keyed fallback={props.item.glyph ?? ''}>
+            {(draw) => draw()}
           </Show>
         </span>
       </span>

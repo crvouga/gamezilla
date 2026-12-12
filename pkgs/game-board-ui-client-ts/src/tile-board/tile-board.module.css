@@ -66,6 +66,9 @@
   grid-template-columns: repeat(var(--tile-board-columns), minmax(0, 1fr));
   grid-template-rows: repeat(var(--tile-board-rows), minmax(0, 1fr));
 }
+.terrainRow {
+  display: contents;
+}
 .tile {
   display: grid;
   place-items: center;

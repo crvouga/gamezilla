@@ -1,12 +1,23 @@
 import { defineGameClient } from '@libs/game-menu-client-ts/game-client';
+import type { PuzzleContentFrame } from '@libs/game-puzzle-client-ts/puzzle-content-client';
 import { initialSokobanDefinition } from '@libs/sokoban-shared-ts/sokoban-board-edits';
 import { sokobanCues } from '@libs/sokoban-shared-ts/sokoban-cues';
 import { sokobanGameShared } from '@libs/sokoban-shared-ts/sokoban-game';
+import { t } from '@lingui/core/macro';
 import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { sokobanLesson } from './sokoban-lesson';
-import { sokobanPuzzleFrame } from './sokoban-puzzle-frame';
 import { sokobanSettings } from './sokoban-settings';
+
+export const sokobanPuzzleFrame: PuzzleContentFrame = {
+  stats: { moves: () => t`Moves`, pushes: () => t`Pushes` },
+  turnStatus: () => null,
+};
+
+const RelayScreen = deferredComponent(
+  () => import('./sokoban-relay-screen'),
+  'RelayScreen'
+);
 
 const SokobanEditor = deferredComponent(
   () => import('./sokoban-editor'),
@@ -28,6 +39,7 @@ export const sokobanGameClient = defineGameClient({
   tile: 'crates',
   subtitle: () => <Trans>Push every crate onto a goal, one at a time.</Trans>,
   lesson: sokobanLesson,
+  cooperative: RelayScreen,
   quickActions: ['puzzle-packs'],
   settings: sokobanSettings,
   loadBoardAssets: () =>

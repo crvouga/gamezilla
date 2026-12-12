@@ -52,10 +52,6 @@
   line-height: 1;
   pointer-events: none;
 }
-.glyph[data-piece] {
-  width: 84%;
-  aspect-ratio: 1;
-}
 .cell[data-tone="occupied"] {
   background: var(--color-surface-muted);
   border-color: var(--color-text-secondary);
