@@ -14,7 +14,7 @@ export function splitPlace(place: string): {
   return region === undefined ? { city } : { city, region };
 }
 
-export function placeMatches(asked: string, recorded: string): boolean {
+function placeMatches(asked: string, recorded: string): boolean {
   const want = tokens(asked);
   const have = new Set(tokens(recorded));
   if (want.length === 0 || have.size === 0) return false;

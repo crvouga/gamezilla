@@ -6,7 +6,7 @@ const MAX_TRACE_IDS = 16;
 
 type TraceIdRow = { readonly trace_id: string };
 
-export type MutationTraceDb = {
+type MutationTraceDb = {
   query(statement: Sql<TraceIdRow>): Promise<TraceIdRow[]>;
 };
 

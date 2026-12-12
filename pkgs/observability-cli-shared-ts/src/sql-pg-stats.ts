@@ -8,11 +8,11 @@ import sql from '@pkgs/sql-root-shared-ts/sql';
 
 const MAX_STATEMENTS = 100;
 
-export type PgStatsDb = {
+type PgStatsDb = {
   query(statement: Sql<PgStatementRow>): Promise<PgStatementRow[]>;
 };
 
-export type PgStatementRow = {
+type PgStatementRow = {
   readonly calls: number | string;
   readonly example_trace_id: string | null;
   readonly mean_exec_ms: number | string;
