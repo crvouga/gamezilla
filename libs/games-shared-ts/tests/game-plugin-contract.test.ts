@@ -56,7 +56,7 @@ describe('game plugin contract: puzzle content and composition', () => {
       authority: true,
     });
     expect(again.name).toBe(module.name);
-    expect(module.initialState()).toBeDefined();
+    expect(module.commands.initialState()).toBeDefined();
   });
 });
 

@@ -1,7 +1,8 @@
 import type { Keyword } from '@pkgs/keyword-shared-ts/keyword';
 import { asKeyword } from '@pkgs/keyword-shared-ts/keyword';
 import type { Message } from '@pkgs/message-shared-ts/message';
-import type { RoomRuntime, RoomRuntimePorts } from './runtime';
+import type { RoomEffectHandler } from './handler';
+import type { LiveRoomPorts, LiveRoomRuntime } from './runtime';
 
 export type RoomState = Record<Keyword, unknown>;
 
@@ -110,31 +111,41 @@ export type RoomModule<
   Identity = unknown,
 > = {
   readonly name: RoomModuleName;
-  connectionView?(grants: readonly string[]): RoomConnectionView;
-  initialState(): S;
-  createRuntime?(ports: RoomRuntimePorts<C>): RoomRuntime<S, C, Identity>;
-  handle(
-    state: S,
-    command: RoomCommand<C>,
-    identity: Identity
-  ): HandleResult<E>;
-  reduce(state: S, event: E): S;
-  audience?(event: E): readonly string[] | null;
-  recoverEffects(state: S): readonly RoomEffect[];
-  hash(state: S): string;
-  presenceCommand?(
-    state: S,
-    present: readonly string[],
-    roster?: readonly RoomActor[],
-    authorities?: readonly string[]
-  ): C | null;
-  presentActor?(actor: RoomActor): boolean;
-  availabilityChange?(
-    state: S,
-    available: boolean,
-    now: number
-  ): {
-    events: E[];
-    effects?: readonly RoomEffect[];
-  } | null;
+  readonly commands: {
+    initialState(): S;
+    handleCommand(
+      state: S,
+      command: RoomCommand<C>,
+      identity: Identity
+    ): HandleResult<E>;
+    applyEvent(state: S, event: E): S;
+    audience?(event: E): readonly string[] | null;
+    hash(state: S): string;
+  };
+  readonly effects: {
+    recover(state: S): readonly RoomEffect[];
+    /** Authority only. Host handlers get first refusal, including built-in timers. */
+    readonly handlers: readonly RoomEffectHandler[];
+  };
+  readonly live?: {
+    start(ports: LiveRoomPorts<C>): LiveRoomRuntime<S, C, Identity>;
+  };
+  readonly connections: {
+    view?(grants: readonly string[]): RoomConnectionView;
+    presenceCommand?(
+      state: S,
+      present: readonly string[],
+      roster?: readonly RoomActor[],
+      authorities?: readonly string[]
+    ): C | null;
+    presentActor?(actor: RoomActor): boolean;
+    availabilityChange?(
+      state: S,
+      available: boolean,
+      now: number
+    ): {
+      events: E[];
+      effects?: readonly RoomEffect[];
+    } | null;
+  };
 };

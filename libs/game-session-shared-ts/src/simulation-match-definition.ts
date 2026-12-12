@@ -21,8 +21,8 @@ import {
 import { RequestSimulationSnapshot } from '@libs/game-simulation-shared-ts/simulation-messages';
 import type { Message } from '@pkgs/message-shared-ts/message';
 import type {
-  RoomRuntime,
-  RoomRuntimePorts,
+  LiveRoomPorts,
+  LiveRoomRuntime,
 } from '@pkgs/room-root-shared-ts/runtime';
 import { ROOM_SERVICE_IDENTITY } from '@pkgs/room-root-shared-ts/service-identity';
 import type {
@@ -146,61 +146,67 @@ export function simulationMatchRoom(
     return matchRoomModule;
   return {
     ...matchRoomModule,
-    recoverEffects: (state) => simulationMatchEffects(matchRoomGame(state)),
-    handle(state, command, identity) {
-      if (CheckpointSimulation.is(command.payload))
-        return checkpointMatchSimulation(
-          state,
-          identity,
-          command.payload.payload,
-          rules
-        );
-      if (ExpireSimulation.is(command.payload))
-        return expireMatchSimulation(
-          state,
-          identity,
-          command.payload.payload,
-          command.ts
-        );
-      if (DecideMultiplayerGame.is(command.payload))
-        return identity === ROOM_SERVICE_IDENTITY
-          ? decideLiveMatch(state, command.payload, rules, command.ts)
-          : refuseMatchSimulation(
-              'only accepted mutations decide a multiplayer game'
-            );
-      const current = matchRoomGame(state);
-      if (
-        current?.execution !== undefined &&
-        MultiplayerGameChanged.is(command.payload)
-      ) {
-        const incoming = command.payload.payload;
-        return matchRoomModule.handle(
-          state,
-          {
-            ...command,
-            payload: MultiplayerGameChanged({
-              ...incoming,
-              fen: current.fen,
-              pgn: current.pgn,
-              revision: current.revision,
-              turn: current.turn,
-              outcome: current.outcome,
-              reason: current.reason,
-              draw_offer_by: current.draw_offer_by,
-              execution: current.execution,
-            }),
-          },
-          identity
-        );
-      }
-      return matchRoomModule.handle(state, command, identity);
+    effects: {
+      ...matchRoomModule.effects,
+      recover: (state) => simulationMatchEffects(matchRoomGame(state)),
     },
-    createRuntime: (ports) => createControlledMatchSession(ports, rules),
+    commands: {
+      ...matchRoomModule.commands,
+      handleCommand(state, command, identity) {
+        if (CheckpointSimulation.is(command.payload))
+          return checkpointMatchSimulation(
+            state,
+            identity,
+            command.payload.payload,
+            rules
+          );
+        if (ExpireSimulation.is(command.payload))
+          return expireMatchSimulation(
+            state,
+            identity,
+            command.payload.payload,
+            command.ts
+          );
+        if (DecideMultiplayerGame.is(command.payload))
+          return identity === ROOM_SERVICE_IDENTITY
+            ? decideLiveMatch(state, command.payload, rules, command.ts)
+            : refuseMatchSimulation(
+                'only accepted mutations decide a multiplayer game'
+              );
+        const current = matchRoomGame(state);
+        if (
+          current?.execution !== undefined &&
+          MultiplayerGameChanged.is(command.payload)
+        ) {
+          const incoming = command.payload.payload;
+          return matchRoomModule.commands.handleCommand(
+            state,
+            {
+              ...command,
+              payload: MultiplayerGameChanged({
+                ...incoming,
+                fen: current.fen,
+                pgn: current.pgn,
+                revision: current.revision,
+                turn: current.turn,
+                outcome: current.outcome,
+                reason: current.reason,
+                draw_offer_by: current.draw_offer_by,
+                execution: current.execution,
+              }),
+            },
+            identity
+          );
+        }
+        return matchRoomModule.commands.handleCommand(state, command, identity);
+      },
+    },
+    live: { start: (ports) => createControlledMatchSession(ports, rules) },
   };
 }
 
 function createLiveMatchSession(
-  ports: RoomRuntimePorts<Message>,
+  ports: LiveRoomPorts<Message>,
   rules: TurnGames
 ): SessionSimulation {
   return new SessionSimulation(
@@ -209,8 +215,8 @@ function createLiveMatchSession(
       get timers() {
         return ports.timers;
       },
-      publish: ports.publish,
-      commit: ports.commit,
+      broadcast: ports.broadcast,
+      commitCommand: ports.commitCommand,
       enqueue: ports.enqueue,
       onError: (error) => {
         simulationFailed('matched');
@@ -218,7 +224,7 @@ function createLiveMatchSession(
       },
     },
     {
-      persist: ports.checkpoint,
+      persist: ports.saveLiveState,
       select: (state) => selectMatchSimulation(state, rules),
       checkpoint: (view, position, change) =>
         CheckpointSimulation({ gameId: view.id, position, ...change }),
@@ -238,31 +244,31 @@ function createLiveMatchSession(
 }
 
 function createControlledMatchSession(
-  ports: RoomRuntimePorts<Message>,
+  ports: LiveRoomPorts<Message>,
   rules: TurnGames
-): RoomRuntime<RoomState, Message, string> {
+): LiveRoomRuntime<RoomState, Message, string> {
   const session = createLiveMatchSession(ports, rules);
   let controllers: ReadonlyMap<string, string> = new Map<GameSide, string>();
   const control = new MatchSimulationControl(ports, () =>
     session.resetInputs()
   );
   return {
-    recover: (state, payload) => session.recover(state, payload),
-    project: (state) => session.project(state),
-    update: (state) => {
+    recoverCommand: (state, payload) => session.recoverCommand(state, payload),
+    projectState: (state) => session.projectState(state),
+    stateChanged: (state) => {
       const view = selectMatchSimulation(state, rules);
       controllers = view?.controllers ?? new Map<GameSide, string>();
       if (view?.active !== true) control.clear();
-      session.update(state);
+      session.stateChanged(state);
     },
-    presence: (actors) => session.presence(actors),
+    presenceChanged: (actors) => session.presenceChanged(actors),
     dispose() {
       control.dispose();
       session.dispose();
     },
-    async receive(command, identity, actor) {
+    async receiveSignal(command, identity, actor) {
       if (RequestSimulationSnapshot.is(command.payload))
-        return session.receive(command, identity);
+        return session.receiveSignal(command, identity);
       const payload = command.payload;
       if (
         !SubmitMatchSimulationInput.is(payload) ||
@@ -274,7 +280,7 @@ function createControlledMatchSession(
           type: ROOM_ERROR_TYPE.conflict,
           reason: 'this device no longer controls the source space',
         };
-      return session.receive(
+      return session.receiveSignal(
         { ...command, payload: payload.payload.input },
         identity
       );

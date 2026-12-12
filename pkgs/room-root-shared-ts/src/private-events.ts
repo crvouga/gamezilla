@@ -15,36 +15,48 @@ export type RoomEventWithheldMessage = ReturnType<typeof RoomEventWithheld>;
 const WITHHELD: RoomEventWithheldMessage = RoomEventWithheld({});
 
 export type RoomAudience<E extends RoomEvent> = {
-  readonly audience?: RoomModule<never, never, E>['audience'];
+  readonly audience?: RoomModule<never, never, E>['commands']['audience'];
 };
 
-export function readableBy<E extends RoomEvent>(
-  module: RoomAudience<E>,
-  event: E,
-  viewer: string
-): boolean {
-  const audience = module.audience?.(event) ?? null;
-  return audience === null || audience.includes(viewer);
-}
+type VisibleEntry<E extends RoomEvent> = LogEntry<E | RoomEventWithheldMessage>;
 
-export function hasPrivateEntries<E extends RoomEvent>(
-  module: RoomAudience<E>,
+export function privateEntryView<E extends RoomEvent>(
+  commands: RoomAudience<E>,
   entries: readonly LogEntry<E>[]
-): boolean {
-  if (module.audience === undefined) return false;
-  return entries.some((entry) => module.audience?.(entry.event) != null);
+): ((viewer: string) => readonly VisibleEntry<E>[]) | null {
+  if (commands.audience === undefined) return null;
+  let restrictions:
+    | {
+        index: number;
+        audience: readonly string[];
+        withheld: LogEntry<RoomEventWithheldMessage>;
+      }[]
+    | undefined;
+  for (const [index, entry] of entries.entries()) {
+    const audience = commands.audience(entry.event);
+    if (audience === null) continue;
+    (restrictions ??= []).push({
+      index,
+      audience,
+      withheld: { ...entry, event: WITHHELD },
+    });
+  }
+  if (restrictions === undefined) return null;
+  const restricted = restrictions;
+  return (viewer) => {
+    let visible: VisibleEntry<E>[] | undefined;
+    for (const { index, audience, withheld } of restricted) {
+      if (!audience.includes(viewer))
+        (visible ??= [...entries])[index] = withheld;
+    }
+    return visible ?? entries;
+  };
 }
 
 export function entriesFor<E extends RoomEvent>(
-  module: RoomAudience<E>,
+  commands: RoomAudience<E>,
   entries: readonly LogEntry<E>[],
   viewer: string
-): readonly LogEntry<E | RoomEventWithheldMessage>[] {
-  if (!hasPrivateEntries(module, entries)) return entries;
-  return entries.map(
-    (entry): LogEntry<E | RoomEventWithheldMessage> =>
-      readableBy(module, entry.event, viewer)
-        ? entry
-        : { ...entry, event: WITHHELD }
-  );
+): readonly VisibleEntry<E>[] {
+  return privateEntryView(commands, entries)?.(viewer) ?? entries;
 }

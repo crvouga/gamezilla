@@ -19,7 +19,7 @@ import {
 import { processLifecycle } from '@pkgs/os-server-ts/process-lifecycle';
 import { InMemoryRoomStorage } from '@pkgs/room-adapter-memory-shared-ts/room-storage';
 import { RoomServer } from '@pkgs/room-root-server-ts/room-server';
-import type { RoomRuntime } from '@pkgs/room-root-shared-ts/runtime';
+import type { LiveRoomRuntime } from '@pkgs/room-root-shared-ts/runtime';
 import type { RoomState } from '@pkgs/room-root-shared-ts/types';
 import {
   encodeServerFrame,
@@ -150,22 +150,23 @@ function timedModule(queueDelays: number[], sentAt: Map<string, number>) {
     clock,
     Math.random
   );
-  const create = present(fixture.createRuntime, 'fixture.createRuntime');
+  const create = present(fixture.live?.start, 'fixture.live.start');
   return {
     ...fixture,
-    createRuntime: (
-      ports: Parameters<typeof create>[0]
-    ): RoomRuntime<RoomState, Message, string> => {
-      const runtime = create(ports);
-      const receive = present(runtime.receive, 'runtime.receive');
-      return {
-        ...runtime,
-        receive: (command, identity, actor) => {
-          const at = sentAt.get(command.id);
-          if (at !== undefined) queueDelays.push(clock.now() - at);
-          return receive(command, identity, actor);
-        },
-      };
+    live: {
+      start: (
+        ports: Parameters<typeof create>[0]
+      ): LiveRoomRuntime<RoomState, Message, string> => {
+        const runtime = create(ports);
+        return {
+          ...runtime,
+          receiveSignal: (command, identity, actor) => {
+            const at = sentAt.get(command.id);
+            if (at !== undefined) queueDelays.push(clock.now() - at);
+            return runtime.receiveSignal(command, identity, actor);
+          },
+        };
+      },
     },
   };
 }

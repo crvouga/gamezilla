@@ -213,9 +213,12 @@ describe('room server: presence', () => {
     const rig = await startServer({
       module: {
         ...gameRoomModule,
-        presenceCommand: (_state, present) => {
-          seen.push(present);
-          return present.length === 0 ? AddOne({}) : null;
+        connections: {
+          ...gameRoomModule.connections,
+          presenceCommand: (_state, present) => {
+            seen.push(present);
+            return present.length === 0 ? AddOne({}) : null;
+          },
         },
       },
     });
@@ -238,12 +241,15 @@ describe('room server: who counts as present', () => {
     const rig = await startServer({
       module: {
         ...gameRoomModule,
-        presenceCommand: (_state, present, roster) => {
-          seen.push(present);
-          devices.push((roster ?? []).map((actor) => actor.clientId).sort());
-          return null;
+        connections: {
+          ...gameRoomModule.connections,
+          presenceCommand: (_state, present, roster) => {
+            seen.push(present);
+            devices.push((roster ?? []).map((actor) => actor.clientId).sort());
+            return null;
+          },
+          presentActor: (actor) => !actor.clientId.startsWith('lobby:'),
         },
-        presentActor: (actor) => !actor.clientId.startsWith('lobby:'),
       },
     });
     connectPerson(rig, 'alice');

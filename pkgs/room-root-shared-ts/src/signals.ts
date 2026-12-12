@@ -1,8 +1,8 @@
-import type { RoomRuntime } from './runtime';
+import type { LiveRoomRuntime } from './runtime';
 import type { RoomCommandPayload, RoomState } from './types';
 
 export type RoomSignalHandler<Identity> = NonNullable<
-  RoomRuntime<RoomState, RoomCommandPayload, Identity>['receive']
+  LiveRoomRuntime<RoomState, RoomCommandPayload, Identity>['receiveSignal']
 >;
 
 export type RoomSignalListener = (payload: RoomCommandPayload) => void;

@@ -114,8 +114,8 @@ test('a public commit still reaches every reader as one shared frame', async () 
 });
 
 test('the leak check catches a room that forgets who may read a note', async () => {
-  const { audience: _forgotten, ...careless } = gameRoomModule;
-  const rig = await startServer({ module: careless });
+  const { audience: _forgotten, ...commands } = gameRoomModule.commands;
+  const rig = await startServer({ module: { ...gameRoomModule, commands } });
   const alice = connectPerson(rig, 'alice');
   connectPerson(rig, 'bob');
   await sealedForBob(rig);

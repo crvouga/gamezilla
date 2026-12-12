@@ -1,7 +1,7 @@
 import { asKeyword } from '@pkgs/keyword-shared-ts/keyword';
 import type { Message } from '@pkgs/message-shared-ts/message';
 import { createMessageNamespace } from '@pkgs/message-shared-ts/message';
-import { defineRoomModule } from '@pkgs/room-root-shared-ts/module';
+import { defineRoom } from '@pkgs/room-root-shared-ts/module';
 import { ROOM_SERVICE_IDENTITY } from '@pkgs/room-root-shared-ts/service-identity';
 import type { RoomState } from '@pkgs/room-root-shared-ts/types';
 import { ROOM_ERROR_TYPE } from '@pkgs/room-root-shared-ts/types';
@@ -106,37 +106,34 @@ function keepDeletedPeople(
   };
 }
 
-export const matchRoomModule = defineRoomModule<
-  RoomState,
-  Message,
-  Message,
-  string
->({
+export const matchRoomModule = defineRoom<RoomState, Message, Message, string>({
   name: MATCH_ROOM_MODULE,
-  initialState: () => ({}),
-  handle(state, command, identity) {
-    if (
-      identity !== ROOM_SERVICE_IDENTITY ||
-      !MultiplayerGameChanged.is(command.payload)
-    )
-      return {
-        ok: false,
-        error: {
-          type: ROOM_ERROR_TYPE.invalidCommand,
-          reason: 'only accepted multiplayer mutations change the match',
-        },
-      };
-    const game = command.payload.payload;
-    const current = matchRoomGame(state);
-    if (current !== null && isStaleUpdate(current, game))
-      return { ok: true, events: [] };
-    const published =
-      current === null ? game : keepDeletedPeople(current, game);
-    return { ok: true, events: [MultiplayerGameChanged(published)] };
-  },
-  reduce(state, event) {
-    return MultiplayerGameChanged.is(event)
-      ? { ...state, [MATCH_GAME_KEY]: event.payload }
-      : state;
+  commands: {
+    initialState: () => ({}),
+    handleCommand(state, command, identity) {
+      if (
+        identity !== ROOM_SERVICE_IDENTITY ||
+        !MultiplayerGameChanged.is(command.payload)
+      )
+        return {
+          ok: false,
+          error: {
+            type: ROOM_ERROR_TYPE.invalidCommand,
+            reason: 'only accepted multiplayer mutations change the match',
+          },
+        };
+      const game = command.payload.payload;
+      const current = matchRoomGame(state);
+      if (current !== null && isStaleUpdate(current, game))
+        return { ok: true, events: [] };
+      const published =
+        current === null ? game : keepDeletedPeople(current, game);
+      return { ok: true, events: [MultiplayerGameChanged(published)] };
+    },
+    applyEvent(state, event) {
+      return MultiplayerGameChanged.is(event)
+        ? { ...state, [MATCH_GAME_KEY]: event.payload }
+        : state;
+    },
   },
 });

@@ -61,7 +61,7 @@ function fourSeatModule() {
 
 function fourSeatStartState(module: ReturnType<typeof fourSeatModule>) {
   return {
-    ...module.initialState(),
+    ...module.commands.initialState(),
     ...GamesRoomAttr.selected(rules.id),
     ...SpaceMembersRoomAttr.seats(
       Object.fromEntries(
@@ -92,14 +92,14 @@ export function fourSeatRoom() {
   const started = () => GameSessionsAttr.from(state).current;
   const current = () => present(started(), 'the current game session');
   const deliver = (actor: string, payload: Message, at = 0) => {
-    const result = module.handle(
+    const result = module.commands.handleCommand(
       state,
       { id: `four-${sequence++}`, ts: at, payload },
       actor
     );
     if (result.ok)
       state = result.events.reduce(
-        (next, event) => module.reduce(next, event),
+        (next, event) => module.commands.applyEvent(next, event),
         state
       );
     return result;
@@ -129,10 +129,11 @@ export function fourSeatRoom() {
     state = { ...state, ...SpaceMembersRoomAttr.away(since) };
   };
   const available = (value: boolean, at: number) => {
-    const change = module.availabilityChange?.(state, value, at) ?? null;
+    const change =
+      module.connections.availabilityChange?.(state, value, at) ?? null;
     if (change === null) return [];
     state = change.events.reduce(
-      (next, event) => module.reduce(next, event),
+      (next, event) => module.commands.applyEvent(next, event),
       state
     );
     return change.effects ?? [];

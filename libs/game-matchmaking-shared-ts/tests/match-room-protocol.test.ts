@@ -25,7 +25,7 @@ async function deliver(
   game: MatchRoomGame,
   identity = ROOM_SERVICE_IDENTITY
 ) {
-  const result = await matchRoomModule.handle(
+  const result = await matchRoomModule.commands.handleCommand(
     state,
     { id: 'delivery', ts: 0, payload: MultiplayerGameChanged(game) },
     identity
@@ -34,7 +34,7 @@ async function deliver(
   return {
     result,
     state: result.events.reduce(
-      (current, event) => matchRoomModule.reduce(current, event),
+      (current, event) => matchRoomModule.commands.applyEvent(current, event),
       state
     ),
   };

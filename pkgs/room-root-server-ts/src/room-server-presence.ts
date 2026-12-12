@@ -10,7 +10,7 @@ import type { RoomDispatch } from './room-server-dispatch';
 
 export type PresencePorts<S extends RoomState, Identity> = {
   readonly module: Pick<
-    RoomDispatch<S, Identity>,
+    RoomDispatch<S, Identity>['connections'],
     'presenceCommand' | 'presentActor'
   >;
   readonly state: () => S;

@@ -68,10 +68,11 @@ export class LocalSimulationSession {
 
   constructor(private readonly options: LocalSimulationOptions) {
     this.session = this.createSession(options);
-    this.session.presence([{ id: options.owner, clientId: 'local' }]);
+    this.session.presenceChanged([{ id: options.owner, clientId: 'local' }]);
     this.unsubscribe = options.room.subscribe(() => {
       if (!this.ownsControl()) this.dispose();
-      else if (this.ready) this.session.update(options.room.getSnapshot());
+      else if (this.ready)
+        this.session.stateChanged(options.room.getSnapshot());
     });
     this.enqueue(() => this.restore()).catch(options.onError);
   }
@@ -81,12 +82,12 @@ export class LocalSimulationSession {
       {
         clock: options.clock,
         timers: options.timers,
-        publish: (message) => {
+        broadcast: (message) => {
           if (!this.ownsControl()) return;
           this.receiving = true;
           for (const listener of this.listeners) listener(message);
         },
-        commit: (_id, message) =>
+        commitCommand: (_id, message) =>
           this.enqueue(async () => {
             if (options.room.dispatch(message) === null)
               throw new Error(
@@ -148,7 +149,7 @@ export class LocalSimulationSession {
     }
     if (!this.ownsControl()) return;
     this.ready = true;
-    this.session.update(room.getSnapshot());
+    this.session.stateChanged(room.getSnapshot());
   }
 
   private recoverCheckpoint(saved: RoomLiveCheckpoint | null): Message | null {
@@ -169,7 +170,7 @@ export class LocalSimulationSession {
           ));
     return recovery === null
       ? null
-      : this.session.recover(room.getSnapshot(), recovery);
+      : this.session.recoverCommand(room.getSnapshot(), recovery);
   }
 
   private persist(message: Message): Promise<boolean> {
@@ -202,7 +203,7 @@ export class LocalSimulationSession {
   send(message: Message): string | null {
     if (!this.ownsControl()) return null;
     const id = this.options.createId();
-    const error = this.session.receive(
+    const error = this.session.receiveSignal(
       { id, ts: this.options.clock.now(), payload: message },
       this.options.owner
     );
@@ -220,7 +221,7 @@ export class LocalSimulationSession {
         room: this.options.room,
         refusal: this.options.refusal,
         choice,
-        projected: this.session.project(this.options.room.getSnapshot()),
+        projected: this.session.projectState(this.options.room.getSnapshot()),
         clock: this.options.clock,
       });
       await this.options.room.flushIo();
@@ -264,7 +265,7 @@ export class LocalSimulationSession {
         checkpointLocalProgress({
           room: this.options.room,
           refusal: this.options.refusal,
-          projected: this.session.project(this.options.room.getSnapshot()),
+          projected: this.session.projectState(this.options.room.getSnapshot()),
           clock: this.options.clock,
         });
     } catch (error) {
