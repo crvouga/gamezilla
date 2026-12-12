@@ -97,3 +97,14 @@ test('a sargable filter or a bounded CTE source is not an unfiltered scan', () =
     expect(parseWithNodeSqlParser(sql, 'PostgreSQL').antiPatterns).toEqual([]);
   }
 });
+
+test('explicit null placement stays an ordered index path on both grammars', () => {
+  const sql = `SELECT id FROM chess_puzzles ORDER BY popularity DESC NULLS LAST, nb_plays DESC NULLS LAST, id ASC`;
+  for (const dialect of ['Sqlite', 'PostgreSQL'] as const) {
+    const parsed = parseWithNodeSqlParser(sql, dialect);
+    expect(parsed.ok).toBe(true);
+    expect(
+      parsed.paths.find((path) => path.table === 'chess_puzzles')?.orderBy
+    ).toEqual(['popularity', 'nb_plays', 'id']);
+  }
+});
