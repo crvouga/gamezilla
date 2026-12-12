@@ -32,11 +32,9 @@ type DeviceControlProps = {
   readonly onTakeControl: () => void;
 };
 
-function spaceReadOnly(props: DeviceControlProps): boolean {
+function liveReadOnly(props: DeviceControlProps): boolean {
   return (
     props.following ||
-    !!props.checking ||
-    !!props.hostOffline ||
     (props.runsRoom !== true && !props.online)
   );
 }
@@ -214,12 +212,14 @@ export function SpaceDeviceControlBar(props: DeviceControlProps): JSX.Element {
 export function SpaceControlSession(
   props: DeviceControlProps & { readonly children: JSX.Element }
 ): JSX.Element {
-  const readOnly = createMemo(() => spaceReadOnly(props));
+  const liveBlocked = createMemo(() => liveReadOnly(props));
+  const readOnly = createMemo(() => liveBlocked() || !!props.checking || !!props.hostOffline);
   return (
     <SpaceSessionStatusProvider
       following={props.following}
       paused={readOnly() && !!waiting(props)}
       readOnly={readOnly()}
+      liveReadOnly={liveBlocked()}
       toolbar={<SpaceDeviceControlBar {...props} />}
       content={<DeviceNotice {...props} />}
     >

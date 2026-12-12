@@ -113,6 +113,7 @@ export class LocalSimulationSession {
         },
       },
       {
+        serialPersistence: true,
         persist: (message) => this.persist(message),
         project: projectRoomSimulation,
         select: (state) =>

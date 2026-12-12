@@ -56,9 +56,7 @@ export class SessionSimulation
   private pendingEpoch: string | null = null;
   private savedKey = '';
   private saving = false;
-  private readonly frames = new LatestFramePersistence((frame) =>
-    this.persistFrame(frame)
-  );
+  private readonly frames: LatestFramePersistence;
   private selected: SelectedSimulation | null = null;
   private saveSequence = 0;
   private disposed = false;
@@ -66,7 +64,9 @@ export class SessionSimulation
   constructor(
     private readonly ports: Omit<LiveRoomPorts<Message>, 'saveLiveState'>,
     private readonly binding: SimulationSessionBinding
-  ) {}
+  ) {
+    this.frames = new LatestFramePersistence((frame) => this.persistFrame(frame), binding.serialPersistence ? 1 : 2);
+  }
 
   private select(state: RoomState): SimulationSessionView | null {
     if (this.selected?.state !== state)
@@ -426,7 +426,7 @@ export class SessionSimulation
       this.execution?.epoch !== frame.execution.epoch
     )
       return;
-    if (recoverSimulation(this.view, checkpoint) === null) return;
+    if (!this.frames.accept(frame) || recoverSimulation(this.view, checkpoint) === null) return;
     this.recovery = recovery;
     this.ports.broadcast(frame.message, frame.audience);
   }

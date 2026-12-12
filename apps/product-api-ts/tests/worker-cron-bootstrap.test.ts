@@ -45,33 +45,34 @@ test('deployed cron exports bounded metrics and releases each database session',
     closed: 2,
     fetchMetricExports: 0,
   });
-  expect(result.metrics).toHaveLength(2);
-  expectScheduledMetrics(result.metrics);
+  const metrics = arrayField(result, 'metrics');
+  expect(metrics).toHaveLength(2);
+  expectScheduledMetrics(metrics);
 }, 60_000);
 
-function expectScheduledMetrics(
-  payloads: ReadonlyArray<{
-    resourceMetrics: [
-      {
-        resource: { attributes: unknown };
-        scopeMetrics: [{ metrics: unknown[] }];
-      },
-    ];
-  }>
-) {
+function arrayField(value: unknown, key: string): readonly unknown[] {
+  if (typeof value !== 'object' || value === null || !(key in value))
+    throw new Error(`Missing ${key} in worker metrics`);
+  const field: unknown = Reflect.get(value, key);
+  if (!Array.isArray(field)) throw new Error(`Expected an array at ${key}`);
+  return field;
+}
+
+function expectScheduledMetrics(payloads: readonly unknown[]) {
   const attribute = (key: string, stringValue: string) => ({
     key,
     value: { stringValue },
   });
   for (const [index, payload] of payloads.entries()) {
-    const [entry] = payload.resourceMetrics;
-    expect(entry.resource.attributes).toEqual([
+    const [entry] = arrayField(payload, 'resourceMetrics');
+    expect(entry).toMatchObject({resource: {attributes: [
       attribute('service.name', SERVER_SERVICE_NAME),
       attribute('service.instance.id', 'scheduled'),
       attribute('deployment.environment.name', 'prd'),
-    ]);
-    const [scope] = entry.scopeMetrics;
-    expect(scope.metrics).toHaveLength(2);
+    ]}});
+    const [scope] = arrayField(entry, 'scopeMetrics');
+    const metrics = arrayField(scope, 'metrics');
+    expect(metrics).toHaveLength(2);
     for (const { name, dimensions } of [
       {
         name: 'outbox.drain.runs',
@@ -79,7 +80,7 @@ function expectScheduledMetrics(
       },
       { name: 'telemetry.pipeline.heartbeat', dimensions: [] },
     ]) {
-      expect(scope.metrics).toContainEqual(
+      expect(metrics).toContainEqual(
         expect.objectContaining({
           name,
           sum: expect.objectContaining({

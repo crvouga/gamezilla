@@ -23,7 +23,12 @@ export class LiveStateWriter {
     }
   ) {}
 
-  write(payload: RoomCommandPayload): Promise<boolean> {
+  write(payload: RoomCommandPayload, revision?: number): Promise<boolean> {
+    if (revision !== undefined) {
+      const atSeq = this.args.tip();
+      if (!this.args.acceptsLiveState(payload)) return Promise.resolve(false);
+      return this.args.storage.replaceLiveState(this.args.topic, atSeq, payload, revision);
+    }
     return new Promise<boolean>((resolve, reject) => {
       const atSeq = this.args.tip();
       if (!this.args.acceptsLiveState(payload)) {

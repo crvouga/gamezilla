@@ -41,7 +41,7 @@ export function publishRecoverableSimulation(args: {
       previousEpoch: execution.epoch,
     },
   });
-  return args.persist(checkpoint).then((saved) => {
+  return args.persist(checkpoint, snapshot.revision).then((saved) => {
     if (saved) args.publish(checkpoint.payload, checkpoint);
   }, args.onError);
 }

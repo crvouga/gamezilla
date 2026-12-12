@@ -2,6 +2,7 @@ import type { GameSessionInput } from '@libs/game-session-shared-ts/game-session
 import type { GameActionItem } from '@pkgs/game-ui-client-ts/game-action-bar';
 import {
   useBoardView,
+  useLiveBoardControls,
   useSpaceSessionStatus,
 } from '@pkgs/space-ui-client-ts/space-shell';
 import { useGameCuePort } from '@pkgs/turn-game-client-ts/game-cue-port';
@@ -170,28 +171,19 @@ export function useDeviceBoardProps(
   const session = useSpaceSessionStatus();
   const view = useBoardView();
   if (!session) return board;
-  return mergeProps(board, {
-    get orientation() {
-      if (!canFlip() || !view?.flipped()) return board.orientation;
-      return board.orientation === 'white'
-        ? ('black' as const)
-        : ('white' as const);
-    },
-    get interactive() {
-      return !session.readOnly && board.interactive;
-    },
-    get simulation(): GameSimulationControls | undefined {
+  const canSendLive = () => !(session.liveReadOnly ?? session.readOnly);
+  const simulation = createMemo<GameSimulationControls | undefined>(() => {
       const controls = board.simulation;
       if (!controls) return undefined;
-      if (!session.readOnly)
+      if (canSendLive())
         return {
           ...controls,
           onInput: (side, input) => {
-            if (!session.readOnly) controls.onInput(side, input);
+            if (canSendLive()) controls.onInput(side, input);
           },
           ...(controls.claim && {
             claim: () => {
-              if (!session.readOnly) controls.claim?.();
+              if (canSendLive()) controls.claim?.();
             },
           }),
         };
@@ -202,6 +194,20 @@ export function useDeviceBoardProps(
         onInput: () => {},
         onRelease: controls.onRelease,
       };
+  });
+  useLiveBoardControls(() => (simulation()?.sides.length ?? 0) > 0);
+  return mergeProps(board, {
+    get orientation() {
+      if (!canFlip() || !view?.flipped()) return board.orientation;
+      return board.orientation === 'white'
+        ? ('black' as const)
+        : ('white' as const);
+    },
+    get interactive() {
+      return !session.readOnly && board.interactive;
+    },
+    get simulation() {
+      return simulation();
     },
     onAction: (action: string) => {
       if (!session.readOnly) board.onAction(action);

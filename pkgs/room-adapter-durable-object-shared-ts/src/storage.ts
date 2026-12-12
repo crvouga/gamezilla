@@ -3,6 +3,7 @@ import {
   parseRoomLiveState,
   type RoomLiveState,
   roomLiveState,
+  supersededLiveState,
 } from '@pkgs/room-root-shared-ts/live-state';
 import type { RoomIdentityErasure } from '@pkgs/room-root-shared-ts/room-service';
 import { eraseRoomIdentity } from '@pkgs/room-root-shared-ts/room-service';
@@ -66,17 +67,21 @@ export class DurableObjectRoomStorage implements RoomStorage {
   async replaceLiveState(
     _topic: string,
     expectedSeq: number,
-    payload: Message | null
+    payload: Message | null,
+    revision?: number
   ): Promise<boolean> {
     await this.ensureV3();
     const liveState =
-      payload === null ? null : roomLiveState(expectedSeq, payload);
+      payload === null ? null : roomLiveState(expectedSeq, payload, revision);
     return this.kv.transaction(async (tx) => {
       const meta = await tx.get<RoomDoMeta>(this.ns.meta);
       if ((meta?.lastSeq ?? 0) !== expectedSeq) {
         this.lastSeq = null;
         return false;
       }
+      if (revision !== undefined && supersededLiveState(
+        await tx.get<RoomLiveState>(this.ns.liveState), expectedSeq, revision
+      )) return false;
       if (liveState === null) await tx.delete(this.ns.liveState);
       else await tx.put(this.ns.liveState, liveState);
       return true;
