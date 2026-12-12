@@ -3,6 +3,7 @@ import { heartsRules } from '@libs/hearts-shared-ts/hearts-rules';
 import {
   type GameLesson,
   practiceBoard,
+  turnLessonSequence,
   turnLessonStep,
 } from '@libs/how-to-play-client-ts/lesson';
 import { t } from '@lingui/core/macro';
@@ -131,7 +132,7 @@ export const heartsLesson: GameLesson = [
       prompt: () =>
         t`You have no diamonds, so you may play any card. Discard the queen of spades onto East’s ace.`,
       success: () =>
-        t`The queen of spades is worth 13 penalty points. Being void in a suit lets you pass danger onto someone else.`,
+        t`In classic Hearts the queen of spades is worth 13 penalty points. Being void in a suit lets you pass danger onto someone else.`,
     }
   ),
   turnLessonStep(
@@ -185,6 +186,54 @@ export const heartsLesson: GameLesson = [
           : null,
       success: () =>
         t`Well played. Once a heart is discarded, hearts are broken and anyone may lead them—keep low hearts ready to duck.`,
+    }
+  ),
+  turnLessonSequence(
+    heartsRules,
+    practiceBoard(HeartsBoard, {
+      hand: remaining([
+        '2C',
+        '6C',
+        '8C',
+        'JC',
+        'KC',
+        '4S',
+        '7S',
+        'TS',
+        'KS',
+        '3H',
+        '8H',
+        'JH',
+        'AH',
+      ]),
+    }),
+    {
+      id: 'spot-hearts',
+      title: () => t`Spot Hearts`,
+      objective: () => t`Discard the most points, then duck the next lead.`,
+      explanation: () =>
+        t`In Spot Hearts, hearts score from 2 to 14 and the queen of spades scores 25. Taking all 129 points gives them to each opponent. The match ends at 500.`,
+      before: ['pass:white:spot', '2C', 'AC', '4C', '5C', 'AD', '2H', '3D'],
+      prompt: () =>
+        t`West is winning with the ace of diamonds. You have no diamonds. Discard your costliest card.`,
+      turns: [
+        {
+          action: 'AH',
+          reply: '9H',
+          mistakePrompt: () => t`The ace of hearts costs 14. Let West take it.`,
+        },
+        {
+          action: '8H',
+          prompt: () =>
+            t`West leads the nine of hearts. Play the highest heart that stays under it.`,
+          mistakePrompt: (action) =>
+            action === '3H'
+              ? t`Keep the three for later. You can safely shed more points.`
+              : t`The jack would take the lead. Stay below nine.`,
+        },
+      ],
+      success: () =>
+        t`You discarded 14 points and played another eight without taking the lead.`,
     }
   ),
 ];

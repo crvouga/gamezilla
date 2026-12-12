@@ -2,7 +2,7 @@ import {
   deck,
   suits as deckSuits,
   type PlayingSuit,
-} from '@pkgs/game-ui-client-ts/playing-card';
+} from '@pkgs/game-ui-client-ts/game-tile/board-art';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import {
   emitCue,
@@ -91,6 +91,7 @@ export type CardTableProps = {
   readonly trick?: boolean | undefined;
   readonly hand: readonly CardTableHandCard[];
   readonly handLabel: string;
+  readonly review?: JSX.Element;
   /** Visible guidance immediately above the hand. */
   readonly handInstruction?: string | undefined;
   /**
@@ -552,6 +553,7 @@ function HandTray(props: CardTableProps): JSX.Element {
       <Show when={props.action}>
         {(action) => <ActionRow action={action()} />}
       </Show>
+      {props.review}
       <div class={componentStyles['guide']}>
         <HandGuidance {...props} reasons={reasons()} refusal={refusal()} />
       </div>

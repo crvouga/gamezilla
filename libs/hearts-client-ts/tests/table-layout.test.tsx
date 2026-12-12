@@ -5,7 +5,7 @@ import { HeartsBoard } from '@libs/hearts-client-ts/hearts-board';
 import { heartsFrame } from '@libs/hearts-client-ts/hearts-frame';
 import { heartsRules } from '@libs/hearts-shared-ts/hearts-rules';
 import { GameTile } from '@pkgs/game-ui-client-ts/game-tile';
-import { deck, suits } from '@pkgs/game-ui-client-ts/playing-card';
+import { deck, suits } from '@pkgs/game-ui-client-ts/game-tile/board-art';
 import type { GameBoardProps } from '@pkgs/turn-game-shared-ts/game-presentation';
 import { cleanup, fireEvent } from '@solidjs/testing-library';
 import { byTestId, renderBoard } from './render';

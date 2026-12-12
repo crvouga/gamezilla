@@ -31,6 +31,7 @@ import {
   passWaiting,
 } from './hearts-copy';
 import { heartsPreferences } from './hearts-preferences';
+import { TrickReview, useTrickReview } from './hearts-review';
 import {
   type HandView,
   handCards,
@@ -276,21 +277,25 @@ function useHeartsViews() {
   };
 }
 
-/**
- * The Hearts table: four seats around the trick, the viewer nearest, and
- * the viewer's own hand. While passing, three cards are chosen and passed
- * together; while playing, a card the rules allow is played at once, and
- * one they refuse says why. A watcher sees the table and no hand.
- */
-export function HeartsBoard(props: GameBoardProps): JSX.Element {
-  const input = createHeartsInput();
+function useTable(props: GameBoardProps) {
   const view = useHeartsViews();
   const { chosen, choose, sending, setSending, picked, playPicked } =
     usePassSelection(props, view.confirmPlay);
   const players = useSeatPlayers();
   const nameOf = (side: GameSide) => players?.nameOf(side) ?? null;
+  const review = useTrickReview(() => props.position, nameOf);
   const seats = createMemo(() =>
-    tableSeats(props, players?.content, view.table())
+    tableSeats(
+      {
+        position: review.shown(),
+        orientation: props.orientation,
+        committed: props.committed,
+        testId: props.testId,
+        hand: props.hand,
+      },
+      players?.content,
+      view.table()
+    )
   );
   const hand = useHandCards(
     props,
@@ -301,41 +306,80 @@ export function HeartsBoard(props: GameBoardProps): JSX.Element {
   const awaitingHand = () => props.interactive && props.hand === null;
   const confirmAction = () =>
     view.confirmPlay() ? playAction(props, picked(), playPicked) : undefined;
-  return (
-    <CardTable
-      hearts={{ input, zoom: t`Zoom table`, fit: t`Fit table` }}
-      label={t`Hearts table`}
-      tableSummary={t`Players and scores`}
-      testId={props.testId}
-      seats={seats()}
-      center={boardCenter(props, sending(), awaitingHand(), nameOf)}
-      centerSpokenOnly={!awaitingHand()}
-      trick={decodeHearts(props.position)?.phase === 'play'}
-      pass={
-        isPassing(props.position)
-          ? passShown(props, chosen(), recipientOf(props, players))
-          : undefined
-      }
-      hand={hand()}
-      handLabel={t`Your hand`}
-      handInstruction={handInstruction(props, view.confirmPlay())}
-      handWaiting={heartsWaiting(props, nameOf)}
-      cardTestId={(id) => `${props.testId}-card-${id}`}
-      onCard={choose}
-      action={
-        passControl(
+  const send = () => {
+    setSending(true);
+    props.onAction(writeCards(chosen()));
+  };
+  const action = () =>
+    review.reviewing()
+      ? undefined
+      : (passControl(
           props,
           {
             chosen: chosen(),
             sending: sending(),
             recipient: recipientOf(props, players),
           },
-          () => {
-            setSending(true);
-            props.onAction(writeCards(chosen()));
-          }
-        ) ?? confirmAction()
+          send
+        ) ?? confirmAction());
+  return {
+    view,
+    chosen,
+    choose,
+    sending,
+    players,
+    nameOf,
+    review,
+    seats,
+    hand,
+    awaitingHand,
+    action,
+  };
+}
+
+/**
+ * The Hearts table: four seats around the trick, the viewer nearest, and
+ * the viewer's own hand. While passing, three cards are chosen and passed
+ * together; while playing, a card the rules allow is played at once, and
+ * one they refuse says why. A watcher sees the table and no hand.
+ */
+export function HeartsBoard(props: GameBoardProps): JSX.Element {
+  const table = useTable(props);
+  const input = createHeartsInput();
+  const { review, view, nameOf, players } = table;
+  return (
+    <CardTable
+      hearts={{ input, zoom: t`Zoom table`, fit: t`Fit table` }}
+      label={t`Hearts table`}
+      tableSummary={t`Players and scores`}
+      testId={props.testId}
+      seats={table.seats()}
+      center={
+        review.reviewing()
+          ? t`Reviewing a completed trick`
+          : boardCenter(props, table.sending(), table.awaitingHand(), nameOf)
       }
+      centerSpokenOnly={!table.awaitingHand()}
+      trick={review.trickVisible()}
+      pass={
+        isPassing(props.position)
+          ? passShown(props, table.chosen(), recipientOf(props, players))
+          : undefined
+      }
+      review={<TrickReview review={review} />}
+      hand={review.reviewing() ? [] : table.hand()}
+      handLabel={t`Your hand`}
+      handInstruction={
+        review.reviewing()
+          ? undefined
+          : handInstruction(props, view.confirmPlay())
+      }
+      handWaiting={
+        review.reviewing() ? undefined : heartsWaiting(props, nameOf)
+      }
+      cardTestId={(id) => `${props.testId}-card-${id}`}
+      onCard={table.choose}
+      action={table.action()}
       dataSet={{ position: props.position }}
     />
   );
