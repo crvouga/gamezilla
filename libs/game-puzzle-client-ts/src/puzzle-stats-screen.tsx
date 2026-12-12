@@ -18,9 +18,35 @@ import {
   type PuzzleStatsStage,
   puzzleStatsStageOf,
 } from './puzzle-stats-places';
-import { PuzzleStatsReturnContext } from './puzzle-stats-return';
+import {
+  type PuzzleStatsReturn,
+  PuzzleStatsReturnContext,
+} from './puzzle-stats-return';
 import { PuzzleStatsScreenView } from './puzzle-stats-screen-view';
 import { usePuzzleHistory } from './use-puzzle-history';
+import { useCanLeadSpacePuzzle } from './use-puzzle-space-role';
+
+function useOpenPuzzleReview(
+  returning: PuzzleStatsReturn | undefined
+): (entry: PuzzleGameLogEntry) => void {
+  const dispatch = useSpaceRoomDispatch();
+  const gameScreen = useGameScreen();
+  const leads = useCanLeadSpacePuzzle();
+  return (entry) => {
+    if (!leads()) {
+      gameScreen.show(PUZZLE_SCREEN.review);
+      return;
+    }
+    if (returning !== undefined) returning.toLog = true;
+    dispatch(
+      SelectReviewPuzzle({
+        puzzleId: entry.puzzleId,
+        solveIdx: 0,
+      })
+    );
+    gameScreen.show(PUZZLE_SCREEN.review);
+  };
+}
 
 /**
  * A game's puzzle stats in a space: the stats' place machine over the
@@ -32,7 +58,6 @@ export function PuzzleStatsScreen(props: {
   readonly onBack?: (() => void) | undefined;
   readonly backLabel?: string | undefined;
 }): JSX.Element {
-  const dispatch = useSpaceRoomDispatch();
   const gameScreen = useGameScreen();
   const choices = useGameChoicesName();
   const history = usePuzzleHistory();
@@ -58,16 +83,7 @@ export function PuzzleStatsScreen(props: {
     else props.onBack();
   };
 
-  const openReview = (entry: PuzzleGameLogEntry): void => {
-    if (returning !== undefined) returning.toLog = true;
-    dispatch(
-      SelectReviewPuzzle({
-        puzzleId: entry.puzzleId,
-        solveIdx: 0,
-      })
-    );
-    gameScreen.show(PUZZLE_SCREEN.review);
-  };
+  const openReview = useOpenPuzzleReview(returning);
 
   return (
     <>

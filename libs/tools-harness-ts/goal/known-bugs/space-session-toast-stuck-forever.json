@@ -1,0 +1,4 @@
+{
+  "summary": "The space's top notice (such as Disconnected: a guest's name) had no close and ignored swipes, so it stayed over the board for as long as its cause held (issue 2172). It now closes and swipes away unless the session is read-only, where it is the reason the board is disabled.",
+  "regressionTest": "libs/spaces-client-ts/tests/space-device-control-bar.test.tsx"
+}

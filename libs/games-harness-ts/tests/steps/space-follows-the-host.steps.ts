@@ -4,9 +4,11 @@ import { rememberedSpaceGuests } from '@libs/friends-harness-ts/spaces.steps';
 import { pickGame } from '@libs/game-session-harness-ts/game-navigation';
 import {
   attemptGoBackToGameChoice,
+  attemptOpenGameChoice,
   attemptPickGame,
   goBackToGameChoiceOffered,
   hostChoosesGameShown,
+  hostLeadsShown,
   pickGameOffered,
   readSpaceView,
   type SpaceView,
@@ -97,6 +99,11 @@ When(
   }
 );
 
+When("{actor} opens one of the game's choices", async (w, actor: Actor) => {
+  await w.s.apply(focusActor, actor);
+  await w.s.apply(attemptOpenGameChoice, actor);
+});
+
 Given('{actor} has picked the game for the space', async (w, host: Actor) =>
   picked(w, host, [host, ...rememberedSpaceGuests(w)])
 );
@@ -169,3 +176,6 @@ Then(
     expect(await w.s.read(goBackToGameChoiceOffered, actor)).toBe(false);
   }
 );
+Then('{actor} is told the host leads the space', async (w, actor: Actor) => {
+  expect(await w.s.read(hostLeadsShown, actor)).toBe(true);
+});

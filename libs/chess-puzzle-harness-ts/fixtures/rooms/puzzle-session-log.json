@@ -1428,7 +1428,8 @@
               "solveIdx": 1,
               "furthestSolveIdx": 1,
               "status": "solving",
-              "layoutKey": 1
+              "layoutKey": 1,
+              "attemptId": "command-24~1"
             }
           }
         ]
@@ -1452,10 +1453,10 @@
         "chess.puzzle.play/status": "solving",
         "chess.puzzle.play/wrong-to-square": null,
         "chess.puzzle.play/wrong-uci": null,
-        "chess.puzzle.result/attempt": "command-24",
-        "chess.puzzle.result/outcome": "solved",
+        "chess.puzzle.result/attempt": "command-24~1",
+        "chess.puzzle.result/outcome": null,
         "chess.puzzle.result/owner": "alice",
-        "chess.puzzle.result/score": 1000,
+        "chess.puzzle.result/score": null,
         "chess.puzzle.result/used-hint": false
       }
     },
@@ -1507,7 +1508,7 @@
         "chess.puzzle.play/status": "solved",
         "chess.puzzle.play/wrong-to-square": null,
         "chess.puzzle.play/wrong-uci": null,
-        "chess.puzzle.result/attempt": "command-24",
+        "chess.puzzle.result/attempt": "command-24~1",
         "chess.puzzle.result/outcome": "solved",
         "chess.puzzle.result/owner": "alice",
         "chess.puzzle.result/score": 1000,

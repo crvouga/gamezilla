@@ -47,6 +47,8 @@ export const CAPABILITY_KEYS = {
   'stop a space': PERMISSION.spacesStop,
   'manage who is in the space': PERMISSION.spacesManageMembers,
   'make the game choice': PERMISSION.spacesSelectGame,
+  'change what the space shows': PERMISSION.spacesShowScreen,
+  'lead the space puzzle': PERMISSION.spacesLeadPuzzle,
   'create a game session': PERMISSION.gameSessionCreate,
   'configure a game session': PERMISSION.gameSessionConfigure,
   'invite a game session participant': PERMISSION.gameSessionInvite,

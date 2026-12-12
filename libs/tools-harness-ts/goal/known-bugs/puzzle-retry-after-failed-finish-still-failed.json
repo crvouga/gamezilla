@@ -1,0 +1,4 @@
+{
+  "summary": "After a puzzle line was finished following a wrong move, the coach and the status line said the attempt counted as failed and to Retry to solve it cleanly, but Retry kept the same attempt, so the next clean solve was reported as failed again, forever. A retry back to the setup position after the attempt was decided (failed, solution shown, skipped) now begins a new attempt that can be solved cleanly; the first attempt keeps its outcome and its single rating.",
+  "regressionTest": "libs/games-harness-ts/tests/conformance/puzzles/puzzle-completion.test.ts"
+}

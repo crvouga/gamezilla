@@ -1,0 +1,4 @@
+{
+  "summary": "Any guest in a space could change the screen the whole space shows (only the classroom screen was guarded), so a guest tapping a game's choices or Back moved the host and everyone else. Fixed: changing what the space shows needs spaces:show-screen, which only the host holds; the room refuses ShowGameScreen without it and a guest's device follows the host and says the host leads.",
+  "regressionTest": "libs/spaces-shared-ts/tests/classroom.test.ts"
+}

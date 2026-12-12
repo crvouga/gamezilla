@@ -51,6 +51,8 @@ export const PERMISSION = defineCatalog({
   spacesEnd: 'spaces:end',
   spacesManageMembers: 'spaces:manage-members',
   spacesSelectGame: 'spaces:select-game',
+  spacesShowScreen: 'spaces:show-screen',
+  spacesLeadPuzzle: 'spaces:lead-puzzle',
 });
 export type AppPermission = (typeof PERMISSION)[keyof typeof PERMISSION];
 

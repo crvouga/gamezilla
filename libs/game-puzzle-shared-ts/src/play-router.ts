@@ -38,6 +38,7 @@ import {
   handleClearRecommendation,
   handleRecommend,
 } from './play-recommendation-handlers';
+import { PuzzleResultAttr } from './play-result';
 import { handleSeek, handleStepSeek } from './play-seek-handlers';
 import { handleShowSolution, handleSkip } from './play-terminal-handlers';
 import type { PuzzleGameLookup } from './puzzle-game-lookup';
@@ -282,6 +283,16 @@ function handleReset(
   return resetToSetup(state, lookup, layoutKey);
 }
 
+function newAttemptIdForDecidedRetry(
+  state: RoomState,
+  layoutKey: number
+): string | null {
+  const attempt = PuzzleResultAttr.attempt.from(state);
+  if (attempt === null || PuzzleResultAttr.outcome.from(state) === null)
+    return null;
+  return `${attempt}~${layoutKey}`;
+}
+
 function resetWrongAttempt(state: RoomState, layoutKey: number): HandleResult {
   return {
     ok: true,
@@ -303,6 +314,7 @@ function resetToSetup(
   layoutKey: number
 ): HandleResult {
   const game = gameInPlay(state, lookup);
+  const attemptId = newAttemptIdForDecidedRetry(state, layoutKey) ?? undefined;
   const setup =
     game === null
       ? ({ kind: 'invalid' } as const)
@@ -321,6 +333,7 @@ function resetToSetup(
           furthestSolveIdx: 0,
           status: PUZZLE_PLAY_STATUS.invalid,
           layoutKey,
+          ...(attemptId === undefined ? {} : { attemptId }),
         }),
       ],
     };
@@ -334,6 +347,7 @@ function resetToSetup(
         furthestSolveIdx: setup.solveIdx,
         status: setup.status,
         layoutKey,
+        ...(attemptId === undefined ? {} : { attemptId }),
       }),
     ],
   };
