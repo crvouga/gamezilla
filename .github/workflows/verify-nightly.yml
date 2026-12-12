@@ -73,13 +73,13 @@ jobs:
       created_at: ${{ steps.timestamp.outputs.created_at }}
     steps:
       - id: timestamp
-        name: Read the workflow creation timestamp
+        name: Read the attempt start timestamp
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          created=$(timeout 45 gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" --jq .created_at)
+          created=$(timeout 45 gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT" --jq ".run_started_at // .created_at")
           [[ "$created" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$ ]]
           echo "created_at=$created" >> "$GITHUB_OUTPUT"
 
@@ -127,12 +127,12 @@ jobs:
           STAGE_SECONDS: '2340'
         run: |
           set -euo pipefail
-          created=${SHARED_CREATED_AT:?Missing workflow creation timestamp}
+          created=${SHARED_CREATED_AT:?Missing attempt start timestamp}
           created_epoch=$(date -d "$created" +%s)
           deadline=$(( created_epoch + STAGE_SECONDS ))
           remaining=$(( deadline - $(date +%s) ))
           if (( remaining <= 0 )); then
-            message="Verification incomplete at job admission: $(( STAGE_SECONDS - remaining ))s elapsed since workflow creation (budget: ${STAGE_SECONDS}s)."
+            message="Verification incomplete at job admission: $(( STAGE_SECONDS - remaining ))s elapsed since this attempt started (budget: ${STAGE_SECONDS}s)."
             echo "::error::$message"
             echo "$message" >> "$GITHUB_STEP_SUMMARY"
             exit 1

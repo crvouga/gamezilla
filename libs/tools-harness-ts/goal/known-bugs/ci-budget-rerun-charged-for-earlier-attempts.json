@@ -1,0 +1,4 @@
+{
+  "summary": "A rerun of a Verify PR run (attempt 2+) failed every job at admission, for example run 48918076916 attempt 2: 208s elapsed since workflow creation (budget: 110s). The stage deadline, the CI watchdog ceiling and the duration report were all timed from the run's created_at, which a rerun keeps from its first attempt. They are now timed from the current attempt's run_started_at, so a rerun gets a fresh budget. The PR stop is now 116s: with the 110s stop, 4 of 14 recent runs whose shards all passed still failed at verify:end admission, and 15 more had gate shards cut off at the stop.",
+  "regressionTest": "libs/tools-harness-ts/scripts/workflow-deadline.test.ts"
+}

@@ -77,3 +77,18 @@ test('a run over its ceiling is listed and fails the report', () => {
   expect(missed).toBe(1);
   expect(lines.at(-1)).toBe('https://example.test/run (130s, success)');
 });
+
+test('a rerun is timed from its own attempt, not from the run creation', () => {
+  const rerun: WorkflowRun = {
+    ...run('success', 100, 'completed', 0),
+    run_started_at: new Date(Date.UTC(2026, 10, 30, 0, 10, 0)).toISOString(),
+    updated_at: new Date(Date.UTC(2026, 10, 30, 0, 11, 40)).toISOString(),
+  };
+  const { lines, missed } = durationReport(
+    'Verify PR',
+    [rerun],
+    new Date(Date.UTC(2026, 10, 30, 0, 12, 0))
+  );
+  expect(missed).toBe(0);
+  expect(lines.join('\n')).toContain('successful max: 100s (n=1)');
+});
