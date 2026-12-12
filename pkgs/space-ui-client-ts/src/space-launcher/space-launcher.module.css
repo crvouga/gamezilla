@@ -27,9 +27,11 @@
 .hint {
   display: flex;
   align-items: flex-start;
-  justify-content: center;
   min-block-size: 2lh;
   gap: var(--ui-space-2);
+}
+.hint > :last-child {
+  flex: 1;
 }
 .games {
   display: flex;

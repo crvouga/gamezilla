@@ -8,6 +8,7 @@ export const STORY_FONTS = [
   { family: 'Nunito Sans Variable', weight: '400' },
   { family: 'Nunito Sans Variable', weight: '600' },
   { family: 'Nunito Sans Variable', weight: '700' },
+  { family: 'Google Sans', weight: '500' },
 ] as const;
 
 function covers(registered: string, weight: string): boolean {
