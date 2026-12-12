@@ -9,13 +9,16 @@ async function observerChurn(count: number) {
   const rig = await startServer({
     module: {
       ...gameRoomModule,
-      connectionView: (grants) =>
-        grants.includes('participate')
-          ? { mode: 'full' }
-          : { mode: 'presence', reason: 'participation required' },
-      presenceCommand: (_state, present) => {
-        seen.push(present);
-        return present.length === 0 ? AddOne({}) : null;
+      connections: {
+        ...gameRoomModule.connections,
+        view: (grants) =>
+          grants.includes('participate')
+            ? { mode: 'full' }
+            : { mode: 'presence', reason: 'participation required' },
+        presenceCommand: (_state, present) => {
+          seen.push(present);
+          return present.length === 0 ? AddOne({}) : null;
+        },
       },
     },
   });

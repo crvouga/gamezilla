@@ -133,19 +133,22 @@ function liveModule(parts: {
   const { base, definition, game, sides, matched } = parts;
   return {
     ...base,
-    initialState: (): RoomState => ({
-      ...base.initialState(),
-      ...(matched ? liveMatchState(game, sides, definition) : {}),
-      ...GamesRoomAttr.selected(definition.id),
-      ...SpaceMembersRoomAttr.seats({
-        alice: { joinedAt: '2026-10-23' },
-        bob: { joinedAt: '2026-10-23' },
-        carol: { joinedAt: '2026-10-23' },
-        dave: { joinedAt: '2026-10-23' },
-        eve: { joinedAt: '2026-10-23' },
+    commands: {
+      ...base.commands,
+      initialState: (): RoomState => ({
+        ...base.commands.initialState(),
+        ...(matched ? liveMatchState(game, sides, definition) : {}),
+        ...GamesRoomAttr.selected(definition.id),
+        ...SpaceMembersRoomAttr.seats({
+          alice: { joinedAt: '2026-10-23' },
+          bob: { joinedAt: '2026-10-23' },
+          carol: { joinedAt: '2026-10-23' },
+          dave: { joinedAt: '2026-10-23' },
+          eve: { joinedAt: '2026-10-23' },
+        }),
+        ...GameSessionsAttr({ current: game, history: [] }),
       }),
-      ...GameSessionsAttr({ current: game, history: [] }),
-    }),
+    },
   };
 }
 
@@ -262,8 +265,11 @@ function clientModule(
 ): LiveSetup['module'] {
   return {
     ...module,
-    handle: (state, command, actor) =>
-      module.handle(state, { ...command, clientId }, actor),
+    commands: {
+      ...module.commands,
+      handleCommand: (state, command, actor) =>
+        module.commands.handleCommand(state, { ...command, clientId }, actor),
+    },
   };
 }
 

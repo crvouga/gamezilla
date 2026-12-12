@@ -10,12 +10,12 @@ class HeldLiveStorage extends InMemoryRoomStorage {
   hold = false;
   writes = 0;
 
-  override async replaceLiveCheckpoint(
-    ...args: Parameters<InMemoryRoomStorage['replaceLiveCheckpoint']>
+  override async replaceLiveState(
+    ...args: Parameters<InMemoryRoomStorage['replaceLiveState']>
   ): Promise<boolean> {
     this.writes += 1;
     if (this.hold) await new Promise<void>((r) => this.held.push(r));
-    return super.replaceLiveCheckpoint(...args);
+    return super.replaceLiveState(...args);
   }
 
   release(): void {

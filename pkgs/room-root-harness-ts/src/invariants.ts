@@ -119,7 +119,7 @@ export async function checkRoomInvariants<
       storage: args.storage,
       topic: args.topic,
     });
-    const liveHash = args.module.hash(args.server.getCommittedState());
+    const liveHash = args.module.commands.hash(args.server.getCommittedState());
     if (liveHash !== logHash) {
       return {
         invariant: 'live-vs-log',

@@ -65,7 +65,7 @@ function startRoster(
 function session(game: TurnHarnessGame) {
   const { sides, module } = rosterModule(game);
   let state = {
-    ...module.initialState(),
+    ...module.commands.initialState(),
     ...GamesRoomAttr.selected(game.shared.id),
     ...SpaceMembersRoomAttr.seats(
       Object.fromEntries(
@@ -79,7 +79,7 @@ function session(game: TurnHarnessGame) {
     present(currentOrNone(), 'GameSessionsAttr.from(state).current');
   const send: RosterSend = (actor, input) => {
     const latest = currentOrNone();
-    const result = module.handle(
+    const result = module.commands.handleCommand(
       state,
       {
         id: `roster-${sequence++}`,
@@ -94,7 +94,7 @@ function session(game: TurnHarnessGame) {
     );
     if (result.ok)
       state = result.events.reduce(
-        (next, event) => module.reduce(next, event),
+        (next, event) => module.commands.applyEvent(next, event),
         state
       );
     return result.ok;

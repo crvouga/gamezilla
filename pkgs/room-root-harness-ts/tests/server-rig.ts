@@ -23,6 +23,12 @@ export type ServerRig = {
 export type StartServerOpts = {
   readonly storage?: CountingRoomStorage;
   readonly module?: RoomModule<RoomState, Message, Message, string>;
+  readonly effectHandlers?: RoomServerConfig<
+    RoomState,
+    Message,
+    Message,
+    string
+  >['effectHandlers'];
   readonly authorize?: RoomServerConfig<
     RoomState,
     Message,
@@ -40,6 +46,7 @@ export async function startServer(
     module: opts.module ?? gameRoomModule,
     storage,
     clock: testPorts().clock,
+    ...(opts.effectHandlers && { effectHandlers: opts.effectHandlers }),
     ...(opts.authorize !== undefined ? { authorize: opts.authorize } : {}),
   });
   await server.hydrateFromStorage();

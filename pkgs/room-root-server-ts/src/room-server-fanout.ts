@@ -1,7 +1,7 @@
 import { MAX_WELCOME_ENTRIES_PER_FRAME } from '@pkgs/room-root-shared-ts/bounds';
 import {
   entriesFor,
-  hasPrivateEntries,
+  privateEntryView,
   type RoomAudience,
 } from '@pkgs/room-root-shared-ts/private-events';
 import {
@@ -45,13 +45,14 @@ export function sendCommitted<E extends RoomEvent>(args: {
     commandId: args.commandId,
     entries,
   });
-  if (!hasPrivateEntries(args.module, args.entries)) {
+  const view = privateEntryView(args.module, args.entries);
+  if (view === null) {
     broadcastToConnections(args.connections, frame(args.entries), args.reads);
     return;
   }
   sendToEachConnection(
     args.connections,
-    (conn) => frame(viewOf(args.module, conn)(args.entries)),
+    (conn) => frame(view(conn.actor.id)),
     args.reads
   );
 }

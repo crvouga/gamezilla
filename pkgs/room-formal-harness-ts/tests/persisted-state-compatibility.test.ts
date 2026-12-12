@@ -34,7 +34,7 @@ test('a log committed by an earlier release still hydrates to the same state', a
     effectHandlers: [schedule.handler],
   });
   await server.hydrateFromStorage();
-  expect(gameRoomModule.hash(server.getCommittedState())).toBe(
+  expect(gameRoomModule.commands.hash(server.getCommittedState())).toBe(
     golden.stateHash
   );
   server.dispose();

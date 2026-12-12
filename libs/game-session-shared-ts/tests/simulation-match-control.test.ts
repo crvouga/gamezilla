@@ -23,9 +23,9 @@ function controlRig(readRoom: () => Promise<RoomState>) {
       ...time,
       readRoom,
       enqueue: (work) => queued.push(work),
-      checkpoint: async () => true,
-      commit: async () => undefined,
-      publish: () => undefined,
+      saveLiveState: async () => true,
+      commitCommand: async () => undefined,
+      broadcast: () => undefined,
       onError: (error) => {
         throw error;
       },

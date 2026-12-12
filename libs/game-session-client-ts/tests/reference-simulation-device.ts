@@ -3,7 +3,7 @@ import type { SimulationPresentation } from '@libs/game-session-client-ts/simula
 import { GameSessionsAttr } from '@libs/game-session-shared-ts/game-session-state';
 import { CheckpointLocalSimulation } from '@libs/game-session-shared-ts/simulation-session-state';
 import { SpaceDeviceControlAttr } from '@libs/spaces-shared-ts/space-device-control';
-import type { RoomLiveCheckpoint } from '@pkgs/room-root-shared-ts/live-checkpoint';
+import type { RoomLiveState } from '@pkgs/room-root-shared-ts/live-state';
 import { createTurnGames } from '@pkgs/turn-game-shared-ts/game-rules';
 import { raceGame } from './reference-race-game';
 import { virtualFrames } from './virtual-frames';
@@ -22,8 +22,7 @@ export class SimulationDevice {
     paused: true,
     stale: true,
   };
-  private load = (): Promise<RoomLiveCheckpoint | null> =>
-    Promise.resolve(null);
+  private load = (): Promise<RoomLiveState | null> => Promise.resolve(null);
   readonly room: Options['room'];
   constructor(
     private readonly rig: DeviceSimulation,
@@ -50,11 +49,11 @@ export class SimulationDevice {
       },
       dispatch: (message) => this.dispatch(message),
       flushIo: () => Promise.resolve(),
-      loadLiveCheckpoint: () => {
+      loadLiveState: () => {
         this.loadCount++;
         return this.load();
       },
-      saveLiveCheckpoint: (message) => {
+      saveLiveState: (message) => {
         this.saved.push(message);
         return Promise.resolve(true);
       },
@@ -113,7 +112,7 @@ export class SimulationDevice {
     return this.presentation;
   }
   delayRestore() {
-    const pending = Promise.withResolvers<RoomLiveCheckpoint | null>();
+    const pending = Promise.withResolvers<RoomLiveState | null>();
     this.load = () => pending.promise;
     return pending;
   }

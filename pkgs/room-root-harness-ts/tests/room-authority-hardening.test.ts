@@ -202,10 +202,13 @@ describe('a decided command keeps its outcome while the authority is away', () =
     const rig = await startServer({
       module: {
         ...gameRoomModule,
-        connectionView: (grants) =>
-          grants.includes('lead')
-            ? { mode: 'authority' }
-            : { mode: 'dependent', reason: 'room authority is offline' },
+        connections: {
+          ...gameRoomModule.connections,
+          view: (grants) =>
+            grants.includes('lead')
+              ? { mode: 'authority' }
+              : { mode: 'dependent', reason: 'room authority is offline' },
+        },
       },
     });
     connectPerson(rig, 'alice', ['lead']);

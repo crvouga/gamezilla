@@ -38,7 +38,7 @@ test('the room profile measures real input processing and snapshot fanout over o
     expect(Math.abs(sample.publishedTickDelta - expectedTicks)).toBeLessThan(
       timing.tickRate / timing.snapshotRate
     );
-    expect(sample.liveCheckpointBytes).toBeGreaterThan(4);
+    expect(sample.liveStateBytes).toBeGreaterThan(4);
     expect(sample.durableEventsAdded).toBeLessThan(sample.publishedTickDelta);
     expect(sample.traffic.snapshots.frames).toBe(
       sample.traffic.snapshotPublications.frames * sample.peers
