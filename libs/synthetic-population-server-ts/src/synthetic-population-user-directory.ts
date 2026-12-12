@@ -2,7 +2,7 @@ import {
   POPULATION_DIRECTORY_PAGE_SIZE,
   type SyntheticPopulationDirectoryPage,
 } from '@libs/synthetic-population-shared-ts/population-views';
-import sql, { raw } from '@pkgs/sql-root-shared-ts/sql';
+import sql, { idents } from '@pkgs/sql-root-shared-ts/sql';
 import type { QueryRow } from '@pkgs/sync-engine-shared-ts/v2';
 import {
   type PopulationReadDb,
@@ -47,7 +47,7 @@ export async function readSyntheticPopulationDirectory(
   const rows = await selectRows(
     db,
     sql<QueryRow>`
-    SELECT ${raw(USER_COLUMNS)} FROM population_users
+    SELECT ${idents(USER_COLUMNS)} FROM population_users
     WHERE deleted_at IS NULL AND id > ${after}
     ORDER BY id LIMIT ${queryLimit}
   `,

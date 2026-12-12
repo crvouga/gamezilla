@@ -1,6 +1,7 @@
 import { AnonUserService } from '@libs/auth-shared-ts/anon-user-service';
 import type { ApiHonoEnv } from '@libs/auth-shared-ts/api-hono-env';
 import { BearerAuthResolver } from '@libs/auth-shared-ts/bearer-resolve';
+import { DEVICE_ATTRIBUTE_COLUMNS } from '@libs/auth-shared-ts/ensure-device-write';
 import { ANON_ID_HEADER } from '@libs/auth-shared-ts/session-middleware';
 import {
   SYNTHETIC_DEVICE_PATH,
@@ -35,17 +36,7 @@ export const IDENTITY_CHANGED_TABLES: readonly string[] = [
   'profile_deletion_receipts',
 ];
 
-const DEVICE_SNAPSHOT_COLUMNS = new Set([
-  'platform',
-  'os_name',
-  'os_version',
-  'device_model_name',
-  'device_brand',
-  'device_name',
-  'app_version',
-  'app_build_number',
-  'user_agent',
-]);
+const DEVICE_SNAPSHOT_COLUMNS = new Set<string>(DEVICE_ATTRIBUTE_COLUMNS);
 
 function isRecord(raw: unknown): raw is Record<string, unknown> {
   return raw !== null && typeof raw === 'object';

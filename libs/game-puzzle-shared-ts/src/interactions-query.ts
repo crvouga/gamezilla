@@ -15,12 +15,12 @@ export const chessPuzzleInteractions = defineQuery({
         solve_idx,
         uci, 
         correct, 
-        at,
+        "at",
         activity_order,
         deleted_at
       FROM chess_puzzle_interactions
       WHERE owner_id = ${ctx.env.actorId}
-      ORDER BY at DESC, id ASC
+      ORDER BY "at" DESC, id ASC
 `);
     return { chess_puzzle_interactions: rows };
   },

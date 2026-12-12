@@ -17,14 +17,7 @@ import {
   type CatalogueLoadCounts,
   loadCataloguePart,
 } from './catalogue-load-batch';
-
-type LoadJob = {
-  readonly id: string;
-  readonly requested_by: string;
-  readonly object_key: string;
-  readonly total_chunks: number;
-  readonly completed_chunks: number;
-};
+import { type CatalogueLoadJob, lockCatalogueLoad } from './catalogue-load-lock';
 
 function failure(id: string, error: string, nowIso: string) {
   return sql`UPDATE chess_puzzle_load SET status = 'failed', error = ${error},
@@ -115,12 +108,8 @@ export function createCatalogueLoadConsumer(games: TurnGames) {
     prepare: (ctx, payload) => readPartOutsideTx(offers, ctx, payload),
     async handler(ctx, payload, prepared) {
       if (prepared.kind === 'skip') return;
-      const rows = await ctx.tx.query(sql<LoadJob>`
-        SELECT id, requested_by, object_key, total_chunks, completed_chunks FROM chess_puzzle_load
-        WHERE source_etag = ${payload.uploadId} AND status = 'adding'
-          AND deleted_at IS NULL FOR UPDATE
-      `);
-      const job = rows[0];
+      const rows = await lockCatalogueLoad(ctx.tx, payload.uploadId);
+      const job: CatalogueLoadJob | undefined = rows[0];
       if (job === undefined || job.completed_chunks !== payload.part) return;
       const nowIso = new Date(ctx.clock.now()).toISOString();
       const result = await applyPartInTx(ctx.tx, games, prepared);

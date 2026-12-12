@@ -7,11 +7,8 @@ import { reconcileSqliteSchema } from '@pkgs/db-schema-sqlite-shared-ts/reconcil
 import type { PermissionPolicy } from '@pkgs/permissions-shared-ts/policy';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import { SqlClientImplMockingbirdSqlite } from '@pkgs/sql-client-sqlite-root-shared-ts/impl-mockingbird-sqlite';
-import sql, { bulk, raw } from '@pkgs/sql-root-shared-ts/sql';
-import {
-  mapSqlPerTable,
-  runSqlChunks,
-} from '@pkgs/sql-root-shared-ts/sql-batches';
+import sql, { bulk } from '@pkgs/sql-root-shared-ts/sql';
+import { runSqlChunks } from '@pkgs/sql-root-shared-ts/sql-batches';
 import type { MutationEnv } from '@pkgs/sync-engine-shared-ts/mutations-types';
 import type { CaseInput, Person } from './people';
 import {
@@ -133,23 +130,3 @@ export function mutationEnvFor(person: Person, nowMs: number): MutationEnv {
   };
 }
 
-export async function storedRows(
-  db: SqlClient,
-  tables: readonly TableDef[]
-): Promise<string> {
-  const out: Record<string, unknown> = {};
-  const entries = await mapSqlPerTable(
-    uniqueTables(tables),
-    async ({ name }) =>
-      [
-        name,
-        await db.query(
-          sql<
-            Record<string, unknown>
-          >`SELECT * FROM ${raw(`"${name}"`)} ORDER BY id`
-        ),
-      ] as const
-  );
-  for (const [name, rows] of entries) out[name] = rows;
-  return JSON.stringify(out);
-}

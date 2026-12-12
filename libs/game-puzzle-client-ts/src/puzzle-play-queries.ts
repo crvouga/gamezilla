@@ -177,11 +177,11 @@ export function usePuzzleInteractions(puzzleId: Accessor<string>): {
         uci,
         correct,
         puzzle_rating,
-        at
+        "at"
       FROM chess_puzzle_interactions
       WHERE owner_id = ${myId()}
         AND puzzle_id = ${puzzleId()}
-      ORDER BY at ASC
+      ORDER BY "at" ASC, id
       LIMIT ${INTERACTION_HISTORY_LIMIT}
     `;
   const { rows, isLoading } = createQuery(query);
@@ -205,11 +205,11 @@ export function usePuzzleAllInteractions(): {
         uci,
         correct,
         puzzle_rating,
-        at
+        "at"
       FROM chess_puzzle_interactions
       WHERE owner_id = ${myId()}
         AND ${puzzleNamespaceCondition(namespace, 'puzzle_id')}
-      ORDER BY at DESC
+      ORDER BY "at" DESC, id
       LIMIT ${INTERACTION_HISTORY_LIMIT}
     `;
   const { rows, isLoading } = createQuery(query);

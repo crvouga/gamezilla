@@ -1,12 +1,11 @@
 import { useMyId } from '@libs/auth-client-ts/use-current-user';
 import { puzzleNamespaceCondition } from '@libs/game-puzzle-shared-ts/puzzle-namespace';
-import { puzzleStores } from '@libs/game-puzzle-shared-ts/puzzle-tables';
 import type {
   PuzzleRatingEvent,
   PuzzleRatingEventSqlRow,
 } from '@libs/game-puzzle-shared-ts/rating-event';
 import { ratingEventFromSql } from '@libs/game-puzzle-shared-ts/rating-event';
-import sql, { raw } from '@pkgs/sql-root-shared-ts/sql';
+import sql from '@pkgs/sql-root-shared-ts/sql';
 import { createQuery } from '@pkgs/sync-engine-client-ts/create-query';
 import { type Accessor, createMemo } from 'solid-js';
 import { usePuzzleGame } from './puzzle-game-context';
@@ -32,12 +31,12 @@ export function usePuzzleRatingEvents(): PuzzleRatingEventsRead {
         rating_after,
         rating_deviation_before,
         rating_deviation_after,
-        at
-      FROM ${raw(puzzleStores.ratingEvents)}
+        "at"
+      FROM chess_puzzle_rating_events
       WHERE owner_id = ${myId()}
         AND deleted_at IS NULL
         AND ${puzzleNamespaceCondition(namespace, 'puzzle_id')}
-      ORDER BY at ASC
+      ORDER BY "at" ASC, id
       LIMIT ${RATING_EVENT_LIMIT}
     `
   );

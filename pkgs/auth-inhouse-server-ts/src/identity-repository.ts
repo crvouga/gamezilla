@@ -2,7 +2,7 @@ import type { SignInMethodId } from '@pkgs/auth-root-shared-ts/sign-in-method';
 import { isSignInMethodId } from '@pkgs/auth-root-shared-ts/sign-in-method';
 import type { Clock } from '@pkgs/clock-shared-ts/types';
 import type { SqlTx } from '@pkgs/sql-client-root-shared-ts/interface';
-import sql, { raw } from '@pkgs/sql-root-shared-ts/sql';
+import sql, { idents } from '@pkgs/sql-root-shared-ts/sql';
 import type { CreateId } from '@pkgs/uuid-shared-ts/create-id';
 import { isoFromMs } from './idp-repository';
 import type { ProviderIdentity } from './provider-identity';
@@ -70,9 +70,21 @@ function mapRow(row: RawIdentityRow): IdentityRow {
   };
 }
 
-const COLUMNS = raw(
-  'id, user_id, provider, provider_user_id, email, email_verified, is_private_email, email_forwarding, name, picture, refresh_token, created_at, last_sign_in_at'
-);
+const COLUMNS = idents([
+  'id',
+  'user_id',
+  'provider',
+  'provider_user_id',
+  'email',
+  'email_verified',
+  'is_private_email',
+  'email_forwarding',
+  'name',
+  'picture',
+  'refresh_token',
+  'created_at',
+  'last_sign_in_at',
+]);
 
 export class IdentityRepository {
   constructor(

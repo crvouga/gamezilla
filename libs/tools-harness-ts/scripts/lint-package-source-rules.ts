@@ -26,6 +26,7 @@ import {
 import { PLATFORM_EXCEPTIONS } from './platform-exceptions';
 import { isSourceModule, sourceCommentViolations } from './source-comments';
 import { sqlPerfViolations } from './sql-perf-lint';
+import { sqlVerifyViolations } from './sql-verify';
 import {
   isStylesheetOrConfig,
   stylesheetConfigViolations,
@@ -140,6 +141,19 @@ export function notificationIndependenceOk(
     'notifications are hints: an adapter only verifies and calls its reconcile entry point, and no handler leaves an obligation in memory (libs/tools-harness-ts/scripts/notification-independence.ts)',
     notificationIndependenceViolations(
       sources.map((s) => ({ path: `${pkg}/${s.path}`, text: s.text }))
+    )
+  );
+}
+
+export function sqlVerifyOk(
+  pkg: string,
+  sources: readonly { path: string; text: string }[]
+): boolean {
+  return clean(
+    pkg,
+    'SQL is a static sql template checked against the schema (libs/tools-harness-ts/scripts/sql-verify.ts)',
+    sqlVerifyViolations(
+      sources.map((source) => ({ path: `${pkg}/${source.path}`, text: source.text }))
     )
   );
 }

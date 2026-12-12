@@ -5,13 +5,13 @@ import {
 } from '@libs/permissions-shared-ts/mutation-permission-snapshot';
 import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
 import { storedSpacePresence } from '@libs/spaces-shared-ts/stored-space-presence';
-import sql, { raw } from '@pkgs/sql-root-shared-ts/sql';
+import sql, { idents } from '@pkgs/sql-root-shared-ts/sql';
 import type { MutationCtx } from '@pkgs/sync-engine-shared-ts/mutations-types';
 import { MutationError } from '@pkgs/sync-engine-shared-ts/mutations-types';
 import { MULTIPLAYER_GAME_COLUMNS, type MultiplayerGame } from './game-state';
 
-const QUALIFIED_GAME_COLUMNS = raw(
-  MULTIPLAYER_GAME_COLUMNS.map((column) => `g.${column}`).join(', ')
+const QUALIFIED_GAME_COLUMNS = idents(
+  MULTIPLAYER_GAME_COLUMNS.map((column) => `g.${column}`)
 );
 
 export async function multiplayerSpaceScope(ctx: MutationCtx, spaceId: string) {

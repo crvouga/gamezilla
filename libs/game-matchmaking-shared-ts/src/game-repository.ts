@@ -3,7 +3,7 @@ import {
   lockOwners,
 } from '@pkgs/matchmaking-sql-shared-ts/owner-repository';
 import type { SqlTx } from '@pkgs/sql-client-root-shared-ts/interface';
-import sql, { join, raw } from '@pkgs/sql-root-shared-ts/sql';
+import sql, { idents, join } from '@pkgs/sql-root-shared-ts/sql';
 import { MutationError } from '@pkgs/sync-engine-shared-ts/mutations-types';
 import type { MultiplayerGame } from './game-state';
 import { MULTIPLAYER_GAME_COLUMNS } from './game-state';
@@ -15,7 +15,7 @@ import { publishMatchGame } from './publish-match-game';
 import { rateFinishedGame } from './rate-finished-game';
 import { recordGameTransition } from './telemetry';
 
-const COLUMNS = raw(MULTIPLAYER_GAME_COLUMNS.join(', '));
+const COLUMNS = idents(MULTIPLAYER_GAME_COLUMNS);
 
 export type MultiplayerOwnerFacts = {
   readonly unfinished: number;

@@ -36,7 +36,7 @@ export const appendPuzzleInteractionMutation = defineMutation({
     await tx.run(sql`
       INSERT INTO chess_puzzle_interactions (
         id, owner_id, puzzle_id, puzzle_rating, kind, solve_idx, uci, correct,
-        at, activity_order
+        "at", activity_order
       )
       VALUES (
         ${args.interactionId}, ${args.ownerId}, ${args.puzzleId},

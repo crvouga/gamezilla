@@ -361,11 +361,37 @@ export function raw<T = void>(value: string): Sql<T> {
   return new Sql<T>([value], []);
 }
 
+function assertInterpolatedIdent(name: string, label: string): void {
+  const parts = name.split('.');
+  assert.ok(
+    parts.length === 1 || parts.length === 2,
+    `Sql: ${label} expects an identifier or alias.identifier`,
+    { name }
+  );
+  for (const part of parts) {
+    assertSqlIdentifier(part, `Sql: ${label} expects a valid SQL identifier`, {
+      name,
+    });
+  }
+}
+
 export function ident(name: string): SqlFragment {
-  assertSqlIdentifier(name, 'Sql: ident() expects a valid SQL identifier', {
-    name,
-  });
+  assert.string(name, 'Sql: ident() expects a string', { name });
+  assertInterpolatedIdent(name, 'ident()');
   return new Sql<void>([name], []);
+}
+
+export function idents(names: readonly string[]): SqlFragment {
+  assert.ok(
+    names.length > 0 && names.length <= MAX_BOUND_VALUES,
+    'Sql: idents() needs between 1 and MAX_BOUND_VALUES identifiers',
+    { length: names.length, max: MAX_BOUND_VALUES }
+  );
+  for (const name of names) {
+    assert.string(name, 'Sql: idents() expects strings', { name });
+    assertInterpolatedIdent(name, 'idents()');
+  }
+  return new Sql<void>([names.join(', ')], []);
 }
 
 export function unsafe<T = void>(value: string): Sql<T> {

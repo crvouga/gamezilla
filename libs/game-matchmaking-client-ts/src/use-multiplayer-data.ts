@@ -7,7 +7,7 @@ import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
 import { useSpaceRoomSessionId } from '@libs/spaces-client-ts/space-room-context';
 import { useShownInMode } from '@libs/spaces-client-ts/use-mode-visit';
 import { useSpaceCan } from '@libs/spaces-client-ts/use-space-can';
-import sql, { raw } from '@pkgs/sql-root-shared-ts/sql';
+import sql, { idents } from '@pkgs/sql-root-shared-ts/sql';
 import { createQuery } from '@pkgs/sync-engine-client-ts/create-query';
 import { useSyncEngineInstance } from '@pkgs/sync-engine-client-ts/sync-engine-context';
 import { useTurnGames } from '@pkgs/turn-game-client-ts/turn-games-context';
@@ -39,8 +39,8 @@ export type MultiplayerRatingRow = {
   readonly games: number;
 };
 
-const GAME_COLUMNS = raw(
-  MULTIPLAYER_GAME_COLUMNS.map((column) => `g.${column}`).join(', ')
+const GAME_COLUMNS = idents(
+  MULTIPLAYER_GAME_COLUMNS.map((column) => `g.${column}`)
 );
 
 function withRoom(

@@ -55,6 +55,7 @@ import {
   solidScopeOk,
   sourceCommentsOk,
   sqlPerfOk,
+  sqlVerifyOk,
   toolchainOk,
   tsconfigsOk,
   unsettledQueriesOk,
@@ -283,6 +284,7 @@ function sourceRules(input: PackageInput): boolean[] {
     notificationIndependenceOk(pkg, sources),
     intlFormattersOk(pkg, sources),
     sqlPerfOk(pkg, sources),
+    sqlVerifyOk(pkg, sources),
     unusedDependenciesOk(
       pkg,
       manifest.language,

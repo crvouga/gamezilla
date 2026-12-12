@@ -10,7 +10,7 @@ import type {
   SqlClient,
   SqlTx,
 } from '@pkgs/sql-client-root-shared-ts/interface';
-import sql, { raw } from '@pkgs/sql-root-shared-ts/sql';
+import sql from '@pkgs/sql-root-shared-ts/sql';
 import type {
   MutationEnv,
   MutationRegistry,
@@ -204,7 +204,7 @@ async function rebasePending(
     FROM sync_engine_mutations
     WHERE client_id = ${deps.clientId}
       AND deleted_at IS NULL
-    ${replay === 'marked' ? raw('AND cache_replay_required = 1') : raw('')}
+    ${replay === 'marked' ? sql`AND cache_replay_required = 1` : sql``}
     ORDER BY seq ASC
   `);
   activeSpan()?.setAttribute(ATTR.APP_SYNC_BATCH_SIZE, pending.length);

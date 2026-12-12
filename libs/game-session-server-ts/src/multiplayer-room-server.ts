@@ -14,7 +14,7 @@ import {
   type OutboxConsumerRegistry,
 } from '@pkgs/outbox-shared-ts/define-consumer';
 import type { RoomServicePort } from '@pkgs/room-root-shared-ts/room-service';
-import sql, { raw } from '@pkgs/sql-root-shared-ts/sql';
+import sql, { idents } from '@pkgs/sql-root-shared-ts/sql';
 
 export async function multiplayerRoomGrants(
   ctx: RoomGrantsCtx
@@ -54,7 +54,7 @@ export function registerMatchRoomConsumers(
       prepare: async (ctx, game) => {
         const rows = await ctx.db.query(sql<
           typeof game
-        >`SELECT ${raw(MULTIPLAYER_GAME_COLUMNS.join(', '))}
+        >`SELECT ${idents(MULTIPLAYER_GAME_COLUMNS)}
           FROM chess_multiplayer_games WHERE id = ${game.id} AND deleted_at IS NULL`);
         const current = rows[0];
         if (current === undefined) return;

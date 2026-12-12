@@ -3,7 +3,7 @@ import {
   withdrawMultiplayer,
 } from '@libs/game-matchmaking-shared-ts/account-privacy';
 import type { AccountPrivacyContribution } from '@libs/sub-shared-ts/account-privacy';
-import sql, { raw } from '@pkgs/sql-root-shared-ts/sql';
+import sql, { ident } from '@pkgs/sql-root-shared-ts/sql';
 import { mapSqlPerTable } from '@pkgs/sql-root-shared-ts/sql-batches';
 import { snapshotGameSessions } from './game-session-export';
 
@@ -28,7 +28,7 @@ export const GAME_SESSION_PRIVACY: AccountPrivacyContribution = {
           await ctx.tx.query(
             sql<
               Record<string, unknown>
-            >`SELECT * FROM ${raw(table)} WHERE owner_id = ${ctx.env.actorId}`
+            >`SELECT * FROM ${ident(table)} WHERE owner_id = ${ctx.env.actorId}`
           ),
         ] as const
     );

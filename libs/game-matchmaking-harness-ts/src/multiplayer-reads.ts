@@ -10,7 +10,7 @@ import {
   playerIdOf,
 } from '@libs/harness-ts/identity';
 import { bringToFront } from '@libs/harness-ts/observations';
-import sql, { raw } from '@pkgs/sql-root-shared-ts/sql';
+import sql, { idents } from '@pkgs/sql-root-shared-ts/sql';
 import {
   multiplayerPlaceHolding,
   onMultiplayerPlace,
@@ -33,8 +33,8 @@ export type MultiplayerRatingView = {
   readonly games: number;
 };
 
-const GAME_COLUMNS = raw(
-  MULTIPLAYER_GAME_COLUMNS.map((column) => `g.${column}`).join(', ')
+const GAME_COLUMNS = idents(
+  MULTIPLAYER_GAME_COLUMNS.map((column) => `g.${column}`)
 );
 
 const NOTHING = { game: null, search: null, ratings: [] } as const;

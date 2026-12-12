@@ -13,7 +13,7 @@ import { registerTables } from '@pkgs/db-schema-root-shared-ts/register-tables';
 import { reconcileSqliteSchema } from '@pkgs/db-schema-sqlite-shared-ts/reconcile-sqlite-schema';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import { SqlClientImplMockingbirdSqlite } from '@pkgs/sql-client-sqlite-root-shared-ts/impl-mockingbird-sqlite';
-import sql, { raw } from '@pkgs/sql-root-shared-ts/sql';
+import sql, { ident } from '@pkgs/sql-root-shared-ts/sql';
 import { createHarnessIds } from '@pkgs/uuid-shared-ts/seeded-create-id';
 
 const SCENARIO_SEED = 1;
@@ -152,6 +152,6 @@ test('a world on a fresh database finds no population to retire', async () => {
   await retireEarlierPopulation(db, ports);
   for (const table of SYNTHETIC_POPULATION_TABLES)
     expect(
-      await db.query(sql<{ id: string }>`SELECT id FROM ${raw(table.name)}`)
+      await db.query(sql<{ id: string }>`SELECT id FROM ${ident(table.name)}`)
     ).toEqual([]);
 });

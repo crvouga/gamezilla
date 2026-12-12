@@ -18,11 +18,11 @@ export const chessPuzzleRatingEvents = defineQuery({
         rating_deviation_before,
         rating_deviation_after,
         volatility_micros_after,
-        at,
+        "at",
         deleted_at
       FROM chess_puzzle_rating_events
       WHERE owner_id = ${ctx.env.actorId}
-      ORDER BY at DESC, id ASC
+      ORDER BY "at" DESC, id ASC
 `);
     return { chess_puzzle_rating_events: rows };
   },

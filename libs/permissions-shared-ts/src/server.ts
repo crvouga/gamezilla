@@ -19,13 +19,9 @@ import type { AppGrantKey, AppPermission } from './permission-catalog';
 import { queryRequires } from './query-permission';
 import type { ReasonWords } from './reasons';
 import { requirePermission } from './require-permission';
+import { storedRows } from './stored-rows';
 import type { AppPolicy } from './world';
-import {
-  mutationEnvFor,
-  openConformanceDb,
-  seedAccess,
-  storedRows,
-} from './world';
+import { mutationEnvFor, openConformanceDb, seedAccess } from './world';
 
 export class OperationRefused extends Error {
   constructor(detail: string) {

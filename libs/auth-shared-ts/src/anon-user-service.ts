@@ -1,7 +1,6 @@
 import type { Clock } from '@pkgs/clock-shared-ts/types';
 import type { SqlTx } from '@pkgs/sql-client-root-shared-ts/interface';
-import type { Value } from '@pkgs/sql-root-shared-ts/sql';
-import sql, { join, raw } from '@pkgs/sql-root-shared-ts/sql';
+import sql from '@pkgs/sql-root-shared-ts/sql';
 import {
   managedInsertColumns,
   managedUpdatedAtIso,
@@ -267,25 +266,13 @@ export class AnonUserService {
     `);
     if (rows[0] === undefined) {
       const managed = managedInsertColumns(createId, now, deviceId);
-      const cols = [
-        'id',
-        'created_at',
-        'updated_at',
-        'user_id',
-        'first_seen_at',
-        'last_seen_at',
-      ];
-      const vals: Value[] = [
-        managed.id,
-        managed.created_at,
-        managed.updated_at,
-        userId,
-        managed.created_at,
-        managed.created_at,
-      ];
       await this.tx.run(sql<void>`
-        INSERT INTO auth_devices (${raw(cols.join(', '))})
-        VALUES ${join(vals, ', ', '(', ')')}
+        INSERT INTO auth_devices (
+          id, created_at, updated_at, user_id, first_seen_at, last_seen_at
+        ) VALUES (
+          ${managed.id}, ${managed.created_at}, ${managed.updated_at},
+          ${userId}, ${managed.created_at}, ${managed.created_at}
+        )
       `);
       return;
     }

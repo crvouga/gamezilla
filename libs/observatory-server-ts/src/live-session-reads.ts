@@ -1,7 +1,7 @@
 import { LIVE_ONLINE_WINDOW_MS } from '@libs/observatory-shared-ts/live-session';
 import { ONLINE_NOW_LIMIT } from '@libs/observatory-shared-ts/online-now-query';
 import type { SqlTx } from '@pkgs/sql-client-root-shared-ts/interface';
-import sql, { raw } from '@pkgs/sql-root-shared-ts/sql';
+import sql, { idents } from '@pkgs/sql-root-shared-ts/sql';
 import { isoAt } from './ports';
 
 export type SessionReader = Pick<SqlTx, 'query'>;
@@ -21,9 +21,14 @@ export type LiveSessionDetail = LiveSessionRow & {
   frame_at: string | null;
 };
 
-const SESSION_COLUMNS = raw(
-  'id, account_id, place, activity, game, heartbeat_at'
-);
+const SESSION_COLUMNS = idents([
+  'id',
+  'account_id',
+  'place',
+  'activity',
+  'game',
+  'heartbeat_at',
+]);
 
 export function onlineCutoff(nowMs: number): string {
   return isoAt(nowMs - LIVE_ONLINE_WINDOW_MS);

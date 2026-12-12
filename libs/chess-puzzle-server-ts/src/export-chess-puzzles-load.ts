@@ -11,11 +11,11 @@ import { createLogger } from '@pkgs/logger-shared-ts/logger';
 import { createRepoTreeObjectStore } from '@pkgs/object-store-node-fs-server-ts/repo-tree-store';
 import { openPgClient } from '@pkgs/sql-client-postgres-server-ts/connect';
 import { createPostgresDbScope } from '@pkgs/sql-client-root-shared-ts/postgres-db-scope';
-import { raw } from '@pkgs/sql-root-shared-ts/sql';
+import sql from '@pkgs/sql-root-shared-ts/sql';
 import { resolveChessPuzzlesLoadFilePath } from './load-file';
 import {
   CHESS_PUZZLES_LOAD_CSV_COLUMNS,
-  CHESS_PUZZLES_LOAD_EXPORT_SQL,
+  CHESS_PUZZLES_LOAD_EXPORT_LIMIT,
 } from './load-file-constants';
 import { PuzzleIngestTally } from './puzzle-ingest';
 import { resolveToolingDatabaseUrl } from './tooling-database-url';
@@ -101,9 +101,13 @@ export async function exportChessPuzzlesLoadFile(
     clientOptions: { application_name: 'export:puzzles-load' },
   });
   try {
-    const stored = await sqlClient.query(
-      raw<ExportRow>(CHESS_PUZZLES_LOAD_EXPORT_SQL)
-    );
+    const stored = await sqlClient.query(sql<ExportRow>`
+      SELECT id, fen, moves, rating, rating_deviation, popularity, nb_plays,
+        themes, game_url, opening_tags
+      FROM chess_puzzles
+      ORDER BY CASE WHEN popularity IS NULL THEN 1 ELSE 0 END, popularity DESC, id ASC
+      LIMIT ${CHESS_PUZZLES_LOAD_EXPORT_LIMIT}
+    `);
     const tally = new PuzzleIngestTally();
     const rows = stored.flatMap((row) => {
       const tableRow = tally.accept(row);

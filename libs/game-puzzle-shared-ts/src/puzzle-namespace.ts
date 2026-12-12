@@ -1,5 +1,5 @@
 import type { SqlFragment } from '@pkgs/sql-root-shared-ts/sql';
-import sql, { raw } from '@pkgs/sql-root-shared-ts/sql';
+import sql, { ident } from '@pkgs/sql-root-shared-ts/sql';
 
 const NAMESPACE = /^(?:[a-z][a-z0-9-]{0,31}\/)?$/;
 
@@ -25,11 +25,12 @@ export function puzzleOwnerKey(namespace: string, ownerId: string): string {
 
 export function puzzleNamespaceCondition(
   namespace: string,
-  column = 'id'
+  column: 'id' | 'puzzle_id' = 'id'
 ): SqlFragment {
   if (!isPuzzleNamespace(namespace))
     throw new Error(`"${namespace}" is not a puzzle namespace`);
+  const name = column === 'puzzle_id' ? ident('puzzle_id') : ident('id');
   return namespace === ''
-    ? sql<void>`${raw(column)} NOT LIKE '%/%'`
-    : sql<void>`${raw(column)} LIKE ${`${namespace}%`}`;
+    ? sql<void>`${name} NOT LIKE '%/%'`
+    : sql<void>`${name} LIKE ${`${namespace}%`}`;
 }

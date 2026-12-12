@@ -1,5 +1,5 @@
 import type { AccountPrivacyContribution } from '@libs/sub-shared-ts/account-privacy';
-import sql, { raw } from '@pkgs/sql-root-shared-ts/sql';
+import sql, { ident } from '@pkgs/sql-root-shared-ts/sql';
 import { mapSqlPerTable } from '@pkgs/sql-root-shared-ts/sql-batches';
 import { CONTENT_TABLES } from './content-tables';
 
@@ -23,7 +23,7 @@ export const PUZZLE_PRIVACY: AccountPrivacyContribution = {
           await tx.query(
             sql<
               Record<string, unknown>
-            >`SELECT * FROM ${raw(table)} WHERE owner_id = ${env.actorId}`
+            >`SELECT * FROM ${ident(table)} WHERE owner_id = ${env.actorId}`
           ),
         ] as const
     );
@@ -33,7 +33,7 @@ export const PUZZLE_PRIVACY: AccountPrivacyContribution = {
     const deletedAt = (env.serverNow ?? env.now)().toISOString();
     await mapSqlPerTable(PERSONAL_TABLES, async (table) => {
       await tx.run(
-        sql`UPDATE ${raw(table)} SET deleted_at = ${deletedAt} WHERE owner_id = ${env.actorId}`
+        sql`UPDATE ${ident(table)} SET deleted_at = ${deletedAt} WHERE owner_id = ${env.actorId}`
       );
     });
   },
@@ -73,10 +73,10 @@ export const PUZZLE_PRIVACY: AccountPrivacyContribution = {
       sql`UPDATE puzzle_content_pack_items SET owner_id = ${null} WHERE owner_id = ${env.actorId}`
     );
     await tx.run(
-      sql`UPDATE chess_puzzle_interactions SET owner_id = ${null}, uci = ${null}, kind = ${null}, puzzle_id = ${null}, puzzle_rating = ${null}, solve_idx = ${null}, correct = ${null}, at = ${null} WHERE owner_id = ${env.actorId}`
+      sql`UPDATE chess_puzzle_interactions SET owner_id = ${null}, uci = ${null}, kind = ${null}, puzzle_id = ${null}, puzzle_rating = ${null}, solve_idx = ${null}, correct = ${null}, "at" = ${null} WHERE owner_id = ${env.actorId}`
     );
     await tx.run(
-      sql`UPDATE chess_puzzle_rating_events SET owner_id = ${null}, puzzle_id = ${null}, puzzle_rating = ${null}, outcome = ${null}, score_permille = ${null}, rating_before = ${null}, rating_after = ${null}, rating_deviation_before = ${null}, rating_deviation_after = ${null}, volatility_micros_after = ${null}, at = ${null} WHERE owner_id = ${env.actorId}`
+      sql`UPDATE chess_puzzle_rating_events SET owner_id = ${null}, puzzle_id = ${null}, puzzle_rating = ${null}, outcome = ${null}, score_permille = ${null}, rating_before = ${null}, rating_after = ${null}, rating_deviation_before = ${null}, rating_deviation_after = ${null}, volatility_micros_after = ${null}, "at" = ${null} WHERE owner_id = ${env.actorId}`
     );
     await tx.run(
       sql`UPDATE chess_puzzle_profiles SET owner_id = ${null}, rating = ${null}, rating_deviation = ${null}, volatility_micros = ${null}, last_interaction_at = ${null} WHERE owner_id = ${env.actorId}`

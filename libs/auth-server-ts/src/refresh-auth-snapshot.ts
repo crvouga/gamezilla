@@ -1,12 +1,15 @@
 import { AccountDeviceMembership } from '@libs/auth-shared-ts/account-device-membership';
 import { assertDeviceId } from '@libs/auth-shared-ts/device-id';
+import {
+  deviceAttribute,
+  nextDeviceAttribute,
+} from '@libs/auth-shared-ts/ensure-device-write';
 import { ExternalAccountRepository } from '@libs/auth-shared-ts/external-account-repository';
 import type { AuthServerPort } from '@pkgs/auth-root-shared-ts/auth-server-port';
 import type { AuthUser } from '@pkgs/auth-root-shared-ts/auth-user';
 import type { VerifiedSession } from '@pkgs/auth-root-shared-ts/verified-session';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
-import type { Value } from '@pkgs/sql-root-shared-ts/sql';
-import sql, { join, raw } from '@pkgs/sql-root-shared-ts/sql';
+import sql from '@pkgs/sql-root-shared-ts/sql';
 import { managedInsertColumns } from '@pkgs/sync-engine-shared-ts/managed-columns';
 import type { CreateId } from '@pkgs/uuid-shared-ts/create-id';
 import { assertUuid } from '@pkgs/uuid-shared-ts/uuid';
@@ -158,30 +161,24 @@ export class AuthSnapshotRefresher {
   private async insertDeviceRow(args: DeviceWriteArgs): Promise<void> {
     const { deviceId, userId, attributes, now, createId } = args;
     const managed = managedInsertColumns(createId, now, deviceId);
-    const cols: string[] = [
-      'id',
-      'created_at',
-      'updated_at',
-      'user_id',
-      'first_seen_at',
-      'last_seen_at',
-    ];
-    const vals: Value[] = [
-      managed.id,
-      managed.created_at,
-      managed.updated_at,
-      userId,
-      managed.created_at,
-      managed.created_at,
-    ];
-    for (const [key, value] of Object.entries(attributes)) {
-      if (value === null) continue;
-      cols.push(key);
-      vals.push(value);
-    }
+    const seen = managed.created_at;
     await this.db.run(sql<void>`
-      INSERT INTO auth_devices (${raw(cols.join(', '))})
-      VALUES ${join(vals, ', ', '(', ')')}
+      INSERT INTO auth_devices (
+        id, created_at, updated_at, user_id, first_seen_at, last_seen_at,
+        platform, os_name, os_version, device_model_name, device_brand,
+        device_name, app_version, app_build_number, user_agent
+      ) VALUES (
+        ${managed.id}, ${seen}, ${seen}, ${userId}, ${seen}, ${seen},
+        ${deviceAttribute(attributes, 'platform')},
+        ${deviceAttribute(attributes, 'os_name')},
+        ${deviceAttribute(attributes, 'os_version')},
+        ${deviceAttribute(attributes, 'device_model_name')},
+        ${deviceAttribute(attributes, 'device_brand')},
+        ${deviceAttribute(attributes, 'device_name')},
+        ${deviceAttribute(attributes, 'app_version')},
+        ${deviceAttribute(attributes, 'app_build_number')},
+        ${deviceAttribute(attributes, 'user_agent')}
+      )
     `);
   }
 
@@ -195,28 +192,22 @@ export class AuthSnapshotRefresher {
     const { deviceId, userId, attributes, existing, nowIso } = args;
     const existingFirst = readNullableString(existing['first_seen_at']);
     const created = readNullableString(existing['created_at']);
-    const updates: Record<string, string> = {
-      user_id: userId,
-      last_seen_at: nowIso,
-      updated_at: nowIso,
-      ...(existingFirst === null
-        ? { first_seen_at: created !== null ? created : nowIso }
-        : {}),
-    };
-    for (const [key, next] of Object.entries(attributes)) {
-      if (next === null) continue;
-      if (existing[key] !== next) {
-        updates[key] = next;
-      }
-    }
-    const entries = Object.entries(updates);
-    if (entries.length === 0) return;
-    const sets = join(
-      entries.map(([column, value]) => sql<void>`${raw(column)} = ${value}`)
-    );
+    const firstSeen = existingFirst ?? created ?? nowIso;
     await this.db.run(sql<void>`
-      UPDATE auth_devices
-      SET ${sets}
+      UPDATE auth_devices SET
+        user_id = ${userId},
+        last_seen_at = ${nowIso},
+        updated_at = ${nowIso},
+        first_seen_at = ${firstSeen},
+        platform = ${nextDeviceAttribute(attributes, existing, 'platform')},
+        os_name = ${nextDeviceAttribute(attributes, existing, 'os_name')},
+        os_version = ${nextDeviceAttribute(attributes, existing, 'os_version')},
+        device_model_name = ${nextDeviceAttribute(attributes, existing, 'device_model_name')},
+        device_brand = ${nextDeviceAttribute(attributes, existing, 'device_brand')},
+        device_name = ${nextDeviceAttribute(attributes, existing, 'device_name')},
+        app_version = ${nextDeviceAttribute(attributes, existing, 'app_version')},
+        app_build_number = ${nextDeviceAttribute(attributes, existing, 'app_build_number')},
+        user_agent = ${nextDeviceAttribute(attributes, existing, 'user_agent')}
       WHERE id = ${deviceId}
     `);
   }
