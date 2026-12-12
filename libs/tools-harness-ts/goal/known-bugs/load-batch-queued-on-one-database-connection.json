@@ -1,0 +1,4 @@
+{
+  "summary": "A request ran every read on one database connection, and the connection proxy answered them one at a time, so a load batch of about forty queries took longer than the 0.4 seconds loads are promised.",
+  "regressionTest": "pkgs/sql-client-postgres-server-ts/tests/read-lanes.test.ts"
+}

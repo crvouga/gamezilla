@@ -55,3 +55,22 @@ test('a disconnected rider never rewinds from round over to running on reconnect
     ])
   );
 });
+
+test('a replacement connection preserves the round clock across held snapshots', async () => {
+  await verifyLightCyclesRecording(
+    lightCyclesRecording(1, [
+      { action: 'stallAuthority', args: [150] },
+      { action: 'holdSnapshots', args: ['alice', 1200] },
+      { action: 'steerRider', args: ['white', 'valid'] },
+      { action: 'forgeCommand', args: ['spectator'] },
+      { action: 'stallAuthority', args: [1000] },
+      { action: 'steerRider', args: ['white', 'valid'] },
+      { action: 'steerRider', args: ['white', 'valid'] },
+      { action: 'replaceConnection', args: ['alice'] },
+      { action: 'advanceArena', args: [100] },
+      { action: 'stallAuthority', args: [150] },
+      { action: 'holdSnapshots', args: ['alice', 300] },
+      { action: 'steerRider', args: ['white', 'valid'] },
+    ])
+  );
+});

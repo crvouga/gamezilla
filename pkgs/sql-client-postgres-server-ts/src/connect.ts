@@ -26,6 +26,7 @@ import {
   type PinnedQuery,
   type QueryCallback,
 } from './pool-adapter';
+import { withReadLanes } from './read-lanes';
 
 export type PgClientOptions = {
   readonly connectionTimeoutMillis?: number;
@@ -109,6 +110,27 @@ export async function openPgClient(
       args.dbScope,
       pinSearchPathEachQuery
     ),
+  };
+}
+
+export async function openPgClientWithReadLanes(
+  args: OpenPgClientArgs & {
+    readonly connections: number;
+    readonly observePrimaryOpen?: (
+      open: () => Promise<OpenPgClientResult>
+    ) => Promise<OpenPgClientResult>;
+  }
+): Promise<OpenPgClientResult> {
+  const open = () => openPgClient(args);
+  const primary = await (args.observePrimaryOpen?.(open) ?? open());
+  if (args.connections <= 1) return primary;
+  return {
+    client: primary.client,
+    sqlClient: withReadLanes({
+      primary: primary.sqlClient,
+      openLane: async () => (await open()).sqlClient,
+      connections: args.connections,
+    }),
   };
 }
 
