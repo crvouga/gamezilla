@@ -126,7 +126,12 @@ export type StackBillingTarget = {
   readonly secretKey: string;
 };
 
+export type BillingProviderStorage = NonNullable<
+  StripeRuntimeOptions['sqlite']
+>;
+
 type ProviderDeps = {
+  readonly openStorage?: () => BillingProviderStorage;
   readonly offer: PlusMembershipOffer;
   readonly clock: Clock;
   readonly timers: Timers;
@@ -177,6 +182,7 @@ function createProviderRuntime(
     notifications: deps.notifications,
   });
   const runtime: StripeRuntime = createRuntime({
+    ...(deps.openStorage ? { sqlite: deps.openStorage() } : {}),
     clock,
     accounts: [
       { id: `acct_${netNode.replaceAll('-', '_')}`, keys: [secretKey] },
@@ -383,6 +389,7 @@ export type HarnessBillingProviders = {
 };
 
 export async function openHarnessBillingProviders(args: {
+  readonly openStorage?: () => BillingProviderStorage;
   readonly offer: PlusMembershipOffer | undefined;
   readonly clock: Clock;
   readonly timers: Timers;
