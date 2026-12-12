@@ -41,27 +41,26 @@ async function seedCatalogue(
   `);
 }
 
+function presentCatalogueBigints(row: Record<string, unknown>): void {
+  const rating = row['rating'];
+  const deviation = row['rating_deviation'];
+  if (typeof rating === 'number') row['rating'] = BigInt(rating);
+  if (typeof deviation === 'number')
+    row['rating_deviation'] = BigInt(deviation);
+}
+
 function withBigintCatalogue(db: SqlClient): SqlClient {
   return {
     connect: () => db.connect(),
     disconnect: () => db.disconnect(),
     prepare: (query) => db.prepare(query),
     run: (query) => db.run(query),
-    transaction: (fn, mode) =>
-      db.transaction((tx) => fn(withBigintCatalogue(tx)), mode),
+    transaction: (fn, mode) => db.transaction(fn, mode),
     query: async (query) => {
       const rows = await db.query(query);
       if (!query.sql.includes('FROM chess_puzzles')) return rows;
-      return rows.map((row) => {
-        const rating = row['rating'];
-        const deviation = row['rating_deviation'];
-        return {
-          ...row,
-          rating: typeof rating === 'number' ? BigInt(rating) : rating,
-          rating_deviation:
-            typeof deviation === 'number' ? BigInt(deviation) : deviation,
-        };
-      }) as typeof rows;
+      for (const row of rows) presentCatalogueBigints(row);
+      return rows;
     },
   };
 }
@@ -406,12 +405,14 @@ describe('catalogue rating, not the client claim', () => {
     `);
     expect(outcome).toEqual([{ puzzle_rating: catalogueRating }]);
   });
+});
 
+describe('catalogue line, not a claimed line', () => {
   test('a solved attempt with no matching player line is rejected', async () => {
     const db = await openDb();
-    await expect(
-      rate(db, SOLVED_P1, { moves: false })
-    ).rejects.toMatchObject({ code: 'CHESS_PUZZLE_LINE_MISMATCH' });
+    await expect(rate(db, SOLVED_P1, { moves: false })).rejects.toMatchObject({
+      code: 'CHESS_PUZZLE_LINE_MISMATCH',
+    });
     await db.run(sql`
       INSERT INTO chess_puzzle_interactions (
         id, owner_id, puzzle_id, puzzle_rating, kind, solve_idx, uci,
@@ -459,7 +460,9 @@ describe('catalogue rating, not the client claim', () => {
     ).rejects.toMatchObject({ code: 'CHESS_PUZZLE_UNKNOWN' });
     expect(await readEvents(db)).toEqual([]);
   });
+});
 
+describe('catalogue rating for an unfinished attempt', () => {
   test("a failed attempt that is the puzzle's full solution is rejected", async () => {
     const db = await openDb();
     await seedCatalogue(db, SOLVED_P1.puzzleId, 1200);
@@ -493,7 +496,9 @@ describe('catalogue rating, not the client claim', () => {
     `);
     expect(stored).toEqual([{ puzzle_rating: 1200, outcome: 'abandoned' }]);
   });
+});
 
+describe('catalogue rating when the driver returns a bigint', () => {
   test('a solved attempt stores the catalogue rating when postgres returns it as a bigint', async () => {
     const db = await openDb();
     await seedCatalogue(db, SOLVED_P1.puzzleId, 1200, 90);

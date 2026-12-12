@@ -15,6 +15,7 @@ import { PUZZLE_QUERIES } from '@libs/game-puzzle-shared-ts/sub';
 import { uniqueTables } from '@libs/permissions-shared-ts/world';
 import { registerTables } from '@pkgs/db-schema-root-shared-ts/register-tables';
 import { reconcileSqliteSchema } from '@pkgs/db-schema-sqlite-shared-ts/reconcile-sqlite-schema';
+import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import { SqlClientImplMockingbirdSqlite } from '@pkgs/sql-client-sqlite-root-shared-ts/impl-mockingbird-sqlite';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import { rowQuery } from './query-rows';
@@ -33,25 +34,7 @@ const env = {
   createId: () => 'unused',
 };
 
-// regression: puzzle-profile-volatility-sync
-test('the synced puzzle profile carries rating, deviation and volatility', async () => {
-  const db = SqlClientImplMockingbirdSqlite.open();
-  await db.connect();
-  await reconcileSqliteSchema(
-    db,
-    registerTables(uniqueTables([...BILLING_TABLES, ...PUZZLE_TABLES]))
-  );
-  const parsed = await ratePuzzleAttemptMutation.args['~standard'].validate({
-    attemptKey: 'first-p1',
-    solveIdx: 3,
-    ownerId: OWNER,
-    puzzleId: 'p1',
-    puzzleRating: PUZZLE_RATING,
-    puzzleRatingDeviation: PUZZLE_RD,
-    outcome: 'solved',
-    scorePermille: PUZZLE_SCORE_PERMILLE.win,
-  });
-  if (parsed.issues !== undefined) throw new Error('invalid rating args');
+async function seedSolvedProfile(db: SqlClient): Promise<void> {
   const line = 'e2e4 e7e5';
   const seededAt = '2024-01-01T00:00:00.000Z';
   await db.run(sql`
@@ -78,7 +61,36 @@ test('the synced puzzle profile carries rating, deviation and volatility', async
       )
     `);
   }
-  await ratePuzzleAttemptMutation.run({ tx: db, env }, parsed.value);
+}
+
+async function solvedProfileArgs() {
+  const parsed = await ratePuzzleAttemptMutation.args['~standard'].validate({
+    attemptKey: 'first-p1',
+    solveIdx: 3,
+    ownerId: OWNER,
+    puzzleId: 'p1',
+    puzzleRating: PUZZLE_RATING,
+    puzzleRatingDeviation: PUZZLE_RD,
+    outcome: 'solved',
+    scorePermille: PUZZLE_SCORE_PERMILLE.win,
+  });
+  if (parsed.issues !== undefined) throw new Error('invalid rating args');
+  return parsed.value;
+}
+
+// regression: puzzle-profile-volatility-sync
+test('the synced puzzle profile carries rating, deviation and volatility', async () => {
+  const db = SqlClientImplMockingbirdSqlite.open();
+  await db.connect();
+  await reconcileSqliteSchema(
+    db,
+    registerTables(uniqueTables([...BILLING_TABLES, ...PUZZLE_TABLES]))
+  );
+  await seedSolvedProfile(db);
+  await ratePuzzleAttemptMutation.run(
+    { tx: db, env },
+    await solvedProfileArgs()
+  );
 
   const query = chessPuzzleProfile;
   expect(PUZZLE_QUERIES).toContain(query);
