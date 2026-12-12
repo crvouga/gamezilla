@@ -4,14 +4,19 @@ import { PuzzleResultAttr } from '@libs/game-puzzle-shared-ts/play-result';
 import { puzzleNamespaceOf } from '@libs/game-puzzle-shared-ts/puzzle-namespace';
 import { useSpaceRoomSelector } from '@libs/spaces-client-ts/use-space-room-selector';
 import { useLogger } from '@pkgs/logger-client-ts/solid';
+import { puzzleLineLayout } from '@pkgs/turn-game-shared-ts/game-puzzles';
 import { usePuzzleGame } from './puzzle-game-context';
 import { usePuzzleEntity, usePuzzleInteractions } from './puzzle-play-queries';
+import { missingPuzzleMoves } from './recover-puzzle-moves';
 import { usePuzzleInteractionWrites } from './use-puzzle-interaction-writes';
 import { usePuzzleResultRecorder } from './use-puzzle-result-recorder';
 
 export function ReconcilePuzzleResult(): null {
   const myId = useMyId();
-  const { namespace } = usePuzzleGame();
+  const { namespace, game } = usePuzzleGame();
+  const layout = puzzleLineLayout(game.puzzles);
+  const line = useSpaceRoomSelector(PuzzlePlayAttr.line.from);
+  const furthest = useSpaceRoomSelector(PuzzlePlayAttr.furthestSolveIdx.from);
   const log = useLogger('chess-puzzle-result');
   const puzzleId = useSpaceRoomSelector(
     (state) => PuzzlePlayAttr.puzzleId.from(state) ?? ''
@@ -31,6 +36,14 @@ export function ReconcilePuzzleResult(): null {
     puzzleRatingDeviation: () => entity.ratingDeviation,
     solveIdx,
     attemptKey: () => result().attempt,
+    missingMoves: () =>
+      missingPuzzleMoves({
+        puzzleId: puzzleId(),
+        interactions: interactions.rows(),
+        line: line(),
+        furthest: furthest(),
+        layout,
+      }),
   });
   usePuzzleResultRecorder({
     myId,

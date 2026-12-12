@@ -36,6 +36,21 @@ describe('openingChunkModules', () => {
     expect([...groups.opening].sort()).toEqual(['/app.tsx', '/screen.tsx']);
   });
 
+  test('renderer re-exports do not pull deferred pickers into startup', () => {
+    const renderer = '/node_modules/@ui-sdk/core/dist/renderer.js';
+    const graph: Record<string, string[]> = {
+      '/main': [renderer, '/button'],
+      [renderer]: ['/button', '/combobox'],
+      '/combobox': ['/picker'],
+    };
+    const { opening } = openingChunkModules({
+      startup: '/root',
+      opening: '/main',
+      importsOf: (id) => graph[id] ?? [],
+    });
+    expect([...opening].sort()).toEqual(['/button', renderer]);
+  });
+
   test('deferred modules stay out of both groups', () => {
     const groups = openingChunkModules({
       startup: '/src/root.ts',

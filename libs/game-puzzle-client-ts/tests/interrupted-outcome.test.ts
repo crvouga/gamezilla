@@ -219,3 +219,30 @@ test('the final move and result from the same render are stored in play order', 
     await db.disconnect();
   }
 });
+
+test('replaying an accepted move after closing cannot duplicate the live write', async () => {
+  const db = await openInterruptedAttempt();
+  const { client, createId } = interruptibleMutations(db, { step: 'none' });
+  const recorder = new PuzzleInteractionDb(client, createId);
+  const attempt = solvedAttempt();
+  const move = { solveIdx: 1, uci: 'e7e5' };
+  try {
+    await seedInterruptedPuzzle(db);
+    await recorder.appendRow({ ...attempt, kind: 'started' });
+    await recorder.appendRow(
+      { ...attempt, kind: 'moved', correct: true, ...move },
+      attempt.attemptKey
+    );
+    const recovery = { ...attempt, missingMoves: [move] };
+    await recorder.finalizeRatedAttempt(recovery);
+    await recorder.finalizeRatedAttempt(recovery);
+    expect((await attemptRows(db)).map((row) => row.kind)).toEqual([
+      'started',
+      'moved',
+      'solved',
+    ]);
+    expect(await storedIds(db, 'chess_puzzle_rating_events')).toHaveLength(1);
+  } finally {
+    await db.disconnect();
+  }
+});

@@ -65,6 +65,7 @@ type MoveAppend = Parameters<
 function hasMoved(now: MoveSeen, before: MoveSeen | undefined): boolean {
   return (
     before === undefined ||
+    before.puzzleId !== now.puzzleId ||
     before.status !== now.status ||
     before.canRecord !== now.canRecord ||
     before.myId !== now.myId ||
@@ -102,8 +103,7 @@ function createMoveTracker(append: MoveAppend) {
     observe(now: MoveSeen, before: MoveSeen | undefined): void {
       if (before?.puzzleId !== now.puzzleId) forgetPuzzle();
       if (hasMoved(now, before)) untrack(() => syncStatus(now));
-      if (before?.solveIdx !== now.solveIdx)
-        prevSolveIdxRef.current = now.solveIdx;
+      prevSolveIdxRef.current = now.solveIdx;
     },
     setLastUci(uci: string): void {
       lastUciRef.current = uci;

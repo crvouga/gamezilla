@@ -7,6 +7,8 @@ import { ratePuzzleAttemptMutation } from '@libs/game-puzzle-shared-ts/rate-puzz
 import type { MutationClient } from '@pkgs/sync-engine-client-ts/create-mutation-client';
 import type { CreateId } from '@pkgs/uuid-shared-ts/create-id';
 
+import type { AcceptedMove } from './recover-puzzle-moves';
+
 function mutationRejected(
   mutation: string,
   failures: readonly { readonly message?: string | undefined }[]
@@ -27,6 +29,7 @@ export type FinalizePlayInput = {
   readonly puzzleRating: number;
   readonly puzzleRatingDeviation: number;
   readonly solveIdx: number;
+  readonly missingMoves?: readonly AcceptedMove[];
   readonly terminalKind: PuzzleOutcomeKind;
   readonly scorePermille: 0 | 500 | 1000;
 };
@@ -37,11 +40,17 @@ export class PuzzleInteractionDb {
     private readonly createId: CreateId
   ) {}
 
-  async appendRow(args: AppendPuzzleInteractionInput): Promise<void> {
+  async appendRow(
+    args: AppendPuzzleInteractionInput,
+    attemptKey?: string | null
+  ): Promise<void> {
     const result = await this.mutationClient.mutate(
       appendPuzzleInteractionMutation,
       {
-        interactionId: this.createId(),
+        interactionId:
+          attemptKey && args.kind === 'moved' && args.correct
+            ? [args.ownerId, attemptKey, 'move', args.solveIdx].join('|')
+            : this.createId(),
         ...args,
       }
     );
@@ -71,6 +80,19 @@ export class PuzzleInteractionDb {
 
   async finalizeRatedAttempt(args: FinalizePlayInput): Promise<void> {
     await Promise.resolve();
+    for (const move of args.missingMoves ?? []) {
+      await this.appendRow(
+        {
+          ownerId: args.ownerId,
+          puzzleId: args.puzzleId,
+          puzzleRating: args.puzzleRating,
+          kind: 'moved',
+          correct: true,
+          ...move,
+        },
+        args.attemptKey
+      );
+    }
     await this.#rateAttempt({
       attemptKey: args.attemptKey,
       solveIdx: args.solveIdx,
