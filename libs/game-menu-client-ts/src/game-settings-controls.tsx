@@ -45,12 +45,9 @@ function ChoiceRow(props: RowProps<ChoicePreference<string>>): JSX.Element {
       label: option.label(),
     }))
   );
-  const shown = (): string =>
-    segments().find((segment) => segment.key === value())?.label ?? '';
   return (
     <MenuRow
       title={props.preference.title()}
-      value={shown()}
       caption={
         <StackVertical gap="sm">
           <Show when={props.preference.caption}>
