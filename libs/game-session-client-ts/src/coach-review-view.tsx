@@ -166,6 +166,7 @@ function ReportWords(props: ReviewProps): JSX.Element {
         message={props.review.summary.message}
         mood={props.review.summary.mood}
         contextKey={`${props.review.id}:report`}
+        about="game"
         dataSet={{ testid: 'coach-review-headline' }}
       />
       <ReviewFigures {...props} grades="all" />
