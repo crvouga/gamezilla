@@ -12,7 +12,8 @@ export interface RoomStorage {
   replaceLiveState(
     topic: string,
     expectedSeq: number,
-    payload: Message | null
+    payload: Message | null,
+    revision?: number
   ): Promise<boolean>;
   eraseIdentity(
     topic: string,

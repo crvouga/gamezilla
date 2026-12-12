@@ -29,6 +29,8 @@ export type AccountScreenViewProps = {
   readonly signedIn: boolean;
   /** Profile identity block (avatar + username + email). */
   readonly identity?: JSX.Element | undefined;
+  readonly canExportData: boolean;
+  readonly canDeleteAccount: boolean;
   /** Sign-in methods, shown while signed in. */
   readonly methods: SignInMethodsView;
   /** The sign-in method whose removal is being confirmed. */
@@ -106,6 +108,8 @@ function AccountSecuritySection(props: AccountSecurityProps): JSX.Element {
 
 type AccountSignedInProps = Pick<
   AccountScreenViewProps,
+  | 'canExportData'
+  | 'canDeleteAccount'
   | 'methods'
   | 'removingMethod'
   | 'onOpenPrivacy'
@@ -151,8 +155,12 @@ function AccountSignedInSections(props: AccountSignedInProps): JSX.Element {
         onConfirmRemove={props.onConfirmRemoveMethod}
       />
       <Show when={props.methods.status === 'ready'}>
-        <AccountDataSection onOpenPrivacy={props.onOpenPrivacy} />
-        <AccountDangerZone onOpenDeletion={props.onOpenDeletion} />
+        <Show when={props.canExportData}>
+          <AccountDataSection onOpenPrivacy={props.onOpenPrivacy} />
+        </Show>
+        <Show when={props.canDeleteAccount}>
+          <AccountDangerZone onOpenDeletion={props.onOpenDeletion} />
+        </Show>
       </Show>
     </>
   );
@@ -188,6 +196,8 @@ export function AccountScreenView(props: AccountScreenViewProps): JSX.Element {
       />
       <Show when={props.signedIn}>
         <AccountSignedInSections
+          canExportData={props.canExportData}
+          canDeleteAccount={props.canDeleteAccount}
           methods={props.methods}
           removingMethod={props.removingMethod}
           onOpenPrivacy={props.onOpenPrivacy}

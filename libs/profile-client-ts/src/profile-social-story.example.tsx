@@ -1,3 +1,4 @@
+import { writtenText } from '@libs/moderation-shared-ts/user-written';
 import {
   createDefaultAvatarConfig,
   serializeDefaultAvatarConfig,
@@ -26,14 +27,8 @@ import {
 
 export const STORY_PROFILE_VIEW: UserProfileViewResult = {
   userId: STORY_PROFILE_ID,
-  username: 'avery',
-  displayName: 'Avery Chen',
-  bio: 'Weekend chess player, always up for a quick game of connect four. Say hi!',
-  locationLabel: 'Portland, Oregon, US',
-  timezone: 'America/Los_Angeles',
-  languages: ['English', 'Spanish'],
-  favoriteGames: ['Chess', 'Connect four'],
-  interests: ['blitz', 'puzzles'],
+  username: writtenText('username', 'avery'),
+  locationLabel: writtenText('placeName', 'Portland, Oregon, US'),
   playStyle: 'social',
   joinedAt: '2023-11-02T18:00:00.000Z',
   friendsCount: STORY_FRIENDS.length,
@@ -54,12 +49,7 @@ export const STORY_PROFILE_VIEW: UserProfileViewResult = {
 
 export const STORY_NEW_PROFILE_VIEW: UserProfileViewResult = {
   ...STORY_PROFILE_VIEW,
-  displayName: null,
-  bio: null,
   locationLabel: null,
-  languages: [],
-  favoriteGames: [],
-  interests: [],
   playStyle: null,
   friendsCount: 0,
   matchesCount: 0,
@@ -72,31 +62,22 @@ export function storyActivityItem(
 ): ActivityFeedItem {
   return {
     targetKey: partial.id,
-    postKind: null,
-    body: null,
+    lessonId: null,
+    puzzleTitle: null,
     gameId: null,
     matchResult: null,
     relatedUserId: null,
     relatedUsername: null,
     spaceId: null,
     spaceTitle: null,
-    canDelete: false,
     reactions: [],
     myReaction: null,
     ...partial,
   };
 }
 
-export function storyActivity(own: boolean): readonly ActivityFeedItem[] {
+export function storyActivity(): readonly ActivityFeedItem[] {
   return [
-    storyActivityItem({
-      id: 'post:0f6a0000-0000-4000-8000-000000000001',
-      kind: 'post',
-      postKind: 'lfg',
-      createdAt: '2023-11-14T20:30:00.000Z',
-      body: 'Anyone up for a few rounds of blitz tonight?',
-      canDelete: own,
-    }),
     storyActivityItem({
       id: 'match:0f6a0000-0000-4000-8000-000000000002',
       kind: 'match',
@@ -116,29 +97,21 @@ export function storyActivity(own: boolean): readonly ActivityFeedItem[] {
       kind: 'friendship',
       createdAt: '2023-11-13T21:00:00.000Z',
       relatedUserId: storyFriend('priya_k').id,
-      relatedUsername: 'priya_k',
+      relatedUsername: writtenText('username', 'priya_k'),
     }),
     storyActivityItem({
       id: 'space_joined:0f6a0000-0000-4000-8000-000000000005',
       kind: 'space_joined',
       createdAt: '2023-11-13T19:30:00.000Z',
       spaceId: '5bace000-0000-4000-8000-000000000010',
-      spaceTitle: 'Friday chess',
+      spaceTitle: writtenText('spaceTitle', 'Friday chess'),
     }),
     storyActivityItem({
       id: 'puzzle:0f6a0000-0000-4000-8000-000000000006',
       kind: 'puzzle',
       createdAt: '2023-11-11T17:15:00.000Z',
       gameId: 'box-pusher',
-      body: 'Warehouse One',
-    }),
-    storyActivityItem({
-      id: 'post:0f6a0000-0000-4000-8000-000000000007',
-      kind: 'post',
-      postKind: 'milestone',
-      createdAt: '2023-11-10T12:00:00.000Z',
-      body: 'Finally beat jordan_plays at connect four!',
-      canDelete: own,
+      puzzleTitle: writtenText('puzzleTitle', 'Warehouse One'),
     }),
   ];
 }
@@ -158,8 +131,7 @@ export const STORY_ACTIVITY_ART: ActivityArt = {
 export function storyProfileFriends(mutual: boolean): UserFriendEntry[] {
   return STORY_FRIENDS.map((friend, index) => ({
     userId: friend.id,
-    username: friend.name,
-    displayName: index === 1 ? 'Morgan Lee' : null,
+    username: writtenText('username', friend.name),
     avatarConfig: serializeDefaultAvatarConfig(friend.id),
     isMutual: mutual && index % 2 === 0,
     relation: 'friend',
@@ -201,12 +173,7 @@ export function StorySocialTabs(props: {
           isOwnProfile={props.isOwnProfile}
           loading={props.feed?.loading ?? false}
           restricted={props.feed?.restricted ?? false}
-          items={props.feed?.items ?? storyActivity(props.isOwnProfile)}
-          isPosting={false}
-          onCreatePost={
-            props.isOwnProfile ? () => Promise.resolve() : undefined
-          }
-          onDeletePost={props.isOwnProfile ? () => undefined : undefined}
+          items={props.feed?.items ?? storyActivity()}
           art={STORY_ACTIVITY_ART}
         />
       }

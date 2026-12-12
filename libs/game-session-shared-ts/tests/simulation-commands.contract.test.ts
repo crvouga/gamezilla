@@ -22,7 +22,7 @@ async function arena() {
     options: { basis?: number; round?: number; turn?: string } = {}
   ) => {
     const snapshot = await requestState(client);
-    client.sendSignal(
+    client.live.send(
       SubmitSimulationInput({
         version: 1,
         epoch: snapshot.epoch,
@@ -163,7 +163,7 @@ test('a returning rider is no longer retired and the absence deadline waits only
       rig.transports.get('carol'),
       "rig.transports.get('carol')"
     ).connect();
-    await carol.untilSynced();
+    await carol.whenReady();
     await rig.settle();
     await rig.advance(12);
     expect((await state()).retired).toEqual([]);

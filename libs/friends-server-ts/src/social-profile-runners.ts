@@ -1,13 +1,18 @@
+import { writtenText } from '@libs/moderation-shared-ts/user-written';
+import {
+  type PersonScope,
+  readPersonScope,
+} from '@libs/permissions-shared-ts/access-scope';
+import { decideGrantsForActor } from '@libs/permissions-shared-ts/decide-for-actor';
+import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
 import {
   type UserProfileViewResult,
   userProfileView,
 } from '@libs/profile-shared-ts/social-result-queries';
 import {
-  canViewByVisibility,
   formatVisibleLocation,
   type PlayStyle,
   type SocialPrivacySettings,
-  type VisibilityLevel,
 } from '@libs/profile-shared-ts/social-types';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import {
@@ -17,13 +22,7 @@ import {
 import { implementQuery } from '@pkgs/sync-engine-server-ts/implement-query';
 import type { QueryCtx } from '@pkgs/sync-engine-shared-ts/queries-types';
 import { rowsOrEmpty } from './missing-relation';
-import {
-  haversineKm,
-  isBlockedEitherWay,
-  loadPrivacySettings,
-  parseStringList,
-  viewerRelation,
-} from './social-privacy-db';
+import { haversineKm, loadPrivacySettings } from './social-privacy-db';
 
 type QueryDb = QueryCtx['db'];
 
@@ -127,43 +126,55 @@ async function loadCounts(db: QueryDb, userId: string) {
   };
 }
 
-function buildVisibilityFlags(
-  blocked: boolean,
-  relation: 'self' | 'friend' | 'other',
-  privacy: SocialPrivacySettings,
-  mutual: number
-) {
-  const allow = (level: VisibilityLevel) =>
-    !blocked && canViewByVisibility(level, relation, privacy.accountPrivate);
-  const canSendReq =
-    !blocked &&
-    relation !== 'self' &&
-    (privacy.friendRequestsPolicy === 'everyone' ||
-      (privacy.friendRequestsPolicy === 'friends_of_friends' && mutual > 0));
-  const canInvite =
-    !blocked &&
-    relation !== 'self' &&
-    (privacy.spaceInvitesPolicy === 'everyone' ||
-      (privacy.spaceInvitesPolicy === 'friends' && relation === 'friend'));
+const PROFILE_FLAG_KEYS = [
+  PERMISSION.profileView,
+  PERMISSION.profileViewActivity,
+  PERMISSION.profileViewFriends,
+  PERMISSION.profileViewMatches,
+  PERMISSION.profileViewStats,
+  PERMISSION.profileViewPresence,
+  PERMISSION.friendsSendRequest,
+  PERMISSION.spacesInviteUser,
+] as const;
+
+type ProfileFlags = {
+  readonly canViewProfile: boolean;
+  readonly canViewActivity: boolean;
+  readonly canViewFriends: boolean;
+  readonly canViewMatches: boolean;
+  readonly canViewStats: boolean;
+  readonly canViewPresence: boolean;
+  readonly canSendFriendRequest: boolean;
+  readonly canInviteToSpace: boolean;
+};
+
+async function decideProfileFlags(
+  ctx: Pick<QueryCtx, 'db' | 'env'>,
+  person: PersonScope
+): Promise<ProfileFlags> {
+  const nowMs = ctx.env.now().getTime();
+  const allowed: ReadonlySet<string> = new Set(
+    await decideGrantsForActor(ctx.db, {
+      identity: ctx.env,
+      keys: PROFILE_FLAG_KEYS,
+      nowMs,
+      clientAtMs: nowMs,
+      scope: { person },
+    })
+  );
   return {
-    canViewProfile: allow(privacy.profileVisibility),
-    canViewActivity: allow(privacy.activityVisibility),
-    canViewFriends: allow(privacy.friendsVisibility),
-    canViewMatches: allow(privacy.matchesVisibility),
-    canViewStats: allow(privacy.statsVisibility),
-    canViewPresence: allow(privacy.presenceVisibility),
-    canSendFriendRequest: canSendReq,
-    canInviteToSpace: canInvite,
+    canViewProfile: allowed.has(PERMISSION.profileView),
+    canViewActivity: allowed.has(PERMISSION.profileViewActivity),
+    canViewFriends: allowed.has(PERMISSION.profileViewFriends),
+    canViewMatches: allowed.has(PERMISSION.profileViewMatches),
+    canViewStats: allowed.has(PERMISSION.profileViewStats),
+    canViewPresence: allowed.has(PERMISSION.profileViewPresence),
+    canSendFriendRequest: allowed.has(PERMISSION.friendsSendRequest),
+    canInviteToSpace: allowed.has(PERMISSION.spacesInviteUser),
   };
 }
 
 type PublicProfileFields = {
-  readonly displayName: string | null;
-  readonly bio: string | null;
-  readonly timezone: string | null;
-  readonly languages: string[];
-  readonly favoriteGames: string[];
-  readonly interests: string[];
   readonly playStyle: PlayStyle | null;
 };
 
@@ -171,24 +182,8 @@ function extractPublicDetails(
   canViewProfile: boolean,
   det: Record<string, unknown> | undefined
 ): PublicProfileFields {
-  if (!canViewProfile) {
-    return {
-      displayName: null,
-      bio: null,
-      timezone: null,
-      languages: [],
-      favoriteGames: [],
-      interests: [],
-      playStyle: null,
-    };
-  }
+  if (!canViewProfile) return { playStyle: null };
   return {
-    displayName: strOrNull(det?.['display_name']),
-    bio: strOrNull(det?.['bio']),
-    timezone: strOrNull(det?.['timezone']),
-    languages: [...parseStringList(det?.['languages'])],
-    favoriteGames: [...parseStringList(det?.['favorite_games'])],
-    interests: [...parseStringList(det?.['interests'])],
     playStyle: asPlayStyle(det?.['play_style']),
   };
 }
@@ -221,13 +216,17 @@ function computeDistanceAndLocation(args: {
         numOrNull(args.det?.['longitude_micros'])
       )
     : null;
-  return { locationLabel, distanceKm };
+  return {
+    locationLabel: writtenText('placeName', locationLabel),
+    distanceKm,
+  };
 }
 
 function buildProfileView(args: {
   readonly userId: string;
   readonly relation: 'self' | 'friend' | 'other';
   readonly blocked: boolean;
+  readonly flags: ProfileFlags;
   readonly privacy: SocialPrivacySettings;
   readonly prof: Record<string, unknown> | undefined;
   readonly det: Record<string, unknown> | undefined;
@@ -239,12 +238,7 @@ function buildProfileView(args: {
   };
   readonly mutual: number;
 }): UserProfileViewResult {
-  const flags = buildVisibilityFlags(
-    args.blocked,
-    args.relation,
-    args.privacy,
-    args.mutual
-  );
+  const { flags } = args;
   const pub = extractPublicDetails(flags.canViewProfile, args.det);
   const loc = computeDistanceAndLocation({
     canViewProfile: flags.canViewProfile,
@@ -256,7 +250,7 @@ function buildProfileView(args: {
   const createdAt = args.prof?.['created_at'];
   return {
     userId: args.userId,
-    username: strOrNull(args.prof?.['username']),
+    username: writtenText('username', args.prof?.['username']),
     ...pub,
     ...loc,
     joinedAt:
@@ -276,28 +270,24 @@ function buildProfileView(args: {
 }
 
 export const userProfileViewRunner = implementQuery(userProfileView, {
-  authorize: async (ctx) => ctx.env.actorId.length > 0,
   async run({ db, env }, { userId }) {
     const viewerId = env.actorId;
     const [
-      blocked,
-      relation,
       privacy,
       profileRows,
       detailRows,
       viewerDetails,
       counts,
       mutual,
+      person,
     ] = await Promise.all([
-      isBlockedEitherWay(db, viewerId, userId),
-      viewerRelation(db, viewerId, userId),
       loadPrivacySettings(db, userId),
       db.query(
         sql`SELECT username, created_at FROM profile WHERE id = ${userId} AND deleted_at IS NULL LIMIT 1`
       ),
       db.query(sql`
-        SELECT display_name, bio, city, region, country, timezone,
-          latitude_micros, longitude_micros, languages, favorite_games, interests, play_style
+        SELECT city, region, country,
+          latitude_micros, longitude_micros, play_style
         FROM profile_details WHERE owner_id = ${userId} AND deleted_at IS NULL LIMIT 1
       `),
       viewerId === userId
@@ -308,11 +298,13 @@ export const userProfileViewRunner = implementQuery(userProfileView, {
           `),
       loadCounts(db, userId),
       countMutualFriends(db, viewerId, userId),
+      readPersonScope(db, { viewerId, targetId: userId }),
     ]);
     return buildProfileView({
       userId,
-      relation,
-      blocked,
+      relation: person.relation === 'blocked' ? 'other' : person.relation,
+      blocked: person.relation === 'blocked',
+      flags: await decideProfileFlags({ db, env }, person),
       privacy,
       prof: profileRows[0],
       det: detailRows[0],

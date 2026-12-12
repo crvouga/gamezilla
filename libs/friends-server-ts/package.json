@@ -17,6 +17,7 @@
   "dependencies": {
     "@libs/auth-shared-ts": "workspace:*",
     "@libs/friends-shared-ts": "workspace:*",
+    "@libs/moderation-shared-ts": "workspace:*",
     "@libs/notifications-server-ts": "workspace:*",
     "@libs/notifications-shared-ts": "workspace:*",
     "@libs/profile-shared-ts": "workspace:*",

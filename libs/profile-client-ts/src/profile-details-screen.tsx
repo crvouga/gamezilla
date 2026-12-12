@@ -9,29 +9,14 @@ import {
 } from './profile-details-screen-view';
 import { useOwnProfileDetails } from './use-social-profile';
 
-function parseCsv(value: string): string[] {
-  return value
-    .split(',')
-    .map((item) => item.trim())
-    .filter((item) => item.length > 0)
-    .slice(0, 12);
-}
-
 const EMPTY_DRAFT: ProfileDetailsDraft = {
-  displayName: '',
-  bio: '',
-  streetAddress: '',
   city: '',
   region: '',
-  postalCode: '',
   country: '',
   timezone: '',
   latMicros: null,
   lngMicros: null,
   playStyle: '',
-  gamesCsv: '',
-  interestsCsv: '',
-  languagesCsv: '',
 };
 
 function nonNullStr(v: string | null): string {
@@ -45,39 +30,25 @@ function draftFromDetails(
 ): ProfileDetailsDraft {
   const defaultTz = dateTimeFormat(undefined).resolvedOptions().timeZone ?? '';
   return {
-    displayName: nonNullStr(d.displayName),
-    bio: nonNullStr(d.bio),
-    streetAddress: nonNullStr(d.streetAddress),
     city: nonNullStr(d.city),
     region: nonNullStr(d.region),
-    postalCode: nonNullStr(d.postalCode),
     country: nonNullStr(d.country),
     timezone: d.timezone ?? defaultTz,
     latMicros: d.latitudeMicros,
     lngMicros: d.longitudeMicros,
     playStyle: d.playStyle ?? '',
-    gamesCsv: d.favoriteGames.join(', '),
-    interestsCsv: d.interests.join(', '),
-    languagesCsv: d.languages.join(', '),
   };
 }
 
 function draftToInput(d: ProfileDetailsDraft) {
   return {
-    displayName: d.displayName || null,
-    bio: d.bio || null,
-    streetAddress: d.streetAddress || null,
     city: d.city || null,
     region: d.region || null,
-    postalCode: d.postalCode || null,
     country: d.country || null,
     timezone: d.timezone || null,
     latitudeMicros: d.latMicros,
     longitudeMicros: d.lngMicros,
     playStyle: d.playStyle === '' ? null : d.playStyle,
-    favoriteGames: parseCsv(d.gamesCsv),
-    interests: parseCsv(d.interestsCsv),
-    languages: parseCsv(d.languagesCsv),
   };
 }
 
@@ -113,10 +84,7 @@ function useProfileDetailsDraft() {
 
   createEffect(details, (d) => {
     const hasAny =
-      d.displayName !== null ||
-      d.bio !== null ||
-      d.city !== null ||
-      d.favoriteGames.length > 0;
+      d.city !== null || d.country !== null || d.playStyle !== null;
     if (initialized() || !hasAny) return;
     setDraft(draftFromDetails(d));
     setInitialized(true);

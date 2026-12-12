@@ -71,6 +71,14 @@ Feature: Play a game session on the host's device without a connection
       Then the game session keeps her move and the bot's reply
       And it is Alice's turn
 
+    Scenario: The host reviews a saved bot game offline and reconnects twice
+      Given Alice has a game session under way against a bot
+      And Alice has made her move while offline
+      And Alice has closed and reopened the app
+      When Alice reviews the starting position of the saved bot game
+      Then Alice sees the game's starting position
+      And the game session keeps her move and the bot's reply through both reconnects
+
     Scenario: A finished offline bot game remains finished on return
       Given Alice has resigned a game session against a bot while offline
       When the connection comes back

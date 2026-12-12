@@ -339,10 +339,10 @@ test('a single runner executes the same PR gate and a missing matrix never passe
   const shards = fieldOf(source['jobs'], 'verify-shards');
   const end = fieldOf(source['jobs'], 'verify-end');
   expect(fieldOf(shards, 'if')).toBe(
-    'github.event.pull_request.changed_files > 6'
+    "needs.verify-size.outputs.shards != '[1]'"
   );
   expect(fieldOf(fieldOf(end, 'env'), 'VERIFY_PR_SHARD')).toBe(
-    "${{ github.event.pull_request.changed_files <= 6 && '1/1' || '' }}"
+    "${{ needs.verify-size.outputs.shards == '[1]' && '1/1' || '' }}"
   );
   const matrix = listItems(fieldOf(shards, 'steps'), 'steps');
   const final = listItems(fieldOf(end, 'steps'), 'steps');
@@ -352,6 +352,13 @@ test('a single runner executes the same PR gate and a missing matrix never passe
     expect(fieldOf(final.at(-2), field)).toEqual(fieldOf(matrix.at(-2), field));
   const check = fieldOf(final[1], 'run');
   if (typeof check !== 'string') throw new Error('missing verdict guard');
+  expect(
+    runBudget(check, {
+      SIZE_RESULT: 'failure',
+      SHARDS_RESULT: 'skipped',
+      VERIFY_PR_SHARD: '1/1',
+    })
+  ).toBe(1);
   for (const SHARDS_RESULT of [
     'success',
     'skipped',
@@ -362,7 +369,12 @@ test('a single runner executes the same PR gate and a missing matrix never passe
     for (const VERIFY_PR_SHARD of ['1/1', '']) {
       const expected = VERIFY_PR_SHARD ? 'skipped' : 'success';
       expect(
-        runBudget(check, { ...process.env, SHARDS_RESULT, VERIFY_PR_SHARD })
+        runBudget(check, {
+          ...process.env,
+          SIZE_RESULT: 'success',
+          SHARDS_RESULT,
+          VERIFY_PR_SHARD,
+        })
       ).toBe(SHARDS_RESULT === expected ? 0 : 1);
     }
   }
@@ -399,6 +411,39 @@ esac
       });
       expect(result.status).toBe(Number(STATUS));
     }
+  } finally {
+    removeTree(dir);
+  }
+});
+
+test('PR admission only publishes complete sizing inputs and still enforces the deadline', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'pr-admission-'));
+  try {
+    const command = budgetCommand('verify-pr.yml');
+    writeFileSync(
+      join(dir, 'gh'),
+      `#!/bin/bash
+case "$2" in
+  */pulls/12/files*) echo '[{"filename":"README.md"}]' ;;
+  */contents/bun.lock*) echo 'incomplete'; exit 1 ;;
+  */actions/runs/1) echo "$CREATED" ;;
+  *) exit 2 ;;
+esac
+`,
+      { mode: 0o755 }
+    );
+    const env = {
+      ...stageEnv(dir),
+      GITHUB_JOB: 'verify-size',
+      COUNT: '1',
+      NUMBER: '12',
+      PR_HEAD: 'head',
+    };
+    expectIncompleteAtAdmission(command, env);
+    expect(readFileSync(join(dir, 'pr-files'), 'utf8').trim()).toBe(
+      '[{"filename":"README.md"}]'
+    );
+    expect(() => readFileSync(join(dir, 'pr-lock'))).toThrow();
   } finally {
     removeTree(dir);
   }

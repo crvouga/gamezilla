@@ -64,10 +64,10 @@ test('presentation waits for recovery before refreshing an existing local input 
         .payload
     );
     local.dispose();
-    room.destroy();
+    room.close();
     const restored = await rig.connect('alice', restoredStorage);
     expect(
-      GameSessionsAttr.from(restored.getSnapshot()).current?.execution
+      GameSessionsAttr.from(restored.state.read()).current?.execution
     ).toBeDefined();
     local = new LocalSimulationSession({ ...options, room: restored });
     expect(local.isReady()).toBe(false);

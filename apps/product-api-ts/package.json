@@ -55,7 +55,6 @@
     "@pkgs/s3-server-ts": "workspace:*",
     "@pkgs/secret-store-shared-ts": "workspace:*",
     "@pkgs/sql-client-root-shared-ts": "workspace:*",
-    "@pkgs/tts-root-server-ts": "workspace:*",
     "@pkgs/turn-game-shared-ts": "workspace:*"
   },
   "devDependencies": {
@@ -82,6 +81,7 @@
     "@pkgs/room-root-server-ts": "workspace:*",
     "@pkgs/secrets-config-server-ts": "workspace:*",
     "@pkgs/sql-client-postgres-server-ts": "workspace:*",
+    "@pkgs/sync-engine-shared-ts": "workspace:*",
     "@types/better-sqlite3": "catalog:",
     "@types/bun": "catalog:",
     "@types/pg": "catalog:",

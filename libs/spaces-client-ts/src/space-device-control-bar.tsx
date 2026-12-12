@@ -32,13 +32,12 @@ type DeviceControlProps = {
   readonly onTakeControl: () => void;
 };
 
+function liveReadOnly(props: DeviceControlProps): boolean {
+  return props.following || (props.runsRoom !== true && !props.online);
+}
+
 function spaceReadOnly(props: DeviceControlProps): boolean {
-  return (
-    props.following ||
-    !!props.checking ||
-    !!props.hostOffline ||
-    (props.runsRoom !== true && !props.online)
-  );
+  return liveReadOnly(props) || !!props.checking || !!props.hostOffline;
 }
 
 function useControlChange(props: DeviceControlProps) {
@@ -131,7 +130,9 @@ function DeviceNotice(props: DeviceControlProps): JSX.Element {
               variant="caption"
               tone={props.failed ? 'destructive' : 'secondary'}
               dataSet={
-                props.hostOffline ? { testid: Handles.spaceHostOffline } : {}
+                props.hostOffline
+                  ? { testid: Handles.spaceHostOffline }
+                  : { testid: 'space-device-notice' }
               }
             >
               {copy.detail()}
@@ -157,6 +158,7 @@ function DeviceNotice(props: DeviceControlProps): JSX.Element {
   );
 }
 
+/** Shows which device controls play and lets a spectator take control when the space permits it. */
 export function SpaceDeviceControlBar(props: DeviceControlProps): JSX.Element {
   const copy = useControlCopy(props);
   const { t } = useLingui();
@@ -168,11 +170,12 @@ export function SpaceDeviceControlBar(props: DeviceControlProps): JSX.Element {
       gap="xs"
       dataSet={{
         testid: 'space-device-control-status',
-        control: props.following
-          ? props.online
-            ? 'following'
-            : 'offline'
-          : 'controlling',
+        control:
+          !props.online && spaceReadOnly(props)
+            ? 'offline'
+            : props.following
+              ? 'following'
+              : 'controlling',
       }}
     >
       <Show when={copy.title()}>
@@ -220,6 +223,7 @@ export function SpaceControlSession(
       following={props.following}
       paused={readOnly() && !!waiting(props)}
       readOnly={readOnly()}
+      liveReadOnly={liveReadOnly(props)}
       toolbar={<SpaceDeviceControlBar {...props} />}
       content={<DeviceNotice {...props} />}
     >

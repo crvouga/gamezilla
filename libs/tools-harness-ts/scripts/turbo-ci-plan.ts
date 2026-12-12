@@ -61,18 +61,28 @@ function lightestBucketIndex(
 const TASK_COST_FLOORS: Readonly<Record<string, number>> = {
   '@libs/tools-harness-ts#test': 45,
   '@libs/tools-harness-ts#lint': 45,
-  '@pkgs/chess-board-root-harness-ts#test': 45,
+  '@pkgs/chess-board-root-harness-ts#test': 55,
+  '@libs/spaces-harness-ts#tc': 50,
+  '@libs/spaces-client-ts#tc': 45,
+  '@libs/chess-root-client-ts#tc': 43,
+  '@libs/profile-harness-ts#tc': 42,
+  '@libs/friends-harness-ts#test': 39,
+  '@libs/runtime-harness-ts#tc': 40,
+  '@apps/synthetic-population-worker-ts#tc': 40,
   '@libs/light-cycles-harness-ts#tc': 45,
   '@libs/games-harness-ts#tc': 47,
   '@libs/pong-harness-ts#tc': 44,
   '@libs/battleship-harness-ts#tc': 41,
   '@libs/hearts-harness-ts#tc': 41,
   '@libs/connect-four-harness-ts#tc': 39,
-  '@libs/quoridor-harness-ts#test': 51,
+  '@libs/quoridor-harness-ts#test': 56,
+  '@libs/quoridor-harness-ts#tc': 55,
+  '@libs/runtime-client-ts#tc': 54,
+  '@libs/games-harness-ts#lint': 34,
   '@libs/chess-root-harness-ts#test': 47,
   '@libs/connect-four-harness-ts#test': 40,
   '@libs/pong-harness-ts#test': 30,
-  '@libs/battleship-client-ts#test': 45,
+  '@libs/battleship-client-ts#test': 65,
   '@apps/product-ts#verify:bundle-budget': 25,
   '@apps/product-ts#verify:worker-bundle': 25,
   '@apps/product-ts#verify:worker-retirement': 25,
@@ -86,7 +96,8 @@ function largeTypeCheck(taskId: string): boolean {
 }
 
 function typeCostFloor(taskId: string): number {
-  if (largeTypeCheck(taskId)) return 30;
+  if (largeTypeCheck(taskId)) return 40;
+  if (taskId.endsWith('-harness-ts#test')) return 30;
   if (taskId.endsWith('#tc')) return 20;
   if (taskId.includes('#test')) return 18;
   if (taskId.endsWith('#lint')) return 6;
@@ -101,15 +112,32 @@ function estimatedTaskCost(taskId: string, costs: TaskCosts): number {
 
 function runnerForTask(loads: readonly number[]) {
   let buildRunner: number | undefined;
+  const paired = new Map<string, number>();
   return (task: DryRunTask, assigned?: Set<number>): number => {
     if (
       !Array.isArray(task.dependencies) ||
       !task.dependencies.includes('@apps/product-ts#build')
-    )
-      return lightestBucketIndex(loads, assigned);
+    ) {
+      const [pkg, kind] = task.taskId.split('#');
+      if (!pkg || (kind !== 'tc' && kind !== 'test'))
+        return lightestBucketIndex(loads, assigned);
+      const sibling = paired.get(pkg);
+      const weights = loads.map((load, i) =>
+        i === sibling ? load + 30 : load
+      );
+      const runner = lightestBucketIndex(weights, assigned);
+      paired.set(pkg, runner);
+      return runner;
+    }
     buildRunner ??= lightestBucketIndex(loads, assigned);
     return buildRunner;
   };
+}
+
+function uiOrHarness(taskId: string): boolean {
+  return (
+    taskId.startsWith('@apps/') || /[-\/](client|harness)-ts#/.test(taskId)
+  );
 }
 
 export function partitionPrTasks(
@@ -119,6 +147,8 @@ export function partitionPrTasks(
 ): readonly DryRunTask[] {
   if (shard.total <= 1) return tasks;
   const ordered = [...tasks].sort((a, b) => {
+    if (shard.total >= 4 && uiOrHarness(a.taskId) !== uiOrHarness(b.taskId))
+      return uiOrHarness(a.taskId) ? -1 : 1;
     const costDiff =
       estimatedTaskCost(b.taskId, costs) - estimatedTaskCost(a.taskId, costs);
     if (costDiff !== 0) return costDiff;
@@ -129,12 +159,14 @@ export function partitionPrTasks(
   const preflightSeconds = 3;
   if (shard.total >= 4) loads[0] = preflightSeconds;
   const typeChecks = new Set<number>();
+  const clientChecks = new Set<number>();
   const longTests = new Set<number>();
   const chooseRunner = runnerForTask(loads);
   for (const task of ordered) {
     const cost = estimatedTaskCost(task.taskId, costs);
     let assigned: Set<number> | undefined;
     if (largeTypeCheck(task.taskId)) assigned = typeChecks;
+    else if (task.taskId.endsWith('-client-ts#tc')) assigned = clientChecks;
     if (task.taskId.endsWith('#test') && cost >= 30) assigned = longTests;
     const target = chooseRunner(task, assigned);
     buckets[target]?.push(task);

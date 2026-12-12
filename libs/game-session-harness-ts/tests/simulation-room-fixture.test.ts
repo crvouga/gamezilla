@@ -26,7 +26,7 @@ function stateOf(players?: readonly (string | null)[]) {
     },
     clock,
     random
-  ).commands.initialState();
+  ).initial();
 }
 
 function current(players?: readonly (string | null)[]) {

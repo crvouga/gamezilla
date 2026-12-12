@@ -25,16 +25,16 @@ export async function assertRecoveryState(
   model: Readonly<RecoveryModel>,
   real: RecoveryReal
 ): Promise<void> {
-  await real.rig.room.flushIo();
+  await real.rig.room.persistence.flush();
   const ids = model.pending.map((p) => p.id);
   const total = [...model.local, ...model.pending.map((p) => p.by)].reduce(
     (sum, by) => sum + by,
     0
   );
-  expect(real.rig.room.getPendingQueueIds()).toEqual(ids);
+  expect(real.rig.room.diagnostics.pendingIds()).toEqual(ids);
   expect(real.storage.queue.map((q) => q.id)).toEqual(ids);
-  expect(readTally(real.rig.room.getSnapshot())).toBe(total);
-  expect(real.rig.room.getLastSeq()).toBe(model.local.length);
+  expect(readTally(real.rig.room.state.read())).toBe(total);
+  expect(real.rig.room.diagnostics.sequence()).toBe(model.local.length);
 }
 
 export function reopenCachedClient(): Command {
@@ -42,8 +42,8 @@ export function reopenCachedClient(): Command {
     check: () => true,
     toString: () => 'reopen cached client',
     async run(model, real) {
-      await real.rig.room.flushIo();
-      real.rig.room.destroy();
+      await real.rig.room.persistence.flush();
+      real.rig.room.close();
       real.rig = await openClient(real.storage);
       model.synced = false;
       await assertRecoveryState(model, real);

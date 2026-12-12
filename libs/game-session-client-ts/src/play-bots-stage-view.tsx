@@ -1,5 +1,4 @@
 import { t } from '@lingui/core/macro';
-import { CoachLine } from '@pkgs/game-coach-client-ts/coach-line';
 import {
   GameActionBar,
   type GameActionItem,
@@ -25,10 +24,10 @@ import {
   frameStageHeldUp,
 } from './game-frame-status-view';
 import { GameSessionBoardLayout } from './game-session-board-layout';
-import type { FramePlaceProps } from './game-session-screen-view';
+import type { FramePlayProps } from './game-session-screen-view';
 import { createRailCommands } from './use-rail-commands';
 
-type Props = FramePlaceProps;
+type Props = FramePlayProps;
 
 function realTime(props: Props): boolean {
   return props.record !== null && !props.record.turns;
@@ -82,8 +81,7 @@ function ClaimWinAction(props: Props): JSX.Element {
 }
 
 function coachItems(coach: Props['coach']): readonly GameActionItem[] {
-  if (coach === null || coach === undefined || coach.hintable === false)
-    return [];
+  if (coach === null || coach === undefined) return [];
   return [
     {
       id: 'hint',
@@ -173,11 +171,6 @@ export function PlayBotsStagePlace(props: Props): JSX.Element {
       {...props}
       facts={<FrameFactsView status={props.status} />}
       statusSpokenOnly={quietStatus(props)}
-      coachLine={
-        <Show when={props.coach}>
-          {(coach) => <CoachLine {...coach().line} />}
-        </Show>
-      }
       statusLine={
         <>
           <Show when={props.connection === 'offline-local'}>

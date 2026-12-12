@@ -15,6 +15,7 @@
   },
   "dependencies": {
     "@libs/game-puzzle-shared-ts": "workspace:*",
+    "@libs/moderation-client-ts": "workspace:*",
     "@libs/permissions-client-ts": "workspace:*",
     "@libs/permissions-shared-ts": "workspace:*",
     "@libs/puzzle-draft-client-ts": "workspace:*",

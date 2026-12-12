@@ -1,9 +1,5 @@
 import { useMyId } from '@libs/auth-client-ts/use-current-user';
 import {
-  createActivityPostMutation,
-  deleteActivityPostMutation,
-} from '@libs/profile-shared-ts/activity-mutations';
-import {
   userActivityFeed,
   userFriendsList,
   userProfileView,
@@ -13,7 +9,6 @@ import {
   profileDetailsByOwnerSql,
 } from '@libs/profile-shared-ts/social-row-sql';
 import {
-  type ActivityPostKind,
   DEFAULT_SOCIAL_PRIVACY,
   EMPTY_PROFILE_DETAILS,
   type FriendRequestPolicy,
@@ -34,27 +29,7 @@ import {
 } from '@libs/profile-shared-ts/update-profile-details-mutation';
 import { createQuery } from '@pkgs/sync-engine-client-ts/create-query';
 import { useMutationClient } from '@pkgs/sync-engine-client-ts/mutation-client-context';
-import { useCreateId } from '@pkgs/uuid-client-ts/solid';
 import { createMemo, createSignal } from 'solid-js';
-
-function parseList(raw: unknown): readonly string[] {
-  if (Array.isArray(raw)) {
-    return raw.filter((item): item is string => typeof item === 'string');
-  }
-  if (typeof raw === 'string' && raw.length > 0) {
-    try {
-      const parsed: unknown = JSON.parse(raw);
-      if (Array.isArray(parsed)) {
-        return parsed.filter(
-          (item): item is string => typeof item === 'string'
-        );
-      }
-    } catch {
-      return [];
-    }
-  }
-  return [];
-}
 
 function asPlayStyle(raw: unknown): PlayStyle | null {
   if (
@@ -125,19 +100,12 @@ function detailsFromRow(
 ): ProfileDetails {
   if (r === undefined) return EMPTY_PROFILE_DETAILS;
   return {
-    displayName: asStr(r['display_name']),
-    bio: asStr(r['bio']),
-    streetAddress: asStr(r['street_address']),
     city: asStr(r['city']),
     region: asStr(r['region']),
-    postalCode: asStr(r['postal_code']),
     country: asStr(r['country']),
     timezone: asStr(r['timezone']),
     latitudeMicros: asNum(r['latitude_micros']),
     longitudeMicros: asNum(r['longitude_micros']),
-    languages: parseList(r['languages']),
-    favoriteGames: parseList(r['favorite_games']),
-    interests: parseList(r['interests']),
     playStyle: asPlayStyle(r['play_style']),
   };
 }
@@ -209,12 +177,10 @@ export function useOwnProfileDetails() {
   const saveDetails = async (input: UpdateProfileDetailsInput) => {
     setIsSaving(true);
     try {
-      const result = await mutations.mutate(updateProfileDetailsMutation, {
-        ...input,
-        languages: input.languages ?? [],
-        favoriteGames: input.favoriteGames ?? [],
-        interests: input.interests ?? [],
-      });
+      const result = await mutations.mutate(
+        updateProfileDetailsMutation,
+        input
+      );
       if (!result.ok) throw new Error(result.failures[0]?.message);
     } finally {
       setIsSaving(false);
@@ -255,42 +221,9 @@ export function useUserProfileView(userId: () => string) {
 }
 
 export function useUserActivityFeed(userId: () => string) {
-  const query = createQuery(userActivityFeed, () => ({
+  return createQuery(userActivityFeed, () => ({
     userId: userId() || '__pending__',
   }));
-  const mutations = useMutationClient();
-  const createId = useCreateId();
-  const [isPosting, setIsPosting] = createSignal(false);
-
-  const createPost = async (args: {
-    readonly body: string;
-    readonly kind: ActivityPostKind;
-    readonly gameId?: string | null;
-    readonly visibility: VisibilityLevel;
-  }) => {
-    setIsPosting(true);
-    try {
-      await mutations.mutate(createActivityPostMutation, {
-        id: createId(),
-        body: args.body,
-        kind: args.kind,
-        gameId: args.gameId ?? null,
-        visibility: args.visibility,
-      });
-    } finally {
-      setIsPosting(false);
-    }
-  };
-  const deletePost = async (postId: string) => {
-    const rawId = postId.startsWith('post:') ? postId.slice(5) : postId;
-    await mutations.mutate(deleteActivityPostMutation, { id: rawId });
-  };
-  return {
-    query,
-    createPost,
-    deletePost,
-    isPosting,
-  };
 }
 
 export function useUserFriendsList(userId: () => string) {

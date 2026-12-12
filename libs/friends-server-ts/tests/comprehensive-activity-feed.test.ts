@@ -1,6 +1,8 @@
 import { expect, test } from 'bun:test';
+import { BILLING_TABLES } from '@libs/billing-shared-ts/tables';
 import { userActivityFeedRunner } from '@libs/friends-server-ts/social-activity-runners';
 import { FRIENDS_TABLES } from '@libs/friends-shared-ts/tables';
+import { storedText } from '@libs/moderation-shared-ts/user-written';
 import { openConformanceDb } from '@libs/permissions-shared-ts/world';
 import { PROFILE_TABLES } from '@libs/profile-shared-ts/tables';
 import { defineTable } from '@pkgs/db-schema-root-shared-ts/define-table';
@@ -74,6 +76,7 @@ const puzzleContentPublications = defineTable({
 });
 
 const ALL_TABLES = [
+  ...BILLING_TABLES,
   ...FRIENDS_TABLES,
   ...PROFILE_TABLES,
   spaces,
@@ -207,14 +210,14 @@ test('activity feed includes join date, single-player lessons, puzzles, publicat
     'joined',
   ]);
   expect(feed.items[0]?.spaceId).toBe('sp-bob');
-  expect(feed.items[0]?.spaceTitle).toBe('Bob Club');
+  expect(storedText(feed.items[0]?.spaceTitle)).toBe('Bob Club');
   expect(feed.items[2]?.gameId).toBe('box-pusher');
-  expect(feed.items[2]?.body).toBe('My Box Trap');
+  expect(storedText(feed.items[2]?.puzzleTitle)).toBe('My Box Trap');
   expect(feed.items[3]?.id).toBe('chess_puzzle:cp-solved');
   expect(feed.items[4]?.gameId).toBe('box-pusher');
-  expect(feed.items[4]?.body).toBe('Warehouse One');
+  expect(storedText(feed.items[4]?.puzzleTitle)).toBe('Warehouse One');
   expect(feed.items[5]?.gameId).toBe('tactics');
-  expect(feed.items[5]?.body).toBe('develop-a-knight');
+  expect(feed.items[5]?.lessonId).toBe('develop-a-knight');
   expect(feed.items[6]?.createdAt).toBe('2026-09-01T00:00:00.000Z');
 });
 

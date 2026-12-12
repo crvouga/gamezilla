@@ -5,6 +5,7 @@ import {
   workingContentDraft,
 } from '@libs/game-puzzle-shared-ts/content-library';
 import type { ContentDraft } from '@libs/game-puzzle-shared-ts/content-types';
+import { storedText } from '@libs/moderation-shared-ts/user-written';
 import { contentClient } from './content-actions';
 import type { ContentHarness } from './content-system';
 import { examplePuzzleContent } from './example-app-rules';
@@ -25,7 +26,7 @@ export async function contentDraftTitle(
   s: ContentHarness,
   clientId: string
 ): Promise<string | null> {
-  return (await currentSavedContentDraft(s, clientId))?.title ?? null;
+  return storedText((await currentSavedContentDraft(s, clientId))?.title);
 }
 
 export async function contentDraftIncomplete(
@@ -46,7 +47,8 @@ export async function contentDiscoverable(
 ): Promise<boolean> {
   const library = await readContentLibrary(contentClient(s, clientId).db);
   return discoverContent(library, 'counting').some(
-    (edition) => edition.kind === 'puzzle' && edition.title === title
+    (edition) =>
+      edition.kind === 'puzzle' && storedText(edition.title) === title
   );
 }
 
@@ -74,8 +76,8 @@ export async function savedContentCopyTitles(
   const editor = s.editors.get(clientId);
   if (editor === undefined) return [];
   const library = await readContentLibrary(contentClient(s, clientId).db);
-  return contentDraftCopies(library, editor.documentId).map(
-    (draft) => draft.title
+  return contentDraftCopies(library, editor.documentId).map((draft) =>
+    storedText(draft.title)
   );
 }
 

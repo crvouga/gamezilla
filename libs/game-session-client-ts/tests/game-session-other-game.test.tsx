@@ -1,7 +1,6 @@
 import { afterEach, expect, test } from 'bun:test';
 import { FRAME_NO_PLAY } from '@libs/game-session-client-ts/game-frame-empty';
 import { useOtherGame } from '@libs/game-session-client-ts/game-session-other-game';
-import type { GameSessionPlace } from '@libs/game-session-client-ts/game-session-places';
 import {
   type GameSession,
   newGameSession,
@@ -119,7 +118,7 @@ test('the opened game’s own game session leaves the bar and the screen as they
 test('the reason has a place on the lobby of either kind of game, with the Cancel game it speaks of', () => {
   const why = () => ({ otherGame: <output data-testid="why" /> });
   for (const mode of ['vs-human', 'vs-bot'] as const) {
-    mountFrame(() => setupProps({ screen: 'setup' }, why()), 390, mode);
+    mountFrame(() => setupProps(why()), 390, mode);
     expect(screen.queryByTestId('why')).not.toBeNull();
     expect(
       screen.queryByTestId(
@@ -136,7 +135,6 @@ test('the reason has a place on the entry of either kind of game, before any gam
       () =>
         frameProps({
           phase: 'none',
-          place: { screen: 'home' },
           status: null,
           viewerSide: null,
           play: FRAME_NO_PLAY,
@@ -152,10 +150,7 @@ test('the reason has a place on the entry of either kind of game, before any gam
   }
 });
 
-function mountPlayed(
-  mode: 'vs-human' | 'vs-bot',
-  place: GameSessionPlace
-): void {
+function mountPlayed(mode: 'vs-human' | 'vs-bot'): void {
   const other = useOtherGame(
     {
       current: () => session('one', 'active'),
@@ -167,7 +162,6 @@ function mountPlayed(
   mountFrame(
     () =>
       frameProps({
-        place,
         play: { ...FRAME_NO_PLAY, canResign: true, canCancel: true },
         otherGame: other.notice(),
       }),
@@ -179,12 +173,11 @@ function mountPlayed(
 // regression: other-game-reason-covers-board
 test('while the game is played the reason never lies over the board: it waits in the game menu, with one way to put it away', () => {
   for (const mode of ['vs-human', 'vs-bot'] as const) {
-    mountPlayed(mode, { screen: 'stage' });
+    mountPlayed(mode);
     expect(screen.queryByTestId(WHY)).toBeNull();
     expect(screen.queryByRole('button', { name: 'Dismiss' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Close' })).toBeNull();
-    cleanup();
-    mountPlayed(mode, { screen: 'commands' });
+    fireEvent.click(screen.getByTestId('game-session-commands'));
     const menu = screen.getByTestId('game-session-stage-menu');
     const why = screen.getByTestId(WHY);
     expect(menu.contains(why)).toBe(true);

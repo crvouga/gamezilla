@@ -5,8 +5,8 @@ import { useSpaceRoomSessionId } from './space-room-context';
 
 export type ModeVisit = {
   readonly shows: (id: string, over: boolean) => boolean;
-  /** Holds a finished item the app reopened on, until its mode is left. */
-  readonly resume: (id: string) => void;
+  readonly showsPuzzle: (id: string, over: boolean) => boolean;
+  readonly dismiss: (id: string) => void;
   readonly spent: () => Map<string, number>;
 };
 
@@ -17,7 +17,8 @@ export function useModeVisit(): ModeVisit {
   const key = (): string => space() ?? '';
   return {
     shows: (id, over) => history.shows(key(), id, over),
-    resume: (id) => history.resume(key(), id),
+    showsPuzzle: (id, over) => history.showsPuzzle(key(), id, over),
+    dismiss: (id) => history.dismiss(key(), id),
     spent: () => history.spent(key()),
   };
 }

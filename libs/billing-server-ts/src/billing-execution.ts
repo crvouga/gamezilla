@@ -3,6 +3,7 @@ import type {
   BillingNotify,
   BillingRouteDeps,
 } from '@libs/billing-shared-ts/billing-route-deps';
+import { assert } from '@pkgs/assert-root-shared-ts/singleton';
 import type { MembershipProviders } from '@pkgs/billing-root-shared-ts/providers';
 import { createLogger } from '@pkgs/logger-shared-ts/logger';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
@@ -15,7 +16,6 @@ import {
   OperationFault,
   rejectOperation,
 } from '@pkgs/sync-engine-server-ts/operation-errors';
-import { MutationError } from '@pkgs/sync-engine-shared-ts/mutations-types';
 import { z } from 'zod';
 
 export type BillingServices = {
@@ -39,23 +39,6 @@ export function refuse(
   return rejectOperation(code, message);
 }
 
-export function requireBillingAccount(
-  services: BillingServices,
-  env: { readonly accountId: string | null }
-): string {
-  if (services.billing === null)
-    throw new MutationError(
-      REFUSALS.notConfigured,
-      'Billing is not configured.'
-    );
-  if (env.accountId === null)
-    throw new MutationError(
-      REFUSALS.accountRequired,
-      'An account is required.'
-    );
-  return env.accountId;
-}
-
 function sequentialIds(operationId: string): () => string {
   let next = 0;
   return () => {
@@ -68,10 +51,13 @@ export function billingRun(
   services: BillingServices,
   ctx: ExecuteCtx
 ): BillingRun {
-  const accountId = requireBillingAccount(services, ctx.env);
+  const accountId = ctx.env.accountId;
   const providers = services.billing;
-  if (providers === null)
-    throw refuse(REFUSALS.notConfigured, 'Billing is not configured.');
+  assert.defined(accountId, 'billing runs only for accounts the policy let in');
+  assert.defined(
+    providers,
+    'billing runs only while the policy has billing on'
+  );
   const now = (): number => ctx.env.now().getTime();
   const clock = { now };
   return {

@@ -6,8 +6,7 @@ import type {
 import { t } from '@lingui/core/macro';
 import { useTurnGames } from '@pkgs/turn-game-client-ts/turn-games-context';
 import type { ReviewedOutcome } from '@pkgs/turn-game-shared-ts/game-coach';
-import { type Accessor, createMemo } from 'solid-js';
-import type { GameSessionPlace } from './game-session-places';
+import { createMemo } from 'solid-js';
 import { useSeatNames } from './game-session-status';
 import { type ReviewedGame, useCoachReading } from './use-coach-reading';
 import { useCoachReview } from './use-coach-review';
@@ -28,16 +27,14 @@ function outcomeFor(
 
 export function useFrameReview(
   model: GameSessionScreenModel,
-  review: GameSessionReview,
-  place: Accessor<GameSessionPlace>
+  review: GameSessionReview
 ) {
   const rules = useTurnGames();
   const names = useSeatNames(model);
   const finished = createMemo(() => {
     const game = review.game();
     const over = game?.status === 'completed' || game?.status === 'cancelled';
-    const shown = place().screen === 'moves' || place().screen === 'result';
-    return over && shown ? game : null;
+    return over ? game : null;
   });
   const subject = (): ReviewedGame | null => {
     const game = finished();
@@ -52,9 +49,7 @@ export function useFrameReview(
       outcome: outcomeFor(game, model.mySide()),
     };
   };
-  const reading = useCoachReading(subject, () =>
-    place().screen === 'result' ? CELEBRATION_MS : 0
-  );
+  const reading = useCoachReading(subject, () => CELEBRATION_MS);
   const sides = createMemo(() =>
     (finished()?.sides ?? []).map((side) => ({
       side,

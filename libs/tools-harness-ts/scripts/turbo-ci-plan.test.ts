@@ -303,33 +303,39 @@ test('large app and harness type checks occupy separate runners before sharing o
   }
 });
 
-test('slow suites spread across runners and the longest avoids preflight', () => {
-  const tasks = [
-    '@libs/quoridor-harness-ts#test',
-    '@libs/battleship-client-ts#test',
-    '@libs/games-harness-ts#tc',
-    '@libs/light-cycles-harness-ts#tc',
-    '@libs/chess-root-harness-ts#test',
-    '@libs/connect-four-harness-ts#test',
-  ].map((taskId) => ({
-    taskId,
-    hash: taskId,
-    command: 'bun run',
-    directory: 'libs/x',
-    dependencies: [],
-  }));
-  const shards = Array.from({ length: 4 }, (_, i) =>
-    partitionPrTasks(tasks, { index: i + 1, total: 4 }, {})
-  );
-  for (const shard of shards)
-    expect(shard.filter((task) => task.taskId.endsWith('#test'))).toHaveLength(
-      1
+test.each([
+  '@libs/connect-four-harness-ts#test',
+  '@libs/game-matchmaking-harness-ts#test',
+])(
+  'slow suites including %s spread across runners and the longest avoids preflight',
+  (suite) => {
+    const tasks = [
+      '@libs/quoridor-harness-ts#test',
+      '@libs/battleship-client-ts#test',
+      '@libs/games-harness-ts#tc',
+      '@libs/light-cycles-harness-ts#tc',
+      '@libs/chess-root-harness-ts#test',
+      suite,
+    ].map((taskId) => ({
+      taskId,
+      hash: taskId,
+      command: 'bun run',
+      directory: 'libs/x',
+      dependencies: [],
+    }));
+    const shards = Array.from({ length: 4 }, (_, i) =>
+      partitionPrTasks(tasks, { index: i + 1, total: 4 }, {})
     );
-  expect(shards[0]?.map((task) => task.taskId)).not.toContain(
-    '@libs/quoridor-harness-ts#test'
-  );
-  expect(shards.flat()).toHaveLength(tasks.length);
-});
+    for (const shard of shards)
+      expect(
+        shard.filter((task) => task.taskId.endsWith('#test'))
+      ).toHaveLength(1);
+    expect(shards[0]?.map((task) => task.taskId)).not.toContain(
+      '@libs/quoridor-harness-ts#test'
+    );
+    expect(shards.flat()).toHaveLength(tasks.length);
+  }
+);
 
 test('all PR checks consuming the same web build run on one shard', () => {
   const tasks = ['bundle-budget', 'worker-bundle', 'worker-retirement'].map(
@@ -351,4 +357,79 @@ test('all PR checks consuming the same web build run on one shard', () => {
       .map((t) => t.taskId)
       .sort()
   ).toEqual(tasks.map((t) => t.taskId).sort());
+});
+
+test('cached shared libraries cannot crowd client type checks onto the same runner', () => {
+  const clients = ['spaces', 'chess-root', 'numberlink', 'friends'];
+  const tasks = [
+    ...clients.map((name) => '@libs/' + name + '-client-ts#tc'),
+    ...clients.map((name) => '@libs/' + name + '-shared-ts#tc'),
+    '@libs/tools-harness-ts#test',
+    '@libs/games-harness-ts#tc',
+  ].map((taskId) => ({
+    taskId,
+    hash: taskId,
+    command: 'bun run',
+    directory: 'libs/x',
+    dependencies: [],
+  }));
+  const shards = clients.map((_, i) =>
+    partitionPrTasks(tasks, { index: i + 1, total: clients.length }, {})
+  );
+  for (const shard of shards)
+    expect(
+      shard.filter((task) => task.taskId.endsWith('-client-ts#tc'))
+    ).toHaveLength(1);
+  expect(
+    shards
+      .flat()
+      .map((t) => t.taskId)
+      .sort()
+  ).toEqual(tasks.map((t) => t.taskId).sort());
+});
+
+test('the root harness gets a runner before client lint checks fill it', () => {
+  const tasks = [
+    '@libs/harness-ts#tc',
+    '@libs/alpha-harness-ts#tc',
+    '@libs/beta-harness-ts#tc',
+    '@libs/gamma-harness-ts#tc',
+    ...['a', 'b', 'c', 'd'].map((name) => '@libs/' + name + '-client-ts#lint'),
+  ].map((taskId) => ({
+    taskId,
+    hash: taskId,
+    command: 'bun run',
+    directory: 'libs/x',
+    dependencies: [],
+  }));
+  const shards = Array.from({ length: 4 }, (_, i) =>
+    partitionPrTasks(tasks, { index: i + 1, total: 4 }, {})
+  );
+  for (const shard of shards)
+    expect(
+      shard.filter((task) => task.taskId.endsWith('-client-ts#lint'))
+    ).toHaveLength(1);
+});
+
+test('a cold suite and its type check use different runners at similar load', () => {
+  const tasks = [
+    '@libs/battleship-client-ts#test',
+    '@libs/quoridor-harness-ts#test',
+    '@libs/quoridor-harness-ts#tc',
+  ].map((taskId) => ({
+    taskId,
+    hash: taskId,
+    command: 'bun run',
+    directory: 'libs/x',
+    dependencies: [],
+  }));
+  const shards = [1, 2].map((index) =>
+    partitionPrTasks(tasks, { index, total: 2 }, {})
+  );
+  for (const shard of shards)
+    expect(
+      shard.filter((task) =>
+        task.taskId.startsWith('@libs/quoridor-harness-ts#')
+      )
+    ).toHaveLength(1);
 });

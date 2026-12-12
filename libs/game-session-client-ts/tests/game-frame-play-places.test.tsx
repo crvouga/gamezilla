@@ -269,6 +269,14 @@ function thePlacePart6(): void {
     }
   );
 
+  // regression: pong-phone-players-named-thrice
+  test('the phone frame names each real-time player once around the court', () => {
+    mountFrame(() => frameProps({ record: REAL_TIME }), 390);
+    for (const player of ['avery', 'jordan']) {
+      expect(screen.getAllByText(player)).toHaveLength(1);
+    }
+  });
+
   // regression: pong-panel-repeats-hint
   test("a real-time game's default line is for a listener only", () => {
     mountFrame(() =>
@@ -385,16 +393,14 @@ function thePlacePart10(): void {
     ).toBe('step');
   });
 
-  test('pressing a move opens the moves place at it and never rewinds the live board', () => {
+  test('pressing a move opens the moves at it and never rewinds the live board', () => {
     const calls: string[] = [];
     mountFrame(() =>
-      frameProps({
-        onSeek: (ply) => calls.push(`seek ${String(ply)}`),
-        onOpen: (place) => calls.push(`open ${place.screen}`),
-      })
+      frameProps({ onSeek: (ply) => calls.push(`seek ${String(ply)}`) })
     );
     fireEvent.click(screen.getByTestId('game-session-review-move-2'));
-    expect(calls).toEqual(['seek 2', 'open moves']);
+    expect(calls).toEqual(['seek 2']);
+    expect(shown('game-session-back-to-live')).toBe(true);
   });
 }
 
@@ -426,7 +432,7 @@ function thePlacePart11(): void {
   });
 }
 
-describe('the play place', () => {
+describe('the play screen', () => {
   thePlacePart1();
   thePlacePart2();
   thePlacePart3();
@@ -442,7 +448,8 @@ describe('the play place', () => {
 describe('the game menu', () => {
   // regression: history-link-moves-around
   test('holds every command as a row, History and stats among them, once, in a dropdown from its button, over the live board', () => {
-    mountFrame(() => frameProps({ place: { screen: 'commands' } }));
+    mountFrame(() => frameProps());
+    fireEvent.click(screen.getByTestId('game-session-commands'));
     const menu = screen.getByTestId('game-session-stage-menu');
     for (const row of [
       'game-session-offer',
@@ -460,10 +467,10 @@ describe('the game menu', () => {
   test('a draw that may not be offered yet says when it may', () => {
     mountFrame(() =>
       frameProps({
-        place: { screen: 'commands' },
         play: { ...FRAME_NO_PLAY, offerAgainLater: true, canResign: true },
       })
     );
+    fireEvent.click(screen.getByTestId('game-session-commands'));
     const offer = screen.getByTestId('game-session-offer');
     expect(offer).toBeDisabled();
     expect(offer.textContent).toContain(
@@ -472,23 +479,27 @@ describe('the game menu', () => {
   });
 });
 
-describe('the moves place', () => {
+const openMoves = (): void => {
+  fireEvent.click(screen.getByTestId('game-session-review-move-1'));
+};
+
+describe('the moves', () => {
   test('shows the board at one position, the four steps under it and every move', () => {
     const sought: number[] = [];
     mountFrame(() =>
       frameProps({
-        place: { screen: 'moves' },
         record: record(['1', '2', '3'], { displayedPly: 2 }),
         onSeek: (ply) => sought.push(ply),
       })
     );
+    openMoves();
     expect(screen.getByTestId('game-session-reviewing').textContent).toContain(
       'After move 2 of 3'
     );
     fireEvent.click(screen.getByTestId('game-session-review-back'));
     fireEvent.click(screen.getByTestId('game-session-review-forward'));
     fireEvent.click(screen.getByTestId('game-session-review-first'));
-    expect(sought).toEqual([1, 3, 0]);
+    expect(sought).toEqual([1, 1, 3, 0]);
     expect(shown('game-session-review-move-1')).toBe(true);
     const seat = screen.getByTestId('game-session-seat-near');
     expect(precedes(seat, screen.getByTestId('story-board'))).toBe(true);
@@ -499,13 +510,13 @@ describe('the moves place', () => {
   test('a move that was not played is refused in words, with the field still there', () => {
     mountFrame(() =>
       frameProps({
-        place: { screen: 'moves' },
         record: record(['1', '2'], {
           displayedPly: 1,
           error: 'Choose a position from the moves actually played.',
         }),
       })
     );
+    openMoves();
     fireEvent.click(screen.getByRole('button', { name: 'Go to move' }));
     expect(screen.getByTestId('game-session-error').textContent).toContain(
       'Choose a position from the moves actually played.'
@@ -514,12 +525,17 @@ describe('the moves place', () => {
   });
 
   test('the way back leads to the game while it is played and to the result once it is over', () => {
-    mountFrame(() => frameProps({ place: { screen: 'moves' } }));
+    mountFrame(() => frameProps());
+    openMoves();
+    fireEvent.click(screen.getByTestId('game-session-back-to-live'));
+    expect(shown('game-session-back-to-live')).toBe(false);
+    openMoves();
     expect(screen.getByTestId('game-session-back-to-live').textContent).toBe(
       'Back to the game'
     );
     cleanup();
-    mountFrame(() => over({ screen: 'moves' }));
+    mountFrame(() => over());
+    fireEvent.click(screen.getByTestId('game-session-review-start'));
     expect(screen.getByTestId('game-session-back-to-live').textContent).toBe(
       'Back to the result'
     );

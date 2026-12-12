@@ -60,6 +60,8 @@ const presentation = (seats: WordTilesSeatCount): GameClientPresentation => ({
   canFlip: false,
   cues: wordTilesCues,
   name: () => t`Word Tiles`,
+  ruleReminder: () =>
+    t`Every new word counts, including the ones that cross your play.`,
   goal: () => t`Build words on the board. The highest score wins.`,
   Board: WordTilesBoard,
   sideLabel,

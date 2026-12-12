@@ -14,6 +14,17 @@ export const PERMISSION = defineCatalog({
   notificationsReceive: 'notifications:receive',
   profileDeleteAccount: 'profile:delete-account',
   profileExportData: 'profile:export-data',
+  profileEdit: 'profile:edit',
+  profileReact: 'profile:react',
+  profileView: 'profile:view',
+  profileViewActivity: 'profile:view-activity',
+  profileViewFriends: 'profile:view-friends',
+  profileViewMatches: 'profile:view-matches',
+  profileViewStats: 'profile:view-stats',
+  profileViewPresence: 'profile:view-presence',
+  friendsSendRequest: 'friends:send-request',
+  friendsCancelRequest: 'friends:cancel-request',
+  friendsAnswerRequest: 'friends:answer-request',
   billingView: 'billing:view',
   billingSubscribe: 'billing:subscribe',
   billingManage: 'billing:manage',
@@ -59,6 +70,7 @@ export const PERMISSION = defineCatalog({
   spacesLeadPuzzle: 'spaces:lead-puzzle',
   spacesLeadClassroom: 'spaces:lead-classroom',
   spacesRunRoom: 'spaces:run-room',
+  spacesInviteUser: 'spaces:invite-user',
 });
 export type AppPermission = (typeof PERMISSION)[keyof typeof PERMISSION];
 
@@ -101,6 +113,13 @@ export const ROLE = defineCatalog({
   puzzlePlayer: 'puzzle:player',
   spaceMember: 'space:member',
   spaceHost: 'space:host',
+  friendRequestSender: 'friend-request:sender',
+  friendRequestRecipient: 'friend-request:recipient',
+  personSelf: 'person:self',
+  personRequestable: 'person:requestable',
+  personRequestableInCommon: 'person:requestable-in-common',
+  personInvitable: 'person:invitable',
+  personInvitableFriend: 'person:invitable-friend',
   gameSessionCreator: 'game-session:creator',
 });
 export type AppRole = (typeof ROLE)[keyof typeof ROLE];

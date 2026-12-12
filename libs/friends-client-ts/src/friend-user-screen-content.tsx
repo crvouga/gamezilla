@@ -3,6 +3,7 @@ import type {
   FriendProfile,
   FriendshipStatus,
 } from '@libs/friends-shared-ts/friends-types';
+import { storedText } from '@libs/moderation-shared-ts/user-written';
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { EmptyState } from '@pkgs/ui-root-client-ts/empty-state';
 import { ErrorState } from '@pkgs/ui-root-client-ts/error-state';
@@ -88,7 +89,7 @@ export function FriendUserIdentityActions(props: {
         mutations={props.mutations}
         addFailureCode={() => props.addFailureCode}
         onChanged={props.onChanged}
-        username={props.profile.username}
+        username={storedText(props.profile.username)}
       />
     </StackVertical>
   );

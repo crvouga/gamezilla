@@ -30,9 +30,6 @@ export const PLAY_STYLES = [
 ] as const;
 export type PlayStyle = (typeof PLAY_STYLES)[number];
 
-export const ACTIVITY_POST_KINDS = ['status', 'lfg', 'milestone'] as const;
-export type ActivityPostKind = (typeof ACTIVITY_POST_KINDS)[number];
-
 export const REACTION_EMOJIS = [
   'heart',
   'fire',
@@ -42,50 +39,40 @@ export const REACTION_EMOJIS = [
 ] as const;
 export type ReactionEmoji = (typeof REACTION_EMOJIS)[number];
 
-export const PROFILE_BIO_MAX_LENGTH = 280;
-export const PROFILE_DISPLAY_NAME_MAX_LENGTH = 64;
-export const PROFILE_POST_MAX_LENGTH = 280;
-export const PROFILE_LIST_MAX_ITEMS = 12;
+const TIME_ZONE_NAME = /^[A-Za-z_]+(?:\/[A-Za-z0-9_+-]+){0,2}$/;
+
+export function isTimeZone(value: unknown): value is string {
+  return (
+    typeof value === 'string' &&
+    value.length <= 64 &&
+    TIME_ZONE_NAME.test(value)
+  );
+}
 
 export const visibilityLevelSchema = z.enum(VISIBILITY_LEVELS);
 export const locationVisibilitySchema = z.enum(LOCATION_VISIBILITY_LEVELS);
 export const friendRequestPolicySchema = z.enum(FRIEND_REQUEST_POLICIES);
 export const spaceInvitePolicySchema = z.enum(SPACE_INVITE_POLICIES);
 export const playStyleSchema = z.enum(PLAY_STYLES);
-export const activityPostKindSchema = z.enum(ACTIVITY_POST_KINDS);
 export const reactionEmojiSchema = z.enum(REACTION_EMOJIS);
 
 export type ProfileDetails = {
-  readonly displayName: string | null;
-  readonly bio: string | null;
-  readonly streetAddress: string | null;
   readonly city: string | null;
   readonly region: string | null;
-  readonly postalCode: string | null;
   readonly country: string | null;
   readonly timezone: string | null;
   readonly latitudeMicros: number | null;
   readonly longitudeMicros: number | null;
-  readonly languages: readonly string[];
-  readonly favoriteGames: readonly string[];
-  readonly interests: readonly string[];
   readonly playStyle: PlayStyle | null;
 };
 
 export const EMPTY_PROFILE_DETAILS: ProfileDetails = {
-  displayName: null,
-  bio: null,
-  streetAddress: null,
   city: null,
   region: null,
-  postalCode: null,
   country: null,
   timezone: null,
   latitudeMicros: null,
   longitudeMicros: null,
-  languages: [],
-  favoriteGames: [],
-  interests: [],
   playStyle: null,
 };
 
@@ -139,16 +126,4 @@ export function formatVisibleLocation(
   }
   if (details.country) parts.push(details.country);
   return parts.length > 0 ? parts.join(', ') : null;
-}
-
-export function canViewByVisibility(
-  level: VisibilityLevel,
-  relation: 'self' | 'friend' | 'other',
-  accountPrivate: boolean
-): boolean {
-  if (relation === 'self') return true;
-  if (level === 'nobody') return false;
-  if (accountPrivate && relation !== 'friend') return false;
-  if (level === 'friends') return relation === 'friend';
-  return true;
 }

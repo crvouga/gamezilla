@@ -1,4 +1,0 @@
-{
-  "summary": "Closing and reopening the app on a finished puzzle replaced it with a fresh one. The rule that a finished game or puzzle is cleared once its mode is left treated an empty visit history after launch as having left it. A puzzle this device played now stays on the screen the app reopens on until the solver leaves the mode.",
-  "regressionTest": "libs/game-puzzle-client-ts/tests/room-attempt-kept.test.tsx"
-}

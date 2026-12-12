@@ -51,11 +51,7 @@ function heard(frames: readonly unknown[]): boolean {
 }
 
 async function sealedForBob(rig: ServerRig): Promise<void> {
-  await rig.server.handleClientMessage(
-    'alice',
-    'alice',
-    sealCommand('n1', 'bob')
-  );
+  await rig.server.peer('alice', 'alice').receive(sealCommand('n1', 'bob'));
 }
 
 test('a sealed note reaches only its reader; everyone else receives the entry withheld', async () => {
@@ -87,7 +83,7 @@ test('someone joining after a sealed note is welcomed with it withheld', async (
   connectPerson(rig, 'alice');
   await sealedForBob(rig);
   const dave = connectPerson(rig, 'dave');
-  await rig.server.handleClientMessage('dave', 'dave', {
+  await rig.server.peer('dave', 'dave').receive({
     v: WIRE_VERSION,
     kind: ROOM_WIRE_KIND.sync,
     fromSeq: 0,
@@ -110,15 +106,15 @@ test('a public commit still reaches every reader as one shared frame', async () 
   const rig = await startServer();
   const alice = connectPerson(rig, 'alice');
   const bob = connectPerson(rig, 'bob');
-  await rig.server.handleClientMessage('alice', 'alice', addOneCommand('a1'));
+  await rig.server.peer('alice', 'alice').receive(addOneCommand('a1'));
   const [mine] = framesOfKind(alice.frames, ROOM_WIRE_KIND.committed);
   const [theirs] = framesOfKind(bob.frames, ROOM_WIRE_KIND.committed);
   expect(mine).toBe(theirs);
 });
 
 test('the leak check catches a room that forgets who may read a note', async () => {
-  const { audience: _forgotten, ...commands } = gameRoomModule.commands;
-  const rig = await startServer({ module: { ...gameRoomModule, commands } });
+  const { audience: _forgotten, ...module } = gameRoomModule;
+  const rig = await startServer({ module });
   const alice = connectPerson(rig, 'alice');
   connectPerson(rig, 'bob');
   await sealedForBob(rig);
@@ -138,8 +134,8 @@ test("a device keeps its place in the log but nothing of someone else's note", a
       },
     ])
   );
-  expect(rig.room.getLastSeq()).toBe(1);
-  expect(readNotes(rig.room.getSnapshot(), 'bob')).toEqual([]);
+  expect(rig.room.diagnostics.sequence()).toBe(1);
+  expect(readNotes(rig.room.state.read(), 'bob')).toEqual([]);
   expect(rig.errors).toEqual([]);
 });
 
@@ -151,21 +147,14 @@ test('one commit keeps different private audiences isolated around a public even
   const rig = await startServer({
     module: {
       ...gameRoomModule,
-      commands: {
-        ...gameRoomModule.commands,
-        handleCommand: () => ({ ok: true, events: [first, shared, second] }),
-      },
+      decide: () => ({ ok: true, events: [first, shared, second] }),
     },
   });
   try {
     const alice = connectPerson(rig, 'alice');
     const bob = connectPerson(rig, 'bob');
     const carol = connectPerson(rig, 'carol');
-    await rig.server.handleClientMessage(
-      'alice',
-      'alice',
-      addOneCommand('batch')
-    );
+    await rig.server.peer('alice', 'alice').receive(addOneCommand('batch'));
     expect(eventsSent(alice.frames)).toEqual([first, shared, withheld]);
     expect(eventsSent(bob.frames)).toEqual([withheld, shared, second]);
     expect(eventsSent(carol.frames)).toEqual([withheld, shared, withheld]);

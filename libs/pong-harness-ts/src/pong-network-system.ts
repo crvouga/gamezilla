@@ -138,7 +138,7 @@ async function createNetworkPong(session: Session) {
     await kit.drain();
     const room = present(client.room(), 'client.room()');
     session.onDispose(
-      room.subscribeSignal((message) => {
+      room.live.watch((message) => {
         if (SimulationStateChanged.is(message))
           record.signals.set(owner, message.payload);
       })
@@ -227,7 +227,7 @@ export const challengePongInput = defineAction({
     const court = simulationRoomCourt(await s.kit.server.readCommittedState());
     if (court === null) throw new Error('No live Pong authority');
     const epoch = `${court.execution.epoch}:${court.execution.inputGeneration}`;
-    pongDeviceRoom(s, 'carol').sendSignal(
+    pongDeviceRoom(s, 'carol').live.send(
       SubmitSimulationInput({
         version: 1,
         epoch,
@@ -237,7 +237,7 @@ export const challengePongInput = defineAction({
         value: { kind: 'target', target: 1 },
       })
     );
-    pongDeviceRoom(s, 'alice').sendSignal(
+    pongDeviceRoom(s, 'alice').live.send(
       SubmitSimulationInput({
         version: 1,
         epoch,

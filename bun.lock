@@ -119,7 +119,6 @@
         "@pkgs/s3-server-ts": "workspace:*",
         "@pkgs/secret-store-shared-ts": "workspace:*",
         "@pkgs/sql-client-root-shared-ts": "workspace:*",
-        "@pkgs/tts-root-server-ts": "workspace:*",
         "@pkgs/turn-game-shared-ts": "workspace:*",
       },
       "devDependencies": {
@@ -146,6 +145,7 @@
         "@pkgs/room-root-server-ts": "workspace:*",
         "@pkgs/secrets-config-server-ts": "workspace:*",
         "@pkgs/sql-client-postgres-server-ts": "workspace:*",
+        "@pkgs/sync-engine-shared-ts": "workspace:*",
         "@types/better-sqlite3": "catalog:",
         "@types/bun": "catalog:",
         "@types/pg": "catalog:",
@@ -228,7 +228,6 @@
         "@apps/product-api-ts": "workspace:*",
         "@crvouga/mockingbird-service-github": "catalog:",
         "@crvouga/mockingbird-service-oauth": "catalog:",
-        "@crvouga/mockingbird-service-openai": "catalog:",
         "@crvouga/mockingbird-service-stripe": "catalog:",
         "@libs/app-config-shared-ts": "workspace:*",
         "@libs/app-env-client-ts": "workspace:*",
@@ -324,6 +323,7 @@
         "@pkgs/sql-client-sqlite-root-shared-ts": "workspace:*",
         "@pkgs/sql-client-sqlite-web-server-ts": "workspace:*",
         "@pkgs/sql-root-shared-ts": "workspace:*",
+        "@pkgs/tts-elevenlabs-server-ts": "workspace:*",
         "@pkgs/ui-root-shared-ts": "workspace:*",
         "@pkgs/vite-workspace-resolver-server-ts": "workspace:*",
         "@solidjs/vite-plugin": "catalog:",
@@ -636,6 +636,7 @@
         "@pkgs/device-client-ts": "workspace:*",
         "@pkgs/device-shared-ts": "workspace:*",
         "@pkgs/feedback-client-ts": "workspace:*",
+        "@pkgs/game-coach-shared-ts": "workspace:*",
         "@pkgs/git-shared-ts": "workspace:*",
         "@pkgs/harness-console-client-ts": "workspace:*",
         "@pkgs/http-client-client-ts": "workspace:*",
@@ -647,7 +648,6 @@
         "@pkgs/kv-web-client-ts": "workspace:*",
         "@pkgs/layout-stability-shared-ts": "workspace:*",
         "@pkgs/lingui-solid-client-ts": "workspace:*",
-        "@pkgs/llm-root-client-ts": "workspace:*",
         "@pkgs/logger-client-ts": "workspace:*",
         "@pkgs/logger-shared-ts": "workspace:*",
         "@pkgs/object-store-opfs-client-ts": "workspace:*",
@@ -727,7 +727,6 @@
         "@pkgs/clock-shared-ts": "workspace:*",
         "@pkgs/http-client-shared-ts": "workspace:*",
         "@pkgs/kv-postgres-shared-ts": "workspace:*",
-        "@pkgs/llm-openai-server-ts": "workspace:*",
         "@pkgs/logger-shared-ts": "workspace:*",
         "@pkgs/object-store-root-shared-ts": "workspace:*",
         "@pkgs/object-store-s3-server-ts": "workspace:*",
@@ -745,7 +744,7 @@
         "@pkgs/sync-engine-results-shared-ts": "workspace:*",
         "@pkgs/sync-engine-server-ts": "workspace:*",
         "@pkgs/sync-engine-shared-ts": "workspace:*",
-        "@pkgs/tts-elevenlabs-server-ts": "workspace:*",
+        "@pkgs/tts-root-server-ts": "workspace:*",
         "@pkgs/turn-game-shared-ts": "workspace:*",
         "@pkgs/uuid-shared-ts": "workspace:*",
         "hono": "catalog:",
@@ -786,7 +785,6 @@
         "@pkgs/http-client-shared-ts": "workspace:*",
         "@pkgs/keyword-shared-ts": "workspace:*",
         "@pkgs/kv-root-shared-ts": "workspace:*",
-        "@pkgs/llm-root-shared-ts": "workspace:*",
         "@pkgs/logger-shared-ts": "workspace:*",
         "@pkgs/object-store-root-shared-ts": "workspace:*",
         "@pkgs/observability-root-shared-ts": "workspace:*",
@@ -797,7 +795,6 @@
         "@pkgs/sql-client-root-shared-ts": "workspace:*",
         "@pkgs/sql-root-shared-ts": "workspace:*",
         "@pkgs/sync-engine-shared-ts": "workspace:*",
-        "@pkgs/tts-root-shared-ts": "workspace:*",
         "@pkgs/uuid-shared-ts": "workspace:*",
         "hono": "catalog:",
       },
@@ -1116,6 +1113,7 @@
         "zod": "catalog:",
       },
       "devDependencies": {
+        "@libs/app-config-shared-ts": "workspace:*",
         "@libs/db-shared-ts": "workspace:*",
         "@libs/infra-shared-ts": "workspace:*",
         "@libs/secrets-server-ts": "workspace:*",
@@ -1571,17 +1569,20 @@
       "dependencies": {
         "@libs/auth-shared-ts": "workspace:*",
         "@libs/billing-harness-ts": "workspace:*",
+        "@libs/billing-shared-ts": "workspace:*",
         "@libs/friends-client-ts": "workspace:*",
         "@libs/friends-server-ts": "workspace:*",
         "@libs/friends-shared-ts": "workspace:*",
         "@libs/harness-ts": "workspace:*",
         "@libs/notifications-harness-ts": "workspace:*",
         "@libs/profile-harness-ts": "workspace:*",
+        "@libs/profile-shared-ts": "workspace:*",
         "@libs/search-harness-ts": "workspace:*",
         "@libs/spaces-harness-ts": "workspace:*",
         "@libs/test-ids-shared-ts": "workspace:*",
         "@libs/user-search-shared-ts": "workspace:*",
         "@pkgs/harness-root-shared-ts": "workspace:*",
+        "@pkgs/outbox-shared-ts": "workspace:*",
         "@pkgs/quint-shared-ts": "workspace:*",
         "@pkgs/sql-root-shared-ts": "workspace:*",
         "@pkgs/sync-engine-client-ts": "workspace:*",
@@ -1608,6 +1609,7 @@
       "dependencies": {
         "@libs/auth-shared-ts": "workspace:*",
         "@libs/friends-shared-ts": "workspace:*",
+        "@libs/moderation-shared-ts": "workspace:*",
         "@libs/notifications-server-ts": "workspace:*",
         "@libs/notifications-shared-ts": "workspace:*",
         "@libs/profile-shared-ts": "workspace:*",
@@ -1638,6 +1640,7 @@
       "name": "@libs/friends-shared-ts",
       "version": "0.0.0",
       "dependencies": {
+        "@libs/moderation-shared-ts": "workspace:*",
         "@libs/permissions-shared-ts": "workspace:*",
         "@libs/profile-shared-ts": "workspace:*",
         "@libs/sub-shared-ts": "workspace:*",
@@ -1856,7 +1859,6 @@
         "@pkgs/lingui-solid-client-ts": "workspace:*",
         "@pkgs/sql-root-shared-ts": "workspace:*",
         "@pkgs/sync-engine-client-ts": "workspace:*",
-        "@pkgs/tts-root-client-ts": "workspace:*",
         "@pkgs/turn-game-client-ts": "workspace:*",
         "@pkgs/turn-game-shared-ts": "workspace:*",
         "@pkgs/ui-root-client-ts": "workspace:*",
@@ -1907,6 +1909,8 @@
         "@libs/auth-client-ts": "workspace:*",
         "@libs/game-puzzle-catalogue-shared-ts": "workspace:*",
         "@libs/game-puzzle-shared-ts": "workspace:*",
+        "@libs/moderation-client-ts": "workspace:*",
+        "@libs/moderation-shared-ts": "workspace:*",
         "@libs/permissions-client-ts": "workspace:*",
         "@libs/permissions-shared-ts": "workspace:*",
         "@libs/profile-client-ts": "workspace:*",
@@ -1933,13 +1937,11 @@
         "@pkgs/logger-client-ts": "workspace:*",
         "@pkgs/observability-root-shared-ts": "workspace:*",
         "@pkgs/permissions-shared-ts": "workspace:*",
-        "@pkgs/room-root-client-ts": "workspace:*",
         "@pkgs/secure-storage-root-client-ts": "workspace:*",
         "@pkgs/solid-context-client-ts": "workspace:*",
         "@pkgs/space-ui-client-ts": "workspace:*",
         "@pkgs/sql-root-shared-ts": "workspace:*",
         "@pkgs/sync-engine-client-ts": "workspace:*",
-        "@pkgs/tts-root-client-ts": "workspace:*",
         "@pkgs/turn-game-client-ts": "workspace:*",
         "@pkgs/turn-game-shared-ts": "workspace:*",
         "@pkgs/ui-root-client-ts": "workspace:*",
@@ -1979,6 +1981,8 @@
         "@libs/game-puzzle-client-ts": "workspace:*",
         "@libs/game-puzzle-server-ts": "workspace:*",
         "@libs/game-puzzle-shared-ts": "workspace:*",
+        "@libs/moderation-client-ts": "workspace:*",
+        "@libs/moderation-shared-ts": "workspace:*",
         "@libs/permissions-client-ts": "workspace:*",
         "@libs/permissions-harness-ts": "workspace:*",
         "@libs/permissions-shared-ts": "workspace:*",
@@ -2043,6 +2047,7 @@
       },
       "devDependencies": {
         "@libs/app-config-shared-ts": "workspace:*",
+        "@libs/moderation-shared-ts": "workspace:*",
         "@pkgs/db-schema-root-shared-ts": "workspace:*",
         "@pkgs/db-schema-sqlite-shared-ts": "workspace:*",
         "@pkgs/sql-client-sqlite-root-shared-ts": "workspace:*",
@@ -2058,6 +2063,7 @@
       "version": "0.0.0",
       "dependencies": {
         "@libs/game-matchmaking-shared-ts": "workspace:*",
+        "@libs/moderation-shared-ts": "workspace:*",
         "@libs/observability-shared-ts": "workspace:*",
         "@libs/permissions-shared-ts": "workspace:*",
         "@libs/spaces-shared-ts": "workspace:*",
@@ -2117,6 +2123,7 @@
         "@pkgs/clock-shared-ts": "workspace:*",
         "@pkgs/game-board-ui-client-ts": "workspace:*",
         "@pkgs/game-coach-client-ts": "workspace:*",
+        "@pkgs/game-coach-shared-ts": "workspace:*",
         "@pkgs/game-ui-client-ts": "workspace:*",
         "@pkgs/keyword-shared-ts": "workspace:*",
         "@pkgs/kv-root-client-ts": "workspace:*",
@@ -2256,6 +2263,7 @@
         "@pkgs/turn-game-shared-ts": "workspace:*",
       },
       "devDependencies": {
+        "@libs/billing-shared-ts": "workspace:*",
         "@types/bun": "catalog:",
         "@types/pg": "catalog:",
         "@typescript/native": "catalog:",
@@ -2517,7 +2525,6 @@
       "version": "0.0.0",
       "dependencies": {
         "@crvouga/mockingbird-service-oauth": "catalog:",
-        "@crvouga/mockingbird-service-openai": "catalog:",
         "@crvouga/mockingbird-service-s3": "catalog:",
         "@crvouga/mockingbird-service-stripe": "catalog:",
         "@libs/app-config-shared-ts": "workspace:*",
@@ -2562,7 +2569,6 @@
         "@pkgs/kv-root-shared-ts": "workspace:*",
         "@pkgs/kv-web-client-ts": "workspace:*",
         "@pkgs/layout-stability-shared-ts": "workspace:*",
-        "@pkgs/llm-openai-shared-ts": "workspace:*",
         "@pkgs/logger-shared-ts": "workspace:*",
         "@pkgs/matchmaking-sql-shared-ts": "workspace:*",
         "@pkgs/object-store-node-fs-server-ts": "workspace:*",
@@ -2597,7 +2603,7 @@
         "@pkgs/sync-engine-client-ts": "workspace:*",
         "@pkgs/sync-engine-server-ts": "workspace:*",
         "@pkgs/sync-engine-shared-ts": "workspace:*",
-        "@pkgs/tts-root-server-ts": "workspace:*",
+        "@pkgs/tts-root-shared-ts": "workspace:*",
         "@pkgs/ui-root-client-ts": "workspace:*",
         "@pkgs/ui-testing-bun-webview-server-ts": "workspace:*",
         "@pkgs/ui-testing-root-shared-ts": "workspace:*",
@@ -2873,6 +2879,7 @@
         "@pkgs/sync-engine-shared-ts": "workspace:*",
         "@pkgs/word-filter-shared-ts": "workspace:*",
         "unique-names-generator": "catalog:",
+        "zod": "catalog:",
       },
       "devDependencies": {
         "@pkgs/property-shared-ts": "workspace:*",
@@ -3292,6 +3299,7 @@
         "@pkgs/clock-shared-ts": "workspace:*",
         "@pkgs/db-schema-root-shared-ts": "workspace:*",
         "@pkgs/dmn-shared-ts": "workspace:*",
+        "@pkgs/permissions-shared-ts": "workspace:*",
         "@pkgs/secure-storage-root-client-ts": "workspace:*",
         "@pkgs/secure-storage-root-shared-ts": "workspace:*",
         "@pkgs/sql-root-shared-ts": "workspace:*",
@@ -3305,7 +3313,6 @@
       },
       "devDependencies": {
         "@pkgs/bun-test-solid-client-ts": "workspace:*",
-        "@pkgs/permissions-shared-ts": "workspace:*",
         "@types/bun": "catalog:",
         "@typescript/native": "catalog:",
         "typescript": "catalog:",
@@ -3518,8 +3525,12 @@
       "version": "0.0.0",
       "dependencies": {
         "@libs/auth-shared-ts": "workspace:*",
+        "@libs/billing-shared-ts": "workspace:*",
+        "@libs/friends-server-ts": "workspace:*",
+        "@libs/friends-shared-ts": "workspace:*",
         "@libs/harness-ts": "workspace:*",
         "@libs/moderation-shared-ts": "workspace:*",
+        "@libs/permissions-harness-ts": "workspace:*",
         "@libs/profile-client-ts": "workspace:*",
         "@libs/profile-shared-ts": "workspace:*",
         "@libs/test-ids-shared-ts": "workspace:*",
@@ -3619,6 +3630,7 @@
       "dependencies": {
         "@libs/auth-client-ts": "workspace:*",
         "@libs/game-puzzle-shared-ts": "workspace:*",
+        "@libs/moderation-client-ts": "workspace:*",
         "@libs/permissions-client-ts": "workspace:*",
         "@pkgs/async-root-shared-ts": "workspace:*",
         "@pkgs/lingui-solid-client-ts": "workspace:*",
@@ -3643,6 +3655,7 @@
       "version": "0.0.0",
       "dependencies": {
         "@libs/game-puzzle-shared-ts": "workspace:*",
+        "@libs/moderation-client-ts": "workspace:*",
         "@libs/permissions-client-ts": "workspace:*",
         "@libs/permissions-shared-ts": "workspace:*",
         "@libs/puzzle-draft-client-ts": "workspace:*",
@@ -3692,6 +3705,7 @@
       "version": "0.0.0",
       "dependencies": {
         "@libs/game-puzzle-shared-ts": "workspace:*",
+        "@libs/moderation-client-ts": "workspace:*",
         "@libs/permissions-client-ts": "workspace:*",
         "@libs/puzzle-draft-client-ts": "workspace:*",
         "@libs/puzzle-publication-client-ts": "workspace:*",
@@ -4018,6 +4032,7 @@
       "name": "@libs/search-client-ts",
       "version": "0.0.0",
       "dependencies": {
+        "@libs/moderation-shared-ts": "workspace:*",
         "@libs/permissions-client-ts": "workspace:*",
         "@libs/search-shared-ts": "workspace:*",
         "@libs/sub-client-ts": "workspace:*",
@@ -4035,6 +4050,7 @@
         "solid-js": "catalog:",
       },
       "devDependencies": {
+        "@libs/moderation-client-ts": "workspace:*",
         "@libs/profile-client-ts": "workspace:*",
         "@libs/profile-shared-ts": "workspace:*",
         "@typescript/native": "catalog:",
@@ -4312,6 +4328,7 @@
       "version": "0.0.0",
       "dependencies": {
         "@libs/auth-shared-ts": "workspace:*",
+        "@libs/moderation-shared-ts": "workspace:*",
         "@libs/permissions-server-ts": "workspace:*",
         "@libs/permissions-shared-ts": "workspace:*",
         "@libs/profile-shared-ts": "workspace:*",
@@ -4342,6 +4359,7 @@
         "@libs/spaces-device-shared-ts": "workspace:*",
         "@libs/sub-shared-ts": "workspace:*",
         "@pkgs/assert-root-shared-ts": "workspace:*",
+        "@pkgs/async-root-shared-ts": "workspace:*",
         "@pkgs/attribute-shared-ts": "workspace:*",
         "@pkgs/db-schema-root-shared-ts": "workspace:*",
         "@pkgs/message-shared-ts": "workspace:*",
@@ -4674,6 +4692,9 @@
     "libs/user-search-shared-ts": {
       "name": "@libs/user-search-shared-ts",
       "version": "0.0.0",
+      "dependencies": {
+        "@pkgs/moderation-shared-ts": "workspace:*",
+      },
       "devDependencies": {
         "@typescript/native": "catalog:",
         "typescript": "catalog:",
@@ -5854,6 +5875,15 @@
         "typescript": "catalog:",
       },
     },
+    "pkgs/dialogue-root-shared-ts": {
+      "name": "@pkgs/dialogue-root-shared-ts",
+      "version": "0.0.0",
+      "devDependencies": {
+        "@types/bun": "catalog:",
+        "@typescript/native": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
     "pkgs/dmn-server-ts": {
       "name": "@pkgs/dmn-server-ts",
       "version": "0.0.0",
@@ -6066,6 +6096,20 @@
         "@typescript/native": "catalog:",
         "storybook": "catalog:",
         "storybook-solidjs-vite": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
+    "pkgs/game-coach-shared-ts": {
+      "name": "@pkgs/game-coach-shared-ts",
+      "version": "0.0.0",
+      "dependencies": {
+        "@pkgs/dialogue-root-shared-ts": "workspace:*",
+        "@pkgs/tts-root-shared-ts": "workspace:*",
+        "@pkgs/turn-game-shared-ts": "workspace:*",
+      },
+      "devDependencies": {
+        "@types/bun": "catalog:",
+        "@typescript/native": "catalog:",
         "typescript": "catalog:",
       },
     },
@@ -6434,83 +6478,6 @@
       },
       "devDependencies": {
         "@types/bun": "catalog:",
-        "@typescript/native": "catalog:",
-        "typescript": "catalog:",
-      },
-    },
-    "pkgs/llm-openai-server-ts": {
-      "name": "@pkgs/llm-openai-server-ts",
-      "version": "0.0.0",
-      "dependencies": {
-        "@pkgs/http-client-shared-ts": "workspace:*",
-        "@pkgs/llm-openai-shared-ts": "workspace:*",
-        "@pkgs/llm-root-server-ts": "workspace:*",
-        "@pkgs/llm-root-shared-ts": "workspace:*",
-        "@pkgs/secret-store-shared-ts": "workspace:*",
-        "hono": "catalog:",
-      },
-      "devDependencies": {
-        "@types/bun": "catalog:",
-        "@typescript/native": "catalog:",
-        "typescript": "catalog:",
-      },
-    },
-    "pkgs/llm-openai-shared-ts": {
-      "name": "@pkgs/llm-openai-shared-ts",
-      "version": "0.0.0",
-      "dependencies": {
-        "@pkgs/http-client-shared-ts": "workspace:*",
-        "@pkgs/llm-root-shared-ts": "workspace:*",
-      },
-      "devDependencies": {
-        "@types/bun": "catalog:",
-        "@typescript/native": "catalog:",
-        "typescript": "catalog:",
-      },
-    },
-    "pkgs/llm-root-client-ts": {
-      "name": "@pkgs/llm-root-client-ts",
-      "version": "0.0.0",
-      "dependencies": {
-        "@pkgs/async-root-shared-ts": "workspace:*",
-        "@pkgs/http-client-shared-ts": "workspace:*",
-        "@pkgs/kv-root-shared-ts": "workspace:*",
-        "@pkgs/llm-root-shared-ts": "workspace:*",
-        "@pkgs/solid-context-client-ts": "workspace:*",
-        "@solidjs/web": "catalog:",
-        "solid-js": "catalog:",
-      },
-      "devDependencies": {
-        "@typescript/native": "catalog:",
-        "typescript": "catalog:",
-      },
-    },
-    "pkgs/llm-root-server-ts": {
-      "name": "@pkgs/llm-root-server-ts",
-      "version": "0.0.0",
-      "dependencies": {
-        "@pkgs/kv-postgres-shared-ts": "workspace:*",
-        "@pkgs/kv-root-shared-ts": "workspace:*",
-        "@pkgs/llm-root-shared-ts": "workspace:*",
-        "@pkgs/sql-client-root-shared-ts": "workspace:*",
-        "hono": "catalog:",
-      },
-      "devDependencies": {
-        "@typescript/native": "catalog:",
-        "typescript": "catalog:",
-      },
-    },
-    "pkgs/llm-root-shared-ts": {
-      "name": "@pkgs/llm-root-shared-ts",
-      "version": "0.0.0",
-      "dependencies": {
-        "@pkgs/assert-root-shared-ts": "workspace:*",
-        "@pkgs/attribute-shared-ts": "workspace:*",
-        "@pkgs/http-client-shared-ts": "workspace:*",
-        "@pkgs/keyword-shared-ts": "workspace:*",
-        "@pkgs/kv-root-shared-ts": "workspace:*",
-      },
-      "devDependencies": {
         "@typescript/native": "catalog:",
         "typescript": "catalog:",
       },
@@ -8257,11 +8224,9 @@
       "version": "0.0.0",
       "dependencies": {
         "@pkgs/object-store-root-shared-ts": "workspace:*",
-        "@pkgs/secret-store-shared-ts": "workspace:*",
         "@pkgs/tts-elevenlabs-shared-ts": "workspace:*",
         "@pkgs/tts-root-server-ts": "workspace:*",
         "@pkgs/tts-root-shared-ts": "workspace:*",
-        "hono": "catalog:",
       },
       "devDependencies": {
         "@types/bun": "catalog:",
@@ -8493,6 +8458,7 @@
         "@pkgs/design-system-client-ts": "workspace:*",
         "@pkgs/fs-server-ts": "workspace:*",
         "@pkgs/game-board-ui-client-ts": "workspace:*",
+        "@pkgs/game-coach-shared-ts": "workspace:*",
         "@pkgs/game-ui-client-ts": "workspace:*",
         "@pkgs/i18n-shared-ts": "workspace:*",
         "@pkgs/layout-stability-shared-ts": "workspace:*",
@@ -8724,7 +8690,6 @@
     "@crvouga/mockingbird-notifications": "^0.13.0",
     "@crvouga/mockingbird-service-github": "^1.18.2",
     "@crvouga/mockingbird-service-oauth": "^3.19.2",
-    "@crvouga/mockingbird-service-openai": "^1.18.2",
     "@crvouga/mockingbird-service-paddle": "^2.19.2",
     "@crvouga/mockingbird-service-postgres": "^3.23.0",
     "@crvouga/mockingbird-service-s3": "^4.7.1",
@@ -9018,8 +8983,6 @@
     "@crvouga/mockingbird-service-github": ["@crvouga/mockingbird-service-github@1.18.2", "", { "dependencies": { "@crvouga/mockingbird-runtime": "0.3.2", "@crvouga/mockingbird-service-sqlite": "3.6.0", "@noble/hashes": "2.4.0", "buffer": "6.0.3", "graphql": "17.0.0", "hono": "4.13.11", "jose": "6.2.2" }, "bin": { "mockingbird-github": "dist/cli.js" } }, "sha512-OxhRbv3+u+3P+jzp4I7lUX65O+xK7LXqBDovk2Ix+KCg6FG0mfs2WT4bjVx4XR3xQBJVwM1eVQRSZjeXUABrXA=="],
 
     "@crvouga/mockingbird-service-oauth": ["@crvouga/mockingbird-service-oauth@3.19.2", "", { "dependencies": { "@crvouga/mockingbird-runtime": "0.3.2", "@crvouga/mockingbird-service-sqlite": "3.6.0", "@crvouga/mockingbird-ui": "0.2.0" }, "bin": { "mockingbird-oauth": "dist/cli.js" } }, "sha512-Hw0cTkzz5aKOiEgaJ+6eR3JFDWgTSDjgk9za2EIDsSHwb0THjixDcgORuXzgT7itxEVsH778F//x22RDN1QsKA=="],
-
-    "@crvouga/mockingbird-service-openai": ["@crvouga/mockingbird-service-openai@1.18.2", "", { "dependencies": { "@crvouga/mockingbird-runtime": "0.3.2", "@crvouga/mockingbird-service-sqlite": "3.6.0", "@noble/ciphers": "2.4.0", "@noble/hashes": "2.4.0", "hono": "4.13.11" }, "bin": { "mockingbird-openai": "dist/cli.js" } }, "sha512-GwHJjQtofYeEKzLOFMhRBdaZX3K5jitgqosMUzJSFGIXVHmWLVl2D5VZbGl0FeHJmtH30bdR+T8rTf1G+qn30A=="],
 
     "@crvouga/mockingbird-service-paddle": ["@crvouga/mockingbird-service-paddle@2.19.2", "", { "dependencies": { "@crvouga/mockingbird-runtime": "0.3.2", "@crvouga/mockingbird-service-sqlite": "3.6.0", "hono": "4.13.11" }, "bin": { "mockingbird-paddle": "dist/cli.js" } }, "sha512-uoGhr2yaaARIoI53zSqYT3iKTZy7Tm5Pip/1c7htFXHxS5ENKhjq5PXZJqddXFwzVA098sadSSV3WdeN0fnpnQ=="],
 
@@ -9581,8 +9544,6 @@
 
     "@napi-rs/wasm-runtime": ["@napi-rs/wasm-runtime@1.2.6", "", { "dependencies": { "@tybys/wasm-util": "^0.10.3" }, "peerDependencies": { "@emnapi/core": "^1.7.1 || 2.0.0-beta.2", "@emnapi/runtime": "^1.7.1 || 2.0.0-beta.2" } }, "sha512-mRyDmEw9/fCDXCGfL1sbgIw/GUK0PVxRW4YwgPN61F3LQ+fSyoBFarJVzgGyhF6kRzEQZ0FejDqm4WLXSeqQmw=="],
 
-    "@noble/ciphers": ["@noble/ciphers@2.4.0", "", {}, "sha512-AnjFn0Jv92laAkvMrghlFZq4qQCIN/4DxFV/eooqtC2YTjB7kBeLMS2T9KJX4Dn+ZVXLOwK0lSgqDtx9gvxtiw=="],
-
     "@noble/hashes": ["@noble/hashes@2.4.0", "", {}, "sha512-X5XaVWZIBCT7HHZGm5I7ZQXDwLG+bGXuSrMQAW+7Zvl87h1kmc1ZB1VSRJcpUfoUrGQp4Fkoxm5kZ+Ms+aW+eA=="],
 
     "@octokit/endpoint": ["@octokit/endpoint@9.0.6", "", { "dependencies": { "@octokit/types": "^13.1.0", "universal-user-agent": "^6.0.0" } }, "sha512-H1fNTMA57HbkFESSt3Y9+FBICv+0jFceJFPWDePYlR/iMGrwM5ph+Dd4XRQs+8X+PUFURLQgX9ChPfhJ/1uNQw=="],
@@ -9925,6 +9886,8 @@
 
     "@pkgs/device-shared-ts": ["@pkgs/device-shared-ts@workspace:pkgs/device-shared-ts"],
 
+    "@pkgs/dialogue-root-shared-ts": ["@pkgs/dialogue-root-shared-ts@workspace:pkgs/dialogue-root-shared-ts"],
+
     "@pkgs/dmn-server-ts": ["@pkgs/dmn-server-ts@workspace:pkgs/dmn-server-ts"],
 
     "@pkgs/dmn-shared-ts": ["@pkgs/dmn-shared-ts@workspace:pkgs/dmn-shared-ts"],
@@ -9948,6 +9911,8 @@
     "@pkgs/game-board-ui-client-ts": ["@pkgs/game-board-ui-client-ts@workspace:pkgs/game-board-ui-client-ts"],
 
     "@pkgs/game-coach-client-ts": ["@pkgs/game-coach-client-ts@workspace:pkgs/game-coach-client-ts"],
+
+    "@pkgs/game-coach-shared-ts": ["@pkgs/game-coach-shared-ts@workspace:pkgs/game-coach-shared-ts"],
 
     "@pkgs/game-sensory-client-ts": ["@pkgs/game-sensory-client-ts@workspace:pkgs/game-sensory-client-ts"],
 
@@ -9994,16 +9959,6 @@
     "@pkgs/layout-stability-shared-ts": ["@pkgs/layout-stability-shared-ts@workspace:pkgs/layout-stability-shared-ts"],
 
     "@pkgs/lingui-solid-client-ts": ["@pkgs/lingui-solid-client-ts@workspace:pkgs/lingui-solid-client-ts"],
-
-    "@pkgs/llm-openai-server-ts": ["@pkgs/llm-openai-server-ts@workspace:pkgs/llm-openai-server-ts"],
-
-    "@pkgs/llm-openai-shared-ts": ["@pkgs/llm-openai-shared-ts@workspace:pkgs/llm-openai-shared-ts"],
-
-    "@pkgs/llm-root-client-ts": ["@pkgs/llm-root-client-ts@workspace:pkgs/llm-root-client-ts"],
-
-    "@pkgs/llm-root-server-ts": ["@pkgs/llm-root-server-ts@workspace:pkgs/llm-root-server-ts"],
-
-    "@pkgs/llm-root-shared-ts": ["@pkgs/llm-root-shared-ts@workspace:pkgs/llm-root-shared-ts"],
 
     "@pkgs/logger-client-ts": ["@pkgs/logger-client-ts@workspace:pkgs/logger-client-ts"],
 

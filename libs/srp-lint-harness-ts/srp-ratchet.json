@@ -386,7 +386,6 @@
     "SRP-PKG-DEPS": 1
   },
   "libs/profile-shared-ts": {
-    "SRP-FN-BOOL-FLAG": 1,
     "SRP-MOD-EXPORTS": 2,
     "SRP-PKG-COHESION": 1,
     "SRP-PKG-DEPS": 1,
@@ -652,9 +651,6 @@
   },
   "pkgs/keyword-shared-ts": {
     "SRP-MOD-EXPORTS": 1
-  },
-  "pkgs/llm-root-server-ts": {
-    "SRP-PKG-COHESION": 1
   },
   "pkgs/matchmaking-root-harness-ts": {
     "SRP-MOD-EXPORTS": 4,

@@ -42,10 +42,10 @@ async function lateViewerFollowsCourt(
   await rig.settle();
   const eve = await rig.connect('eve');
   const snapshots: SharedCourt[] = [];
-  eve.subscribeSignal((message) => {
+  eve.live.watch((message) => {
     if (SimulationStateChanged.is(message)) snapshots.push(message.payload);
   });
-  eve.sendSignal(RequestSimulationSnapshot({ version: 1 }));
+  eve.live.send(RequestSimulationSnapshot({ version: 1 }));
   await rig.settle();
   const before = snapshots.at(-1);
   expect(before).toMatchObject({ tick: 3, paused: false });
@@ -66,7 +66,7 @@ async function lateViewerFollowsCourt(
     rig.transports.get('alice'),
     "rig.transports.get('alice')"
   ).connect();
-  await alice.untilSynced();
+  await alice.whenReady();
   rig.clock.advance(50);
   await local.flush();
   await rig.settle();
@@ -87,7 +87,7 @@ test('a late viewer receives the local court and follows it again after the owne
     () => `local-${++sequence}`,
     errors
   );
-  const forward = local.subscribe((message) => alice.sendSignal(message));
+  const forward = local.subscribe((message) => alice.live.send(message));
   try {
     await lateViewerFollowsCourt(rig, alice, local, errors);
   } finally {
@@ -111,15 +111,15 @@ async function viewerCannotControlCourt(court: {
   await rig.settle();
   const eve = await rig.connect('eve');
   const seen: SharedCourt[] = [];
-  eve.subscribeSignal((message) => {
+  eve.live.watch((message) => {
     if (SimulationStateChanged.is(message)) seen.push(message.payload);
   });
-  eve.sendSignal(RequestSimulationSnapshot({ version: 1 }));
+  eve.live.send(RequestSimulationSnapshot({ version: 1 }));
   await rig.settle();
   const before = present(seen.at(-1), 'seen.at(-1)');
   const current = present(source.at(-1), 'source.at(-1)');
-  eve.sendSignal(SimulationStateChanged({ ...current, revision: 99, tick: 4 }));
-  eve.sendSignal(
+  eve.live.send(SimulationStateChanged({ ...current, revision: 99, tick: 4 }));
+  eve.live.send(
     SubmitSimulationInput({
       version: 1,
       epoch: current.epoch,
@@ -129,17 +129,17 @@ async function viewerCannotControlCourt(court: {
       value: 7,
     })
   );
-  alice.sendSignal(
+  alice.live.send(
     SimulationStateChanged({ ...current, epoch: 'old-local-game' })
   );
-  alice.sendSignal(
+  alice.live.send(
     SimulationStateChanged({
       ...current,
       revision: 99,
       state: 'invalid-race',
     })
   );
-  alice.sendSignal(
+  alice.live.send(
     SimulationStateChanged({ ...current, revision: 99, tick: 2 })
   );
   await rig.settle();
@@ -160,7 +160,7 @@ test('a viewer cannot publish or control local play and stale owner courts canno
   const source: SharedCourt[] = [];
   const forward = local.subscribe((message) => {
     if (SimulationStateChanged.is(message)) source.push(message.payload);
-    alice.sendSignal(message);
+    alice.live.send(message);
   });
   try {
     await viewerCannotControlCourt({ rig, alice, local, source, errors });

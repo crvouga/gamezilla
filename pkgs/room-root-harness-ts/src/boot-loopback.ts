@@ -64,7 +64,7 @@ async function resolveLoopbackServer<
   });
   const sink = scheduledCommandSink(server);
   schedule.bindInject((cmd) => sink.injectCommand(cmd));
-  await server.hydrateFromStorage();
+  await server.ready;
   return server;
 }
 
@@ -97,7 +97,7 @@ async function openLoopbackClientRoom<
   });
   const sink = scheduledDispatchSink(room);
   clientSchedule.bindInject((cmd) => {
-    sink.dispatch(cmd.payload);
+    sink.command(cmd.payload);
   });
   return room;
 }

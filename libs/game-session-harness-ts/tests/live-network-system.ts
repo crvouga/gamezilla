@@ -39,8 +39,8 @@ async function createNetworkSurface(session: Session) {
     await kit.drain();
     const room = present(client.room(), 'client.room()');
     const game = present(
-      GameSessionsAttr.from(room.getSnapshot()).current,
-      'GameSessionsAttr.from(room.getSnapshot()).current'
+      GameSessionsAttr.from(room.state.read()).current,
+      'GameSessionsAttr.from(room.state.read()).current'
     );
     const connection = connectRoomSimulation({
       room: simulationDeviceRoom(room, identity),
@@ -109,7 +109,7 @@ export const settleNetwork = defineAction({
     await s.kit.server.setAvailability(false);
     await s.kit.drain();
     for (const client of s.kit.clients.values())
-      present(client.room(), 'client.room()').sendSignal(
+      present(client.room(), 'client.room()').live.send(
         RequestSimulationSnapshot({ version: 1 })
       );
     await s.kit.runFor(20);
