@@ -109,7 +109,7 @@ function addPeer(
       const room = kit.clients.get(person)?.room();
       return room == null
         ? null
-        : simulationDeviceRoom(room, person).sendSignal(message);
+        : simulationDeviceRoom(room, person).live.send(message);
     },
     measure: () => {},
   });
@@ -118,7 +118,7 @@ function addPeer(
     present(kit.clients.get(person), 'kit.clients.get(person)').room(),
     'kit.clients.get(person)!.room()'
   );
-  const unsubscribe = room.subscribeSignal((message) => {
+  const unsubscribe = room.live.watch((message) => {
     const epoch = deviceGeneration(kit, person);
     if (!SimulationStateChanged.is(message) || epoch === null) return;
     if (replica.receive(message, epoch)) peer.latest = message.payload;
@@ -138,18 +138,18 @@ export async function refreshModelArena(arena: ModelArena): Promise<void> {
     ).room(),
     'arena.kit.clients.get(MODEL_WATCHER)!.room()'
   );
-  if (simulationRoomGame(room.getSnapshot())?.status !== 'completed') {
-    room.sendSignal(RequestSimulationSnapshot({ version: 1 }));
+  if (simulationRoomGame(room.state.read())?.status !== 'completed') {
+    room.live.send(RequestSimulationSnapshot({ version: 1 }));
     await arena.kit.drain();
   }
   const finished =
-    simulationRoomGame(room.getSnapshot())?.status === 'completed';
+    simulationRoomGame(room.state.read())?.status === 'completed';
   if (finished) {
     arena.arena = decode(
       arena,
       present(
-        simulationRoomCourt(room.getSnapshot()),
-        'simulationRoomCourt(room.getSnapshot())'
+        simulationRoomCourt(room.state.read()),
+        'simulationRoomCourt(room.state.read())'
       ).position
     );
     return;
@@ -192,7 +192,7 @@ async function requestModelSnapshots(kit: RoomHarnessRuntime): Promise<void> {
     present(
       present(kit.clients.get(person), 'kit.clients .get(person)').room(),
       'kit.clients .get(person)! .room()'
-    ).sendSignal(RequestSimulationSnapshot({ version: 1 }));
+    ).live.send(RequestSimulationSnapshot({ version: 1 }));
   await kit.drain();
 }
 

@@ -81,7 +81,7 @@ test('an offline creator uses the shared execution controller and keeps a comple
     await local.flush();
     expect({
       errors,
-      game: GameSessionsAttr.from(alice.getSnapshot()).current,
+      game: GameSessionsAttr.from(alice.state.read()).current,
     }).toMatchObject({ errors: [], game: { execution: { generation: 1 } } });
     const { current, unsubscribe } = trackLatestSnapshot(local);
     expect(
@@ -92,8 +92,8 @@ test('an offline creator uses the shared execution controller and keeps a comple
     submitSeatInput(local, current().epoch, 'white', 4);
     await advanceFrames(local, () => rig.clock.advance(FRAME_MS), 70);
     const finished = present(
-      GameSessionsAttr.from(alice.getSnapshot()).current,
-      'GameSessionsAttr.from(alice.getSnapshot()).current'
+      GameSessionsAttr.from(alice.state.read()).current,
+      'GameSessionsAttr.from(alice.state.read()).current'
     );
     expect(finished.status).toBe('completed');
     expect(finished.moves).toEqual([]);
@@ -106,7 +106,7 @@ test('an offline creator uses the shared execution controller and keeps a comple
       rig.transports.get('alice'),
       "rig.transports.get('alice')"
     ).connect();
-    await alice.untilSynced();
+    await alice.whenReady();
     await rig.settle();
     await local.flush();
     expect(rig.current().status).toBe('completed');
@@ -155,8 +155,8 @@ test('two seats on one device have independent input sequences and never acquire
     expect(current().state).toContain('1:black:1:7');
     expect(
       present(
-        GameSessionsAttr.from(alice.getSnapshot()).current,
-        'GameSessionsAttr.from(alice.getSnapshot()).current'
+        GameSessionsAttr.from(alice.state.read()).current,
+        'GameSessionsAttr.from(alice.state.read()).current'
       ).black
     ).toEqual({
       kind: 'local',
@@ -188,7 +188,7 @@ test('closing a local controller saves its latest tick before the next controlle
     rig.clock.advance(50);
     await local.flush();
     local.dispose();
-    await alice.flushIo();
+    await alice.persistence.flush();
     local = new LocalSimulationSession(options);
     await local.flush();
     const snapshots: SimulationPayload[] = [];

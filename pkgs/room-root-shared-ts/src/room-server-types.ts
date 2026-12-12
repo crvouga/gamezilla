@@ -46,7 +46,15 @@ export type RoomConnection = {
   readonly grants: readonly string[];
 };
 
-export type RoomConnectionOptions = {
+export type RoomPeer = {
+  receive(raw: unknown): Promise<void>;
+  close(): void;
+};
+
+export type RoomAttachment<Identity = string> = {
+  readonly id: string;
+  readonly actor: RoomActor & { readonly id: Identity };
+  readonly send: RoomConnection['send'];
   readonly silent?: boolean;
   readonly grants?: readonly string[];
 };

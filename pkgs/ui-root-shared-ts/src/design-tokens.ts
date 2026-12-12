@@ -118,7 +118,7 @@ function hexByte(fraction: number): string {
 }
 
 export function readColor(value: unknown): string {
-  if (!isTokenTree(value) || value['colorSpace'] !== 'srgb') {
+  if (!isTokenTree(value) || (value['colorSpace'] ?? 'srgb') !== 'srgb') {
     throw new Error(`expected an srgb color, got ${JSON.stringify(value)}`);
   }
   const hex = value['hex'];

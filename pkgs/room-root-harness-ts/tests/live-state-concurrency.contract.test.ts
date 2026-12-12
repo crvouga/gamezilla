@@ -65,7 +65,7 @@ test('a slow live state write delays neither signals nor commands', async () => 
   connectPerson(rig, 'alice');
   storage.hold = true;
   const saved = ports.saveLiveState(TallyChanged({ by: 1 }));
-  await rig.server.handleClientMessage('alice', 'alice', {
+  await rig.server.peer('alice', 'alice').receive({
     v: WIRE_VERSION,
     kind: 'signal',
     id: 'control-1',
@@ -73,7 +73,7 @@ test('a slow live state write delays neither signals nor commands', async () => 
     payload: AddOne({}),
   });
   expect(received).toEqual(['control-1']);
-  await rig.server.handleClientMessage('alice', 'alice', addOneCommand('c1'));
+  await rig.server.peer('alice', 'alice').receive(addOneCommand('c1'));
   expect(readTally(rig.server.getCommittedState())).toBe(1);
   storage.release();
   expect(await saved).toBe(false);
@@ -96,7 +96,7 @@ test('live state writes run one at a time and a write behind a commit is refused
   storage.hold = true;
   const stale = ports.saveLiveState(TallyChanged({ by: 3 }));
   const behind = ports.saveLiveState(TallyChanged({ by: 4 }));
-  await rig.server.handleClientMessage('alice', 'alice', addOneCommand('c1'));
+  await rig.server.peer('alice', 'alice').receive(addOneCommand('c1'));
   storage.release();
   expect(await stale).toBe(false);
   expect(await behind).toBe(false);

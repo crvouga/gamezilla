@@ -38,17 +38,21 @@ function open(storage: FaultyRoomStorage) {
 
 const storage = new FaultyRoomStorage();
 const server = open(storage);
-await server.hydrateFromStorage();
+await server.ready;
 for (let reader = 0; reader < READERS; reader += 1)
-  server.registerConnection(`p${String(reader)}`, () => undefined, {
+  server.attach({
     id: `p${String(reader)}`,
-    clientId: 'c',
+    send: () => undefined,
+    actor: {
+      id: `p${String(reader)}`,
+      clientId: 'c',
+    },
   });
 
 const command: number[] = [];
 for (let index = HYDRATE_LOG; index > 0; index -= 1) {
   const start = performance.now();
-  await server.handleClientMessage('p0', 'p0', {
+  await server.peer('p0', 'p0').receive({
     v: WIRE_VERSION,
     kind: ROOM_WIRE_KIND.command,
     id: `warm${String(index)}`,
@@ -62,7 +66,7 @@ summarize(`accepted command, ${String(READERS)} readers`, command);
 const welcome: number[] = [];
 for (let repeat = 0; repeat < 200; repeat += 1) {
   const start = performance.now();
-  await server.handleClientMessage('p1', 'p1', {
+  await server.peer('p1', 'p1').receive({
     v: WIRE_VERSION,
     kind: ROOM_WIRE_KIND.sync,
     fromSeq: 0,
@@ -75,7 +79,7 @@ const hydrate: number[] = [];
 for (let repeat = 0; repeat < 20; repeat += 1) {
   const fresh = open(storage);
   const start = performance.now();
-  await fresh.hydrateFromStorage();
+  await fresh.ready;
   hydrate.push(performance.now() - start);
   fresh.dispose();
 }
