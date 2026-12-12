@@ -45,7 +45,7 @@ function useReasonLabel(): (reason: FriendRecommendationReason) => string {
   };
 }
 
-/** One suggested person: their own avatar, name, why, and an Add. */
+/** One suggested person: their own avatar, name, why, and Add friend. */
 export function RecommendedFriendCard(props: {
   readonly person: RecommendedFriend;
   readonly sent: boolean;
@@ -65,7 +65,11 @@ export function RecommendedFriendCard(props: {
           size="md"
         />
       }
-      title={props.person.username ?? props.person.userId}
+      title={
+        props.person.username === null
+          ? props.person.userId
+          : `@${props.person.username}`
+      }
       caption={
         why() === '' ? undefined : (
           <Text variant="inherit" lines={1}>
@@ -77,7 +81,7 @@ export function RecommendedFriendCard(props: {
       onClick={props.onOpen}
       accessory={
         <Button
-          title={props.sent ? t`Requested` : t`Add`}
+          title={props.sent ? t`Request sent` : t`Add friend`}
           size="sm"
           intent="neutral"
           variant="outline"
@@ -93,8 +97,8 @@ export function RecommendedFriendCard(props: {
 
 /**
  * "People you may know" on the person's own Friends tab, presentational:
- * one row per suggestion with why it was suggested and Add (Requested once
- * sent). Nothing while there is nobody to suggest.
+ * one row per suggestion with why it was suggested and Add friend (Request
+ * sent once sent). Nothing while there is nobody to suggest.
  */
 export function RecommendedFriendsView(props: {
   readonly people: readonly RecommendedFriend[];

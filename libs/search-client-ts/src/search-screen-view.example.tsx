@@ -185,13 +185,13 @@ export function StorySuggestions(): JSX.Element {
                   size="md"
                 />
               }
-              title={each.person.username}
+              title={`@${each.person.username}`}
               caption={each.why}
               hideChevron
               onClick={() => undefined}
               accessory={
                 <Button
-                  title="Add"
+                  title="Add friend"
                   intent="neutral"
                   variant="outline"
                   size="sm"

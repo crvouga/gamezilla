@@ -41,7 +41,9 @@ export function FriendsRowsSection(props: {
       <For each={props.friends}>
         {(friend) => (
           <MenuRow
-            title={friend.username ?? friend.userId}
+            title={
+              friend.username === null ? friend.userId : `@${friend.username}`
+            }
             caption={
               friend.displayName ??
               (friend.isMutual ? t`Mutual friend` : undefined)
