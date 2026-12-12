@@ -87,19 +87,13 @@ async function textBounds(label: Locator) {
 
 for (const width of [390, 768, 1440]) {
   // regression: account-connect-error-label-clipped
-  for (const story of ['screens-matchmaking-home--choose-time-control'])
-    test(`storybook integration: feedback remains readable in ${story} at ${width}/dark`, async ({
-      page,
-    }) => {
-      await open(page, story, width);
-      const feedback = page.locator(
-        'button[data-phase="success"], button[data-phase="error"]'
-      );
-      await expect(feedback).toHaveCount(1);
-      const label = feedback.locator('p:not([aria-hidden="true"] p)');
-      await expect(label).toBeVisible();
-      expect(await textBounds(label)).toEqual([]);
-    });
+  test(`storybook integration: feedback remains readable in screens-matchmaking-home--find-fails at ${width}/dark`, async ({
+    page,
+  }) => {
+    await open(page, 'screens-matchmaking-home--find-fails', width);
+    const retry = await expectReadableRetryToast(page, "Couldn't do that");
+    await expect(retry).toBeEnabled();
+  });
 
   // regression: account-connect-error-label-clipped
   test(`storybook integration: feedback remains readable in screens-billing--checkout-provider-unavailable at ${width}/dark`, async ({
