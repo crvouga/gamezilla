@@ -29,6 +29,7 @@ export type FinalizePlayInput = {
   readonly solveIdx: number;
   readonly terminalKind: PuzzleOutcomeKind;
   readonly scorePermille: 0 | 500 | 1000;
+  readonly followedLine?: string | undefined;
 };
 
 export class PuzzleInteractionDb {
@@ -59,6 +60,7 @@ export class PuzzleInteractionDb {
     puzzleRatingDeviation: number;
     outcome: PuzzleOutcomeKind;
     scorePermille: number;
+    followedLine?: string | undefined;
   }): Promise<void> {
     const result = await this.mutationClient.mutate(
       ratePuzzleAttemptMutation,
@@ -80,6 +82,7 @@ export class PuzzleInteractionDb {
       puzzleRatingDeviation: args.puzzleRatingDeviation,
       outcome: args.terminalKind,
       scorePermille: args.scorePermille,
+      followedLine: args.followedLine,
     });
   }
 }

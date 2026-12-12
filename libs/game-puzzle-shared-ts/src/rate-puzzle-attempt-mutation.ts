@@ -12,6 +12,7 @@ import { PUZZLE_POOL_RATING_CEILING } from './feed-config';
 import { PUZZLE_INTERACTION_KIND } from './interaction-entities';
 import { nextPuzzleInteractionActivity } from './puzzle-interaction-activity';
 import { puzzleNamespaceOf, puzzleOwnerKey } from './puzzle-namespace';
+import { puzzleGamesOf } from './puzzle-sessions';
 import { ratedStartKeyPrefix } from './rated-start-key';
 import type { PuzzleRatingState } from './rating';
 import {
@@ -20,6 +21,7 @@ import {
   readPuzzleRatingState,
 } from './rating';
 import { puzzleRatingEventId } from './rating-event';
+import { actionsSolvePuzzle, solverActions } from './solved-line';
 import { lineActions } from './step';
 
 const ratePuzzleAttemptArgs = z.object({
@@ -39,6 +41,7 @@ const ratePuzzleAttemptArgs = z.object({
     PUZZLE_INTERACTION_KIND.abandoned,
   ]),
   scorePermille: z.number().int().min(0).max(1000),
+  followedLine: z.string().max(4096).optional(),
 });
 
 type RatePuzzleAttemptArgs = z.infer<typeof ratePuzzleAttemptArgs>;
@@ -52,6 +55,7 @@ type ProfileSqlRow = {
 type ProfileKey = { readonly id: string; readonly ownerId: string };
 
 type CatalogueSqlRow = {
+  readonly fen: unknown;
   readonly rating: unknown;
   readonly rating_deviation: unknown;
   readonly moves: unknown;
@@ -61,6 +65,8 @@ type CatalogueLine = {
   readonly rating: number;
   readonly ratingDeviation: number;
   readonly playerMoves: readonly string[];
+  readonly solves: (actions: readonly string[]) => boolean;
+  readonly solverActions: (line: string) => readonly string[];
 };
 
 type RecordedMoveRow = {
@@ -98,7 +104,7 @@ async function readCatalogue(
   env: MutationEnv
 ): Promise<CatalogueLine> {
   const rows = await tx.query(sql<CatalogueSqlRow>`
-    SELECT rating, rating_deviation, moves
+    SELECT fen, rating, rating_deviation, moves
     FROM chess_puzzles
     WHERE id = ${puzzleId}
       AND deleted_at IS NULL
@@ -119,17 +125,45 @@ async function readCatalogue(
       'That puzzle is not in the catalogue.'
     );
   }
-  const namespace = puzzleNamespaceOf(puzzleId);
-  const game = env.turnGames?.games.find(
-    (entry) => entry.capabilities.puzzles?.namespace === namespace
-  );
   return {
     rating,
     ratingDeviation,
-    playerMoves:
-      game?.capabilities.puzzles?.lineMode === 'solver-only'
-        ? lineActions(moves)
-        : chessPuzzlePlayerMoves(moves),
+    ...catalogueLine(env, puzzleId, {
+      fen: typeof row.fen === 'string' ? row.fen : '',
+      moves,
+    }),
+  };
+}
+
+function catalogueLine(
+  env: MutationEnv,
+  puzzleId: string,
+  row: { readonly fen: string; readonly moves: string }
+): Pick<CatalogueLine, 'playerMoves' | 'solves' | 'solverActions'> {
+  const namespace = puzzleNamespaceOf(puzzleId);
+  const registered = env.turnGames?.games.find(
+    (entry) => entry.capabilities.puzzles?.namespace === namespace
+  );
+  const playerMoves =
+    registered?.capabilities.puzzles?.lineMode === 'solver-only'
+      ? lineActions(row.moves)
+      : chessPuzzlePlayerMoves(row.moves);
+  const found =
+    env.turnGames === undefined ? null : puzzleGamesOf(env.turnGames)(row.fen);
+  const game = found === 'unoffered' ? null : found;
+  return {
+    playerMoves,
+    solves: (actions) =>
+      sameMoves(actions, playerMoves) ||
+      (game !== null &&
+        actionsSolvePuzzle({
+          game,
+          position: row.fen,
+          line: lineActions(row.moves),
+          actions,
+        })),
+    solverActions: (line) =>
+      game === null ? [] : solverActions(game, lineActions(line)),
   };
 }
 
@@ -173,16 +207,21 @@ function sameMoves(
 }
 
 function assertAttemptLine(
-  outcome: RatePuzzleAttemptArgs['outcome'],
+  args: Pick<RatePuzzleAttemptArgs, 'outcome' | 'followedLine'>,
   recorded: readonly string[],
-  expected: readonly string[]
+  catalogue: CatalogueLine
 ): void {
-  if (outcome === PUZZLE_INTERACTION_KIND.abandoned) return;
-  const matches = sameMoves(recorded, expected);
-  if (outcome === PUZZLE_INTERACTION_KIND.solved ? !matches : matches) {
+  if (args.outcome === PUZZLE_INTERACTION_KIND.abandoned) return;
+  const solved = args.outcome === PUZZLE_INTERACTION_KIND.solved;
+  const accepted = solved
+    ? catalogue.solves(recorded) ||
+      (args.followedLine !== undefined &&
+        catalogue.solves(catalogue.solverActions(args.followedLine)))
+    : !catalogue.solves(recorded);
+  if (!accepted) {
     throw new MutationError(
       'CHESS_PUZZLE_LINE_MISMATCH',
-      outcome === PUZZLE_INTERACTION_KIND.solved
+      solved
         ? "The recorded moves are not this puzzle's solution."
         : "A failed attempt cannot be the puzzle's full solution."
     );
@@ -376,9 +415,9 @@ export const ratePuzzleAttemptMutation = defineMutation({
     const rated = await alreadyRated(tx, eventId);
     if (!rated) {
       assertAttemptLine(
-        args.outcome,
+        args,
         await recordedPlayerMoves(tx, args.ownerId, args.puzzleId),
-        catalogue.playerMoves
+        catalogue
       );
       await requireChargedInMutation(
         { tx, env },

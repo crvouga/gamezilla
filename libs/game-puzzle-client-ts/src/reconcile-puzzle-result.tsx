@@ -23,6 +23,7 @@ export function ReconcilePuzzleResult(): null {
     score: PuzzleResultAttr.score.from(state),
   }));
   const solveIdx = useSpaceRoomSelector(PuzzlePlayAttr.solveIdx.from);
+  const followedLine = useSpaceRoomSelector(PuzzlePlayAttr.line.from);
   const entity = usePuzzleEntity(puzzleId);
   const interactions = usePuzzleInteractions(puzzleId);
   const writes = usePuzzleInteractionWrites({
@@ -31,6 +32,7 @@ export function ReconcilePuzzleResult(): null {
     puzzleRatingDeviation: () => entity.ratingDeviation,
     solveIdx,
     attemptKey: () => result().attempt,
+    followedLine,
   });
   usePuzzleResultRecorder({
     myId,

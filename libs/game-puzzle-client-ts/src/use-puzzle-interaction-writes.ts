@@ -20,6 +20,7 @@ export function usePuzzleInteractionWrites(args: {
   puzzleRatingDeviation: Accessor<number>;
   solveIdx: Accessor<number>;
   attemptKey: Accessor<string | null>;
+  followedLine?: Accessor<string>;
 }): {
   appendInteraction: (
     kind: PuzzleInteractionKind,
@@ -67,6 +68,8 @@ export function usePuzzleInteractionWrites(args: {
       solveIdx: args.solveIdx(),
       terminalKind,
       scorePermille,
+      followedLine:
+        terminalKind === 'solved' ? args.followedLine?.() : undefined,
     });
   };
 
