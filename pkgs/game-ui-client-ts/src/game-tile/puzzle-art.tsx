@@ -1,5 +1,5 @@
 import type { JSX } from '@solidjs/web';
-import { createUniqueId, For } from 'solid-js';
+import { createUniqueId, For, Show } from 'solid-js';
 import paint from '../word-tile-surface.module.css';
 import { gameColor, IconFrame, IconRim, IconWell, SCRIM } from './board-art';
 
@@ -216,7 +216,6 @@ export function Paths(): JSX.Element {
   );
 }
 
-/** A small crop of the same flat squares as the rack and playing field. */
 function LetterSquare(props: {
   x: number;
   y: number;
@@ -225,7 +224,7 @@ function LetterSquare(props: {
   points?: number;
 }): JSX.Element {
   return (
-    <svg x={props.x} y={props.y} width="11" height="11" viewBox="0 0 100 100">
+    <svg x={props.x} y={props.y} width="10" height="10" viewBox="0 0 100 100">
       <rect
         width="100"
         height="100"
@@ -233,7 +232,7 @@ function LetterSquare(props: {
         data-square={props.square}
         data-state={props.letter ? 'committed' : 'empty'}
       />
-      {props.letter && (
+      <Show when={props.letter}>
         <g
           fill="var(--word-ink)"
           font-family="var(--ui-text-label-family)"
@@ -246,7 +245,7 @@ function LetterSquare(props: {
             {props.points}
           </text>
         </g>
-      )}
+      </Show>
     </svg>
   );
 }
@@ -255,15 +254,15 @@ export function Letters(): JSX.Element {
   return (
     <g class={paint['surface']}>
       <IconFrame fill="var(--word-tray)" />
-      <LetterSquare x={2.5} y={2.5} square="TW" />
-      <LetterSquare x={14.5} y={2.5} />
-      <LetterSquare x={26.5} y={2.5} square="DL" />
-      <LetterSquare x={2.5} y={14.5} letter="C" points={3} />
-      <LetterSquare x={14.5} y={14.5} letter="A" points={1} />
-      <LetterSquare x={26.5} y={14.5} letter="T" points={1} />
-      <LetterSquare x={2.5} y={26.5} square="TL" />
-      <LetterSquare x={14.5} y={26.5} />
-      <LetterSquare x={26.5} y={26.5} square="DW" />
+      <LetterSquare x={4} y={4} square="TW" />
+      <LetterSquare x={15} y={4} />
+      <LetterSquare x={26} y={4} square="DL" />
+      <LetterSquare x={4} y={15} letter="C" points={3} />
+      <LetterSquare x={15} y={15} letter="A" points={1} />
+      <LetterSquare x={26} y={15} letter="T" points={1} />
+      <LetterSquare x={4} y={26} square="TL" />
+      <LetterSquare x={15} y={26} />
+      <LetterSquare x={26} y={26} square="DW" />
     </g>
   );
 }

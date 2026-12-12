@@ -21,6 +21,7 @@ import type {
   WordTileBoardCell,
   WordTileSquare,
 } from '@pkgs/game-board-ui-client-ts/word-tile-board';
+import { createMemo } from 'solid-js';
 import type { Candidate } from './word-tiles-candidate';
 
 export const COLUMN_LABELS = 'abcdefghijklmno'.split('');
@@ -113,16 +114,43 @@ export function boardCells(
   const recent = new Set(
     action?.kind === 'place' ? action.placed.map((tile) => tile.cell) : []
   );
-  const view = { position, candidate, editable, recent };
-  return Array.from({ length: CELL_COUNT }, (_, cell) => boardCell(view, cell));
+  const view = { position, editable };
+  return Array.from({ length: CELL_COUNT }, (_, cell) =>
+    boardCell(
+      view,
+      cell,
+      recent.has(cell),
+      candidate.placed.find((p) => p.cell === cell)
+    )
+  );
 }
 
-type BoardView = {
-  readonly position: WordTilesPosition;
-  readonly candidate: Pick<Candidate, 'placed'>;
-  readonly editable: boolean;
-  readonly recent: ReadonlySet<number>;
-};
+export function createDraftCells(
+  position: () => WordTilesPosition,
+  candidate: () => Candidate,
+  editable: () => boolean,
+  lastAction?: () => string | null | undefined
+) {
+  const placed = createMemo(() => candidate().placed);
+  const base = createMemo(() =>
+    boardCells(position(), { placed: [] }, editable(), lastAction?.())
+  );
+  return createMemo(() => {
+    const tiles = placed();
+    if (!tiles.length) return base();
+    const cells = base().slice();
+    for (const tile of tiles) {
+      if (cells[tile.cell]?.state === 'empty')
+        cells[tile.cell] = boardCell(
+          { position: position(), editable: editable() },
+          tile.cell,
+          false,
+          tile
+        );
+    }
+    return cells;
+  });
+}
 
 function shownOf(
   committed: string,
@@ -149,11 +177,15 @@ function stateOf(
   return tentative !== undefined ? 'tentative' : 'empty';
 }
 
-function boardCell(view: BoardView, cell: number): WordTileBoardCell {
+function boardCell(
+  view: { position: WordTilesPosition; editable: boolean },
+  cell: number,
+  recent: boolean,
+  tentative?: ProposedTile
+): WordTileBoardCell {
   const committed = view.position.board[cell] ?? '.';
-  const tentative = view.candidate.placed.find((p) => p.cell === cell);
   const shown = shownOf(committed, tentative);
-  const state = stateOf(committed, tentative, view.recent.has(cell));
+  const state = stateOf(committed, tentative, recent);
   return {
     id: cellName(cell),
     letter: shown?.letter ?? '',

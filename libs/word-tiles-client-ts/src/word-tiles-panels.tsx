@@ -54,6 +54,11 @@ export function WordTilesPreviewPanel(props: {
     <StackVertical dataSet={{ testid: `${props.testId}-preview` }}>
       <P
         role="status"
+        variant={
+          props.preview.kind === 'score' && props.preview.playable
+            ? 'bodyBold'
+            : 'body'
+        }
         align="center"
         dataSet={{ testid: `${props.testId}-status` }}
       >

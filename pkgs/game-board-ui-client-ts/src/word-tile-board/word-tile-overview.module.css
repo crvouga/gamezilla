@@ -18,6 +18,7 @@
   outline-offset: 2px;
 }
 .overview {
+  background: var(--word-tray);
   width: 100%;
   max-width: 100%;
   aspect-ratio: 1;

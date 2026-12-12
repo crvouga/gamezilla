@@ -32,6 +32,7 @@ import {
 import {
   boardCells,
   COLUMN_LABELS,
+  createDraftCells,
   ROW_LABELS,
   rackTiles,
 } from './word-tiles-cells';
@@ -53,14 +54,11 @@ function SeatBoard(props: {
 }): JSX.Element {
   const boardId = createUniqueId();
   const look = useWordTilesLook();
-  const placed = createMemo(() => props.draft.candidate().placed);
-  const cells = createMemo(() =>
-    boardCells(
-      props.position,
-      { placed: placed() },
-      props.draft.editable(),
-      look.showLastMove() ? props.draft.props.lastAction : null
-    )
+  const cells = createDraftCells(
+    () => props.position,
+    () => props.draft.candidate(),
+    () => props.draft.editable(),
+    () => (look.showLastMove() ? props.draft.props.lastAction : null)
   );
   const tiles = createMemo(() =>
     rackTiles(props.draft.candidate(), props.draft.editable())

@@ -53,6 +53,7 @@ function dragRackTile(releaseOver: () => Element | null): {
         testId="rack"
         placement={{
           boardId: 'table',
+          swap: (tile, other) => placed.push(`${tile}<->${other}`),
           place: (tile, square) => placed.push(`${tile}@${square}`),
         }}
         tiles={[
@@ -63,6 +64,15 @@ function dragRackTile(releaseOver: () => Element | null): {
             selected: false,
             placed: false,
             label: 'S, 1 point',
+            enabled: true,
+          },
+          {
+            id: '1',
+            letter: 'A',
+            points: 1,
+            selected: false,
+            placed: false,
+            label: 'A, 1 point',
             enabled: true,
           },
         ]}
@@ -504,4 +514,13 @@ describe('a board sounds what a person stages and leaves the committed move to t
       expect(staged.has(cue)).toBe(true);
     expect(COMMITTING.flatMap((scenario) => scenario.cues)).toEqual([]);
   });
+});
+
+test('dropping on another rack letter swaps once with a choose cue', () => {
+  const target = () => document.querySelector('[data-rack-tile="1"]');
+  const { placed, heard } = dragRackTile(target);
+  expect(placed).toEqual(['0<->1']);
+  expect(heard).toEqual(['choose']);
+  expect(document.querySelector('[data-drop-target]')).toBeNull();
+  expect(document.querySelector('[data-lifted]')).toBeNull();
 });

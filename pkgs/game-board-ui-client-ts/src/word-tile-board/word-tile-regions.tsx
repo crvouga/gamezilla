@@ -38,6 +38,7 @@ function OverviewMap(props: {
   return (
     <svg
       class={`${styles['overview']} ${paint['surface']}`}
+      style={{ '--word-map-columns': columns() }}
       viewBox={`0 0 ${columns()} ${rows()}`}
       role="img"
       aria-label={t`Whole board overview; outline shows the enlarged area`}

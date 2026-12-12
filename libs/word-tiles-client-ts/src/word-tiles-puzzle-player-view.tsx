@@ -45,8 +45,8 @@ import {
   swapRackTiles,
 } from './word-tiles-candidate';
 import {
-  boardCells,
   COLUMN_LABELS,
+  createDraftCells,
   ROW_LABELS,
   rackTiles,
 } from './word-tiles-cells';
@@ -127,10 +127,7 @@ function createPuzzleBoard(props: PuzzleBoardProps) {
     },
     { defer: true }
   );
-  const placed = createMemo(() => candidate().placed);
-  const cells = createMemo(() =>
-    boardCells(shownPosition(), { placed: placed() }, editable())
-  );
+  const cells = createDraftCells(shownPosition, candidate, editable);
   const tiles = createMemo(() => rackTiles(candidate(), editable()));
   const submit = () => {
     const proposal = candidateProposal(candidate());
