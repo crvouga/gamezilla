@@ -41,6 +41,9 @@ function stageEnv(dir: string) {
     PATH: dir + ':' + process.env['PATH'],
     CREATED: '2000-01-01T00:00:00Z',
     STAGE_SECONDS: '180',
+    SHARED_STARTED: '',
+    SHARED_CREATED_AT: '',
+    VERIFY_PROFILE: 'release',
     GITHUB_RUN_ID: '1',
     GITHUB_RUN_ATTEMPT: '1',
     GITHUB_REPOSITORY: 'owner/repo',
@@ -91,7 +94,11 @@ function expectSharedCutoff(
 ): void {
   writeFileSync(join(dir, 'gh'), '#!/bin/sh\nexit 124\n');
   for (const command of commands) {
-    const shared = { ...env, SHARED_CREATED_AT: env.CREATED };
+    const shared = {
+      ...env,
+      SHARED_CREATED_AT: env.CREATED,
+      GITHUB_JOB: 'verify-nightly-end',
+    };
     expect(runBudget(command, shared)).toBe(0);
     shared.SHARED_CREATED_AT = '2000-01-01T00:00:00Z';
     expect(runBudget(command, shared)).toBe(1);
@@ -115,7 +122,7 @@ function expectShellDeadline(dir: string, env: StageEnv): void {
 test('every stage spends one deadline across queues and sequential jobs', () => {
   const command = budgetCommand('verify-pr.yml');
   expect(tail(budgetCommand('verify-full.yml'))).toBe(tail(command));
-  expect(budgetCommand('health.yml')).toBe(command);
+  expect(tail(budgetCommand('health.yml'))).toBe(tail(command));
   const nightly = budgetCommand('verify-nightly.yml');
   expect(tail(nightly)).toBe(tail(command));
   const dir = mkdtempSync(join(tmpdir(), 'ci-budget-'));
@@ -129,6 +136,12 @@ test('every stage spends one deadline across queues and sequential jobs', () => 
     expectRetriedAdmission(command, env, dir);
     // regression: nightly-matrix-admission-metadata-timeout
     expectSharedCutoff([nightly, budgetCommand('verify-full.yml')], env, dir);
+    expect(
+      runBudget(command, { ...env, SHARED_STARTED: '1/' + env.CREATED })
+    ).toBe(0);
+    expect(
+      runBudget(command, { ...env, SHARED_STARTED: '2/' + env.CREATED })
+    ).toBe(124);
     expectShellDeadline(dir, env);
   } finally {
     removeTree(dir);
@@ -221,5 +234,136 @@ test('nightly admission reserves cancellation time after a stalled gate shard', 
     }
   } finally {
     removeTree(dir);
+  }
+});
+
+test('Nightly workers leave two minutes for verdict publication', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'nightly-reserve-'));
+  try {
+    const env = {
+      ...stageEnv(dir),
+      VERIFY_PROFILE: 'nightly',
+      STAGE_SECONDS: '2340',
+      SHARED_CREATED_AT: '2099-01-01T00:00:00Z',
+    };
+    for (const file of ['verify-nightly.yml', 'verify-full.yml']) {
+      writeFileSync(env.GITHUB_ENV, '');
+      expect(
+        runBudget(budgetCommand(file), { ...env, GITHUB_JOB: 'worker' })
+      ).toBe(0);
+      expect(readFileSync(env.GITHUB_ENV, 'utf8')).toContain(
+        'CI_STAGE_DEADLINE=4070911020'
+      );
+    }
+    writeFileSync(env.GITHUB_ENV, '');
+    expect(
+      runBudget(budgetCommand('verify-nightly.yml'), {
+        ...env,
+        GITHUB_JOB: 'verify-nightly-end',
+      })
+    ).toBe(0);
+    expect(readFileSync(env.GITHUB_ENV, 'utf8')).toContain(
+      'CI_STAGE_DEADLINE=4070911140'
+    );
+  } finally {
+    removeTree(dir);
+  }
+});
+
+function prScopeCommand(): string {
+  const source = parseWorkflowYaml(
+    readFileSync(
+      join(import.meta.dirname, '../../../.github/workflows/verify-pr.yml'),
+      'utf8'
+    ),
+    'verify-pr.yml'
+  );
+  const plan = fieldOf(source['jobs'], 'verify-shards');
+  const scope = listItems(fieldOf(plan, 'steps'), 'steps').find(
+    (step) => fieldOf(step, 'id') === 'scope'
+  );
+  const command = fieldOf(scope, 'run');
+  if (typeof command !== 'string') throw new Error('Missing PR scope');
+  return command;
+}
+
+test('PR scope uses the merge base and includes deleted, renamed and unusual paths', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'pr-scope-'));
+  try {
+    const command = prScopeCommand();
+    writeFileSync(
+      join(dir, 'git'),
+      `#!/bin/bash
+[[ "$*" == "diff --no-renames --name-only -z base...head --" ]] || exit 2
+printf '%b' "$CHANGED"
+exit "$STATUS"
+`,
+      { mode: 0o755 }
+    );
+    const env = {
+      ...stageEnv(dir),
+      PR_BASE: 'base',
+      PR_HEAD: 'head',
+      STATUS: '0',
+      CHANGED: 'README.md\\0',
+    };
+    expect(runBudget(command, env)).toBe(0);
+    expect(readFileSync(env.GITHUB_OUTPUT, 'utf8')).toBe(
+      'docs=true\ninfra=false\n'
+    );
+    expect(runBudget(command, { ...env, STATUS: '1' })).not.toBe(0);
+    for (const [CHANGED, infra] of [
+      ['README.md\\0libs/infra-server-ts/main.ts\\0', true],
+      ['README.md\nSECURITY.md\\0', false],
+      ['', false],
+    ] as const) {
+      writeFileSync(env.GITHUB_OUTPUT, '');
+      expect(runBudget(command, { ...env, CHANGED })).toBe(0);
+      expect(readFileSync(env.GITHUB_OUTPUT, 'utf8')).toBe(
+        `docs=false\ninfra=${String(infra)}\n`
+      );
+    }
+  } finally {
+    removeTree(dir);
+  }
+});
+
+test('a single runner executes the same PR gate and a missing matrix never passes', () => {
+  const source = parseWorkflowYaml(
+    readFileSync(
+      join(import.meta.dirname, '../../../.github/workflows/verify-pr.yml'),
+      'utf8'
+    ),
+    'verify-pr.yml'
+  );
+  const shards = fieldOf(source['jobs'], 'verify-shards');
+  const end = fieldOf(source['jobs'], 'verify-end');
+  expect(fieldOf(shards, 'if')).toBe(
+    'github.event.pull_request.changed_files > 10'
+  );
+  expect(fieldOf(fieldOf(end, 'env'), 'VERIFY_PR_SHARD')).toBe(
+    "${{ github.event.pull_request.changed_files <= 10 && '1/1' || '' }}"
+  );
+  const matrix = listItems(fieldOf(shards, 'steps'), 'steps');
+  const final = listItems(fieldOf(end, 'steps'), 'steps');
+  expect(final.slice(2, -2)).toEqual(matrix.slice(1, -2));
+  expect(fieldOf(final.at(-2), 'if')).toBe("env.VERIFY_PR_SHARD == '1/1'");
+  for (const field of ['env', 'run'])
+    expect(fieldOf(final.at(-2), field)).toEqual(fieldOf(matrix.at(-2), field));
+  const check = fieldOf(final[1], 'run');
+  if (typeof check !== 'string') throw new Error('missing verdict guard');
+  for (const SHARDS_RESULT of [
+    'success',
+    'skipped',
+    'failure',
+    'cancelled',
+    '',
+  ]) {
+    for (const VERIFY_PR_SHARD of ['1/1', '']) {
+      const expected = VERIFY_PR_SHARD ? 'skipped' : 'success';
+      expect(
+        runBudget(check, { ...process.env, SHARDS_RESULT, VERIFY_PR_SHARD })
+      ).toBe(SHARDS_RESULT === expected ? 0 : 1);
+    }
   }
 });
