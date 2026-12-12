@@ -213,19 +213,19 @@ export const heartsLesson: GameLesson = [
       objective: () => t`Discard the most points, then duck the next lead.`,
       explanation: () =>
         t`In Spot Hearts, hearts score from 2 to 14 and the queen of spades scores 25. Taking all 129 points gives them to each opponent. The match ends at 500.`,
-      before: ['pass:white:spot', '2C', 'AC', '4C', '5C', 'AD', '2H', '3D'],
+      before: ['pass:white:spot', '2C', 'AC', '4C', '5C', '3D', '2H', 'AD'],
       prompt: () =>
-        t`West is winning with the ace of diamonds. You have no diamonds. Discard your costliest card.`,
+        t`East is winning with the ace of diamonds. You have no diamonds. Discard your costliest card.`,
       turns: [
         {
           action: 'AH',
           reply: '9H',
-          mistakePrompt: () => t`The ace of hearts costs 14. Let West take it.`,
+          mistakePrompt: () => t`The ace of hearts costs 14. Let East take it.`,
         },
         {
           action: '8H',
           prompt: () =>
-            t`West leads the nine of hearts. Play the highest heart that stays under it.`,
+            t`East leads the nine of hearts. Play the highest heart that stays under it.`,
           mistakePrompt: (action) =>
             action === '3H'
               ? t`Keep the three for later. You can safely shed more points.`
