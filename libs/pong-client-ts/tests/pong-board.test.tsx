@@ -201,6 +201,40 @@ test('the multiplayer court retains one readable status through the live rally a
   ).toBe(true);
 });
 
+test('scores and countdown keep their nodes across consecutive points and serves', () => {
+  const view = board(['white']);
+  const state = initialPongState(pongConfig(), () => 0);
+  const banner = view.getByRole('status');
+  const digit = view.getByTestId('pong-court-score-first');
+  const instruction = view.getByText('Keep the ball in play.');
+  for (const points of [1, 2]) {
+    const score = { left: points, right: 0 };
+    const feedback = { ...state.feedback, points, serves: points };
+    view.setPosition(pongPositionCodec.encode({ ...state, score, feedback }));
+    flush();
+    expect(view.getByRole('status')).toBe(banner);
+    expect(instruction.getAttribute('aria-hidden')).toBe('true');
+    expect(view.getByTestId('pong-court-score-first')).toBe(digit);
+    expect(digit.textContent).toBe(String(points));
+    view.setPosition(
+      pongPositionCodec.encode({
+        ...state,
+        score,
+        feedback: { ...feedback, serves: points + 1 },
+        phase: 'playing',
+        countdown: 0,
+        ball: { ...state.ball, vx: pongConfig().ballSpeed },
+      })
+    );
+    flush();
+    expect(view.queryByRole('status')).toBeNull();
+    expect(banner.hidden).toBe(true);
+    expect(view.getByTestId('pong-status')).toBe(instruction);
+    expect(instruction.getAttribute('aria-hidden')).not.toBe('true');
+    expect(view.getAllByTestId('pong-status')).toHaveLength(1);
+  }
+});
+
 test('the serving player taps the ball or uses space, without launching on drag, multitouch or cancel', () => {
   const view = board(['black']);
   const initial = initialPongState(pongConfig(), () => 0);

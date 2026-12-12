@@ -201,19 +201,18 @@ function ServeBall(props: PaddleCourtProps): JSX.Element {
 
 function CourtFeedback(props: PaddleCourtProps): JSX.Element {
   return (
-    <>
+    <div class={styles['feedback']}>
       <ServeBall {...props} />
-      <Show when={props.status}>
-        <div
-          class={styles['status']}
-          role="status"
-          data-testid={`${props.testId}-status`}
-          data-stage={props.statusData?.stage}
-          data-winner={props.statusData?.winner}
-        >
-          {props.onServe ? props.status?.replaceAll('\n', ' · ') : props.status}
-        </div>
-      </Show>
+      <div
+        class={styles['status']}
+        role={props.status ? 'status' : undefined}
+        hidden={!props.status}
+        data-testid={props.status ? `${props.testId}-status` : undefined}
+        data-stage={props.statusData?.stage}
+        data-winner={props.statusData?.winner}
+      >
+        {props.onServe ? props.status?.replaceAll('\n', ' · ') : props.status}
+      </div>
       <Show
         when={
           props.enabled &&
@@ -242,7 +241,7 @@ function CourtFeedback(props: PaddleCourtProps): JSX.Element {
           )}
         </For>
       </Show>
-    </>
+    </div>
   );
 }
 

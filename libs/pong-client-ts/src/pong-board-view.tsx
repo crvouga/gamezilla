@@ -19,13 +19,11 @@ import {
 } from '@pkgs/turn-game-shared-ts/game-rules';
 import { useOptionalRouter } from '@pkgs/ui-root-client-ts/app-router';
 import { ErrorState } from '@pkgs/ui-root-client-ts/error-state';
-import { H3 } from '@pkgs/ui-root-client-ts/heading';
 import {
   createMediaQuery,
   useHoverCapable,
 } from '@pkgs/ui-root-client-ts/media-query';
 import { RangeControl } from '@pkgs/ui-root-client-ts/range-control';
-import { StackHorizontal } from '@pkgs/ui-root-client-ts/stack';
 import { Text } from '@pkgs/ui-root-client-ts/text';
 import { useLayoutMode } from '@pkgs/ui-root-client-ts/use-layout-mode';
 import { VisuallyHidden } from '@pkgs/ui-root-client-ts/visually-hidden';
@@ -45,6 +43,7 @@ import {
   reachedTarget,
   serveBanner,
 } from './pong-preferences';
+import { Scoreline, useCourtScore } from './pong-score';
 import { pongStatus } from './pong-status';
 import { useVariantDisplay } from './pong-variant';
 
@@ -140,11 +139,10 @@ function PaddleSlider(props: {
 
 function CourtSummary(props: {
   state: PongState;
+  score: PongState['score'];
   testId: string;
   controls: GameSimulationControls | undefined;
 }): JSX.Element {
-  const left = createMemo(() => props.state.score.left);
-  const right = createMemo(() => props.state.score.right);
   const live = createMemo(
     () =>
       props.state.phase === 'playing' &&
@@ -154,16 +152,18 @@ function CourtSummary(props: {
   );
   return (
     <VisuallyHidden>
-      <Show when={live()}>
-        <Text variant="inherit" testId={`${props.testId}-status`}>
-          {t`Keep the ball in play.`}
-        </Text>
-      </Show>
+      <Text
+        variant="inherit"
+        aria-hidden={!live()}
+        testId={live() ? `${props.testId}-status` : undefined}
+      >
+        {t`Keep the ball in play.`}
+      </Text>
       <Text variant="inherit" testId={`${props.testId}-score-left`}>
-        {t`Left ${left()}`}
+        {t`Left ${props.score.left}`}
       </Text>{' '}
       <Text variant="inherit" testId={`${props.testId}-score-right`}>
-        {t`Right ${right()}`}
+        {t`Right ${props.score.right}`}
       </Text>
     </VisuallyHidden>
   );
@@ -406,32 +406,6 @@ function courtInput(
   };
 }
 
-function Scoreline(props: {
-  score: PongState['score'];
-  testId: string;
-}): JSX.Element {
-  return (
-    <StackHorizontal
-      gap="md"
-      align="center"
-      justify="center"
-      paddingY="md"
-      aria-hidden
-      testId={`${props.testId}-scoreline`}
-    >
-      <H3 size="displayXl" numeral>
-        {props.score.left}
-      </H3>
-      <Text variant="rowTitle" tone="secondary">
-        –
-      </Text>
-      <H3 size="displayXl" numeral>
-        {props.score.right}
-      </H3>
-    </StackHorizontal>
-  );
-}
-
 function controlledSides(board: PongBoardViewProps): CourtSide[] {
   return (board.simulation?.sides ?? []).map((side) =>
     side === 'white' ? 'first' : 'second'
@@ -470,6 +444,19 @@ function useServe(props: PongSceneProps, enabled: () => boolean) {
   return () => (server() ? serve : undefined);
 }
 
+function useCourtFeedback(props: PongSceneProps) {
+  const status = useCourtStatus(props);
+  const statusData = createMemo(
+    () =>
+      status()
+        ? pongStatusStage(props.state, props.board.simulation)
+        : undefined,
+    { equals: (a, b) => a?.stage === b?.stage && a?.winner === b?.winner }
+  );
+  const countdown = createMemo(() => props.state.phase === 'countdown');
+  return { status, statusData, countdown };
+}
+
 function PongScene(props: PongSceneProps): JSX.Element {
   const instructionsId = createUniqueId();
   const mode = useLayoutMode();
@@ -477,7 +464,8 @@ function PongScene(props: PongSceneProps): JSX.Element {
   const enabled = createMemo(() =>
     canMovePaddles(props.board.simulation, props.state.phase)
   );
-  const status = useCourtStatus(props);
+  const { score, digits } = useCourtScore(() => props.state.score);
+  const { status, statusData, countdown } = useCourtFeedback(props);
   const display = useVariantDisplay(() => props.state);
   const paddles = courtPaddles(props);
   const ball = courtBall(props);
@@ -487,31 +475,21 @@ function PongScene(props: PongSceneProps): JSX.Element {
   return (
     <>
       <CourtSummary
+        score={score}
         state={props.state}
         testId={props.board.testId}
         controls={props.board.simulation}
       />
       <Show when={mode() !== 'wide' && portrait()}>
-        <Scoreline score={props.state.score} testId={props.board.testId} />
+        <Scoreline score={score} testId={props.board.testId} />
       </Show>
       <PaddleCourt
         onServe={serve()}
         activity={display()}
         status={status()}
-        statusData={
-          status()
-            ? pongStatusStage(props.state, props.board.simulation)
-            : undefined
-        }
-        touchHint={
-          mode() !== 'wide' && props.state.phase === 'countdown'
-            ? t`Drag`
-            : undefined
-        }
-        score={{
-          first: String(props.state.score.left),
-          second: String(props.state.score.right),
-        }}
+        statusData={statusData()}
+        touchHint={mode() !== 'wide' && countdown() ? t`Drag` : undefined}
+        score={digits()}
         scoreboard="short-landscape"
         sideLabels={labels()}
         halfControl={halfSlider(props, enabled)}

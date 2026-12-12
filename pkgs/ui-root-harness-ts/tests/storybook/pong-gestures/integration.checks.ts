@@ -141,3 +141,25 @@ test('storybook integration: pong-overhaul court refits after rotation, font and
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(drawing).toBeInViewport({ ratio: 0.99 });
 });
+
+for (const viewport of [
+  { width: 390, height: 844 },
+  { width: 844, height: 390 },
+  { width: 1440, height: 900 },
+]) {
+  test(`storybook integration: pong-overhaul point and serve preserve court bounds at ${viewport.width}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
+    await openPong(page, 'live-rally');
+    const court = page.getByRole('application', { name: 'Pong court' });
+    const drawing = court.locator('svg[data-testid$="-drawing"]');
+    const initial = await bounds(drawing);
+    const countdown = court.locator('[data-stage="countdown"]');
+    await page.keyboard.press('ArrowDown');
+    await expect(countdown).toBeVisible();
+    expect(await bounds(drawing)).toEqual(initial);
+    await expect(countdown).toBeHidden();
+    expect(await bounds(drawing)).toEqual(initial);
+  });
+}

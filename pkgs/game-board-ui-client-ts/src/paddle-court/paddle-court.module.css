@@ -183,6 +183,15 @@
   line-height: 1;
 }
 
+.feedback {
+  position: absolute;
+  inset: 0;
+  contain: strict;
+  pointer-events: none;
+}
+.status[hidden] {
+  display: none;
+}
 .status {
   position: absolute;
   inset: 24% 10%;
@@ -223,6 +232,7 @@
 }
 
 .serve {
+  pointer-events: auto;
   position: absolute;
   transform: translate(-50%, -50%);
   left: 50%;
