@@ -83,9 +83,31 @@ test('fresh runners install pinned tools without the stalled tool archive', () =
   const save = setup.steps.find(
     (step) => step.name === 'Save PR tool binaries'
   );
+  expect(save?.if).toContain("github.ref == 'refs/heads/main' &&");
   expect(restore?.with?.['path']).toBe(save?.with?.['path']);
   expect(restore?.with?.['key']).toContain("hashFiles('mise.toml')");
   expect(restore?.with?.['path']).not.toContain('opentofu');
   expectPrToolCacheContract(restore, install);
   expect(activate?.run).not.toContain('mise install $TOOLS');
+});
+
+test('one Nightly browser runner primes the shared PR tool archive on main', () => {
+  const root = join(import.meta.dirname, '../../../.github');
+  const nightly = requireRecord(
+    Bun.YAML.parse(
+      readFileSync(join(root, 'workflows/verify-nightly.yml'), 'utf8')
+    ),
+    'nightly'
+  );
+  const jobs = requireRecord(nightly['jobs'], 'nightly jobs');
+  const browser = requireRecord(jobs['verify-nightly-browser'], 'browser');
+  const tools = stepsIn(browser, 'browser').find(
+    (step) => step.uses === './.github/actions/setup'
+  )?.with?.['tools'];
+  expect(tools).toContain("github.job == 'verify-nightly-browser'");
+  expect(tools).toContain('strategy.job-index == 0');
+  expect(tools).toContain("github.ref == 'refs/heads/main'");
+  expect(tools).toContain(
+    "'bun node gitleaks actionlint zizmor ast-grep' || 'bun node'"
+  );
 });

@@ -17,8 +17,12 @@
   },
   "dependencies": {
     "@libs/game-session-shared-ts": "workspace:*",
+    "@libs/spaces-shared-ts": "workspace:*",
     "@pkgs/assert-root-shared-ts": "workspace:*",
+    "@pkgs/attribute-shared-ts": "workspace:*",
     "@pkgs/http-client-shared-ts": "workspace:*",
+    "@pkgs/message-shared-ts": "workspace:*",
+    "@pkgs/room-root-shared-ts": "workspace:*",
     "@pkgs/turn-game-shared-ts": "workspace:*",
     "zod": "catalog:"
   },

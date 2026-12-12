@@ -1,7 +1,7 @@
 import {
   applySokobanMove,
+  encodeSokobanAction,
   initialSokobanPosition,
-  SOKOBAN_ACTIONS,
   sokobanComplete,
 } from './sokoban-position';
 import {
@@ -64,7 +64,7 @@ function expandEntry(
     if (visits.has(key)) continue;
     visits.set(key, {
       parent: current.key,
-      action: SOKOBAN_ACTIONS[direction],
+      action: encodeSokobanAction(direction),
     });
     if (sokobanComplete(board, next.value))
       return { status: 'solved', actions: witness(visits, key) };
