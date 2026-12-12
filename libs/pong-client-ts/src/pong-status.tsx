@@ -4,8 +4,10 @@ import {
   type PongSide,
   type PongState,
 } from '@libs/pong-shared-ts/pong-state';
+import { pointValue } from '@libs/pong-shared-ts/pong-variant';
 import { t } from '@lingui/core/macro';
 import type { GameSimulationControls } from '@pkgs/turn-game-shared-ts/game-presentation';
+import { nextPointWins, variantTip } from './pong-variant';
 
 const config = pongConfig();
 
@@ -48,8 +50,15 @@ function serveStatus(state: PongState, viewer: PongServeViewer): string {
     return t`Serve in ${Math.ceil(state.countdown / config.tickRate)}`;
   const points = state.score.left + state.score.right;
   const scorer = points > 0 ? otherPongSide(state.servingToward) : null;
+  const value = pointValue(state);
+  const point =
+    scorer === null
+      ? variantTip(state)
+      : value === 1
+        ? t`${name(scorer)} scored`
+        : t`${name(scorer)} scored ${value}`;
   return [
-    scorer === null ? undefined : t`${name(scorer)} scored`,
+    point,
     matchPointLabel(state, scorer, name, own),
     t`Serve in ${Math.ceil(state.countdown / config.tickRate)}`,
   ]
@@ -63,6 +72,8 @@ function matchPointLabel(
   name: (side: PongSide) => string,
   own: PongSide | undefined
 ): string | undefined {
+  if (state.variant?.scoring === 'deuce')
+    return nextPointWins(state) ? t`Match point` : undefined;
   const near = (side: PongSide) =>
     state.targetScore > 1 && state.score[side] === state.targetScore - 1;
   if (!near('left') && !near('right')) return undefined;

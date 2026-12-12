@@ -20,7 +20,7 @@ export const pongGameClient = defineGameClient({
   settings: pongSettings,
   presentation: {
     name: () => t`Pong`,
-    ruleReminder: () => t`Each ball that gets past a paddle scores a point.`,
+    ruleReminder: () => t`Move your paddle up or down to return the ball.`,
     goal: () => t`Get the ball past the other paddle to score.`,
     canFlip: false,
     cues: pongCues,

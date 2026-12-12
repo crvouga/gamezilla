@@ -21,84 +21,6 @@ async function recordBoard(court: Locator, info: TestInfo, name: string) {
   );
 }
 
-async function pinch(page: Page, court: Locator) {
-  const rect = await bounds(court);
-  const x = rect.x + rect.width * 0.35;
-  const y = rect.y + rect.height * 0.4;
-  const session = await page.context().newCDPSession(page);
-  const touches = (radius: number) => [
-    { id: 1, x: x - radius, y },
-    { id: 2, x: x + radius, y },
-  ];
-  await session.send('Input.dispatchTouchEvent', {
-    type: 'touchStart',
-    touchPoints: touches(16),
-  });
-  for (const radius of [18, 20, 22, 24, 26, 28, 30, 32])
-    await session.send('Input.dispatchTouchEvent', {
-      type: 'touchMove',
-      touchPoints: touches(radius),
-    });
-  await session.send('Input.dispatchTouchEvent', {
-    type: 'touchEnd',
-    touchPoints: touches(32).slice(1),
-  });
-  await session.send('Input.dispatchTouchEvent', {
-    type: 'touchCancel',
-    touchPoints: [],
-  });
-  await session.detach();
-  return { x, y };
-}
-
-async function wheel(page: Page, court: Locator) {
-  const rect = await bounds(court);
-  const x = rect.x + rect.width * 0.35;
-  const y = rect.y + rect.height * 0.4;
-  await page.mouse.move(x, y);
-  await page.keyboard.down('Control');
-  await page.mouse.wheel(0, -210);
-  await page.keyboard.up('Control');
-  return { x, y };
-}
-
-async function inspect(page: Page, info: TestInfo, phone: boolean) {
-  await openPong(page, 'watching');
-  const court = page.getByRole('application', { name: 'Pong court' });
-  const drawing = court.locator('svg[data-testid$="-drawing"]');
-  const fit = await bounds(drawing);
-  await recordBoard(court, info, 'fit');
-  await court.getByRole('button', { name: 'Inspect court' }).click();
-  const anchor = phone ? await pinch(page, court) : await wheel(page, court);
-  await expect
-    .poll(async () => (await bounds(drawing)).width / fit.width)
-    .toBeGreaterThan(1.85);
-  const zoom = await bounds(drawing);
-  const scale = zoom.width / fit.width;
-  expect(
-    Math.abs((anchor.x - zoom.x) / scale - (anchor.x - fit.x))
-  ).toBeLessThan(3);
-  expect(
-    Math.abs((anchor.y - zoom.y) / scale - (anchor.y - fit.y))
-  ).toBeLessThan(3);
-  await page.mouse.move(anchor.x, anchor.y);
-  await page.mouse.down();
-  await page.mouse.move(fit.x + fit.width - 4, anchor.y, { steps: 12 });
-  await page.mouse.up();
-  expect(Math.abs((await bounds(drawing)).x - fit.x)).toBeLessThan(2);
-  await recordBoard(court, info, 'inspection');
-  const reset = court.getByRole('button', { name: 'Fit court' });
-  await reset.focus();
-  await page.keyboard.press('ArrowRight');
-  expect((await bounds(drawing)).x).toBeLessThan(fit.x);
-  await page.keyboard.press('Escape');
-  await expect(
-    court.getByRole('button', { name: 'Inspect court' })
-  ).toBeVisible();
-  expect((await bounds(drawing)).width).toBeCloseTo(fit.width, 0);
-  await expect(court.locator('[data-controlled="true"]')).toHaveCount(0);
-}
-
 async function steer(page: Page, info: TestInfo, reduced: boolean) {
   await page.emulateMedia({
     reducedMotion: reduced ? 'reduce' : 'no-preference',
@@ -108,9 +30,6 @@ async function steer(page: Page, info: TestInfo, reduced: boolean) {
   const paddle = court.locator(
     'rect[data-side="first"][data-controlled="true"]'
   );
-  await expect(
-    court.getByRole('button', { name: 'Inspect court' })
-  ).toHaveCount(0);
   const fit = await bounds(court);
   await recordBoard(court, info, 'released');
   const x = fit.x + fit.width / 4;
@@ -161,8 +80,19 @@ for (const viewport of [
       viewport,
       hasTouch: viewport.width === 390,
     });
-    test('inspect around the gesture and return to fit', ({ page }, info) =>
-      inspect(page, info, viewport.width === 390));
+    test('watching leaves browser gestures available and shows the whole court', async ({
+      page,
+    }) => {
+      await openPong(page, 'watching');
+      const court = page.getByRole('application', { name: 'Pong court' });
+      await expect(court).toHaveCSS('touch-action', 'auto');
+      await expect(court.getByRole('button')).toHaveCount(0);
+      const drawing = court.locator('svg[data-testid$="-drawing"]');
+      const before = await bounds(drawing);
+      await court.click();
+      expect(await bounds(drawing)).toEqual(before);
+      await expect(drawing).toBeInViewport({ ratio: 0.99 });
+    });
     test('name the controlled end before the serve', async ({ page }, info) => {
       await openPong(page, 'countdown');
       const court = page.getByRole('application', { name: 'Pong court' });
@@ -175,5 +105,61 @@ for (const viewport of [
       steer(page, info, false));
     test('steer with reduced motion', ({ page }, info) =>
       steer(page, info, true));
+  });
+}
+
+test('storybook integration: pong-overhaul court refits after rotation, font and score changes', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openPong(page, 'watching');
+  const court = page.getByRole('application', { name: 'Pong court' });
+  const drawing = court.locator('svg[data-testid$="-drawing"]');
+  await expect(page.locator('[data-board-fits="itself"]')).toHaveCount(1);
+  await page.setViewportSize({ width: 844, height: 390 });
+  const score = page.locator('[data-testid$="-court-score-first"]');
+  await expect(score).toBeVisible();
+  const initial = await bounds(drawing);
+  const oldScore = await bounds(score);
+  await score.evaluate((element) => {
+    element.textContent = '99';
+    if (element instanceof HTMLElement) element.style.fontSize = '32px';
+  });
+  const newScore = await bounds(score);
+  expect(newScore.height).toBeGreaterThan(oldScore.height);
+  expect(newScore.width).toBeGreaterThan(oldScore.width);
+  expect(newScore.y + newScore.height).toBeLessThanOrEqual(
+    (await bounds(drawing)).y
+  );
+  await expect(drawing).toBeInViewport({ ratio: 0.99 });
+  await page.setViewportSize({ width: 844, height: 350 });
+  await expect
+    .poll(async () => (await bounds(drawing)).height)
+    .toBeLessThan(initial.height);
+  await expect(score).toBeInViewport({ ratio: 0.99 });
+  await expect(drawing).toBeInViewport({ ratio: 0.99 });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(drawing).toBeInViewport({ ratio: 0.99 });
+});
+
+for (const viewport of [
+  { width: 390, height: 844 },
+  { width: 844, height: 390 },
+  { width: 1440, height: 900 },
+]) {
+  test(`storybook integration: pong-overhaul point and serve preserve court bounds at ${viewport.width}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
+    await openPong(page, 'live-rally');
+    const court = page.getByRole('application', { name: 'Pong court' });
+    const drawing = court.locator('svg[data-testid$="-drawing"]');
+    const initial = await bounds(drawing);
+    const countdown = court.locator('[data-stage="countdown"]');
+    await page.keyboard.press('ArrowDown');
+    await expect(countdown).toBeVisible();
+    expect(await bounds(drawing)).toEqual(initial);
+    await expect(countdown).toBeHidden();
+    expect(await bounds(drawing)).toEqual(initial);
   });
 }

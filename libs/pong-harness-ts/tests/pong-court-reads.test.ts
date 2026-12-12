@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test';
+import { frameEvidence } from '@libs/pong-harness-ts/pong-frame-report';
 import {
   establishPongLocalStage,
   holdPaddleUnlessFinished,
@@ -89,3 +90,18 @@ test('a local bot match starts with the normal target for the spectator join and
   await s.apply(establishPongLocalStage, { opponent: 'bot', stage: 'playing' });
   expect((await s.read(pongView)).targetScore).toBe(11);
 }, 60_000);
+
+test('court timing counts both prediction lead and a stalled display', () => {
+  const sample = { state: null, own: 'left', held: 0 } as const;
+  const evidence = frameEvidence({
+    tickRate: 60,
+    received: [{ at: 1000, tick: 0 }],
+    samples: [
+      { ...sample, at: 1000, tick: 3 },
+      { ...sample, at: 1050, tick: 3 },
+      { ...sample, at: 1200, tick: 3 },
+    ],
+    responses: [],
+  });
+  expect(evidence.courtAgeMs.map((point) => point.value)).toEqual([50, 0, 150]);
+});

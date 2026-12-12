@@ -1,19 +1,40 @@
 import type { SimulationCodec } from '@pkgs/turn-game-shared-ts/simulation';
 import type { PongConfig } from './pong-config';
 import type { PongPaddle, PongState } from './pong-state';
+import { otherPongSide } from './pong-state';
 import { isPongStateShape } from './pong-state-guard';
+import { pointValue, suddenDeathTarget, winsPointTarget } from './pong-variant';
 
 function scoresUnderTarget(state: PongState): boolean {
   return (
-    state.score.left < state.targetScore &&
-    state.score.right < state.targetScore
+    !winsPointTarget(state, 'left', state.score.left) &&
+    !winsPointTarget(state, 'right', state.score.right)
   );
 }
 
 function feedbackMatchesScore(state: PongState): boolean {
+  const { feedback, score, variant } = state;
+  if (feedback.serves > feedback.points + 1) return false;
+  const sum = score.left + score.right;
+  if (!variant) return sum === feedback.points;
+  if (
+    variant.best > feedback.paddles ||
+    (variant.curve !== 0 && !variant.rally)
+  )
+    return false;
+  if (variant.scoring !== 'rally') return sum === feedback.points;
+  return validBonus(state, sum - feedback.points);
+}
+
+function validBonus(state: PongState, bonus: number): boolean {
+  const { feedback, score } = state;
   return (
-    state.feedback.points === state.score.left + state.score.right &&
-    state.feedback.serves <= state.feedback.points + 1
+    bonus >= 0 &&
+    bonus <= feedback.points * 2 &&
+    bonus * 2 <= feedback.paddles &&
+    (state.phase === 'playing' ||
+      !feedback.points ||
+      score[otherPongSide(state.servingToward)] >= pointValue(state))
   );
 }
 
@@ -43,11 +64,21 @@ function countdownPhaseValid(state: PongState): boolean {
 
 function completedPhaseValid(state: PongState): boolean {
   const winner = state.winner;
+  if (!winner || state.countdown !== 0) return false;
+  const points = state.score[winner];
+  const other = state.score[otherPongSide(winner)];
+  if (state.variant?.scoring === 'deuce') {
+    return (
+      points <= suddenDeathTarget(state) &&
+      points > other &&
+      winsPointTarget(state, winner, points) &&
+      !winsPointTarget(state, winner, points - 1)
+    );
+  }
   return (
-    winner !== null &&
-    state.countdown === 0 &&
-    state.score[winner] === state.targetScore &&
-    state.score[winner === 'left' ? 'right' : 'left'] < state.targetScore
+    points >= state.targetScore &&
+    points - pointValue(state) < state.targetScore &&
+    other < state.targetScore
   );
 }
 
@@ -73,6 +104,15 @@ function canonical(state: PongState): PongState {
   const { ball, score, feedback } = state;
   return {
     targetScore: state.targetScore,
+    ...(state.variant && {
+      variant: {
+        spin: state.variant.spin,
+        scoring: state.variant.scoring,
+        curve: state.variant.curve,
+        rally: state.variant.rally,
+        best: state.variant.best,
+      },
+    }),
     phase: state.phase,
     countdown: state.countdown,
     servingToward: state.servingToward,
