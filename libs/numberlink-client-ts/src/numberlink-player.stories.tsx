@@ -246,8 +246,8 @@ const DENSE_PUZZLE: StoryPackPuzzle = {
 
 const LONG_LABEL_PUZZLE: StoryPackPuzzle = {
   ...PUZZLE,
-  title: 'Weather words',
-  description: 'Join each pair of matching words and fill every square.',
+  title: 'Three digits',
+  description: 'Join each pair of matching numbers and fill every square.',
 };
 
 /** Maximum dimensions retain the same real rules and interaction handlers. */

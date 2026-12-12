@@ -298,6 +298,10 @@ function updateTap(ctx: PointerContext, sample: PointerEvent, raw: Point) {
     session.origin = null;
 }
 
+function samePoint(a: Point, b: Point) {
+  return a.x === b.x && a.y === b.y;
+}
+
 function traceSample(
   ctx: PointerContext,
   sample: PointerEvent,
@@ -307,6 +311,7 @@ function traceSample(
   const raw = rawGridPoint(sample, box, props);
   const previous = session.previous;
   if (raw === null || previous === null) return;
+  if (samePoint(raw, previous)) return;
   updateTap(ctx, sample, raw);
   if (props.terrain?.hex) {
     const next = pathGridClamp(raw, props);
@@ -350,6 +355,16 @@ function moveTrace(ctx: PointerContext, event: PointerEvent): void {
   if (activePointer(ctx) !== null) traceSample(ctx, event, box);
 }
 
+function startingCell(ctx: PointerContext, event: PointerEvent, start: Point) {
+  const target = event.target;
+  if (!ctx.props.terrain?.hex && target instanceof Element) {
+    const tile = target.closest('[data-cell]');
+    if (tile && ctx.element()?.contains(tile))
+      return Number(tile.getAttribute('data-cell'));
+  }
+  return cellAt(ctx.props, start);
+}
+
 function beginTrace(ctx: PointerContext, event: PointerEvent): void {
   const { props, element, session } = ctx;
   if (
@@ -361,7 +376,7 @@ function beginTrace(ctx: PointerContext, event: PointerEvent): void {
   const clip = element()?.getBoundingClientRect();
   const start = gridPoint(event, clip, props);
   if (start === null) return;
-  const cell = cellAt(props, start);
+  const cell = startingCell(ctx, event, start);
   if (cell === null || (!props.editing && props.terrain?.holes.has(cell)))
     return;
   event.preventDefault();

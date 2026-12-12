@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test';
+import { decodeNumberlinkDefinition } from '@libs/numberlink-shared-ts/numberlink-definition';
 import { numberlinkPuzzleContent } from '@libs/numberlink-shared-ts/numberlink-puzzle-content';
 import { fireEvent } from '@solidjs/testing-library';
 import { createSignal, flush } from 'solid-js';
@@ -258,6 +259,69 @@ test('editing an earlier path keeps both SVG cables mounted when their order cha
     expect(path('pair-2')?.getAttribute('points')).toBe(
       '50,150 150,150 250,150'
     );
+  } finally {
+    f.view.unmount();
+  }
+});
+
+test('stepping through read-only snapshots cannot redraw or clear a pipe', () => {
+  const f = playerFixture();
+  try {
+    const empty = f.state();
+    f.pointer('pointerdown', 0);
+    f.pointer('pointerup', 2);
+    const joined = f.state();
+    f.pointer('pointerdown', 0);
+    f.pointer('pointermove', 1);
+    f.setDisabled(true);
+    f.setState(empty);
+    f.pointer('pointerup', 2);
+    for (const snapshot of [joined, empty, joined]) {
+      f.setState(snapshot);
+      const first = f.view.getByTestId('numberlink-board-cell-0');
+      f.pointer('pointerdown', 0);
+      f.pointer('pointerup', 0);
+      fireEvent.click(first);
+      for (const key of ['Enter', 'ArrowRight', 'Delete'])
+        fireEvent.keyDown(first, { key });
+      expect(f.state()).toBe(snapshot);
+      expect(f.board.querySelector('[data-path="pair-1"]') !== null).toBe(
+        snapshot === joined
+      );
+      expect(f.actions).toHaveLength(1);
+    }
+    f.setDisabled(false);
+    f.pointer('pointerdown', 0);
+    f.pointer('pointerup', 0);
+    expect(f.actions).toHaveLength(2);
+    expect(f.board.querySelector('[data-path="pair-1"]')).toBeNull();
+  } finally {
+    f.view.unmount();
+  }
+});
+
+test('pair labels allow an empty draft and require distinct numbers for play', () => {
+  const f = editorFixture();
+  try {
+    const input = f.view.getByRole('textbox', { name: 'Pair label' });
+    expect(input.getAttribute('inputmode')).toBe('numeric');
+    expect(input.getAttribute('maxlength')).toBe('3');
+    const edit = (value: string) => {
+      fireEvent.input(input, { target: { value } });
+      return decodeNumberlinkDefinition(f.definition()).valid;
+    };
+    expect(edit('A')).toBe(false);
+    expect(f.board().pairs[0]?.label).toBe('');
+    expect(edit('2')).toBe(false);
+    expect(edit('1x7')).toBe(true);
+    expect(f.board().pairs[0]?.label).toBe('17');
+    expect(edit('888')).toBe(true);
+    for (const i of [0, 2])
+      expect(
+        f.view
+          .getByTestId('numberlink-board-cell-' + i)
+          .getAttribute('aria-label')
+      ).toContain('endpoint 888');
   } finally {
     f.view.unmount();
   }
