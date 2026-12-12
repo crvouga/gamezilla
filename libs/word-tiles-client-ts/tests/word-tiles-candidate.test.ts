@@ -57,16 +57,6 @@ describe('the candidate', () => {
     expect(c.placed).toEqual([]);
     expect(candidateProposal(c)).toBeNull();
   });
-  test('a blank waits for its letter, which can change before submitting', () => {
-    let c = placeOn([h8], [98]);
-    expect(c.blankAt).toBe(h8);
-    expect(candidateProposal(c)).toBeNull();
-    c = assignBlank(c, 'E');
-    expect(candidateProposal(c)).toBe('play:h8=98E');
-    c = pressCell(c, h8);
-    c = assignBlank(pressCell(pressTile(c, 98), h8), 'O');
-    expect(candidateProposal(c)).toBe('play:h8=98O');
-  });
   test('two rack tiles pressed in turn swap places, without placing anything', () => {
     const c = pressTile(pressTile(newCandidate(START, HAND), 11), 69);
     expect(c.order.slice(0, 1)).toEqual([69]);
@@ -107,6 +97,47 @@ describe('the candidate', () => {
   });
 });
 
+describe('the blank chooser', () => {
+  test('a blank waits for its letter, which can change before submitting', () => {
+    let c = placeOn([h8], [98]);
+    expect(c.blankAt).toBe(h8);
+    expect(candidateProposal(c)).toBeNull();
+    c = assignBlank(c, 'E');
+    expect(candidateProposal(c)).toBe('play:h8=98E');
+    c = pressCell(c, h8);
+    c = assignBlank(pressCell(pressTile(c, 98), h8), 'O');
+    expect(candidateProposal(c)).toBe('play:h8=98O');
+  });
+  test('undoing a blank assignment reopens the chooser and blocks submission', () => {
+    const assigned = assignBlank(placeOn([h8], [98]), 'O');
+    const pending = undoEdit(assigned);
+    expect(pending.blankAt).toBe(h8);
+    expect(candidateProposal(pending)).toBeNull();
+
+    const cancelled = pressCell(pending, h8);
+    expect(cancelled.blankAt).toBeNull();
+    expect(cancelled.placed).toEqual([]);
+    expect(pressTile(cancelled, 98).selected).toBe(98);
+
+    const restoredPending = redoEdit(undoEdit(pending));
+    expect(restoredPending.blankAt).toBe(h8);
+    expect(candidateProposal(restoredPending)).toBeNull();
+    const restoredAssignment = redoEdit(restoredPending);
+    expect(restoredAssignment.blankAt).toBeNull();
+    expect(candidateProposal(restoredAssignment)).toBe('play:h8=98O');
+  });
+  test('undoing a blank assignment during an exchange blocks confirmation', () => {
+    const assigned = assignBlank(placeOn([h8], [98]), 'O');
+    const exchanging = pressTile(toggleExchange(assigned), 11);
+    expect(candidateProposal(exchanging)).toBe('swap:11');
+
+    const pending = undoEdit(undoEdit(exchanging));
+    expect(pending.blankAt).toBe(h8);
+    expect(pending.exchange).toEqual([11]);
+    expect(candidateProposal(pending)).toBeNull();
+  });
+});
+
 test('a rack drop swaps only held tiles and leaves the draft and its history intact', () => {
   const c = pressTile(placeOn([h8], [11]), 25);
   const swapped = swapRackTiles(c, 0, 69);
@@ -128,7 +159,9 @@ test('a drag moves a blank in one edit, preserving its assignment and restoring 
   const initial = assignBlank(placeOn([h8], [98]), 'Q');
   const moved = moveDraftTile(initial, 'h8', 'i8');
   expect(moved.placed).toEqual([{ cell: i8, tile: 98, assigned: 'Q' }]);
-  expect(undoEdit(moved).placed).toEqual(initial.placed);
+  const restored = undoEdit(moved);
+  expect(restored.placed).toEqual(initial.placed);
+  expect(restored.blankAt).toBeNull();
   expect(moveDraftTile(moved, 'i8', null).placed).toEqual([]);
   expect(pressTile(moved, 98).placed).toEqual([]);
 });
