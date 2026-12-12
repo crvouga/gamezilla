@@ -104,7 +104,11 @@ test('the serialized promotion installs no workspace and ships through one scrip
   expect(promote.steps.some((s) => s.run?.includes('scripts/promote.ts'))).toBe(
     true
   );
-  expect(promote.needs).toEqual(['release-build', 'release-data']);
+  expect(promote.needs).toEqual([
+    'release-integrity',
+    'release-build',
+    'release-data',
+  ]);
   expect(promote.if).toContain("outputs.mode == 'version'");
   expect(promote.if).toContain("needs.release-data.outputs.data == 'applied'");
 });
@@ -182,11 +186,20 @@ test('release data is published by one serialized job that every shipping job wa
   expect(build.steps.some((s) => s.run?.includes('deploy:local data'))).toBe(
     false
   );
-  for (const id of [
-    'release-promote',
-    'release-promote-migration',
-    'release-indexes',
-  ]) {
+  expect(deploy.jobs['release-data']?.needs).toEqual(['release-integrity']);
+  expect(deploy.jobs['release-build']?.needs).toBeUndefined();
+  for (const id of ['release-promote', 'release-promote-migration']) {
+    const job = present(deploy.jobs[id], 'deploy.jobs[id]');
+    expect(job.needs, id).toEqual([
+      'release-integrity',
+      'release-build',
+      'release-data',
+    ]);
+    expect(job.if, id).toContain(
+      "needs.release-data.outputs.data == 'applied'"
+    );
+  }
+  for (const id of ['release-indexes']) {
     const job = present(deploy.jobs[id], 'deploy.jobs[id]');
     expect(job.needs, id).toEqual(['release-build', 'release-data']);
     expect(job.if, id).toContain(
@@ -241,6 +254,7 @@ test('a build reports whether its data was published', () => {
 test('automated release jobs enforce factory-paused while rollback and recovery stay available', () => {
   for (const id of [
     'release-build',
+    'release-integrity',
     'release-data',
     'release-promote',
     'release-promote-migration',
