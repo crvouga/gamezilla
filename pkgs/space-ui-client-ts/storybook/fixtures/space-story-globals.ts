@@ -57,18 +57,23 @@ export const SPACE_STORY_PLAY_FIXTURE: Readonly<
   'word-tiles': 'wordTiles',
 };
 
+export type SpaceStoryBarAction = {
+  readonly name: string;
+  readonly enabled: boolean;
+};
+
 export function spaceStoryBarActions(
   viewpoint: SpaceStoryViewpoint
-): readonly string[] {
+): readonly SpaceStoryBarAction[] {
   const host = viewpoint.seat === 'host';
-  const leaves = !host && (!viewpoint.following || viewpoint.paused);
-  const stops = host && !viewpoint.following;
+  const held = viewpoint.following;
   return [
-    'People in this space',
-    ...(stops ? ['Space settings'] : []),
-    'Minimize space',
-    ...(stops ? ['Stop space'] : []),
-    ...(leaves ? ['Leave space'] : []),
+    { name: 'People in this space', enabled: true },
+    ...(host ? [{ name: 'Space settings', enabled: !held }] : []),
+    { name: 'Minimize space', enabled: true },
+    host
+      ? { name: 'Stop space', enabled: !held }
+      : { name: 'Leave space', enabled: !held || viewpoint.paused },
   ];
 }
 
@@ -77,10 +82,15 @@ export async function expectSpaceBarActions(
   viewpoint: SpaceStoryViewpoint
 ): Promise<void> {
   const bar = within(within(canvasElement).getByRole('banner'));
-  const names = spaceStoryBarActions(viewpoint);
-  for (const name of names)
-    await expect(bar.getByRole('button', { name })).toBeVisible();
+  const actions = spaceStoryBarActions(viewpoint);
+  for (const { name, enabled } of actions) {
+    const button = bar.getByRole('button', { name });
+    await expect(button).toBeVisible();
+    if (enabled) await expect(button).toBeEnabled();
+    else await expect(button).toBeDisabled();
+  }
   const buttons = bar.getAllByRole('button');
+  const names = actions.map((action) => action.name);
   const ending = names.slice(names.indexOf('Minimize space'));
   for (const [offset, name] of ending.entries())
     await expect(buttons.at(offset - ending.length)).toBe(

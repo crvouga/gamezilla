@@ -13,6 +13,7 @@ import {
 } from '@pkgs/game-ui-client-ts/game-session-layout';
 import { GameTurnPill } from '@pkgs/game-ui-client-ts/game-turn-pill';
 import { Plural, Trans } from '@pkgs/lingui-solid-client-ts/macro';
+import { useSpaceSessionStatus } from '@pkgs/space-ui-client-ts/space-shell';
 import { Badge } from '@pkgs/ui-root-client-ts/badge';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import {
@@ -38,6 +39,7 @@ import type {
   FramePlayProps,
 } from './game-session-screen-view';
 import { ReplayPrompt } from './session-coach';
+import { createRailCommands } from './use-rail-commands';
 
 export type FrameReviewHandlers = {
   readonly onSeek: (ply: number) => void;
@@ -98,9 +100,17 @@ function moveName(
     : t`Move ${ply} · ${move}, ${side}`;
 }
 
+function useMovesLayout(): () => 'turn' | 'table' {
+  const session = useSpaceSessionStatus();
+  const rail = createRailCommands();
+  return () =>
+    session?.readOnly === true && !rail.inline() ? 'turn' : 'table';
+}
+
 function RecordMoves(
   props: RecordProps & { readonly onSelect: (ply: number) => void }
 ): JSX.Element {
+  const layout = useMovesLayout();
   const first = createMemo(() => firstListed(props.record));
   const moves = createMemo((): readonly GameMoveListEntry[] =>
     props.record.moves.slice(first()).map((label, index) => {
@@ -118,7 +128,7 @@ function RecordMoves(
   );
   return (
     <GameMoveList
-      layout="table"
+      layout={layout()}
       aria-label={t`Moves played`}
       perTurn={1}
       current={props.record.displayedPly}

@@ -1,0 +1,4 @@
+{
+  "summary": "Sign-in and identity refresh pushes named no tables, so every device of that person reloaded every query on their topic, and later pushes queued behind the reload.",
+  "regressionTest": "libs/auth-server-ts/tests/identity-change-push.test.ts"
+}

@@ -35,6 +35,8 @@ const STORY_THEME_LABELS: Readonly<Record<string, string>> = {
   discoveredAttack: 'Discovered attack',
   endgame: 'Endgame',
   middlegame: 'Middlegame',
+  kingsideAttack: 'Kingside attack',
+  veryLong: 'Very long',
 };
 
 const storyThemeLabel = (theme: string): string =>

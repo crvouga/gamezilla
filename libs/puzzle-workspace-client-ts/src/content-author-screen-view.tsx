@@ -311,6 +311,34 @@ function ReturnToPuzzles(props: {
   );
 }
 
+function AuthorDenied(props: {
+  denial: DenialView;
+  onReturnToLibrary: () => void;
+}): JSX.Element {
+  const { t } = useLingui();
+  return (
+    <Show
+      when={props.denial.action === undefined}
+      fallback={
+        <StackVertical gap="lg" align="center">
+          <DenialSurfaceView denial={props.denial} />
+          <ReturnToPuzzles onReturnToLibrary={props.onReturnToLibrary} />
+        </StackVertical>
+      }
+    >
+      <DenialSurfaceView
+        denial={{
+          ...props.denial,
+          action: {
+            label: t`Return to puzzles`,
+            onPress: () => props.onReturnToLibrary(),
+          },
+        }}
+      />
+    </Show>
+  );
+}
+
 function AuthorUnavailable(props: {
   gone: boolean;
   onReturnToLibrary: () => void;
@@ -361,10 +389,10 @@ export function ContentAuthorScreenView(
       </Match>
       <Match when={props.denial}>
         {(denial) => (
-          <StackVertical gap="lg" align="center">
-            <DenialSurfaceView denial={denial()} />
-            <ReturnToPuzzles onReturnToLibrary={props.onReturnToLibrary} />
-          </StackVertical>
+          <AuthorDenied
+            denial={denial()}
+            onReturnToLibrary={props.onReturnToLibrary}
+          />
         )}
       </Match>
       <Match when={props.status === 'ready'}>

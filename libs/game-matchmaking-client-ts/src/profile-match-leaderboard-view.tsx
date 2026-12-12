@@ -8,7 +8,6 @@ import {
 import { Badge } from '@pkgs/ui-root-client-ts/badge';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { EmptyState } from '@pkgs/ui-root-client-ts/empty-state';
-import { ErrorState } from '@pkgs/ui-root-client-ts/error-state';
 import { TournamentsArt } from '@pkgs/ui-root-client-ts/illustration';
 import { MenuRow } from '@pkgs/ui-root-client-ts/menu-row';
 import { Select } from '@pkgs/ui-root-client-ts/select';
@@ -17,6 +16,7 @@ import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { Text } from '@pkgs/ui-root-client-ts/text';
 import type { JSX } from '@solidjs/web';
 import { createSignal, For, Match, Show, Switch } from 'solid-js';
+import { MatchResultsNotDownloaded } from './match-results-not-downloaded';
 import { MatchLeaderboardPlaceholder } from './profile-match-placeholders';
 import { SavedResultsCaption } from './saved-results-caption';
 
@@ -169,11 +169,9 @@ export function ProfileMatchLeaderboardView(props: {
           sync === 'downloading' ? (
             <MatchLeaderboardPlaceholder />
           ) : (
-            <ErrorState
-              variant="compact"
-              title={<Trans>Your results aren’t on this device yet</Trans>}
-              body={<Trans>Check your connection and try again.</Trans>}
-              retry={{ onClick: () => props.onRetry() }}
+            <MatchResultsNotDownloaded
+              sync={sync}
+              onRetry={() => props.onRetry()}
             />
           ),
         denied: () => (

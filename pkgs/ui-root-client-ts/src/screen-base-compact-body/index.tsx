@@ -1,8 +1,5 @@
-import { spaceSize } from '@pkgs/ui-root-shared-ts/scale';
-import { controlSize } from '@pkgs/ui-root-shared-ts/sizes';
 import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
-import { useAppFrameDockedPill } from '../app-frame-chrome/index';
 import {
   ContentEdgePaddingProvider,
   CONTENT_EDGE_PADDING_STEP as SCREEN_BODY_PADDING_STEP,
@@ -27,8 +24,6 @@ import { ScreenLargeTitle } from '../screen-large-title/index';
 import { createScreenSlot } from '../screen-slot';
 import { ScrollView } from '../scroll-view/index';
 import type { ScreenTitleScrollProps } from '../use-screen-title-scroll';
-
-const DOCKED_PILL_CLEARANCE = controlSize.md + spaceSize.xs;
 
 export type ScreenBaseCompactBodyProps = {
   scroll: boolean;
@@ -163,15 +158,12 @@ export function ScreenBaseCompactBody(
 ): JSX.Element {
   const footer = createScreenSlot(() => props.footer);
   const bottomBar = createScreenSlot(() => props.bottomBar);
-  const dockedPill = useAppFrameDockedPill();
-  const actionBottomInset = (): number =>
-    props.primaryActionBottomInset + (dockedPill() ? DOCKED_PILL_CLEARANCE : 0);
   return (
     <div class="box flex-1 min-h-0 relative">
       <FloatingActionClearanceProvider
         clearance={
           primaryActionVisible(props.primary)
-            ? floatingActionClearance(actionBottomInset())
+            ? floatingActionClearance(props.primaryActionBottomInset)
             : 0
         }
       >
@@ -199,7 +191,7 @@ export function ScreenBaseCompactBody(
       </Show>
       <Show when={primaryActionVisible(props.primary) ? props.primary : null}>
         {(primary) => (
-          <FloatingActionHost extraBottomInset={actionBottomInset()}>
+          <FloatingActionHost extraBottomInset={props.primaryActionBottomInset}>
             <ScreenBasePrimaryFab render={primary()} />
           </FloatingActionHost>
         )}

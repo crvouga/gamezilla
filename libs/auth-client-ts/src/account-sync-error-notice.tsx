@@ -1,3 +1,4 @@
+import { MenuSectionContent } from '@pkgs/ui-root-client-ts/menu-section';
 import { Notice } from '@pkgs/ui-root-client-ts/notice';
 import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
@@ -14,7 +15,9 @@ export function AccountSyncErrorNotice(props: {
 }): JSX.Element {
   return (
     <Show when={props.failed}>
-      <Notice tone="warning">{props.children}</Notice>
+      <MenuSectionContent>
+        <Notice tone="warning">{props.children}</Notice>
+      </MenuSectionContent>
     </Show>
   );
 }

@@ -1,29 +1,25 @@
 import { t } from '@lingui/core/macro';
+import paint from '@pkgs/game-ui-client-ts/game-tile/game-tile.module.css';
 import { createMediaQuery } from '@pkgs/ui-root-client-ts/media-query';
 import { observeElementResize } from '@pkgs/ui-root-client-ts/observe-element-resize';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
-import { P } from '@pkgs/ui-root-client-ts/text';
+import { useUiCue } from '@pkgs/ui-root-client-ts/theme-context';
+import { VisuallyHidden } from '@pkgs/ui-root-client-ts/visually-hidden';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
 import {
   createEffect,
   createMemo,
   createSignal,
-  onSettled,
-  type Setter,
   Show,
   untrack,
 } from 'solid-js';
 import { cellGridStep } from '../cell-grid-board/index';
 import styles from './word-tile-board.module.css';
 import { BoardRows } from './word-tile-cell';
-import {
-  bindWordNavigation,
-  WordTileViewControls,
-} from './word-tile-navigation';
-import { WordTileOverview } from './word-tile-overview';
+import { startTileMove } from './word-tile-drag';
+import { bindWordPointers } from './word-tile-navigation';
 import { WordTileSquareDetails } from './word-tile-square-details';
-import { WordTileViewMenu } from './word-tile-view-menu';
 
 export type WordTileSquare = 'DL' | 'TL' | 'DW' | 'TW' | 'start';
 export type WordTileCellState = 'empty' | 'committed' | 'tentative' | 'recent';
@@ -84,9 +80,8 @@ function createStableCells(
 }
 
 export type WordTileBoardProps = {
-  /** Locator mode shows the whole board; activation chooses a location, never a move. */
+  readonly onMoveTile?: (source: string, destination: string | null) => void;
   readonly dropBoardId?: string | undefined;
-  readonly purpose?: 'placement' | 'locator';
   /** Compact fitted board leaves room for rack and puzzle actions; enlarged cells stay full size. */
   readonly measure?: 'full' | 'compact';
   readonly label: string;
@@ -102,6 +97,8 @@ export type WordTileBoardProps = {
   /** Whether pressing a square changes anything; a press that does nothing makes no sound. */
   readonly canActivate?: ((id: string) => boolean) | undefined;
   readonly describedBy?: string | undefined;
+  /** A board nobody here can play on opens fitted on phones, so it never becomes a scroll area with nothing to focus. */
+  readonly readOnly?: boolean | undefined;
 };
 
 function focusCell(root: HTMLDivElement | undefined, index: number): void {
@@ -114,13 +111,6 @@ function focusCell(root: HTMLDivElement | undefined, index: number): void {
     inline: 'nearest',
     behavior: 'instant',
   });
-}
-
-function focusCellWhenSettled(
-  root: () => HTMLDivElement | undefined,
-  index: number
-): void {
-  onSettled(() => focusCell(root(), index));
 }
 
 function boardKeyboard(
@@ -143,8 +133,9 @@ function createPrecisionCenter(
   root: () => HTMLDivElement | undefined,
   enlarged: () => boolean,
   focusIndex: () => number
-): (index?: number) => void {
-  const center = (index: number = focusIndex()): void => {
+): void {
+  const center = (): void => {
+    const index = focusIndex();
     const element = viewport();
     if (!element || !enlarged()) return;
     const cell = root()?.querySelector<HTMLElement>(`[data-index="${index}"]`);
@@ -175,87 +166,6 @@ function createPrecisionCenter(
       return observeElementResize(element, fit);
     }
   );
-  return center;
-}
-
-type BoardView = {
-  readonly compact: () => boolean;
-  readonly zoomed: () => boolean;
-  readonly enlarged: () => boolean;
-  readonly cells: () => readonly WordTileBoardCell[];
-  readonly viewport: () => HTMLDivElement | undefined;
-  readonly label: () => string;
-  readonly detail: () => string | undefined;
-  readonly resize: (enlarged: boolean) => void;
-  readonly locate: (id: string) => void;
-};
-
-function BoardOverview(props: {
-  board: WordTileBoardProps;
-  view: BoardView;
-  details?: boolean;
-}): JSX.Element {
-  return (
-    <WordTileOverview
-      board={props.board}
-      cells={props.view.cells}
-      viewport={props.view.viewport}
-      details={
-        props.details === true ? (
-          <WordTileSquareDetails
-            testId={props.board.testId}
-            label={props.view.label()}
-            detail={props.view.detail()}
-          />
-        ) : undefined
-      }
-      locator={(onChoose) => (
-        <WordTileLocator
-          {...props.board}
-          purpose="locator"
-          testId={`${props.board.testId}-map`}
-          label={t`Whole board locator`}
-          cells={props.view.cells().map((cell) => ({ ...cell, enabled: true }))}
-          onActivate={onChoose}
-        />
-      )}
-      onLocate={props.view.locate}
-    />
-  );
-}
-
-function BoardViewMenu(props: {
-  board: WordTileBoardProps;
-  view: BoardView;
-  open: boolean;
-  onOpen: () => void;
-  onClose: () => void;
-}): JSX.Element {
-  return (
-    <WordTileViewMenu
-      testId={props.board.testId}
-      position={props.view.label()}
-      detail={props.view.detail()}
-      open={props.open}
-      onOpen={props.onOpen}
-      onClose={props.onClose}
-    >
-      <StackVertical gap="md">
-        <WordTileViewControls
-          enlarged={props.view.zoomed()}
-          onChange={props.view.resize}
-        />
-        <Show
-          when={props.view.enlarged()}
-          fallback={
-            <P variant="caption">{t`Enlarge the board to move around it by area or find a square.`}</P>
-          }
-        >
-          <BoardOverview board={props.board} view={props.view} />
-        </Show>
-      </StackVertical>
-    </WordTileViewMenu>
-  );
 }
 
 function createFocusState(props: WordTileBoardProps) {
@@ -264,52 +174,10 @@ function createFocusState(props: WordTileBoardProps) {
   return { focusIndex, setFocusIndex };
 }
 
-function createSizeState(props: WordTileBoardProps) {
-  const compact = createMediaQuery('(max-width: 639px)');
-  const [choice, setEnlarged] = createSignal<boolean>();
-  const enlarged = () => props.purpose !== 'locator' && (choice() ?? compact());
-  return { compact, enlarged, setEnlarged };
-}
-
-function createBoardNavigation(
-  props: WordTileBoardProps,
-  viewport: () => HTMLDivElement | undefined,
-  root: () => HTMLDivElement | undefined,
-  setCustomZoom: Setter<boolean>
-): { readonly reset: () => void } {
-  let navigation: ReturnType<typeof bindWordNavigation> | undefined;
-  createEffect(viewport, (clip) => {
-    const element = root();
-    if (!clip || !element || props.purpose === 'locator') return undefined;
-    const bound = bindWordNavigation(clip, element, setCustomZoom);
-    navigation = bound;
-    return () => bound.dispose();
-  });
-  return { reset: () => navigation?.reset() };
-}
-
-function createLocate(
-  cells: () => readonly WordTileBoardCell[],
-  viewing: () => boolean,
-  setViewing: Setter<boolean>,
-  show: (index: number) => void
-): (id: string) => void {
-  return (id) => {
-    const index = cells().findIndex((cell) => cell.id === id);
-    if (index < 0) return;
-    if (!viewing()) {
-      show(index);
-      return;
-    }
-    setViewing(false);
-    onSettled(() => show(index));
-  };
-}
-
 function createBoardView(props: WordTileBoardProps) {
   const { focusIndex, setFocusIndex } = createFocusState(props);
-  const { compact, enlarged, setEnlarged } = createSizeState(props);
-  const [viewing, setViewing] = createSignal(false);
+  const compact = createMediaQuery('(max-width: 639px)');
+  const enlarged = () => compact() && !props.readOnly;
   const cells = createStableCells(() => props.cells);
   let element: HTMLDivElement | undefined;
   const root = (): HTMLDivElement | undefined => element;
@@ -317,34 +185,26 @@ function createBoardView(props: WordTileBoardProps) {
     element = value;
   };
   const [viewport, setViewport] = createSignal<HTMLDivElement>();
-  const [customZoom, setCustomZoom] = createSignal(false);
-  const navigation = createBoardNavigation(
-    props,
-    viewport,
-    root,
-    setCustomZoom
+  const cue = useUiCue();
+  createEffect(
+    () =>
+      !props.readOnly && props.dropBoardId && props.onMoveTile
+        ? viewport()
+        : undefined,
+    (clip) => {
+      const board = root();
+      if (!clip || !board) return undefined;
+      return bindWordPointers(clip, (event) =>
+        startTileMove(board, event, { board: props, cue })
+      );
+    }
   );
-  const center = createPrecisionCenter(viewport, root, enlarged, focusIndex);
-  const show = (index: number): void => {
-    setFocusIndex(index);
-    focusCell(root(), index);
-    center(index);
-  };
-  const view: BoardView = {
-    compact,
+  createPrecisionCenter(viewport, root, enlarged, focusIndex);
+  const view = {
     enlarged,
-    zoomed: () => enlarged() || customZoom(),
     cells,
-    viewport,
     label: () => cells()[focusIndex()]?.label ?? '',
     detail: () => cells()[focusIndex()]?.detail,
-    resize: (value) => {
-      navigation.reset();
-      setViewing(false);
-      setEnlarged(value);
-      focusCellWhenSettled(root, focusIndex());
-    },
-    locate: createLocate(cells, viewing, setViewing, show),
   };
   const onKey = boardKeyboard(props, (next) => {
     setFocusIndex(next);
@@ -356,8 +216,6 @@ function createBoardView(props: WordTileBoardProps) {
     setFocusIndex,
     setRoot,
     setViewport,
-    viewing,
-    setViewing,
     onKey,
   };
 }
@@ -367,13 +225,12 @@ type BoardState = ReturnType<typeof createBoardView>;
 function BoardViewport(props: {
   board: WordTileBoardProps;
   state: BoardState;
-  placement: boolean;
+
   measure: 'full' | 'compact';
 }): JSX.Element {
-  const view = (): BoardView => props.state.view;
+  const view = () => props.state.view;
   return (
     <div
-      data-navigable={String(props.placement)}
       ref={props.state.setViewport}
       class={styles['viewport']}
       data-enlarged={String(view().enlarged())}
@@ -382,15 +239,25 @@ function BoardViewport(props: {
       aria-label={t`Scrollable word board`}
     >
       <div
-        data-drop-board={props.placement ? props.board.dropBoardId : undefined}
+        data-drop-board={
+          props.board.readOnly ? undefined : props.board.dropBoardId
+        }
         ref={props.state.setRoot}
-        class={styles['board']}
+        class={`${styles['board']} ${paint['wordSurface']}`}
         data-game-surface="word-tiles"
         data-measure={props.measure}
         data-enlarged={String(view().enlarged())}
         role="group"
         aria-label={props.board.label}
-        aria-describedby={props.board.describedBy}
+        aria-describedby={
+          !props.board.readOnly &&
+          props.board.dropBoardId &&
+          props.board.onMoveTile
+            ? [props.board.describedBy, props.board.testId + '-gestures']
+                .filter(Boolean)
+                .join(' ')
+            : props.board.describedBy
+        }
         data-testid={props.board.testId}
         {...dataAttrs({ component: 'WordTileBoard' })}
         style={{ '--word-tile-columns': props.board.columnLabels.length }}
@@ -408,77 +275,30 @@ function BoardViewport(props: {
   );
 }
 
-function WordTileLocator(props: WordTileBoardProps): JSX.Element {
-  const state = createBoardView(props);
-  return (
-    <StackVertical gap="none">
-      <P role="status">{state.view.label()}</P>
-      <div class={styles['precision']} data-view-menu="false">
-        <BoardViewport
-          board={props}
-          state={state}
-          placement={false}
-          measure={props.measure ?? 'full'}
-        />
-      </div>
-    </StackVertical>
-  );
-}
-
-/**
- * A word-game board: a labelled grid of square buttons under column and row
- * headers. Empty squares print their bonus; tiles show their letter and
- * value, a tentative tile dashed and a last-turn tile ringed (each also in
- * its label, so colour never carries a state alone). One cell is the tab
- * stop; arrow keys move, Home / End go to a row's ends, Enter or Space
- * activates. Phones start with precision cells, and keep Fit, Enlarge and a
- * whole-board region navigator behind one Board tools button under the board;
- * wider screens start fitted, with Fit and Enlarge beside the board. An
- * explicit view choice persists across resizing.
- */
+/** The full grid fits on desktop. Phones scroll native-size cells with sticky coordinates. */
 export function WordTileBoard(props: WordTileBoardProps): JSX.Element {
   const state = createBoardView(props);
-  const { view } = state;
-  const placement = () => props.purpose !== 'locator';
-  const measure = () => props.measure ?? 'full';
   return (
     <StackVertical gap="none">
-      <Show when={placement() && !view.compact()}>
-        <WordTileViewControls enlarged={view.zoomed()} onChange={view.resize} />
+      <Show when={!props.readOnly && props.dropBoardId && props.onMoveTile}>
+        <VisuallyHidden>
+          <span
+            id={props.testId + '-gestures'}
+          >{t`Drag a tentative tile to move it or tap its rack slot to return it.`}</span>
+        </VisuallyHidden>
       </Show>
-      <Show when={!placement()}>
-        <P role="status">{view.label()}</P>
-      </Show>
-      <div
-        class={styles['precision']}
-        data-view-menu={String(placement() && view.compact())}
-      >
+      <div class={styles['precision']}>
         <BoardViewport
           board={props}
           state={state}
-          placement={placement()}
-          measure={measure()}
+          measure={props.measure ?? 'full'}
         />
-        <Show when={view.enlarged() && !view.compact()}>
-          <BoardOverview board={props} view={view} details />
-        </Show>
-        <Show when={placement() && view.compact()}>
-          <BoardViewMenu
-            board={props}
-            view={view}
-            open={state.viewing()}
-            onOpen={() => state.setViewing(true)}
-            onClose={() => state.setViewing(false)}
-          />
-        </Show>
-      </div>
-      <Show when={placement() && !view.compact() && !view.enlarged()}>
         <WordTileSquareDetails
           testId={props.testId}
-          label={view.label()}
-          detail={view.detail()}
+          label={state.view.label()}
+          detail={state.view.detail()}
         />
-      </Show>
+      </div>
     </StackVertical>
   );
 }

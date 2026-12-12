@@ -2,33 +2,26 @@ import {
   BOARD_CONTROLS_EXCLUDE,
   boardArgs,
   type GameTableStory,
-  renderGameTable,
 } from '@libs/game-session-client-ts/game-frame-table.example';
 import {
-  decodePosition,
   encodePosition,
   newPosition,
   type WordTilesPosition,
 } from '@libs/word-tiles-shared-ts/word-tiles-position';
-import { seatSides } from '@libs/word-tiles-shared-ts/word-tiles-ruleset';
-import type { GameFrameBoardProps } from '@pkgs/turn-game-shared-ts/game-frame';
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
 import { expectBlankTargets } from './word-tiles-blank-geometry.example';
+import { WordTilesBoardView } from './word-tiles-board-view';
 import {
-  createWordTilesSession,
-  WordTilesBoardView,
-  type WordTilesBoardViewProps,
-} from './word-tiles-board-view';
-import {
+  boardWith,
   CAT_AND_TOE,
+  CAT_AND_TOE_MOVES,
   STORY_LEXICON,
   STORY_LEXICON_KEY,
+  TWO_BINGOS,
+  TWO_BINGOS_MOVES,
 } from './word-tiles-board-view.example';
 import { checkEnlargedCoordinates } from './word-tiles-coordinate.example';
-import { findAndPlace } from './word-tiles-find-square.example';
-import { wordTilesFrame } from './word-tiles-frame';
-import { wordTilesGameClient } from './word-tiles-game-client';
 import {
   checkCatStatusGeometry,
   checkExchangeGeometry,
@@ -36,7 +29,7 @@ import {
 } from './word-tiles-geometry.example';
 import { matchJourney } from './word-tiles-match-journey.example';
 import { expectPrecisionDefault } from './word-tiles-precision.example';
-import { enlargeBoard } from './word-tiles-view.example';
+import { renderWordTilesTable } from './word-tiles-table.example';
 
 function table(changes: Partial<WordTilesPosition> = {}): string {
   return encodePosition({ ...newPosition(2, STORY_LEXICON_KEY), ...changes });
@@ -46,55 +39,26 @@ const RACK = '11,0,82,98,25,77,69';
 const LATER_RACK = '59,17,70,80,36,53,99';
 const MID_GAME = table({
   board: CAT_AND_TOE,
-  scores: [10, 3],
+  scores: [10, 4],
   bag: 81,
 });
-
-function renderTable(
-  args: WordTilesBoardViewProps & { readonly moves?: readonly string[] },
-  context: {
-    readonly parameters: Readonly<Record<string, unknown>> & {
-      readonly table?: GameTableStory;
-    };
-  }
-) {
-  const seats = decodePosition(args.position)?.seats ?? 2;
-  const presentation = {
-    ...wordTilesGameClient.presentation,
-    frame: {
-      ...wordTilesFrame(seats),
-      createBoard: (board: GameFrameBoardProps) =>
-        createWordTilesSession(board, {
-          lexicon: {
-            state: () => args.lexicon,
-            retry: () => args.onRetryLexicon(),
-          },
-          random: () => args.random(),
-        }),
-    },
-  };
-  return renderGameTable(presentation, seatSides(seats), args, {
-    parameters: {
-      ...context.parameters,
-      table: {
-        ...context.parameters.table,
-        get turn() {
-          return seatSides(seats)[decodePosition(args.position)?.turn ?? 0];
-        },
-        get moves() {
-          return args.moves ?? context.parameters.table?.moves;
-        },
-      },
-    },
-  });
-}
+const MID_GAME_TABLE = {
+  table: { turn: 'white', moves: CAT_AND_TOE_MOVES } satisfies GameTableStory,
+};
+const WATCHING_RED = {
+  table: {
+    viewer: null,
+    turn: 'red',
+    moves: CAT_AND_TOE_MOVES,
+  } satisfies GameTableStory,
+};
 
 const meta = {
   id: 'screens-games-word-tiles-board',
   title: 'Screens/Space/Boards/Word Tiles/Board',
   component: WordTilesBoardView,
   tags: ['autodocs'],
-  render: (args, context) => renderTable(args, context),
+  render: (args, context) => renderWordTilesTable(args, context),
   parameters: {
     appRouter: true,
     controls: {
@@ -122,26 +86,25 @@ export const Opening: Story = {
 
 /** A live authority fixture for native input, scoring and turn settlement. */
 export const TwoPlayerMatch: Story = {
-  render: (args, context) => renderTable(matchJourney(args), context),
+  render: (args, context) => renderWordTilesTable(matchJourney(args), context),
 };
 
 /** Three players use the same production board and authority as two players. */
 export const ThreePlayerMatch: Story = {
   args: { position: encodePosition(newPosition(3, STORY_LEXICON_KEY)) },
-  render: (args, context) => renderTable(matchJourney(args), context),
+  render: (args, context) => renderWordTilesTable(matchJourney(args), context),
 };
 
 /** Four players retain private racks while the accepted move updates every score. */
 export const FourPlayerMatch: Story = {
   args: { position: encodePosition(newPosition(4, STORY_LEXICON_KEY)) },
-  render: (args, context) => renderTable(matchJourney(args), context),
-  play: async ({ canvasElement }) =>
-    findAndPlace(canvasElement, 'game-session-board'),
+  render: (args, context) => renderWordTilesTable(matchJourney(args), context),
 };
 
 /** Mid-game on the person's turn: words on the board, a fresh rack. */
 export const YourTurn: Story = {
   args: { position: MID_GAME, hand: LATER_RACK, lastAction: 'play:i9O.i10E' },
+  parameters: MID_GAME_TABLE,
   play: async ({ canvasElement }) => {
     const board = within(canvasElement);
     await expect(
@@ -158,17 +121,34 @@ export const YourTurn: Story = {
 /** Teal is playing: the rack shows, but nothing can be sent. */
 export const WaitingForOpponent: Story = {
   args: {
-    position: table({ board: CAT_AND_TOE, scores: [10, 3], turn: 1 }),
+    position: table({
+      board: CAT_AND_TOE,
+      scores: [10, 4],
+      bag: 81,
+      turn: 1,
+      scoreless: 1,
+    }),
     hand: LATER_RACK,
     interactive: false,
   },
-  parameters: { table: { turn: 'black' } satisfies GameTableStory },
+  parameters: {
+    table: {
+      turn: 'black',
+      moves: [...CAT_AND_TOE_MOVES, 'pass'],
+    } satisfies GameTableStory,
+  },
 };
 
 /** A watcher sees the board and is told racks stay private. */
 export const Watching: Story = {
   args: { position: MID_GAME, hand: null, interactive: false },
-  parameters: { table: { viewer: null, turn: 'white' } },
+  parameters: {
+    table: {
+      viewer: null,
+      turn: 'white',
+      moves: CAT_AND_TOE_MOVES,
+    } satisfies GameTableStory,
+  },
 };
 
 /** The word list would not load here: the board offers loading it again. */
@@ -181,20 +161,16 @@ export const WordListUnavailable: Story = {
   },
 };
 
-/** Three seats: the third player's turn with all scores and rack counts visible. */
+/** Three seats after two bingos: the third player's turn, with three-digit scores and every rack count beside them. */
 export const ThreePlayers: Story = {
-  args: {
-    position: encodePosition({
-      ...newPosition(3, STORY_LEXICON_KEY),
-      board: CAT_AND_TOE,
-      scores: [10, 3, 0],
-      bag: 74,
-      turn: 2,
-    }),
-    hand: null,
-    interactive: false,
+  args: { position: TWO_BINGOS, hand: null, interactive: false },
+  parameters: {
+    table: {
+      viewer: null,
+      turn: 'red',
+      moves: TWO_BINGOS_MOVES,
+    } satisfies GameTableStory,
   },
-  parameters: { table: { viewer: null, turn: 'red' } },
 };
 
 /** Four seats: every rack's count beside its seat, one board between them. */
@@ -203,33 +179,37 @@ export const FourPlayers: Story = {
     position: encodePosition({
       ...newPosition(4, STORY_LEXICON_KEY),
       board: CAT_AND_TOE,
-      scores: [10, 3, 0, 0],
+      scores: [10, 4, 0, 0],
       bag: 67,
       turn: 2,
     }),
     hand: null,
     interactive: false,
   },
-  parameters: { table: { viewer: null, turn: 'red' } },
+  parameters: WATCHING_RED,
 };
 
-/** Amber used the last tile with the bag empty: the game is over. */
+/** Amber played her last tile with the bag empty: the game is over, and Teal's two tiles count against Teal and go to Amber. */
 export const GameOver: Story = {
   args: {
     position: table({
-      board: CAT_AND_TOE,
-      scores: [187, 154],
+      board: boardWith([
+        { from: 'g8', letters: 'CATS' },
+        { from: 'i8', letters: 'TOE', down: true },
+      ]),
+      scores: [20, 2],
       racks: [0, 2],
       bag: 0,
-      turn: 1,
       ended: 'out',
     }),
+    lastAction: 'play:i9O.i10E;end:0,8',
     hand: '',
     interactive: false,
   },
   parameters: {
     table: {
       ending: { winner: 'white', reason: 'rack emptied' },
+      moves: [...CAT_AND_TOE_MOVES, 'CATS j8 8'],
     } satisfies GameTableStory,
   },
 };
@@ -336,6 +316,7 @@ export const BlankLetterPicker: Story = {
  */
 export const ChoosingTilesToExchange: Story = {
   args: { position: MID_GAME },
+  parameters: MID_GAME_TABLE,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await userEvent.click(canvas.getByTestId('game-session-board-more'));
@@ -356,12 +337,18 @@ export const BagEmpty: Story = {
   args: {
     position: table({
       board: CAT_AND_TOE,
-      scores: [176, 168],
+      scores: [10, 4],
       racks: [4, 3],
       bag: 0,
       scoreless: 2,
     }),
     hand: '17,70,36,53',
+  },
+  parameters: {
+    table: {
+      turn: 'white',
+      moves: [...CAT_AND_TOE_MOVES, 'pass', 'pass'],
+    } satisfies GameTableStory,
   },
 };
 
@@ -391,6 +378,7 @@ export const CheckingWords: Story = {
 /** More actions open under the row: undo and redo, passing and exchanging. */
 export const MoreActions: Story = {
   args: { position: MID_GAME },
+  parameters: MID_GAME_TABLE,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await userEvent.click(await canvas.findByTestId('game-session-board-more'));
@@ -412,7 +400,7 @@ export const RecallAndRestore: Story = {
     await userEvent.click(cell);
     await expect(cell).toHaveAttribute('data-state', 'tentative');
     await expect(cell).toHaveAccessibleName('C 3, h8, your tentative tile');
-    await userEvent.click(canvas.getByTestId('game-session-board-recall'));
+    await userEvent.click(canvas.getByTestId('game-session-board-rack-11'));
     await expect(cell).toHaveAttribute('data-state', 'empty');
     await userEvent.click(canvas.getByTestId('game-session-board-more'));
     await userEvent.click(await canvas.findByTestId('game-session-board-undo'));
@@ -449,14 +437,13 @@ export const AssignABlank: Story = {
 /** Real authority accepts the retained CAT draft after the word list recovers. */
 export const RecoverAndSubmit: Story = {
   args: { lexicon: { status: 'unavailable', reason: 'offline' } },
-  render: (args, context) => renderTable(matchJourney(args), context),
+  render: (args, context) => renderWordTilesTable(matchJourney(args), context),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const page = within(canvasElement.ownerDocument.body);
     await expect(
       await page.findByTestId('game-session-board-lexicon-retry')
     ).toBeVisible();
-    await enlargeBoard(canvasElement);
     for (const [tile, cell] of [
       ['11', 'g8'],
       ['0', 'h8'],
@@ -512,7 +499,7 @@ export const RecoverAndSubmit: Story = {
 };
 
 export const AcceptedPass: Story = {
-  render: (args, context) => renderTable(matchJourney(args), context),
+  render: (args, context) => renderWordTilesTable(matchJourney(args), context),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await userEvent.click(canvas.getByTestId('game-session-board-more'));
@@ -530,7 +517,7 @@ export const AcceptedPass: Story = {
 };
 
 export const AcceptedExchange: Story = {
-  render: (args, context) => renderTable(matchJourney(args), context),
+  render: (args, context) => renderWordTilesTable(matchJourney(args), context),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await userEvent.click(canvas.getByTestId('game-session-board-more'));

@@ -267,7 +267,7 @@ function usePlayedOut(props: {
 }
 
 const SILENT_COACH: FrameCoach = {
-  line: { message: '' },
+  line: { message: '', mood: 'thinking', thinking: true },
   canHint: false,
   onHint: () => undefined,
 };

@@ -114,16 +114,16 @@ export const Saved: Story = {
 };
 
 /**
- * The first read has not finished: the form waits for the saved
- * configuration, so Save stays disabled.
+ * The first read has not finished: the form and Save wait for the saved
+ * configuration, so nothing unknown can be saved.
  */
 export const Loading: Story = {
   args: { ready: false, loading: true, canSave: false },
 };
 
 /**
- * The first read failed: nothing known can be saved over, so Save stays
- * disabled and the retry reads again.
+ * The first read failed: nothing known can be saved over, so the form and
+ * Save stay hidden and the retry reads again.
  */
 export const Failed: Story = {
   args: { ready: false, failed: true, canSave: false },

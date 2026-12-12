@@ -132,6 +132,7 @@ describe('Battleship automation', () => {
   });
 });
 
+// regression: battleship-journey-target-region-not-ready
 test('a shot waits for the target after the opponent move arrives', async () => {
   let controlsShown = false;
   let targetReady = false;

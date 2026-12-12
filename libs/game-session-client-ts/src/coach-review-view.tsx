@@ -25,6 +25,7 @@ import { VisuallyHidden } from '@pkgs/ui-root-client-ts/visually-hidden';
 import type { JSX } from '@solidjs/web';
 import { createMemo, createSignal, Show, untrack } from 'solid-js';
 import type { CoachReading } from './use-coach-reading';
+import { createRailCommands, RAIL_COACH_LINES } from './use-rail-commands';
 
 export type CoachReviewSide = {
   readonly side: GameSide;
@@ -107,8 +108,10 @@ function wordsAt(review: CoachReview, ply: number): Words {
 
 function CoachReviewLine(props: ReviewProps): JSX.Element {
   const words = createMemo(() => wordsAt(props.review, props.ply));
+  const rail = createRailCommands();
   return (
     <CoachLine
+      numberOfLines={rail.inline() ? RAIL_COACH_LINES : undefined}
       message={words().message}
       mood={words().mood}
       move={words().move}
@@ -166,6 +169,7 @@ function ReportWords(props: ReviewProps): JSX.Element {
         message={props.review.summary.message}
         mood={props.review.summary.mood}
         contextKey={`${props.review.id}:report`}
+        about="game"
         dataSet={{ testid: 'coach-review-headline' }}
       />
       <ReviewFigures {...props} grades="all" />

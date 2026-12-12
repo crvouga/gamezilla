@@ -1,6 +1,5 @@
 import { expect, within } from 'storybook/test';
 import { assertClear } from './word-tiles-geometry.example';
-import { boardViewButton } from './word-tiles-view.example';
 
 export async function expectPuzzlePlacementContext(canvasElement: HTMLElement) {
   const canvas = within(canvasElement);
@@ -21,17 +20,6 @@ export async function expectPuzzlePlacementContext(canvasElement: HTMLElement) {
     name: 'Scrollable word board',
   });
   await assertClear(viewport, false);
-  const overview = canvas.queryByTestId('word-tiles-puzzle-overview');
-  if (overview) {
-    await assertClear(overview);
-    const regions = canvas.getByRole('group', { name: 'View a board region' });
-    for (const button of within(regions).getAllByRole('button'))
-      await assertClear(button);
-    await assertClear(canvas.getByRole('button', { name: 'Find a square' }));
-  } else {
-    const view = boardViewButton(canvasElement);
-    if (view) await assertClear(view);
-  }
   const bounds = viewport.getBoundingClientRect();
   const rack = canvas
     .getByTestId('word-tiles-puzzle-rack')

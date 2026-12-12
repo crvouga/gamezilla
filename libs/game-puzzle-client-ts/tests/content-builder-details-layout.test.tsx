@@ -330,6 +330,6 @@ test('a denied builder says why and leads back to the puzzles', () => {
     })
   );
   expect(screen.getByTestId('permission-denial')).toBeDefined();
-  fireEvent.click(screen.getByTestId('content-author-return'));
+  fireEvent.click(screen.getByTestId('permission-denial-action'));
   expect(returned).toBe(1);
 });

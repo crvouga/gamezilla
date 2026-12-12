@@ -62,7 +62,9 @@ export function RouteStubScreenView(
           icon={InfoIcon}
           title={props.title}
           body={
-            <Trans>This screen has not been ported to the web app yet.</Trans>
+            <Trans>
+              This page isn’t available yet. Your spaces are still here.
+            </Trans>
           }
           action={{
             label: <Trans>Go to Spaces</Trans>,

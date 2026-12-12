@@ -69,7 +69,7 @@ export function WordTilesPuzzleStatus(props: {
   );
 }
 
-function PuzzleLexiconNotice(props: {
+export function PuzzleLexiconNotice(props: {
   readonly hidden: boolean;
   readonly lexicon: LexiconState;
   readonly onRetryLexicon: () => void;

@@ -14,6 +14,7 @@ export default meta;
 /** Long recovery feedback wraps below the turn action at every viewport width. */
 export const Recovery: StoryObj = {
   tags: ['viewport-responsive'],
+  parameters: { layout: 'padded' },
   render: () => (
     <WordTileWorkbench>
       <Button title="Play word" />

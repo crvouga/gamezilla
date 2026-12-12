@@ -1,3 +1,4 @@
+import type { Relay } from '@libs/word-tiles-shared-ts/word-tiles-relay';
 import { t } from '@lingui/core/macro';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { Notice } from '@pkgs/ui-root-client-ts/notice';
@@ -25,6 +26,7 @@ export function PuzzlePlacementFeedback(props: {
   preview: WordTilesPreview;
   hasPlacement: boolean;
   target: number;
+  relay?: Relay | null;
 }) {
   return (
     <Show
@@ -44,20 +46,11 @@ export function PuzzlePlacementFeedback(props: {
             fallback={<HeldLine />}
           >
             {(score) => (
-              <P
-                variant="caption"
-                align="center"
-                role="status"
-                dataSet={{ testid: 'word-tiles-puzzle-shortfall' }}
-              >
-                <Show
-                  when={score().total < props.target}
-                  fallback={t`This word reaches the ${props.target}-point target. Play it to finish.`}
-                >
-                  {t`You need ${props.target - score().total} more points to reach ${props.target}.`}{' '}
-                  <VisuallyHidden>{t`Try adding tiles or using a bonus square.`}</VisuallyHidden>
-                </Show>
-              </P>
+              <Projection
+                relay={props.relay}
+                target={props.target}
+                total={score().total}
+              />
             )}
           </Show>
         </StackVertical>
@@ -90,5 +83,46 @@ export function UnreadablePuzzle(props: { onReturnToLibrary: () => void }) {
         <Button title={t`Puzzle library`} onClick={props.onReturnToLibrary} />
       </Notice>
     </StackVertical>
+  );
+}
+
+function relayPreview(run: Relay, points: number, target: number) {
+  const score = run.total + points;
+  if (run.moves.length === 2)
+    return score >= target
+      ? t`Play to finish with ${score} points.`
+      : t`You'll finish ${target - score} points short. Try another play.`;
+  return score >= target
+    ? t`Target met. Play all three racks to finish.`
+    : t`After play: ${score} points · ${target - score} to go`;
+}
+
+function Projection(props: {
+  relay: Relay | null | undefined;
+  target: number;
+  total: number;
+}) {
+  return (
+    <P
+      variant="caption"
+      align="center"
+      role="status"
+      dataSet={{ testid: 'word-tiles-puzzle-shortfall' }}
+    >
+      <Show
+        when={props.relay}
+        fallback={
+          <Show
+            when={props.total < props.target}
+            fallback={t`This word reaches the ${props.target}-point target. Play it to finish.`}
+          >
+            {t`You need ${props.target - props.total} more points to reach ${props.target}.`}{' '}
+            <VisuallyHidden>{t`Try adding tiles or using a bonus square.`}</VisuallyHidden>
+          </Show>
+        }
+      >
+        {(run) => <>{relayPreview(run(), props.total, props.target)}</>}
+      </Show>
+    </P>
   );
 }

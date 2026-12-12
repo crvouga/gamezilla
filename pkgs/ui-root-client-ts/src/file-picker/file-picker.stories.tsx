@@ -3,6 +3,7 @@ import type { Meta, StoryObj } from 'storybook-solidjs-vite';
 import { FilePicker } from './index';
 
 const meta = {
+  parameters: { layout: 'padded' },
   id: 'components-inputs-filepicker',
   title: 'Molecules/FilePicker',
   component: FilePicker,

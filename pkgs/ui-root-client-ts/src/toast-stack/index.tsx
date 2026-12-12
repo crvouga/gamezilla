@@ -50,6 +50,13 @@ export type ToastStackProps = {
    * never disappears while it still holds.
    */
   persistent?: boolean | undefined;
+  /**
+   * On phones, where a stack spans the page, hold its height in the page's
+   * flow at the call site, so the alert lies above the page's head instead
+   * of over it. The room is there from the alert's first frame and goes
+   * when it leaves.
+   */
+  reserve?: boolean | undefined;
   dataSet?: ComponentDataSet | undefined;
 };
 
@@ -98,6 +105,55 @@ function holdPlace(stack: Element | undefined): void {
   place.dataset['toastPlace'] = '';
   place.style.height = `${String(stack.offsetHeight)}px`;
   portalStart(stack).before(place);
+}
+
+function stackBottom(stack: HTMLElement): number {
+  const host = stack.parentElement;
+  const top = host ? host.getBoundingClientRect().top : 0;
+  return top + stack.offsetTop + stack.offsetHeight;
+}
+
+function ToastReserve(props: {
+  readonly when: boolean;
+  readonly stack: Accessor<HTMLElement | undefined>;
+}): JSX.Element {
+  return (
+    <Show when={props.when}>
+      <ReserveRoom stack={props.stack} />
+    </Show>
+  );
+}
+
+function ReserveRoom(props: {
+  readonly stack: Accessor<HTMLElement | undefined>;
+}): JSX.Element {
+  const [spacer, setSpacer] = createSignal<HTMLElement>();
+  const [height, setHeight] = createSignal(0);
+  createEffect(
+    () => ({ stack: props.stack(), spacer: spacer() }),
+    ({ stack, spacer: room }) => {
+      if (stack === undefined || room === undefined) return undefined;
+      const measure = (): void => {
+        const top = room.getBoundingClientRect().top;
+        setHeight(Math.max(0, Math.ceil(stackBottom(stack) - top)));
+      };
+      measure();
+      if (typeof ResizeObserver === 'undefined') return undefined;
+      const observer = new ResizeObserver(measure);
+      for (const element of [stack, stack.parentElement, room.parentElement])
+        if (element !== null) observer.observe(element);
+      return () => observer.disconnect();
+    }
+  );
+  return (
+    <div
+      ref={setSpacer}
+      class={styles['reserve']}
+      aria-hidden="true"
+      style={{ height: `${String(height())}px` }}
+      {...dataAttrs({ component: 'ToastStackReserve' })}
+    />
+  );
 }
 
 function alertsKey(nodes: readonly unknown[]): string {
@@ -203,16 +259,17 @@ function useToastSwipe(
 }
 
 function createHeldPlace(mounted: Accessor<boolean>) {
-  let stack: Element | undefined;
+  const [stack, setStack] = createSignal<HTMLElement>();
   const placed = createMemo(() => {
     const standing = mounted();
-    if (standing) onCleanup(() => holdPlace(stack));
+    if (standing) onCleanup(() => holdPlace(untrack(stack)));
     return standing;
   });
   return {
     mounted: placed,
-    ref: (element: Element): void => {
-      stack = element;
+    stack,
+    ref: (element: HTMLElement): void => {
+      setStack(element);
     },
   };
 }
@@ -246,6 +303,7 @@ function StackBody(
   const place = createHeldPlace(presence.mounted);
   return (
     <Show when={place.mounted()}>
+      <ToastReserve when={props.reserve === true} stack={place.stack} />
       <Portal
         mount={toastHost(props.placement ?? 'bottom', containedPortalHost())}
       >

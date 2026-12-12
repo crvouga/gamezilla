@@ -20,7 +20,7 @@ function BannerPreview(): JSX.Element {
           actionLabel="Reload"
           onActionClick={() => undefined}
         />
-        <div class="box h-12" />
+        <div class="box h-40" aria-hidden="true" />
       </DismissibleBannerPortalProvider>
     </div>
   );

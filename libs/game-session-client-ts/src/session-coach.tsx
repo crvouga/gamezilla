@@ -1,13 +1,20 @@
 import { t } from '@lingui/core/macro';
 import { CoachLine } from '@pkgs/game-coach-client-ts/coach-line';
+import { useLayoutMode } from '@pkgs/ui-root-client-ts/use-layout-mode';
 import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
 import type { FramePlaceProps } from './game-session-screen-view';
+import { createRailCommands, RAIL_COACH_LINES } from './use-rail-commands';
 
 export function SessionCoach(props: FramePlaceProps): JSX.Element {
+  const mode = useLayoutMode();
+  const rail = createRailCommands();
+  const boardGuides = () =>
+    props.boardWorkspace === true && mode() === 'compact';
   const guidance = () => {
     if (props.play.canAnswerDraw)
       return t`Accept the draw to end the game, or decline to keep playing.`;
+    if (boardGuides()) return undefined;
     if (props.record?.moves.length && props.ruleReminder)
       return props.ruleReminder;
     return props.goal;
@@ -20,15 +27,22 @@ export function SessionCoach(props: FramePlaceProps): JSX.Element {
           {(message) => (
             <CoachLine
               hushed
-              fixedHeight={false}
+              about="game"
+              fixedHeight
               message={message()}
               numberOfLines={2}
+              dataSet={{ 'coach-hint': '' }}
             />
           )}
         </Show>
       }
     >
-      {(coach) => <CoachLine {...coach().line} />}
+      {(coach) => (
+        <CoachLine
+          {...coach().line}
+          numberOfLines={rail.inline() ? RAIL_COACH_LINES : undefined}
+        />
+      )}
     </Show>
   );
 }

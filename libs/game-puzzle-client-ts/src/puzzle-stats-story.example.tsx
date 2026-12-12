@@ -31,14 +31,24 @@ export const STORY_LOG: readonly PuzzleGameLogEntry[] = [
   storyLogEntry(1, 'failed', { before: 1520, delta: -13 }),
 ];
 
-export const STORY_LONG_LOG: readonly PuzzleGameLogEntry[] = Array.from(
-  { length: 18 },
-  (_, index) =>
-    storyLogEntry(index + 10, index % 3 === 0 ? 'failed' : 'solved', {
-      before: 1600,
-      delta: 7,
-    })
-);
+const STORY_LONG_LOG_DELTAS = [
+  9, -14, 11, 8, -12, 10, 7, -9, 13, -11, 6, 12, -10, 9, 8, -13, 11, 10,
+] as const;
+
+function storyLongLog(latestRating: number): PuzzleGameLogEntry[] {
+  let after = latestRating;
+  return STORY_LONG_LOG_DELTAS.map((delta, index) => {
+    const before = after - delta;
+    after = before;
+    return storyLogEntry(
+      STORY_LONG_LOG_DELTAS.length + 10 - index,
+      delta < 0 ? 'failed' : 'solved',
+      { before, delta }
+    );
+  });
+}
+
+export const STORY_LONG_LOG: readonly PuzzleGameLogEntry[] = storyLongLog(1521);
 
 export const STORY_STATS: PuzzleStats = {
   currentRating: 1521,
@@ -77,3 +87,15 @@ export const PUZZLE_STATS_STORY_CONTROLS_EXCLUDE = [
   'stats',
   'gameLog',
 ] as const;
+
+export const STORY_LONG_STATS: PuzzleStats = {
+  ...STORY_STATS,
+  totalPlayed: STORY_LONG_LOG.length,
+  totalSolved: STORY_LONG_LOG.filter((entry) => entry.outcome === 'solved')
+    .length,
+  accuracy: 67,
+  ratingSeries: [
+    STORY_LONG_LOG.at(-1)?.ratingBefore ?? 1500,
+    ...STORY_LONG_LOG.map((entry) => entry.ratingAfter).reverse(),
+  ],
+};

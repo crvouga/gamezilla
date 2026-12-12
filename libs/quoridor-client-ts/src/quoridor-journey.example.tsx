@@ -38,7 +38,10 @@ function renderJourney(
       return encodeQuoridor(game());
     },
     get orientation() {
-      return journey.seat === 'turn' ? sideOf(game().turn) : args.orientation;
+      const { turn, winner } = game();
+      return journey.seat === 'turn'
+        ? sideOf(winner ?? turn)
+        : args.orientation;
     },
     get interactive() {
       return args.interactive && game().winner === null;

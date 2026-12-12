@@ -9,6 +9,7 @@ import {
 } from '@libs/word-tiles-shared-ts/word-tiles-puzzle';
 import { t } from '@lingui/core/macro';
 import { WordTileBoard } from '@pkgs/game-board-ui-client-ts/word-tile-board';
+import { Notice } from '@pkgs/ui-root-client-ts/notice';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { P } from '@pkgs/ui-root-client-ts/text';
 import type { JSX } from '@solidjs/web';
@@ -26,7 +27,7 @@ import {
   WordTilesPuzzlePlayerView,
 } from './word-tiles-puzzle-player-view';
 
-/** One-move challenge: the shared player keeps the attempt; this board makes each move. */
+/** Word challenge: the shared player keeps the attempt; this board makes each move. */
 export function WordTilesPuzzlePlayer(props: PuzzlePlayerProps): JSX.Element {
   const openLibrary = usePuzzleLibraryNavigation();
   const puzzle = createMemo(() => readPuzzle(props.definition));
@@ -53,7 +54,14 @@ export function WordTilesPuzzlePreview(props: PuzzlePreviewProps): JSX.Element {
         const read = puzzle();
         return read.valid ? read.value : null;
       })()}
-      fallback={<P>{t`This puzzle cannot be shown.`}</P>}
+      fallback={
+        <Notice
+          tone="error"
+          dataSet={{ testid: 'word-tiles-puzzle-preview-unreadable' }}
+        >
+          {t`This puzzle cannot be shown.`}
+        </Notice>
+      }
     >
       {(read) => <PreviewBoard puzzle={read()} />}
     </Show>
@@ -68,6 +76,7 @@ function PreviewBoard(props: { puzzle: WordTilesPuzzle }): JSX.Element {
   return (
     <StackVertical gap="sm">
       <WordTileBoard
+        readOnly
         measure="compact"
         label={t`Puzzle board, fifteen columns and fifteen rows`}
         testId="word-tiles-puzzle-preview"
@@ -77,7 +86,9 @@ function PreviewBoard(props: { puzzle: WordTilesPuzzle }): JSX.Element {
         squareText={squareText}
       />
       <P>
-        {t`Rack: ${props.puzzle.rack.replaceAll('?', '·')}. Target: ${props.puzzle.target} points.`}
+        {props.puzzle.nextRacks
+          ? t`Three racks: ${[props.puzzle.rack, ...props.puzzle.nextRacks].join(' · ')}. Target: ${props.puzzle.target} points.`
+          : t`Rack: ${props.puzzle.rack.replaceAll('?', '·')}. Target: ${props.puzzle.target} points.`}
       </P>
     </StackVertical>
   );

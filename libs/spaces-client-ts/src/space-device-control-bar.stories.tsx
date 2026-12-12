@@ -176,7 +176,7 @@ export const ControlMovedElsewhere: Story = {
       )
     ).toBeVisible();
     await waitFor(() =>
-      expect(canvas.queryByRole('button', { name: 'Stop space' })).toBeNull()
+      expect(canvas.getByRole('button', { name: 'Stop space' })).toBeDisabled()
     );
   },
 };
@@ -217,7 +217,7 @@ export const TakeControl: Story = {
   },
   play: async ({ args, canvasElement }) => {
     await userEvent.click(
-      await within(canvasElement).findByRole('button', {
+      await within(canvasElement.ownerDocument.body).findByRole('button', {
         name: 'Take over on this device',
       })
     );
@@ -260,8 +260,8 @@ export const Viewpoint: Story = {
     const stop = within(canvasElement).queryByRole('button', {
       name: 'Stop space',
     });
-    if (viewpoint.runsRoom && !viewpoint.following)
-      await expect(stop).toBeVisible();
-    else await expect(stop).toBeNull();
+    if (!viewpoint.runsRoom) await expect(stop).toBeNull();
+    else if (viewpoint.following) await expect(stop).toBeDisabled();
+    else await expect(stop).toBeEnabled();
   },
 };

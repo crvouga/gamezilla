@@ -1,5 +1,6 @@
 import { RefusedChangeCard } from '@libs/app-env-client-ts/refused-change-card';
 import { INITIAL_SYNC_STATUS } from '@pkgs/sync-engine-client-ts/sync-status';
+import { ToastStack } from '@pkgs/ui-root-client-ts/toast-stack';
 import { expect, fn, userEvent, within } from 'storybook/test';
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
 import { SyncScreenView } from './sync-screen-view';
@@ -71,7 +72,7 @@ export const WithRefusedChanges: Story = {
     <SyncScreenView
       {...args}
       refusedChanges={
-        <>
+        <ToastStack>
           <RefusedChangeCard
             refusal={{
               mutationId: '7d0e1b2c-0000-4000-8000-000000000001',
@@ -92,7 +93,7 @@ export const WithRefusedChanges: Story = {
             }}
             onDismiss={fn()}
           />
-        </>
+        </ToastStack>
       }
     />
   ),

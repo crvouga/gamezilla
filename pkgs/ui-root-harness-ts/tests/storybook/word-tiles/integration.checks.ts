@@ -125,44 +125,6 @@ test('storybook integration: word-tiles 1440 fitted row labels keep their own gu
   expect(fitted.overflowing).toEqual([]);
 });
 
-// regression: word-tiles-find-square-reads-as-text
-test('storybook integration: word-tiles find a square looks like an action on the phone', async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await openStory(page, 'opening');
-  const view = page.getByRole('button', {
-    name: 'Board tools: zoom and find a square',
-    exact: true,
-  });
-  await expect(view).toHaveAttribute('aria-haspopup', 'dialog');
-  await view.click();
-  const find = page
-    .getByRole('dialog', { name: 'Board tools' })
-    .getByRole('button', { name: 'Find a square', exact: true });
-  await expect(find).toHaveAttribute('aria-haspopup', 'dialog');
-  const look = await find.evaluate((element) => {
-    const css = getComputedStyle(element);
-    const caption = Array.from(
-      element.closest('[data-overview]')?.querySelectorAll('p') ?? []
-    ).find((paragraph) => paragraph.textContent === 'View an area');
-    const box = element.getBoundingClientRect();
-    return {
-      underline: css.textDecorationLine,
-      weight: Number.parseInt(css.fontWeight, 10),
-      color: css.color,
-      captionColor: caption ? getComputedStyle(caption).color : '',
-      width: box.width,
-      height: box.height,
-    };
-  });
-  expect(look.underline).toContain('underline');
-  expect(look.weight).toBeGreaterThanOrEqual(600);
-  expect(look.color).not.toBe(look.captionColor);
-  expect(look.height).toBeGreaterThanOrEqual(44);
-  expect(look.width).toBeGreaterThanOrEqual(44);
-});
-
 // regression: word-tiles-accepted-move-missing-from-record
 test('storybook integration: word-tiles an accepted word appears in the move record', async ({
   page,
@@ -430,25 +392,6 @@ test('storybook integration: word-tiles desktop keeps the own seat whole in an 8
   }
 });
 
-// regression: word-tiles-desktop-view-controls-jump
-test('storybook integration: word-tiles desktop keeps Fit and Enlarge in one place in both views', async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 1440, height: 844 });
-  await openStory(page, 'opening');
-  const fit = page.getByRole('button', { name: 'Fit board', exact: true });
-  const enlarge = page.getByRole('button', {
-    name: 'Enlarge board',
-    exact: true,
-  });
-  const before = await fit.boundingBox();
-  await enlarge.click();
-  await expect(enlarge).toHaveAttribute('aria-pressed', 'true');
-  await expect(fit).toHaveCount(1);
-  const after = await fit.boundingBox();
-  expect([after?.x, after?.y]).toEqual([before?.x, before?.y]);
-});
-
 // regression: word-tiles-bonus-squares-one-colour
 test('storybook integration: word-tiles bonus squares are told apart by colour as well as text', async ({
   page,
@@ -471,7 +414,7 @@ test('storybook integration: word-tiles bonus squares are told apart by colour a
 });
 
 // regression: word-tiles-four-player-score-band
-test('four named seats and scores share the 390px match row', async ({
+test('four named seats and scores share the 390px match band, two by two', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
@@ -483,7 +426,9 @@ test('four named seats and scores share the 390px match row', async ({
   const tops = await seats.evaluateAll((items) =>
     items.map((seat) => seat.getBoundingClientRect().top)
   );
-  expect(new Set(tops).size).toBe(1);
+  expect(tops[0]).toBe(tops[1]);
+  expect(tops[2]).toBe(tops[3]);
+  expect(tops[2]).toBeGreaterThan(tops[0] ?? 0);
   for (const name of ['avery', 'jordan_plays', 'morgan', 'robin_42']) {
     const seat = seats.filter({ hasText: name });
     await expect(seat).toContainText('Score 0');

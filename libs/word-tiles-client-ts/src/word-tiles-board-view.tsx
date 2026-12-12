@@ -1,4 +1,5 @@
 import { parseCell } from '@libs/word-tiles-shared-ts/word-tiles-board';
+import { finalScoring } from '@libs/word-tiles-shared-ts/word-tiles-play';
 import type { WordTilesPosition } from '@libs/word-tiles-shared-ts/word-tiles-position';
 import { t } from '@lingui/core/macro';
 import { TileRack } from '@pkgs/game-board-ui-client-ts/tile-rack';
@@ -17,20 +18,23 @@ import { P } from '@pkgs/ui-root-client-ts/text';
 import { TextLink } from '@pkgs/ui-root-client-ts/text-link';
 import { ToastStack } from '@pkgs/ui-root-client-ts/toast-stack';
 import type { JSX } from '@solidjs/web';
-import { createMemo, createUniqueId, Show } from 'solid-js';
+import { createMemo, createUniqueId, For, Show } from 'solid-js';
 import type { LexiconState } from './use-word-tiles-lexicon';
 import { WordTilesActionRow } from './word-tiles-action-row';
 import { wordTilesActions } from './word-tiles-actions';
 import {
   assignBlank,
   dropTile,
+  moveDraftTile,
   pressCell,
   pressChangesCandidate,
   pressTile,
+  swapRackTiles,
 } from './word-tiles-candidate';
 import {
   boardCells,
   COLUMN_LABELS,
+  createDraftCells,
   ROW_LABELS,
   rackTiles,
 } from './word-tiles-cells';
@@ -45,6 +49,10 @@ import {
 } from './word-tiles-panels';
 import type { WordTilesPreview } from './word-tiles-preview';
 
+function canDrag(draft: WordTilesDraft) {
+  return draft.editable() && draft.candidate().exchange === null;
+}
+
 function SeatBoard(props: {
   draft: WordTilesDraft;
   position: WordTilesPosition;
@@ -52,20 +60,21 @@ function SeatBoard(props: {
 }): JSX.Element {
   const boardId = createUniqueId();
   const look = useWordTilesLook();
-  const cells = createMemo(() =>
-    boardCells(
-      props.position,
-      props.draft.candidate(),
-      props.draft.editable(),
-      look.showLastMove() ? props.draft.props.lastAction : null
-    )
+  const cells = createDraftCells(
+    () => props.position,
+    () => props.draft.candidate(),
+    () => props.draft.editable(),
+    () => (look.showLastMove() ? props.draft.props.lastAction : null)
   );
   const tiles = createMemo(() =>
     rackTiles(props.draft.candidate(), props.draft.editable())
   );
   const board = (): JSX.Element => (
     <WordTileBoard
-      dropBoardId={boardId}
+      dropBoardId={canDrag(props.draft) ? boardId : undefined}
+      onMoveTile={(source, to) =>
+        props.draft.update((c) => moveDraftTile(c, source, to))
+      }
       measure="compact"
       label={t`Word board, fifteen columns and fifteen rows`}
       testId={props.draft.props.testId}
@@ -74,6 +83,7 @@ function SeatBoard(props: {
       cells={cells()}
       squareText={look.squareText()}
       showPoints={look.showPoints()}
+      readOnly={!props.draft.editable()}
       canActivate={(id) => {
         const cell = parseCell(id);
         return (
@@ -111,9 +121,13 @@ function OwnRack(props: {
   return (
     <TileRack
       placement={
-        props.draft.editable() && props.draft.candidate().exchange === null
+        canDrag(props.draft)
           ? {
               boardId: props.boardId,
+              swap: (id, other) =>
+                props.draft.update((c) =>
+                  swapRackTiles(c, Number(id), Number(other))
+                ),
               place: (id, square) =>
                 props.draft.update((c) => dropTile(c, id, square)),
             }
@@ -128,7 +142,7 @@ function OwnRack(props: {
   );
 }
 
-function SeatWorkspace(props: {
+type SeatWorkspaceProps = {
   boardId: string;
   draft: WordTilesDraft;
   position: WordTilesPosition;
@@ -136,13 +150,17 @@ function SeatWorkspace(props: {
   tiles: ReturnType<typeof rackTiles>;
   look: WordTilesLook;
   board: () => JSX.Element;
-}): JSX.Element {
+};
+
+function SeatWorkspace(props: SeatWorkspaceProps): JSX.Element {
   const device = useSpaceSessionStatus();
+  const review = () => <FinalScoring {...props} />;
   return (
     <Show
       when={props.draft.props.hand !== null}
       fallback={
         <WordTileWorkspace
+          notice={review()}
           finished={props.position.ended !== null}
           rack={
             <P
@@ -155,6 +173,7 @@ function SeatWorkspace(props: {
       }
     >
       <WordTileWorkspace
+        notice={review()}
         finished={props.position.ended !== null}
         rack={
           <OwnRack
@@ -192,23 +211,39 @@ function DraftBoard(props: {
   draft: WordTilesDraft;
   random: () => number;
 }): JSX.Element {
+  const device = useSpaceSessionStatus();
+  const draft = createMemo((): WordTilesDraft => {
+    const source = props.draft;
+    return {
+      ...source,
+      editable: () => !device?.readOnly && source.editable(),
+      update: (change) => {
+        if (!device?.readOnly && source.editable()) source.update(change);
+      },
+    };
+  });
   return (
     <Show
       when={props.draft.position()}
       fallback={
-        <StackVertical gap="xs">
-          <P>{t`This game cannot be shown by this app. Check your app version, install an available update, then reopen this game.`}</P>
-          <TextLink
-            href="/more/about"
-            variant="standalone"
-            testId={`${props.draft.props.testId}-app-info`}
-          >{t`Check app version`}</TextLink>
-        </StackVertical>
+        <Notice
+          tone="warning"
+          dataSet={{ testid: `${props.draft.props.testId}-unreadable` }}
+        >
+          <StackVertical gap="sm">
+            <P role="alert">{t`This game cannot be shown by this app. Check your app version, install an available update, then reopen this game.`}</P>
+            <TextLink
+              href="/more/about"
+              variant="standalone"
+              testId={`${props.draft.props.testId}-app-info`}
+            >{t`Check app version`}</TextLink>
+          </StackVertical>
+        </Notice>
       }
     >
       {(position) => (
         <SeatBoard
-          draft={props.draft}
+          draft={draft()}
           position={position()}
           random={props.random}
         />
@@ -377,5 +412,34 @@ function LocalActions(props: {
       />
       <confirmation.Dialog />
     </>
+  );
+}
+
+function FinalScoring(props: SeatWorkspaceProps) {
+  const scores = createMemo(() =>
+    finalScoring(props.position, props.draft.props.lastAction)
+  );
+  return (
+    <Show when={scores().length}>
+      <WordTilesInset>
+        <StackVertical gap="xs" paddingY="sm">
+          <P variant="bodyBold">{t`Final scoring`}</P>
+          <P variant="caption" tone="secondary">
+            {props.position.ended === 'out'
+              ? t`Unplayed points go to the player who emptied their rack.`
+              : t`After six scoreless turns, each player loses the points left on their rack.`}
+          </P>
+          <For each={scores()}>
+            {(score, index) => (
+              <P>
+                {seatName(index())} · {score.before}{' '}
+                {score.adjustment < 0 ? '−' : '+'} {Math.abs(score.adjustment)}{' '}
+                = {score.total}
+              </P>
+            )}
+          </For>
+        </StackVertical>
+      </WordTilesInset>
+    </Show>
   );
 }
