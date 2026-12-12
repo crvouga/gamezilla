@@ -17,6 +17,14 @@ function hasSrgbHex(value: Readonly<Record<string, unknown>>): boolean {
   );
 }
 
+function isImpliedColorField(key: string, entry: unknown): boolean {
+  return (
+    key === 'components' ||
+    key === 'colorSpace' ||
+    (key === 'alpha' && entry === 1)
+  );
+}
+
 type Frame = {
   readonly source: unknown;
   readonly assign: (value: unknown) => void;
@@ -27,10 +35,10 @@ function enqueueObjectChildren(
   target: Record<string, unknown>,
   stack: Frame[]
 ): void {
-  const dropComponents = hasSrgbHex(source);
+  const srgbHex = hasSrgbHex(source);
   for (const [key, entry] of Object.entries(source)) {
     if (key === '$description' || key === '$type') continue;
-    if (key === 'components' && dropComponents) continue;
+    if (srgbHex && isImpliedColorField(key, entry)) continue;
     stack.push({
       source: entry,
       assign: (next) => {

@@ -13,7 +13,7 @@ Feature: One controlling device per person in a space
   Mirrors show Spectating and Take over. During play a mirror shows the
   board and whose turn it is, not a personal turn prompt or play commands.
   Every live board keeps an action bar for the person viewing it. A mirror
-  can focus the board and flip it where the game supports orientation.
+  can use the keyboard to reach the board and flip it where supported.
   These choices affect only that device. They never change seats, send
   moves, or transfer control. Spectating and Take over remain visible.
   The bottom bar uses the same icon and label layout for play and spectating,
@@ -21,15 +21,15 @@ Feature: One controlling device per person in a space
   Show available actions directly while they fit. Reserve a menu for
   overflow and keep draw responses visible. Resignation needs confirmation.
   Keyboard, touch and real-time inputs cannot queue up for a later takeover.
-  Control is per person, not ownership of the space or entitlement to a
-  turn. Only the host chooses the game. A guest can control their own actions, never
+  Control is per person. It does not make someone the host or give them
+  a turn. Only the host chooses the game. A guest can control their own actions, never
   the host's. A spectator sees shared changes and activity but cannot
   act on the board. Leaving or stopping is an account-level decision,
   not a way to close a mirror. Back and minimize remain available.
 
   A switch stays read-only until control is confirmed. A refusal keeps
-  the previous owner and offers a retry. Reconnecting reads the current
-  owner; it never retries a switch. A disconnected controller with a
+  the previous controlling device and offers a retry. Reconnecting reads
+  which device controls; it never retries a switch. A disconnected controller with a
   connected mirror is still one present person. Their mirror explains
   why play is waiting and offers a handoff. Other people see no device IDs.
   The two affected devices announce the switch for five seconds, then

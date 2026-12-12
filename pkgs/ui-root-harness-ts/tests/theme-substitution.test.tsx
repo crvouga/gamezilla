@@ -5,7 +5,6 @@ import { SurfaceStackProvider } from '@pkgs/ui-root-client-ts/surface-stack';
 import { COLOR_PALETTES } from '@pkgs/ui-root-shared-ts/color-palette';
 import type { ColorScheme } from '@pkgs/ui-root-shared-ts/colors-types';
 import { contrastRatio, parseColor } from '@pkgs/ui-root-shared-ts/contrast';
-import type { Component } from 'solid-js';
 import {
   type Declaration,
   declarations,
@@ -14,6 +13,7 @@ import {
   shadowLayers,
 } from './css-resolution';
 import { flatTheme, productionTheme, THEME_CONTRACT } from './flat-theme';
+import { loadExample } from './load-example';
 import { renderUi } from './render';
 
 const ALL = declarations();
@@ -197,22 +197,6 @@ function structureWithoutColorValues(html: string): string {
   return html
     .replace(/(?:#|%23)[0-9a-fA-F]{3,8}\b/g, '#HEX')
     .replace(/(?:rgba?|hsla?)\([^)]*\)/g, 'color(#)');
-}
-
-function isExampleModule(value: unknown): value is { default: Component } {
-  return (
-    typeof value === 'object' &&
-    value !== null &&
-    'default' in value &&
-    typeof value.default === 'function'
-  );
-}
-
-async function loadExample(file: string, root: URL): Promise<Component> {
-  const loaded: unknown = await import(new URL(file, root).href);
-  if (!isExampleModule(loaded))
-    throw new Error(`${file} has no default component export`);
-  return loaded.default;
 }
 
 async function mounted(
