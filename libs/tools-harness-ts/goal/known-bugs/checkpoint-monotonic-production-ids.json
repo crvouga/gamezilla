@@ -1,0 +1,4 @@
+{
+  "summary": "The scope checkpoint invariant skipped server-issued checkpoints because they matched the legacy wall-clock push sequence heuristic, so regressions went undetected.",
+  "regressionTest": "pkgs/sync-engine-harness-ts/tests/checkpoint-monotonic-scope.test.ts"
+}

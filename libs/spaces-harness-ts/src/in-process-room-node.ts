@@ -271,15 +271,11 @@ function refusalReason(
 function buildLoopbackTransport(
   env: EnvTime,
   entry: TopicEntry,
-  admission: {
-    readonly args: TransportArgs;
-    readonly gateway: HarnessRoomGateway;
-  }
+  args: Pick<TransportArgs, 'identity' | 'clientId'>,
+  admit: (cancelled: () => boolean) => Promise<readonly string[]>
 ): ClientTransport {
-  const { args, gateway } = admission;
   const connectionId = env.createId();
   let grants: readonly string[] = [];
-  let resolvedIdentity = args.identity;
   const transport: LoopbackRoomTransport = new LoopbackRoomTransport({
     server: loopbackHostFor(
       entry,
@@ -293,28 +289,36 @@ function buildLoopbackTransport(
   return withReadyGate(transport, async (cancelled) => {
     await entry.ready;
     if (cancelled()) return;
-    const token = await args.getSessionToken();
-    if (cancelled()) return;
-    const resolved =
-      gateway.resolveActor === undefined
-        ? { ...actorOf(args), sessionUnrecognised: false }
-        : await gateway.resolveActor({
-            token: token ?? null,
-            deviceId: args.installId,
-          });
-    if (cancelled()) return;
-    resolvedIdentity = resolved.memberId;
-    grants = await gateway.roomGrants({
-      topic: entry.server.topic,
-      actor: resolved,
-    });
-    if (admissionDenied(args, grants)) {
-      throw new Error(refusalReason(args, resolved.sessionUnrecognised));
-    }
-    if (resolvedIdentity !== args.identity) {
-      throw new Error('session identity mismatch');
-    }
+    grants = await admit(cancelled);
   });
+}
+
+async function admitLoopbackTransport(
+  gateway: HarnessRoomGateway,
+  args: TransportArgs,
+  cancelled: () => boolean
+): Promise<readonly string[]> {
+  const token = await args.getSessionToken();
+  if (cancelled()) return [];
+  const resolved =
+    gateway.resolveActor === undefined
+      ? { ...actorOf(args), sessionUnrecognised: false }
+      : await gateway.resolveActor({
+          token: token ?? null,
+          deviceId: args.installId,
+        });
+  if (cancelled()) return [];
+  const grants = await gateway.roomGrants({
+    topic: args.topic,
+    actor: resolved,
+  });
+  if (admissionDenied(args, grants)) {
+    throw new Error(refusalReason(args, resolved.sessionUnrecognised));
+  }
+  if (resolved.memberId !== args.identity) {
+    throw new Error('session identity mismatch');
+  }
+  return grants;
 }
 
 function createRoomServices(state: RoomNodeState): RoomServerApp['services'] {
@@ -396,6 +400,29 @@ function disposeRoomNode(state: RoomNodeState): void {
   state.listeners.clear();
 }
 
+function roomTransports(
+  state: RoomNodeState
+): Pick<HarnessRoomNode, 'createTransport' | 'createAdmittedTransport'> {
+  const { env, getOrCreate, gateway } = state;
+  return {
+    createTransport: (args) => {
+      if (state.disposed) throw new Error('RoomServerApp: disposed');
+      return buildLoopbackTransport(
+        env,
+        getOrCreate(args.topic),
+        args,
+        (cancelled) => admitLoopbackTransport(gateway, args, cancelled)
+      );
+    },
+    createAdmittedTransport: (args) => {
+      if (state.disposed) throw new Error('RoomServerApp: disposed');
+      return buildLoopbackTransport(env, getOrCreate(args.topic), args, () =>
+        Promise.resolve(args.grants)
+      );
+    },
+  };
+}
+
 export function createInProcessRoomNode(
   env: EnvTime,
   deps: {
@@ -432,13 +459,7 @@ export function createInProcessRoomNode(
       });
     },
     services: createRoomServices(state),
-    createTransport: (args) => {
-      if (state.disposed) throw new Error('RoomServerApp: disposed');
-      return buildLoopbackTransport(env, state.getOrCreate(args.topic), {
-        args,
-        gateway: state.gateway,
-      });
-    },
+    ...roomTransports(state),
     listTopics: () => [...state.topics.keys()],
     inspect: (topic) => inspectRoomTopic(state, topic),
     exportTopic(topic) {
