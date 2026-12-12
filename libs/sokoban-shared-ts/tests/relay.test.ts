@@ -110,19 +110,16 @@ function clients() {
   const read = () => roomRelay(server);
   function send(id: string, action: RelayAction, revision = read().revision) {
     const payload = ChangeRelay({ revision, action });
-    const result = room.commands.handleCommand(
+    const result = room.decide(
       server,
       room.envelope(id, payload, ++serial),
       id
     );
     if (!result.ok) return false;
     for (const event of result.events) {
-      server = room.commands.applyEvent(server, event);
+      server = room.reduce(server, event);
       devices.forEach((device, i) => {
-        copies[i] = device.commands.applyEvent(
-          copies[i] ?? {},
-          structuredClone(event)
-        );
+        copies[i] = device.reduce(copies[i] ?? {}, structuredClone(event));
         expect(copies[i]).toEqual(server);
       });
     }

@@ -15,7 +15,7 @@ export function gameRoomFixture(
   members: readonly string[],
   authority = false
 ) {
-  const { commands } = createSpaceModule(
+  const { initial, decide, reduce } = createSpaceModule(
     assertRoomModuleName('game-fixture'),
     [game],
     { now: () => 0, random: () => 0.5, authority }
@@ -44,10 +44,11 @@ export function gameRoomFixture(
     };
   }
   return {
-    commands,
+    decide,
+    reduce,
     envelope,
     initial: {
-      ...commands.initialState(),
+      ...initial(),
       ...SpaceDeviceControlAttr.roster(roster),
       ...SpaceDeviceControlAttr.controls(controls),
       ...GamesRoomAttr.selected(game.id),

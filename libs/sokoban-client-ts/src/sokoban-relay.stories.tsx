@@ -22,17 +22,17 @@ function RelayExample(props: { pair: boolean; controls: RelayProps }) {
     return { device, snapshot, setSnapshot };
   });
   function send(identity: string, action: RelayAction, revision: number) {
-    const result = host.commands.handleCommand(
+    const result = host.decide(
       state,
       host.envelope(identity, ChangeRelay({ action, revision }), ++serial),
       identity
     );
     if (!result.ok) return;
     for (const event of result.events) {
-      state = host.commands.applyEvent(state, event);
+      state = host.reduce(state, event);
       for (const player of players)
         player.setSnapshot((old) =>
-          player.device.commands.applyEvent(old, structuredClone(event))
+          player.device.reduce(old, structuredClone(event))
         );
     }
   }
