@@ -45,6 +45,7 @@ const meta = {
   title: 'Organisms/Games/Word Tiles/Blank context',
   component: WordTileBlankContext,
   tags: ['autodocs'],
+  parameters: { layout: 'padded' },
   args: {
     cells: cells(112),
     index: 112,
