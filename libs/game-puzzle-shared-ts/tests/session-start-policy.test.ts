@@ -3,7 +3,7 @@ import type { PuzzleSessionStartInput } from '@libs/game-puzzle-shared-ts/sessio
 import {
   decidePuzzleSessionStart,
   shouldDeferPuzzleAttemptPlacement,
-  shouldReclaimPuzzleHost,
+  shouldReclaimPuzzleDrive,
 } from '@libs/game-puzzle-shared-ts/session-start-policy';
 
 const READY: PuzzleSessionStartInput = {
@@ -111,36 +111,45 @@ describe('shouldDeferPuzzleAttemptPlacement', () => {
   });
 });
 
-describe('shouldReclaimPuzzleHost', () => {
+describe('shouldReclaimPuzzleDrive', () => {
   const base = {
+    canDrive: true,
     memberId: 'me',
     roomStatus: 'solving' as const,
-    hostIdentity: 'them',
+    driverIdentity: 'them',
     roomSynced: true,
-    hostPresent: false,
   };
 
-  test('reclaims a stale host once the room is synced', () => {
-    expect(shouldReclaimPuzzleHost(base)).toBe(true);
+  test('the puzzle lead takes over an attempt someone else drives once the room is synced', () => {
+    expect(shouldReclaimPuzzleDrive(base)).toBe(true);
   });
 
-  test('never steals from a connected host', () => {
-    expect(shouldReclaimPuzzleHost({ ...base, hostPresent: true })).toBe(false);
+  // regression: puzzle-drive-stuck-after-host-transfer
+  test('a new host takes over even while the previous driver is still in the space', () => {
+    expect(
+      shouldReclaimPuzzleDrive({ ...base, driverIdentity: 'old-host' })
+    ).toBe(true);
   });
 
-  test('no-op when I am already host or no host is recorded', () => {
-    expect(shouldReclaimPuzzleHost({ ...base, hostIdentity: 'me' })).toBe(
+  test('only a member who may lead the puzzle takes it over', () => {
+    expect(shouldReclaimPuzzleDrive({ ...base, canDrive: false })).toBe(false);
+  });
+
+  test('no-op when I already drive or nobody drives', () => {
+    expect(shouldReclaimPuzzleDrive({ ...base, driverIdentity: 'me' })).toBe(
       false
     );
-    expect(shouldReclaimPuzzleHost({ ...base, hostIdentity: null })).toBe(
+    expect(shouldReclaimPuzzleDrive({ ...base, driverIdentity: null })).toBe(
       false
     );
   });
 
   test('waits for identity, sync, and a live session', () => {
-    expect(shouldReclaimPuzzleHost({ ...base, memberId: '' })).toBe(false);
-    expect(shouldReclaimPuzzleHost({ ...base, roomSynced: false })).toBe(false);
-    expect(shouldReclaimPuzzleHost({ ...base, roomStatus: 'idle' })).toBe(
+    expect(shouldReclaimPuzzleDrive({ ...base, memberId: '' })).toBe(false);
+    expect(shouldReclaimPuzzleDrive({ ...base, roomSynced: false })).toBe(
+      false
+    );
+    expect(shouldReclaimPuzzleDrive({ ...base, roomStatus: 'idle' })).toBe(
       false
     );
   });
