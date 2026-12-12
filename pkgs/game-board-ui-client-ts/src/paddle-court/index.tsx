@@ -17,7 +17,6 @@ import {
   useCourtInputLifecycle,
 } from '../paddle-court-input';
 import { suppressPointerClick } from './contact';
-import { CourtInspection } from './inspection';
 import styles from './paddle-court.module.css';
 
 export type { CourtSide } from '../paddle-court-input';
@@ -302,23 +301,6 @@ function CourtDrawing(props: PaddleCourtProps): JSX.Element {
   );
 }
 
-function CourtPlay(props: PaddleCourtProps): JSX.Element {
-  return (
-    <Show
-      when={props.controlled.length === 0 || !props.enabled}
-      fallback={<CourtDrawing {...props} />}
-    >
-      <CourtInspection
-        paddles={props.paddles}
-        width={props.width}
-        height={props.height}
-      >
-        <CourtDrawing {...props} />
-      </CourtInspection>
-    </Show>
-  );
-}
-
 /**
  * Geometric play surface under its scoreboard (each side's points large
  * at its own end, `score`, with who plays it beside them, `sideLabels`):
@@ -334,6 +316,7 @@ export function PaddleCourt(props: PaddleCourtProps): JSX.Element {
   return (
     <div
       class={styles['frame']}
+      data-board-fits={props.score ? 'itself' : undefined}
       data-activity={props.activity !== undefined ? 'true' : undefined}
       data-scoreboard={
         props.score === undefined ? 'false' : (props.scoreboard ?? 'true')
@@ -372,7 +355,7 @@ export function PaddleCourt(props: PaddleCourtProps): JSX.Element {
           onPointerCancel={input.pointerUp}
           onLostPointerCapture={input.pointerUp}
         >
-          <CourtPlay {...props} />
+          <CourtDrawing {...props} />
           <CourtFeedback {...props} />
         </CourtSurface>
         <HalfControls {...props} />

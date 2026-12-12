@@ -24,7 +24,7 @@
   border-radius: var(--ui-radius-card);
   color: var(--ui-color-text);
   background: var(--ui-color-background);
-  touch-action: pan-y;
+  touch-action: auto;
   user-select: none;
 }
 .court[data-interactive="true"] {
@@ -222,54 +222,18 @@
   text-align: right;
 }
 
-.inspectSurface {
-  touch-action: none;
-  overflow: hidden;
-}
-.inspectSurface:focus-visible {
-  outline: 3px solid var(--ui-color-focus-ring);
-  outline-offset: -3px;
-}
-.projection {
-  position: relative;
-  transform-origin: top left;
-}
-.inspectField {
-  position: absolute;
-  inset: 0;
-}
-.inspectPlayer,
 .serve {
   position: absolute;
   transform: translate(-50%, -50%);
-  width: var(--ui-space-12);
-  min-height: var(--ui-space-12);
-}
-.inspectField > button,
-.inspectPlayer > button,
-.serve > button {
-  width: 100%;
-  height: 100%;
-  cursor: zoom-in;
-}
-.inspectPlayer > button,
-.serve > button {
-  min-height: var(--ui-space-12);
-  border-radius: var(--ui-radius-full);
-}
-.inspectPlayer > button:hover,
-.inspectPlayer > button[aria-pressed="true"] {
-  outline: 2px solid var(--ui-color-game-pong-accent);
-}
-.inspectSurface[data-inspecting="true"] button {
-  cursor: zoom-out;
-}
-.serve {
   left: 50%;
   top: 50%;
+  width: var(--ui-space-12);
   height: var(--ui-space-12);
 }
 .serve > button {
+  width: 100%;
+  height: 100%;
+  border-radius: var(--ui-radius-full);
   cursor: pointer;
   border: 2px dashed var(--ui-color-game-pong-accent);
 }
