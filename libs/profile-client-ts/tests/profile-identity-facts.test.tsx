@@ -241,7 +241,11 @@ function nameRowOf(username: string | null): string {
         <ModerationProvider rules={shippedModerationRules()}>
           <ProfileScreenView
             status="ready"
-            identity={{ ...STORY_IDENTITY, username }}
+            identity={{
+              ...STORY_IDENTITY,
+              username:
+                username === null ? null : markWritten('username', username),
+            }}
             standInName={null}
             usernameChange={null}
             onChangeAvatar={() => undefined}
