@@ -122,26 +122,82 @@ function reachableGoalsOf(grid: Grid): readonly (readonly number[])[] {
   return reachable;
 }
 
+type GoalFrame = {
+  crate: number;
+  index: number;
+};
+
+type GoalMatch = {
+  readonly crateByGoal: Map<number, number>;
+  readonly reachableGoals: readonly (readonly number[])[];
+  readonly crateCount: number;
+  readonly stepLimit: number;
+};
+
+function goalsOf(match: GoalMatch, crate: number): readonly number[] {
+  return present(match.reachableGoals[crate], 'reachableGoals[crate]');
+}
+
+function claimGoal(
+  match: GoalMatch,
+  frames: readonly GoalFrame[],
+  goal: number,
+  crate: number
+): void {
+  match.crateByGoal.set(goal, crate);
+  for (let index = frames.length - 1; index >= 0; index -= 1) {
+    const frame = present(frames[index], 'frames[index]');
+    const chosen = present(
+      goalsOf(match, frame.crate)[frame.index - 1],
+      'frames[index].goal'
+    );
+    match.crateByGoal.set(chosen, frame.crate);
+  }
+}
+
+function placeCrate(match: GoalMatch, start: number): boolean {
+  const tried = new Set<number>();
+  const stack: GoalFrame[] = [{ crate: start, index: 0 }];
+  for (let steps = 0; steps < match.stepLimit && stack.length > 0; steps += 1) {
+    const frame = present(stack.at(-1), 'stack');
+    const goals = goalsOf(match, frame.crate);
+    if (frame.index >= goals.length) {
+      stack.pop();
+      continue;
+    }
+    const goal = present(goals[frame.index], 'reachableGoals goal');
+    frame.index += 1;
+    if (tried.has(goal)) continue;
+    tried.add(goal);
+    const assigned = match.crateByGoal.get(goal);
+    if (assigned === undefined) {
+      stack.pop();
+      claimGoal(match, stack, goal, frame.crate);
+      return true;
+    }
+    if (stack.length > match.crateCount) return false;
+    stack.push({ crate: assigned, index: 0 });
+  }
+  return false;
+}
+
 function canMatchCratesToGoals(
   crates: readonly number[],
   reachableGoals: readonly (readonly number[])[]
 ): boolean {
-  const crateByGoal = new Map<number, number>();
-
-  function assign(crate: number, tried: Set<number>): boolean {
-    const goals = present(reachableGoals[crate], 'reachableGoals[crate]');
-    for (const goal of goals) {
-      if (tried.has(goal)) continue;
-      tried.add(goal);
-      const assigned = crateByGoal.get(goal);
-      if (assigned !== undefined && !assign(assigned, tried)) continue;
-      crateByGoal.set(goal, crate);
-      return true;
-    }
-    return false;
-  }
-
-  return crates.every((crate) => assign(crate, new Set()));
+  const match: GoalMatch = {
+    crateByGoal: new Map(),
+    reachableGoals,
+    crateCount: crates.length,
+    stepLimit:
+      crates.reduce(
+        (total, crate) =>
+          total +
+          present(reachableGoals[crate], 'reachableGoals[crate]').length,
+        0
+      ) + crates.length,
+  };
+  return crates.every((crate) => placeCrate(match, crate));
 }
 
 function reach(
