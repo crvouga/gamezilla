@@ -66,6 +66,7 @@ const WORKFLOWS: Record<string, { name: string; jobs: string }> = {
 const DESCRIBED_JOBS: Record<string, Record<string, string>> = {
   'deploy.yml': {
     'release-build': 'Build and upload release',
+    'release-integrity': 'Check release integrity',
     'release-promote': 'Promote release',
     'release-promote-migration':
       'Promote release with Durable Object migration',
