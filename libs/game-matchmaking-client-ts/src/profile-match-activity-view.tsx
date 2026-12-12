@@ -1,8 +1,8 @@
-// @io-wall-ok locale
 import {
   GameTile,
   type GameTileMotif,
 } from '@pkgs/game-ui-client-ts/game-tile';
+import { dateTimeFormat } from '@pkgs/intl-format-client-ts/intl-format';
 import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import {
   drawRegion,
@@ -44,7 +44,7 @@ function MatchActivityRow(props: {
 }): JSX.Element {
   const { i18n, t } = useLingui();
   const date = createMemo(() =>
-    new Intl.DateTimeFormat(i18n().locale, {
+    dateTimeFormat(i18n().locale, {
       dateStyle: 'medium',
     }).format(new Date(props.entry.started))
   );

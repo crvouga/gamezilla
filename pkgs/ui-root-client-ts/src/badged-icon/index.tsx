@@ -1,9 +1,9 @@
+import { formatCompactNumber } from '@pkgs/intl-format-client-ts/compact-number';
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { componentId } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
 import { Badge, type BadgeIntent } from '../badge/index';
-import { formatCompactNumber } from '../compact-number';
 
 export type BadgedIconProps = {
   /** The icon. */
