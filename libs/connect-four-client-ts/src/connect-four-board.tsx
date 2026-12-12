@@ -179,16 +179,6 @@ export function ConnectFourBoard(props: BoardProps): JSX.Element {
       fullColumnPrompt={(column) =>
         t`Column ${column + 1} is full. Choose another column.`
       }
-      inspection={{
-        enlarge: t`Inspect board (I)`,
-        fit: t`Fit board (Esc)`,
-        guidance: t`Drag to pan · Tap to fit`,
-        help: t`Pinch, scroll or hold an empty socket to zoom. Hold a disc to focus its side. I toggles zoom. R and Y focus Red and Yellow.`,
-        columnLabel: (column, occupied, full) =>
-          full
-            ? t`Column ${column + 1}, full`
-            : t`Column ${column + 1}, ${occupied} of 6 occupied`,
-      }}
       keyboardHelp={keyboardHelpText(view.playable())}
       cellLabel={(column, row, disc) =>
         cellLabelText(game(), column, row, disc)

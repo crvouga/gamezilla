@@ -146,23 +146,3 @@
     }
   }
 }
-
-.playerRail .chipFrame[aria-pressed="true"] {
-  box-shadow: inset 0 0 0 var(--ui-ring-focus) var(--ui-color-focus-ring);
-}
-.playerRail :global([data-component="GamePlayerChip"]):has(.profile) {
-  flex-direction: row;
-  align-items: center;
-}
-.profile {
-  display: grid;
-  place-items: center;
-  color: var(--ui-color-text);
-  flex: none;
-  width: var(--ui-control-size-md);
-  min-height: var(--ui-control-size-md);
-  border: none;
-  background: transparent;
-  cursor: pointer;
-  border-radius: var(--ui-radius-control);
-}

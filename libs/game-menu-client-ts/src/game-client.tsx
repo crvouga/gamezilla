@@ -14,8 +14,8 @@ import type {
 } from '@libs/spaces-shared-ts/game';
 import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
 import type { GameTileMotif } from '@pkgs/game-ui-client-ts/game-tile';
-import type { TurnGamePresentation } from '@pkgs/turn-game-client-ts/turn-games-context';
 import { assertGameCues } from '@pkgs/turn-game-shared-ts/game-cue';
+import type { GamePresentation } from '@pkgs/turn-game-shared-ts/game-presentation';
 import { gameFamily, gameSides } from '@pkgs/turn-game-shared-ts/game-rules';
 import type { JSX } from '@solidjs/web';
 import {
@@ -31,7 +31,7 @@ const PuzzleSessionEffects = deferredComponent(
   'PuzzleSessionEffects'
 );
 
-export type GameClientPresentation = Omit<TurnGamePresentation, 'id'>;
+export type GameClientPresentation = Omit<GamePresentation<JSX.Element>, 'id'>;
 
 export type GameClientPuzzles<C> = 'puzzles' extends keyof C
   ? undefined extends C['puzzles' & keyof C]
@@ -102,7 +102,7 @@ class DefinedGameClient implements GameClientDefinition {
   readonly actions: readonly GameClientAction[];
   declare readonly family?: string;
   declare readonly mode?: GameClientMode;
-  declare readonly presentation?: TurnGamePresentation;
+  declare readonly presentation?: GamePresentation<JSX.Element>;
   declare readonly puzzleContent?: PuzzleContentClient;
   readonly lesson: GameLesson | undefined;
   readonly MainMenu: GameClientDefinition['MainMenu'];
@@ -159,7 +159,7 @@ export type GameClientRegistration<
 > = DefinedGameClient &
   GameClientContent<G> &
   (G extends GameRegistration
-    ? { readonly presentation: TurnGamePresentation }
+    ? { readonly presentation: GamePresentation<JSX.Element> }
     : unknown);
 
 function assertPuzzlesPart(game: GameClient): void {

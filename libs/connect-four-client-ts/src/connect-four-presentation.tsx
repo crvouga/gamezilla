@@ -45,7 +45,7 @@ function filledUp(position: string): boolean {
 }
 
 export const connectFourPresentation: GameClientPresentation = {
-  ReplayPractice: deferredComponent(
+  Study: deferredComponent(
     () => import('./connect-four-rematch'),
     'ConnectFourRematch'
   ),

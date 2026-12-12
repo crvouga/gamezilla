@@ -306,11 +306,10 @@ test("the words over the board are readable in the board's ink", () => {
   }
 });
 
-test('column numbers, the instruction and Inspect are for assistive technology only', () => {
+test('column numbers and the instruction are for assistive technology only', () => {
   const start = boardCss().indexOf('.drop,\n.hidden,');
   const hidden = boardCss().slice(start, boardCss().indexOf('}', start));
   expect(hidden).toContain('.prompt:not([data-notice="true"])');
-  expect(hidden).toContain('.board[data-inspecting="false"] > .inspect');
   expect(hidden).toContain('clip-path: inset(50%)');
 });
 

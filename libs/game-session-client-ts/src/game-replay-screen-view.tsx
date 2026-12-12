@@ -49,6 +49,7 @@ export type GameReplayMove = {
 };
 
 export type GameReplayScreenViewProps = {
+  readonly onStudy?: (() => void) | undefined;
   /** Everyone who played, in seat order. */
   readonly players: readonly GameReplayPlayer[];
   /** The viewer's result; `null` when they did not play. */
@@ -67,7 +68,6 @@ export type GameReplayScreenViewProps = {
   /** The coach's review, for a game that has a coach. */
   readonly review?: CoachReview | null | undefined;
   /** The review opens on the coach's report (the default). */
-  readonly onPractice?: (() => void) | undefined;
   readonly reportOpen?: boolean | undefined;
   readonly people?: FramePeople | undefined;
   /** Show the position after `ply` moves. */
@@ -355,7 +355,16 @@ export function GameReplayScreenView(
         {(information) => (
           <GameBoardStage
             information={information}
-            tools={<ReplayPracticeButton {...props} />}
+            tools={
+              <Show when={props.onStudy && props.moves.length > 0}>
+                <Button
+                  size="sm"
+                  title={<Trans>Practice</Trans>}
+                  dataSet={{ testid: 'game-history-practice' }}
+                  onClick={props.onStudy}
+                />
+              </Show>
+            }
             players={<ReplayPlayers {...props} />}
           >
             {props.board}
@@ -363,22 +372,5 @@ export function GameReplayScreenView(
         )}
       </FixedGameSession>
     </GameScreen>
-  );
-}
-
-function ReplayPracticeButton(props: GameReplayScreenViewProps): JSX.Element {
-  return (
-    <Show when={props.onPractice && props.moves.length > 0}>
-      <Button
-        size="sm"
-        title={
-          props.ply === props.moves.length
-            ? t`Retry turning point`
-            : t`Play from here`
-        }
-        onClick={() => props.onPractice?.()}
-        dataSet={{ testid: 'game-history-practice' }}
-      />
-    </Show>
   );
 }

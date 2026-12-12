@@ -3,22 +3,15 @@ import type { TurnGames } from '@pkgs/turn-game-shared-ts/game-rules';
 import type { JSX } from '@solidjs/web';
 import { type Accessor, createContext, useContext } from 'solid-js';
 
-export type TurnGamePresentation = GamePresentation<JSX.Element> & {
-  readonly ReplayPractice?: (props: {
-    position: string;
-    onExit: () => void;
-  }) => JSX.Element;
-};
-
 type TurnGamesContextValue = {
   readonly rules: TurnGames;
-  readonly presentations: readonly TurnGamePresentation[];
+  readonly presentations: readonly GamePresentation<JSX.Element>[];
 };
 
 const Context = createContext<Accessor<TurnGamesContextValue>>();
 export function TurnGamesProvider(props: {
   rules: TurnGames;
-  presentations: readonly TurnGamePresentation[];
+  presentations: readonly GamePresentation<JSX.Element>[];
   children: JSX.Element;
 }): JSX.Element {
   return (
@@ -49,7 +42,7 @@ export function useTurnGames(): TurnGames {
 }
 export function useGamePresentation() {
   const read = useContext(Context);
-  return (position: string): TurnGamePresentation => {
+  return (position: string): GamePresentation<JSX.Element> => {
     const value = read();
     const id = value.rules.forPosition(position).id;
     const presentation = value.presentations.find((p) => p.id === id);

@@ -118,8 +118,10 @@ const SILENT: Readonly<Record<string, string>> = {
     'a press steers the game, which plays the cue of the move it makes',
   'game-board-ui-client-ts/tile-board/index.tsx':
     'a step or a swipe is a committed move that the game cues from its position',
+  'game-board-ui-client-ts/disc-drop-board/index.tsx':
+    'the game cues the accepted column drop once for keyboard and assistive activation',
   'game-board-ui-client-ts/disc-drop-board/rack-gestures.tsx':
-    'a dragged drop commits the move the game cues; pinch and pan only move the view',
+    'the game cues each drop when the player releases the column',
   'game-board-ui-client-ts/paddle-court-input.ts':
     'steering is continuous input to the game, which cues each hit and point',
   'game-board-ui-client-ts/paddle-court/inspection.tsx':

@@ -16,6 +16,15 @@
 :global([data-game-fixed="true"]) .board {
   width: 100%;
 }
+@container arena-room (min-width: 440px) {
+  :global([data-game-fixed="true"]) .board {
+    max-width: calc(
+      (100cqh - var(--ui-space-2)) *
+      var(--disc-columns) /
+      var(--disc-rows)
+    );
+  }
+}
 @media (max-width: 879px) {
   .board {
     width: 100%;
@@ -89,9 +98,7 @@
 
 .drop,
 .hidden,
-.prompt:not([data-notice="true"]),
-.board[data-inspecting="false"] > .inspect,
-.board[data-inspecting="true"] > .inspect {
+.prompt:not([data-notice="true"]) {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -127,7 +134,6 @@
   visibility: visible;
 }
 .board:has(.viewport[data-aiming="true"]) .keyboardHelp,
-.board[data-inspecting="true"] .keyboardHelp,
 .prompt[data-notice="true"] ~ .keyboardHelp {
   visibility: hidden;
 }
@@ -236,6 +242,10 @@
   min-width: 0;
   overflow: clip;
   overflow-clip-margin: var(--ui-space-1);
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--disc-columns), minmax(0, 1fr));
+  column-gap: inherit;
 }
 .line {
   position: absolute;
@@ -244,42 +254,8 @@
   height: 100%;
   pointer-events: none;
 }
-.plane {
-  position: relative;
-  display: grid;
-  grid-template-columns: repeat(var(--disc-columns), minmax(0, 1fr));
-  transform: var(--rack-transform, none);
-  transform-origin: top left;
-}
-.viewport,
-.plane {
-  column-gap: inherit;
-}
 .viewport[data-gestures="true"],
 .viewport[data-gestures="true"] .column {
-  touch-action: none;
+  touch-action: pan-y pinch-zoom;
   user-select: none;
-}
-
-.board[data-inspecting="true"] .column {
-  cursor: grab;
-}
-.board[data-inspecting="true"] .column:active {
-  cursor: grabbing;
-}
-.board[data-disc-focus="1"]
-  .cell[data-disc="2"]:not([data-winning="true"])
-  .disc,
-.board[data-disc-focus="2"]
-  .cell[data-disc="1"]:not([data-winning="true"])
-  .disc {
-  opacity: 0.5;
-}
-.board[data-disc-focus="1"]
-  .cell[data-disc="1"]:not([data-winning="true"])
-  .disc,
-.board[data-disc-focus="2"]
-  .cell[data-disc="2"]:not([data-winning="true"])
-  .disc {
-  box-shadow: inset 0 0 0 var(--ui-ring-focus) var(--ui-color-text);
 }

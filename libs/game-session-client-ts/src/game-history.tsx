@@ -15,6 +15,11 @@ import {
   useGamePresentation,
   useTurnGames,
 } from '@pkgs/turn-game-client-ts/turn-games-context';
+import {
+  isRegretted,
+  type MoveVerdict,
+} from '@pkgs/turn-game-shared-ts/game-coach';
+import type { PracticeLine } from '@pkgs/turn-game-shared-ts/game-presentation';
 import { dynamic, type JSX } from '@solidjs/web';
 import { createMemo, createSignal, Show, untrack } from 'solid-js';
 import { frameSwatch } from './game-frame-look';
@@ -153,10 +158,38 @@ function useRecordCoach(
   return useCoachReview(reading, () => record().id, sides, shown.seek);
 }
 
-function RecordReview(props: {
+function retryLines(
+  record: GameHistoryRecord,
+  verdicts: readonly MoveVerdict[],
+  side: string,
+  ply: number
+): PracticeLine[] {
+  const lines = verdicts.filter(
+    (v) => v.side === side && isRegretted(v.grade) && v.better !== null
+  );
+  return lines
+    .sort((a, b) => Math.abs(a.ply - ply) - Math.abs(b.ply - ply))
+    .flatMap((v) => {
+      const move = record.moves[v.ply - 1];
+      if (!move || !v.better) return [];
+      const number = Math.ceil(v.ply / 2);
+      return [
+        {
+          position: move.before,
+          actions: [v.better.action],
+          title: t`Retry move ${number}`,
+          explanation: v.better.reason,
+        },
+      ];
+    });
+}
+
+type RecordReviewProps = {
   record: GameHistoryRecord;
   onBack: () => void;
-}): JSX.Element {
+};
+function useRecordReview(props: RecordReviewProps) {
+  const [studying, setStudying] = createSignal(false);
   const [ply, setPly] = createSignal(untrack(() => props.record.moves.length));
   const presentation = useGamePresentation();
   const replayMoves = useReplayMoves();
@@ -170,63 +203,76 @@ function RecordReview(props: {
   const players = createMemo((): readonly GameReplayPlayer[] =>
     reviewPlayers(props.record, game(), myId())
   );
-  const [practicing, setPracticing] = createSignal(false);
-  const exit = () => setPracticing(false);
   const replay = createMemo(() => replayMoves(props.record));
   const coach = useRecordCoach(() => props.record, {
     game,
     myId,
     seek: setPly,
   });
-  return (
-    <ReplayMode
-      practice={practicing() ? game().ReplayPractice : undefined}
-      position={position()}
-      exit={exit}
-    >
-      <DefineBackButton onPress={props.onBack} label={t`Game history`} />
-      <DefineSpaceTitle title={t`Game replay`} />
-      <GameReplayScreenView
-        players={players()}
-        outcome={recordOutcome(props.record, myId())}
-        endedAt={props.record.endedAt}
-        ply={ply()}
-        moves={replay()}
-        moveHeading={game().moveHeading?.() ?? ''}
-        position={position()}
-        people={PEOPLE}
-        onPractice={
-          game().ReplayPractice ? () => setPracticing(true) : undefined
-        }
-        onSeek={coach.seek}
-        review={coach.review()}
-        onBack={props.onBack}
-        board={
-          <RecordBoard
-            record={props.record}
-            ply={ply()}
-            side={side()}
-            suggested={coach.pointed(ply())}
-          />
-        }
-      />
-    </ReplayMode>
-  );
+  return {
+    studying,
+    setStudying,
+    ply,
+    myId,
+    game,
+    side,
+    position,
+    players,
+    replay,
+    coach,
+  };
 }
-
-function ReplayMode(props: {
-  practice: GamePresentationAt['ReplayPractice'];
-  position: string;
-  exit: () => void;
-  children: JSX.Element;
-}): JSX.Element {
+function RecordReview(props: RecordReviewProps): JSX.Element {
+  const r = useRecordReview(props);
   return (
-    <Show when={props.practice} keyed fallback={props.children}>
-      {(Practice) => (
+    <Show
+      when={r.studying() && r.game().Study}
+      keyed
+      fallback={
         <>
-          <DefineBackButton onPress={props.exit} label={t`Game replay`} />
-          <DefineSpaceTitle title={t`Practice`} />
-          <Practice position={props.position} onExit={props.exit} />
+          <DefineBackButton onPress={props.onBack} label={t`Game history`} />
+          <DefineSpaceTitle title={t`Game replay`} />
+          <GameReplayScreenView
+            onStudy={r.game().Study ? () => r.setStudying(true) : undefined}
+            players={r.players()}
+            outcome={recordOutcome(props.record, r.myId())}
+            endedAt={props.record.endedAt}
+            ply={r.ply()}
+            moves={r.replay()}
+            moveHeading={r.game().moveHeading?.() ?? ''}
+            position={r.position()}
+            people={PEOPLE}
+            onSeek={r.coach.seek}
+            review={r.coach.review()}
+            onBack={props.onBack}
+            board={
+              <RecordBoard
+                record={props.record}
+                ply={r.ply()}
+                side={r.side()}
+                suggested={r.coach.pointed(r.ply())}
+              />
+            }
+          />
+        </>
+      }
+    >
+      {(Study) => (
+        <>
+          <DefineBackButton
+            onPress={() => r.setStudying(false)}
+            label={t`Game replay`}
+          />
+          <Study
+            position={r.position()}
+            exercises={retryLines(
+              props.record,
+              r.coach.review()?.verdicts ?? [],
+              r.side(),
+              r.ply()
+            )}
+            onExit={() => r.setStudying(false)}
+          />
         </>
       )}
     </Show>
