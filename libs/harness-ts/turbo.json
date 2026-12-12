@@ -56,7 +56,6 @@
         "@pkgs/kv-root-shared-ts#src",
         "@pkgs/kv-web-client-ts#src",
         "@pkgs/layout-stability-shared-ts#src",
-        "@pkgs/llm-openai-shared-ts#src",
         "@pkgs/logger-shared-ts#src",
         "@pkgs/matchmaking-sql-shared-ts#src",
         "@pkgs/message-shared-ts#src",

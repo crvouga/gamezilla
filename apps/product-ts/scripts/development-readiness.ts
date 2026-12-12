@@ -32,32 +32,21 @@ export async function readDevelopmentServices(
 ): Promise<DevelopmentServices> {
   const read = <K extends ServiceName>(name: K) =>
     readOrUnavailable(name, need, unavailable);
-  const [
-    postgres,
-    openai,
-    s3,
-    observability,
-    idp,
-    billing,
-    server,
-    population,
-    web,
-  ] = await Promise.all([
-    read('postgres'),
-    read('openai'),
-    read('s3'),
-    read('observability'),
-    read('idp'),
-    read('billing'),
-    read('server'),
-    options.includePopulation === false
-      ? Promise.resolve(null)
-      : read('population'),
-    read('web'),
-  ]);
+  const [postgres, s3, observability, idp, billing, server, population, web] =
+    await Promise.all([
+      read('postgres'),
+      read('s3'),
+      read('observability'),
+      read('idp'),
+      read('billing'),
+      read('server'),
+      options.includePopulation === false
+        ? Promise.resolve(null)
+        : read('population'),
+      read('web'),
+    ]);
   return {
     postgres,
-    openai,
     s3,
     observability,
     idp,

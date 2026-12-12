@@ -10,6 +10,7 @@ import { makeGameSessionMove } from '@libs/game-session-harness-ts/game-session-
 import { gameSessionView } from '@libs/game-session-harness-ts/game-session-probe';
 import { partition } from '@libs/harness-ts/actions';
 import { Given, Then, When } from '@libs/harness-ts/define';
+import { shownText } from '@libs/harness-ts/observations';
 
 import { before, setupGameSession, turnGameOf, view } from './game-world';
 import { knownNextMove } from './known-line';
@@ -116,7 +117,15 @@ Then(
   '{actor} is told the game needs a connection',
   async (w, actor: string) => {
     if (inMatchedGame(w)) await told(w, actor, 'OFFLINE');
-    else expect((await view(w, actor)).error).toBe('connection needed');
+    else {
+      const game = await view(w, actor);
+      if (!game.connected && game.mySide === null) {
+        expect(game.gates['move']).toBe(false);
+        expect(
+          await w.s.read(shownText, actor, ['space-device-notice'])
+        ).toContain('Play paused until you reconnect');
+      } else expect(game.error).toBe('connection needed');
+    }
   }
 );
 Then('{actor} wins the game session', async (w, actor: string) => {

@@ -97,10 +97,6 @@ function ClientConfigEntityCard(
             title={<Trans>Text to speech</Trans>}
             value={onOff(props.config.tts_enabled, t`On`, t`Off`)}
           />
-          <MenuRow
-            title={<Trans>LLM</Trans>}
-            value={onOff(props.config.llm_enabled, t`On`, t`Off`)}
-          />
         </MenuSection>
         <MenuSection title={<Trans>Infrastructure</Trans>}>
           <MenuRow

@@ -33,7 +33,6 @@
     "@pkgs/http-client-shared-ts": "workspace:*",
     "@pkgs/keyword-shared-ts": "workspace:*",
     "@pkgs/kv-root-shared-ts": "workspace:*",
-    "@pkgs/llm-root-shared-ts": "workspace:*",
     "@pkgs/logger-shared-ts": "workspace:*",
     "@pkgs/object-store-root-shared-ts": "workspace:*",
     "@pkgs/observability-root-shared-ts": "workspace:*",

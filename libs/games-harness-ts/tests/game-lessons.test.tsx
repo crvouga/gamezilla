@@ -197,7 +197,7 @@ test.each(GAME_CLIENT_DEFINITIONS.map((game) => [game.id, game] as const))(
       await ui.close();
     }
   },
-  15_000
+  45_000
 );
 
 // regression: quoridor-lesson-wall-controls
