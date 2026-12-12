@@ -24,38 +24,10 @@ function cell(session: Session, id: string) {
   return session.board.locator(`[data-cell="${id}"]`);
 }
 
-async function zoomBoard(session: Session, anchor: Point, pinchAnchor: Point) {
-  const { page, phone, driver } = session;
-  if (phone) {
-    await driver.touch('touchStart', [pinchAnchor]);
-    await driver.touch('touchStart', [pinchAnchor, anchor]);
-    await driver.touch('touchMove', [
-      pinchAnchor,
-      { x: anchor.x, y: anchor.y - 65 },
-    ]);
-    await driver.touch('touchEnd', []);
-  } else {
-    await page.mouse.move(anchor.x, anchor.y);
-
-    await page.mouse.wheel(0, -160);
-  }
-  await expect(session.board).not.toHaveCSS('transform', 'none');
-  const fixed = phone ? pinchAnchor : anchor;
-  const projected = await center(cell(session, phone ? 'e2' : 'e5'));
-  expect(Math.hypot(projected.x - fixed.x, projected.y - fixed.y)).toBeLessThan(
-    3
-  );
-  await session.capture('magnified');
-}
-
 async function previewWall(session: Session, anchor: Point) {
-  const { page, driver, board } = session;
+  const { page, driver } = session;
   await driver.drag(anchor, { x: anchor.x + 55, y: anchor.y + 50 });
   await expect(cell(session, 'e1')).toHaveAttribute('data-identity', 'one');
-  await page.keyboard.press('Escape');
-  if (await board.evaluate((el) => getComputedStyle(el).transform !== 'none'))
-    await cell(session, 'd4').press('Escape');
-  await expect(board).toHaveCSS('transform', 'none');
   const d = await center(cell(session, 'd4'));
   const e = await center(cell(session, 'e5'));
   const gap = { x: d.x + (e.x - d.x) / 4, y: (d.y + e.y) / 2 };
@@ -69,8 +41,14 @@ async function previewWall(session: Session, anchor: Point) {
     'true'
   );
   await session.capture('wall-under-pointer');
-  if (session.phone) await driver.touch('touchCancel', []);
-  else {
+  if (session.phone) {
+    await driver.touch('touchStart', [gap, anchor]);
+    await expect(cell(session, 'd4')).toHaveAttribute(
+      'data-preview-edge-top',
+      'false'
+    );
+    await driver.touch('touchEnd', []);
+  } else {
     await page.mouse.move(d.x, d.y);
     await page.mouse.up();
   }
@@ -119,7 +97,7 @@ for (const phone of [true, false]) {
       hasTouch: phone,
       contextOptions: { reducedMotion: 'no-preference' },
     });
-    test('quoridor gestures: inspect, drag a wall preview, cancel and move a pawn', async ({
+    test('quoridor gestures: drag a wall preview, cancel and move a pawn', async ({
       page,
     }, info: TestInfo) => {
       await observeQuoridorInput(page);
@@ -149,8 +127,6 @@ for (const phone of [true, false]) {
           }),
       };
       const anchor = await center(cell(session, 'e5'));
-      const pinchAnchor = await center(cell(session, 'e2'));
-      await zoomBoard(session, anchor, pinchAnchor);
       await previewWall(session, anchor);
       await movePawn(session);
       await info.attach('gesture-input-metrics', {

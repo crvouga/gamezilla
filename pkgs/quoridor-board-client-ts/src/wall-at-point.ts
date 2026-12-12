@@ -1,4 +1,4 @@
-import type { Point } from './board-camera';
+export type Point = { x: number; y: number };
 
 type Span = { first: DOMRect; last: DOMRect };
 type Axis = { line: number; gap: number };

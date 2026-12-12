@@ -7,11 +7,7 @@ import {
 } from '@libs/quoridor-shared-ts/quoridor';
 import { t } from '@lingui/core/macro';
 import { CellGridBoard } from '@pkgs/game-board-ui-client-ts/cell-grid-board';
-import {
-  type BoardZoom,
-  createBoardZoom,
-  QuoridorSurface,
-} from '@pkgs/quoridor-board-client-ts/surface';
+import { QuoridorSurface } from '@pkgs/quoridor-board-client-ts/surface';
 import type {
   GameFrameAction,
   GameFrameBoardSession,
@@ -95,39 +91,12 @@ type SurfaceProps = BoardViewProps & {
   routes: ReturnType<typeof createRoutes>;
   precise: boolean;
   selection: ReturnType<typeof createBoardSelection>;
-  zoom: BoardZoom;
 };
-function createFocusCells(props: SurfaceProps) {
-  const cells = createMemo(() =>
-    props.precise
-      ? props.routes.cells()
-      : props.routes.cells().map((cell) =>
-          cell.tone === 'occupied'
-            ? {
-                ...cell,
-                enabled: true,
-                label: t`${cell.label}, toggle pawn focus`,
-              }
-            : cell
-        )
-  );
-  const activate = (id: string) => {
-    const seat = props.state
-      .game()
-      .pawns.findIndex((cell) => quoridorCellName(cell) === id);
-    if (!props.precise && seat >= 0) {
-      props.zoom.toggle(id);
-      if (props.routes.player() !== null) props.routes.setPlayer(seat);
-    } else props.selection.activate(id);
-  };
-  return { cells, activate };
-}
 function PlayingSurface(props: SurfaceProps): JSX.Element {
   const cue = useUiCue();
   const game = () => props.state.game();
   const tool = () => props.state.tool();
   const wallKey = createWallKey(props);
-  const targets = createFocusCells(props);
   const transition = createQuoridorTransition(
     game,
     () => props.training !== undefined
@@ -154,8 +123,6 @@ function PlayingSurface(props: SurfaceProps): JSX.Element {
         if (tool() !== 'move') cue('choose');
         props.selection.activate(cell);
       }}
-      onMagnify={() => cue('tick')}
-      zoom={props.zoom}
     >
       <CellGridBoard
         boardTheme="quoridor"
@@ -165,12 +132,12 @@ function PlayingSurface(props: SurfaceProps): JSX.Element {
         testId={props.testId}
         columnLabels={coordinates() ? COLUMN_LABELS : NO_LABELS}
         rowLabels={coordinates() ? ROW_LABELS : NO_LABELS}
-        cells={targets.cells()}
+        cells={props.routes.cells()}
         cellTestId={(cell) =>
           `${props.testId}-action-${cell}${tool() === 'move' ? '' : tool()}`
         }
         cue={tool() === 'move' ? 'none' : 'choose'}
-        onActivate={targets.activate}
+        onActivate={props.selection.activate}
         onPreview={props.selection.setPreview}
         onCellKey={wallKey}
       />
@@ -309,17 +276,14 @@ function BoardWallConfirmation(
   );
 }
 
-function BoardNotes(
-  props: BoardControls & { precise: boolean; zoomed: boolean }
-): JSX.Element {
+function BoardNotes(props: BoardControls & { precise: boolean }): JSX.Element {
   const legalMoves = quoridorLegalMoves.use();
   const refusal = (): string => props.selection.refusal();
   const guidance = () => {
     if (props.selection.previewAction()) return props.selection.message();
     if (!props.board.state.game().remaining[props.board.state.game().turn])
       return props.selection.message();
-    if (props.zoomed) return t`Tap a pawn to fit · Drag a square to pan`;
-    return t`Press a gap to build · Tap a pawn to zoom`;
+    return t`Press a gap to preview · Release to place`;
   };
   return (
     <StackVertical dataSet={{ 'quoridor-notes': '' }}>
@@ -332,8 +296,8 @@ function BoardNotes(
           (props.precise || props.board.state.tool() !== 'move'
             ? toolGuidance(props.board.state.tool(), legalMoves())
             : legalMoves()
-              ? t`Tap a marked square to move. Hold a gap to preview, release to place. Tap a pawn to zoom. Tab to Coordinates for keyboard play.`
-              : t`Tap a reachable square to move. Hold a gap to preview, release to place. Tap a pawn to zoom. Tab to Coordinates for keyboard play.`)}
+              ? t`Tap a marked square to move. Hold a gap to preview, release to place. Tab to Coordinates for keyboard play.`
+              : t`Tap a reachable square to move. Hold a gap to preview, release to place. Tab to Coordinates for keyboard play.`)}
       </VisuallyHidden>
       <Show when={!props.precise && playable(props.board) && !refusal()}>
         <Show when={guidance()} keyed>
@@ -356,7 +320,6 @@ function BoardNotes(
 function QuoridorBoardView(props: BoardViewProps): JSX.Element {
   const game = (): Quoridor => props.state.game();
   const selection = createBoardSelection(props);
-  const zoom = createBoardZoom();
   const routes = createRoutes(props, selection);
   const [precise, setPrecise] = createSignal(false);
   const toolFocus = createFocusTarget();
@@ -388,10 +351,9 @@ function QuoridorBoardView(props: BoardViewProps): JSX.Element {
         {...props}
         selection={selection}
         precise={precise()}
-        zoom={zoom}
       />
       <BoardFooter {...controls} precise={precise()} />
-      <BoardNotes {...controls} precise={precise()} zoomed={zoom.zoomed()} />
+      <BoardNotes {...controls} precise={precise()} />
     </StackVertical>
   );
 }

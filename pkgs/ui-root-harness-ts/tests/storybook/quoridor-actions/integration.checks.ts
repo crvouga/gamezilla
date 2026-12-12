@@ -58,7 +58,7 @@ async function checkReadout(page: Page, width: number) {
   await expect(page.locator('[data-testid$="-tools"] button')).toHaveCount(1);
   for (const id of ['mode-move', 'mode-h', 'mode-v'])
     await expect(page.getByTestId(`game-session-board-${id}`)).toHaveCount(0);
-  await checkPawnFocus(page);
+  await checkNoLegalSquares(page);
   await expect(pass).toBeEnabled();
   const status = page.getByTestId('game-session-status');
   await expect(status).toBeVisible();
@@ -81,19 +81,11 @@ test.afterEach(async ({ page }, testInfo) => {
   });
 });
 
-async function checkPawnFocus(page: Page) {
+async function checkNoLegalSquares(page: Page) {
   const squares = page
     .getByRole('group', { name: 'Quoridor board, nine columns and nine rows' })
     .getByRole('button');
   await expect(squares).toHaveCount(81);
   const available = squares.and(page.locator('[aria-disabled="false"]'));
-  await expect(available).toHaveCount(4);
-  for (const pawn of await available.all())
-    await expect(pawn).toHaveAccessibleName(/toggle pawn focus/);
-  await available.first().click();
-  await expect(page.getByTestId('game-session-board')).not.toHaveCSS(
-    'transform',
-    'none'
-  );
-  await available.first().click();
+  await expect(available).toHaveCount(0);
 }

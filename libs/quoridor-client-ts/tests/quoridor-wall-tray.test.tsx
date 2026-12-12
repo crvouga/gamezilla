@@ -91,13 +91,12 @@ test('a second contact cancels the proposal and neither finger submits', () => {
   view.unmount();
 });
 
-test('Escape, capture loss and a wheel gesture each abandon a held wall', () => {
+test('Escape and capture loss both abandon a held wall', () => {
   const { board, contact, game, view } = mount();
   const gap = contact(148, 200);
   for (const cancel of [
     () => fireEvent.keyDown(board, { key: 'Escape' }),
     () => fireEvent.lostPointerCapture(board, gap),
-    () => fireEvent.wheel(board, { deltaY: -100 }),
   ]) {
     fireEvent.pointerDown(board, gap);
     cancel();

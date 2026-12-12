@@ -2,11 +2,9 @@
   flex-shrink: 0;
   position: relative;
   overflow: clip;
-  clip-path: inset(0 var(--board-right, 0px) 0 var(--board-left, 0px));
 }
 [data-quoridor-surface] [data-board-theme="quoridor"] {
-  transform-origin: top left;
-  touch-action: none;
+  touch-action: pinch-zoom;
   user-select: none;
 }
 [data-quoridor-surface] [data-lifted="true"] {
@@ -84,15 +82,6 @@
   overflow: hidden;
   clip-path: inset(50%);
 }
-[data-quoridor-surface]
-  [data-cell][data-tone="occupied"][aria-disabled="false"] {
-  cursor: zoom-in;
-}
-[data-quoridor-surface][data-zoomed="true"]
-  [data-cell][data-tone="occupied"][aria-disabled="false"] {
-  cursor: zoom-out;
-}
-
 [data-quoridor-mode]:has(> [data-quoridor-access]) {
   position: relative;
 }

@@ -1,6 +1,4 @@
-import type { BoardCamera, Point } from './board-camera';
-
-import { wallAtPoint } from './wall-at-point';
+import { type Point, wallAtPoint } from './wall-at-point';
 
 export type BoardInput = {
   readonly interactive: boolean;
@@ -22,11 +20,6 @@ type Grip = {
 };
 const point = (e: PointerEvent): Point => ({ x: e.clientX, y: e.clientY });
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
-const middle = (a: Point, b: Point) => ({
-  x: (a.x + b.x) / 2,
-  y: (a.y + b.y) / 2,
-});
-
 type Release = {
   wall: string | null;
   cell: HTMLElement | null;
@@ -35,24 +28,23 @@ type Release = {
 };
 
 export class BoardContacts {
-  private readonly points = new Map<number, Point>();
+  private readonly points = new Set<number>();
   private grip: Grip | null = null;
-  private navigation = false;
   suppressClick = false;
   constructor(
-    private readonly camera: BoardCamera,
+    private readonly board: HTMLElement,
     private readonly input: BoardInput
   ) {}
 
   down(e: PointerEvent): void {
     if (e.button !== 0 || !(e.target instanceof Element)) return;
     const cell = e.target.closest<HTMLElement>('[data-cell]');
-    this.points.set(e.pointerId, point(e));
+    this.points.add(e.pointerId);
     if (this.points.size === 1) {
       this.suppressClick = false;
       const wall =
         this.input.interactive && this.input.direct
-          ? wallAtPoint(this.camera.board, point(e))
+          ? wallAtPoint(this.board, point(e))
           : null;
       this.grip = {
         origin: point(e),
@@ -62,7 +54,6 @@ export class BoardContacts {
       };
       if (wall !== null) this.input.onWallPreview(wall);
     } else {
-      this.navigation = true;
       this.suppressClick = true;
       this.clearGrip();
     }
@@ -70,7 +61,7 @@ export class BoardContacts {
   }
 
   private cellAt(p: Point): HTMLElement | null {
-    const board = this.camera.board;
+    const board = this.board;
     const target = board.ownerDocument
       .elementFromPoint(p.x, p.y)
       ?.closest<HTMLElement>('[data-cell]');
@@ -78,41 +69,11 @@ export class BoardContacts {
   }
 
   move(e: PointerEvent): void {
-    const prev = this.points.get(e.pointerId);
-    if (!prev) return;
+    if (!this.points.has(e.pointerId) || !this.grip) return;
     const next = point(e);
-    this.points.set(e.pointerId, next);
-    const other = [...this.points].find(([id]) => id !== e.pointerId)?.[1];
-    if (other) {
-      if (this.points.size === 2)
-        this.camera.move(
-          middle(prev, other),
-          middle(next, other),
-          distance(next, other) / Math.max(1, distance(prev, other))
-        );
-      return;
-    }
-    if (
-      !this.navigation &&
-      this.grip &&
-      !this.grip.dragged &&
-      distance(next, this.grip.origin) < 8
-    )
-      return;
+    if (!this.grip.dragged && distance(next, this.grip.origin) < 8) return;
     this.suppressClick = true;
-    if (this.shouldPan()) {
-      this.navigation = true;
-      this.camera.move(prev, next, 1);
-    } else this.drag(next);
-  }
-
-  private shouldPan() {
-    return (
-      this.navigation ||
-      (this.camera.scale > 1 &&
-        !this.grip?.wall &&
-        this.grip?.cell?.dataset['cell'] !== this.input.pawn)
-    );
+    this.drag(next);
   }
 
   private drag(p: Point): void {
@@ -121,10 +82,7 @@ export class BoardContacts {
     grip.dragged = true;
     if (!this.input.interactive) return;
     if (grip.wall) {
-      const preview =
-        this.camera.scale > 1 && !this.camera.contains(p)
-          ? null
-          : wallAtPoint(this.camera.board, p);
+      const preview = wallAtPoint(this.board, p);
       if (grip.wall.preview === preview) return;
       grip.wall.preview = preview;
       this.input.onWallPreview(preview);
@@ -132,14 +90,8 @@ export class BoardContacts {
       this.input.onPreview(this.cellAt(p)?.dataset['cell'] ?? null);
     } else if (grip.cell?.dataset['cell'] === this.input.pawn) {
       grip.cell.dataset['lifted'] = 'true';
-      grip.cell.style.setProperty(
-        '--lift-x',
-        (p.x - grip.origin.x) / this.camera.scale + 'px'
-      );
-      grip.cell.style.setProperty(
-        '--lift-y',
-        (p.y - grip.origin.y) / this.camera.scale + 'px'
-      );
+      grip.cell.style.setProperty('--lift-x', p.x - grip.origin.x + 'px');
+      grip.cell.style.setProperty('--lift-y', p.y - grip.origin.y + 'px');
     }
   }
 
@@ -147,15 +99,11 @@ export class BoardContacts {
     const grip = this.grip;
     if (!this.points.has(e.pointerId)) return;
     this.move(e);
-    const wall =
-      !this.navigation && this.input.interactive
-        ? (grip?.wall?.preview ?? null)
-        : null;
+    const wall = this.input.interactive ? (grip?.wall?.preview ?? null) : null;
     if (grip?.wall) this.suppressClick = true;
     const drop = this.isPawnDrop(grip);
     const cell = drop ? this.cellAt(point(e)) : null;
     this.points.delete(e.pointerId);
-    if (!this.points.size) this.navigation = false;
     this.clearGrip();
     this.settleRelease({ wall, cell, drop, grip });
   }
@@ -163,7 +111,6 @@ export class BoardContacts {
   private isPawnDrop(grip: Grip | null): boolean {
     return (
       !grip?.wall &&
-      !this.navigation &&
       !!grip?.dragged &&
       this.input.interactive &&
       (this.input.tool !== 'move' ||
@@ -210,7 +157,6 @@ export class BoardContacts {
   cancel(): void {
     if (this.points.size) this.suppressClick = true;
     this.points.clear();
-    this.navigation = false;
     this.clearGrip();
   }
 
@@ -222,7 +168,7 @@ export class BoardContacts {
       cell.style.removeProperty('--lift-y');
     }
     if (this.grip?.wall) this.input.onWallPreview(null);
-    if (this.grip?.dragged || this.navigation) this.input.onPreview(null);
+    if (this.grip?.dragged) this.input.onPreview(null);
     this.grip = null;
   }
 }

@@ -97,7 +97,7 @@ test.describe('mouse', () => {
   });
 });
 
-test('Hill commits one gap tap and focuses a pawn at 320px', async ({
+test('Hill commits one gap tap and accepts a destination tap at 320px', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 640 });
@@ -118,9 +118,7 @@ test('Hill commits one gap tap and focuses a pawn at 320px', async ({
       '[data-wall-piece],[data-quoridor-confirmation],[data-quoridor-tools]'
     )
   ).toHaveCount(0);
-  const pawn = board.locator('[data-cell="a5"]');
-  await pawn.tap();
-  await expect(board).not.toHaveCSS('transform', 'none');
-  await pawn.tap();
-  await expect(board).toHaveCSS('transform', 'none');
+  const destination = board.locator('[data-cell="b5"]');
+  await destination.tap();
+  await expect(destination).toHaveAttribute('data-tone', 'occupied');
 });

@@ -89,13 +89,6 @@ test('pressing a square the pawn cannot reach changes nothing and sounds nothing
   expect(heard).toEqual([]);
 });
 
-test('the magnifier ticks as it zooms in and again as it fits', () => {
-  const { square, heard } = mount(true);
-  fireEvent.click(square('e1'));
-  fireEvent.click(square('e1'));
-  expect(heard).toEqual(['tick', 'tick']);
-});
-
 test('without a sound theme the wall is still chosen and the pawn still steps', () => {
   const { square, tap, game, heard } = mount(false);
   tap(148, 200);
@@ -103,16 +96,4 @@ test('without a sound theme the wall is still chosen and the pawn still steps', 
   flush();
   expect(game().actions).toEqual(['d4h', 'e8']);
   expect(heard).toEqual([]);
-});
-
-// regression: quoridor-magnifier-covers-corner-cell
-test('pawn focus needs no separate magnifier and never plays a move', () => {
-  const { view, square, game } = mount(true);
-  expect(view.queryByTestId('cue-zoom')).toBeNull();
-  fireEvent.click(square('e1'));
-  expect(view.container.querySelector('[data-zoomed="true"]')).toBeTruthy();
-  fireEvent.click(square('e1'));
-  expect(view.container.querySelector('[data-zoomed="false"]')).toBeTruthy();
-  expect(game().actions).toEqual([]);
-  view.unmount();
 });
