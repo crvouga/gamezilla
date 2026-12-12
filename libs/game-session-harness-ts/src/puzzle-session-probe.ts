@@ -48,7 +48,7 @@ export function puzzleSessionCommand(
 }
 
 export type PuzzleSessionView = {
-  readonly hostIdentity: string | null;
+  readonly driverIdentity: string | null;
   readonly line: readonly string[];
   readonly solveIdx: number;
   readonly displayPosition: string | null;
@@ -56,7 +56,7 @@ export type PuzzleSessionView = {
 
 export function readPuzzleSession(state: RoomState): PuzzleSessionView {
   return {
-    hostIdentity: PuzzlePlayAttr.hostIdentity.from(state),
+    driverIdentity: PuzzlePlayAttr.driverIdentity.from(state),
     line: lineActions(PuzzlePlayAttr.line.from(state)),
     solveIdx: PuzzlePlayAttr.solveIdx.from(state),
     displayPosition: PuzzlePlayAttr.displayPosition.from(state),

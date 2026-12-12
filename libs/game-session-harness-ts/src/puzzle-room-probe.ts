@@ -135,7 +135,7 @@ export const attemptHostPuzzleCommand = scenarioAction({
     )?.committedState;
     const identity =
       actorId === hostId && state !== undefined
-        ? readPuzzleSession(state).hostIdentity
+        ? readPuzzleSession(state).driverIdentity
         : await accountIdOf(s, actorId);
     if (identity === null) throw new Error(`${actorId} has no account`);
     const payload = await commandPayload(s, hostId, command);
