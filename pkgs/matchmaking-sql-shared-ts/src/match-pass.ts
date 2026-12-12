@@ -17,7 +17,7 @@ import {
 } from './matchmaker-queries';
 import { lockOwners } from './owner-repository';
 import { lockPartition } from './partition-lock';
-import { matchmakingTransaction } from './transaction';
+import { matchmakingTransaction, StaleMatchCandidates } from './transaction';
 import { parseFormulaWires, parseMetadataRecord } from './wire-values';
 
 export type FormedParticipant = {
@@ -101,8 +101,17 @@ async function commitGroup(
   args: FormationPorts,
   group: readonly WaitingSnapshot[]
 ): Promise<void> {
-  const matchId = args.createId();
   const nowIso = new Date(args.nowMs).toISOString();
+  const claimed = await tx.query(
+    deleteWaitingIdsQuery({
+      ids: group.map((p) => p.id),
+      nowIso,
+      nowMs: args.nowMs,
+    })
+  );
+  if (claimed.length !== group.length)
+    throw new StaleMatchCandidates('Search ended during match formation');
+  const matchId = args.createId();
   await tx.run(
     insertMatchedRowsQuery(
       group.map((member) => ({
@@ -117,13 +126,6 @@ async function commitGroup(
         nowIso,
       }))
     )
-  );
-  await tx.run(
-    deleteWaitingIdsQuery({
-      ids: group.map((p) => p.id),
-      nowIso,
-      nowMs: args.nowMs,
-    })
   );
   await args.onFormed?.(tx, { matchId, participants: group });
 }

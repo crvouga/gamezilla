@@ -7,8 +7,10 @@ import {
   StaticAppRouterProvider,
 } from '@pkgs/ui-root-client-ts/app-router';
 import { SurfaceStackProvider } from '@pkgs/ui-root-client-ts/surface-stack';
+import { TestViewportProvider } from '@pkgs/ui-root-client-ts/test-viewport';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
 import { cleanup, screen } from '@solidjs/testing-library';
+import { createSignal } from 'solid-js';
 
 afterEach(cleanup);
 
@@ -111,6 +113,26 @@ test('renders join, lesson, puzzle, publication, and joined space activity items
   expect(screen.getByText('Joined the community')).toBeDefined();
 });
 
+function expectDayRows(
+  container: HTMLElement,
+  shape: readonly ('day' | 'entry')[]
+): void {
+  const rows = [...container.querySelectorAll('[role="listitem"]')];
+  expect(
+    rows.map((row) =>
+      row.querySelector('[data-component="TimelineDayHeading"]') === null
+        ? 'entry'
+        : 'day'
+    )
+  ).toEqual([...shape]);
+  const entries = [
+    ...container.querySelectorAll('[data-component="TimelineEntry"]'),
+  ];
+  expect(entries.map((entry) => entry.getAttribute('data-place'))).toEqual(
+    entries.map(() => 'only')
+  );
+}
+
 test('renders activity as a day-grouped timeline that folds same-game activity', () => {
   const sameDayItems: readonly ActivityFeedItem[] = [
     makeItem({
@@ -154,22 +176,11 @@ test('renders activity as a day-grouped timeline that folds same-game activity',
 
   const timeline = container.querySelector('[data-component="Timeline"]');
   expect(timeline).not.toBeNull();
-  const groups = container.querySelectorAll('[data-component="TimelineGroup"]');
-  expect(groups.length).toBe(2);
-  const entries = container.querySelectorAll(
-    '[data-component="TimelineEntry"]'
-  );
-  expect(entries.length).toBe(2);
-  expect(
-    groups[0]?.querySelectorAll('[data-component="TimelineEntry"]').length
-  ).toBe(1);
+  expectDayRows(container, ['day', 'entry', 'day', 'entry']);
   expect(screen.getByText('Completed 2 lessons')).toBeDefined();
   expect(
     screen.getByText('Board tactics · Castle your king, Open a diagonal')
   ).toBeDefined();
-  expect(
-    groups[1]?.querySelectorAll('[data-component="TimelineEntry"]').length
-  ).toBe(1);
   expect(container.querySelectorAll('[data-component="Card"]').length).toBe(0);
   expect(screen.queryByRole('button', { name: 'GG' })).toBeNull();
 });
@@ -268,4 +279,72 @@ test('groups same-day activity into neutral lines with game art and friend avata
     container.querySelector('[data-testid^="activity-react-"]')
   ).toBeNull();
   expect(screen.getByRole('button', { name: 'Delete' })).toBeDefined();
+});
+
+function longHistory(count: number, tag: string): readonly ActivityFeedItem[] {
+  return Array.from({ length: count }, (_, index) =>
+    makeItem({
+      id: `post:${String(index)}`,
+      kind: 'post',
+      postKind: 'status',
+      createdAt: new Date(
+        Date.UTC(2026, 11, 9) - index * 7 * 3_600_000
+      ).toISOString(),
+      body: `${tag} ${String(index)}`,
+      canDelete: true,
+    })
+  );
+}
+
+function renderPhoneFeed(items: () => readonly ActivityFeedItem[]) {
+  return renderWithI18n(() => (
+    <ThemeProvider fixedLayout={{ width: 414, height: 714 }}>
+      <TestViewportProvider value={{ width: 414, height: 714 }}>
+        <SurfaceStackProvider>
+          <StaticAppRouterProvider router={router}>
+            <SocialActivityFeedView
+              isOwnProfile={true}
+              loading={false}
+              restricted={false}
+              items={items()}
+              isPosting={false}
+              onDeletePost={() => undefined}
+            />
+          </StaticAppRouterProvider>
+        </SurfaceStackProvider>
+      </TestViewportProvider>
+    </ThemeProvider>
+  ));
+}
+
+test('draws only the activity rows near the viewport however long the history is', () => {
+  const { container } = renderPhoneFeed(() => longHistory(400, 'Post'));
+
+  const entries = container.querySelectorAll(
+    '[data-component="TimelineEntry"]'
+  );
+  expect(entries.length).toBeGreaterThan(0);
+  expect(entries.length).toBeLessThan(20);
+  expect(container.querySelectorAll('*').length).toBeLessThan(1_000);
+  expect(screen.getByText('Post 0')).toBeDefined();
+  expect(screen.queryByText('Post 399')).toBeNull();
+  const list = container.querySelector('[role="list"]');
+  expect(list?.getAttribute('style')).toMatch(/height: \d{4,}px/u);
+});
+
+test('keeps drawn activity rows when the feed answers again with the same items', async () => {
+  const [items, setItems] = createSignal(longHistory(6, 'Post'));
+  const { container } = renderPhoneFeed(items);
+  const before = container.querySelector('[data-component="TimelineEntry"]');
+  expect(before).not.toBeNull();
+
+  setItems(longHistory(6, 'Post'));
+  await Promise.resolve();
+  expect(container.querySelector('[data-component="TimelineEntry"]')).toBe(
+    before
+  );
+
+  setItems(longHistory(6, 'Edited'));
+  await Promise.resolve();
+  expect(screen.getByText('Edited 0')).toBeDefined();
 });

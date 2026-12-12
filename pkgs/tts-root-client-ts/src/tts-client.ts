@@ -1,4 +1,5 @@
 import type { ObjectStore } from '@pkgs/object-store-root-shared-ts/interface';
+import { ObjectStorePrefix } from '@pkgs/object-store-root-shared-ts/prefixes';
 
 import { normalizeTextForTts } from '@pkgs/tts-root-shared-ts/normalize-text-for-tts';
 import { ttsCacheKey } from '@pkgs/tts-root-shared-ts/tts-cache-key';
@@ -8,6 +9,7 @@ import type {
 } from '@pkgs/tts-root-shared-ts/tts-types';
 import { ttsContentTypeFor } from '@pkgs/tts-root-shared-ts/tts-types';
 import { ttsProviderIdForVoice } from '@pkgs/tts-root-shared-ts/tts-voice';
+import { TtsAudioCache, type TtsAudioCacheLimits } from './tts-audio-cache';
 import { TtsClientError } from './tts-client-error';
 import { isTtsSynthesizeResponse } from './tts-synthesize-response';
 
@@ -20,6 +22,7 @@ export type TtsClientOptions = {
   readonly apiUrl: string;
   readonly objectStore: ObjectStore;
   readonly fetch: FetchFn;
+  readonly cacheLimits?: TtsAudioCacheLimits;
 };
 
 export type TtsClientSynthesizeRequest = TtsSynthesizeRequest & {
@@ -30,15 +33,55 @@ function trimBaseUrl(url: string): string {
   return url.replace(/\/+$/, '');
 }
 
+export const TTS_LIVE_OBJECT_URLS = 16;
+
+function revokeObjectUrl(url: string): void {
+  if (!url.startsWith('blob:')) return;
+  if (typeof URL === 'undefined' || typeof URL.revokeObjectURL !== 'function')
+    return;
+  URL.revokeObjectURL(url);
+}
+
 export class TtsClient {
   private readonly base: string;
   private readonly fetchFn: FetchFn;
-  private readonly objectStore: ObjectStore;
+  private readonly cache: TtsAudioCache;
+  private readonly liveUrls: string[] = [];
 
   constructor(options: TtsClientOptions) {
     this.base = trimBaseUrl(options.apiUrl);
     this.fetchFn = options.fetch;
-    this.objectStore = options.objectStore;
+    this.cache = new TtsAudioCache(
+      options.objectStore.withPrefix(ObjectStorePrefix.ttsAudio),
+      options.cacheLimits
+    );
+  }
+
+  get audioCache(): TtsAudioCache {
+    return this.cache;
+  }
+
+  dispose(): void {
+    for (const url of this.liveUrls.splice(0)) revokeObjectUrl(url);
+  }
+
+  private async issueUri(key: string): Promise<string | null> {
+    const url = await this.cache.store.getUri(key);
+    if (url === null) return null;
+    this.liveUrls.push(url);
+    const expired = this.liveUrls.splice(
+      0,
+      Math.max(0, this.liveUrls.length - TTS_LIVE_OBJECT_URLS)
+    );
+    for (const old of expired) revokeObjectUrl(old);
+    return url;
+  }
+
+  private async cachedUri(key: string): Promise<string | null> {
+    if (!(await this.cache.contains(key))) return null;
+    const url = await this.issueUri(key);
+    if (url === null) this.cache.forget(key);
+    return url;
   }
 
   async synthesize(
@@ -55,22 +98,20 @@ export class TtsClient {
       format: normalizedReq.format,
     });
 
-    if (await this.objectStore.head(key)) {
-      const cached = await this.objectStore.getUri(key);
-      if (cached !== null) {
-        return {
-          url: cached,
-          hash: key,
-          contentType: ttsContentTypeFor(req.format),
-          cached: true,
-        };
-      }
+    const cached = await this.cachedUri(key);
+    if (cached !== null) {
+      return {
+        url: cached,
+        hash: key,
+        contentType: ttsContentTypeFor(req.format),
+        cached: true,
+      };
     }
 
     const remote = await this.synthesizeRemote(normalizedReq);
     const audio = await this.downloadAudio(remote.url, normalizedReq.signal);
-    await this.objectStore.put(key, audio.bytes, audio.contentType);
-    const localUri = await this.objectStore.getUri(key);
+    await this.cache.write(key, audio.bytes, audio.contentType);
+    const localUri = await this.issueUri(key);
     return {
       ...remote,
       url: localUri ?? remote.url,
