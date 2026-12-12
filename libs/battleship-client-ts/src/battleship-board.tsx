@@ -22,6 +22,7 @@ import {
   useGameAmbience,
   useGameCuePort,
 } from '@pkgs/turn-game-client-ts/game-cue-port';
+import type { GameFrameSeat } from '@pkgs/turn-game-shared-ts/game-frame';
 import type { GameBoardProps } from '@pkgs/turn-game-shared-ts/game-presentation';
 import {
   type GameSide,
@@ -78,14 +79,30 @@ function createAim(props: GameBoardProps) {
   };
 }
 
+export type BattleshipBoardProps = GameBoardProps & {
+  readonly seats?: readonly GameFrameSeat[] | undefined;
+};
+
+function watersOf(
+  side: GameSide,
+  seats: readonly GameFrameSeat[] | undefined
+): string {
+  const name = seats?.find((seat) => seat.side === side)?.name?.trim();
+  if (name === undefined || name === '') {
+    const fleet = sideName(side);
+    return t`${fleet} waters`;
+  }
+  return t`${name}’s waters`;
+}
+
 function panelLabels(
   viewer: GameSide | null,
-  orientation: GameSide
+  orientation: GameSide,
+  seats: readonly GameFrameSeat[] | undefined
 ): Record<BoardView, string> {
   if (viewer !== null) return { own: t`Your fleet`, target: t`Targeting` };
-  const own = sideName(orientation);
-  const target = sideName(otherSide(requireTwoPlayerSide(orientation)));
-  return { own: t`${own} waters`, target: t`${target} waters` };
+  const rival = otherSide(requireTwoPlayerSide(orientation));
+  return { own: watersOf(orientation, seats), target: watersOf(rival, seats) };
 }
 
 function BattleshipPreviewWaters(props: GameBoardProps): JSX.Element {
@@ -124,10 +141,10 @@ function BattleshipPreviewWaters(props: GameBoardProps): JSX.Element {
 /**
  * Two boards: the viewer's own waters (their fleet, from their own setup
  * only, and the shots fired at it) and the rival's (only the public shots).
- * A watcher sees both as public shot boards, named by side. As a preview
+ * A watcher sees both as public shot boards, named by player. As a preview
  * (`useGameBoardPreview`) it is one side's waters alone.
  */
-export function BattleshipBoard(props: GameBoardProps): JSX.Element {
+export function BattleshipBoard(props: BattleshipBoardProps): JSX.Element {
   const preview = useGameBoardPreview();
   return (
     <Show when={preview()} fallback={<BattleshipPlayBoard {...props} />}>
@@ -355,7 +372,7 @@ function createOwnGrids(
 }
 
 function createPlayGrids(
-  props: GameBoardProps,
+  props: BattleshipBoardProps,
   battle: () => PlayBattle,
   interactive: () => boolean,
   targeting: PlayTargeting
@@ -368,7 +385,9 @@ function createPlayGrids(
   const incoming = () => battle().shots[rival()];
   const outgoing = () =>
     battle().shots[requireTwoPlayerSide(props.orientation)];
-  const labels = createMemo(() => panelLabels(viewer(), props.orientation));
+  const labels = createMemo(() =>
+    panelLabels(viewer(), props.orientation, props.seats)
+  );
   const animate = shotAnimation.use();
   const targetShips = createMemo(() => sunkTargetShipOverlays(outgoing()));
   const targetRoster = createMemo(() => enemyFleetRoster(outgoing()));
@@ -419,7 +438,7 @@ function PlayConfirmation(props: {
   );
 }
 
-function BattleshipPlayBoard(props: GameBoardProps): JSX.Element {
+function BattleshipPlayBoard(props: BattleshipBoardProps): JSX.Element {
   const battle = createMemo(() => playBattle(props.position));
   const interactive = () => props.interactive && battle().winner === null;
   const targeting = createPlayTargeting(props, battle, interactive);
