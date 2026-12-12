@@ -17,9 +17,11 @@ import { PlayFriendScreenView } from '@libs/game-session-client-ts/play-friend-s
 import { renderWithI18n } from '@pkgs/bun-test-solid-client-ts/render';
 import { ClockProvider } from '@pkgs/clock-client-ts/solid';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
+import { SpaceSessionStatusProvider } from '@pkgs/space-ui-client-ts/space-shell';
 import type { GameSide } from '@pkgs/turn-game-shared-ts/game-rules';
 import { SurfaceStackProvider } from '@pkgs/ui-root-client-ts/surface-stack';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
+import { Show } from 'solid-js';
 
 export function playSeat(
   side: GameSide,
@@ -215,7 +217,8 @@ const SCREEN_VIEWS = {
 export function mountFrame(
   props: () => GameSessionScreenViewProps,
   width: 390 | 1440 = 390,
-  mode: keyof typeof SCREEN_VIEWS = 'vs-human'
+  mode: keyof typeof SCREEN_VIEWS = 'vs-human',
+  inSpace = false
 ) {
   const time = createHarnessClock();
   const View = SCREEN_VIEWS[mode];
@@ -223,7 +226,11 @@ export function mountFrame(
     <ClockProvider clock={time.clock} timers={time.timers}>
       <ThemeProvider fixedLayout={{ width, height: width === 390 ? 844 : 900 }}>
         <SurfaceStackProvider>
-          <View {...props()} />
+          <Show when={inSpace} fallback={<View {...props()} />}>
+            <SpaceSessionStatusProvider content={null} readOnly={false}>
+              <View {...props()} />
+            </SpaceSessionStatusProvider>
+          </Show>
         </SurfaceStackProvider>
       </ThemeProvider>
     </ClockProvider>

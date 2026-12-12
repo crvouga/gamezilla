@@ -1,0 +1,4 @@
+{
+  "summary": "In a space, a Connect Four game against a bot on a desktop screen kept Resign, Moves, History and Cancel in a bar under the board, and its sidebar had no coach on top, so games did not share one structure. Commands now stand in the wide sidebar as in any game, and a game with no coach of its own still gets a coach that says whose move it is.",
+  "regressionTest": "libs/game-session-client-ts/tests/game-frame-play-places.test.tsx"
+}
