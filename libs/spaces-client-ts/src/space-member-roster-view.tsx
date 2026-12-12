@@ -186,6 +186,7 @@ function rosterRow(
   };
 }
 
+/** Shows who is in the space, their connection status and the actions available to the viewer. */
 export function SpaceMemberRosterView(
   props: SpaceMemberRosterViewProps
 ): JSX.Element {

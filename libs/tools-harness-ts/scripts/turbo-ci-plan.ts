@@ -61,7 +61,14 @@ function lightestBucketIndex(
 const TASK_COST_FLOORS: Readonly<Record<string, number>> = {
   '@libs/tools-harness-ts#test': 45,
   '@libs/tools-harness-ts#lint': 45,
-  '@pkgs/chess-board-root-harness-ts#test': 45,
+  '@pkgs/chess-board-root-harness-ts#test': 55,
+  '@libs/spaces-harness-ts#tc': 50,
+  '@libs/spaces-client-ts#tc': 45,
+  '@libs/chess-root-client-ts#tc': 43,
+  '@libs/profile-harness-ts#tc': 42,
+  '@libs/friends-harness-ts#test': 39,
+  '@libs/runtime-harness-ts#tc': 40,
+  '@apps/synthetic-population-worker-ts#tc': 40,
   '@libs/light-cycles-harness-ts#tc': 45,
   '@libs/games-harness-ts#tc': 47,
   '@libs/pong-harness-ts#tc': 44,
@@ -112,6 +119,10 @@ function runnerForTask(loads: readonly number[]) {
   };
 }
 
+function uiOrHarness(taskId: string): boolean {
+  return taskId.startsWith('@apps/') || /-(client|harness)-ts#/.test(taskId);
+}
+
 export function partitionPrTasks(
   tasks: readonly DryRunTask[],
   shard: PrShard,
@@ -119,6 +130,8 @@ export function partitionPrTasks(
 ): readonly DryRunTask[] {
   if (shard.total <= 1) return tasks;
   const ordered = [...tasks].sort((a, b) => {
+    if (shard.total >= 4 && uiOrHarness(a.taskId) !== uiOrHarness(b.taskId))
+      return uiOrHarness(a.taskId) ? -1 : 1;
     const costDiff =
       estimatedTaskCost(b.taskId, costs) - estimatedTaskCost(a.taskId, costs);
     if (costDiff !== 0) return costDiff;
@@ -129,12 +142,14 @@ export function partitionPrTasks(
   const preflightSeconds = 3;
   if (shard.total >= 4) loads[0] = preflightSeconds;
   const typeChecks = new Set<number>();
+  const clientChecks = new Set<number>();
   const longTests = new Set<number>();
   const chooseRunner = runnerForTask(loads);
   for (const task of ordered) {
     const cost = estimatedTaskCost(task.taskId, costs);
     let assigned: Set<number> | undefined;
     if (largeTypeCheck(task.taskId)) assigned = typeChecks;
+    else if (task.taskId.endsWith('-client-ts#tc')) assigned = clientChecks;
     if (task.taskId.endsWith('#test') && cost >= 30) assigned = longTests;
     const target = chooseRunner(task, assigned);
     buckets[target]?.push(task);
