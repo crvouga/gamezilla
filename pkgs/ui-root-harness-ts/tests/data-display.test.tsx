@@ -259,7 +259,7 @@ describe('SpeakingAvatar', () => {
     );
   });
 
-  test('with a speaker, the head opens coach settings where it can be muted', () => {
+  test('with a speaker, the head opens coach settings that mute it', () => {
     const speaker = mock(() => ({
       isLoading: () => false,
       isSpeaking: () => false,
@@ -270,13 +270,14 @@ describe('SpeakingAvatar', () => {
       </SurfaceStackProvider>
     ));
     expect(speaker).toHaveBeenCalledTimes(1);
-    const root = byComponent('SpeakingAvatar');
-    expect(root).toHaveAttribute('data-muted', 'false');
     fireEvent.click(screen.getByRole('button', { name: 'Coach settings' }));
     flush();
-    fireEvent.click(screen.getByRole('switch', { name: 'Mute coach' }));
+    const mute = screen.getByRole('switch', { name: 'Mute coach' });
+    expect(mute).toHaveAttribute('aria-checked', 'false');
+    fireEvent.click(mute);
     flush();
-    expect(root).toHaveAttribute('data-muted', 'true');
+    expect(mute).toHaveAttribute('aria-checked', 'true');
+    expect(byComponent('SpeakingAvatar')).toHaveAttribute('data-muted', 'true');
   });
 });
 

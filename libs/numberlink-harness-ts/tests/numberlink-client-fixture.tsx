@@ -46,7 +46,7 @@ export function renderNumberlink(ui: () => JSX.Element, kv?: Kv) {
   return { ...view, clock: time.clock };
 }
 
-function stubBoardGeometry(board: HTMLElement, size: number) {
+export function stubBoardGeometry(board: HTMLElement, size: number) {
   board.getBoundingClientRect = () => ({
     x: 0,
     y: 0,

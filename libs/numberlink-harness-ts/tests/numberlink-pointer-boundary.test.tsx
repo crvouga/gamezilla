@@ -6,6 +6,7 @@ import {
 } from '@libs/numberlink-client-ts/numberlink-player.example';
 import { decodeNumberlinkDefinition } from '@libs/numberlink-shared-ts/numberlink-definition';
 import { decodeNumberlinkState } from '@libs/numberlink-shared-ts/numberlink-state';
+import { eventConstructor } from '@pkgs/bun-test-solid-client-ts/native-event';
 import { fireEvent } from '@solidjs/testing-library';
 import { isNumberlinkAction } from '../src/numberlink-fixtures';
 import { playerFixture, renderNumberlink } from './numberlink-client-fixture';
@@ -265,10 +266,85 @@ test('a second finger abandons the provisional route through both releases', () 
     expect(f.actions).toEqual([]);
     expect(f.board.querySelector('[data-path]')).toBeNull();
     const first = f.view.getByTestId('numberlink-board-cell-0');
-    fireEvent.keyDown(first, { key: '0' });
+    expect(first.getAttribute('aria-disabled')).toBe('false');
     f.pointer('pointerdown', 0);
     f.pointer('pointerup', 2);
     expect(f.actions).toHaveLength(1);
+  } finally {
+    f.view.unmount();
+  }
+});
+
+test('in-cell drags and coasting back to the start never tap-clear a saved line', () => {
+  const f = playerFixture();
+  try {
+    f.pointer('pointerdown', 0);
+    f.pointer('pointerup', 2);
+    const saved = f.state();
+    for (const x of [60, 120, 250]) {
+      f.pointer('pointerdown', 0);
+      f.pointerAt('pointermove', x, 40);
+      f.pointer('pointerup', 0);
+      expect(f.state()).toBe(saved);
+    }
+    f.pointer('pointerdown', 0);
+    f.pointerAt('pointerup', 44, 42);
+    expect(f.actions).toHaveLength(2);
+    expect(savedPairIds(f.definition, f.state())).toEqual([]);
+  } finally {
+    f.view.unmount();
+  }
+});
+
+test('browser shortcuts and wheel events remain available on focused cells', () => {
+  const f = playerFixture();
+  try {
+    const first = f.view.getByTestId('numberlink-board-cell-0');
+    first.focus();
+    for (const key of ['+', '-', '=', '0']) {
+      for (const ctrlKey of [false, true]) {
+        expect(
+          fireEvent.keyDown(first, { key, ctrlKey, cancelable: true })
+        ).toBe(true);
+      }
+    }
+    for (const ctrlKey of [false, true]) {
+      const event = new MouseEvent('wheel', {
+        ctrlKey,
+        bubbles: true,
+        cancelable: true,
+      });
+      fireEvent(first, event);
+      expect(event.defaultPrevented).toBe(false);
+    }
+    expect(f.actions).toHaveLength(0);
+    expect(document.activeElement).toBe(first);
+  } finally {
+    f.view.unmount();
+  }
+});
+
+test('a second contact outside the board and window blur cancel without clearing a saved pipe', () => {
+  const f = playerFixture();
+  try {
+    f.pointer('pointerdown', 0);
+    f.pointer('pointerup', 2);
+    f.pointer('pointerdown', 0);
+    fireEvent(
+      document.body,
+      new PointerEvent('pointerdown', {
+        pointerId: 2,
+        pointerType: 'touch',
+        bubbles: true,
+      })
+    );
+    f.pointer('pointerup', 0);
+    f.pointer('pointerdown', 2);
+    const WindowEvent = eventConstructor(window);
+    window.dispatchEvent(new WindowEvent('blur'));
+    f.pointer('pointerup', 2);
+    expect(f.actions).toHaveLength(1);
+    expect(savedPairIds(f.definition, f.state())).toEqual(['pair-1']);
   } finally {
     f.view.unmount();
   }

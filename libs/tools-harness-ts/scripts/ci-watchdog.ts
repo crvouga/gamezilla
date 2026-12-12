@@ -48,6 +48,7 @@ export type WatchdogAction =
   | 'report'
   | 'recovering'
   | 'stopping'
+  | 'blocked'
   | 'unbudgeted';
 
 export type Breach = {

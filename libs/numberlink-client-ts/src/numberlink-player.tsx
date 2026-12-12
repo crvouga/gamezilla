@@ -91,6 +91,7 @@ function Drawing(props: {
       onTraceCancel={drawing.release}
       onActivate={drawing.activate}
       onNavigate={drawing.extend}
+      traceFocus={drawing.traceFocus}
       onCellKey={drawing.key}
     />
   );

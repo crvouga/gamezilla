@@ -38,6 +38,7 @@ jobs:
             libs/tools-harness-ts/scripts/ci-budgets.ts
             libs/tools-harness-ts/scripts/ci-watchdog.ts
             libs/tools-harness-ts/scripts/ci-watchdog-cli.ts
+            libs/tools-harness-ts/scripts/ci-watchdog-stall.ts
       - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
         env:
           MISE_TRUSTED_CONFIG_PATHS: ${{ github.workspace }}
