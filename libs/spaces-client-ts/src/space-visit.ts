@@ -1,6 +1,7 @@
 type Standing = 'live' | 'over';
 
 export class SpaceVisit {
+  private lastRestored: string | null = null;
   game = '';
   screen = '';
   readonly screens: string[] = [];
@@ -16,12 +17,14 @@ export class SpaceVisit {
       if (standing === 'over') this.standings.delete(id);
   }
 
-  shows(id: string, over: boolean): boolean {
+  shows(id: string, over: boolean, resume = false): boolean {
     if (!over) {
       this.standings.set(id, 'live');
       return true;
     }
-    if (!this.standings.has(id)) return false;
+    if (!this.standings.has(id) && (!resume || this.lastRestored === id))
+      return false;
+    if (resume) this.lastRestored = id;
     this.standings.set(id, 'over');
     return true;
   }

@@ -19,7 +19,7 @@ export function usePuzzleStatusFeedback(args: {
     () => ({ puzzleId: args.puzzleId(), status: args.status() }),
     (now, before) => {
       if (before?.puzzleId !== now.puzzleId) seen = null;
-      if (before?.status === now.status) return;
+      else if (before.status === now.status) return;
       const prev = seen;
       seen = now.status;
       if (prev !== PUZZLE_PLAY_STATUS.solving) return;

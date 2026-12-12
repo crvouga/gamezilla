@@ -25,6 +25,7 @@ Feature: Commentary follows the current puzzle
     Scenario: Leaving the puzzle stops its speech
       Given Alice is signed in
       And Alice is playing puzzles in their space
+      And Alice has solved the puzzle
       And Alice's assistant is speaking
       When Alice leaves the puzzle for the chess choices
       Then Alice cannot hear the old puzzle's assistant speaking

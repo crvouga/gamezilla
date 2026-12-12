@@ -21,7 +21,6 @@ import type { StackPlan } from './stack-plan';
 
 export type StackServices = {
   readonly postgres: { readonly databaseUrl: string };
-  readonly openai: { readonly url: string };
   readonly s3: { readonly endpoint: string };
   readonly observability: {
     readonly collectorUrl: string;
@@ -50,7 +49,6 @@ export type ServiceName = keyof StackServices;
 
 export const SERVICE_NAMES = [
   'postgres',
-  'openai',
   's3',
   'observability',
   'idp',
@@ -234,10 +232,6 @@ const readers: {
     return {
       databaseUrl: requireString(row['databaseUrl'], 'databaseUrl'),
     };
-  },
-  openai: (value) => {
-    const row = requireRecord(value, 'openai');
-    return { url: requireString(row['url'], 'url') };
   },
   s3: (value) => {
     const row = requireRecord(value, 's3');

@@ -273,11 +273,6 @@
       "@pkgs/kv-postgres-shared-ts/*": ["./pkgs/kv-postgres-shared-ts/src/*"],
       "@pkgs/kv-root-shared-ts/*": ["./pkgs/kv-root-shared-ts/src/*"],
       "@pkgs/kv-web-client-ts/*": ["./pkgs/kv-web-client-ts/src/*"],
-      "@pkgs/llm-root-client-ts/*": ["./pkgs/llm-root-client-ts/src/*"],
-      "@pkgs/llm-openai-server-ts/*": ["./pkgs/llm-openai-server-ts/src/*"],
-      "@pkgs/llm-openai-shared-ts/*": ["./pkgs/llm-openai-shared-ts/src/*"],
-      "@pkgs/llm-root-server-ts/*": ["./pkgs/llm-root-server-ts/src/*"],
-      "@pkgs/llm-root-shared-ts/*": ["./pkgs/llm-root-shared-ts/src/*"],
       "@pkgs/logger-client-ts/*": ["./pkgs/logger-client-ts/src/*"],
       "@pkgs/logger-shared-ts/*": ["./pkgs/logger-shared-ts/src/*"],
       "@pkgs/matchmaking-root-harness-ts/*": [
