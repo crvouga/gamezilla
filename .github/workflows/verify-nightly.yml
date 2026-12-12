@@ -335,13 +335,13 @@ jobs:
       fail-fast: false
       max-parallel: 2
       matrix:
-        shard: [1, 8]
+        shard: [1, 8, 5]
     env: &visual-env
       STORYBOOK_SHARD: ${{ matrix.shard }}/8
       PWTEST_SHARD_WEIGHTS: '9:12:14:13:9:12:5:6'
     permissions: &visual-permissions
       contents: read
-      actions: read # read the workflow creation time # read the workflow creation time # read the workflow creation time # read the workflow creation time # read the workflow creation time
+      actions: read # read the workflow creation time
     steps: &visual-steps
       - *budget
       - *checkout
@@ -384,7 +384,7 @@ jobs:
       fail-fast: false
       max-parallel: 1
       matrix:
-        shard: [7, 5]
+        shard: [7]
     env: *visual-env
     permissions: *visual-permissions
     steps: *visual-steps

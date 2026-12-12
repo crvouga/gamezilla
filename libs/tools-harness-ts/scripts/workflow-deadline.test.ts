@@ -339,10 +339,10 @@ test('a single runner executes the same PR gate and a missing matrix never passe
   const shards = fieldOf(source['jobs'], 'verify-shards');
   const end = fieldOf(source['jobs'], 'verify-end');
   expect(fieldOf(shards, 'if')).toBe(
-    'github.event.pull_request.changed_files > 10'
+    'github.event.pull_request.changed_files > 3'
   );
   expect(fieldOf(fieldOf(end, 'env'), 'VERIFY_PR_SHARD')).toBe(
-    "${{ github.event.pull_request.changed_files <= 10 && '1/1' || '' }}"
+    "${{ github.event.pull_request.changed_files <= 3 && '1/1' || '' }}"
   );
   const matrix = listItems(fieldOf(shards, 'steps'), 'steps');
   const final = listItems(fieldOf(end, 'steps'), 'steps');

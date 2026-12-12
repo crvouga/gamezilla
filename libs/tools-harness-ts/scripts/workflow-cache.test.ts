@@ -191,7 +191,7 @@ test('a full Nightly leaves at least six account runners for Release and pull re
   );
   expect(early).toMatchObject({
     needs: NIGHTLY_ADMISSION,
-    strategy: { matrix: { shard: [1, 8] }, 'max-parallel': 2 },
+    strategy: { matrix: { shard: [1, 8, 5] }, 'max-parallel': 2 },
   });
   const released = releasedByShards(jobs, early, earlyCoverage);
   expect([...released.keys()].sort()).toEqual([
@@ -298,6 +298,15 @@ test('setup installs with no secret in the environment, restoring generation fro
   expect(
     jsonField(jsonRecordField(steps[generate], 'env'), 'TURBO_TOKEN')
   ).toBe('');
+  const pr = Bun.YAML.parse(
+    readFileSync(join(root, '.github/workflows/verify-pr.yml'), 'utf8')
+  );
+  expect(jsonField(jsonRecordField(pr, 'env'), 'TURBO_CACHE_DIR')).toBe(
+    jsonField(jsonRecordField(steps[generate], 'env'), 'TURBO_CACHE_DIR')
+  );
+  expect(text(steps[generate], 'run')).toContain(
+    'turbo run --framework-inference=false'
+  );
   expect(jsonField(steps[generate], 'if')).toBe("inputs.workspace == 'true'");
   expect(jsonField(steps[save], 'if')).toBe(
     "inputs.workspace == 'true' && github.ref == 'refs/heads/main' && steps.generation.outputs.cache-hit != 'true'"

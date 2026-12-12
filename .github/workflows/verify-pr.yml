@@ -15,7 +15,7 @@ permissions:
 env:
   GH_TOKEN: ${{ github.token }}
   TURBO_UI: stream
-  TURBO_CACHE_DIR: .turbo/cache
+  TURBO_CACHE_DIR: .cache/setup-generation
   RAYON_NUM_THREADS: 1
   VERIFY_LINT_THREADS: 1
   VERIFY_TEST_CONCURRENCY: 1
@@ -34,7 +34,7 @@ defaults:
 
 jobs:
   verify-shards:
-    if: github.event.pull_request.changed_files > 10
+    if: github.event.pull_request.changed_files > 3
     env:
       VERIFY_PR_SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
     name: verify:shards (${{ matrix.shard }}/${{ strategy.job-total }})
@@ -46,7 +46,7 @@ jobs:
     strategy:
       fail-fast: true
       matrix:
-        shard: ${{ fromJSON(github.event.pull_request.changed_files > 100 && '[1,2,3,4,5,6,7,8]' || github.event.pull_request.changed_files > 25 && '[1,2,3,4]' || '[1,2]') }}
+        shard: ${{ fromJSON(github.event.pull_request.changed_files > 6 && '[1,2,3,4,5,6,7,8]' || github.event.pull_request.changed_files > 4 && '[1,2,3,4]' || '[1,2]') }}
     outputs:
       started: ${{ steps.budget.outputs.started }}
     steps:
@@ -179,7 +179,7 @@ jobs:
       actions: read # read the workflow deadline
     env:
       SHARED_STARTED: ${{ needs.verify-shards.outputs.started }}
-      VERIFY_PR_SHARD: ${{ github.event.pull_request.changed_files <= 10 && '1/1' || '' }}
+      VERIFY_PR_SHARD: ${{ github.event.pull_request.changed_files <= 3 && '1/1' || '' }}
     steps:
       - *pr-budget
       - name: Require pull request gate verdict
