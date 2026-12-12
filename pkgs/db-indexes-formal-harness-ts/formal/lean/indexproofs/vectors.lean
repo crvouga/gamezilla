@@ -22,7 +22,7 @@ def jsonCandidate : Option Shape → String
 def small : List (List Nat) := lists [0, 1, 2] 2
 
 def paths : List Path :=
-  small.flatMap fun e => small.flatMap fun r => small.map fun o => ⟨0, e, r, o, none⟩
+  small.flatMap fun e => (lists [0, 1, 2] 3).flatMap fun r => small.map fun o => ⟨0, e, r, o, none⟩
 
 def preds : List (Option Nat) := [none, some 1, some 2]
 
