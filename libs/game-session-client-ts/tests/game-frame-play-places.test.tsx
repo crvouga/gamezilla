@@ -524,17 +524,6 @@ describe('the moves', () => {
     expect(shown('game-session-review-ply')).toBe(true);
   });
 
-  test('the board is told when the moves view opens and closes', () => {
-    const reviewing: boolean[] = [];
-    mountFrame(() =>
-      frameProps({ onReviewing: (open) => reviewing.push(open) })
-    );
-    openMoves();
-    expect(reviewing).toEqual([true]);
-    fireEvent.click(screen.getByTestId('game-session-back-to-live'));
-    expect(reviewing).toEqual([true, false]);
-  });
-
   test('the way back leads to the game while it is played and to the result once it is over', () => {
     mountFrame(() => frameProps());
     openMoves();
@@ -551,4 +540,13 @@ describe('the moves', () => {
       'Back to the result'
     );
   });
+});
+
+test('the board is told when the moves view opens and closes', () => {
+  const reviewing: boolean[] = [];
+  mountFrame(() => frameProps({ onReviewing: (open) => reviewing.push(open) }));
+  openMoves();
+  expect(reviewing).toEqual([true]);
+  fireEvent.click(screen.getByTestId('game-session-back-to-live'));
+  expect(reviewing).toEqual([true, false]);
 });
