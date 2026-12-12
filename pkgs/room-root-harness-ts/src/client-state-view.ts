@@ -1,4 +1,3 @@
-import { RoomMetaAttr } from '@pkgs/room-root-client-ts/room-meta';
 import type {
   RoomCommandPayload,
   RoomError,
@@ -49,7 +48,7 @@ export function buildClientStateView<
       if (slot.room === null) {
         throw new Error(`snapshot: client ${slot.key} is disconnected`);
       }
-      return slot.room.getSnapshot();
+      return slot.room.state.read();
     },
     hash: () => {
       if (slot.room === null) {
@@ -59,17 +58,17 @@ export function buildClientStateView<
     },
     isSynced: () => {
       if (slot.room === null) return false;
-      return RoomMetaAttr.isSynced.from(slot.room.getSnapshot());
+      return slot.room.status.read().isSynced;
     },
     isConnected: () => {
       if (slot.room === null || slot.transport === null) return false;
-      return RoomMetaAttr.isConnected.from(slot.room.getSnapshot());
+      return slot.room.status.read().isConnected;
     },
     isCrashed: () => slot.crashed,
     room: () => slot.room,
     lastRejection: () => {
       if (slot.room === null) return null;
-      return asRoomError(RoomMetaAttr.lastError.from(slot.room.getSnapshot()));
+      return asRoomError(slot.room.status.read().lastError);
     },
   };
 }

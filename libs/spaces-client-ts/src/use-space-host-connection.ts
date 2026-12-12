@@ -1,6 +1,5 @@
 import { useMyId } from '@libs/auth-client-ts/use-current-user';
 import { useNamedRoomRoster } from '@pkgs/room-root-client-ts/room-clients-context';
-import { RoomMetaAttr } from '@pkgs/room-root-client-ts/room-meta';
 import { useSyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-context';
 import { type Accessor, createMemo } from 'solid-js';
 import { useSpaceRoomSessionId } from './space-room-context';
@@ -8,7 +7,7 @@ import { useConfirmedHostAbsence } from './use-confirmed-host-absence';
 import { SpaceField, useSpaceColumn } from './use-space-column';
 import {
   SPACE_ROOM_NAME,
-  useSpaceRoomSelector,
+  useSpaceRoomStatusField,
 } from './use-space-room-selector';
 
 type HostLink = 'ready' | 'loading' | 'offline' | 'host-offline';
@@ -29,9 +28,9 @@ export function useSpaceHostConnection(): Accessor<HostLink> {
   const spaceId = useSpaceRoomSessionId();
   const host = useSpaceColumn(() => spaceId() ?? '', SpaceField.hostMemberId);
   const roster = useNamedRoomRoster(SPACE_ROOM_NAME);
-  const connected = useSpaceRoomSelector(RoomMetaAttr.isConnected.from);
-  const synced = useSpaceRoomSelector(RoomMetaAttr.isSynced.from);
-  const hasRoster = useSpaceRoomSelector(RoomMetaAttr.hasRoster.from);
+  const connected = useSpaceRoomStatusField('isConnected');
+  const synced = useSpaceRoomStatusField('isSynced');
+  const hasRoster = useSpaceRoomStatusField('hasRoster');
   const engine = useSyncEngine();
   const inRoom = createMemo(() => connected() && hasRoster());
   const absent = createMemo(

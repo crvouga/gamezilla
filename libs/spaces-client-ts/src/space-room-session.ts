@@ -40,7 +40,7 @@ export function createSpaceRoomSession(args: SpaceRoomSessionOptions) {
     void args.open(session, transport).then(
       (result) => {
         if (disposed) {
-          result.destroy();
+          result.close();
           return;
         }
         room = result;
@@ -55,7 +55,7 @@ export function createSpaceRoomSession(args: SpaceRoomSessionOptions) {
     return () => {
       disposed = true;
       setOpened(null);
-      if (room) room.destroy();
+      if (room) room.close();
       else transport.destroy();
     };
   });
