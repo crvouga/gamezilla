@@ -76,33 +76,6 @@ describe('createPointerSession', () => {
     expect(interaction.drop).toHaveBeenCalledWith('e2', 'e4');
   });
 
-  it('rejects a king drop on a rook that is not castling', () => {
-    const fen = '4k3/8/8/8/8/8/7R/4K2R w K - 0 1';
-    const game = new ChessGame(fen);
-    const onApplied = mock();
-    const interaction = new BoardInteraction(chessGameRules(game), {
-      onApplied,
-    });
-    const session = createPointerSession(interaction);
-
-    session.down('e1');
-    session.move(MOUSE_DRAG_THRESHOLD_PX + 1, 0);
-    session.up('h2');
-    expect(onApplied).not.toHaveBeenCalled();
-    expect(game.getSnapshot().fen).toBe(fen);
-
-    session.down('e1');
-    session.move(MOUSE_DRAG_THRESHOLD_PX + 1, 0);
-    session.up('h1');
-    expect(onApplied).toHaveBeenCalledTimes(1);
-    expect(game.getSnapshot().lastMove).toEqual({
-      from: 'e1',
-      to: 'g1',
-      san: 'O-O',
-      castle: { rookFrom: 'h1', rookTo: 'f1' },
-    });
-  });
-
   it('uses a larger threshold for touch pointers', () => {
     const interaction = fakeInteraction();
     const session = createPointerSession(interaction);
@@ -135,5 +108,51 @@ describe('createPointerSession', () => {
     expect(session.state().kind).toBe('press');
     session.up('e7');
     expect(interaction.tap).toHaveBeenCalledWith('e7');
+  });
+});
+
+describe('createPointerSession castling', () => {
+  const fen = '4k3/8/8/8/8/8/7R/4K2R w K - 0 1';
+
+  it('requires the participating rook when castling by a rook drop', () => {
+    const game = new ChessGame(fen);
+    const onApplied = mock();
+    const interaction = new BoardInteraction(chessGameRules(game), {
+      onApplied,
+    });
+    const session = createPointerSession(interaction);
+
+    session.down('e1');
+    session.move(MOUSE_DRAG_THRESHOLD_PX + 1, 0);
+    session.up('h2');
+    expect(onApplied).not.toHaveBeenCalled();
+    expect(game.getSnapshot().fen).toBe(fen);
+
+    session.down('e1');
+    session.move(MOUSE_DRAG_THRESHOLD_PX + 1, 0);
+    session.up('h1');
+    expect(onApplied).toHaveBeenCalledTimes(1);
+    expect(game.getSnapshot().lastMove).toEqual({
+      from: 'e1',
+      to: 'g1',
+      san: 'O-O',
+      castle: { rookFrom: 'h1', rookTo: 'f1' },
+    });
+  });
+
+  it('castles when clicking the king and then its destination', () => {
+    const game = new ChessGame(fen);
+    const onApplied = mock();
+    const interaction = new BoardInteraction(chessGameRules(game), {
+      onApplied,
+    });
+    const session = createPointerSession(interaction);
+
+    session.down('e1');
+    session.up('e1');
+    session.down('g1');
+    session.up('g1');
+    expect(onApplied).toHaveBeenCalledTimes(1);
+    expect(game.getSnapshot().lastMove?.san).toBe('O-O');
   });
 });
