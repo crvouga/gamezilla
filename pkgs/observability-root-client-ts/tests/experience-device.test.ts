@@ -237,6 +237,33 @@ describe('a browser without Event Timing or long frames', () => {
   });
 });
 
+describe('minutes on screen in a browser without long frames', () => {
+  test('a heartbeat late by a tenth of a second marks the minute on screen as frozen', () => {
+    const { clock, counted } = install(WEBKIT);
+    clock.advanceTo(20_000);
+    clock.block(170);
+    clock.advanceTo(60_000);
+    expect(counted.filter((c) => c.startsWith('minute-without-'))).toEqual([
+      'minute-without-freeze:bad',
+      'minute-without-lag:bad',
+    ]);
+    clock.advanceTo(120_000);
+    expect(
+      counted.filter((c) => c.startsWith('minute-without-')).slice(2)
+    ).toEqual(['minute-without-freeze:good', 'minute-without-lag:good']);
+  });
+
+  test('hiding the app counts the part of a minute it was on screen', () => {
+    const { clock, counted, page } = install(WEBKIT);
+    clock.advanceTo(5_000);
+    page.hide();
+    expect(counted.filter((c) => c.startsWith('minute-without-'))).toEqual([
+      'minute-without-freeze:good',
+      'minute-without-lag:good',
+    ]);
+  });
+});
+
 test('where Event Timing and long tasks exist, the page times nothing itself', () => {
   const { clock, counted, page, painted } = install([
     ...WEBKIT,
@@ -247,7 +274,11 @@ test('where Event Timing and long tasks exist, the page times nothing itself', (
   clock.block(5_000);
   clock.advanceTo(60_000);
   expect(painted.frames).toEqual([]);
-  expect(counted).toEqual(['idle-quiet:good']);
+  expect(counted).toEqual([
+    'minute-without-freeze:good',
+    'minute-without-lag:good',
+    'idle-quiet:good',
+  ]);
 });
 
 describe('an app that became usable before telemetry started', () => {

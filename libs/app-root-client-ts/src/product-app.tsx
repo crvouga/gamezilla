@@ -35,7 +35,6 @@ import {
 } from './embedded-app-context';
 import { EmbeddedHrefPersistence } from './embedded-href-persistence';
 import { originAvailabilityFor } from './origin-availability-for-env';
-import { installLongTaskPerfAssertion } from './perf-assertions';
 import { RootErrorBoundary } from './root-error-boundary';
 import { ScreenExperience } from './screen-experience';
 import { SyncStatusRoot } from './sync-status-context';
@@ -50,6 +49,8 @@ export type ProductAppProps = {
   /** Router outlet. */
   readonly children: JSX.Element;
 };
+
+const DEV_PERF_GUARDS = deferredModule(() => import('./long-frame-assertion'));
 
 const ENGLISH_MESSAGES = deferredModule(
   () => import('@libs/app-root-shared-ts/en-messages')
@@ -71,17 +72,22 @@ function PrefetchAfterOpening(props: {
   const subs = useAppSubs();
   const pool = useSyncEnginePool();
   const opening = useOpening();
-  let disposeLongTasks: (() => void) | null = null;
+  const env = useClientEnv();
+  let disposed = false;
+  let disposeGuards: (() => void) | undefined;
   onCleanup(() => {
-    disposeLongTasks?.();
-    disposeLongTasks = null;
+    disposed = true;
+    disposeGuards?.();
   });
+  const installGuards = (): void => {
+    void DEV_PERF_GUARDS.load().then((guards) => {
+      if (!disposed) disposeGuards ??= guards.installDevPerfGuards(env.timers);
+    });
+  };
   onSettled(() => {
     const start = (): void => {
       props.onOpened();
-      if (props.installPerfAssertions) {
-        disposeLongTasks ??= installLongTaskPerfAssertion();
-      }
+      if (props.installPerfAssertions) installGuards();
       reportAppUsable();
       void Promise.allSettled([
         ENGLISH_MESSAGES.load().then(({ messages }) =>

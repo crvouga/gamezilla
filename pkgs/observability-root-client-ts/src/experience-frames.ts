@@ -3,6 +3,7 @@ import {
   busyShare,
   createHeartbeat,
   createIdleWatch,
+  createOnScreenMinutes,
   createResizeFrames,
 } from './experience-rules';
 
@@ -110,24 +111,32 @@ export function installIdleExperience(args: {
 }): () => void {
   const { window } = args;
   const idle = createIdleWatch();
+  const onScreen = createOnScreenMinutes();
   let frames: Span[] = [];
-  const observer = observeLongFrames(window, (span) => frames.push(span));
-  const heartbeat =
-    observer === null
-      ? createBusyHeartbeat(args, (span) => frames.push(span))
-      : null;
+  const seen = (span: Span): void => {
+    frames.push(span);
+    onScreen.frame(span.duration);
+  };
+  const observer = observeLongFrames(window, seen);
+  const heartbeat = observer === null ? createBusyHeartbeat(args, seen) : null;
+  const recordMinute = (longest: number | null): void => {
+    if (longest !== null) recordExperience('on-screen-minute', longest);
+  };
   const active = (): void => idle.active(args.now());
   const visibility = (): void => {
     if (window.document.visibilityState === 'hidden') {
       idle.hidden();
       heartbeat?.hidden();
+      recordMinute(onScreen.hidden(args.now()));
     } else {
       active();
       heartbeat?.shown();
+      onScreen.shown(args.now());
     }
   };
   const check = (): void => {
     const at = args.now();
+    recordMinute(onScreen.due(at));
     const due = idle.due(at);
     for (const [start, end] of due.minutes)
       recordExperience('idle-busy', busyShare(frames, start, end));
