@@ -100,6 +100,8 @@ product:
     - { id: stop a space, context: spaces, decided by: space-roles }
     - { id: manage who is in the space, context: spaces, decided by: space-roles }
     - { id: make the game choice, context: spaces, decided by: space-roles }
+    - { id: change what the space shows, context: spaces, decided by: space-roles }
+    - { id: lead the space puzzle, context: spaces, decided by: space-roles }
 
   # Promises made to people outside the product that a rewrite must keep.
   public contracts:

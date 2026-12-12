@@ -4,6 +4,8 @@ import {
   formatPuzzleClock,
   isPuzzleClockRunning,
   puzzleElapsedMs,
+  puzzleRestingElapsedMs,
+  puzzleSpentMs,
   wholeSecondsMs,
 } from '@libs/game-puzzle-shared-ts/puzzle-clock';
 
@@ -47,5 +49,48 @@ describe('puzzle clock', () => {
     expect(isPuzzleClockRunning('loading')).toBe(false);
     expect(isPuzzleClockRunning('invalid')).toBe(false);
     expect(isPuzzleClockRunning('idle')).toBe(false);
+  });
+});
+
+describe('puzzle clock paused while away', () => {
+  test('adds the stretch running now to the time already spent', () => {
+    expect(puzzleSpentMs({ bankedMs: 0, sinceMs: 1_000 }, 4_250)).toBe(3_250);
+    expect(puzzleSpentMs({ bankedMs: 7_000, sinceMs: 1_000 }, 4_250)).toBe(
+      10_250
+    );
+    expect(puzzleSpentMs({ bankedMs: 7_000, sinceMs: 5_000 }, 4_000)).toBe(
+      7_000
+    );
+  });
+
+  test('a resting clock shows the time spent, never time away', () => {
+    expect(
+      puzzleRestingElapsedMs({
+        spentMs: 4_000,
+        startedAtMs: 1_000,
+        endedAtMs: 600_000,
+      })
+    ).toBe(4_000);
+    expect(
+      puzzleRestingElapsedMs({
+        spentMs: undefined,
+        startedAtMs: 1_000,
+        endedAtMs: 3_000,
+      })
+    ).toBe(2_000);
+    expect(
+      puzzleRestingElapsedMs({
+        spentMs: undefined,
+        startedAtMs: 1_000,
+        endedAtMs: null,
+      })
+    ).toBe(0);
+    expect(
+      puzzleRestingElapsedMs({
+        spentMs: 4_000,
+        startedAtMs: null,
+        endedAtMs: null,
+      })
+    ).toBeNull();
   });
 });

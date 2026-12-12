@@ -130,7 +130,7 @@ export function useMultiplayerFind(data: MultiplayerData) {
   });
   const timeControl = (): string =>
     validPlainClock(saved()[data.gameId()]) ??
-    validPlainClock(data.game()?.time_control) ??
+    validPlainClock(data.current()?.time_control) ??
     DEFAULT_TIME_CONTROL;
   const choose = (next: string): void => {
     const plain = validPlainClock(next);
@@ -147,7 +147,7 @@ export function useMultiplayerFind(data: MultiplayerData) {
       timed:
         rules.capability(data.gameId(), 'matchmaking')?.clockChoices === true,
       timeControl: timeControl(),
-      fresh: data.game() === null && data.search() === null,
+      fresh: data.current() === null && data.search() === null,
     })
   );
   return { find, choose };

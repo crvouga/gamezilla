@@ -1,0 +1,4 @@
+{
+  "summary": "A guest opening one of the game's choices took the whole space to that screen. Fixed: a guest's device follows the host, says the host leads the space, and the host stays where they were.",
+  "regressionTest": "specs/games/space-follows-the-host.feature"
+}
