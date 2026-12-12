@@ -17,6 +17,7 @@ import {
 } from '@pkgs/turn-game-client-ts/turn-games-context';
 import { dynamic, type JSX } from '@solidjs/web';
 import { createMemo, createSignal, Show, untrack } from 'solid-js';
+import { browsePly } from './browse-ply';
 import { frameSwatch } from './game-frame-look';
 import type { FramePeople } from './game-frame-view-types';
 import {
@@ -97,12 +98,18 @@ function RecordBoard(props: {
   readonly ply: number;
   readonly side: GameHistoryRecord['participants'][number]['side'];
   readonly suggested: string | null;
+  readonly seek: (ply: number) => void;
 }): JSX.Element {
   const presentation = useGamePresentation();
   const position = () => reviewPosition(props.record, props.ply);
   const Board = dynamic(() => presentation(position()).Board);
   return (
     <Board
+      onBrowse={
+        presentation(position()).directBoard
+          ? browsePly(props.ply, props.record.moves.length, props.seek)
+          : undefined
+      }
       position={position()}
       suggested={props.suggested}
       lastAction={props.record.moves[props.ply - 1]?.action ?? null}
@@ -203,6 +210,7 @@ function RecordReview(props: RecordReviewProps): JSX.Element {
           <DefineBackButton onPress={props.onBack} label={t`Game history`} />
           <DefineSpaceTitle title={t`Game replay`} />
           <GameReplayScreenView
+            directBoard={r.game().directBoard}
             onStudy={r.game().Study ? () => r.setStudying(true) : undefined}
             players={r.players()}
             outcome={recordOutcome(props.record, r.myId())}
@@ -217,6 +225,7 @@ function RecordReview(props: RecordReviewProps): JSX.Element {
             onBack={props.onBack}
             board={
               <RecordBoard
+                seek={r.coach.seek}
                 record={props.record}
                 ply={r.ply()}
                 side={r.side()}
