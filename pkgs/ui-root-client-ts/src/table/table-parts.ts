@@ -1,3 +1,4 @@
+import { collator as intlCollator } from '@pkgs/intl-format-client-ts/intl-format';
 import type { JSX } from '@solidjs/web';
 import { spaced } from '../layout-classes';
 
@@ -73,7 +74,7 @@ export function sortRows<R>(
   const value = columns.find((column) => column.key === sort?.key)?.sortValue;
   if (sort === undefined || value === undefined) return rows;
   const sign = sort.direction === 'ascending' ? 1 : -1;
-  const collator = new Intl.Collator(locale, {
+  const collator = intlCollator(locale, {
     numeric: true,
     sensitivity: 'base',
   });
