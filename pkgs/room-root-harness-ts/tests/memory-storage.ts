@@ -5,10 +5,10 @@ import type {
   QueuedCommand,
 } from '@pkgs/room-root-shared-ts/core-storage';
 import {
-  parseRoomLiveCheckpoint,
-  type RoomLiveCheckpoint,
-  roomLiveCheckpoint,
-} from '@pkgs/room-root-shared-ts/live-checkpoint';
+  parseRoomLiveState,
+  type RoomLiveState,
+  roomLiveState,
+} from '@pkgs/room-root-shared-ts/live-state';
 import type { LogEntry } from '@pkgs/room-root-shared-ts/types';
 
 export class CountingClientStorage implements ClientRoomStorage {
@@ -18,7 +18,7 @@ export class CountingClientStorage implements ClientRoomStorage {
   resets = 0;
   queueSaves = 0;
   appendedEntries = 0;
-  private liveCheckpoint: RoomLiveCheckpoint | null = null;
+  private liveCheckpoint: RoomLiveState | null = null;
 
   async loadCommitted(): Promise<{ lastSeq: number; entries: LogEntry[] }> {
     const n = this.entries.length;
@@ -50,17 +50,17 @@ export class CountingClientStorage implements ClientRoomStorage {
     this.queue = queue.slice();
   }
 
-  async loadLiveCheckpoint(): Promise<RoomLiveCheckpoint | null> {
-    return parseRoomLiveCheckpoint(this.liveCheckpoint);
+  async loadLiveState(): Promise<RoomLiveState | null> {
+    return parseRoomLiveState(this.liveCheckpoint);
   }
 
-  async replaceLiveCheckpoint(
+  async replaceLiveState(
     expectedSeq: number,
     payload: Message | null
   ): Promise<boolean> {
     if ((this.entries.at(-1)?.seq ?? 0) !== expectedSeq) return false;
     this.liveCheckpoint =
-      payload === null ? null : roomLiveCheckpoint(expectedSeq, payload);
+      payload === null ? null : roomLiveState(expectedSeq, payload);
     return true;
   }
 }

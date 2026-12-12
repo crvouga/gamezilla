@@ -1,5 +1,5 @@
 import type { Message } from '@pkgs/message-shared-ts/message';
-import type { RoomLiveCheckpoint } from './live-checkpoint';
+import type { RoomLiveState } from './live-state';
 import type { LogEntry, RoomCommandPayload } from './types';
 
 export type QueuedCommand = {
@@ -14,8 +14,8 @@ export interface ClientRoomStorage {
   resetCommitted(): Promise<void>;
   loadQueued(): Promise<QueuedCommand[]>;
   saveQueued(queue: readonly QueuedCommand[]): Promise<void>;
-  loadLiveCheckpoint(): Promise<RoomLiveCheckpoint | null>;
-  replaceLiveCheckpoint(
+  loadLiveState(): Promise<RoomLiveState | null>;
+  replaceLiveState(
     expectedSeq: number,
     payload: Message | null
   ): Promise<boolean>;

@@ -35,8 +35,8 @@ export function simulationDeviceRoom(room: Room, identity: string): Room {
     subscribeSignal: room.subscribeSignal.bind(room),
     dispatch: (command) => room.dispatch(prepare(command)),
     flushIo: room.flushIo.bind(room),
-    loadLiveCheckpoint: room.loadLiveCheckpoint.bind(room),
-    saveLiveCheckpoint: room.saveLiveCheckpoint.bind(room),
+    loadLiveState: room.loadLiveState.bind(room),
+    saveLiveState: room.saveLiveState.bind(room),
     sendSignal: (command) => room.sendSignal(prepare(command)),
   };
 }

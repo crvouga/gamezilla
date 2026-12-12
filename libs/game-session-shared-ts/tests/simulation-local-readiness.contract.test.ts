@@ -24,9 +24,9 @@ class DelayedReadStorage extends InMemoryClientStorage {
   release(): void {
     this.gate.open();
   }
-  override async loadLiveCheckpoint() {
+  override async loadLiveState() {
     await this.gate.wait;
-    return super.loadLiveCheckpoint();
+    return super.loadLiveState();
   }
 }
 
@@ -58,12 +58,10 @@ test('presentation waits for recovery before refreshing an existing local input 
     const committed = await storage.loadCommitted();
     await restoredStorage.appendCommitted(committed.entries);
     await restoredStorage.saveQueued(await storage.loadQueued());
-    await restoredStorage.replaceLiveCheckpoint(
+    await restoredStorage.replaceLiveState(
       committed.lastSeq,
-      present(
-        await storage.loadLiveCheckpoint(),
-        '(await storage.loadLiveCheckpoint())'
-      ).payload
+      present(await storage.loadLiveState(), '(await storage.loadLiveState())')
+        .payload
     );
     local.dispose();
     room.destroy();

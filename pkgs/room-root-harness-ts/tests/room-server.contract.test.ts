@@ -254,27 +254,18 @@ describe('room server: who counts as present', () => {
     });
     connectPerson(rig, 'alice');
     await rig.server.readCommittedState();
-    rig.server.registerConnection(
-      'bob-lobby',
-      () => {},
-      { id: 'bob', clientId: 'lobby:bob' },
-      { grants: [] }
-    );
-    await rig.server.readCommittedState();
-    rig.server.registerConnection(
-      'bob-viewing',
-      () => {},
-      { id: 'bob', clientId: 'bob' },
-      { grants: [] }
-    );
-    await rig.server.readCommittedState();
-    rig.server.registerConnection(
-      'bob-phone',
-      () => {},
-      { id: 'bob', clientId: 'bob-phone' },
-      { grants: [] }
-    );
-    await rig.server.readCommittedState();
+    const connectBob = async (id: string, clientId: string) => {
+      rig.server.registerConnection(
+        id,
+        () => {},
+        { id: 'bob', clientId },
+        { grants: [] }
+      );
+      await rig.server.readCommittedState();
+    };
+    await connectBob('bob-lobby', 'lobby:bob');
+    await connectBob('bob-viewing', 'bob');
+    await connectBob('bob-phone', 'bob-phone');
     rig.server.unregisterConnection('bob-phone');
     await rig.server.readCommittedState();
     rig.server.unregisterConnection('bob-viewing');

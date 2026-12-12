@@ -10,7 +10,7 @@ type CheckpointWrite = {
 
 const MAX_CHECKPOINT_WRITES_PER_DRAIN = 2 ** 16;
 
-export class LiveCheckpointWriter {
+export class LiveStateWriter {
   private readonly queue: CheckpointWrite[] = [];
   private writing = false;
 
@@ -52,7 +52,7 @@ export class LiveCheckpointWriter {
     }
     try {
       write.resolve(
-        await this.args.storage.replaceLiveCheckpoint(
+        await this.args.storage.replaceLiveState(
           this.args.topic,
           write.atSeq,
           write.payload

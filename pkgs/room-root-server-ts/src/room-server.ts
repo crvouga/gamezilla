@@ -57,7 +57,7 @@ import { loadRoomSnapshot } from './room-server-hydrate';
 import { processInjectedCommand } from './room-server-inject';
 import { routeRoomMessage } from './room-server-message';
 import { RoomPresenceSync } from './room-server-presence';
-import { restoreRoomLiveCheckpoint } from './room-server-recovery';
+import { restoreRoomLiveState } from './room-server-recovery';
 import { RoomServerRuntime, roomRuntimePorts } from './room-server-runtime';
 import { publishRoomSignal, receiveRoomSignal } from './room-server-signals';
 import {
@@ -198,8 +198,8 @@ export class RoomServer<
     this.committedState = snapshot.state;
     this.lastSeq = snapshot.lastSeq;
     this.tipKnown = true;
-    if (this.module.live?.start !== undefined)
-      await restoreRoomLiveCheckpoint({
+    if (this.module.live !== undefined)
+      await restoreRoomLiveState({
         storage: this.storage,
         topic: this.topic,
         state: this.committedState,
@@ -500,7 +500,7 @@ export class RoomServer<
               this.authorizeCommand(identity, command, grants),
             handler: (command, actorIdentity, actor) =>
               this.runtime.receive(command, actorIdentity, actor),
-            live: this.module.live?.start !== undefined,
+            live: this.module.live !== undefined,
           })
         ),
       command: (parsed) =>

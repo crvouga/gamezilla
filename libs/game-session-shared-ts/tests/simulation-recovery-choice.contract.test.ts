@@ -17,8 +17,8 @@ test('a superseded recovery frame cannot take back a durably accepted hybrid cho
     await rig.advance(6);
     await requestState(alice);
     const prior = present(
-      await rig.storage.loadLiveCheckpoint(rig.server.topic),
-      '(await rig.storage.loadLiveCheckpoint(rig.server.topic))'
+      await rig.storage.loadLiveState(rig.server.topic),
+      '(await rig.storage.loadLiveState(rig.server.topic))'
     );
     alice.dispatch(
       ChangeGameSession({
@@ -32,7 +32,7 @@ test('a superseded recovery frame cannot take back a durably accepted hybrid cho
     await rig.settle();
     expect(timedRaceCodec.decode(rig.current().fen)?.tokens).toBe(1);
     accepted = rig.current().fen;
-    await rig.storage.replaceLiveCheckpoint(
+    await rig.storage.replaceLiveState(
       rig.server.topic,
       await rig.storage.getLastSeq(rig.server.topic),
       prior.payload

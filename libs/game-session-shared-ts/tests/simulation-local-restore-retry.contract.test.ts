@@ -10,9 +10,9 @@ import { requestLocalState } from './reference-local-persistence';
 
 class UnreadableLiveStorage extends InMemoryClientStorage {
   fail = true;
-  override async loadLiveCheckpoint() {
+  override async loadLiveState() {
     if (this.fail) throw new Error('saved court temporarily unreadable');
-    return super.loadLiveCheckpoint();
+    return super.loadLiveState();
   }
 }
 

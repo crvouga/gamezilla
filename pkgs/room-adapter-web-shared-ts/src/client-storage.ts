@@ -9,10 +9,10 @@ import type {
   QueuedCommand,
 } from '@pkgs/room-root-shared-ts/core-storage';
 import {
-  parseRoomLiveCheckpoint,
-  type RoomLiveCheckpoint,
-  roomLiveCheckpoint,
-} from '@pkgs/room-root-shared-ts/live-checkpoint';
+  parseRoomLiveState,
+  type RoomLiveState,
+  roomLiveState,
+} from '@pkgs/room-root-shared-ts/live-state';
 import type {
   CommittedLogBlobs,
   CommittedLogManifest,
@@ -134,18 +134,18 @@ export class WebClientStorage implements ClientRoomStorage {
     this.storage.setItem(this.queueKey, JSON.stringify(queue));
   }
 
-  async loadLiveCheckpoint(): Promise<RoomLiveCheckpoint | null> {
-    return parseRoomLiveCheckpoint(
+  async loadLiveState(): Promise<RoomLiveState | null> {
+    return parseRoomLiveState(
       readJson(this.storage.getItem(`${this.prefix}:live-checkpoint`))
     );
   }
 
-  async replaceLiveCheckpoint(
+  async replaceLiveState(
     expectedSeq: number,
     payload: Message | null
   ): Promise<boolean> {
     const checkpoint =
-      payload === null ? null : roomLiveCheckpoint(expectedSeq, payload);
+      payload === null ? null : roomLiveState(expectedSeq, payload);
     const manifest = parseManifest(
       readJson(this.storage.getItem(`${this.prefix}:committed`))
     );

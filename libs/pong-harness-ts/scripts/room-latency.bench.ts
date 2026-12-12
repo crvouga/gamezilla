@@ -70,11 +70,11 @@ class SlowRoomStorage extends InMemoryRoomStorage {
     return super.putDedupOutcome(...args);
   }
 
-  override async replaceLiveCheckpoint(
-    ...args: Parameters<InMemoryRoomStorage['replaceLiveCheckpoint']>
+  override async replaceLiveState(
+    ...args: Parameters<InMemoryRoomStorage['replaceLiveState']>
   ) {
     await this.slow();
-    return super.replaceLiveCheckpoint(...args);
+    return super.replaceLiveState(...args);
   }
 }
 

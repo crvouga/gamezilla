@@ -40,9 +40,7 @@ test('a successful read cannot let a live write pass an unsaved queue', async ()
   });
   persist.queueChanged();
   await expect(persist.flush()).rejects.toThrow('queue write unavailable');
-  expect(
-    await persist.run(() => storage.loadLiveCheckpoint(), 'read')
-  ).toBeNull();
+  expect(await persist.run(() => storage.loadLiveState(), 'read')).toBeNull();
   await expect(persist.run(async () => true, 'write')).rejects.toThrow(
     'queue write unavailable'
   );

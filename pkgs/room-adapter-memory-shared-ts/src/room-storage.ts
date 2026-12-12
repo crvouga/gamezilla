@@ -1,10 +1,10 @@
 import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { Message } from '@pkgs/message-shared-ts/message';
 import {
-  parseRoomLiveCheckpoint,
-  type RoomLiveCheckpoint,
-  roomLiveCheckpoint,
-} from '@pkgs/room-root-shared-ts/live-checkpoint';
+  parseRoomLiveState,
+  type RoomLiveState,
+  roomLiveState,
+} from '@pkgs/room-root-shared-ts/live-state';
 import type { RoomIdentityErasure } from '@pkgs/room-root-shared-ts/room-service';
 import { eraseRoomIdentity } from '@pkgs/room-root-shared-ts/room-service';
 import type {
@@ -16,11 +16,11 @@ import type { LogEntry } from '@pkgs/room-root-shared-ts/types';
 type TopicState = {
   entries: LogEntry[];
   dedup: Map<string, CommandDedupOutcome>;
-  liveCheckpoint: RoomLiveCheckpoint | null;
+  liveCheckpoint: RoomLiveState | null;
 };
 
 export type RoomStorageTopicSnapshot = {
-  readonly liveCheckpoint: RoomLiveCheckpoint | null;
+  readonly liveCheckpoint: RoomLiveState | null;
   readonly lastSeq: number;
   readonly entries: readonly LogEntry[];
   readonly dedupSize: number;
@@ -28,7 +28,7 @@ export type RoomStorageTopicSnapshot = {
 };
 
 export type RoomStorageTopicReplace = {
-  readonly liveCheckpoint: RoomLiveCheckpoint | null;
+  readonly liveCheckpoint: RoomLiveState | null;
   readonly entries: readonly LogEntry[];
   readonly dedup: Readonly<Record<string, CommandDedupOutcome>>;
 };
@@ -134,11 +134,11 @@ export class InMemoryRoomStorage implements RoomStorage {
     this.topics.delete(topic);
   }
 
-  async loadLiveCheckpoint(topic: string): Promise<RoomLiveCheckpoint | null> {
-    return parseRoomLiveCheckpoint(this.topics.get(topic)?.liveCheckpoint);
+  async loadLiveState(topic: string): Promise<RoomLiveState | null> {
+    return parseRoomLiveState(this.topics.get(topic)?.liveCheckpoint);
   }
 
-  async replaceLiveCheckpoint(
+  async replaceLiveState(
     topic: string,
     expectedSeq: number,
     payload: Message | null
@@ -146,7 +146,7 @@ export class InMemoryRoomStorage implements RoomStorage {
     const current = this.getOrCreate(topic);
     if ((current.entries.at(-1)?.seq ?? 0) !== expectedSeq) return false;
     current.liveCheckpoint =
-      payload === null ? null : roomLiveCheckpoint(expectedSeq, payload);
+      payload === null ? null : roomLiveState(expectedSeq, payload);
     return true;
   }
 

@@ -13,7 +13,7 @@ import type {
   RoomState,
 } from '@pkgs/room-root-shared-ts/types';
 import { ROOM_ERROR_TYPE } from '@pkgs/room-root-shared-ts/types';
-import { LiveCheckpointWriter } from './room-server-live-checkpoint';
+import { LiveStateWriter } from './room-server-live-state';
 
 export function roomRuntimePorts<C extends RoomCommandPayload>(args: {
   readonly storage: RoomStorage;
@@ -28,7 +28,7 @@ export function roomRuntimePorts<C extends RoomCommandPayload>(args: {
   LiveRoomPorts<C>,
   'broadcast' | 'commitCommand' | 'enqueue' | 'saveLiveState'
 > {
-  const writer = new LiveCheckpointWriter(args);
+  const writer = new LiveStateWriter(args);
   return {
     saveLiveState: (payload) => writer.write(payload),
     broadcast: args.broadcast,
@@ -74,10 +74,10 @@ export class RoomServerRuntime<
 
   private createSession(): void {
     if (this.disposed) return;
-    const create = this.config.module.live?.start;
-    if (this.session === null && create !== undefined) {
+    const live = this.config.module.live;
+    if (this.session === null && live !== undefined) {
       const config = this.config;
-      this.session = create({
+      this.session = live.start({
         ...this.ports,
         ...(config.readRoom === undefined ? {} : { readRoom: config.readRoom }),
         clock: config.clock,

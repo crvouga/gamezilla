@@ -4,7 +4,7 @@ import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import { DurableObjectRoomStorage } from '@pkgs/room-adapter-durable-object-shared-ts/storage';
 import { InMemoryRoomStorage } from '@pkgs/room-adapter-memory-shared-ts/room-storage';
 import { TallyChanged } from '@pkgs/room-root-harness-ts/game-room';
-import { ROOM_LIVE_CHECKPOINT_MAX_BYTES } from '@pkgs/room-root-shared-ts/live-checkpoint';
+import { ROOM_LIVE_STATE_MAX_BYTES } from '@pkgs/room-root-shared-ts/live-state';
 import type { RoomStorage } from '@pkgs/room-root-shared-ts/server-core-storage';
 import fc from 'fast-check';
 import { MemoryKv } from './memory-kv';
@@ -48,13 +48,9 @@ async function replacesBounded(kind: StoreKind): Promise<void> {
         const { storage, kv } = stores(kind);
         for (const tick of frames)
           expect(
-            await storage.replaceLiveCheckpoint(
-              topic,
-              0,
-              TallyChanged({ by: tick })
-            )
+            await storage.replaceLiveState(topic, 0, TallyChanged({ by: tick }))
           ).toBe(true);
-        expect((await storage.loadLiveCheckpoint(topic))?.payload).toEqual(
+        expect((await storage.loadLiveState(topic))?.payload).toEqual(
           TallyChanged({ by: present(frames.at(-1), 'frames.at(-1)') })
         );
         expect(await storage.loadEventsAfter(topic, 0)).toEqual([]);
@@ -68,38 +64,38 @@ async function replacesBounded(kind: StoreKind): Promise<void> {
 async function staleWriterCannotReplace(kind: StoreKind): Promise<void> {
   const { storage, reopen } = stores(kind);
   await storage.getLastSeq(topic);
-  await storage.replaceLiveCheckpoint(topic, 0, TallyChanged({ by: 3 }));
+  await storage.replaceLiveState(topic, 0, TallyChanged({ by: 3 }));
   const writer = reopen();
   await writer.commitCommand(topic, 'next', [
     { seq: 1, event: TallyChanged({ by: 1 }) },
   ]);
-  await writer.replaceLiveCheckpoint(topic, 1, TallyChanged({ by: 6 }));
+  await writer.replaceLiveState(topic, 1, TallyChanged({ by: 6 }));
   expect(
-    await storage.replaceLiveCheckpoint(topic, 0, TallyChanged({ by: 4 }))
+    await storage.replaceLiveState(topic, 0, TallyChanged({ by: 4 }))
   ).toBe(false);
-  expect((await reopen().loadLiveCheckpoint(topic))?.payload).toEqual(
+  expect((await reopen().loadLiveState(topic))?.payload).toEqual(
     TallyChanged({ by: 6 })
   );
 }
 
 async function overLimitPreservesLast(kind: StoreKind): Promise<void> {
   const { storage } = stores(kind);
-  await storage.replaceLiveCheckpoint(topic, 0, TallyChanged({ by: 3 }));
+  await storage.replaceLiveState(topic, 0, TallyChanged({ by: 3 }));
   const huge = {
     type: TallyChanged.type,
-    payload: '🌕'.repeat(ROOM_LIVE_CHECKPOINT_MAX_BYTES / 4),
+    payload: '🌕'.repeat(ROOM_LIVE_STATE_MAX_BYTES / 4),
   };
-  await expect(storage.replaceLiveCheckpoint(topic, 0, huge)).rejects.toThrow(
+  await expect(storage.replaceLiveState(topic, 0, huge)).rejects.toThrow(
     'byte limit'
   );
-  expect((await storage.loadLiveCheckpoint(topic))?.payload).toEqual(
+  expect((await storage.loadLiveState(topic))?.payload).toEqual(
     TallyChanged({ by: 3 })
   );
 }
 
 async function erasureRewritesRecovery(kind: StoreKind): Promise<void> {
   const { storage } = stores(kind);
-  await storage.replaceLiveCheckpoint(topic, 0, {
+  await storage.replaceLiveState(topic, 0, {
     type: TallyChanged.type,
     payload: { owner: 'alice' },
   });
@@ -111,7 +107,7 @@ async function erasureRewritesRecovery(kind: StoreKind): Promise<void> {
       entry: { seq: 1, event: TallyChanged({ by: 0 }) },
     }
   );
-  expect((await storage.loadLiveCheckpoint(topic))?.payload.payload).toEqual({
+  expect((await storage.loadLiveState(topic))?.payload.payload).toEqual({
     owner: 'deleted:person',
   });
   expect(await storage.getLastSeq(topic)).toBe(1);
@@ -121,18 +117,18 @@ async function erasureRewritesRecovery(kind: StoreKind): Promise<void> {
 async function snapshotReadsCannotMutate(kind: StoreKind): Promise<void> {
   const { storage } = stores(kind);
   const frame = { type: TallyChanged.type, payload: { by: 6 } };
-  await storage.replaceLiveCheckpoint(topic, 0, frame);
+  await storage.replaceLiveState(topic, 0, frame);
   frame.payload.by = 0;
-  const read = await storage.loadLiveCheckpoint(topic);
+  const read = await storage.loadLiveState(topic);
   const recovered = present(read, 'read').payload.payload;
   if (!isTallyPayload(recovered))
     throw new Error('recovered payload is not a tally');
   recovered.by = 1;
-  expect((await storage.loadLiveCheckpoint(topic))?.payload).toEqual(
+  expect((await storage.loadLiveState(topic))?.payload).toEqual(
     TallyChanged({ by: 6 })
   );
-  expect(await storage.replaceLiveCheckpoint(topic, 0, null)).toBe(true);
-  expect(await storage.loadLiveCheckpoint(topic)).toBeNull();
+  expect(await storage.replaceLiveState(topic, 0, null)).toBe(true);
+  expect(await storage.loadLiveState(topic)).toBeNull();
 }
 
 for (const kind of ['memory', 'durable'] as const)
@@ -155,12 +151,12 @@ for (const kind of ['memory', 'durable'] as const)
 
 test('an interrupted Durable Object replacement retains its previous frame', async () => {
   const { storage, kv, reopen } = stores('durable');
-  await storage.replaceLiveCheckpoint(topic, 0, TallyChanged({ by: 3 }));
+  await storage.replaceLiveState(topic, 0, TallyChanged({ by: 3 }));
   kv.failPutNumber = kv.puts + 1;
   await expect(
-    storage.replaceLiveCheckpoint(topic, 0, TallyChanged({ by: 6 }))
+    storage.replaceLiveState(topic, 0, TallyChanged({ by: 6 }))
   ).rejects.toThrow('interrupted write');
-  expect((await reopen().loadLiveCheckpoint(topic))?.payload).toEqual(
+  expect((await reopen().loadLiveState(topic))?.payload).toEqual(
     TallyChanged({ by: 3 })
   );
 });

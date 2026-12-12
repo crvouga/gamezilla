@@ -17,12 +17,12 @@ class HeldCheckpointStorage extends CountingRoomStorage {
   hold = false;
   liveWrites = 0;
 
-  override async replaceLiveCheckpoint(
-    ...args: Parameters<CountingRoomStorage['replaceLiveCheckpoint']>
+  override async replaceLiveState(
+    ...args: Parameters<CountingRoomStorage['replaceLiveState']>
   ): Promise<boolean> {
     this.liveWrites += 1;
     if (this.hold) await new Promise<void>((r) => this.held.push(r));
-    return super.replaceLiveCheckpoint(...args);
+    return super.replaceLiveState(...args);
   }
 
   release(): void {
@@ -90,7 +90,7 @@ test('checkpoint writes run one at a time and a write behind a commit is refused
   storage.release();
   expect(await first).toBe(true);
   expect(await second).toBe(true);
-  expect((await storage.loadLiveCheckpoint())?.payload).toEqual(
+  expect((await storage.loadLiveState())?.payload).toEqual(
     TallyChanged({ by: 2 })
   );
   storage.hold = true;
@@ -100,7 +100,7 @@ test('checkpoint writes run one at a time and a write behind a commit is refused
   storage.release();
   expect(await stale).toBe(false);
   expect(await behind).toBe(false);
-  expect((await storage.loadLiveCheckpoint())?.payload).toEqual(
+  expect((await storage.loadLiveState())?.payload).toEqual(
     TallyChanged({ by: 2 })
   );
 });

@@ -1,8 +1,8 @@
 import type { Message } from '@pkgs/message-shared-ts/message';
 import {
-  type RoomLiveCheckpoint,
-  roomLiveCheckpoint,
-} from '@pkgs/room-root-shared-ts/live-checkpoint';
+  type RoomLiveState,
+  roomLiveState,
+} from '@pkgs/room-root-shared-ts/live-state';
 import type { RoomIdentityErasure } from '@pkgs/room-root-shared-ts/room-service';
 import { eraseRoomIdentity } from '@pkgs/room-root-shared-ts/room-service';
 import type {
@@ -14,20 +14,20 @@ import type { LogEntry } from '@pkgs/room-root-shared-ts/types';
 export class MemoryRoomStorage implements RoomStorage {
   entries: LogEntry[] = [];
   dedup = new Map<string, CommandDedupOutcome>();
-  private liveCheckpoint: RoomLiveCheckpoint | null = null;
+  private liveCheckpoint: RoomLiveState | null = null;
 
-  async loadLiveCheckpoint(): Promise<RoomLiveCheckpoint | null> {
+  async loadLiveState(): Promise<RoomLiveState | null> {
     return structuredClone(this.liveCheckpoint);
   }
 
-  async replaceLiveCheckpoint(
+  async replaceLiveState(
     _topic: string,
     expectedSeq: number,
     payload: Message | null
   ): Promise<boolean> {
     if ((this.entries.at(-1)?.seq ?? 0) !== expectedSeq) return false;
     this.liveCheckpoint =
-      payload === null ? null : roomLiveCheckpoint(expectedSeq, payload);
+      payload === null ? null : roomLiveState(expectedSeq, payload);
     return true;
   }
 

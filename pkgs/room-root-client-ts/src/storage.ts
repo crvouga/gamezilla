@@ -8,10 +8,10 @@ import type {
   QueuedCommand,
 } from '@pkgs/room-root-shared-ts/core-storage';
 import {
-  parseRoomLiveCheckpoint,
-  type RoomLiveCheckpoint,
-  roomLiveCheckpoint,
-} from '@pkgs/room-root-shared-ts/live-checkpoint';
+  parseRoomLiveState,
+  type RoomLiveState,
+  roomLiveState,
+} from '@pkgs/room-root-shared-ts/live-state';
 import type {
   CommittedLogBlobs,
   CommittedLogManifest,
@@ -19,13 +19,13 @@ import type {
 } from '@pkgs/room-root-shared-ts/segmented-committed-log';
 import { createSegmentedCommittedLog } from '@pkgs/room-root-shared-ts/segmented-committed-log';
 import type { LogEntry } from '@pkgs/room-root-shared-ts/types';
-import { clientLiveCheckpointKeyword, committedSegmentKeyword } from './keys';
+import { clientLiveStateKeyword, committedSegmentKeyword } from './keys';
 
 const Committed = createAttrNamespace('room', 'client', 'committed');
 const Queue = createAttrNamespace('room', 'client', 'queue');
-const LiveCheckpoint = createAttrNamespace('room', 'client', 'live').jsonOrNull(
+const LiveState = createAttrNamespace('room', 'client', 'live').jsonOrNull(
   'checkpoint',
-  parseRoomLiveCheckpoint
+  parseRoomLiveState
 );
 
 function isNonNegativeInt(v: unknown): v is number {
@@ -145,7 +145,7 @@ export class KeyValueClientRoomStorage implements ClientRoomStorage {
 
   async resetCommitted(): Promise<void> {
     await this.log.resetCommitted();
-    await this.kv.zap(clientLiveCheckpointKeyword(this.committedKey));
+    await this.kv.zap(clientLiveStateKeyword(this.committedKey));
   }
 
   async loadQueued(): Promise<QueuedCommand[]> {
@@ -163,26 +163,24 @@ export class KeyValueClientRoomStorage implements ClientRoomStorage {
     });
   }
 
-  async loadLiveCheckpoint(): Promise<RoomLiveCheckpoint | null> {
-    const raw = await this.kv.get(
-      clientLiveCheckpointKeyword(this.committedKey)
-    );
-    return raw === null ? null : LiveCheckpoint.from(raw);
+  async loadLiveState(): Promise<RoomLiveState | null> {
+    const raw = await this.kv.get(clientLiveStateKeyword(this.committedKey));
+    return raw === null ? null : LiveState.from(raw);
   }
 
-  async replaceLiveCheckpoint(
+  async replaceLiveState(
     expectedSeq: number,
     payload: Message | null
   ): Promise<boolean> {
     const checkpoint =
-      payload === null ? null : roomLiveCheckpoint(expectedSeq, payload);
+      payload === null ? null : roomLiveState(expectedSeq, payload);
     return this.kv.tx(async (tx) => {
       const raw = await tx.get(this.committedKey);
       const manifest = raw === null ? null : softManifest(raw);
       if ((manifest?.lastSeq ?? 0) !== expectedSeq) return false;
-      const key = clientLiveCheckpointKeyword(this.committedKey);
+      const key = clientLiveStateKeyword(this.committedKey);
       if (checkpoint === null) await tx.zap(key);
-      else await tx.put(key, LiveCheckpoint(checkpoint));
+      else await tx.put(key, LiveState(checkpoint));
       return true;
     });
   }

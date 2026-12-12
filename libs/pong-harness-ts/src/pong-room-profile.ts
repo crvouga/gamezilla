@@ -136,7 +136,7 @@ async function readRoomSample(
     present(s.peers.get('alice'), "s.peers.get('alice')").snapshot,
     "s.peers.get('alice')!.snapshot"
   );
-  const recovery = await s.kit.storage.loadLiveCheckpoint(s.kit.topic);
+  const recovery = await s.kit.storage.loadLiveState(s.kit.topic);
   const events = await s.kit.storage.loadEventsAfter(s.kit.topic, 0);
   return {
     spectators: s.spectators,

@@ -1,9 +1,9 @@
 import type { Message } from '@pkgs/message-shared-ts/message';
 import {
-  parseRoomLiveCheckpoint,
-  type RoomLiveCheckpoint,
-  roomLiveCheckpoint,
-} from '@pkgs/room-root-shared-ts/live-checkpoint';
+  parseRoomLiveState,
+  type RoomLiveState,
+  roomLiveState,
+} from '@pkgs/room-root-shared-ts/live-state';
 import type { RoomIdentityErasure } from '@pkgs/room-root-shared-ts/room-service';
 import { eraseRoomIdentity } from '@pkgs/room-root-shared-ts/room-service';
 import type {
@@ -58,19 +58,19 @@ export class DurableObjectRoomStorage implements RoomStorage {
     return [...listed.values()];
   }
 
-  async loadLiveCheckpoint(_topic: string): Promise<RoomLiveCheckpoint | null> {
+  async loadLiveState(_topic: string): Promise<RoomLiveState | null> {
     await this.ensureV3();
-    return parseRoomLiveCheckpoint(await this.kv.get(this.ns.liveCheckpoint));
+    return parseRoomLiveState(await this.kv.get(this.ns.liveCheckpoint));
   }
 
-  async replaceLiveCheckpoint(
+  async replaceLiveState(
     _topic: string,
     expectedSeq: number,
     payload: Message | null
   ): Promise<boolean> {
     await this.ensureV3();
     const checkpoint =
-      payload === null ? null : roomLiveCheckpoint(expectedSeq, payload);
+      payload === null ? null : roomLiveState(expectedSeq, payload);
     return this.kv.transaction(async (tx) => {
       const meta = await tx.get<RoomDoMeta>(this.ns.meta);
       if ((meta?.lastSeq ?? 0) !== expectedSeq) {
@@ -104,9 +104,7 @@ export class DurableObjectRoomStorage implements RoomStorage {
         }
         await putEntriesBatched(tx, batch);
       }
-      const checkpoint = await tx.get<RoomLiveCheckpoint>(
-        this.ns.liveCheckpoint
-      );
+      const checkpoint = await tx.get<RoomLiveState>(this.ns.liveCheckpoint);
       if (checkpoint !== undefined)
         await tx.put(
           this.ns.liveCheckpoint,

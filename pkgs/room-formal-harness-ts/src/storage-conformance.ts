@@ -94,7 +94,7 @@ export const STORAGE_CONFORMANCE_CASES: readonly StorageConformanceCase[] = [
       same(await storage.getLastSeq(TOPIC), 0, 'tip');
       same(await seqs(storage), [], 'events');
       same(await storage.getDedupOutcome(TOPIC, 'any'), null, 'verdict');
-      same(await storage.loadLiveCheckpoint(TOPIC), null, 'checkpoint');
+      same(await storage.loadLiveState(TOPIC), null, 'checkpoint');
     },
   },
   {
@@ -284,23 +284,19 @@ export const STORAGE_CONFORMANCE_CASES: readonly StorageConformanceCase[] = [
       await storage.commitCommand(TOPIC, 'a', entries(1, 2));
       const payload = { type: EVENT, payload: { tick: 1 } };
       same(
-        await storage.replaceLiveCheckpoint(TOPIC, 1, payload),
+        await storage.replaceLiveState(TOPIC, 1, payload),
         false,
         'stale tip'
       );
-      same(await storage.loadLiveCheckpoint(TOPIC), null, 'unchanged');
+      same(await storage.loadLiveState(TOPIC), null, 'unchanged');
       same(
-        await storage.replaceLiveCheckpoint(TOPIC, 2, payload),
+        await storage.replaceLiveState(TOPIC, 2, payload),
         true,
         'current tip'
       );
-      same(
-        (await storage.loadLiveCheckpoint(TOPIC))?.payload,
-        payload,
-        'stored'
-      );
-      same(await storage.replaceLiveCheckpoint(TOPIC, 2, null), true, 'clear');
-      same(await storage.loadLiveCheckpoint(TOPIC), null, 'cleared');
+      same((await storage.loadLiveState(TOPIC))?.payload, payload, 'stored');
+      same(await storage.replaceLiveState(TOPIC, 2, null), true, 'clear');
+      same(await storage.loadLiveState(TOPIC), null, 'cleared');
     },
   },
   {

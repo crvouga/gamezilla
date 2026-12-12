@@ -124,7 +124,6 @@ export type RoomModule<
   };
   readonly effects: {
     recover(state: S): readonly RoomEffect[];
-    /** Authority only. Host handlers get first refusal, including built-in timers. */
     readonly handlers: readonly RoomEffectHandler[];
   };
   readonly live?: {

@@ -1,6 +1,6 @@
 import type { HarnessCheckpointRoomDump } from '@pkgs/harness-console-shared-ts/checkpoint';
 import { isMessageEnvelope } from '@pkgs/message-shared-ts/message';
-import { parseRoomLiveCheckpoint } from '@pkgs/room-root-shared-ts/live-checkpoint';
+import { parseRoomLiveState } from '@pkgs/room-root-shared-ts/live-state';
 import type { CommandDedupOutcome } from '@pkgs/room-root-shared-ts/server-core-storage';
 import {
   type LogEntry,
@@ -54,7 +54,7 @@ function isDedupOutcome(value: unknown): value is CommandDedupOutcome {
 
 function liveCheckpointOf(value: unknown): RoomReplace['liveCheckpoint'] {
   if (value === null) return null;
-  const parsed = parseRoomLiveCheckpoint(value);
+  const parsed = parseRoomLiveState(value);
   if (parsed === null)
     throw new Error('checkpoint room has an invalid live checkpoint');
   return parsed;

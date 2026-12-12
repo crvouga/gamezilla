@@ -31,7 +31,7 @@ export async function localFailure() {
   const time = createHarnessClock();
   const failure = new Error('saved race temporarily unreadable');
   const storage = new InMemoryClientStorage();
-  storage.loadLiveCheckpoint = () => Promise.reject(failure);
+  storage.loadLiveState = () => Promise.reject(failure);
   const definition = raceGame;
   const readySides: ('white' | 'black')[] = ['white', 'black'];
   const game = {

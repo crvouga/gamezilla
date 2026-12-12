@@ -328,10 +328,7 @@ test('with another person at the table, nobody but the room chooses a bot’s mo
   const decide = (state: RoomState, as: string, input: GameSessionInput) => {
     const result = handle(room, state, as, command(state, input));
     if (!result.ok) throw new Error(`${as} ${input.operation} refused`);
-    return result.events.reduce(
-      (s, e) => room.commands.applyEvent(s, e),
-      state
-    );
+    return result.events.reduce(room.commands.applyEvent, state);
   };
   let state: RoomState = {
     ...room.commands.initialState(),

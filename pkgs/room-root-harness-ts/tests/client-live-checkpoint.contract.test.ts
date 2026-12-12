@@ -9,7 +9,7 @@ import { keyValueRoomClientKeywords } from '@pkgs/room-root-client-ts/keys';
 import { KeyValueClientRoomStorage } from '@pkgs/room-root-client-ts/storage';
 import { AddOne, TallyChanged } from '@pkgs/room-root-harness-ts/game-room';
 import type { ClientRoomStorage } from '@pkgs/room-root-shared-ts/core-storage';
-import { ROOM_LIVE_CHECKPOINT_MAX_BYTES } from '@pkgs/room-root-shared-ts/live-checkpoint';
+import { ROOM_LIVE_STATE_MAX_BYTES } from '@pkgs/room-root-shared-ts/live-state';
 import fc from 'fast-check';
 
 type StoreKind = 'memory' | 'web' | 'kv';
@@ -54,10 +54,10 @@ function replacesFramesWithoutTouchingHistory(kind: StoreKind): void {
           await storage.saveQueued(queue);
           for (const by of frames)
             expect(
-              await storage.replaceLiveCheckpoint(1, TallyChanged({ by }))
+              await storage.replaceLiveState(1, TallyChanged({ by }))
             ).toBe(true);
           const loaded = reopen();
-          expect((await loaded.loadLiveCheckpoint())?.payload).toEqual(
+          expect((await loaded.loadLiveState())?.payload).toEqual(
             TallyChanged({ by: present(frames.at(-1), 'frames.at(-1)') })
           );
           expect(await loaded.loadCommitted()).toEqual({
@@ -75,14 +75,14 @@ function replacesFramesWithoutTouchingHistory(kind: StoreKind): void {
 function refusesOlderDurableTip(kind: StoreKind): void {
   test('a writer with an older durable tip cannot overwrite the current frame', async () => {
     const { storage, reopen } = stores(kind);
-    await storage.replaceLiveCheckpoint(0, TallyChanged({ by: 3 }));
+    await storage.replaceLiveState(0, TallyChanged({ by: 3 }));
     const next = reopen();
     await next.appendCommitted([{ seq: 1, event: TallyChanged({ by: 1 }) }]);
-    await next.replaceLiveCheckpoint(1, TallyChanged({ by: 6 }));
-    expect(
-      await storage.replaceLiveCheckpoint(0, TallyChanged({ by: 0 }))
-    ).toBe(false);
-    expect((await reopen().loadLiveCheckpoint())?.payload).toEqual(
+    await next.replaceLiveState(1, TallyChanged({ by: 6 }));
+    expect(await storage.replaceLiveState(0, TallyChanged({ by: 0 }))).toBe(
+      false
+    );
+    expect((await reopen().loadLiveState())?.payload).toEqual(
       TallyChanged({ by: 6 })
     );
   });
@@ -92,21 +92,21 @@ function keepsSavedFrameIsolated(kind: StoreKind): void {
   test('oversized UTF-8 replacements and external aliases cannot damage the saved frame', async () => {
     const { storage } = stores(kind);
     const payload = { type: TallyChanged.type, payload: { by: 6 } };
-    await storage.replaceLiveCheckpoint(0, payload);
+    await storage.replaceLiveState(0, payload);
     payload.payload.by = 0;
-    const read = await storage.loadLiveCheckpoint();
+    const read = await storage.loadLiveState();
     const readPayload = present(read, 'read').payload.payload;
     if (!isPlainRecord(readPayload)) {
       throw new Error('saved live checkpoint payload is not a record');
     }
     readPayload['by'] = 1;
     await expect(
-      storage.replaceLiveCheckpoint(0, {
+      storage.replaceLiveState(0, {
         type: TallyChanged.type,
-        payload: '🌕'.repeat(ROOM_LIVE_CHECKPOINT_MAX_BYTES / 4),
+        payload: '🌕'.repeat(ROOM_LIVE_STATE_MAX_BYTES / 4),
       })
     ).rejects.toThrow('byte limit');
-    expect((await storage.loadLiveCheckpoint())?.payload).toEqual(
+    expect((await storage.loadLiveState())?.payload).toEqual(
       TallyChanged({ by: 6 })
     );
   });
@@ -117,9 +117,9 @@ function resetsDiscardedCache(kind: StoreKind): void {
     const { storage, reopen } = stores(kind);
     const queue = [{ id: 'choice', ts: 0, payload: AddOne({}) }];
     await storage.saveQueued(queue);
-    await storage.replaceLiveCheckpoint(0, TallyChanged({ by: 6 }));
+    await storage.replaceLiveState(0, TallyChanged({ by: 6 }));
     await storage.resetCommitted();
-    expect(await reopen().loadLiveCheckpoint()).toBeNull();
+    expect(await reopen().loadLiveState()).toBeNull();
     expect(await reopen().loadQueued()).toEqual(queue);
   });
 }
@@ -134,12 +134,12 @@ for (const kind of ['memory', 'web', 'kv'] as const)
 
 test('an interrupted KV transaction retains the previous live frame', async () => {
   const { storage, kv, reopen } = stores('kv');
-  await storage.replaceLiveCheckpoint(0, TallyChanged({ by: 6 }));
+  await storage.replaceLiveState(0, TallyChanged({ by: 6 }));
   kv.armFault(new Error('storage unavailable'));
   await expect(
-    storage.replaceLiveCheckpoint(0, TallyChanged({ by: 9 }))
+    storage.replaceLiveState(0, TallyChanged({ by: 9 }))
   ).rejects.toThrow('storage unavailable');
-  expect((await reopen().loadLiveCheckpoint())?.payload).toEqual(
+  expect((await reopen().loadLiveState())?.payload).toEqual(
     TallyChanged({ by: 6 })
   );
 });

@@ -1,7 +1,7 @@
 import type { SimulationSnapshotPayload } from '@libs/game-simulation-shared-ts/simulation-messages';
 import type { Clock, Timers } from '@pkgs/clock-shared-ts/types';
 import type { Message } from '@pkgs/message-shared-ts/message';
-import type { RoomLiveCheckpoint } from '@pkgs/room-root-shared-ts/live-checkpoint';
+import type { RoomLiveState } from '@pkgs/room-root-shared-ts/live-state';
 import type { RoomState } from '@pkgs/room-root-shared-ts/types';
 import type { TurnGames } from '@pkgs/turn-game-shared-ts/game-rules';
 import type { CreateId } from '@pkgs/uuid-shared-ts/create-id';
@@ -36,8 +36,8 @@ export type LocalSimulationRoom = {
   readonly getSnapshot: () => RoomState;
   readonly subscribe: (listener: () => void) => () => void;
   readonly flushIo: () => Promise<void>;
-  readonly loadLiveCheckpoint: () => Promise<RoomLiveCheckpoint | null>;
-  readonly saveLiveCheckpoint: (message: Message) => Promise<boolean>;
+  readonly loadLiveState: () => Promise<RoomLiveState | null>;
+  readonly saveLiveState: (message: Message) => Promise<boolean>;
 };
 
 export type LocalSimulationOptions = {
@@ -127,7 +127,7 @@ export class LocalSimulationSession {
 
   private async restore(): Promise<void> {
     const room = this.options.room;
-    const saved = await room.loadLiveCheckpoint();
+    const saved = await room.loadLiveState();
     if (!this.ownsControl()) return;
     const current = GameSessionsAttr.from(room.getSnapshot()).current;
     if (
@@ -152,7 +152,7 @@ export class LocalSimulationSession {
     this.session.stateChanged(room.getSnapshot());
   }
 
-  private recoverCheckpoint(saved: RoomLiveCheckpoint | null): Message | null {
+  private recoverCheckpoint(saved: RoomLiveState | null): Message | null {
     const room = this.options.room;
     const streamed = streamedLocalSimulationRecovery(
       room.getSnapshot(),
@@ -181,7 +181,7 @@ export class LocalSimulationSession {
         token !== undefined && RecoverSimulation.is(message)
           ? LocalSimulationRecovery({ token, recovery: message })
           : message;
-      saved = await this.options.room.saveLiveCheckpoint(payload);
+      saved = await this.options.room.saveLiveState(payload);
     }).then(() => saved);
   }
 
