@@ -26,6 +26,7 @@ export type TtsClientOptions = {
 
 export type RecordingRequest = TtsSynthesizeRequest & {
   readonly signal?: AbortSignal;
+  readonly localOnly?: boolean;
 };
 
 function trimBaseUrl(url: string): string {
@@ -96,6 +97,8 @@ export class TtsClient {
     });
     const contentType = ttsContentTypeFor(req.format);
     const cached = await this.cache.contains(hash);
+    if (!cached && req.localOnly)
+      throw new TtsClientError('Recording not downloaded', 0);
     if (!cached) await this.download(hash, req);
     return async (): Promise<TtsSynthesizeResponse> => {
       const url = await this.issueUri(hash);
@@ -120,6 +123,13 @@ export class TtsClient {
     )
       throw new TtsClientError('Coach recording unavailable', response.status);
     const bytes = new Uint8Array(await response.arrayBuffer());
+    const length = response.headers.get('content-length');
+    if (
+      length !== null &&
+      !response.headers.has('content-encoding') &&
+      Number(length) !== bytes.length
+    )
+      throw new TtsClientError('Incomplete recording', response.status);
     if (!bytes.length)
       throw new TtsClientError('Empty recording', response.status);
     await this.cache.write(key, bytes, contentType);

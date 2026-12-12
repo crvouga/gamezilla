@@ -20,16 +20,18 @@ function isIndexEntry(value: unknown): value is IndexEntry {
     Array.isArray(value) &&
     value.length === 2 &&
     typeof value[0] === 'string' &&
-    typeof value[1] === 'number'
+    typeof value[1] === 'number' &&
+    Number.isSafeInteger(value[1]) &&
+    value[1] > 0
   );
 }
 
-function parseIndex(text: string): readonly IndexEntry[] {
+function parseIndex(text: string): readonly IndexEntry[] | null {
   try {
     const value: unknown = JSON.parse(text);
-    return Array.isArray(value) && value.every(isIndexEntry) ? value : [];
+    return Array.isArray(value) && value.every(isIndexEntry) ? value : null;
   } catch {
-    return [];
+    return null;
   }
 }
 
@@ -49,12 +51,19 @@ export class TtsAudioCache {
 
   async contains(key: string): Promise<boolean> {
     await this.load();
-    const bytes = this.entries.get(key);
-    if (bytes !== undefined) {
-      this.remember(key, bytes);
-      return true;
+    const stored = await this.store.get(key);
+    const size = this.entries.get(key);
+    if (stored) await stored.body.cancel();
+    if (
+      !stored ||
+      stored.size <= 0 ||
+      (size !== undefined && stored.size !== size)
+    ) {
+      this.forget(key);
+      if (stored) await this.store.delete(key);
+      return false;
     }
-    if (!(await this.adopt(key))) return false;
+    this.remember(key, stored.size);
     this.evict();
     return true;
   }
@@ -103,7 +112,9 @@ export class TtsAudioCache {
     const stored = await this.store.get(TTS_AUDIO_INDEX_KEY).catch(() => null);
     if (stored === null) return false;
     const text = await new Response(stored.body).text();
-    for (const [key, bytes] of parseIndex(text)) this.place(key, bytes);
+    const index = parseIndex(text);
+    if (!index) return false;
+    for (const [key, bytes] of index) this.place(key, bytes);
     this.evict();
     return true;
   }
@@ -116,11 +127,10 @@ export class TtsAudioCache {
         !this.entries.has(key) &&
         !this.writing.has(key)
     );
-    if (indexed) {
-      if (strays.length > 0) await this.store.deleteMany(strays);
-      return;
+    for (const key of strays) {
+      if (indexed && !/^[0-9a-f]{32}$/.test(key)) await this.store.delete(key);
+      else await this.adopt(key);
     }
-    for (const key of strays) await this.adopt(key);
     this.evict();
   }
 
