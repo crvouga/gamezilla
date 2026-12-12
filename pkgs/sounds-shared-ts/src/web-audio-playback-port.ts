@@ -271,7 +271,25 @@ export type WebAudioPlaybackOptions = {
   readonly fetch: (url: string) => Promise<Response>;
   readonly now: () => number;
   readonly context?: AudioContextLike | null;
+  readonly shown?: () => boolean;
 };
+
+function whenShown(
+  channel: EffectChannel | undefined,
+  shown: () => boolean
+): EffectChannel | undefined {
+  if (channel === undefined) return undefined;
+  return {
+    ...channel,
+    play: (next) => (shown() ? channel.play(next) : undefined),
+  };
+}
+
+function pageIsShown(): boolean {
+  return (
+    typeof document === 'undefined' || document.visibilityState !== 'hidden'
+  );
+}
 
 function createEngineAccessor(
   options: WebAudioPlaybackOptions
@@ -310,11 +328,17 @@ export function createWebAudioPlaybackPort(
   const effects = createEffectChannel();
   const music = createEffectChannel();
   const players = new WeakMap<AudioPlayerHandle, WebPlayer>();
+  const shown = options.shown ?? pageIsShown;
   return {
     createPlayer: (source, kind) => {
       const channel =
         kind === 'speech' ? undefined : kind === 'music' ? music : effects;
-      const player = createWebPlayer(engine, source, channel, kind === 'music');
+      const player = createWebPlayer(
+        engine,
+        source,
+        kind === 'music' ? channel : whenShown(channel, shown),
+        kind === 'music'
+      );
       players.set(player, player);
       return player;
     },
