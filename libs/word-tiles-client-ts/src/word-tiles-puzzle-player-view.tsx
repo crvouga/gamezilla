@@ -21,6 +21,7 @@ import { WordTileBoard } from '@pkgs/game-board-ui-client-ts/word-tile-board';
 import { WordTileWorkspace } from '@pkgs/game-board-ui-client-ts/word-tile-workbench';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
+import { useThemeLayout } from '@pkgs/ui-root-client-ts/theme-context';
 import { useLayoutMode } from '@pkgs/ui-root-client-ts/use-layout-mode';
 import type { JSX } from '@solidjs/web';
 import { createMemo, createSignal, createUniqueId, Show } from 'solid-js';
@@ -297,32 +298,38 @@ function PuzzleBoardSurface(props: {
   lexicon: LexiconState;
 }): JSX.Element {
   const look = useWordTilesLook();
+  const layout = useThemeLayout();
   return (
     <WordTileWorkspace
       board={
-        <WordTileBoard
-          dropBoardId={props.state.editable() ? props.boardId : undefined}
-          onMoveTile={(source, to) => {
-            if (props.state.editable())
-              props.state.setCandidate((c) => moveDraftTile(c, source, to));
-          }}
-          measure="compact"
-          label={t`Puzzle board, fifteen columns and fifteen rows`}
-          testId="word-tiles-puzzle"
-          columnLabels={COLUMN_LABELS}
-          rowLabels={ROW_LABELS}
-          cells={props.state.cells()}
-          squareText={look.squareText()}
-          showPoints={look.showPoints()}
-          canActivate={(id) =>
-            pressChanges(props.state.candidate(), props.state.editable(), id)
-          }
-          onActivate={(id) => {
-            const cell = parseCell(id);
-            if (props.state.editable() && cell !== null)
-              props.state.setCandidate((c) => pressCell(c, cell));
-          }}
-        />
+        <StackVertical
+          paddingX={layout.breakpoint() === 'tablet' ? 'lg' : undefined}
+        >
+          <WordTileBoard
+            dropBoardId={props.state.editable() ? props.boardId : undefined}
+            onMoveTile={(source, to) => {
+              if (props.state.editable())
+                props.state.setCandidate((c) => moveDraftTile(c, source, to));
+            }}
+            readOnly={!props.state.editable()}
+            measure="compact"
+            label={t`Puzzle board, fifteen columns and fifteen rows`}
+            testId="word-tiles-puzzle"
+            columnLabels={COLUMN_LABELS}
+            rowLabels={ROW_LABELS}
+            cells={props.state.cells()}
+            squareText={look.squareText()}
+            showPoints={look.showPoints()}
+            canActivate={(id) =>
+              pressChanges(props.state.candidate(), props.state.editable(), id)
+            }
+            onActivate={(id) => {
+              const cell = parseCell(id);
+              if (props.state.editable() && cell !== null)
+                props.state.setCandidate((c) => pressCell(c, cell));
+            }}
+          />
+        </StackVertical>
       }
       feedback={
         <WordTilesInset>

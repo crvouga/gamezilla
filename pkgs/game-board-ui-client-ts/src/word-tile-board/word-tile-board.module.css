@@ -24,6 +24,9 @@
   min-width: 0;
 }
 
+.board[data-enlarged="false"] {
+  --axis-size: var(--ui-space-4);
+}
 .coordinate {
   position: absolute;
   display: grid;

@@ -141,7 +141,7 @@ test('an unanswered join floats beside the check action and clears when confirme
   expect(screen.queryByTestId(Handles.spaceJoinNotConfirmed)).toBeNull();
 });
 
-test('a stopped space uses the Spaces empty state and offers a way back', () => {
+test('a stopped space says so like every space that cannot go on, with a way back', () => {
   let returned = false;
   mount(() => (
     <SpaceStoppedScreenView
@@ -153,17 +153,17 @@ test('a stopped space uses the Spaces empty state and offers a way back', () => 
     />
   ));
 
-  const emptyState = screen
+  const recoveryState = screen
     .getByText('Friday game night, hosted by Avery')
-    .closest('[data-component="EmptyState"]');
+    .closest('[data-component="SpaceRecoveryState"]');
   const heading = screen.getByRole('heading', {
     level: 1,
     name: 'This space has stopped',
   });
   const back = screen.getByTestId(Handles.spaceStoppedBack);
-  expect(emptyState).not.toBeNull();
-  expect(emptyState?.contains(heading)).toBe(true);
-  expect(emptyState?.contains(back)).toBe(true);
+  expect(recoveryState).not.toBeNull();
+  expect(recoveryState?.contains(heading)).toBe(true);
+  expect(recoveryState?.contains(back)).toBe(true);
   const bar = screen
     .getByTestId(Handles.spaceStopped)
     .querySelector('[data-component="SpaceBar"]');

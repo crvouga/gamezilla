@@ -37,9 +37,16 @@ test('storybook integration: space management stories document the production co
   }
 });
 
-async function open(page: Page, id: string, width: number): Promise<void> {
+async function open(
+  page: Page,
+  id: string,
+  width: number,
+  viewpoint: 'host' | 'guest' = 'host'
+): Promise<void> {
   await page.setViewportSize({ width, height: 844 });
-  await page.goto(`/iframe.html?id=${id}&viewMode=story&globals=theme:light`);
+  await page.goto(
+    `/iframe.html?id=${id}&viewMode=story&globals=theme:light${viewpoint === 'guest' ? ';spaceViewpoint:guest' : ''}`
+  );
   await expect(page.locator('#storybook-root')).toHaveAttribute(
     'data-story-ready',
     'true'
@@ -158,7 +165,7 @@ test('storybook integration: a stack route keeps its header without bottom tabs'
 test('storybook integration: a focused Minimize button keeps the choosing heading clear on a phone', async ({
   page,
 }) => {
-  await open(page, 'space-choosing--screen', 390);
+  await open(page, 'space-choosing--screen', 390, 'guest');
   await page.keyboard.press('Tab');
   const minimize = page.getByRole('button', { name: 'Minimize space' });
   await minimize.focus();
@@ -176,10 +183,17 @@ test('storybook integration: a focused Minimize button keeps the choosing headin
 const hostActions = [
   'Space settings',
   'People in this space',
+  'Space activity',
   'Minimize space',
   'Stop space',
 ];
-const guestActions = ['People in this space', 'Minimize space', 'Leave space'];
+const guestActions = [
+  'Space settings',
+  'People in this space',
+  'Space activity',
+  'Minimize space',
+  'Leave space',
+];
 
 async function expectSpaceActions(
   page: Page,

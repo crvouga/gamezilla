@@ -14,6 +14,10 @@ type GridProps = CellGridBoardProps & {
   cancelAim?: (() => void) | undefined;
   pickup?: ((cell: string) => ShipDrag | undefined) | undefined;
 };
+/**
+ * A Battleship board that pans and zooms, and can hold a cell or drag a ship
+ * across it.
+ */
 export function BattleshipNavigableGrid(props: GridProps) {
   let root: HTMLElement | undefined;
   const timers = useTimers();

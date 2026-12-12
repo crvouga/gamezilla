@@ -15,6 +15,7 @@ const meta = {
   title: 'Organisms/Feedback/BugReportForm',
   component: BugReportFormView,
   tags: ['autodocs'],
+  parameters: { layout: 'padded' },
   args: {
     description: '',
     screenshots: autoScreenshot,

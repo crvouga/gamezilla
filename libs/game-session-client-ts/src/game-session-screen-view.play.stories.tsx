@@ -24,6 +24,7 @@ import {
   YOUR_TURN_MOVES,
   YOUR_TURN_RECORD,
 } from './game-frame-story.example';
+import type { FrameCoach } from './game-frame-view-types';
 import type { GameSessionScreenViewProps } from './game-session-screen-view';
 import { PlayBotsScreenView } from './play-bots-screen-view';
 import { PlayFriendScreenView } from './play-friend-screen-view';
@@ -102,15 +103,30 @@ export const Timed: Story = {
   },
 };
 
+const BOT_LINEUP = 'Red circle: avery. Yellow diamond: Bot (medium).';
+
+function companion(mine: boolean): FrameCoach {
+  return {
+    line: {
+      message: mine ? 'Your move.' : 'Thinking about its move…',
+      mood: mine ? 'calm' : 'thinking',
+      contextKey: `story:${String(mine)}`,
+      hushed: true,
+    },
+    canHint: false,
+    onHint: fn(),
+  };
+}
+
 /**
- * Playing a bot: the opponent's seat shows the bot and its level. A draw
- * needs two people, so no draw is offered.
+ * Playing a bot: the opponent's seat shows the bot and its level, and the
+ * coach sits beside the board. A draw needs two people, so no draw is
+ * offered.
  */
 export const AgainstBot: Story = {
   args: {
-    status: status({
-      lineup: 'Red circle: avery. Yellow diamond: Bot (medium).',
-    }),
+    coach: companion(true),
+    status: status({ lineup: BOT_LINEUP }),
     table: {
       shape: 'strip',
       near: playSeat(AVERY, { deciding: true }),
@@ -118,6 +134,7 @@ export const AgainstBot: Story = {
     },
     play: { ...FRAME_NO_PLAY, canResign: true },
   },
+  render: (args) => onBoard(MID_GAME_MOVES, PlayBotsScreenView)(args),
 };
 
 /** Someone in the space without a seat watches: the watching bar sits under everything. */
@@ -142,7 +159,7 @@ export const FourSeats: Story = {
     sides: ['white', 'black', 'red', 'blue'],
     status: status({
       lineup:
-        'Red circle: avery. Yellow diamond: jordan_plays. Third seat: morgan. Fourth seat: Bot.',
+        'Red circle: avery. Yellow diamond: jordan_plays. Third seat: morgan. Fourth seat: robin.',
       description: 'Secret choices: 2 of 3 made. Make yours on the board.',
       plainTurn: false,
     }),
@@ -158,7 +175,7 @@ export const FourSeats: Story = {
           committed: true,
           state: { kind: 'reconnecting', label: 'Away' },
         }),
-        playSeat(seat('blue', { kind: 'bot' }, 'Bot'), {
+        playSeat(seat('blue', person('robin'), 'robin'), {
           state: { kind: 'out', label: 'Out' },
         }),
       ],
@@ -264,13 +281,17 @@ export const Stopped: Story = {
   },
 };
 
+const LONG_GAME_MOVES = [
+  3, 0, 0, 1, 4, 3, 2, 3, 3, 2, 4, 4, 1, 3, 3, 6, 4, 2, 6, 0, 2, 5, 1, 2, 0, 4,
+  5, 2, 6, 1, 5, 5, 4, 6, 6, 6,
+];
+
 /** A long game lists only its latest moves; earlier ones are reached from the moves. */
 export const LongRecord: Story = {
   args: {
-    record: record(
-      Array.from({ length: 52 }, (_, index) => `m${String(index + 1)}`)
-    ),
+    record: record(LONG_GAME_MOVES.map((column) => String(column + 1))),
   },
+  render: (args) => onBoard(LONG_GAME_MOVES)(args),
 };
 
 /** Long names and a long refusal keep the seats and notices readable. */
@@ -389,7 +410,7 @@ export const AwayAtBiggerTable: Story = {
     sides: ['white', 'black', 'red', 'blue'],
     status: status({
       lineup:
-        'Red circle: avery. Yellow diamond: jordan_plays. Third seat: morgan. Fourth seat: Bot.',
+        'Red circle: avery. Yellow diamond: jordan_plays. Third seat: morgan. Fourth seat: robin.',
       description: 'Third seat to move.',
       emphasis: 'thinking',
     }),
@@ -402,7 +423,7 @@ export const AwayAtBiggerTable: Story = {
           deciding: true,
           state: { kind: 'reconnecting', label: 'Away' },
         }),
-        playSeat(seat('blue', { kind: 'bot' }, 'Bot')),
+        playSeat(seat('blue', person('robin'), 'robin')),
       ],
     },
     play: {
@@ -422,9 +443,8 @@ export const SendingMove: Story = {
   render: (args) => onBoard(YOUR_TURN_MOVES)(args),
 };
 
-const BOT_LINEUP = 'Red circle: avery. Yellow diamond: Bot (medium).';
-
 const BOT_GAME: Partial<GameSessionScreenViewProps> = {
+  coach: companion(true),
   status: status({ lineup: BOT_LINEUP }),
   table: {
     shape: 'strip',
@@ -444,6 +464,7 @@ export const BotGameYourTurn: Story = {
 export const BotThinking: Story = {
   args: {
     ...BOT_GAME,
+    coach: companion(false),
     record: record(MID_GAME_RECORD.slice(0, 7)),
     status: status({
       lineup: BOT_LINEUP,

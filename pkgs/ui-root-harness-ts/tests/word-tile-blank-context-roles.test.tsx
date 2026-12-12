@@ -25,6 +25,7 @@ test('each nearby square around a blank is announced by its label', () => {
       cells={cells()}
       index={112}
       summary="Scores: Amber 0, Teal 0"
+      squareText={(square) => square}
       testId="blank"
     />
   ));

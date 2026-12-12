@@ -1,4 +1,5 @@
 import { defineGameClient } from '@libs/game-menu-client-ts/game-client';
+import type { PuzzleContentFrame } from '@libs/game-puzzle-client-ts/puzzle-content-client';
 import { initialSokobanDefinition } from '@libs/sokoban-shared-ts/sokoban-board-edits';
 import { sokobanCues } from '@libs/sokoban-shared-ts/sokoban-cues';
 import { sokobanGameShared } from '@libs/sokoban-shared-ts/sokoban-game';
@@ -7,6 +8,11 @@ import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { sokobanLesson } from './sokoban-lesson';
 import { sokobanSettings } from './sokoban-settings';
+
+export const sokobanPuzzleFrame: PuzzleContentFrame = {
+  stats: { moves: () => t`Moves`, pushes: () => t`Pushes` },
+  turnStatus: () => null,
+};
 
 const RelayScreen = deferredComponent(
   () => import('./sokoban-relay-screen'),
@@ -46,10 +52,7 @@ export const sokobanGameClient = defineGameClient({
     cues: sokobanCues,
     Player: SokobanPlayer,
     Preview: SokobanPreview,
-    frame: {
-      stats: { moves: () => t`Moves`, pushes: () => t`Pushes` },
-      turnStatus: () => null,
-    },
+    frame: sokobanPuzzleFrame,
     authoring: {
       Editor: SokobanEditor,
       initialDefinition: initialSokobanDefinition,

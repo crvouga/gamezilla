@@ -203,28 +203,40 @@ function Board(props: {
   );
 }
 
+function UnreadableDraft(props: {
+  onChooseCopy: (() => void) | undefined;
+}): JSX.Element {
+  const { t } = useLingui();
+  return (
+    <StackVertical gap="sm" align="start">
+      <Notice tone="error">
+        <Trans>
+          This draft cannot be opened. Choose an earlier saved copy to keep
+          editing.
+        </Trans>
+      </Notice>
+      <Show when={props.onChooseCopy}>
+        {(choose) => (
+          <Button
+            title={t`Choose a saved copy`}
+            intent="neutral"
+            variant="outline"
+            onClick={() => choose()()}
+            dataSet={{ testid: 'sokoban-editor-choose-copy' }}
+          />
+        )}
+      </Show>
+    </StackVertical>
+  );
+}
+
 /** The shared builder owns saving, undo, validation, playtesting and publication. */
 export function SokobanEditor(props: PuzzleEditorProps): JSX.Element {
-  const { t } = useLingui();
   const editor = useSokobanEditor(props);
   return (
     <Show
       when={editor.board()}
-      fallback={
-        <StackVertical gap="sm" align="start">
-          <Notice tone="error">
-            <Trans>This board cannot be opened.</Trans>
-          </Notice>
-          <Show when={props.onChooseCopy}>
-            {(choose) => (
-              <Button
-                title={t`Choose saved draft`}
-                onClick={() => choose()()}
-              />
-            )}
-          </Show>
-        </StackVertical>
-      }
+      fallback={<UnreadableDraft onChooseCopy={props.onChooseCopy} />}
     >
       {(board) => (
         <WarehouseWorkshop>

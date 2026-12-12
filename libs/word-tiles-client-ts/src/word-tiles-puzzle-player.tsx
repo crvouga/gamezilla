@@ -9,6 +9,7 @@ import {
 } from '@libs/word-tiles-shared-ts/word-tiles-puzzle';
 import { t } from '@lingui/core/macro';
 import { WordTileBoard } from '@pkgs/game-board-ui-client-ts/word-tile-board';
+import { Notice } from '@pkgs/ui-root-client-ts/notice';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { P } from '@pkgs/ui-root-client-ts/text';
 import type { JSX } from '@solidjs/web';
@@ -53,7 +54,14 @@ export function WordTilesPuzzlePreview(props: PuzzlePreviewProps): JSX.Element {
         const read = puzzle();
         return read.valid ? read.value : null;
       })()}
-      fallback={<P>{t`This puzzle cannot be shown.`}</P>}
+      fallback={
+        <Notice
+          tone="error"
+          dataSet={{ testid: 'word-tiles-puzzle-preview-unreadable' }}
+        >
+          {t`This puzzle cannot be shown.`}
+        </Notice>
+      }
     >
       {(read) => <PreviewBoard puzzle={read()} />}
     </Show>

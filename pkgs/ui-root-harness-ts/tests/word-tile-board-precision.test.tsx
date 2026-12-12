@@ -23,7 +23,8 @@ function phoneCells() {
 
 function renderPhoneBoard(
   { clock, timers }: HarnessClock,
-  activated: string[]
+  activated: string[],
+  readOnly = false
 ) {
   return render(() => (
     <ClockProvider clock={clock} timers={timers}>
@@ -37,6 +38,7 @@ function renderPhoneBoard(
             cells={phoneCells()}
             squareText={() => ''}
             onActivate={(id) => activated.push(id)}
+            readOnly={readOnly}
           />
         </SurfaceStackProvider>
       </ThemeProvider>
@@ -63,4 +65,27 @@ test('390px phone starts precise and arrow navigation focuses i8 without activat
   } finally {
     window.matchMedia = previous;
   }
+});
+
+function asPhone<T>(run: () => T): T {
+  const previous = window.matchMedia;
+  const phone = previous.call(window, '(max-width: 639px)');
+  Object.defineProperty(phone, 'matches', { value: true });
+  window.matchMedia = () => phone;
+  try {
+    return run();
+  } finally {
+    window.matchMedia = previous;
+  }
+}
+
+test('a read-only phone board fits the full grid without extra controls', () => {
+  asPhone(() => {
+    const view = renderPhoneBoard(createHarnessClock(), [], true);
+    const board = view.getByTestId('phone');
+    expect(board.getAttribute('data-enlarged')).toBe('false');
+    expect(board.querySelectorAll('[data-cell]')).toHaveLength(225);
+    expect(view.queryByRole('dialog')).toBeNull();
+    view.unmount();
+  });
 });

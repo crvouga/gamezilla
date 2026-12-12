@@ -21,7 +21,7 @@ export const States: StoryObj = {
  * say: a pack row's Move menu (move up, move down, take out).
  */
 export const Labelled: StoryObj = {
-  parameters: { controls: { disable: true } },
+  parameters: { layout: 'padded', controls: { disable: true } },
   render: () => (
     <OverflowMenuButton
       actions={[

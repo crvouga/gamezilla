@@ -48,6 +48,14 @@
 .board > [data-board-sizing="width"] {
   margin-block: auto;
 }
+.stage[data-read-only] {
+  flex: 1 0 auto;
+}
+.stage[data-read-only] > .board {
+  flex: 1 0 auto;
+  container-type: inline-size;
+  overflow: visible;
+}
 .bar {
   display: flex;
   flex: none;

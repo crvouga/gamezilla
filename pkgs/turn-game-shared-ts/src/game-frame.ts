@@ -142,7 +142,7 @@ export type GameFrame<View> = {
     readonly label: string;
     readonly look: GameSeatLook;
   }[];
-  readonly drawOffers: boolean;
+  readonly drawOffers: boolean | ((position: string) => boolean);
   readonly boardSeats?: boolean;
   readonly boardFit?: 'square';
   readonly boardAlign?: 'start';
@@ -171,6 +171,15 @@ export type GameFrame<View> = {
   readonly result: (position: string, winner: GameWinner) => GameResultSummary;
   readonly outline?: (position: string) => readonly GameOutlineStep[];
 };
+
+export function frameOffersDraws(
+  frame: Pick<GameFrame<unknown>, 'drawOffers'>,
+  position: string
+): boolean {
+  return typeof frame.drawOffers === 'function'
+    ? frame.drawOffers(position)
+    : frame.drawOffers;
+}
 
 function byPlace(standings: readonly GameStanding[]): readonly GameStanding[] {
   return [...standings].sort((a, b) => a.place - b.place);

@@ -55,6 +55,7 @@ export const FindTimed: Story = {
 
 /** A bigger game: find the other players, at the same clock choice. */
 export const FindPlayers: Story = {
+  render: (args) => renderStory({ motif: 'cards' })(args),
   args: {
     title: 'Hearts',
     goal: 'Take as few hearts as you can. The lowest score wins.',
@@ -154,6 +155,25 @@ export const GuestAllowanceSignIn: Story = {
   },
 };
 
+/** Starting the search failed: a toast says so, with the way to try again, and Find stays on offer. */
+export const FindFails: Story = {
+  args: {
+    ...TIMED,
+    onFind: fn(() => Promise.reject(new Error('Connection lost'))),
+  },
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(await canvas.findByTestId('multiplayer-find'));
+    await expect(args.onFind).toHaveBeenCalledWith('5+0');
+    const toast = await within(canvasElement.ownerDocument.body).findByTestId(
+      'toast'
+    );
+    await expect(toast).toHaveTextContent("Couldn't do that");
+    await expect(within(toast).getByTestId('toast-retry')).toBeVisible();
+    await expect(canvas.getByTestId('multiplayer-find')).toBeEnabled();
+  },
+};
+
 /** After a game: the search's hub is one row from the result, for another clock. */
 export const AfterTheGame: Story = {
   args: { ...TIMED, stage: 'finished', game: STORY_FINISHED_GAME },
@@ -210,6 +230,7 @@ export const KingOfTheHill: Story = {
     title: 'Quoridor: King of the Hill',
     goal: 'Reach the central hill first. Walls slow the others down.',
     find: { players: 4, timed: true, timeControl: '5+0' },
+    ratings: SPEED_RATINGS,
   },
   render: (args) => (
     <GameSetupModeContext
@@ -222,7 +243,7 @@ export const KingOfTheHill: Story = {
         onSelect: fn(),
       }}
     >
-      {renderStory()(args)}
+      {renderStory({ motif: 'walls' })(args)}
     </GameSetupModeContext>
   ),
   play: async ({ canvasElement }) => {
@@ -233,6 +254,7 @@ export const KingOfTheHill: Story = {
   },
 };
 
+/** The whole start: Find an opponent, the pairing, then the first move on the board. */
 export const FindAndPlay: Story = {
   render: (args) => <MatchmakingStartExample {...args} />,
 };

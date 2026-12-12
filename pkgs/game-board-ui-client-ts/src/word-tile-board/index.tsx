@@ -97,6 +97,8 @@ export type WordTileBoardProps = {
   /** Whether pressing a square changes anything; a press that does nothing makes no sound. */
   readonly canActivate?: ((id: string) => boolean) | undefined;
   readonly describedBy?: string | undefined;
+  /** A board nobody here can play on opens fitted on phones, so it never becomes a scroll area with nothing to focus. */
+  readonly readOnly?: boolean | undefined;
 };
 
 function focusCell(root: HTMLDivElement | undefined, index: number): void {
@@ -174,7 +176,8 @@ function createFocusState(props: WordTileBoardProps) {
 
 function createBoardView(props: WordTileBoardProps) {
   const { focusIndex, setFocusIndex } = createFocusState(props);
-  const enlarged = createMediaQuery('(max-width: 639px)');
+  const compact = createMediaQuery('(max-width: 639px)');
+  const enlarged = () => compact() && !props.readOnly;
   const cells = createStableCells(() => props.cells);
   let element: HTMLDivElement | undefined;
   const root = (): HTMLDivElement | undefined => element;

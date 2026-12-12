@@ -14,8 +14,9 @@ import { t } from '@lingui/core/macro';
 import { WordTileBoard } from '@pkgs/game-board-ui-client-ts/word-tile-board';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { EditorWorkbench } from '@pkgs/ui-root-client-ts/editor-workbench';
+import { Notice } from '@pkgs/ui-root-client-ts/notice';
 import { Select } from '@pkgs/ui-root-client-ts/select';
-import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
+import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { P } from '@pkgs/ui-root-client-ts/text';
 import { TextInput } from '@pkgs/ui-root-client-ts/text-input';
 import type { JSX } from '@solidjs/web';
@@ -140,19 +141,19 @@ function UnreadableDraft(props: {
   onChooseCopy: (() => void) | undefined;
 }): JSX.Element {
   return (
-    <StackVertical gap="sm">
-      <P>{t`This draft cannot be opened. Choose an earlier saved copy to continue.`}</P>
+    <StackVertical gap="sm" align="start">
+      <Notice tone="error">
+        {t`This draft cannot be opened. Choose an earlier saved copy to keep editing.`}
+      </Notice>
       <Show when={props.onChooseCopy}>
         {(choose) => (
-          <StackHorizontal>
-            <Button
-              title={t`Choose a saved copy`}
-              intent="neutral"
-              variant="outline"
-              onClick={() => choose()()}
-              dataSet={{ testid: 'word-tiles-editor-choose-copy' }}
-            />
-          </StackHorizontal>
+          <Button
+            title={t`Choose a saved copy`}
+            intent="neutral"
+            variant="outline"
+            onClick={() => choose()()}
+            dataSet={{ testid: 'word-tiles-editor-choose-copy' }}
+          />
         )}
       </Show>
     </StackVertical>

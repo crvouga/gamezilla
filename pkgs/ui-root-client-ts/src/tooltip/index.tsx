@@ -114,6 +114,7 @@ function TooltipAnchor(props: {
       onMouseLeave={() => {
         if (hoverCapable()) props.controller.hide();
       }}
+      onPointerDown={() => props.controller.hide()}
       onFocusIn={(event) => {
         if (props.enableFocus === false) return;
         const target = event.target;

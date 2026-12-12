@@ -414,7 +414,7 @@ test('storybook integration: word-tiles bonus squares are told apart by colour a
 });
 
 // regression: word-tiles-four-player-score-band
-test('four named seats and scores share the 390px match row', async ({
+test('four named seats and scores share the 390px match band, two by two', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
@@ -426,7 +426,9 @@ test('four named seats and scores share the 390px match row', async ({
   const tops = await seats.evaluateAll((items) =>
     items.map((seat) => seat.getBoundingClientRect().top)
   );
-  expect(new Set(tops).size).toBe(1);
+  expect(tops[0]).toBe(tops[1]);
+  expect(tops[2]).toBe(tops[3]);
+  expect(tops[2]).toBeGreaterThan(tops[0] ?? 0);
   for (const name of ['avery', 'jordan_plays', 'morgan', 'robin_42']) {
     const seat = seats.filter({ hasText: name });
     await expect(seat).toContainText('Score 0');

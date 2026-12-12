@@ -13,6 +13,7 @@ import { useLayoutMode } from '@pkgs/ui-root-client-ts/use-layout-mode';
 import { VisuallyHidden } from '@pkgs/ui-root-client-ts/visually-hidden';
 import type { JSX } from '@solidjs/web';
 import { For, Show } from 'solid-js';
+import { useWordTilesLook } from './word-tiles-look';
 import type { WordTilesPreview } from './word-tiles-preview';
 
 export const NO_BREAK_SPACE = '\u00a0';
@@ -81,6 +82,7 @@ export function WordTilesBlankChooser(props: {
   summary: string;
 }): JSX.Element {
   const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+  const look = useWordTilesLook();
   return (
     <ResponsiveSurface
       visible
@@ -95,6 +97,7 @@ export function WordTilesBlankChooser(props: {
           cells={props.cells}
           index={props.index}
           summary={props.summary}
+          squareText={look.squareText()}
           testId={props.testId}
         />
         <WordTileLetterChoices

@@ -522,6 +522,11 @@
     scrollbar-gutter: stable both-edges;
   }
 
+  .surfaceScrollShell > [data-component="ResponsiveSurfaceHeaderPad"] {
+    overflow: hidden;
+    scrollbar-gutter: stable both-edges;
+  }
+
   .sheetGrabHandle {
     display: flex;
     align-items: center;

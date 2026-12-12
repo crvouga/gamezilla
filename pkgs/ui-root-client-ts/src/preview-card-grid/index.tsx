@@ -48,13 +48,13 @@ export function PreviewCardGrid(props: PreviewCardGridProps): JSX.Element {
       })}
     >
       <Show when={props.title !== undefined}>
-        <h3 id={id} class="text textSectionLabel px-4">
+        <h3 id={id} class="text textSectionLabel px-1">
           {props.title}
         </h3>
       </Show>
       <ul class={styles['grid']}>{props.children}</ul>
       <Show when={props.footer !== undefined}>
-        <p class="text textCaption px-4">{props.footer}</p>
+        <p class="text textCaption px-1">{props.footer}</p>
       </Show>
     </section>
   );
