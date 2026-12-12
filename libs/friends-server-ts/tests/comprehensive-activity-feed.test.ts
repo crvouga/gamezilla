@@ -221,6 +221,24 @@ test('activity feed includes join date, single-player lessons, puzzles, publicat
   expect(feed.items[6]?.createdAt).toBe('2026-09-01T00:00:00.000Z');
 });
 
+test('puzzle activity remains visible without the lesson table', async () => {
+  const db = await openConformanceDb(ALL_TABLES);
+  await seedProfiles(db);
+  await seedSoloActivities(db);
+  await db.run(sql`DROP TABLE game_lesson_completions`);
+
+  const feed = plain(
+    await userActivityFeedRunner.run(ctx(db, 'bob'), { userId: 'alice' })
+  );
+  expect(feed.restricted).toBe(false);
+  expect(feed.items.map((item) => item.id)).toEqual([
+    'publication:pub-1',
+    'chess_puzzle:cp-solved',
+    'puzzle:comp-1',
+    'joined:alice',
+  ]);
+});
+
 test('joined spaces respect presence visibility while single-player activities remain visible', async () => {
   const db = await openConformanceDb(ALL_TABLES);
   await seedProfiles(db);
