@@ -6,16 +6,9 @@ import {
   outlastLockOn,
 } from '../evidence';
 
-async function aimSurface(page: Page) {
-  const workbench =
-    (await page.getByTestId('game-session-board-region').count()) > 0;
-  if (workbench) await page.getByTestId('game-session-board-area-9').tap();
+function aimSurface(page: Page) {
   return (cell: string) =>
-    page.getByTestId(
-      workbench
-        ? `game-session-board-aim-${cell}`
-        : `game-session-board-target-${cell}`
-    );
+    page.getByTestId(`game-session-board-target-${cell}`);
 }
 
 export function defineInputChecks() {
@@ -34,7 +27,7 @@ function defineAimConfirmationCheck() {
     let aim = (cell: string) => page.getByTestId(cell);
     const lockOn = page.getByTestId('game-session-board-lock-on');
     await test.step('Lock on with touch and move the lock from J9 to J10', async () => {
-      aim = await aimSurface(page);
+      aim = aimSurface(page);
       await aim('j9').tap();
       await aim('j10').tap();
       await expect(lockOn).toHaveText(

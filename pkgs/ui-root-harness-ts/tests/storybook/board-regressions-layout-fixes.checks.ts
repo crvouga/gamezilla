@@ -107,23 +107,23 @@ test('screens-games-battleship-setup--empty regression battleship-phone-placemen
 });
 
 // regression: battleship-placement-overview-legibility
-test('screens-games-battleship-setup--enlarged-placement regression battleship-placement-overview-legibility', async ({
+test('screens-games-battleship-setup--arrange-full-fleet regression battleship-placement-overview-legibility', async ({
   page,
 }) => {
   await verifyBoardRegression(
     page,
-    'screens-games-battleship-setup--enlarged-placement',
+    'screens-games-battleship-setup--arrange-full-fleet',
     390
   );
 });
 
 // regression: battleship-placement-guidance-gap
-test('screens-games-battleship-setup--enlarged-placement regression battleship-placement-guidance-gap', async ({
+test('screens-games-battleship-setup--arrange-full-fleet regression battleship-placement-guidance-gap', async ({
   page,
 }) => {
   await verifyBoardRegression(
     page,
-    'screens-games-battleship-setup--enlarged-placement',
+    'screens-games-battleship-setup--arrange-full-fleet',
     390
   );
 });

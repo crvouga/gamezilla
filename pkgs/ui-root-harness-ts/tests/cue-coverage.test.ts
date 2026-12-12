@@ -147,7 +147,7 @@ const SILENT: Readonly<Record<string, string>> = {
   'sokoban-board-client-ts/view-tools.tsx':
     'keyboard and assistive clicks dispatch the same square action as a tap, so only the action owner plays its cue',
   'battleship-board-client-ts/navigable-grid/bind.ts':
-    'pan, pinch, wheel and zoom keys only move the view; a ship drag is handed to the setup, which voices where it lands',
+    'setup cues ship selection, drops and refusals, while the targeting grid cues a lock and cancellation discards the gesture',
   'quoridor-board-client-ts/surface.tsx':
     'the game cues committed pawn and wall moves. The Quoridor board voices refusals',
   'hearts-board-client-ts/input.ts':

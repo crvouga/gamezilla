@@ -174,16 +174,20 @@ const SMALLEST_WHOLE_BOARD = 160;
 const COLUMNS = 10;
 
 const SMALLEST_CELL = 32;
+const COMPACT_CELL = 24;
 
 export function smallestWholeBoard(measured: {
   boardWidth: number;
   cellWidth: number;
+  compact?: boolean;
 }): number {
   if (measured.cellWidth <= 0) return SMALLEST_WHOLE_BOARD;
   const edges = measured.boardWidth - COLUMNS * measured.cellWidth;
   return Math.max(
     SMALLEST_WHOLE_BOARD,
-    Math.ceil(edges + COLUMNS * SMALLEST_CELL) + 1
+    Math.ceil(
+      edges + COLUMNS * (measured.compact ? COMPACT_CELL : SMALLEST_CELL)
+    ) + 1
   );
 }
 
@@ -278,6 +282,7 @@ function fitInput(whole: HTMLElement, room: StageRoom, width: number) {
       room.region.getBoundingClientRect().height
     ),
     smallest: smallestWholeBoard({
+      compact: room.content.querySelector('[data-battleship-rounds]') !== null,
       boardWidth: width,
       cellWidth:
         whole.querySelector('[data-cell]')?.getBoundingClientRect().width ?? 0,
