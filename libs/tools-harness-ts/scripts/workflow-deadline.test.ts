@@ -347,6 +347,8 @@ test('a single runner executes the same PR gate and a missing matrix never passe
   const matrix = listItems(fieldOf(shards, 'steps'), 'steps');
   const final = listItems(fieldOf(end, 'steps'), 'steps');
   expect(final.slice(2, -2)).toEqual(matrix.slice(1, -2));
+  expect(fieldOf(final[1], 'shell')).toBe('bash');
+  expect(fieldOf(final.at(-1), 'if')).toBe("env.VERIFY_PR_SHARD == '1/1'");
   expect(fieldOf(final.at(-2), 'if')).toBe("env.VERIFY_PR_SHARD == '1/1'");
   for (const field of ['env', 'run'])
     expect(fieldOf(final.at(-2), field)).toEqual(fieldOf(matrix.at(-2), field));

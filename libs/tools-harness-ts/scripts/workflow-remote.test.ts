@@ -32,6 +32,7 @@ function releaseKeepsNewestPendingCommit(): void {
   const jobs = jsonRecordField(deploy, 'jobs') ?? {};
   expect(Object.keys(jobs)).toEqual([
     'release-build',
+    'release-integrity',
     'release-promote',
     'release-promote-migration',
     'release-data',
@@ -137,16 +138,20 @@ describe('WORKFLOW_DISPATCH', () => {
 
 test('release indexes stay off the promotion path and leave cancellations to the watchdog', () => {
   const deploy = deployWorkflow();
-  for (const job of [
-    'release-indexes',
-    'release-promote',
-    'release-promote-migration',
-  ]) {
+  expect(valueAt(deploy, 'jobs', 'release-data', 'needs')).toEqual([
+    'release-integrity',
+  ]);
+  for (const job of ['release-promote', 'release-promote-migration']) {
     expect(valueAt(deploy, 'jobs', job, 'needs')).toEqual([
+      'release-integrity',
       'release-build',
       'release-data',
     ]);
   }
+  expect(valueAt(deploy, 'jobs', 'release-indexes', 'needs')).toEqual([
+    'release-build',
+    'release-data',
+  ]);
   expect(
     valueAt(deploy, 'jobs', 'release-indexes', 'permissions', 'actions')
   ).toBe('read');

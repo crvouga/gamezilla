@@ -1,8 +1,10 @@
 #!/usr/bin/env bun
-// @io-wall-ok process environment
+// @io-wall-ok process environment filesystem
 import { spawnSync } from 'node:child_process';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { findNamingViolations } from '../naming/naming-rules';
+import { isWatchedGovernanceFile } from './governance-violations';
 import { syncAgentCommands, trackedPaths } from './sync-agent-commands';
 import { syncAgentMcp } from './sync-agent-mcp';
 import { agentScopeViolations, parseLabelList } from './verify-agent-pr-scope';
@@ -218,6 +220,18 @@ export function isDocsOnly(paths: readonly string[]): boolean {
   );
 }
 
+function governanceTexts(
+  paths: readonly string[]
+): Readonly<Record<string, string | null>> {
+  const texts: Record<string, string | null> = {};
+  for (const path of paths) {
+    if (!isWatchedGovernanceFile(path)) continue;
+    const absolute = join(ROOT, path);
+    texts[path] = existsSync(absolute) ? readFileSync(absolute, 'utf8') : null;
+  }
+  return texts;
+}
+
 function scopeErrors(
   docsOnly: boolean,
   base: string | undefined,
@@ -250,6 +264,7 @@ export async function runPrPreflight(): Promise<number> {
       actor: process.env['PR_AUTHOR'] ?? '',
       labels: parseLabelList(process.env['PR_LABELS']),
       changedPaths: changed.allChanged,
+      files: governanceTexts(changed.allChanged),
     }),
     ...skipCiViolations({
       commits: readRangeCommits(base, head, ROOT),

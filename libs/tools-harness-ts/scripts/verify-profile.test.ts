@@ -334,6 +334,14 @@ describe('Verify Nightly coverage sharding', () => {
   });
 });
 
+function nightlyShardEnv(suite: string, place: string) {
+  if (suite === 'visual')
+    return { STORYBOOK_SHARD: place, PWTEST_SHARD_WEIGHTS: expect.any(String) };
+  if (suite === 'browser')
+    return { NIGHTLY_SHARD: place, VERIFY_TEST_CONCURRENCY: '1' };
+  return { NIGHTLY_SHARD: place };
+}
+
 describe('Verify Nightly shard spread', () => {
   // regression: nightly-visual-single-runner-timeout
   test('a suite spreads over as many shards as its profile names, each taking its share', () => {
@@ -362,14 +370,7 @@ describe('Verify Nightly shard spread', () => {
           FAIL_FAST[suite] ?? true
         );
         expect(job.name).toBe(`verify-nightly:${suite} (${place})`);
-        expect(job.env, suite).toEqual(
-          suite === 'visual'
-            ? {
-                STORYBOOK_SHARD: place,
-                PWTEST_SHARD_WEIGHTS: expect.any(String),
-              }
-            : { NIGHTLY_SHARD: place }
-        );
+        expect(job.env, suite).toEqual(nightlyShardEnv(suite, place));
         expect(job.steps).toEqual(present(jobs[0], 'jobs[0]').steps);
       }
     }
