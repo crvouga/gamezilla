@@ -45,7 +45,7 @@ function renderGuestSession() {
     <ClockProvider {...time}>
       <ThemeProvider fixedLayout={{ width: 390, height: 844 }}>
         <SpaceControlSession
-          role="guest"
+          runsRoom={false}
           hostName="Alice"
           online={online()}
           following={following()}
@@ -54,7 +54,6 @@ function renderGuestSession() {
           onTakeControl={() => {}}
         >
           <SpaceShell
-            role="guest"
             spaceName="Game"
             onMembers={() => {}}
             onBack={() => {}}
@@ -171,7 +170,7 @@ test('mirrored game status remains readable while game buttons are disabled', ()
     <ClockProvider {...time}>
       <ThemeProvider fixedLayout={{ width: 390, height: 844 }}>
         <SpaceSessionStatusProvider readOnly={following()} content={null}>
-          <SpaceShell role="host" spaceName="Game" onBack={() => {}}>
+          <SpaceShell spaceName="Game" onBack={() => {}}>
             <p role="status">Alice has three points</p>
             <button type="button">Make a move</button>
           </SpaceShell>
@@ -203,7 +202,6 @@ test('Back is disabled for a spectator instead of silently doing nothing', () =>
       <ThemeProvider fixedLayout={{ width: 390, height: 844 }}>
         <SpaceSessionStatusProvider readOnly={following()} content={null}>
           <SpaceShell
-            role="host"
             spaceName="Game"
             backLabel="Back to Connect Four"
             backDisabled={following()}

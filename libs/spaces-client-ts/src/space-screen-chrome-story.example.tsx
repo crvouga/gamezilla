@@ -3,6 +3,7 @@ import { useSpaceSessionStatus } from '@pkgs/space-ui-client-ts/space-shell';
 import type {
   SpaceActivityPill,
   SpacePerson as SpaceShellPerson,
+  SpaceViewerCan,
 } from '@pkgs/space-ui-client-ts/space-types';
 import type { JSX } from '@solidjs/web';
 import { createSignal, Show } from 'solid-js';
@@ -27,7 +28,7 @@ export const STORY_SPACE_CHROME: SpaceScreenChromeValue = {
   spaceId: HOSTED_SPACE.spaceId,
   spaceName: HOSTED_SPACE.title,
   title: 'Chess',
-  role: 'host',
+  runsRoom: true,
   hostName: AVERY.name,
   people: [
     { id: AVERY.id, kind: 'person', name: AVERY.name, host: true, you: true },
@@ -123,7 +124,7 @@ export function StorySpaceFrame(props: StoryFrameProps): JSX.Element {
   const value: SpaceScreenChromeValue = {
     ...STORY_SPACE_CHROME,
     onMembers: () => setPeopleOpen(true),
-    ...(props.guest ? { role: 'guest' as const, onStop: undefined } : {}),
+    ...(props.guest ? { runsRoom: false, onStop: undefined } : {}),
     spaceName: props.spaceName ?? STORY_SPACE_CHROME.spaceName,
     title: props.title ?? STORY_SPACE_CHROME.title,
     onMinimize: props.onMinimize ?? STORY_SPACE_CHROME.onMinimize,
@@ -147,4 +148,8 @@ export function StorySpaceFrame(props: StoryFrameProps): JSX.Element {
       </Show>
     </SpaceScreenChromeValueProvider>
   );
+}
+
+export function storyViewerCan(guest: boolean): SpaceViewerCan {
+  return { chooseGame: !guest, setUpGame: !guest, managePeople: !guest };
 }

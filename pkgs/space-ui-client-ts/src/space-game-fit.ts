@@ -13,8 +13,7 @@ export function spaceGameFitDimmed(fit: SpaceGameFit): boolean {
 
 export function spaceGameFit(
   players: SpaceGamePlayers,
-  present: number,
-  addsBots: boolean
+  present: number
 ): SpaceGameFit {
   const counts = [...players.counts].sort((a, b) => a - b);
   const max = counts.at(-1) ?? 1;
@@ -22,8 +21,14 @@ export function spaceGameFit(
   if (counts.includes(present)) return { kind: 'fits', counts };
   if (present > max) return { kind: 'tooMany', max };
   const target = counts.find((count) => count > present) ?? max;
-  if (players.bots && addsBots) {
-    return { kind: 'bots', target, bots: target - present };
-  }
   return { kind: 'needs', target };
+}
+
+export function spaceGameFitWithBots(
+  players: SpaceGamePlayers,
+  present: number
+): SpaceGameFit {
+  const fit = spaceGameFit(players, present);
+  if (fit.kind !== 'needs' || !players.bots) return fit;
+  return { kind: 'bots', target: fit.target, bots: fit.target - present };
 }

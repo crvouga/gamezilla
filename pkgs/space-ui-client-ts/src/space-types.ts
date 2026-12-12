@@ -4,16 +4,9 @@ import type { GameTileMotif } from '@pkgs/game-ui-client-ts/game-tile';
 import type { AvatarSeatColor } from '@pkgs/ui-root-client-ts/avatar';
 import type { JSX } from '@solidjs/web';
 
-/**
- * What the viewer may do in the space. The product decides each one through
- * its permission system; the templates only read them.
- */
 export type SpaceViewerCan = {
-  /** Choose the game the space plays. */
   readonly chooseGame: boolean;
-  /** Set up, start and fill seats of the game being set up. */
   readonly setUpGame: boolean;
-  /** Manage who is in the space. */
   readonly managePeople: boolean;
 };
 

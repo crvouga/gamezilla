@@ -18,6 +18,7 @@ import {
   type SpaceGameFit,
   spaceGameFit,
   spaceGameFitDimmed,
+  spaceGameFitWithBots,
 } from '../space-game-fit';
 import { useSpaceSessionStatus } from '../space-shell';
 import type { SpaceGame, SpaceViewerCan } from '../space-types';
@@ -112,6 +113,12 @@ function useCopy(props: SpaceLauncherProps) {
   };
 }
 
+function fitFor(
+  addsBots: boolean
+): (players: SpaceLauncherGame['players'], present: number) => SpaceGameFit {
+  return addsBots ? spaceGameFitWithBots : spaceGameFit;
+}
+
 const FIT_ORDER: Readonly<Record<SpaceGameFit['kind'], number>> = {
   fits: 0,
   bots: 1,
@@ -126,7 +133,7 @@ function orderedGames(
   addsBots: boolean
 ): SpaceLauncherGame[] {
   const rank = (game: SpaceLauncherGame): number =>
-    FIT_ORDER[spaceGameFit(game.players, present, addsBots).kind];
+    FIT_ORDER[fitFor(addsBots)(game.players, present).kind];
   return [...games].sort((a, b) => rank(a) - rank(b));
 }
 
@@ -435,10 +442,9 @@ export function SpaceLauncherTile(props: {
 }): JSX.Element {
   const watching = () => !props.can.chooseGame && props.onPress === undefined;
   const fit = () =>
-    spaceGameFit(
+    fitFor(watching() || props.can.setUpGame)(
       props.game.players,
-      props.present,
-      watching() || props.can.setUpGame
+      props.present
     );
   const dimmed = () => !watching() && spaceGameFitDimmed(fit());
   const pressed = () =>
