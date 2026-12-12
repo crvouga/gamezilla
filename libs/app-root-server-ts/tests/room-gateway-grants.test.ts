@@ -28,6 +28,7 @@ import {
   SESSION_BEARER,
   TrackingSessionAuth,
   unusedSqlClient,
+  withTicketFixture,
 } from './room-gateway.fixture';
 
 const TOPIC = 'space:the-space';
@@ -87,10 +88,15 @@ function grantsOnlyForAccount(ctx: RoomGrantsCtx): Promise<readonly string[]> {
 
 function recordingRoomHost() {
   const forwarded: Request[] = [];
+  const names: string[] = [];
   return {
     forwarded,
+    names,
     ROOM: {
-      idFromName: (name: string) => ({ name }),
+      idFromName: (name: string) => {
+        names.push(name);
+        return { name };
+      },
       get: () => ({
         fetch: (request: Request) => {
           forwarded.push(request);
@@ -116,7 +122,7 @@ async function upgrade(
       { ROOM: host.ROOM }
     )
   );
-  return { response, forwarded: host.forwarded };
+  return { response, forwarded: host.forwarded, names: host.names };
 }
 
 describe('room gateway: the grants a connection is admitted with', () => {
@@ -202,7 +208,7 @@ async function askAdmission(
       { ROOM: host.ROOM }
     )
   );
-  return { response, forwarded: host.forwarded };
+  return { response, forwarded: host.forwarded, names: host.names };
 }
 
 class RejectingSessionAuth extends SessionAuth {
@@ -265,12 +271,6 @@ describe('room gateway: whether a device would be admitted, without connecting',
     expect(response.status).toBe(204);
   });
 });
-
-function ticketFixture() {
-  const time = createHarnessAdapters({ seed: 1, startMs: START_MS });
-  const auth = new TrackingSessionAuth(NO_BEARER_AUTH_SERVER, time);
-  return { time, auth, store: requestStore(time, unusedSqlClient, auth) };
-}
 
 function requestTicket(
   store: ApiRequestAsyncStore,
@@ -336,13 +336,16 @@ async function expectInvalidTicket(
   );
   for (const result of [admission, connection]) {
     expect(result.response.status).toBe(401);
+    expect(result.names).toEqual([]);
     expect(result.forwarded).toEqual([]);
   }
 }
 
 describe('room gateway authentication', () => {
   test('a query token cannot authenticate a session that works in a header', async () => {
-    const { store, auth } = ticketFixture();
+    const time = createHarnessAdapters({ seed: 1, startMs: START_MS });
+    const auth = new TrackingSessionAuth(NO_BEARER_AUTH_SERVER, time);
+    const store = requestStore(time, unusedSqlClient, auth);
     const query = `&token=${SESSION_BEARER}`;
     const admission = await askAdmission(grantsOnlyForAccount, query, store);
     const connection = await upgrade(grantsOnlyForAccount, {}, store, query);
@@ -359,26 +362,36 @@ describe('room gateway authentication', () => {
     expect(header.response.status).toBe(200);
   });
 
-  test('a valid ticket supplies the account without verifying a session again', async () => {
-    const { store, auth } = ticketFixture();
-    const ticket = await issueTicket(store);
-    const admission = await askAdmission(
-      grantsOnlyForAccount,
-      ticketQuery(ticket),
-      store
-    );
-    const connection = await upgrade(
-      grantsOnlyForAccount,
-      {},
-      store,
-      ticketQuery(ticket)
-    );
-    expect(admission.response.status).toBe(204);
-    expect(connection.response.status).toBe(200);
-    const forwarded = present(connection.forwarded[0], 'forwarded request');
-    expect(forwarded.headers.get(ROOM_ACTOR_ID_HEADER)).toBe(ACCOUNT_ID);
-    expect(new URL(forwarded.url).searchParams.has('ticket')).toBe(false);
-    expect(auth.bearers).toEqual([`Bearer ${SESSION_BEARER}`]);
+  test('an admission ticket supplies the account and is refused on reuse', async () => {
+    await withTicketFixture(async ({ store, auth }) => {
+      const ticket = await issueTicket(store);
+      const admission = await askAdmission(
+        grantsOnlyForAccount,
+        ticketQuery(ticket),
+        store
+      );
+      expect(admission.response.status).toBe(204);
+      await expectInvalidTicket(store, ticket);
+      expect(auth.bearers).toEqual([`Bearer ${SESSION_BEARER}`]);
+    });
+  });
+
+  test('an upgrade ticket supplies the account and is refused on reuse', async () => {
+    await withTicketFixture(async ({ store, auth }) => {
+      const ticket = await issueTicket(store);
+      const connection = await upgrade(
+        grantsOnlyForAccount,
+        {},
+        store,
+        ticketQuery(ticket)
+      );
+      expect(connection.response.status).toBe(200);
+      const forwarded = present(connection.forwarded[0], 'forwarded request');
+      expect(forwarded.headers.get(ROOM_ACTOR_ID_HEADER)).toBe(ACCOUNT_ID);
+      expect(new URL(forwarded.url).searchParams.has('ticket')).toBe(false);
+      await expectInvalidTicket(store, ticket);
+      expect(auth.bearers).toEqual([`Bearer ${SESSION_BEARER}`]);
+    });
   });
 
   test('minting refuses missing and unknown sessions for a bound guest', async () => {
@@ -391,31 +404,54 @@ describe('room gateway authentication', () => {
   });
 });
 
+test('redeeming a ticket prunes expired uses and retains live uses', async () => {
+  await withTicketFixture(async ({ store, time }) => {
+    const admit = (ticket: string) =>
+      askAdmission(grantsOnlyForAccount, ticketQuery(ticket), store);
+    const first = await admit(await issueTicket(store));
+    expect(first.response.status).toBe(204);
+    time.clock.advance(30_000);
+    const liveTicket = await issueTicket(store);
+    expect((await admit(liveTicket)).response.status).toBe(204);
+    time.clock.advance(30_000);
+    const latest = await admit(await issueTicket(store));
+    expect(latest.response.status).toBe(204);
+    const uses = await store.sqlClient.query(sql<{ id: string }>`
+      SELECT id FROM auth_consumed_room_tickets
+    `);
+    expect(uses).toHaveLength(2);
+    await expectInvalidTicket(store, liveTicket);
+  });
+});
+
 describe('room gateway rejects invalid tickets', () => {
   test('a ticket for another topic is refused', async () => {
-    const { store } = ticketFixture();
-    await expectInvalidTicket(
-      store,
-      await issueTicket(store, 'space:elsewhere')
-    );
+    await withTicketFixture(async ({ store }) => {
+      await expectInvalidTicket(
+        store,
+        await issueTicket(store, 'space:elsewhere')
+      );
+    });
   });
 
   test('a ticket expires at 60 seconds', async () => {
-    const { store, time } = ticketFixture();
-    const ticket = await issueTicket(store);
-    time.clock.advance(60_000);
-    await expectInvalidTicket(store, ticket);
+    await withTicketFixture(async ({ store, time }) => {
+      const ticket = await issueTicket(store);
+      time.clock.advance(60_000);
+      await expectInvalidTicket(store, ticket);
+    });
   });
 
   test('a ticket with a changed signature is refused', async () => {
-    const { store } = ticketFixture();
-    const ticket = await issueTicket(store);
-    const sigStart = ticket.indexOf('.') + 1;
-    const changed = ticket[sigStart] === 'A' ? 'B' : 'A';
-    await expectInvalidTicket(
-      store,
-      `${ticket.slice(0, sigStart)}${changed}${ticket.slice(sigStart + 1)}`
-    );
+    await withTicketFixture(async ({ store }) => {
+      const ticket = await issueTicket(store);
+      const sigStart = ticket.indexOf('.') + 1;
+      const changed = ticket[sigStart] === 'A' ? 'B' : 'A';
+      await expectInvalidTicket(
+        store,
+        `${ticket.slice(0, sigStart)}${changed}${ticket.slice(sigStart + 1)}`
+      );
+    });
   });
 });
 
