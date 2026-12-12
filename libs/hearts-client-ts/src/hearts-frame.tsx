@@ -29,7 +29,28 @@ export const heartsFrame: GameFrame<JSX.Element> = {
   boardSeats: true,
   boardWorkspace: true,
   players: fixedPlayers(4),
-  options: [],
+  options: [
+    {
+      kind: 'choice',
+      id: 'format',
+      label: () => t`Table rules`,
+      default: 'classic',
+      options: [
+        { value: 'classic', label: () => t`Classic · 100` },
+        { value: 'single', label: () => t`One deal` },
+        { value: 'spot', label: () => t`Spot · 500` },
+      ],
+      read: (position) => decodeHearts(position)?.format ?? 'classic',
+      encode: (value) => value,
+    },
+  ],
+  target: (text) => {
+    const format = decodeHearts(text)?.format;
+    if (format === 'single') return t`One deal · Lowest score wins`;
+    if (format === 'spot')
+      return t`Spot · Hearts 2–14 · Queen of spades 25 · Play to 500`;
+    return t`Classic · Play to 100`;
+  },
   seats: {
     look: (side) => ({ color: SEAT_COLORS[GAME_SIDES.indexOf(side)] ?? 1 }),
     stat: (position, side) => {
