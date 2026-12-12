@@ -13,7 +13,16 @@ import {
 import { densestCell } from './battleship-bot-density';
 import { drawIndex } from './battleship-fleet';
 import { type ShotIntel, shotIntel } from './battleship-intel';
-import { readBattleshipPosition } from './battleship-position';
+import {
+  type BattleshipPosition,
+  readBattleshipPosition,
+} from './battleship-position';
+import {
+  hasPowers,
+  POWERS,
+  roundCells,
+  roundProposal,
+} from './battleship-rounds';
 
 const AXES = [
   { dc: 1, dr: 0 },
@@ -89,9 +98,37 @@ export function chooseBattleshipShot(
   if (battle === null) return null;
   const intel = shotIntel(battle);
   if (intel.legal.length === 0) return null;
-  if (difficulty === 'easy') return pick(intel.legal, random);
-  if (difficulty === 'medium') return huntAndTarget(intel, random);
-  return densestCell(intel, random);
+  const cell =
+    difficulty === 'easy'
+      ? pick(intel.legal, random)
+      : difficulty === 'medium'
+        ? huntAndTarget(intel, random)
+        : densestCell(intel, random);
+  if (!cell || !hasPowers(battle.mode)) return cell;
+  return chooseRound(battle, intel, cell);
+}
+function chooseRound(
+  battle: BattleshipPosition,
+  intel: ShotIntel,
+  cell: string
+): string {
+  const available = POWERS.filter(
+    (power) => !battle.spent?.[battle.turn].includes(power)
+  );
+  const aligned = intel.unresolved.find((hit) =>
+    orthogonalNeighbours(hit).includes(cell)
+  );
+  const preferred = aligned
+    ? aligned[0] === cell[0]
+      ? 'column'
+      : 'row'
+    : 'pulse';
+  const round = available.includes(preferred) ? preferred : available[0];
+  if (!round) return cell;
+  const area = roundCells(round, cell, intel.targeted);
+  return area.length > 1 && (aligned || area.length >= 3)
+    ? roundProposal(round, cell)
+    : cell;
 }
 export const battleshipBots: GameBots = {
   difficulties: BOT_DIFFICULTIES,

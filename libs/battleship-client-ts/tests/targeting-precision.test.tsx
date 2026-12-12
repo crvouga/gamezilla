@@ -278,3 +278,23 @@ test('a cell already fired at cannot be queued', () => {
   clock.advance(LOCK_ON_MS);
   expect(actions).toEqual([]);
 });
+
+test('a second touch cancels the lock without firing or swallowing keyboard input', () => {
+  const { actions, clock } = mount();
+  fireEvent.click(byTestId('precision-target-j9'));
+  const cell = byTestId('precision-target-j10');
+  const touch = {
+    pointerType: 'touch',
+    pointerId: 2,
+    isPrimary: false,
+    button: 0,
+  };
+  fireEvent.pointerDown(cell, touch);
+  fireEvent.pointerUp(cell, touch);
+  fireEvent.click(cell, { detail: 1 });
+  clock.advance(LOCK_ON_MS);
+  expect(actions).toEqual([]);
+  fireEvent.click(cell, { detail: 0 });
+  clock.advance(LOCK_ON_MS);
+  expect(actions).toEqual(['j10']);
+});

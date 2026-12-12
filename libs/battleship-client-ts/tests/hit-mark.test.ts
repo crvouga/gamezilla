@@ -32,9 +32,9 @@ test('a Battleship hit is a solid mark in both themes', () => {
   const legendHit = rule(own, '.legendMark[data-tone="alert"]');
   for (const face of [hit, legendHit]) {
     expect(face).toMatch(
-      /background:\s*(?:var\(--ui-finish-[a-z-]+\)\s+)?var\(--color-destructive\);/
+      /background:\s*(?:var\(--ui-finish-[a-z-]+\)\s+)?var\(--ui-color-game-battleship-one\);/
     );
-    expect(face).toMatch(/color:\s*var\(--color-on-destructive\);/);
+    expect(face).toMatch(/color:\s*var\(--ui-color-game-battleship-canvas\);/);
     expect(face).not.toContain('destructive-surface');
   }
   expect(rule(css, '.cell[data-outlined="true"]')).toMatch(
@@ -52,7 +52,15 @@ test('sunk is its own fill and the latest shot never wears the sunk ink', () => 
   expect(sunk).toMatch(
     /background:\s*var\(--ui-color-game-battleship-refusal\)/
   );
-  expect(sunk).toMatch(/border-color:\s*var\(--color-destructive\);/);
+  expect(sunk).toMatch(
+    /border-color:\s*var\(--ui-color-game-battleship-one\);/
+  );
+  const wreck = rule(
+    own,
+    '.board[data-board-theme="battleship"] .cell[data-tone="critical"] .glyph'
+  );
+  expect(wreck).toContain('background: var(--ui-color-game-battleship-canvas)');
+  expect(wreck).toContain('color: var(--ui-color-game-battleship-one)');
   const latest = rule(
     own,
     '.board[data-board-theme="battleship"] .cell[data-emphasis="recent"]'
@@ -60,7 +68,7 @@ test('sunk is its own fill and the latest shot never wears the sunk ink', () => 
   expect(latest).toMatch(
     /outline:\s*2px solid var\(--ui-color-game-battleship-two\);/
   );
-  expect(latest).not.toContain('--color-destructive');
+  expect(latest).not.toContain('--ui-color-game-battleship-one');
 });
 
 // regression: battleship-focus-looks-like-selection
@@ -71,10 +79,10 @@ test('keyboard focus on a Battleship cell is its own inset ink ring', () => {
     '.board[data-board-theme="battleship"] .cell:focus-visible'
   );
   expect(focus).toMatch(
-    /inset 0 0 0 var\(--ui-ring-focus\) var\(--color-text\)/
+    /inset 0 0 0 var\(--ui-ring-focus\) var\(--ui-color-game-battleship-ink\)/
   );
   expect(focus).toMatch(
-    /inset 0 0 0 var\(--ui-ring-band\) var\(--color-background\)/
+    /inset 0 0 0 var\(--ui-ring-band\) var\(--ui-color-game-battleship-canvas\)/
   );
   expect(focus).not.toContain('outline');
   expect(focus).not.toContain('--color-tint');
@@ -93,8 +101,8 @@ test('keyboard focus wears its ink at the cell edge, the gap inside it', () => {
     own,
     '.board[data-board-theme="battleship"] .cell:focus-visible'
   );
-  const ink = focus.indexOf('var(--color-text)');
-  const gap = focus.indexOf('var(--color-background)');
+  const ink = focus.indexOf('var(--ui-color-game-battleship-ink)');
+  const gap = focus.indexOf('var(--ui-color-game-battleship-canvas)');
   expect(ink).toBeGreaterThan(-1);
   expect(gap).toBeGreaterThan(ink);
 });
