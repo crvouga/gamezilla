@@ -1,6 +1,6 @@
 import type { PuzzleStatusKind } from '@libs/game-puzzle-shared-ts/status-kind';
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
-import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
+import { StackHorizontal } from '@pkgs/ui-root-client-ts/stack';
 import { P, Text } from '@pkgs/ui-root-client-ts/text';
 import type { ColorTone } from '@pkgs/ui-root-client-ts/types';
 import type { JSX } from '@solidjs/web';
@@ -92,15 +92,17 @@ export function PuzzleStatusHeader(
   return (
     <StackHorizontal
       align="center"
+      justify="between"
+      wrap
       gap="sm"
       self="stretch"
       paddingBottom="xs"
       testId="chess-puzzle-status-row"
     >
-      <Show when={!props.solutionShown}>
-        <PuzzleStatusIcon kind={shownKind(props)} />
-      </Show>
-      <StackVertical grow>
+      <StackHorizontal align="center" gap="sm" shrink>
+        <Show when={!props.solutionShown}>
+          <PuzzleStatusIcon kind={shownKind(props)} />
+        </Show>
         <P
           variant="bodyBold"
           lines={3}
@@ -135,8 +137,10 @@ export function PuzzleStatusHeader(
             )}
           </Show>
         </P>
-      </StackVertical>
-      {props.trailing}
+      </StackHorizontal>
+      <StackHorizontal align="center" gap="sm">
+        {props.trailing}
+      </StackHorizontal>
     </StackHorizontal>
   );
 }

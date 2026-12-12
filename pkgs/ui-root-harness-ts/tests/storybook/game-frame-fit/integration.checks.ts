@@ -31,8 +31,14 @@ test('storybook integration: game frame fit 768x900 keeps Offer draw and Resign 
     if (!action) throw new Error(`Missing ${String(name)}`);
     expect(action.y + action.height).toBeLessThanOrEqual(900);
   };
+  const menuButton = page.getByRole('button', { name: /^Game menu/ });
+  if ((await menuButton.count()) === 0) {
+    const bar = page.locator('[data-component="GameCommandBar"]');
+    for (const name of [/^Offer draw/, /^Resign/]) await inView(name, bar);
+    return;
+  }
   await inView(/^Game menu/);
-  await page.getByRole('button', { name: /^Game menu/ }).click();
+  await menuButton.click();
   const menu = page.getByRole('dialog');
   for (const name of [/^Offer draw/, /^Resign/]) await inView(name, menu);
 });

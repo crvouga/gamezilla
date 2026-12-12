@@ -32,9 +32,6 @@ export const Empty: Story = { args: { stats: STORY_NO_STATS, gameLog: [] } };
 /** A long log scrolls as one panel of rows. */
 export const LongLog: Story = { args: { gameLog: STORY_LONG_LOG } };
 
-/** Inside the personal stats route: no title of its own, the host scrolls. */
-export const Nested: Story = { args: { titled: false, nested: true } };
-
 /** Pressing a logged puzzle asks to review that puzzle. */
 export const OpenEntry: Story = {
   play: async ({ args, canvasElement }) => {

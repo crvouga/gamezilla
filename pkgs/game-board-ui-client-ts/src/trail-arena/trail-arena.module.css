@@ -128,8 +128,8 @@
   position: absolute;
   inset: 0;
   display: grid;
-  place-items: center;
-  padding: var(--ui-space-4);
+  place-items: start center;
+  padding: var(--ui-space-2) var(--ui-space-4) var(--ui-space-4);
   pointer-events: none;
 }
 .banner {

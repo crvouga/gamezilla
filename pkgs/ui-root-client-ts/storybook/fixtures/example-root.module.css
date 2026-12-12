@@ -10,10 +10,22 @@
 .extraLarge {
   min-height: 40rem;
 }
+.inset {
+  padding: var(--ui-space-lg);
+}
+.inset:has(> [data-screen]) {
+  padding: 0;
+}
 .bounded {
   height: 40rem;
   min-height: 0;
   overflow: hidden;
   border: 1px solid var(--ui-color-border);
   border-radius: var(--ui-radius-card);
+}
+:global(#storybook-root)
+  .bounded:not(:global([data-component="ExampleRoot"]) .bounded) {
+  height: 100dvh;
+  border: 0;
+  border-radius: 0;
 }

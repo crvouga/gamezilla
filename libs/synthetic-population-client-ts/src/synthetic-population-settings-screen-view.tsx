@@ -70,6 +70,7 @@ function SettingsWait(
   return (
     <ContentScreen
       screenId="synthetic-population-settings"
+      width="menu"
       breadcrumbs={panelCrumbs([{ name: <Trans>Population settings</Trans> }])}
     >
       <Show

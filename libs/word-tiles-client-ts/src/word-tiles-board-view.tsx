@@ -52,6 +52,7 @@ function SeatBoard(props: {
 }): JSX.Element {
   const boardId = createUniqueId();
   const look = useWordTilesLook();
+  const device = useSpaceSessionStatus();
   const cells = createMemo(() =>
     boardCells(
       props.position,
@@ -74,6 +75,7 @@ function SeatBoard(props: {
       cells={cells()}
       squareText={look.squareText()}
       showPoints={look.showPoints()}
+      readOnly={device?.readOnly === true || !props.draft.editable()}
       canActivate={(id) => {
         const cell = parseCell(id);
         return (
@@ -196,14 +198,19 @@ function DraftBoard(props: {
     <Show
       when={props.draft.position()}
       fallback={
-        <StackVertical gap="xs">
-          <P>{t`This game cannot be shown by this app. Check your app version, install an available update, then reopen this game.`}</P>
-          <TextLink
-            href="/more/about"
-            variant="standalone"
-            testId={`${props.draft.props.testId}-app-info`}
-          >{t`Check app version`}</TextLink>
-        </StackVertical>
+        <Notice
+          tone="warning"
+          dataSet={{ testid: `${props.draft.props.testId}-unreadable` }}
+        >
+          <StackVertical gap="sm">
+            <P role="alert">{t`This game cannot be shown by this app. Check your app version, install an available update, then reopen this game.`}</P>
+            <TextLink
+              href="/more/about"
+              variant="standalone"
+              testId={`${props.draft.props.testId}-app-info`}
+            >{t`Check app version`}</TextLink>
+          </StackVertical>
+        </Notice>
       }
     >
       {(position) => (

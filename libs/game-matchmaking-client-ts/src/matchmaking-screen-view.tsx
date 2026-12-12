@@ -157,6 +157,9 @@ export function MatchmakingConfirmView(props: Props): JSX.Element {
   );
 }
 
+const STAGES_WITH_THEIR_OWN_ALERT_STACK: ReadonlySet<MultiplayerStage> =
+  new Set<MultiplayerStage>(['setup', 'playing', 'finished']);
+
 function frameOf(props: Props): MultiplayerPlaceFrame {
   return {
     get stage() {
@@ -177,6 +180,7 @@ function frameOf(props: Props): MultiplayerPlaceFrame {
           searching={props.stage === 'searching'}
           docked={props.stage === 'idle' && props.returnTo === undefined}
           playing={props.stage === 'playing'}
+          inGame={STAGES_WITH_THEIR_OWN_ALERT_STACK.has(props.stage)}
         />
       );
     },

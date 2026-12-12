@@ -131,7 +131,7 @@ export function LockOnStatus(props: LockOnStatusProps): JSX.Element {
   return (
     <StackVertical
       gap="xs"
-      align="center"
+      align="stretch"
       justify="center"
       width="full"
       testId={`${props.testId}-confirmation`}
@@ -151,6 +151,7 @@ export function LockOnStatus(props: LockOnStatusProps): JSX.Element {
       >
         <P
           variant="caption"
+          align="center"
           role="status"
           aria-live="polite"
           aria-atomic

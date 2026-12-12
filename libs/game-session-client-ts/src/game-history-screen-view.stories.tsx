@@ -102,9 +102,13 @@ export const Empty: Story = {
   },
 };
 
-/** A cancelled set-up game keeps its unfilled places as "No participant". */
+/**
+ * The only game was cancelled while it was being set up: it reads "Nobody
+ * else joined", and the totals stay at zero because nothing finished.
+ */
 export const CancelledSetup: Story = {
   args: {
+    statistics: { wins: 0, losses: 0, draws: 0 },
     records: [
       {
         id: 'game-4',

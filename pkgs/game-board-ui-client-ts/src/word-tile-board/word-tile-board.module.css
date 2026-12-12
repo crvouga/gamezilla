@@ -24,35 +24,29 @@
   min-width: 0;
 }
 
+.board[data-enlarged="false"] {
+  padding-block-start: var(--ui-space-4);
+  padding-inline-start: var(--ui-space-4);
+}
 .coordinate {
   z-index: 3;
   position: absolute;
-  inset-inline-start: 0;
-  inset-block-end: 0;
+  display: grid;
+  place-items: center;
+  color: var(--ui-color-text-secondary);
   font-size: var(--ui-font-size-xs);
   line-height: 1;
   pointer-events: none;
 }
-.coordinate[data-axis="column"] {
-  inset-inline-start: auto;
-  inset-inline-end: 0;
-  inset-block-start: 0;
-  inset-block-end: auto;
+.coordinate[data-axis="row"] {
+  inset-block: 0;
+  inset-inline-end: 100%;
+  width: var(--ui-space-4);
 }
-.tile:has(
-    > .cell:is(
-        [data-square="DL"],
-        [data-square="TL"],
-        [data-square="DW"],
-        [data-square="TW"],
-        [data-square="start"],
-        [data-state="committed"],
-        [data-state="recent"],
-        [data-state="tentative"]
-      )
-  )
-  > .coordinate {
-  color: var(--ui-color-board-card-ink);
+.coordinate[data-axis="column"] {
+  inset-inline: 0;
+  inset-block-end: 100%;
+  height: var(--ui-space-4);
 }
 .axis,
 .axis-corner {

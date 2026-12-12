@@ -2,7 +2,10 @@ import { t } from '@lingui/core/macro';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
 import { For } from 'solid-js';
-import type { WordTileBoardCell } from '../word-tile-board/index';
+import type {
+  WordTileBoardCell,
+  WordTileSquare,
+} from '../word-tile-board/index';
 import styles from './word-tile-workbench.module.css';
 
 /** Read-only neighboring squares keep a blank's location visible during assignment. */
@@ -10,6 +13,8 @@ export function WordTileBlankContext(props: {
   cells: readonly WordTileBoardCell[];
   index: number;
   summary: string;
+  /** The board's printed square names (`2L`, `3W`, `★`), so both name a square alike. */
+  squareText: (square: WordTileSquare) => string;
   testId: string;
 }): JSX.Element {
   const nearby = () => {
@@ -44,15 +49,18 @@ export function WordTileBlankContext(props: {
             <div
               class={styles['neighbor']}
               data-blank={String(cell.id === props.cells[props.index]?.id)}
+              data-square={
+                cell.letter === '' ? (cell.square ?? 'none') : 'none'
+              }
               role="img"
               aria-label={cell.label}
             >
               <strong aria-hidden="true">
                 {cell.letter !== ''
                   ? cell.letter
-                  : cell.square === 'start'
-                    ? '★'
-                    : (cell.square ?? '·')}
+                  : cell.square
+                    ? props.squareText(cell.square) || '·'
+                    : '·'}
               </strong>
             </div>
           )}

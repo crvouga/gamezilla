@@ -113,50 +113,60 @@ function useControlCopy(props: DeviceControlProps) {
 function DeviceNotice(props: DeviceControlProps): JSX.Element {
   const copy = useControlCopy(props);
   const change = useControlChange(props);
+  const mode = useLayoutMode();
+  const statusHere = (): boolean => mode() !== 'wide' && !!copy.title();
+  const explained = (): boolean =>
+    !!(copy.detail() || change() || props.offlineGuests);
   return (
-    <Show when={copy.detail() || change() || props.offlineGuests}>
-      <StackHorizontal
-        role="status"
-        aria-live="polite"
-        align="center"
-        gap="sm"
-        paddingX="md"
-      >
-        <Icon
-          icon={waiting(props) ? WifiOffIcon : ActivityIcon}
-          size="sm"
-          tone={waiting(props) ? 'warning' : 'info'}
-        />
-        <StackVertical grow shrink>
-          <Show when={copy.detail()}>
-            <Text
-              variant="caption"
-              tone={props.failed ? 'destructive' : 'secondary'}
-              dataSet={
-                props.hostOffline
-                  ? { testid: Handles.spaceHostOffline }
-                  : { testid: 'space-device-notice' }
-              }
-            >
-              {copy.detail()}
-              <Show when={props.hostOffline}>
-                {' '}
-                · <Trans>Reconnecting automatically</Trans>
+    <Show when={statusHere() || explained()}>
+      <StackVertical gap="sm" paddingX="md">
+        <Show when={statusHere()}>
+          <DeviceControlStatus {...props} />
+        </Show>
+        <Show when={explained()}>
+          <StackHorizontal
+            role="status"
+            aria-live="polite"
+            align="center"
+            gap="sm"
+          >
+            <Icon
+              icon={waiting(props) ? WifiOffIcon : ActivityIcon}
+              size="sm"
+              tone={waiting(props) ? 'warning' : 'info'}
+            />
+            <StackVertical grow shrink>
+              <Show when={copy.detail()}>
+                <Text
+                  variant="caption"
+                  tone={props.failed ? 'destructive' : 'secondary'}
+                  dataSet={
+                    props.hostOffline
+                      ? { testid: Handles.spaceHostOffline }
+                      : { testid: 'space-device-notice' }
+                  }
+                >
+                  {copy.detail()}
+                  <Show when={props.hostOffline}>
+                    {' '}
+                    · <Trans>Reconnecting automatically</Trans>
+                  </Show>
+                </Text>
               </Show>
-            </Text>
-          </Show>
-          <Show when={!waiting(props) && change()}>
-            <Text variant="caption" tone="info">
-              {change()}
-            </Text>
-          </Show>
-          <Show when={!waiting(props) && props.offlineGuests}>
-            <Text variant="caption" tone="warning">
-              <Trans>Disconnected: {props.offlineGuests}</Trans>
-            </Text>
-          </Show>
-        </StackVertical>
-      </StackHorizontal>
+              <Show when={!waiting(props) && change()}>
+                <Text variant="caption" tone="info">
+                  {change()}
+                </Text>
+              </Show>
+              <Show when={!waiting(props) && props.offlineGuests}>
+                <Text variant="caption" tone="warning">
+                  <Trans>Disconnected: {props.offlineGuests}</Trans>
+                </Text>
+              </Show>
+            </StackVertical>
+          </StackHorizontal>
+        </Show>
+      </StackVertical>
     </Show>
   );
 }
@@ -193,8 +203,7 @@ function TakeControlButton(props: DeviceControlProps): JSX.Element {
   );
 }
 
-/** Shows which device controls play and lets a spectator take control when the space permits it. */
-export function SpaceDeviceControlBar(props: DeviceControlProps): JSX.Element {
+function DeviceControlStatus(props: DeviceControlProps): JSX.Element {
   const copy = useControlCopy(props);
   return (
     <StackHorizontal
@@ -236,6 +245,21 @@ export function SpaceDeviceControlBar(props: DeviceControlProps): JSX.Element {
         <TakeControlButton {...props} />
       </Show>
     </StackHorizontal>
+  );
+}
+
+/**
+ * Shows which device controls play and lets a spectator take control when
+ * the space permits it. On a phone the bar has no room for it, so once there
+ * is something to show it moves into the space's session notice.
+ */
+export function SpaceDeviceControlBar(props: DeviceControlProps): JSX.Element {
+  const copy = useControlCopy(props);
+  const mode = useLayoutMode();
+  return (
+    <Show when={mode() === 'wide' || !copy.title()}>
+      <DeviceControlStatus {...props} />
+    </Show>
   );
 }
 

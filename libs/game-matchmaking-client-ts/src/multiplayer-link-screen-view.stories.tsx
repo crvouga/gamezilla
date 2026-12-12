@@ -24,16 +24,27 @@ export const Opening: Story = {};
 /** Opening failed or stalled: nothing is lost, try again or go to Spaces. */
 export const Failed: Story = { args: { status: 'failed' } };
 
-/** The person hosts as many spaces as they may: the limit's way forward. */
+/**
+ * The person hosts as many spaces as they may: the limit's way forward
+ * (See plans), and the way to Spaces, where a hosted space is stopped.
+ */
 export const SpaceLimited: Story = {
   args: {
     status: 'limited',
     denial: {
       icon: HouseIcon,
-      title: 'You have reached your space limit',
-      body: 'Stop a space you host to open another.',
+      title: 'Get Plus to host more spaces',
+      body: 'You can host one space at a time. Stop it to start another, or get Plus to host as many as you like.',
+      action: { label: 'See plans', onPress: fn() },
       dataSet: { testid: 'permission-denial', reason: 'limit_reached' },
     },
+  },
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(
+      await canvas.findByRole('button', { name: 'Go to Spaces' })
+    );
+    await expect(args.onGoToSpaces).toHaveBeenCalled();
   },
 };
 

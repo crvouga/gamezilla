@@ -50,6 +50,7 @@ export const Searching: Story = {
 
 /** Searching for three other players of a game with no clock choices. */
 export const SearchingForPlayers: Story = {
+  render: (args) => renderStory({ motif: 'cards' })(args),
   args: {
     title: 'Hearts',
     search: {
@@ -59,6 +60,8 @@ export const SearchingForPlayers: Story = {
       motif: 'cards',
       timeControl: null,
       seconds: 7,
+      rating: '1512',
+      range: { radius: 120, maxRadius: 400, widest: false },
     },
   },
 };
@@ -91,7 +94,7 @@ export const JustStarted: Story = {
       timeControl: '5+3',
       seconds: 4,
       rating: '1623',
-      range: { radius: 100, maxRadius: 400, widest: false },
+      range: { radius: 90, maxRadius: 400, widest: false },
     },
   },
 };

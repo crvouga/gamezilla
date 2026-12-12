@@ -133,13 +133,22 @@ export const Viewpoint: Story = {
   },
 };
 
-/** A long space name truncates in the bar; the launcher is unchanged. */
+const LONG_SPACE_NAME =
+  'Friday game night with the whole family and friends from out of town';
+
+/**
+ * A long space name changes nothing on screen: away from a game the bar
+ * keeps the name for screen readers only, so the launcher looks exactly as
+ * it does for a short name.
+ */
 export const LongName: Story = {
   render: (args, context) =>
-    home(args, context, {
-      spaceName:
-        'Friday game night with the whole family and friends from out of town',
-    }),
+    home(args, context, { spaceName: LONG_SPACE_NAME }),
+  play: async ({ canvasElement }) => {
+    await expect(
+      await within(canvasElement).findByText(LONG_SPACE_NAME)
+    ).toBeInTheDocument();
+  },
 };
 
 /** Someone who cannot pick sees the same games and that the host is choosing. */

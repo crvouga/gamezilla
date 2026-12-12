@@ -1,7 +1,10 @@
 import type { SyntheticPopulationEventView } from '@libs/synthetic-population-shared-ts/population-views';
 import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { CodeBlock } from '@pkgs/ui-root-client-ts/code-block';
-import { DataTable } from '@pkgs/ui-root-client-ts/data-table';
+import {
+  DataTable,
+  type DataTableEmpty,
+} from '@pkgs/ui-root-client-ts/data-table';
 import {
   ModalBody,
   ModalButton,
@@ -90,6 +93,20 @@ function useEventColumns(): () => readonly TableColumn<SyntheticPopulationEventV
   ];
 }
 
+function useEmptyEvents(): (search: string) => DataTableEmpty {
+  const { t } = useLingui();
+  return (search) =>
+    search.trim() === ''
+      ? {
+          title: t`No events yet`,
+          body: t`Recorded activity appears here as it happens.`,
+        }
+      : {
+          title: t`No events match that search`,
+          body: t`Check the event name or correlation, or clear the search.`,
+        };
+}
+
 /**
  * Recorded Synthetic Population events as a table, newest first, with a
  * search over their names; a row opens its correlation and context
@@ -100,6 +117,7 @@ export function SyntheticPopulationEventsTable(
 ): JSX.Element {
   const { t } = useLingui();
   const columns = useEventColumns();
+  const emptyFor = useEmptyEvents();
   const [search, setSearch] = createSignal('');
   const [open, setOpen] = createSignal<SyntheticPopulationEventView | null>(
     null
@@ -145,10 +163,7 @@ export function SyntheticPopulationEventsTable(
               }
             : undefined
         }
-        empty={{
-          title: t`No events yet`,
-          body: t`Recorded activity appears here as it happens.`,
-        }}
+        empty={emptyFor(search())}
         testId="synthetic-population-event"
       />
       <EventDetail event={open()} onClose={() => setOpen(null)} />
