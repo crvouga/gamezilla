@@ -1,3 +1,4 @@
+import {deck,suits as deckSuits,type PlayingSuit} from '@pkgs/game-ui-client-ts/playing-card';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import {
   emitCue,
@@ -16,7 +17,7 @@ import componentStyles from './card-table-details.module.css';
 import { createHandFocus } from './hand-focus';
 import { CardTableContext } from './table-context';
 
-export type CardSuit = 'clubs' | 'diamonds' | 'spades' | 'hearts';
+export type CardSuit = PlayingSuit;
 export type CardTablePosition = 'bottom' | 'left' | 'top' | 'right';
 
 export type CardTableCard = {
@@ -111,13 +112,6 @@ export type CardTablePass = {
   readonly cards: readonly CardTableCard[];
 };
 
-const SYMBOLS: Readonly<Record<CardSuit, string>> = {
-  clubs: '♣',
-  diamonds: '♦',
-  spades: '♠',
-  hearts: '♥',
-};
-
 function spokenName(card: CardTableCard): string {
   return `${card.rank} ${card.suitName}, ${card.label}`;
 }
@@ -127,7 +121,10 @@ function CardFace(props: { card: CardTableCard }): JSX.Element {
     <>
       <span class={styles['index']}>{props.card.rank}</span>{' '}
       <span aria-hidden="true" class={styles['suit']}>
-        {SYMBOLS[props.card.suit]}
+        <svg viewBox="0 0 24 24" focusable="false">
+        <title>{deckSuits[props.card.suit].symbol}</title>
+        <path d={deckSuits[props.card.suit].path} fill={deckSuits[props.card.suit].ink}/>
+        </svg>
       </span>{' '}
       <span class={styles['spoken']}>{props.card.suitName}</span>
     </>
@@ -268,6 +265,8 @@ function handCardStyle(
 ): JSX.CSSProperties {
   const place = handPlace(index, suits);
   return {
+    '--fan-rise': String(Math.abs(place.step - (Math.max(handSplit(suits),suits.length-handSplit(suits))-1)/2)),
+    '--fan-wide': String(Math.abs(index - (suits.length-1)/2)),
     '--hand-row': String(place.row),
     '--hand-step': String(place.step),
     '--hand-narrow-row': String(Math.floor(index / NARROW_ROW)),
@@ -626,6 +625,7 @@ export function CardTable(props: CardTableProps): JSX.Element {
   return (
     <div
       class={styles['root']}
+      style={{'--deck-paper':deck.paper,'--deck-felt':deck.felt,'--deck-rail':deck.rail,'--deck-trim':deck.trim,'--deck-black':deck.black,'--deck-red':deck.red}}
       data-hearts-table={props.hearts ? '' : undefined}
       ref={(element) => {
         props.hearts?.input.bind(element);

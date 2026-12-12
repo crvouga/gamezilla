@@ -1,6 +1,7 @@
 [data-hearts-table] [data-table-felt] {
   isolation: isolate;
-  background: var(--ui-color-game-hearts-surface);
+  background: var(--deck-felt);
+  color: var(--ui-color-game-hearts-ink);
   box-shadow: none;
   border: 0;
 }
@@ -47,6 +48,7 @@
 [data-hearts-table] button[data-picked-up] {
   z-index: 3;
   pointer-events: none;
+  transition: none;
 }
 [data-hearts-table][data-dragging] [data-hearts-viewport] {
   outline: 2px dashed var(--ui-color-focus-ring);
@@ -133,7 +135,7 @@
 }
 
 [data-hearts-table] [data-card] {
-  background: var(--ui-color-board-card-face);
+  background: var(--deck-paper);
   border-color: transparent;
   box-shadow: none;
 }
@@ -148,9 +150,9 @@
   box-shadow: none;
 }
 [data-hearts-table] section[data-trick="true"][data-active="true"] {
-  background: var(--ui-color-game-hearts-canvas);
+  background: var(--deck-rail);
   box-shadow: none;
-  border-color: var(--ui-color-game-hearts-accent);
+  border-color: var(--deck-trim);
 }
 [data-hearts-table] section[data-position] > span:last-child > span {
   color: var(--ui-color-game-hearts-muted);
@@ -172,7 +174,7 @@
   background-image: none;
 }
 [data-hearts-table] [data-pass-tray] {
-  background: transparent;
+  gap: var(--ui-space-1);
 }
 [data-hearts-table] [role="toolbar"] {
   background: transparent;
@@ -181,13 +183,14 @@
   [role="toolbar"]
   button[data-refused="true"]:not([aria-pressed="true"]) {
   opacity: 1;
-  filter: brightness(0.5);
+  background: color-mix(in srgb, var(--deck-paper) 58%, var(--deck-rail));
 }
 [data-hearts-table]
   [role="toolbar"]:has(> [data-refused="true"])
   > button[data-refused="false"]:not([aria-pressed="true"]) {
-  border-color: var(--ui-color-border);
-  box-shadow: none;
+  border-color: var(--deck-rail);
+  box-shadow: 0 0 0 var(--ui-ring-focus) var(--deck-trim);
+  transform: translateY(calc(-1 * var(--ui-space-1)));
 }
 [data-hearts-table] [role="toolbar"] > button[aria-pressed="true"] {
   border-color: var(--ui-color-tint);
@@ -322,4 +325,73 @@
   [data-hearts-table] [data-table-felt][role="group"] {
     min-height: 12rem;
   }
+}
+
+[data-hearts-table] [data-table-felt]::before {
+  content: "";
+  position: absolute;
+  inset: var(--ui-space-1);
+  pointer-events: none;
+  border: 1px solid color-mix(in srgb, var(--deck-trim) 35%, transparent);
+  border-radius: var(--ui-radius-card);
+  z-index: -1;
+}
+[data-hearts-table] [data-table-felt]::after {
+  content: "";
+  position: absolute;
+  inset: 12% 16%;
+  border: 1px solid var(--deck-rail);
+  border-radius: 50%;
+  z-index: -1;
+  pointer-events: none;
+}
+[data-hearts-table] [data-table-felt] [data-filled="false"] {
+  background: var(--deck-rail);
+  border: 1px dashed var(--ui-color-game-hearts-muted);
+}
+[data-hearts-table] [data-table-felt] [data-filled="false"]::before {
+  content: "";
+  place-self: center;
+  width: var(--ui-space-2);
+  aspect-ratio: 1;
+  rotate: 45deg;
+  background: var(--deck-felt);
+}
+[data-hearts-table] [data-table-felt] span:has(+ [data-pass-tray]) {
+  color: var(--deck-trim);
+  font-size: var(--ui-font-size-sm);
+}
+[data-hearts-table] [data-table-felt] [data-suit] {
+  background: var(--deck-paper);
+  border: none;
+  box-shadow: none;
+}
+[data-hearts-table] [role="toolbar"] > button[data-card] {
+  top: calc(var(--fan-rise) * 1px);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+@container game-column (min-width: 880px) {
+  @media (min-height: 700px) {
+    [data-game-fixed="true"] [data-hearts-table] [role="toolbar"] > button[data-card] {
+      top: calc(var(--fan-wide) * var(--fan-wide) * 0.32px);
+    }
+  }
+}
+[data-hearts-table] [role="toolbar"] > button[aria-pressed="true"] {
+  transform: translateY(calc(-1 * var(--ui-space-1)));
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-hearts-table] [data-pass-tray] [data-suit] {
+    animation: hearts-land var(--ui-duration-fast) var(--ui-easing-standard);
+  }
+  [data-hearts-table] [data-won="true"] > [data-card] {
+    animation: hearts-take var(--ui-duration-normal) var(--ui-easing-standard) var(--ui-duration-fast);
+  }
+}
+@keyframes hearts-take {
+  50% { transform: scale(1.08); }
+}
+[data-reduced-motion="true"] [data-hearts-table] [data-suit] {
+  animation: none;
+  transition: none;
 }

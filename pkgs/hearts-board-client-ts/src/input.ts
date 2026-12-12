@@ -71,7 +71,7 @@ class TableContacts {
     return this.root.querySelector<HTMLElement>('[data-hearts-viewport]');
   }
   restore() {
-    this.pickup?.card.style.removeProperty('translate');
+    this.pickup?.card.style.removeProperty('transform');
     this.pickup?.card.removeAttribute('data-picked-up');
     this.root.removeAttribute('data-dragging');
     this.pickup = undefined;
@@ -157,7 +157,7 @@ class TableContacts {
     this.suppress = true;
     pickup.card.dataset['pickedUp'] = 'true';
     this.root.dataset['dragging'] = 'true';
-    pickup.card.style.translate = `${contact.at.x - pickup.start.x}px ${contact.at.y - pickup.start.y}px`;
+    pickup.card.style.transform = `translate(${contact.at.x - pickup.start.x}px, ${contact.at.y - pickup.start.y}px)`;
   }
   up(e: PointerEvent) {
     if (!this.contacts.delete(e.pointerId)) return;

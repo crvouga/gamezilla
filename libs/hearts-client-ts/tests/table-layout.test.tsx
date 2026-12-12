@@ -4,6 +4,8 @@ import { join } from 'node:path';
 import { HeartsBoard } from '@libs/hearts-client-ts/hearts-board';
 import { heartsFrame } from '@libs/hearts-client-ts/hearts-frame';
 import { heartsRules } from '@libs/hearts-shared-ts/hearts-rules';
+import { GameTile } from '@pkgs/game-ui-client-ts/game-tile';
+import { deck, suits } from '@pkgs/game-ui-client-ts/playing-card';
 import type { GameBoardProps } from '@pkgs/turn-game-shared-ts/game-presentation';
 import { cleanup, fireEvent } from '@solidjs/testing-library';
 import { byTestId, renderBoard } from './render';
@@ -181,4 +183,25 @@ test('the pass-three-cards story stops before passing; another story sends the p
   const sending = story('PassSending');
   expect(sending).toContain("findByTestId('game-session-board-pass')");
   expect(sending).toContain('toHaveBeenCalledWith(writeCards(PASSED))');
+});
+
+test('the table and cards tile print the same deck on the same felt', () => {
+  board({hand:'2C3DQS5H'});
+  const table=byTestId('hearts');
+  const tile=renderBoard(()=><GameTile motif="cards"/>).container;
+  for (const [role, color] of Object.entries(deck)) {
+    expect(table.style.getPropertyValue('--deck-'+role)).toBe(color);
+  }
+  for (const color of [deck.felt,deck.rail,deck.paper]) {
+    expect(tile.querySelector(`rect[fill="${color}"]`)).not.toBeNull();
+  }
+  for (const [name,suit] of Object.entries(suits)) {
+    const path=table.querySelector(`button[data-suit="${name}"] path`);
+    expect(path?.getAttribute('d')).toBe(suit.path);
+    expect(path?.getAttribute('fill')).toBe(suit.ink);
+    if(name==='hearts'||name==='spades'){
+      const miniature=tile.querySelector(`path[d="${suit.path}"]`);
+      expect(miniature?.parentElement?.getAttribute('fill')).toBe(suit.ink);
+    }
+  }
 });

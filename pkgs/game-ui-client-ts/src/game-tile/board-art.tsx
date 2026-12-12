@@ -1,3 +1,4 @@
+import {deck,suits,type PlayingSuit} from '../playing-card';
 import { SvgFinish } from '@pkgs/ui-root-client-ts/create-icon';
 import type { JSX } from '@solidjs/web';
 import { createUniqueId, Show } from 'solid-js';
@@ -318,63 +319,24 @@ export function Fleet(): JSX.Element {
   );
 }
 
-const SPADE =
-  'M0-6C3-3 6-1 6 2A3 3 0 0 1 1 3.5Q1 5 2.5 6.5H-2.5Q-1 5-1 3.5A3 3 0 0 1-6 2C-6-1-3-3 0-6Z';
-const HEART =
-  'M0 5.5C-7 .5-6.5-4.5-3.2-4.5-1.5-4.5-.5-3.5 0-2.5.5-3.5 1.5-4.5 3.2-4.5 6.5-4.5 7 .5 0 5.5Z';
-
-function PlayingCard(props: {
-  transform: string;
-  suit: string;
-  ink: string;
-}): JSX.Element {
+function PlayingCard(props: { transform: string; suit: PlayingSuit }): JSX.Element {
+  const pip = () => suits[props.suit];
   return (
-    <g transform={props.transform}>
-      <rect
-        y="1"
-        width="17"
-        height="24"
-        rx="2.4"
-        fill={SCRIM}
-        fill-opacity=".3"
-      />
-      <rect
-        width="17"
-        height="24"
-        rx="2.4"
-        fill="var(--ui-color-board-card-face)"
-      />
-      <path
-        d={props.suit}
-        transform="translate(8.5 13.5) scale(.95)"
-        fill={props.ink}
-      />
-      <path
-        d={props.suit}
-        transform="translate(3.6 4.6) scale(.34)"
-        fill={props.ink}
-      />
+    <g transform={props.transform} fill={pip().ink}>
+      <rect width="18" height="25" rx="2" fill={deck.paper} stroke={deck.rail} stroke-width=".6"/>
+      <path d={pip().path} transform="translate(3 7) scale(.5)" />
+      <path d={pip().path} transform="translate(1.6 1.8) scale(.18)" />
+      <path d={pip().path} transform="translate(16.4 23.2) scale(-.18)" />
     </g>
   );
 }
 
-/** A black spade and a red heart fanned on the Hearts felt. */
+/** The same paper and die-cut pips as the playable hand. */
 export function Cards(): JSX.Element {
-  return (
-    <>
-      <IconFrame fill={gameColor('hearts', 'canvas')} />
-      <IconWell fill={gameColor('hearts', 'surface')} />
-      <PlayingCard
-        transform="translate(5 8) rotate(-12 8.5 12)"
-        suit={SPADE}
-        ink="var(--ui-color-board-card-ink)"
-      />
-      <PlayingCard
-        transform="translate(18 8) rotate(10 8.5 12)"
-        suit={HEART}
-        ink="var(--ui-color-board-card-ink-red)"
-      />
-      <IconRim />
-    </>
-  );
+  return <>
+    <IconFrame fill={deck.rail}/>
+    <IconWell fill={deck.felt}/>
+    <PlayingCard transform="translate(5 9) rotate(-16 9 12)" suit="spades"/>
+    <PlayingCard transform="translate(17 6) rotate(13 9 12)" suit="hearts"/>
+  </>;
 }
