@@ -1,54 +1,57 @@
-import { Button } from '@pkgs/ui-root-client-ts/button';
-import { Maximize2Icon, Minimize2Icon } from '@pkgs/ui-root-client-ts/icons';
 import type { JSX } from '@solidjs/web';
+import { For } from 'solid-js';
 import styles from './warehouse.module.css';
 
-const VIEW_SWITCH_SHORTCUTS = ['v'] as const;
-
-/** What stands under the board: how much of it shows, then the move pad. */
-export function WarehouseControls(props: {
-  readonly children: JSX.Element;
-}): JSX.Element {
-  return <div class={styles['controls']}>{props.children}</div>;
-}
-
-/** The move pad, in the middle and a thumb wide. */
-export function WarehousePad(props: {
-  readonly children: JSX.Element;
-}): JSX.Element {
-  return <div class={styles['pad']}>{props.children}</div>;
-}
-
-/** One line of view tools; it keeps its height so the board never moves. */
-export function WarehouseViewRow(props: {
-  readonly children: JSX.Element;
-}): JSX.Element {
-  return <div class={styles['view']}>{props.children}</div>;
-}
-
-/** Switches between the whole warehouse and a close view of the worker. */
-export function WarehouseViewSwitch(props: {
+export type Target = {
+  index: number;
   label: string;
-  closer: boolean;
-  onSwitch: () => void;
-}): JSX.Element {
+  kind: 'actor' | 'walk' | 'push' | 'join';
+};
+
+export function WarehouseTargets(props: {
+  columns: number;
+  rows: number;
+  targets: readonly Target[];
+  tap: (index: number) => void;
+}) {
+  const robotSlots = 2;
+  const neighborSlots = 4;
+  const slots = Array.from(
+    { length: robotSlots + neighborSlots },
+    (_, index) => () => props.targets[index]
+  );
   return (
-    <div class={styles['switch']}>
-      <Button
-        title={props.label}
-        icon={props.closer ? Minimize2Icon : Maximize2Icon}
-        onClick={props.onSwitch}
-        intent="neutral"
-        variant="outline"
-        size="sm"
-        keyHint="V"
-        shortcuts={VIEW_SWITCH_SHORTCUTS}
-      />
+    <div data-board-layer="targets" class={styles['targets']}>
+      <For each={slots}>
+        {(target) => (
+          <button
+            type="button"
+            aria-label={target()?.label}
+            aria-hidden={target() ? 'false' : 'true'}
+            tabindex={target() ? 0 : -1}
+            data-target={target()?.kind}
+            class={styles['target']}
+            style={{
+              transform:
+                'translate(' +
+                String(((target()?.index ?? 0) % props.columns) * 100) +
+                '%, ' +
+                String(
+                  Math.floor((target()?.index ?? 0) / props.columns) * 100
+                ) +
+                '%)',
+            }}
+            onClick={(event) => {
+              const action = target();
+              if (action && event.detail === 0) props.tap(action.index);
+            }}
+          />
+        )}
+      </For>
     </div>
   );
 }
 
-/** One line of text beside the view switch. */
 export function WarehouseChip(props: {
   children: JSX.Element;
   testId: string;

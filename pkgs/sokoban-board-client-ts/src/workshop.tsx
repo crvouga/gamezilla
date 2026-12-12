@@ -11,3 +11,7 @@ export function WarehouseWorkshop(props: {
     </div>
   );
 }
+
+export function WarehouseCanvas(props: { children: JSX.Element }) {
+  return <div class={styles['editorViewport']}>{props.children}</div>;
+}
