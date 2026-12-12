@@ -115,7 +115,6 @@ function companion(mine: boolean): FrameCoach {
     },
     canHint: false,
     onHint: fn(),
-    hintable: false,
   };
 }
 

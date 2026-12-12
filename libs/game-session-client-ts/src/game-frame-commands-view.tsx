@@ -189,7 +189,7 @@ function reservedSlots(props: Props): number {
     play.sessionActions.length +
     Number(!!props.canFlip) +
     Number(props.viewerSide === null) +
-    Number(!!props.coach && props.coach.hintable !== false) +
+    Number(!!props.coach) +
     Number(play.heldResign) +
     Number(play.heldOfferDraw) +
     Number(play.canClaimWin) +

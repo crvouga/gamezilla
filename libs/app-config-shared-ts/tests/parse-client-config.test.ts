@@ -46,15 +46,9 @@ describe('parseClientConfigRows', () => {
         value: '"abc.apps.googleusercontent.com"',
         deleted_at: null,
       },
-      {
-        id: ClientConfigKey.llmEnabled,
-        value: 0,
-        deleted_at: null,
-      },
     ]);
     expect(config.google_enabled).toBe(true);
     expect(config.google_web_client_id).toBe('abc.apps.googleusercontent.com');
-    expect(config.llm_enabled).toBe(false);
   });
 });
 

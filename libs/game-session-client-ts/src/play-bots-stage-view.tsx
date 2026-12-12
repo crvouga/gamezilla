@@ -1,5 +1,4 @@
 import { t } from '@lingui/core/macro';
-import { CoachLine } from '@pkgs/game-coach-client-ts/coach-line';
 import {
   GameActionBar,
   type GameActionItem,
@@ -26,7 +25,7 @@ import {
 } from './game-frame-status-view';
 import { GameSessionBoardLayout } from './game-session-board-layout';
 import type { FramePlaceProps } from './game-session-screen-view';
-import { createRailCommands, RAIL_COACH_LINES } from './use-rail-commands';
+import { createRailCommands } from './use-rail-commands';
 
 type Props = FramePlaceProps;
 
@@ -82,8 +81,7 @@ function ClaimWinAction(props: Props): JSX.Element {
 }
 
 function coachItems(coach: Props['coach']): readonly GameActionItem[] {
-  if (coach === null || coach === undefined || coach.hintable === false)
-    return [];
+  if (coach === null || coach === undefined) return [];
   return [
     {
       id: 'hint',
@@ -168,22 +166,11 @@ function PlayActions(props: Props): JSX.Element {
  * and nobody else watches the table.
  */
 export function PlayBotsStagePlace(props: Props): JSX.Element {
-  const rail = createRailCommands();
   return (
     <GameSessionBoardLayout
       {...props}
       facts={<FrameFactsView status={props.status} />}
       statusSpokenOnly={quietStatus(props)}
-      coachLine={
-        <Show when={props.coach}>
-          {(coach) => (
-            <CoachLine
-              {...coach().line}
-              numberOfLines={rail.inline() ? RAIL_COACH_LINES : undefined}
-            />
-          )}
-        </Show>
-      }
       statusLine={
         <>
           <Show when={props.connection === 'offline-local'}>

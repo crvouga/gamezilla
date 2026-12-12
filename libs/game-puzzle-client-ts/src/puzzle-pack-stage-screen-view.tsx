@@ -15,6 +15,7 @@ import { ErrorState } from '@pkgs/ui-root-client-ts/error-state';
 import { ArrowRightIcon, ListChecksIcon } from '@pkgs/ui-root-client-ts/icons';
 import { LoadingState } from '@pkgs/ui-root-client-ts/loading-state';
 import { Notice } from '@pkgs/ui-root-client-ts/notice';
+import { SpeakingAvatar } from '@pkgs/ui-root-client-ts/speaking-avatar';
 import { Text } from '@pkgs/ui-root-client-ts/text';
 import { ToastStack } from '@pkgs/ui-root-client-ts/toast-stack';
 import type { JSX } from '@solidjs/web';
@@ -202,15 +203,20 @@ function SolvedCard(props: PuzzlePackStageScreenViewProps): JSX.Element {
     <GameResultCard
       tone="won"
       title={title()}
-      caption={
-        props.packComplete === true && props.pack ? (
-          <Trans>You finished every puzzle in {props.pack.title}.</Trans>
-        ) : undefined
-      }
       live
       titleDataSet={{ testid: 'puzzle-solved-title' }}
       dataSet={{ testid: 'puzzle-solved' }}
-    />
+    >
+      <SpeakingAvatar
+        mood="pleased"
+        hushed
+        message={
+          props.packComplete && props.pack
+            ? t`You finished every puzzle in ${props.pack.title}.`
+            : t`You found it.`
+        }
+      />
+    </GameResultCard>
   );
 }
 

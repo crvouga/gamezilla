@@ -19,6 +19,8 @@ export const battleshipPresentation: GameClientPresentation = {
   canFlip: false,
   cues: battleshipCues,
   name: () => t`Battleship`,
+  ruleReminder: () =>
+    t`A hit marks one square. Find every square to sink the ship.`,
   goal: () => t`Hide your fleet, then sink every ship of theirs first.`,
   Board: BattleshipBoard,
   SetupBoard: BattleshipSetupBoard,

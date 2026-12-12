@@ -17,11 +17,11 @@ const NARRATOR: VoiceSettings = {
   speakerBoost: true,
 };
 
-const LIVELY: VoiceSettings = {
-  stability: 0.42,
+const SOFT: VoiceSettings = {
+  stability: 0.7,
   similarityBoost: 0.8,
-  style: 0.35,
-  speed: 1.03,
+  style: 0,
+  speed: 0.96,
   speakerBoost: true,
 };
 
@@ -40,7 +40,7 @@ function elevenLabsVoice<const N extends string, const V extends string>(
 }
 
 export const Voices = {
-  Coach: elevenLabsVoice('Coach', 'FGY2WhTYpPnrIDTdsKH5', LIVELY),
+  Coach: elevenLabsVoice('Coach', 'gOupLcAkjEnguROwi4oS', SOFT),
   David: elevenLabsVoice('David', 'Zv7P8CISODgj9wDHyyI9'),
   Sam: elevenLabsVoice('Sam', '7WggD3IoWTIPT19PNyrW'),
   Rachel: elevenLabsVoice('Rachel', '21m00Tcm4TlvDq8ikWAM'),

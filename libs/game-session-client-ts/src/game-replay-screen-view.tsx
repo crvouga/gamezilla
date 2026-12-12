@@ -34,6 +34,7 @@ import {
   HistoryPlayers,
 } from './game-history-screen-view';
 import { ReplayMoveStrip } from './game-replay-move-strip';
+import { ReplayPrompt } from './session-coach';
 
 export type GameReplayPlayer = GameHistoryPlayer & {
   readonly sideLabel: string;
@@ -209,7 +210,10 @@ function ReplaySteps(props: GameReplayScreenViewProps): JSX.Element {
 
 function ReplayCoach(props: GameReplayScreenViewProps): JSX.Element {
   return (
-    <Show when={props.review}>
+    <Show
+      when={props.review}
+      fallback={<ReplayPrompt ply={props.ply} total={props.moves.length} />}
+    >
       {(review) => (
         <CoachReviewPanel
           review={review()}

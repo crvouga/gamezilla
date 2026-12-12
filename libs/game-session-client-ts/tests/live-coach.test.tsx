@@ -57,7 +57,7 @@ function remark(line: string, over: Partial<CoachRemark> = {}): CoachRemark {
     topic: line,
     tone: 'guide',
     mood: 'calm',
-    patience: 0,
+    minimumTurns: 0,
     lines: [line],
     ...over,
   };
@@ -67,7 +67,7 @@ function slip(line: string, over: Partial<CoachRemark> = {}): CoachRemark {
   return remark(line, {
     tone: 'critique',
     mood: 'concerned',
-    patience: 1,
+    minimumTurns: 1,
     ...over,
   });
 }
@@ -261,7 +261,7 @@ describe('the coach in a game against a bot', () => {
   test('a danger on the board is said before anything else', async () => {
     const live = await coached(botGame(['a']), {
       dangers: [remark('mind your queen', { mood: 'alarmed' })],
-      remarks: { B: [remark('they slipped', { patience: 1 })] },
+      remarks: { B: [remark('they slipped', { minimumTurns: 1 })] },
     });
     live.play('a', 'b');
     expect(live.line()).toMatchObject({
@@ -272,15 +272,11 @@ describe('the coach in a game against a bot', () => {
 });
 
 describe('a game against a bot whose game has no coach of its own', () => {
-  test('still has a coach at the table, who says whose move it is and offers no hint', async () => {
+  test('leaves public guidance to the board and never offers private hints', async () => {
     const live = await coached(botGame([]), {}, false);
-    expect(live.coach()).toMatchObject({
-      hintable: false,
-      canHint: false,
-      line: { message: 'Your move.', mood: 'calm' },
-    });
+    expect(live.shown()).toBeNull();
     live.to({ ...botGame(['a']), turn: 'black' });
-    expect(live.line()).toMatchObject({ mood: 'thinking' });
+    expect(live.shown()).toBeNull();
     expect(live.asked()).toHaveLength(0);
   });
 

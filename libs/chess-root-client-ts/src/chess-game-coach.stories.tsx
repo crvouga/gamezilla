@@ -23,7 +23,7 @@ const meta: Meta<Args> = {
   args: {
     ...COACHED_GAME_ARGS,
     suggested: null,
-    message: 'Nearly there. Bring out the last of your pieces.',
+    message: 'Which piece still needs a way into the game?',
     move: null,
   },
 };
@@ -33,7 +33,7 @@ type Story = StoryObj<Args>;
 /** A game starts with a hello. */
 export const GameStart: Story = {
   args: {
-    message: "Good to see you. I'll speak up when something matters.",
+    message: 'Which piece could help control the center?',
     move: null,
     mood: 'pleased',
   },
@@ -42,7 +42,7 @@ export const GameStart: Story = {
 /** Most moves need no comment: what to aim for stays up, and nothing is announced. */
 export const Quiet: Story = {
   args: {
-    message: 'Nearly there. Bring out the last of your pieces.',
+    message: 'Which piece still needs a way into the game?',
     move: null,
     mood: 'calm',
     hushed: true,
@@ -66,7 +66,7 @@ export const Chance: Story = {
 /** A move worth praising, with its grade and where the game stands. */
 export const Praise: Story = {
   args: {
-    message: 'Great find. Nothing else I can see comes close.',
+    message: 'Nice find. That was the strongest move here.',
     move: { label: 'Nc3', grade: 'great', score: '+1.4' },
     mood: 'pleased',
   },
@@ -75,7 +75,7 @@ export const Praise: Story = {
 /** A slip: what went wrong, said once. */
 export const Slip: Story = {
   args: {
-    message: 'You were well ahead. That lets them back in.',
+    message: 'What can they take after that move?',
     move: { label: 'Nc3', grade: 'mistake', score: '0.0' },
     mood: 'concerned',
   },
@@ -84,7 +84,7 @@ export const Slip: Story = {
 /** Something urgent, said before the player moves. */
 export const Warning: Story = {
   args: {
-    message: "Careful: they're threatening checkmate. Deal with that first.",
+    message: 'They’re threatening mate. What stops it?',
     move: null,
     mood: 'alarmed',
   },
