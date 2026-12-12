@@ -1,49 +1,63 @@
 import { describe, expect, test } from 'bun:test';
+import type { AccessScope } from '@libs/permissions-shared-ts/access-scope';
+import { decideGrant } from '@libs/permissions-shared-ts/decide-for-actor';
+import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
+import { DEFAULT_PERMISSION_POLICY } from '@libs/permissions-shared-ts/permission-policy';
 
-import { decideJoin } from '@libs/spaces-shared-ts/space-participation-policy';
+const GUEST = { auth: 'anonymous', membership: 'none' } as const;
 
-const base = {
-  visibility: 'public' as const,
-  hostId: 'host-device',
-  hostAccountId: null,
-  hostMemberId: 'host-member',
-  viewerAccountId: null,
-  viewerDeviceId: 'guest-device',
-  viewerMemberId: 'guest-member',
-  hasSpaceUser: false,
-  isFriendOfHost: false,
-};
+function mayJoin(scope?: AccessScope): boolean {
+  return decideGrant({
+    actorId: 'guest-device',
+    policy: DEFAULT_PERMISSION_POLICY,
+    facts: GUEST,
+    key: PERMISSION.spacesJoin,
+    scope,
+  }).allowed;
+}
+
+const outsider = {
+  spacePresence: null,
+  spaceAdmission: { visibility: 'private', listed: false, friendOfHost: false },
+} as const;
 
 describe('guest space join access', () => {
+  test('a guest may join spaces at all', () => {
+    expect(mayJoin()).toBe(true);
+  });
+
   test('a guest with the link may open a public space', () => {
-    expect(decideJoin(base)).toEqual({ allowed: true, reason: 'open' });
+    expect(
+      mayJoin({
+        ...outsider,
+        spaceAdmission: { ...outsider.spaceAdmission, visibility: 'public' },
+      })
+    ).toBe(true);
   });
 
   test('a guest with an ACL row may reopen a private space', () => {
     expect(
-      decideJoin({
-        ...base,
-        visibility: 'private',
-        hasSpaceUser: true,
+      mayJoin({
+        ...outsider,
+        spaceAdmission: { ...outsider.spaceAdmission, listed: true },
       })
-    ).toEqual({ allowed: true, reason: 'already' });
+    ).toBe(true);
   });
 
   test('a guest host may reopen their own private space', () => {
+    expect(mayJoin({ ...outsider, spacePresence: 'host' })).toBe(true);
+  });
+
+  test('a friend of the host may join a private space', () => {
     expect(
-      decideJoin({
-        ...base,
-        visibility: 'private',
-        viewerDeviceId: 'host-device',
-        viewerMemberId: 'host-member',
+      mayJoin({
+        ...outsider,
+        spaceAdmission: { ...outsider.spaceAdmission, friendOfHost: true },
       })
-    ).toEqual({ allowed: true, reason: 'host' });
+    ).toBe(true);
   });
 
   test('a guest without ACL is refused a private space', () => {
-    expect(decideJoin({ ...base, visibility: 'private' })).toEqual({
-      allowed: false,
-      code: 'SPACE_VISIBILITY_DENIED',
-    });
+    expect(mayJoin(outsider)).toBe(false);
   });
 });
