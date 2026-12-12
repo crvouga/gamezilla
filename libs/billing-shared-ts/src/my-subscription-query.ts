@@ -13,7 +13,8 @@ export const mySubscription = defineQuery({
         confirmed_at,
         deleted_at
       FROM billing_subscriptions
-      WHERE account_id = ${account}`);
+      WHERE account_id = ${account}
+      ORDER BY id`);
     return { billing_subscriptions: rows };
   },
 });

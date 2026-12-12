@@ -14,6 +14,7 @@ export const friendships = defineQuery({
         SELECT id, user_low, user_high, created_at, source_request_id, deleted_at
         FROM friends_friendships
         WHERE user_high = ${actor}
+        ORDER BY id
       `),
       ctx.db.query(sql`
         WITH peer_ids AS (
@@ -28,6 +29,7 @@ export const friendships = defineQuery({
         SELECT p.id, p.created_at, p.username, p.username_norm, p.avatar_config, p.username_changed_at, p.account_kind, p.deleted_at
         FROM profile AS p
         INNER JOIN peer_ids AS pid ON pid.id = p.id
+        ORDER BY p.id
       `),
     ]);
     return {
