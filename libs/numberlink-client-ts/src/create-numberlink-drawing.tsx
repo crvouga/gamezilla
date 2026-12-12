@@ -1,5 +1,4 @@
 import {
-  type DrawingMove,
   drawingReachedMatch,
   extendNumberlinkDrawing,
   pathAt,
@@ -116,13 +115,22 @@ function createDrawingStroke(
     releaseBlocked = false;
     drawing.set(action);
   };
-  const applyMove = (
+  const advanceStroke = (
     definition: NumberlinkDefinition,
     current: NumberlinkAction,
-    move: DrawingMove,
     at: Cell,
     index: number
   ): void => {
+    const move = extendNumberlinkDrawing(definition, current, at);
+    if (
+      move.drawing !== current &&
+      ports.finishAtEnd() &&
+      drawingReachedMatch(definition, move.drawing)
+    ) {
+      reset(null);
+      commitIfChanged(ports, move.drawing);
+      return;
+    }
     if (move.outcome === 'blocked') {
       releaseBlocked = true;
       rejection.reject(index);
@@ -149,17 +157,7 @@ function createDrawingStroke(
       return;
     }
     overshot = false;
-    const move = extendNumberlinkDrawing(definition, current, at);
-    if (
-      move.drawing !== current &&
-      ports.finishAtEnd() &&
-      drawingReachedMatch(definition, move.drawing)
-    ) {
-      reset(null);
-      commitIfChanged(ports, move.drawing);
-      return;
-    }
-    applyMove(definition, current, move, at, index);
+    advanceStroke(definition, current, at, index);
   };
   return { reset, extend, releaseBlocked: () => releaseBlocked };
 }
