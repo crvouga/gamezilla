@@ -1,8 +1,13 @@
 import { expect, test } from 'bun:test';
+import { decodeNumberlinkDefinition } from '@libs/numberlink-shared-ts/numberlink-definition';
 import { numberlinkPuzzleContent } from '@libs/numberlink-shared-ts/numberlink-puzzle-content';
 import { fireEvent, within } from '@solidjs/testing-library';
 import { createSignal, flush } from 'solid-js';
-import { editorFixture, playerFixture } from './numberlink-client-fixture';
+import {
+  editorFixture,
+  playerFixture,
+  stubBoardGeometry,
+} from './numberlink-client-fixture';
 
 test('pointer samples preview without persisting and commit one rule-checked opaque action', () => {
   const f = playerFixture();
@@ -102,7 +107,11 @@ test('editor callbacks preserve endpoints on a refused resize and use injected p
   fireEvent.click(f.view.getByRole('button', { name: 'Decrease Columns' }));
   expect(f.definition()).toBe(initial);
   expect(f.view.getByRole('alert').textContent).toContain('Move endpoints');
-  fireEvent.click(f.view.getByRole('button', { name: 'Add pair' }));
+  fireEvent.click(f.view.getByRole('button', { name: 'Board tool' }));
+  fireEvent.click(f.view.getByText('New pair'));
+  fireEvent.click(f.view.getByTestId('numberlink-board-cell-1'));
+  expect(f.definition()).toBe(initial);
+  fireEvent.click(f.view.getByTestId('numberlink-board-cell-4'));
   expect(f.board().pairs.at(-1)?.id).toBe('new-pair-1');
   expect(f.board().pairs.at(-1)?.endpoints).toEqual([
     { x: 1, y: 0 },
@@ -115,8 +124,7 @@ test('editor callbacks preserve endpoints on a refused resize and use injected p
   f.view.unmount();
 });
 
-test('an occupied endpoint placement leaves the draft and the chosen endpoint unchanged', () => {
-  // regression: numberlink-refused-endpoint-changes-target
+test('tapping a number selects its pair and moves only that end on the next tap', () => {
   const f = editorFixture();
   const initial = f.definition();
   fireEvent.click(
@@ -124,19 +132,19 @@ test('an occupied endpoint placement leaves the draft and the chosen endpoint un
   );
   expect(f.definition()).toBe(initial);
   expect(
-    f.view
-      .getByRole('radio', { name: 'First endpoint' })
-      .getAttribute('aria-checked')
+    f.view.getByTestId('numberlink-board-cell-3').getAttribute('aria-current')
   ).toBe('true');
   fireEvent.click(f.view.getByRole('button', { name: 'B1: empty' }));
-  expect(f.board().pairs[0]?.endpoints[0]).toEqual({ x: 1, y: 0 });
+  expect(f.board().pairs[1]?.endpoints[0]).toEqual({ x: 1, y: 0 });
   f.view.unmount();
 });
 
 test('endpoint removal keeps the confirmed identity when incoming content changes the selection', () => {
   // regression: numberlink-removal-follows-changed-selection
   const f = editorFixture();
-  fireEvent.click(f.view.getByRole('button', { name: 'Remove pair' }));
+  fireEvent.click(f.view.getByRole('button', { name: 'Board tool' }));
+  fireEvent.click(f.view.getByText('Erase features'));
+  fireEvent.click(f.view.getByTestId('numberlink-board-cell-0'));
   f.setDefinition(
     JSON.stringify({ ...f.board(), pairs: f.board().pairs.slice(1) })
   );
@@ -149,26 +157,50 @@ test('endpoint removal keeps the confirmed identity when incoming content change
   f.view.unmount();
 });
 
-test('endpoint picker preserves its handles, changes only the chosen endpoint and advances selection', () => {
+test('dragging an endpoint previews its target and only drops onto a free cell', () => {
+  // regression: numberlink-refused-endpoint-changes-target
   const f = editorFixture();
-  const first = f.view.getByTestId('numberlink-move-first');
-  const second = f.view.getByTestId('numberlink-move-second');
-  expect(first.getAttribute('role')).toBe('radio');
-  fireEvent.click(second);
-  expect(second.getAttribute('aria-checked')).toBe('true');
-  fireEvent.click(f.view.getByRole('button', { name: 'B1: empty' }));
-  expect(f.board().pairs[0]?.endpoints).toEqual([
-    { x: 0, y: 0 },
-    { x: 1, y: 0 },
-  ]);
-  expect(f.changes).toHaveLength(1);
-  expect(first.getAttribute('aria-checked')).toBe('true');
-  first.focus();
-  fireEvent.keyDown(first, { key: 'ArrowRight' });
-  expect(document.activeElement).toBe(second);
-  expect(second.getAttribute('aria-checked')).toBe('true');
-  expect(f.changes).toHaveLength(1);
-  f.view.unmount();
+  const root = f.view.getByTestId('numberlink-board');
+  stubBoardGeometry(root, 240);
+  const send = (type: string, cell: number, id = 1) =>
+    fireEvent(
+      root,
+      new PointerEvent(type, {
+        pointerId: id,
+        isPrimary: id === 1,
+        pointerType: 'touch',
+        bubbles: true,
+        button: 0,
+        clientX: 40 + 80 * (cell % 3),
+        clientY: 40 + 80 * Math.floor(cell / 3),
+      })
+    );
+  try {
+    send('pointerdown', 2);
+    send('pointermove', 1);
+    expect(
+      f.view.getByTestId('numberlink-board-cell-1').getAttribute('aria-current')
+    ).toBe('true');
+    send('pointerdown', 4, 2);
+    send('pointerup', 4, 2);
+    send('pointerup', 1);
+    expect(f.changes).toHaveLength(0);
+    send('pointerdown', 2);
+    send('pointerup', 0);
+    expect(f.changes).toHaveLength(0);
+    expect(
+      f.view.getByTestId('numberlink-board-cell-2').getAttribute('aria-current')
+    ).toBe('true');
+    send('pointerdown', 2);
+    send('pointerup', 1);
+    expect(f.changes).toHaveLength(1);
+    expect(f.board().pairs[0]?.endpoints).toEqual([
+      { x: 0, y: 0 },
+      { x: 1, y: 0 },
+    ]);
+  } finally {
+    f.view.unmount();
+  }
 });
 
 test('a follower sees a provisional path, its cancellation, and the saved path independently', () => {
@@ -231,6 +263,69 @@ test('editing an earlier path keeps both SVG cables mounted when their order cha
     expect(path('pair-2')?.getAttribute('points')).toBe(
       '50,150 150,150 250,150'
     );
+  } finally {
+    f.view.unmount();
+  }
+});
+
+test('stepping through read-only snapshots cannot redraw or clear a pipe', () => {
+  const f = playerFixture();
+  try {
+    const empty = f.state();
+    f.pointer('pointerdown', 0);
+    f.pointer('pointerup', 2);
+    const joined = f.state();
+    f.pointer('pointerdown', 0);
+    f.pointer('pointermove', 1);
+    f.setDisabled(true);
+    f.setState(empty);
+    f.pointer('pointerup', 2);
+    for (const snapshot of [joined, empty, joined]) {
+      f.setState(snapshot);
+      const first = f.view.getByTestId('numberlink-board-cell-0');
+      f.pointer('pointerdown', 0);
+      f.pointer('pointerup', 0);
+      fireEvent.click(first);
+      for (const key of ['Enter', 'ArrowRight', 'Delete'])
+        fireEvent.keyDown(first, { key });
+      expect(f.state()).toBe(snapshot);
+      expect(f.board.querySelector('[data-path="pair-1"]') !== null).toBe(
+        snapshot === joined
+      );
+      expect(f.actions).toHaveLength(1);
+    }
+    f.setDisabled(false);
+    f.pointer('pointerdown', 0);
+    f.pointer('pointerup', 0);
+    expect(f.actions).toHaveLength(2);
+    expect(f.board.querySelector('[data-path="pair-1"]')).toBeNull();
+  } finally {
+    f.view.unmount();
+  }
+});
+
+test('pair labels allow an empty draft and require distinct numbers for play', () => {
+  const f = editorFixture();
+  try {
+    const input = f.view.getByRole('textbox', { name: 'Pair label' });
+    expect(input.getAttribute('inputmode')).toBe('numeric');
+    expect(input.getAttribute('maxlength')).toBe('3');
+    const edit = (value: string) => {
+      fireEvent.input(input, { target: { value } });
+      return decodeNumberlinkDefinition(f.definition()).valid;
+    };
+    expect(edit('A')).toBe(false);
+    expect(f.board().pairs[0]?.label).toBe('');
+    expect(edit('2')).toBe(false);
+    expect(edit('1x7')).toBe(true);
+    expect(f.board().pairs[0]?.label).toBe('17');
+    expect(edit('888')).toBe(true);
+    for (const i of [0, 2])
+      expect(
+        f.view
+          .getByTestId('numberlink-board-cell-' + i)
+          .getAttribute('aria-label')
+      ).toContain('endpoint 888');
   } finally {
     f.view.unmount();
   }

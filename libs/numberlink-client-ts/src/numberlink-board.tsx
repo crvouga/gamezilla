@@ -12,14 +12,17 @@ import {
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import type { JSX } from '@solidjs/web';
 import { createMemo } from 'solid-js';
+import { createLayout } from './numberlink-layout';
 
 type NumberlinkBoardProps = Pick<
   PathGridBoardProps,
+  | 'editing'
   | 'disabled'
   | 'selectedCell'
   | 'rejected'
   | 'onActivate'
   | 'onNavigate'
+  | 'traceFocus'
   | 'onCellKey'
   | 'onTraceStart'
   | 'onTraceMove'
@@ -154,29 +157,40 @@ export function NumberlinkBoard(props: NumberlinkBoardProps): JSX.Element {
     () => new Set(connectedPairs(props.definition, props.state)),
     { equals: sameMembers }
   );
+  const tracing = createMemo(() => props.drawingPair);
   const endpoints = createMemo(() =>
     props.definition.pairs.flatMap((pair) =>
       pair.endpoints.map((cell) => ({
         cell: cell.y * props.definition.width + cell.x,
         label: pair.label,
-        tracing: props.drawingPair === pair.id,
+        tracing: tracing() === pair.id,
         tone: pair.color,
         connected: connected().has(pair.id),
       }))
     )
   );
   const lines = createLines(props, connected);
-  const label = createCellLabels(props, connected);
+  const layout = createLayout(
+    () => props.definition,
+    createCellLabels(props, connected)
+  );
   return (
     <PathGridBoard
+      editing={props.editing}
       columns={props.definition.width}
       rows={props.definition.height}
       label={t`Numberlink board`}
-      navigationHint={t`Pinch to zoom. Drag with two fingers to pan. Double-tap to zoom or fit. Use + and − to zoom, or 0 to fit.`}
+      traceHint={
+        props.editing
+          ? t`Activate a tile to use the selected tool.`
+          : t`Drag to trace. Tap a number to clear its pipe. Press Enter to start or finish, arrows to trace, Escape to cancel and Delete to clear.`
+      }
       testId="numberlink-board"
       endpoints={endpoints()}
       lines={lines()}
-      cellLabel={label}
+      cellLabel={layout.cellLabel}
+      terrain={layout.terrain()}
+      traceFocus={props.traceFocus}
       disabled={props.disabled}
       selectedCell={props.selectedCell}
       rejected={props.rejected}
