@@ -11,9 +11,9 @@ import { useUnlock } from '@libs/permissions-client-ts/unlock';
 import {
   useSpaceRoomDispatch,
   useSpaceRoomSelector,
+  useSpaceRoomStatusField,
 } from '@libs/spaces-client-ts/use-space-room-selector';
 import type { Decision } from '@pkgs/permissions-shared-ts/decision';
-import { RoomMetaAttr } from '@pkgs/room-root-client-ts/room-meta';
 import { useSyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-context';
 import {
   useLocalSearchParams,
@@ -443,7 +443,7 @@ export function useDriverPlacement(
   const canPick = useIsPuzzleDriver();
   const roomPuzzleId = useSpaceRoomSelector(PuzzlePlayAttr.puzzleId.from);
   const roomStatus = useSpaceRoomSelector(PuzzlePlayAttr.status.from);
-  const roomSynced = useSpaceRoomSelector(RoomMetaAttr.isSynced.from);
+  const roomSynced = useSpaceRoomStatusField('isSynced');
   const { status: syncStatus } = useSyncEngine();
   const memory = usePuzzleAttemptMemory();
   const roomAttempt = useSpaceRoomSelector(PuzzleResultAttr.attempt.from);

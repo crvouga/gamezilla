@@ -25,7 +25,7 @@ test('authority ingress is measured at application before the next snapshot is d
   try {
     const alice = await rig.connect('alice');
     rig.clock.advance(7);
-    alice.sendSignal(
+    alice.live.send(
       SubmitSimulationInput({
         version: 1,
         epoch: 'race-round-1',
@@ -55,14 +55,14 @@ test('reordered receipts are measured once from their first accepted receipt', a
   const rig = await simulationRoom();
   try {
     const alice = await rig.connect('alice');
-    alice.sendSignal(input(2, 1));
+    alice.live.send(input(2, 1));
     await present(
       rig.transports.get('alice'),
       "rig.transports.get('alice')"
     ).flush();
     rig.clock.advance(7);
-    alice.sendSignal(input(1, 1));
-    alice.sendSignal(input(2, 1));
+    alice.live.send(input(1, 1));
+    alice.live.send(input(2, 1));
     await present(
       rig.transports.get('alice'),
       "rig.transports.get('alice')"
@@ -79,8 +79,8 @@ test('catch-up does not count a later queued input discarded by a higher applied
   const rig = await simulationRoom();
   try {
     const alice = await rig.connect('alice');
-    alice.sendSignal(input(1, 3));
-    alice.sendSignal(input(2, 1));
+    alice.live.send(input(1, 3));
+    alice.live.send(input(2, 1));
     await present(
       rig.transports.get('alice'),
       "rig.transports.get('alice')"
@@ -101,7 +101,7 @@ test.each(['pause', 'epoch'] as const)(
     const rig = await simulationRoom();
     try {
       const alice = await rig.connect('alice');
-      alice.sendSignal(input(1, 2));
+      alice.live.send(input(1, 2));
       await present(
         rig.transports.get('alice'),
         "rig.transports.get('alice')"
@@ -111,7 +111,7 @@ test.each(['pause', 'epoch'] as const)(
         rig.authority.setPaused(true);
         rig.authority.setPaused(false);
       } else rig.authority.resetInputEpoch('race-round-2');
-      alice.sendSignal(
+      alice.live.send(
         input(1, 1, fence === 'epoch' ? 'race-round-2' : 'race-round-1')
       );
       await present(
@@ -140,7 +140,7 @@ test('a failed mechanics tick emits no processing sample and detaches the failed
   const rig = await simulationRoom(simulation);
   try {
     const alice = await rig.connect('alice');
-    alice.sendSignal(input(1, 1));
+    alice.live.send(input(1, 1));
     await present(
       rig.transports.get('alice'),
       "rig.transports.get('alice')"

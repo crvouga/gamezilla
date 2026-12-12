@@ -167,10 +167,10 @@ export async function addLightCyclesPeer(
     dropped: false,
   };
   session.onDispose(
-    room.subscribeSignal((message) => observeProcessed(world, peer, message))
+    room.live.watch((message) => observeProcessed(world, peer, message))
   );
   const syncScreen = () => {
-    const snapshot = room.getSnapshot();
+    const snapshot = room.state.read();
     if (simulationRoomGame(snapshot)?.status !== 'active') {
       peer.connection?.dispose();
       peer.connection = null;
@@ -195,7 +195,7 @@ export async function addLightCyclesPeer(
     });
   };
   syncScreen();
-  session.onDispose(room.subscribe(syncScreen));
+  session.onDispose(room.state.watch(syncScreen));
   session.onDispose(() => peer.connection?.dispose());
   world.peers.set(id, peer);
   return peer;

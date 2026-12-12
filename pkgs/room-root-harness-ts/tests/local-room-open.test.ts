@@ -37,11 +37,11 @@ test('local room commands are available while admission is pending', async () =>
     for (let turn = 0; turn < 100; turn += 1) await Promise.resolve();
     expect(opened).toBe(true);
     const room = await opening;
-    room.dispatch(AddOne({}));
-    expect(readTally(room.getSnapshot())).toBe(1);
+    room.command(AddOne({}));
+    expect(readTally(room.state.read())).toBe(1);
   } finally {
     release?.();
-    (await opening).destroy();
+    (await opening).close();
     transport.destroy();
   }
 });

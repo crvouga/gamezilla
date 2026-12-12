@@ -23,12 +23,9 @@ async function room(audienceCalls?: { count: number }) {
   const storage = new CountingStorage();
   const module = {
     ...gameRoomModule,
-    commands: {
-      ...gameRoomModule.commands,
-      audience: (event: Message) => {
-        if (audienceCalls !== undefined) audienceCalls.count += 1;
-        return gameRoomModule.commands.audience?.(event) ?? null;
-      },
+    audience: (event: Message) => {
+      if (audienceCalls !== undefined) audienceCalls.count += 1;
+      return gameRoomModule.audience?.(event) ?? null;
     },
   };
   const server = new RoomServer<RoomState, Message, Message, string>({
@@ -37,16 +34,16 @@ async function room(audienceCalls?: { count: number }) {
     storage,
     clock: { now: () => 1_000 },
   });
-  await server.hydrateFromStorage();
+  await server.ready;
   const received = new Map<string, unknown[]>();
   for (let index = 0; index < READERS; index += 1) {
     const person = `p${String(index)}`;
     received.set(person, []);
-    server.registerConnection(
-      person,
-      (frame) => received.get(person)?.push(frame),
-      { id: person, clientId: person }
-    );
+    server.attach({
+      id: person,
+      send: (frame) => received.get(person)?.push(frame),
+      actor: { id: person, clientId: person },
+    });
   }
   return { server, storage, received };
 }
@@ -61,11 +58,9 @@ describe('hot-path budgets: operation counts that must not grow', () => {
     storage.reset();
     const commands = 50;
     for (let index = 0; index < commands; index += 1)
-      await server.handleClientMessage(
-        'p0',
-        'p0',
-        command(`c${String(index)}`, AddOne({}))
-      );
+      await server
+        .peer('p0', 'p0')
+        .receive(command(`c${String(index)}`, AddOne({})));
     expect(storage.callsTo('getDedupOutcome')).toBe(commands);
     expect(storage.callsTo('commitCommand')).toBe(commands);
     expect(storage.callsTo('putDedupOutcome')).toBe(0);
@@ -76,11 +71,7 @@ describe('hot-path budgets: operation counts that must not grow', () => {
   test('a refused command costs one verdict read and one verdict write, never a commit', async () => {
     const { server, storage } = await room();
     storage.reset();
-    await server.handleClientMessage(
-      'p0',
-      'p0',
-      command('bad', { not: 'a message' })
-    );
+    await server.peer('p0', 'p0').receive(command('bad', { not: 'a message' }));
     expect(storage.callsTo('getDedupOutcome')).toBe(1);
     expect(storage.callsTo('putDedupOutcome')).toBe(1);
     expect(storage.callsTo('commitCommand')).toBe(0);
@@ -88,7 +79,7 @@ describe('hot-path budgets: operation counts that must not grow', () => {
 
   test('a commit is serialized once and one frame object reaches every reader', async () => {
     const { server, received } = await room();
-    await server.handleClientMessage('p0', 'p0', command('shared', AddOne({})));
+    await server.peer('p0', 'p0').receive(command('shared', AddOne({})));
     const committed = [...received.values()].map(committedFrameOf);
     expect(new Set(committed).size).toBe(1);
     expect(committed[0]).toBeDefined();
@@ -99,14 +90,12 @@ describe('hot-path budgets: reads and fan-out that must not grow', () => {
   test('a sync request reads at most one page however long the log is', async () => {
     const { server, storage } = await room();
     for (let index = 0; index < MAX_WELCOME_ENTRIES_PER_FRAME + 5; index += 1)
-      await server.handleClientMessage(
-        'p0',
-        'p0',
-        command(`c${String(index)}`, AddOne({}))
-      );
+      await server
+        .peer('p0', 'p0')
+        .receive(command(`c${String(index)}`, AddOne({})));
     storage.reset();
     for (let repeat = 0; repeat < 10; repeat += 1)
-      await server.handleClientMessage('p1', 'p1', {
+      await server.peer('p1', 'p1').receive({
         v: WIRE_VERSION,
         kind: ROOM_WIRE_KIND.sync,
         fromSeq: 0,
@@ -120,13 +109,11 @@ describe('hot-path budgets: reads and fan-out that must not grow', () => {
   test('the audience is computed once per event across all readers', async () => {
     const calls = { count: 0 };
     const { server } = await room(calls);
-    await server.handleClientMessage('p0', 'p0', command('warm', AddOne({})));
+    await server.peer('p0', 'p0').receive(command('warm', AddOne({})));
     calls.count = 0;
-    await server.handleClientMessage(
-      'p0',
-      'p0',
-      command('secret', SealNote({ to: 'p3', text: 'for p3 only' }))
-    );
+    await server
+      .peer('p0', 'p0')
+      .receive(command('secret', SealNote({ to: 'p3', text: 'for p3 only' })));
     expect(calls.count).toBe(1);
   });
 });
