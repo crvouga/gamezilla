@@ -279,11 +279,12 @@ export function toggleExchange(candidate: Candidate): Candidate {
 }
 
 export function candidateProposal(candidate: Candidate): string | null {
+  if (candidate.blankAt !== null) return null;
   if (candidate.exchange !== null)
     return candidate.exchange.length === 0
       ? null
       : formatProposal({ kind: 'exchange', tiles: candidate.exchange });
-  if (candidate.placed.length === 0 || candidate.blankAt !== null) return null;
+  if (candidate.placed.length === 0) return null;
   return formatProposal({ kind: 'place', tiles: candidate.placed });
 }
 

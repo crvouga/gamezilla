@@ -126,6 +126,16 @@ describe('the blank chooser', () => {
     expect(restoredAssignment.blankAt).toBeNull();
     expect(candidateProposal(restoredAssignment)).toBe('play:h8=98O');
   });
+  test('undoing a blank assignment during an exchange blocks confirmation', () => {
+    const assigned = assignBlank(placeOn([h8], [98]), 'O');
+    const exchanging = pressTile(toggleExchange(assigned), 11);
+    expect(candidateProposal(exchanging)).toBe('swap:11');
+
+    const pending = undoEdit(undoEdit(exchanging));
+    expect(pending.blankAt).toBe(h8);
+    expect(pending.exchange).toEqual([11]);
+    expect(candidateProposal(pending)).toBeNull();
+  });
 });
 
 test('a rack drop swaps only held tiles and leaves the draft and its history intact', () => {
