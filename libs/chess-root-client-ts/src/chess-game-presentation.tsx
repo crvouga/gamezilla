@@ -4,6 +4,7 @@ import {
   chessBoardLookProps,
   useChessBoardLook,
 } from '@libs/chess-puzzle-client-ts/chess-board-preferences';
+import { ChessStudy } from '@libs/chess-puzzle-client-ts/chess-puzzles-client';
 import type { GameClientPresentation } from '@libs/game-menu-client-ts/game-client';
 import { t } from '@lingui/core/macro';
 import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
@@ -111,6 +112,7 @@ export function ChessGameBoard(
   );
 }
 export const chessPresentation: GameClientPresentation = {
+  Study: ChessStudy,
   canFlip: true,
   cues: 'board-owned',
   name: () => t`chess`,

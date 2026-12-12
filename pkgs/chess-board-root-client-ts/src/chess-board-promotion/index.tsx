@@ -201,6 +201,29 @@ function PromotionStack(props: PromotionStackProps): JSX.Element {
   );
 }
 
+function requireFreshPress(el: HTMLDivElement): void {
+  let pressed = false;
+  el.addEventListener('pointerdown', (e) => {
+    pressed = true;
+    e.stopPropagation();
+  });
+  el.addEventListener('pointercancel', () => {
+    pressed = false;
+  });
+  el.addEventListener(
+    'click',
+    (e) => {
+      if (!pressed && e.detail > 0) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+      pressed = false;
+    },
+    true
+  );
+  el.addEventListener('contextmenu', (e) => e.preventDefault());
+}
+
 /** Promotion picker stacked on the destination file. */
 export function ChessBoardPromotion(
   props: ChessBoardPromotionProps
@@ -218,10 +241,7 @@ export function ChessBoardPromotion(
       style={{ 'background-color': props.theme.promotion.backdrop }}
       data-component="ChessBoardPromotion"
       role="presentation"
-      ref={(el) => {
-        el.addEventListener('pointerdown', (e) => e.stopPropagation());
-        el.addEventListener('contextmenu', (e) => e.preventDefault());
-      }}
+      ref={requireFreshPress}
       onClick={() => props.onCancel()}
       onKeyDown={(e) => {
         e.stopPropagation();

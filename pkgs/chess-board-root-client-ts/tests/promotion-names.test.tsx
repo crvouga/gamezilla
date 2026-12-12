@@ -47,3 +47,25 @@ test('promotion arrows wrap in visual order without committing a move', () => {
     board.unmount();
   }
 });
+
+test('the touch that opens promotion cannot also choose a piece', () => {
+  const board = mountBoard({ fen: '7k/P7/8/8/8/8/8/7K w - - 0 1' });
+  try {
+    for (const square of ['a7', 'a8'] as const) {
+      board.down({ square });
+      board.up({ square });
+    }
+    const queen = screen.getByRole('button', { name: 'Queen' });
+    fireEvent.click(queen, { detail: 1 });
+    expect(board.moves).toEqual([]);
+    const knight = screen.getByRole('button', { name: 'Knight' });
+    fireEvent.pointerDown(knight);
+    fireEvent.pointerUp(knight);
+    fireEvent.click(knight, { detail: 1 });
+    expect(
+      screen.getByRole('button', { name: 'a8, White knight' })
+    ).toBeTruthy();
+  } finally {
+    board.unmount();
+  }
+});

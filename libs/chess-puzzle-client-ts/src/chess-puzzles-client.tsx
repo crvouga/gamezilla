@@ -16,6 +16,10 @@ import { requireTwoPlayerSide } from '@pkgs/turn-game-shared-ts/game-rules';
 import type { JSX } from '@solidjs/web';
 import { chessCatalogueCopy } from './chess-catalogue-copy';
 
+export const ChessStudy = deferredComponent(
+  () => import('./chess-study'),
+  'ChessStudy'
+);
 const ChessPuzzleBoard = deferredComponent(
   () => import('./chess-puzzle-board'),
   'ChessPuzzleBoard'
@@ -42,6 +46,7 @@ function ChessPuzzleCompanion(props: {
 }
 
 export const chessPuzzlesClient: GamePuzzlesClient = {
+  Study: ChessStudy,
   Board: ChessPuzzleBoard,
   boardSizing: 'width',
   coach: (attempt) =>

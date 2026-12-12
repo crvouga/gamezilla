@@ -147,12 +147,12 @@ export class BoardPointer {
     this.startPress(e, { pointerId: e.pointerId, button: 'primary', touch });
     const square = this.squareOf(e);
     this.args.session.down(square, e.clientX, e.clientY, e.pointerType);
-    flush();
     if (square !== null) {
       this.args.setCursor(square);
       this.focusSquare(square, touch);
     }
     if (this.args.session.state().kind === 'drag') {
+      flush();
       this.beginDrag(e, touch);
       this.followDrag(e);
     }
@@ -279,6 +279,7 @@ export class BoardPointer {
   }
 
   private releaseDrag(moved: boolean, box: BoardBox): void {
+    if (this.args.drag.element() === null) return;
     const el = this.args.drag.end(box);
     this.args.hover.hide();
     this.host?.classList.remove(this.args.dragActiveClass);

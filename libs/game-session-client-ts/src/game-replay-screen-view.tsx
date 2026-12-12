@@ -49,6 +49,7 @@ export type GameReplayMove = {
 };
 
 export type GameReplayScreenViewProps = {
+  readonly onStudy?: (() => void) | undefined;
   /** Everyone who played, in seat order. */
   readonly players: readonly GameReplayPlayer[];
   /** The viewer's result; `null` when they did not play. */
@@ -198,6 +199,13 @@ function ReplaySteps(props: GameReplayScreenViewProps): JSX.Element {
           last: 'game-history-review-last',
         }}
       />
+      <Show when={props.onStudy}>
+        <Button
+          size="sm"
+          title={<Trans>Practice</Trans>}
+          onClick={props.onStudy}
+        />
+      </Show>
       <CoachReviewCommands
         review={props.review}
         ply={props.ply}

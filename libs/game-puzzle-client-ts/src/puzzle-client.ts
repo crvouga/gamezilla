@@ -2,7 +2,10 @@ import type { PuzzleCompletion } from '@libs/game-puzzle-shared-ts/completion';
 import type { HintStage } from '@libs/game-puzzle-shared-ts/hint-stage';
 import type { SolveStatus } from '@libs/game-puzzle-shared-ts/solve-status';
 import type { CoachMood } from '@pkgs/turn-game-shared-ts/game-coach';
-import type { GameBoardProps } from '@pkgs/turn-game-shared-ts/game-presentation';
+import type {
+  GameBoardProps,
+  GameStudyProps,
+} from '@pkgs/turn-game-shared-ts/game-presentation';
 import type { PuzzleMarks } from '@pkgs/turn-game-shared-ts/game-puzzles';
 import type { GameSide } from '@pkgs/turn-game-shared-ts/game-rules';
 import type { JSX } from '@solidjs/web';
@@ -86,6 +89,7 @@ export type PuzzleFeedback = {
 };
 
 export type GamePuzzlesClient = {
+  readonly Study?: (props: GameStudyProps) => JSX.Element;
   readonly boardSizing?: 'fit' | 'width' | undefined;
   readonly Board: (props: PuzzleBoardProps) => JSX.Element;
   readonly coach?: (attempt: PuzzleAttempt) => PuzzleCoachLine | null;
