@@ -136,8 +136,9 @@
 .activity {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   flex: 0 1 auto;
-  min-width: 0;
+  min-width: var(--ui-control-size-md);
   min-height: var(--ui-control-size-md);
   padding: var(--ui-space-sm);
   border: 0;

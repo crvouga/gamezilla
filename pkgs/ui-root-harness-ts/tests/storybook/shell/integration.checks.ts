@@ -183,10 +183,17 @@ test('storybook integration: a focused Minimize button keeps the choosing headin
 const hostActions = [
   'Space settings',
   'People in this space',
+  'Space activity',
   'Minimize space',
   'Stop space',
 ];
-const guestActions = ['People in this space', 'Minimize space', 'Leave space'];
+const guestActions = [
+  'Space settings',
+  'People in this space',
+  'Space activity',
+  'Minimize space',
+  'Leave space',
+];
 
 async function expectSpaceActions(
   page: Page,
