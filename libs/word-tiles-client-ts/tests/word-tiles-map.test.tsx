@@ -49,6 +49,8 @@ function renderMatch() {
   ));
 }
 
+// regression: word-tiles-map-fine-target-detour
+// regression: word-tiles-board-tools-focus-after-locator
 test('fifteen-column CAT/TOE board reaches a remote intersection by keyboard without consuming a selected tile', () => {
   const view = renderMatch();
   const rack = view.getByTestId('board-fixture-rack-11');
@@ -71,8 +73,44 @@ test('fifteen-column CAT/TOE board reaches a remote intersection by keyboard wit
   expect(document.activeElement).toBe(
     view.getByTestId('board-fixture-cell-o15')
   );
+  expect(view.queryByRole('dialog')).toBeNull();
+  fireEvent.keyDown(view.getByTestId('board-fixture-cell-o15'), {
+    key: 'Escape',
+  });
+  expect(document.activeElement).toBe(
+    view.getByTestId('board-fixture-cell-o15')
+  );
   expect(rack.getAttribute('aria-pressed')).toBe('true');
   expect(
     view.getByTestId('board-fixture-cell-o15').getAttribute('data-state')
   ).toBe('empty');
+});
+
+// regression: word-tiles-map-label-in-name
+// regression: word-tiles-region-purpose-hidden
+// regression: word-tiles-overview-unreadable-context
+test('the scrollable phone board names each destination and shows its coordinates without a map', () => {
+  const view = renderMatch();
+  const viewport = view.getByRole('region', { name: 'Scrollable word board' });
+  const board = view.getByRole('group', {
+    name: 'Word board, fifteen columns and fifteen rows',
+  });
+  expect(viewport.contains(board)).toBe(true);
+  expect(board.querySelectorAll('[data-cell]')).toHaveLength(225);
+  expect(board.querySelectorAll('[data-axis="column"]')).toHaveLength(15);
+  expect(board.querySelectorAll('[data-axis="row"]')).toHaveLength(15);
+  for (const cell of board.querySelectorAll('[data-cell]')) {
+    const label = cell.getAttribute('aria-label') ?? '';
+    expect(label).toContain(
+      cell.getAttribute('data-cell') ?? 'missing coordinate'
+    );
+    const visible = cell.textContent?.trim();
+    if (visible) expect(label).toContain(visible);
+  }
+  const center = view.getByTestId('board-fixture-cell-h8');
+  center.focus();
+  fireEvent.keyDown(center, { key: 'Home', ctrlKey: true });
+  expect(
+    view.getByTestId('board-fixture-square-details').textContent
+  ).toContain('a1');
 });

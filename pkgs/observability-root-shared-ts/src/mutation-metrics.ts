@@ -1,13 +1,13 @@
 import type { MetricContract } from './metric-contract';
 import { createMetric } from './metric-contract';
 
-export const MUTATION_REPLAY_OUTCOMES = [
+const MUTATION_REPLAY_OUTCOMES = [
   'applied',
   'duplicate',
   'rejected',
   'failed',
 ] as const;
-export type MutationReplayOutcome = (typeof MUTATION_REPLAY_OUTCOMES)[number];
+type MutationReplayOutcome = (typeof MUTATION_REPLAY_OUTCOMES)[number];
 
 export const MUTATION_REPLAYS_METRIC: MetricContract = {
   name: 'sync.mutation.replays',

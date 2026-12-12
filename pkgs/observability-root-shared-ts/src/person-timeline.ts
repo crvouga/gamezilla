@@ -17,7 +17,7 @@ import type { TimelineKind, TimelineRow } from './person-types';
 export const DEFAULT_SLOW_MS = 1_000;
 export const DEFAULT_ROW_CAP = 60;
 
-export type TimelineGap = { readonly elided: number };
+type TimelineGap = { readonly elided: number };
 export type TimelineEntry = TimelineRow | TimelineGap;
 
 type Described = {

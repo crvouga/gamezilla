@@ -150,6 +150,11 @@ function dropTarget(
   return undefined;
 }
 
+function tapRackTile(tile: HTMLElement, p: Contact): void {
+  const target = tile.ownerDocument.elementFromPoint(p.x, p.y);
+  if (rackTileAt(target) === tile) tile.click();
+}
+
 function startRackDrag(
   rack: HTMLElement,
   event: PointerEvent,
@@ -158,13 +163,15 @@ function startRackDrag(
 ): RackInteraction | undefined {
   const tile = rackTileAt(event.target);
   const binding = placement();
-  if (
-    !tile ||
-    !binding ||
-    tile.dataset['placed'] === 'true' ||
-    tile.getAttribute('aria-disabled') === 'true'
-  )
+  if (!tile || !binding || tile.getAttribute('aria-disabled') === 'true')
     return undefined;
+  if (tile.dataset['placed'] === 'true')
+    return {
+      tap: (p) => tapRackTile(tile, p),
+      move: () => undefined,
+      release: () => undefined,
+      cancel: () => undefined,
+    };
   const id = tile.dataset['rackTile'];
   if (!id) return undefined;
   const face = createRackFace(rack.ownerDocument, rack, tile);
@@ -175,6 +182,7 @@ function startRackDrag(
     face.remove();
   };
   return {
+    tap: (p) => tapRackTile(tile, p),
     move(p) {
       const next = dropTarget(rack, tile, binding, p);
       face.follow(p);

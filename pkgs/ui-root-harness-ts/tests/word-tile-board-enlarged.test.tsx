@@ -7,6 +7,7 @@ import { fireEvent } from '@solidjs/testing-library';
 import { createSignal } from 'solid-js';
 import { renderUi as render } from './render';
 
+// regression: word-tiles-enlarged-coordinate-retention
 test('keyboard placement retains focus on the chosen coordinate', () => {
   const [placed, setPlaced] = createSignal('');
   const cells = (): WordTileBoardCell[] => {
@@ -41,7 +42,15 @@ test('keyboard placement retains focus on the chosen coordinate', () => {
   const target = view.getByTestId('placement-cell-i8');
   expect(document.activeElement).toBe(target);
   fireEvent.click(target);
-  expect(target.getAttribute('data-state')).toBe('tentative');
-  expect(center.textContent).toBe('★');
   expect(document.activeElement).toBe(target);
+  expect(target.getAttribute('data-state')).toBe('tentative');
+  fireEvent.keyDown(target, { key: 'End', ctrlKey: true });
+  const corner = view.getByTestId('placement-cell-o15');
+  expect(document.activeElement).toBe(corner);
+  expect(view.getByTestId('placement-cell-i8').getAttribute('data-state')).toBe(
+    'tentative'
+  );
+  fireEvent.keyDown(corner, { key: 'Home', ctrlKey: true });
+  expect(document.activeElement).toBe(view.getByTestId('placement-cell-a1'));
+  expect(center.textContent).toBe('★');
 });

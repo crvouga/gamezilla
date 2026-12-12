@@ -14,8 +14,8 @@ import { ReproducibleError } from './reproducible-error';
 
 const TRACER_NAME = '@pkgs/observability';
 
-export type DisposableSpan = Span & Disposable;
-export type StartSpanOptions = Omit<SpanOptions, 'attributes'>;
+type DisposableSpan = Span & Disposable;
+type StartSpanOptions = Omit<SpanOptions, 'attributes'>;
 
 export function startSpan(
   name: string,
@@ -63,7 +63,7 @@ export async function withSpan<T>(
   );
 }
 
-export type AsyncFlushScope = DisposableSpan & AsyncDisposable;
+type AsyncFlushScope = DisposableSpan & AsyncDisposable;
 
 export function startFlushScope(
   name: string,

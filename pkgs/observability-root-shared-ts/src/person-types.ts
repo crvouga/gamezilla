@@ -113,7 +113,7 @@ export type SeenAt = {
   readonly userId: string;
 };
 
-export type PersonStatus =
+type PersonStatus =
   | 'trouble'
   | 'activity'
   | 'quiet'

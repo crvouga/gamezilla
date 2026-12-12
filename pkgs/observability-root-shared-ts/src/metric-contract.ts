@@ -1,12 +1,12 @@
 import { metrics } from '@opentelemetry/api';
 import { ATTR } from './attributes';
 
-export type StateCell<Value> = {
+type StateCell<Value> = {
   readonly read: () => Value;
   readonly write: (next: Value) => void;
 };
 
-export function stateCell<Value>(initial: Value): StateCell<Value> {
+function stateCell<Value>(initial: Value): StateCell<Value> {
   let current = initial;
   return {
     read: () => current,
@@ -149,7 +149,7 @@ export const SYNC_PERFORMANCE_TARGETS = [
   { id: 'delivery-tail', stage: 'delivery', ms: 500, share: 0.99 },
 ] as const;
 
-export const SYNC_PERFORMANCE_STAGES = [
+const SYNC_PERFORMANCE_STAGES = [
   'local-write',
   'read',
   'write',
@@ -174,7 +174,7 @@ export const SYNC_PERFORMANCE_STAGES = [
 ] as const;
 export type SyncPerformanceStage = (typeof SYNC_PERFORMANCE_STAGES)[number];
 
-export const SYNC_COHORTS = [
+const SYNC_COHORTS = [
   'foreground',
   'background',
   'synthetic',
@@ -199,7 +199,7 @@ const NO_MEASUREMENT: SyncMeasurement = Object.assign(() => undefined, {
   discard: () => undefined,
 });
 
-export function startSyncMeasurement(args: {
+function startSyncMeasurement(args: {
   readonly stage: SyncPerformanceStage;
   readonly cohort: SyncCohort;
   readonly now: () => number;
