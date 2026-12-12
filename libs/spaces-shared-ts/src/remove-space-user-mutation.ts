@@ -8,9 +8,9 @@ import {
   getSpaceHost,
   hostMemberId,
   memberId,
-  requireSpacePermission,
   spaceIdArgs,
 } from './space-mutation-helpers';
+import { requireSpacePermission } from './space-permission';
 import { removeSpaceRoomMember } from './space-withdrawal';
 export const removeSpaceUserMutation = defineMutation({
   name: 'removeSpaceUser',
