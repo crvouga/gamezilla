@@ -111,4 +111,29 @@ describe('definitions and publication', () => {
       'unsolvable'
     );
   });
+
+  test('a hint plays the placement that reaches the target, and none once it is reached', () => {
+    for (const puzzle of WORD_TILES_STARTER.puzzles) {
+      const initial = rules.initial(puzzle.definition);
+      if (!initial.accepted) throw new Error(puzzle.id);
+      const action = wordTilesPuzzleContent.hint?.(
+        puzzle.definition,
+        initial.state
+      );
+      if (action === null || action === undefined) throw new Error(puzzle.id);
+      const played = rules.apply(puzzle.definition, initial.state, action);
+      if (!played.accepted) throw new Error(puzzle.id);
+      expect(rules.complete(puzzle.definition, played.state)).toBe(true);
+      expect(
+        wordTilesPuzzleContent.hint?.(puzzle.definition, played.state)
+      ).toBeNull();
+    }
+  });
+
+  test('no hint is offered when the target cannot be reached', () => {
+    const impossible = definition(EMPTY_BOARD, 'QZ', 500);
+    const initial = rules.initial(impossible);
+    if (!initial.accepted) throw new Error('definition refused');
+    expect(wordTilesPuzzleContent.hint?.(impossible, initial.state)).toBeNull();
+  });
 });
