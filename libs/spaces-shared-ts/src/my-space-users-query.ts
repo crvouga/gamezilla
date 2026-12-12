@@ -23,6 +23,7 @@ export const mySpaceUsers = defineQuery({
         SELECT space_id FROM spaces_users WHERE user_id = ${actor}
       ) AS mine
       JOIN spaces_users AS su ON su.space_id = mine.space_id
+      ORDER BY su.id
 `);
     return { spaces_users: rows };
   },

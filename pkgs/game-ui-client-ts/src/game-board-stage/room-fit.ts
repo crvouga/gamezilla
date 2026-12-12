@@ -19,11 +19,14 @@ export function boardRoomLimit(room: {
   if (room.boardWidth <= 0 || room.boardHeight <= 0) return undefined;
   const tall = room.height - room.chrome;
   const spare = tall - room.boardHeight;
-  if (spare >= 0 && spare < FILLED_WITHIN)
+  if (spare >= 0 && spare < FILLED_WITHIN) {
+    const leftOver =
+      room.boardHeight <= room.boardWidth ? Math.floor(spare) : 0;
     return Math.max(
       room.smallest ?? SMALLEST_BOARD,
-      Math.min(Math.floor(room.width), Math.ceil(room.boardWidth))
+      Math.min(Math.floor(room.width), Math.ceil(room.boardWidth) + leftOver)
     );
+  }
   const fitted = Math.floor((tall * room.boardWidth) / room.boardHeight);
   return Math.max(
     room.smallest ?? SMALLEST_BOARD,

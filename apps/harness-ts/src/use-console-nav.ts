@@ -14,7 +14,7 @@ import {
   writeConsoleNavUrl,
 } from './console-nav-real';
 
-export type UseConsoleNavResult = {
+type UseConsoleNavResult = {
   readonly state: ConsoleNavState;
   readonly patch: (
     partial: ConsoleNavPatch,

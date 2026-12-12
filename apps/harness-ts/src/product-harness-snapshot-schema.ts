@@ -41,18 +41,18 @@ const productHarnessSnapshotManifestLegacyShared = {
   }),
 } as const;
 
-export const productHarnessSnapshotManifestV1Schema = z.object({
+const productHarnessSnapshotManifestV1Schema = z.object({
   version: z.literal(1),
   ...productHarnessSnapshotManifestLegacyShared,
 });
 
-export const productHarnessSnapshotManifestV2Schema = z.object({
+const productHarnessSnapshotManifestV2Schema = z.object({
   version: z.literal(2),
   localSchemaVersion: z.number().int(),
   ...productHarnessSnapshotManifestLegacyShared,
 });
 
-export const productHarnessSnapshotManifestV3Schema = z.object({
+const productHarnessSnapshotManifestV3Schema = z.object({
   version: z.literal(3),
   localSchemaVersion: z.number().int(),
   ...productHarnessSnapshotManifestLegacyShared,
@@ -137,15 +137,6 @@ export const productHarnessClientKvDumpSchema = z.record(
 
 export type ProductHarnessSnapshotIndex = z.infer<
   typeof productHarnessSnapshotIndexSchema
->;
-export type ProductHarnessMockingbirdSqliteDump = z.infer<
-  typeof productHarnessMockingbirdSqliteDumpSchema
->;
-export type ProductHarnessMockingbirdPostgresDump = z.infer<
-  typeof productHarnessMockingbirdPostgresDumpSchema
->;
-export type ProductHarnessSnapshotManifestParsed = z.infer<
-  typeof productHarnessSnapshotManifestSchema
 >;
 
 export function parseJsonWithSchema<T>(
