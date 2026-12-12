@@ -457,9 +457,7 @@ test('describePrSelection emits a visible warning when structural tasks are defe
     { path: 'turbo.json', deleted: false },
   ]);
   expect(lines.some((line) => line.startsWith('::warning::'))).toBe(true);
-  expect(
-    lines.some((line) => line.includes('Verify Merge Queue / verify-full.yml'))
-  ).toBe(true);
+  expect(lines.some((line) => line.includes('nightly stage'))).toBe(true);
 });
 
 test('workspace-only lock edits reach owners and dependents without unrelated packages', () => {
