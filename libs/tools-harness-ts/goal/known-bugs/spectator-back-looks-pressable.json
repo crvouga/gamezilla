@@ -1,0 +1,4 @@
+{
+  "summary": "A person watching another device saw a pressable Back that silently did nothing (issue 2162). The space bar now shows Back disabled while a screen's own Back cannot act for a follower.",
+  "regressionTest": "libs/spaces-client-ts/tests/space-device-control-bar.test.tsx"
+}
