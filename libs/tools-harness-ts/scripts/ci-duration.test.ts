@@ -167,3 +167,15 @@ test('a diagnostic cannot substitute for the scheduled Nightly and all-red histo
     durationReport('Verify Nightly', [nightly, diagnostic], now).violations
   ).toEqual(['Verify Nightly first-attempt success rate below 99%']);
 });
+
+test('a PR killed at its command deadline is a missed verdict', () => {
+  const report = durationReport(
+    'Verify PR',
+    [run('failure', 115), run('failure', 116)],
+    now
+  );
+  expect(report.lines.join('\n')).toContain('50.00% (1/2');
+  expect(report.violations).toContain(
+    'Verify PR first-attempt verdict rate below 99%'
+  );
+});
