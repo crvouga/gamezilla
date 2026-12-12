@@ -63,7 +63,15 @@ export const InvitationOut: Story = {
 };
 
 /** A guest's own seat: the one thing they may do with it is leave. */
-export const GuestOwnSeat: Story = { args: FRAME_GUEST };
+export const GuestOwnSeat: Story = {
+  args: { ...FRAME_GUEST, place: { screen: 'seat', side: 'black' } },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(
+      await canvas.findByTestId('game-session-black-release')
+    ).toBeVisible();
+  },
+};
 
 /** A member at an open seat: sitting is their one choice. */
 export const MemberSits: Story = {
