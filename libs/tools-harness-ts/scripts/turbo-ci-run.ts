@@ -3,6 +3,8 @@ import { availableParallelism } from 'node:os';
 import { join } from 'node:path';
 import { TURBO_API, TURBO_TEAM } from '@libs/secrets-shared-ts/turbo-token';
 import { killOrphanEsbuildServices } from '@pkgs/dev-owner-server-ts/kill-orphan-esbuild';
+import { memoryBudget } from '@pkgs/os-server-ts/memory-budget';
+import { memoryWorkerCeiling } from '@pkgs/os-server-ts/test-concurrency';
 import { captureAudit } from './audit-snapshot';
 import { ciStageTasks, deploymentTasks } from './ci-stage';
 import {
@@ -89,9 +91,10 @@ export function hasRemoteCreds(env: NodeJS.ProcessEnv): boolean {
 
 export function defaultVerifyConcurrency(
   cpus: number,
-  slots: number = solverSlots(process.env, cpus)
+  slots: number = solverSlots(process.env, cpus),
+  budgetBytes: number = memoryBudget()
 ): number {
-  return Math.max(1, cpus - slots);
+  return Math.min(Math.max(1, cpus - slots), memoryWorkerCeiling(budgetBytes));
 }
 
 function resolveConcurrency(): string {

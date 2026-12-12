@@ -2,7 +2,7 @@
   "$schema": "https://v2-11-3.turborepo.dev/schema.json",
   "ui": "tui",
   "agentGuidance": false,
-  "concurrency": "100%",
+  "concurrency": "25%",
   "remoteCache": {
     "apiUrl": "https://api.vercel.com",
     "teamSlug": "crvougas-projects"

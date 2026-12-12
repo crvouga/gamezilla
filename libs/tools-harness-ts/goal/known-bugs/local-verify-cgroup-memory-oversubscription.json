@@ -1,0 +1,4 @@
+{
+  "summary": "Local spec and turbo concurrency were sized from whole-machine RAM, so an agent confined to an ~18 GB cgroup on a 64 GB host started 14-16 bun test workers (~1.3 GB each) and ran into its memory.high throttle and OOM kills. Size workers from the smallest of process.constrainedMemory(), the enclosing cgroup v2 memory.high/memory.max and physical RAM.",
+  "regressionTest": "libs/tools-harness-ts/scripts/turbo-ci-run.test.ts"
+}
