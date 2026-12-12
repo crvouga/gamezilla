@@ -190,8 +190,7 @@ jobs:
 
           async function availableWidth(width) {
             if (width !== 12) return width;
-            // Leave four hosted slots for release and verdict jobs. Only expand
-            // when the API confirms only this PR and its companion scope check are active.
+            // Leave four slots for release, monitoring and verdict jobs.
             const since = encodeURIComponent('>=' + new Date(Date.now() - 3600000).toISOString().slice(0, 19) + 'Z');
             const pages = await Promise.all(['queued', 'in_progress'].map(async status => {
               const path = 'actions/runs?status=' + status + '&created=' + since + '&per_page=20';
@@ -199,11 +198,19 @@ jobs:
               if (page.total_count !== page.workflow_runs.length) throw new Error('Incomplete demand data');
               return page.workflow_runs;
             }));
-            const runs = pages.flat().filter(run =>
-              run.path !== '.github/workflows/factory-scope.yml' || run.head_sha !== PR_HEAD
-            );
+            const runs = pages.flat();
             const own = run => String(run.id) === process.env.GITHUB_RUN_ID;
-            return runs.some(own) && runs.every(own) ? 16 : width;
+            if (!runs.some(own)) return width;
+            const slots = new Map([
+              ['.github/workflows/factory-scope.yml', 1],
+              ['.github/workflows/deploy.yml', 2],
+              ['.github/workflows/ci-watchdog.yml', 1],
+              ['.github/workflows/ci-failure-issues.yml', 1],
+            ]);
+            const occupied = runs.filter(run => !own(run)).reduce(
+              (sum, run) => sum + (slots.get(run.path) ?? Infinity), 0
+            );
+            return occupied <= 4 ? 16 : width;
           }
 
           // Only the runner count uses the push delta. The gate below always
