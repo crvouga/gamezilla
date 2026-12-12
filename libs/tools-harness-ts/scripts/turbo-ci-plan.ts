@@ -139,28 +139,29 @@ function runnerLoad(task: DryRunTask, cost: number): number {
   return cost * (1 + extraWorkers / 4);
 }
 
+function usesWebBuild(task: DryRunTask): boolean {
+  return (
+    Array.isArray(task.dependencies) &&
+    task.dependencies.includes('@apps/product-ts#build')
+  );
+}
+
 function runnerForTask(loads: readonly number[]) {
-  let buildRunner: number | undefined;
   const paired = new Map<string, number>();
   return (task: DryRunTask, assigned?: Set<number>): number => {
-    if (
-      !Array.isArray(task.dependencies) ||
-      !task.dependencies.includes('@apps/product-ts#build')
-    ) {
-      const [pkg, kind] = task.taskId.split('#');
-      if (!pkg || (kind !== 'tc' && kind !== 'test'))
-        return lightestBucketIndex(loads, assigned);
-      const sibling = paired.get(pkg);
-      const weights = loads.map((load, i) =>
-        i === sibling ? load + 30 : load
-      );
-      const runner = lightestBucketIndex(weights, assigned);
-      paired.set(pkg, runner);
-      return runner;
-    }
-    buildRunner ??= lightestBucketIndex(loads, assigned);
-    return buildRunner;
+    const [pkg, kind] = task.taskId.split('#');
+    if (!pkg || (kind !== 'tc' && kind !== 'test'))
+      return lightestBucketIndex(loads, assigned);
+    const sibling = paired.get(pkg);
+    const weights = loads.map((load, i) => (i === sibling ? load + 30 : load));
+    const runner = lightestBucketIndex(weights, assigned);
+    paired.set(pkg, runner);
+    return runner;
   };
+}
+
+function reservesSuiteSlot(task: DryRunTask): boolean {
+  return task.taskId === '@apps/product-ts#tc' || usesWebBuild(task);
 }
 
 function balancedRunner(loads: readonly number[]) {
@@ -176,7 +177,7 @@ function balancedRunner(loads: readonly number[]) {
     else if (task.taskId.endsWith('-client-ts#tc')) assigned = clientChecks;
     else if (task.taskId.endsWith('#test') && cost >= 30) assigned = longTests;
     const target = chooseRunner(task, assigned);
-    if (task.taskId === '@apps/product-ts#tc' && loads.length >= 4)
+    if (loads.length >= 4 && reservesSuiteSlot(task))
       reserveRunner(longTests, target, loads.length);
     return target;
   };
@@ -194,23 +195,34 @@ export function partitionPrTasks(
   costs: TaskCosts
 ): readonly DryRunTask[] {
   if (shard.total <= 1) return tasks;
-  const ordered = [...tasks].sort((a, b) => {
-    if (shard.total >= 4 && uiOrHarness(a.taskId) !== uiOrHarness(b.taskId))
-      return uiOrHarness(a.taskId) ? -1 : 1;
-    const costDiff =
-      estimatedTaskCost(b.taskId, costs) - estimatedTaskCost(a.taskId, costs);
-    if (costDiff !== 0) return costDiff;
-    return a.taskId < b.taskId ? -1 : a.taskId > b.taskId ? 1 : 0;
-  });
+  const web = tasks
+    .filter(usesWebBuild)
+    .sort((a, b) => (a.taskId < b.taskId ? -1 : a.taskId > b.taskId ? 1 : 0));
+  const buildCost = web.reduce(
+    (sum, task) => sum + estimatedTaskCost(task.taskId, costs),
+    costs['@apps/product-ts#build'] ?? 0
+  );
+  const priority = (task: DryRunTask) =>
+    usesWebBuild(task) ? buildCost : estimatedTaskCost(task.taskId, costs);
+  const ordered = tasks
+    .filter((task) => !usesWebBuild(task) || task === web[0])
+    .sort((a, b) => {
+      if (shard.total >= 4 && uiOrHarness(a.taskId) !== uiOrHarness(b.taskId))
+        return uiOrHarness(a.taskId) ? -1 : 1;
+      const costDiff = priority(b) - priority(a);
+      if (costDiff !== 0) return costDiff;
+      return a.taskId < b.taskId ? -1 : a.taskId > b.taskId ? 1 : 0;
+    });
   const loads = Array.from({ length: shard.total }, () => 0);
   const buckets: DryRunTask[][] = Array.from({ length: shard.total }, () => []);
   const preflightWork = Math.min(32, (2 * tasks.length) / shard.total);
   if (shard.total >= 4) loads[0] = preflightWork;
   const chooseRunner = balancedRunner(loads);
   for (const task of ordered) {
-    const cost = estimatedTaskCost(task.taskId, costs);
+    const cost = priority(task);
     const target = chooseRunner(task, cost);
-    buckets[target]?.push(task);
+    if (task === web[0]) buckets[target]?.push(...web);
+    else buckets[target]?.push(task);
     loads[target] = (loads[target] ?? 0) + runnerLoad(task, cost);
   }
   return buckets[shard.index - 1] ?? [];

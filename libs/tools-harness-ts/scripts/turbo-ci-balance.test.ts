@@ -75,3 +75,29 @@ test('a workspace lint cache miss spreads expensive checks and the remaining lin
       .sort()
   ).toEqual(tasks.map((task) => task.taskId).sort());
 });
+
+test('the shared build is scheduled as one job before long suites take the remaining runners', () => {
+  const build = '@apps/product-ts#build';
+  const tasks = [
+    '@apps/product-ts#verify:bundle-budget',
+    '@apps/product-ts#verify:worker-bundle',
+    '@apps/product-ts#verify:worker-retirement',
+    '@libs/chess-root-harness-ts#test',
+    '@libs/profile-harness-ts#test',
+    '@libs/hearts-harness-ts#test',
+  ].map((taskId) => ({
+    taskId,
+    hash: taskId,
+    command: 'bun run',
+    directory: 'libs/x',
+    dependencies: taskId.includes('#verify:') ? [build] : [],
+  }));
+  const plan = (input: typeof tasks) =>
+    [1, 2, 3, 4].map((index) =>
+      partitionPrTasks(input, { index, total: 4 }, { [build]: 22 })
+    );
+  const shards = plan(tasks);
+  expect(shards).toEqual(plan([...tasks].reverse()));
+  expect(shards[1]).toEqual(tasks.slice(0, 3));
+  expect(shards.map((shard) => shard.length)).toEqual([1, 3, 1, 1]);
+});
