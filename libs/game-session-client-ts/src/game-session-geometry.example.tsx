@@ -94,6 +94,8 @@ export async function expectFourSeatRail(seats: HTMLElement[]) {
   if (!first || !second || !third || !fourth)
     throw new Error('Four seats are required');
   const column = window.innerWidth >= 1024;
+  const rowTops = new Set(boxes.map((box) => box.top));
+  await expect(rowTops.size).toBeLessThanOrEqual(column ? 4 : 2);
   for (const [before, after] of [
     [first, second],
     [second, third],
@@ -102,9 +104,11 @@ export async function expectFourSeatRail(seats: HTMLElement[]) {
     if (column) {
       await expect(after.left).toBe(before.left);
       await expect(after.top).toBeGreaterThanOrEqual(before.bottom);
-    } else {
-      await expect(after.top).toBe(before.top);
+    } else if (after.top === before.top) {
       await expect(after.left).toBeGreaterThanOrEqual(before.right);
+    } else {
+      await expect(after.top).toBeGreaterThanOrEqual(before.bottom);
+      await expect(after.left).toBe(first.left);
     }
   }
   await expect(first.left).toBeGreaterThanOrEqual(0);

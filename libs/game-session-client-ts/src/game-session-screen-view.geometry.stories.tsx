@@ -61,7 +61,7 @@ export const TwoPlayers: Story = {
   },
 };
 
-/** Four named players share a compact band without losing seat state. */
+/** Four named players share a compact band (two rows of two on a phone) without losing seat state. */
 export const FourPlayers: Story = {
   args: { ...FRAME_PLAYING, ...FourSeats.args },
   play: async ({ canvasElement }) => {
