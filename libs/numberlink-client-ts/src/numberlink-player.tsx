@@ -146,7 +146,17 @@ export function NumberlinkPreview(props: PuzzlePreviewProps): JSX.Element {
     return board.valid ? board.value : null;
   });
   return (
-    <Show when={input()}>
+    <Show
+      when={input()}
+      fallback={
+        <Notice
+          tone="error"
+          dataSet={{ testid: 'numberlink-preview-unreadable' }}
+        >
+          <Trans>This puzzle cannot be shown.</Trans>
+        </Notice>
+      }
+    >
       {(board) => (
         <NumberlinkBoard definition={board()} state={{ paths: [] }} disabled />
       )}
