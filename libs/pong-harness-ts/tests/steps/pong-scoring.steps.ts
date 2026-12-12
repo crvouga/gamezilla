@@ -1,4 +1,5 @@
 import { expect } from 'bun:test';
+import { reviewLatestGameSession } from '@libs/game-session-harness-ts/game-session-history';
 import { Given, Then, When } from '@libs/harness-ts/define';
 import {
   arrangePongScore,
@@ -7,7 +8,10 @@ import {
   finishPongCountdown,
   winPongPoint,
 } from '@libs/pong-harness-ts/pong-actions';
-import { pongMoveListOffered } from '@libs/pong-harness-ts/pong-controls-view';
+import {
+  pongHistoryResult,
+  pongMoveListOffered,
+} from '@libs/pong-harness-ts/pong-controls-view';
 import {
   type PongPaddle,
   pongPoints,
@@ -121,5 +125,22 @@ Then(
   '{actor} is not offered a move list in Pong because both paddles can be guided at once',
   async (w, actor: string) => {
     expect(await w.s.read(pongMoveListOffered, actor)).toBe(false);
+  }
+);
+
+When(
+  '{actor} opens the finished Pong game in history',
+  async (w, actor: string) => {
+    await w.s.apply(reviewLatestGameSession, actor);
+  }
+);
+Then(
+  '{actor} sees the final Pong score of {int} to {int} without paddle controls',
+  async (w, actor: string, left: number, right: number) => {
+    expect(await w.s.read(pongHistoryResult, actor)).toMatchObject({
+      score: { left, right },
+      stage: 'finished',
+      controls: [],
+    });
   }
 );

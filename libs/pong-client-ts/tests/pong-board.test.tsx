@@ -200,3 +200,78 @@ test('the multiplayer court retains one readable status through the live rally a
       .contains(view.getByTestId('multiplayer-board-status'))
   ).toBe(true);
 });
+
+test('scores and countdown keep their nodes across consecutive points and serves', () => {
+  const view = board(['white']);
+  const state = initialPongState(pongConfig(), () => 0);
+  const banner = view.getByRole('status');
+  const digit = view.getByTestId('pong-court-score-first');
+  const instruction = view.getByText('Keep the ball in play.');
+  for (const points of [1, 2]) {
+    const score = { left: points, right: 0 };
+    const feedback = { ...state.feedback, points, serves: points };
+    view.setPosition(pongPositionCodec.encode({ ...state, score, feedback }));
+    flush();
+    expect(view.getByRole('status')).toBe(banner);
+    expect(instruction.getAttribute('aria-hidden')).toBe('true');
+    expect(view.getByTestId('pong-court-score-first')).toBe(digit);
+    expect(digit.textContent).toBe(String(points));
+    view.setPosition(
+      pongPositionCodec.encode({
+        ...state,
+        score,
+        feedback: { ...feedback, serves: points + 1 },
+        phase: 'playing',
+        countdown: 0,
+        ball: { ...state.ball, vx: pongConfig().ballSpeed },
+      })
+    );
+    flush();
+    expect(view.queryByRole('status')).toBeNull();
+    expect(banner.hidden).toBe(true);
+    expect(view.getByTestId('pong-status')).toBe(instruction);
+    expect(instruction.getAttribute('aria-hidden')).not.toBe('true');
+    expect(view.getAllByTestId('pong-status')).toHaveLength(1);
+  }
+});
+
+test('the serving player taps the ball or uses space, without launching on drag, multitouch or cancel', () => {
+  const view = board(['black']);
+  const initial = initialPongState(pongConfig(), () => 0);
+  view.setPosition(
+    pongPositionCodec.encode({
+      ...initial,
+      variant: { spin: true, curve: 0, rally: 0, best: 0, scoring: 'classic' },
+    })
+  );
+  flush();
+  const court = view.getByRole('application');
+  court.setPointerCapture = () => undefined;
+  const ball = view.getByRole('button', { name: 'Serve now' });
+  const point = {
+    pointerId: 1,
+    pointerType: 'touch',
+    clientX: 200,
+    clientY: 200,
+  };
+  fireEvent.pointerDown(ball, point);
+  fireEvent.pointerCancel(court, point);
+  fireEvent.pointerDown(ball, point);
+  fireEvent.pointerMove(court, { ...point, clientY: 230 });
+  fireEvent.pointerUp(court, point);
+  fireEvent.pointerDown(ball, point);
+  fireEvent.pointerDown(ball, { ...point, pointerId: 2 });
+  fireEvent.pointerUp(court, point);
+  expect(view.inputs).toEqual([]);
+  fireEvent.pointerDown(ball, point);
+  fireEvent.pointerUp(court, point);
+  fireEvent.click(ball, { detail: 1 });
+  fireEvent.keyDown(court, { key: ' ' });
+  expect(view.inputs).toEqual([
+    ['black', { kind: 'serve', point: 0 }],
+    ['black', { kind: 'serve', point: 0 }],
+  ]);
+  view.setPaused(true);
+  flush();
+  expect(view.queryByRole('button', { name: 'Serve now' })).toBeNull();
+});

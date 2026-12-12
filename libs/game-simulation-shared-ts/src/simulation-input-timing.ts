@@ -41,3 +41,27 @@ export class SimulationInputTiming {
     this.players.clear();
   }
 }
+
+export function heldInputCadence() {
+  let lastSentAt = Number.NEGATIVE_INFINITY;
+  const changes = new Map<GameSide, number>();
+
+  return function due(
+    changed: ReadonlySet<GameSide>,
+    now: number,
+    tickRate: number
+  ): boolean {
+    const interval = 1000 / Math.min(30, tickRate);
+    if (
+      now - lastSentAt < interval - 1 &&
+      !Array.from(changed).some(
+        (side) =>
+          now - (changes.get(side) ?? Number.NEGATIVE_INFINITY) >= interval
+      )
+    )
+      return false;
+    lastSentAt = now;
+    for (const side of changed) changes.set(side, now);
+    return true;
+  };
+}

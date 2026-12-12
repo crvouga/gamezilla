@@ -22,7 +22,7 @@ export const quoridorLegalMoves = quoridor.toggle('legal-moves', {
 export const quoridorConfirmWalls = quoridor.toggle('confirm-walls', {
   title: () => t`Confirm walls`,
   caption: () =>
-    t`Preview a wall first and place it with a second tap or the Place wall button. Turn off to place a wall as soon as you choose it.`,
+    t`Ask before placing walls with the accessible coordinate picker. On the board, release a gap to place.`,
   default: true,
 });
 

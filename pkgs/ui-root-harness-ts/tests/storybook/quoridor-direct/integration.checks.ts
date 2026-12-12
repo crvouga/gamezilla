@@ -26,19 +26,24 @@ async function playFromBoard(page: Page, phone: boolean): Promise<void> {
   const step = e5.x - d4.x;
   const horizontal = { x: d4.x + step / 4, y: (d4.y + e5.y) / 2 };
   const vertical = { x: (d4.x + e5.x) / 2, y: d4.y - step / 4 };
-  await tap(horizontal);
+  if (phone) await touch.touch('touchStart', [horizontal]);
+  else {
+    await page.mouse.move(horizontal.x, horizontal.y);
+    await page.mouse.down();
+  }
   await expect(cell('d4')).toHaveAttribute('data-preview-edge-top', 'true');
   expect(await center(cell('d4'))).toEqual(d4);
   expect(await center(cell('e5'))).toEqual(e5);
-  await tap(horizontal);
+  if (phone) await touch.touch('touchEnd', []);
+  else await page.mouse.up();
   await expect(cell('d4')).toHaveAttribute('data-edge-top', 'true');
   if (phone) await pressWithoutLifting(page, touch, vertical);
   else await tap(vertical);
   await expect(
-    page.getByTestId('game-session-board-wall-commit')
-  ).toBeDisabled();
+    page.getByTestId('game-session-board-wall-status')
+  ).toContainText('crosses');
   await touch.drag(vertical, { ...vertical, x: vertical.x + step * 2 });
-  await page.getByTestId('game-session-board-wall-commit').click();
+
   await expect(cell('f4')).toHaveAttribute('data-edge-right', 'true');
   await touch.drag(await center(cell('e1')), await center(cell('e4')));
   await expect(cell('e1')).toHaveAttribute('data-identity', 'one');
@@ -85,9 +90,70 @@ test('storybook integration: Quoridor gaps place both walls and a pawn travels f
 
 test.describe('mouse', () => {
   test.use({ viewport: { width: 1440, height: 1024 }, hasTouch: false });
+  for (const [variant, destination] of [
+    ['classic', 'e8'],
+    ['hill', 'b5'],
+  ] as const) {
+    test(`${variant} keeps pawn and gap input locked while reviewing the latest move`, async ({
+      page,
+    }) => {
+      await expectQuoridorStoryPasses(
+        page,
+        `screens-games-quoridor-${variant}--direct-manipulation`
+      );
+      const board = page.getByTestId('game-session-board');
+      const cell = (id: string) => board.locator(`[data-cell="${id}"]`);
+      await cell('e2').click();
+      await page.getByTestId('game-session-review-moves').click();
+      const back = page.getByTestId('game-session-back-to-live');
+      await expect(back).toBeVisible();
+      const target = await center(cell(destination));
+      await page.mouse.click(target.x, target.y);
+      await expect(cell(destination)).not.toHaveAttribute(
+        'data-tone',
+        'occupied'
+      );
+      const d4 = await center(cell('d4'));
+      const e5 = await center(cell('e5'));
+      await page.mouse.move(d4.x + (e5.x - d4.x) / 4, (d4.y + e5.y) / 2);
+      await page.mouse.down();
+      await expect(board.locator('[data-preview-wall]')).toHaveCount(0);
+      await page.mouse.up();
+      await expect(board.locator('[data-wall]')).toHaveCount(0);
+      await back.click();
+      await cell(destination).click();
+      await expect(cell(destination)).toHaveAttribute('data-tone', 'occupied');
+    });
+  }
   test('storybook integration: Quoridor gaps place both walls and a pawn travels from its previous square', async ({
     page,
   }) => {
     await playFromBoard(page, false);
   });
+});
+
+test('Hill commits one gap tap and accepts a destination tap at 320px', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await expectQuoridorStoryPasses(
+    page,
+    'screens-games-quoridor-hill--direct-manipulation'
+  );
+  const board = page.getByTestId('game-session-board');
+  const d4 = await center(board.locator('[data-cell="d4"]'));
+  const e5 = await center(board.locator('[data-cell="e5"]'));
+  await page.touchscreen.tap(d4.x + (e5.x - d4.x) / 4, (d4.y + e5.y) / 2);
+  await expect(board.locator('[data-cell="d4"]')).toHaveAttribute(
+    'data-wall',
+    'h'
+  );
+  await expect(
+    page.locator(
+      '[data-wall-piece],[data-quoridor-confirmation],[data-quoridor-tools]'
+    )
+  ).toHaveCount(0);
+  const destination = board.locator('[data-cell="b5"]');
+  await destination.tap();
+  await expect(destination).toHaveAttribute('data-tone', 'occupied');
 });
