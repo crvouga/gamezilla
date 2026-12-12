@@ -8,6 +8,7 @@ import {
   seedLargeContentCatalogue,
   withContentQueryFixture,
 } from './content-query-fixture';
+import { rowsOf } from './query-rows';
 
 type RunResult = Awaited<
   ReturnType<ReturnType<typeof contentQueryRunner>['run']>
@@ -102,5 +103,49 @@ test('a page propagates withdrawal and deletion while oversized edition batches 
         ),
       })
     ).toEqual({ status: 'denied' });
+  });
+});
+
+test('document IDs return full allowed rows and both revision references', async () => {
+  await withContentQueryFixture(async (fixture) => {
+    await seedLargeContentCatalogue(fixture);
+    const { db } = fixture;
+    await db.run(
+      sql`UPDATE puzzle_content_documents SET owner_id = ${'bob'} WHERE id = ${'p0002'}`
+    );
+    await db.run(
+      sql`UPDATE puzzle_content_drafts SET owner_id = ${'bob'} WHERE id = ${'p0001-edition'}`
+    );
+    await db.run(
+      sql`UPDATE puzzle_content_publications SET published_revision_id = ${'p0003-edition'} WHERE id = ${'p0001'}`
+    );
+    await db.run(
+      sql`UPDATE puzzle_content_revisions SET deleted_at = ${'2026-10-23T01:00:00.000Z'} WHERE id = ${'p0003-edition'}`
+    );
+
+    const query = rowsOf(db);
+    const expected = {
+      puzzle_content_documents: await query(
+        sql`SELECT * FROM puzzle_content_documents WHERE id IN (${'p0001'}, ${'p0004'}) ORDER BY id`
+      ),
+      puzzle_content_publications: await query(
+        sql`SELECT * FROM puzzle_content_publications WHERE id IN (${'p0001'}, ${'p0002'}, ${'p0004'}) ORDER BY id`
+      ),
+      puzzle_content_drafts: await query(
+        sql`SELECT * FROM puzzle_content_drafts WHERE id = ${'p0004-edition'}`
+      ),
+      puzzle_content_revisions: await query(
+        sql`SELECT * FROM puzzle_content_revisions WHERE id IN (${'p0001-edition'}, ${'p0002-edition'}, ${'p0003-edition'}, ${'p0004-edition'}) ORDER BY id`
+      ),
+    };
+    const { run, truncations } = contentQueryRunner(fixture);
+    const actual = servedTables(
+      await run('puzzleContentDocumentsById', {
+        ids: ['p0004', 'p0001', 'p0002', 'p0001', 'missing'],
+      }),
+      'The selected documents were not served'
+    );
+    expect(actual).toEqual(expected);
+    expect(truncations).toEqual([]);
   });
 });

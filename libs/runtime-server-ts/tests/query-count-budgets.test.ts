@@ -16,7 +16,7 @@ const QUERY_STATEMENT_BUDGETS: Readonly<Record<string, number>> = {
   puzzleContentPlatformPacks: 1,
   puzzleContentPublished: 1,
   puzzleContentPackItems: 1,
-  puzzleContentDocumentsById: 4,
+  puzzleContentDocumentsById: 1,
   profilesByIds: 1,
   friendships: 2,
   friendRequests: 1,
