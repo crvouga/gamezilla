@@ -132,3 +132,22 @@ describe('quoridor cues', () => {
     ).toEqual([]);
   });
 });
+
+test('a practice round cues only the submitted action, and undo clears the selection', () => {
+  const before = position('classic', []);
+  const after = position('classic', ['d4h', 'e8']);
+  expect(
+    quoridorCues({ before, after, action: 'd4h', mover: 'viewer' })
+  ).toEqual(['wall-placed']);
+  expect(
+    quoridorCues({ before, after, action: null, mover: 'watcher' })
+  ).toEqual([]);
+  expect(
+    quoridorCues({
+      before: after,
+      after: before,
+      action: 'undo',
+      mover: 'viewer',
+    })
+  ).toEqual(['deselect']);
+});

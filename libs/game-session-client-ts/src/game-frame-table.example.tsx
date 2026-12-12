@@ -297,6 +297,17 @@ function sessionBoard(
   });
 }
 
+function tableSeats(props: TableProps, near: GameSide): FrameTable {
+  return {
+    shape: tableShape(props),
+    compactInset: props.presentation.frame.compactInset,
+    near: playSeat(props, near),
+    others: props.sides
+      .filter((side) => side !== near)
+      .map((side) => playSeat(props, side)),
+  };
+}
+
 function GameFrameTable(props: TableProps): JSX.Element {
   const device = useSpaceSessionStatus();
   const viewer = (): GameSide | null => viewerOf(props);
@@ -309,6 +320,8 @@ function GameFrameTable(props: TableProps): JSX.Element {
     <FrameStory
       {...frameArgs()}
       title={props.title ?? props.presentation.name()}
+      goal={props.presentation.goal?.()}
+      ruleReminder={props.presentation.ruleReminder?.()}
       error={props.error ?? ''}
       boardFit={props.presentation.frame.boardFit}
       canFlip={props.presentation.canFlip}
@@ -321,14 +334,7 @@ function GameFrameTable(props: TableProps): JSX.Element {
         tableStatus(props),
         over() ? null : (session.line?.() ?? null)
       )}
-      table={{
-        shape: tableShape(props),
-        compactInset: props.presentation.frame.compactInset,
-        near: playSeat(props, near()),
-        others: props.sides
-          .filter((side) => side !== near())
-          .map((side) => playSeat(props, side)),
-      }}
+      table={tableSeats(props, near())}
       play={{
         ...FRAME_NO_PLAY,
         canOfferDraw: seated() && props.presentation.frame.drawOffers,

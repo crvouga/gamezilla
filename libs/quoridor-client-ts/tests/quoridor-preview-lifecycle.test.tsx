@@ -119,3 +119,23 @@ test('changing wall orientation preserves the focused tool button in both varian
     view.unmount();
   }
 });
+
+test('wall history restores anchors and directions locally and commits only the final plan', () => {
+  for (const mode of ['classic', 'hill'] as const) {
+    const { view, anchor, actions } = mountBoard(mode);
+    expect(view.queryByTestId('compare-routes')).toBeNull();
+    fireEvent.keyDown(anchor(), { key: 'r' });
+    const vertical = view.getByTestId('lifecycle-action-d4v');
+    expect(vertical.getAttribute('data-preview-edge-right')).toBe('true');
+    fireEvent.click(view.getByTestId('lifecycle-action-d5v'));
+    fireEvent.keyDown(vertical, { key: 'Backspace' });
+    expect(vertical.getAttribute('data-preview-edge-right')).toBe('true');
+    fireEvent.click(view.getByTestId('lifecycle-wall-undo'));
+    expect(anchor().getAttribute('data-preview-edge-top')).toBe('true');
+    expect(view.queryByTestId('lifecycle-wall-undo')).toBeNull();
+    expect(actions).toEqual([]);
+    fireEvent.click(view.getByTestId('lifecycle-wall-commit'));
+    expect(actions).toEqual(['d4h']);
+    view.unmount();
+  }
+});

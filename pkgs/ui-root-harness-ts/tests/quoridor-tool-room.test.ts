@@ -11,10 +11,12 @@ test('the Quoridor board leaves each tool row a control and its gap', () => {
     ),
     'utf8'
   ).replace(/\s+/g, ' ');
-  for (const rows of [2, 3])
-    expect(css).toContain(
-      `--under: calc((var(--ui-control-size-md) + var(--ui-space-1)) * ${rows});`
-    );
+  expect(css).toContain(
+    '--under: calc(var(--ui-control-size-md) + var(--ui-space-1));'
+  );
+  expect(css).toContain(
+    '--under: calc((var(--ui-control-size-md) + var(--ui-space-1)) * 3);'
+  );
   expect(css).toContain(
     'calc(100cqb - var(--quoridor-tool-room, var(--under)))'
   );
