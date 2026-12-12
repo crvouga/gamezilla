@@ -13,7 +13,6 @@ import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { Card } from '@pkgs/ui-root-client-ts/card';
 import { EmptyState } from '@pkgs/ui-root-client-ts/empty-state';
-import { ErrorState } from '@pkgs/ui-root-client-ts/error-state';
 import { H2 } from '@pkgs/ui-root-client-ts/heading';
 import { ArrowRightIcon, PlayIcon } from '@pkgs/ui-root-client-ts/icons';
 import { PuzzleArt, VictoryArt } from '@pkgs/ui-root-client-ts/illustration';
@@ -22,10 +21,10 @@ import { Notice } from '@pkgs/ui-root-client-ts/notice';
 import { ProgressBar } from '@pkgs/ui-root-client-ts/progress-bar';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { P } from '@pkgs/ui-root-client-ts/text';
-import { ToastStack } from '@pkgs/ui-root-client-ts/toast-stack';
 import type { JSX } from '@solidjs/web';
 import { createMemo, Show } from 'solid-js';
 import { useNextPack } from './content-attempt-next';
+import { PackPlayFailure } from './pack-play-failure';
 import { useContentPlay } from './use-content-play';
 
 function useStatusWord(): (value: PackPuzzleProgress['status']) => string {
@@ -176,28 +175,6 @@ function PackStanding(props: {
         )}
       </Show>
     </Card>
-  );
-}
-
-function PackPlayFailure(props: {
-  failure: string | null;
-  onRetry: () => void;
-}): JSX.Element {
-  const { t } = useLingui();
-  return (
-    <ToastStack>
-      <Show when={props.failure}>
-        {(failure) => (
-          <ErrorState
-            variant="compact"
-            title={t`The puzzle was not started`}
-            body={failure()}
-            retry={{ onClick: () => props.onRetry() }}
-            dataSet={{ testid: 'content-play-failed' }}
-          />
-        )}
-      </Show>
-    </ToastStack>
   );
 }
 
