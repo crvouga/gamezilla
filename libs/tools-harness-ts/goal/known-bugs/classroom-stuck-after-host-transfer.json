@@ -1,0 +1,4 @@
+{
+  "summary": "A space's shared classroom remembered the member who opened it and refused every lesson choice, board change and screen change from anyone else, so after the host role moved to another member nobody could lead or leave the classroom. Fixed: leading the classroom needs spaces:lead-classroom, which follows the host role, and the room no longer keeps the opener.",
+  "regressionTest": "libs/spaces-shared-ts/tests/classroom.test.ts"
+}

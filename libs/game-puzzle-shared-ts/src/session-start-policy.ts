@@ -59,24 +59,21 @@ export function decidePuzzleSessionStart(
   return { kind: 'start' };
 }
 
-export type PuzzleHostReclaimInput = {
-  readonly canDrive?: boolean;
+export type PuzzleDriveReclaimInput = {
+  readonly canDrive: boolean;
   readonly memberId: string;
   readonly roomStatus: PuzzlePlayStatus;
-  readonly hostIdentity: string | null;
+  readonly driverIdentity: string | null;
   readonly roomSynced: boolean;
-  readonly hostPresent: boolean;
 };
 
-export function shouldReclaimPuzzleHost(
-  input: PuzzleHostReclaimInput
+export function shouldReclaimPuzzleDrive(
+  input: PuzzleDriveReclaimInput
 ): boolean {
-  if (input.canDrive === false) return false;
+  if (!input.canDrive || !input.roomSynced) return false;
   if (input.memberId.length === 0) return false;
   if (input.roomStatus === PUZZLE_PLAY_STATUS.idle) return false;
-  if (input.hostIdentity === null || input.hostIdentity === input.memberId) {
-    return false;
-  }
-  if (!input.roomSynced) return false;
-  return !input.hostPresent;
+  return (
+    input.driverIdentity !== null && input.driverIdentity !== input.memberId
+  );
 }

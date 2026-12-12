@@ -63,7 +63,7 @@ export type PuzzleAttempt = {
   readonly opponentReplying: Accessor<boolean>;
   readonly viewingHistory: Accessor<boolean>;
   readonly spectating: Accessor<boolean>;
-  readonly spaceRole: Accessor<'host' | 'guest' | 'unknown'>;
+  readonly leadsPuzzle: Accessor<boolean>;
   readonly statusKind: Accessor<string>;
   readonly clockElapsedMs: Accessor<number | null>;
   readonly rating: Accessor<number>;

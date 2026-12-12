@@ -5,13 +5,6 @@ import { PuzzleHintRevealed, PuzzleSolutionRevealed } from './play-messages';
 import type { PuzzleGame } from './puzzle-setup';
 import { lineActions } from './step';
 
-function unauthorized(reason: string): HandleResult {
-  return {
-    ok: false,
-    error: { type: ROOM_ERROR_TYPE.unauthorized, reason },
-  };
-}
-
 function conflict(reason: string): HandleResult {
   return {
     ok: false,
@@ -24,11 +17,6 @@ function internal(reason: string): HandleResult {
     ok: false,
     error: { type: ROOM_ERROR_TYPE.internal, reason },
   };
-}
-
-function isHostOf(state: RoomState, identity: string): boolean {
-  const host = PuzzlePlayAttr.hostIdentity.from(state);
-  return host !== null && host === identity;
 }
 
 function requireCurrentSolvingPosition(state: RoomState): HandleResult | null {
@@ -80,22 +68,12 @@ function buildHintEvents(state: RoomState, game: PuzzleGame): HandleResult {
 
 export function handleRequestHint(
   state: RoomState,
-  identity: string,
   game: PuzzleGame
 ): HandleResult {
-  if (!isHostOf(state, identity)) {
-    return unauthorized('only the puzzle host may request a hint');
-  }
   return buildHintEvents(state, game);
 }
 
-export function handleRevealSolution(
-  state: RoomState,
-  identity: string
-): HandleResult {
-  if (!isHostOf(state, identity)) {
-    return unauthorized('only the puzzle host may reveal the solution');
-  }
+export function handleRevealSolution(state: RoomState): HandleResult {
   if (PuzzlePlayAttr.solutionRevealed.from(state)) {
     return conflict('solution already revealed');
   }

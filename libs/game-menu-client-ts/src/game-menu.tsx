@@ -57,11 +57,11 @@ function menuBackLabel(
 
 function openMenuPlace(
   place: GameMenuPlace,
-  hostLeads: boolean,
+  sharedClassroom: boolean,
   navigation: VisitedGameScreen,
   open: (place: GameMenuPlace) => void
 ): void {
-  if (place.screen === 'how-to-play' && hostLeads) {
+  if (place.screen === 'how-to-play' && sharedClassroom) {
     navigation.showInRoom(SHARED_GAME_SCREEN.classroom);
     return;
   }
@@ -75,9 +75,9 @@ function useGameChoiceModel(props: {
 }) {
   const { t } = useLingui();
   const session = useSpaceSessionUi();
-  const isHost = useSpaceCan(
+  const leadsClassroom = useSpaceCan(
     () => session.spaceId,
-    PERMISSION.spacesSelectGame
+    PERMISSION.spacesLeadClassroom
   );
   const sharedScreen = useSpaceRoomSelector(GamesRoomAttr.screen.from);
   const progress = useMyLessonProgress(() => props.game.shared.id);
@@ -108,7 +108,7 @@ function useGameChoiceModel(props: {
     open: (place: GameMenuPlace) =>
       openMenuPlace(
         place,
-        isHost() || sharedScreen() === SHARED_GAME_SCREEN.classroom,
+        leadsClassroom() || sharedScreen() === SHARED_GAME_SCREEN.classroom,
         props.navigation,
         nav.open
       ),
@@ -161,9 +161,9 @@ function useOpenLinkedMultiplayer(
   }>();
   const router = useRouter();
   const session = useSpaceSessionUi();
-  const isHost = useSpaceCan(
+  const showsScreen = useSpaceCan(
     () => session.spaceId,
-    PERMISSION.spacesSelectGame
+    PERMISSION.spacesShowScreen
   );
   let opened = false;
   createEffect(
@@ -174,7 +174,7 @@ function useOpenLinkedMultiplayer(
           params()[LINKED_MULTIPLAYER_PARAM] !== undefined &&
           (linkedGame === undefined || linkedGame === gameId()) &&
           offered() &&
-          isHost(),
+          showsScreen(),
         spaceId: session.spaceId,
         screen: navigation.screen(),
       };
