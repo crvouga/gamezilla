@@ -20,7 +20,9 @@ export function openingChunkModules(args: {
   readonly importsOf: (id: string) => readonly string[];
 }): { readonly startup: Set<string>; readonly opening: Set<string> } {
   const startup = staticModuleClosure([args.startup], args.importsOf);
-  const opening = staticModuleClosure([args.opening], args.importsOf);
+  const opening = staticModuleClosure([args.opening], (id) =>
+    id.endsWith('/@ui-sdk/core/dist/renderer.js') ? [] : args.importsOf(id)
+  );
   for (const id of startup) opening.delete(id);
   startup.delete(args.startup);
   opening.delete(args.opening);
