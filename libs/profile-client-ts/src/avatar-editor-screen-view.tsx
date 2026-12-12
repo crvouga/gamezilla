@@ -155,6 +155,19 @@ function EditorContent(props: AvatarEditorScreenViewProps): JSX.Element {
   );
 }
 
+function avatarEditorBreadcrumbs(
+  props: Pick<AvatarEditorScreenViewProps, 'onBack'>
+): FormScreenProps['breadcrumbs'] {
+  return [
+    {
+      name: <Trans>Profile</Trans>,
+      href: '/profile',
+      onClick: () => props.onBack(),
+    },
+    { name: <Trans>Avatar</Trans> },
+  ];
+}
+
 /**
  * `/profile/avatar`, presentational: the avatar preview, seed, style, trait
  * and background pickers, Save / Cancel and the discard confirmation.
@@ -164,14 +177,7 @@ export function AvatarEditorScreenView(
   props: AvatarEditorScreenViewProps
 ): JSX.Element {
   const { t } = useLingui();
-  const breadcrumbs = (): FormScreenProps['breadcrumbs'] => [
-    {
-      name: <Trans>Profile</Trans>,
-      href: '/profile',
-      onClick: () => props.onBack(),
-    },
-    { name: <Trans>Avatar</Trans> },
-  ];
+  const breadcrumbs = () => avatarEditorBreadcrumbs(props);
   const opened = createMemo<boolean>(
     (was) =>
       was === true ||
