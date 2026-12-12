@@ -1,9 +1,5 @@
 import { t } from '@lingui/core/macro';
 import { GameActionBar } from '@pkgs/game-ui-client-ts/game-action-bar';
-import {
-  FixedGameSession,
-  StageDetails,
-} from '@pkgs/game-ui-client-ts/game-session-layout';
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { ArrowKeyGroup } from '@pkgs/ui-root-client-ts/arrow-key-group';
 import { Button } from '@pkgs/ui-root-client-ts/button';
@@ -13,15 +9,13 @@ import {
   ChevronRightIcon,
   ChevronsLeftIcon,
   ChevronsRightIcon,
-  RefreshCwIcon,
-  ScrollTextIcon,
 } from '@pkgs/ui-root-client-ts/icons';
+import { ResponsiveSurface } from '@pkgs/ui-root-client-ts/responsive-surface';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { P, Text } from '@pkgs/ui-root-client-ts/text';
 import { VisuallyHidden } from '@pkgs/ui-root-client-ts/visually-hidden';
 import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
-import type { MultiplayerBoardSlot } from './matchmaking-screen-view';
 import type {
   MultiplayerGameCommands,
   MultiplayerGameView,
@@ -29,21 +23,6 @@ import type {
   MultiplayerRecordView,
 } from './multiplayer-game-view';
 import { MultiplayerMoveList } from './multiplayer-move-list';
-import {
-  type MultiplayerPlaceFrame,
-  MultiplayerStagePlace,
-} from './multiplayer-place-frame';
-
-type MovesProps = MultiplayerPlaceFrame & {
-  readonly title: string;
-  /** The seats around the board on the position chosen here. */
-  readonly board: MultiplayerBoardSlot | undefined;
-  /** The line that says where the game stands. */
-  readonly status: JSX.Element;
-  readonly game: MultiplayerGameView;
-  readonly commands: MultiplayerGameCommands;
-};
-
 type StepsProps = {
   readonly moves: MultiplayerMovesShown;
   readonly commands: MultiplayerGameCommands;
@@ -208,11 +187,7 @@ function GameRecord(props: {
   );
 }
 
-function MoveSteps(
-  props: StepsProps & {
-    readonly flip: MultiplayerGameView['flip'];
-  }
-): JSX.Element {
+function MoveSteps(props: StepsProps): JSX.Element {
   return (
     <ArrowKeyGroup
       aria-label={t`Moves. The left and right arrow keys step through them.`}
@@ -224,88 +199,56 @@ function MoveSteps(
         <ReviewStart {...props} />
         <ReviewSteps {...props} />
         <ReviewCurrent {...props} />
-        <Show when={props.flip}>
-          {(flip) => (
-            <Button
-              title={<Trans>Flip board</Trans>}
-              icon={RefreshCwIcon}
-              size="sm"
-              variant="ghost"
-              intent="neutral"
-              aria-pressed={flip().flipped}
-              onClick={props.commands.flip}
-              dataSet={{ testid: 'multiplayer-flip-board' }}
-            />
-          )}
-        </Show>
       </GameActionBar>
     </ArrowKeyGroup>
   );
 }
 
 /**
- * Stepping through the moves of the matched game on this device's own
- * board: choose a move, step back and forward, go to either end. The board
- * shows the position chosen here and takes no move while it is an earlier
- * one; leaving returns it to the game as it stands. Once the game is over
- * with a result, its record and final position can be copied from here.
+ * The matched game's moves, a sheet over the board: choose a move, step
+ * back and forward, go to either end, and the board behind shows the
+ * position chosen here. Closing it returns the board to the game as it
+ * stands. Once the game is over, its record and final position can be
+ * copied from here.
  */
-export function MultiplayerMovesView(props: MovesProps): JSX.Element {
+export function MultiplayerMovesView(props: {
+  readonly game: MultiplayerGameView;
+  readonly commands: MultiplayerGameCommands;
+  readonly onClose: () => void;
+}): JSX.Element {
+  const close = (): void => {
+    props.commands.returnToCurrent();
+    props.onClose();
+  };
   return (
-    <MultiplayerStagePlace {...props} title={props.title}>
-      <FixedGameSession
-        notices={props.notices}
-        status={
-          <Show
-            when={props.game.moves?.reviewing && props.game.moves}
-            fallback={props.status}
-          >
-            {(moves) => (
-              <>
-                <VisuallyHidden>{props.status}</VisuallyHidden>
-                <Reviewing moves={moves()} commands={props.commands} />
-              </>
-            )}
-          </Show>
-        }
-        history={
-          <>
-            <Show when={props.game.moves}>
-              {(moves) => (
-                <MultiplayerMoveList
-                  moves={moves()}
-                  perTurn={props.game.players}
-                  onChoose={props.commands.chooseMove}
-                />
-              )}
-            </Show>
-            <Show when={props.game.record}>
-              {(record) => (
-                <StageDetails
-                  label={t`Game record`}
-                  icon={ScrollTextIcon}
-                  testId="multiplayer-open-record"
-                >
-                  <GameRecord record={record()} copy={props.commands.copy} />
-                </StageDetails>
-              )}
-            </Show>
-          </>
-        }
-        actions={
-          <Show when={props.game.moves}>
-            {(moves) => (
-              <MoveSteps
+    <ResponsiveSurface
+      visible
+      onClose={close}
+      title={<Trans>Moves</Trans>}
+      size="small"
+      closeDataSet={{ testid: 'multiplayer-moves-close' }}
+      dataSet={{ screen: 'matchmaking-moves' }}
+    >
+      <StackVertical gap="md">
+        <Show when={props.game.moves}>
+          {(moves) => (
+            <>
+              <Reviewing moves={moves()} commands={props.commands} />
+              <MultiplayerMoveList
                 moves={moves()}
-                commands={props.commands}
-                flip={props.game.flip}
+                perTurn={props.game.players}
+                onChoose={props.commands.chooseMove}
               />
-            )}
-          </Show>
-        }
-      >
-        {(information) => props.board?.({ information }) ?? information}
-      </FixedGameSession>
-    </MultiplayerStagePlace>
+              <MoveSteps moves={moves()} commands={props.commands} />
+            </>
+          )}
+        </Show>
+        <Show when={props.game.record}>
+          {(record) => (
+            <GameRecord record={record()} copy={props.commands.copy} />
+          )}
+        </Show>
+      </StackVertical>
+    </ResponsiveSurface>
   );
 }

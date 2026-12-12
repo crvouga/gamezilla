@@ -28,17 +28,10 @@ describe('placing a linked puzzle', () => {
     );
   });
 
-  test('a finished room puzzle is not resumed on an empty board', () => {
+  test('nothing is placed on an empty board until a start is asked for', () => {
     expect(
       decidePuzzlePlacement(
-        args({
-          active: null,
-          seed: 0,
-          placedSeed: 0,
-          room: 'played',
-          nextId: 'fresh',
-          roomResumable: false,
-        })
+        args({ active: null, seed: 0, placedSeed: 0, room: null })
       )
     ).toEqual({ kind: 'none' });
   });
@@ -57,7 +50,7 @@ describe('placing a linked puzzle', () => {
     ).toEqual({ kind: 'place', puzzleId: 'live', armStart: false });
   });
 
-  test('after the finished room is cleared, the next puzzle is placed', () => {
+  test('a start places the next puzzle once the room is clear', () => {
     expect(
       decidePuzzlePlacement(
         args({
@@ -66,7 +59,6 @@ describe('placing a linked puzzle', () => {
           placedSeed: 0,
           room: null,
           nextId: 'fresh',
-          roomResumable: false,
         })
       )
     ).toEqual({ kind: 'place', puzzleId: 'fresh', armStart: true });

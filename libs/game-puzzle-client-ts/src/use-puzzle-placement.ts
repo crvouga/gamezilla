@@ -8,6 +8,7 @@ import { ClearPuzzlePlay } from '@libs/game-puzzle-shared-ts/play-messages';
 import { PuzzleResultAttr } from '@libs/game-puzzle-shared-ts/play-result';
 import { LINKED_PUZZLE_PARAM } from '@libs/game-puzzle-shared-ts/puzzle-link';
 import { useUnlock } from '@libs/permissions-client-ts/unlock';
+import { useShownInMode } from '@libs/spaces-client-ts/use-mode-visit';
 import {
   useSpaceRoomDispatch,
   useSpaceRoomSelector,
@@ -29,14 +30,11 @@ import {
   untrack,
 } from 'solid-js';
 import { useNextPuzzleId } from './use-next-puzzle-id';
-import { usePuzzleAttemptMemory } from './use-puzzle-attempt-memory';
 import { isFinishedPuzzleStatus } from './use-puzzle-player-handlers';
 import { usePuzzleRatingEvents } from './use-puzzle-rating-events';
-import { usePuzzleResultRecorded } from './use-puzzle-result-recorded';
 import { useIsPuzzleDriver } from './use-puzzle-space-role';
 import type { RatedStartGate } from './use-rated-start-gate';
 import { useRatedStartGate } from './use-rated-start-gate';
-import { useRoomAttemptKept } from './use-room-attempt-kept';
 
 export type PuzzlePlacement = {
   activePuzzleId: Accessor<string | null>;
@@ -44,6 +42,7 @@ export type PuzzlePlacement = {
   readyGeneration: Accessor<number>;
   startNonce: Accessor<number>;
   onRequestNext: () => void;
+  stop: () => void;
   requestLinked: (puzzleId: string, over: boolean) => void;
   linkedDenied: Accessor<boolean>;
   next: ReturnType<typeof useNextPuzzleId>;
@@ -103,10 +102,7 @@ function applyPlacement(args: PlacementCommit): void {
 type PuzzlePlacementInput = {
   myId: Accessor<string>;
   roomPuzzleId: Accessor<string | null>;
-  roomResumable: Accessor<boolean>;
   roomReady: Accessor<boolean>;
-  roomFinished: Accessor<boolean>;
-  seenAttempt: Accessor<boolean>;
   poolReady: Accessor<boolean>;
   canPick: Accessor<boolean>;
   gate: RatedStartGate;
@@ -119,53 +115,6 @@ type PlacementFacts = Omit<
 >;
 type PlacementBoard = Omit<PlacementCommit, 'seed' | 'decision'>;
 
-type FinishedRoomState = {
-  readonly recorded: Accessor<boolean>;
-  readonly activePuzzleId: Accessor<string | null>;
-  readonly attemptSeed: Accessor<number>;
-};
-
-function finishedRoomBehind(
-  args: PuzzlePlacementInput,
-  state: FinishedRoomState
-): boolean {
-  const kept = args.seenAttempt();
-  return (
-    !kept &&
-    args.roomReady() &&
-    state.recorded() &&
-    args.canPick() &&
-    args.roomFinished() &&
-    state.activePuzzleId() === null &&
-    state.attemptSeed() === 0
-  );
-}
-
-function placementFacts(
-  args: PuzzlePlacementInput,
-  state: FinishedRoomState & {
-    recordReady: Accessor<boolean>;
-    next: ReturnType<typeof useNextPuzzleId>;
-    linked: Accessor<string | null>;
-    ratingsLoading: Accessor<boolean>;
-  }
-): PlacementFacts | null {
-  if (!args.roomReady() || state.ratingsLoading()) return null;
-  if (args.roomFinished() && !args.seenAttempt() && !state.recordReady())
-    return null;
-  if (finishedRoomBehind(args, state)) return null;
-  return {
-    active: state.activePuzzleId(),
-    seed: state.attemptSeed(),
-    nextId: state.next.puzzleId(),
-    room: args.roomPuzzleId(),
-    nextLoading: state.next.loading(),
-    canPick: args.canPick(),
-    linked: state.linked(),
-    roomResumable: args.roomResumable(),
-  };
-}
-
 function placeFrom(facts: PlacementFacts, board: PlacementBoard): void {
   applyPlacement({
     ...board,
@@ -175,24 +124,6 @@ function placeFrom(facts: PlacementFacts, board: PlacementBoard): void {
       placedSeed: board.placedAttemptRef.current,
     }),
   });
-}
-
-function useAdvanceFinishedPuzzle(
-  args: PuzzlePlacementInput,
-  state: FinishedRoomState & {
-    setAvoidFinishedId: Setter<string | null>;
-    setAttemptSeed: Setter<number>;
-  }
-): void {
-  createEffect(
-    () => (finishedRoomBehind(args, state) ? args.roomPuzzleId() : null),
-    (finished) => {
-      if (finished === null) return;
-      state.setAvoidFinishedId(finished);
-      untrack(args.clearRoomPuzzle);
-      state.setAttemptSeed((seed) => seed + 1);
-    }
-  );
 }
 
 function createLinkedPuzzleRequest(state: {
@@ -224,41 +155,30 @@ function useAlreadyRatedPuzzle(): {
   };
 }
 
-type PlacementCycleState = {
-  readonly recorded: Accessor<boolean>;
-  readonly recordReady: Accessor<boolean>;
-  readonly activePuzzleId: Accessor<string | null>;
-  readonly attemptSeed: Accessor<number>;
-  readonly setAttemptSeed: Setter<number>;
-  readonly setAvoidFinishedId: Setter<string | null>;
-  readonly next: ReturnType<typeof useNextPuzzleId>;
-  readonly linked: Accessor<string | null>;
-  readonly ratingsLoading: Accessor<boolean>;
-};
-
 function usePlacementCycle(
   args: PuzzlePlacementInput,
-  state: PlacementCycleState,
+  state: {
+    readonly activePuzzleId: Accessor<string | null>;
+    readonly attemptSeed: Accessor<number>;
+    readonly next: ReturnType<typeof useNextPuzzleId>;
+    readonly linked: Accessor<string | null>;
+    readonly ratingsLoading: Accessor<boolean>;
+  },
   board: PlacementBoard
 ): void {
-  useAdvanceFinishedPuzzle(args, {
-    activePuzzleId: state.activePuzzleId,
-    attemptSeed: state.attemptSeed,
-    recorded: state.recorded,
-    setAvoidFinishedId: state.setAvoidFinishedId,
-    setAttemptSeed: state.setAttemptSeed,
-  });
   createEffect(
-    () =>
-      placementFacts(args, {
-        recorded: state.recorded,
-        recordReady: state.recordReady,
-        activePuzzleId: state.activePuzzleId,
-        attemptSeed: state.attemptSeed,
-        next: state.next,
-        linked: state.linked,
-        ratingsLoading: state.ratingsLoading,
-      }),
+    (): PlacementFacts | null =>
+      !args.roomReady() || state.ratingsLoading()
+        ? null
+        : {
+            active: state.activePuzzleId(),
+            seed: state.attemptSeed(),
+            nextId: state.next.puzzleId(),
+            room: args.roomPuzzleId(),
+            nextLoading: state.next.loading(),
+            canPick: args.canPick(),
+            linked: state.linked(),
+          },
     (facts) => {
       if (facts !== null) untrack(() => placeFrom(facts, board));
     }
@@ -305,18 +225,13 @@ function createPlacementBoard(
 function usePuzzlePlacement(args: PuzzlePlacementInput): PuzzlePlacement {
   const [activePuzzleId, setActivePuzzleId] = createSignal<string | null>(null);
   const [linked, setLinked] = createSignal<string | null>(null);
-  const [avoidFinishedId, setAvoidFinishedId] = createSignal<string | null>(
-    null
-  );
   const { alreadyRated, isLoading: ratingsLoading } = useAlreadyRatedPuzzle();
-  const resultRecord = usePuzzleResultRecorded(args.roomPuzzleId);
   const [linkedDenied, setLinkedDenied] = createSignal(false);
   const [attemptSeed, setAttemptSeed] = createSignal(0);
   const [readyGeneration, setReadyGeneration] = createSignal(0);
   const [startNonce, setStartNonce] = createSignal(0);
   const next = useNextPuzzleId({
-    currentPuzzleId: () =>
-      activePuzzleId() ?? args.roomPuzzleId() ?? avoidFinishedId(),
+    currentPuzzleId: () => activePuzzleId() ?? args.roomPuzzleId(),
     seed: () => `${args.myId()}-${attemptSeed()}`,
     poolReady: args.poolReady,
   });
@@ -333,17 +248,7 @@ function usePuzzlePlacement(args: PuzzlePlacementInput): PuzzlePlacement {
   });
   usePlacementCycle(
     args,
-    {
-      recorded: resultRecord.recorded,
-      recordReady: resultRecord.ready,
-      activePuzzleId,
-      attemptSeed,
-      setAttemptSeed,
-      setAvoidFinishedId,
-      next,
-      linked,
-      ratingsLoading,
-    },
+    { activePuzzleId, attemptSeed, next, linked, ratingsLoading },
     board
   );
 
@@ -353,6 +258,12 @@ function usePuzzlePlacement(args: PuzzlePlacementInput): PuzzlePlacement {
     readyGeneration,
     startNonce,
     onRequestNext: () => setAttemptSeed((s) => s + 1),
+    stop: () => {
+      const seed = untrack(attemptSeed) + 1;
+      board.placedAttemptRef.current = seed;
+      setAttemptSeed(seed);
+      setActivePuzzleId(null);
+    },
     requestLinked: createLinkedPuzzleRequest({
       activePuzzleId,
       setActivePuzzleId,
@@ -431,6 +342,22 @@ export function useLinkedPuzzles(args: {
   });
 }
 
+function useShownRoomPuzzle(): Accessor<string | null> {
+  const puzzleId = useSpaceRoomSelector(PuzzlePlayAttr.puzzleId.from);
+  const status = useSpaceRoomSelector(PuzzlePlayAttr.status.from);
+  const attempt = useSpaceRoomSelector(PuzzleResultAttr.attempt.from);
+  const shown = useShownInMode(
+    () => {
+      const id = puzzleId();
+      if (id === null || status() === PUZZLE_PLAY_STATUS.idle) return null;
+      return { id, attempt: attempt() ?? id, over: isFinishedPuzzleStatus(status()) };
+    },
+    (room) => room.attempt,
+    (room) => room.over
+  );
+  return () => shown()?.id ?? null;
+}
+
 export function useDriverPlacement(
   myId: Accessor<string>,
   poolReady: Accessor<boolean>
@@ -438,40 +365,28 @@ export function useDriverPlacement(
   canPick: Accessor<boolean>;
   gate: RatedStartGate;
   placement: PuzzlePlacement;
+  clearRoomPuzzle: () => void;
 } {
   const dispatch = useSpaceRoomDispatch();
   const canPick = useIsPuzzleDriver();
-  const roomPuzzleId = useSpaceRoomSelector(PuzzlePlayAttr.puzzleId.from);
   const roomStatus = useSpaceRoomSelector(PuzzlePlayAttr.status.from);
   const roomSynced = useSpaceRoomSelector(RoomMetaAttr.isSynced.from);
   const { status: syncStatus } = useSyncEngine();
-  const memory = usePuzzleAttemptMemory();
-  const roomAttempt = useSpaceRoomSelector(PuzzleResultAttr.attempt.from);
-  const roomResumable = createMemo(
-    () => roomStatus() !== PUZZLE_PLAY_STATUS.idle
-  );
-  const requestNextRef: { current: () => void } = { current: () => {} };
-  const gate = useRatedStartGate(() => requestNextRef.current());
+  const gate = useRatedStartGate();
+  const clearRoomPuzzle = (): void => {
+    dispatch(ClearPuzzlePlay({}));
+  };
   const placement = usePuzzlePlacement({
     myId,
-    roomPuzzleId,
-    roomResumable,
+    roomPuzzleId: useShownRoomPuzzle(),
     roomReady: () =>
-      memory.ready() &&
-      (roomSynced() ||
-        roomStatus() !== PUZZLE_PLAY_STATUS.idle ||
-        !syncStatus().online),
-    roomFinished: () => isFinishedPuzzleStatus(roomStatus()),
-    seenAttempt: useRoomAttemptKept({
-      attempt: roomAttempt,
-      status: roomStatus,
-      playedHere: memory.seen,
-    }),
+      roomSynced() ||
+      roomStatus() !== PUZZLE_PLAY_STATUS.idle ||
+      !syncStatus().online,
     poolReady,
     canPick,
     gate,
-    clearRoomPuzzle: () => dispatch(ClearPuzzlePlay({})),
+    clearRoomPuzzle,
   });
-  requestNextRef.current = placement.onRequestNext;
-  return { canPick, gate, placement };
+  return { canPick, gate, placement, clearRoomPuzzle };
 }

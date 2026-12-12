@@ -1,6 +1,7 @@
 import type { PuzzleCompletion } from '@libs/game-puzzle-shared-ts/completion';
 import type { PuzzleFeedConfig } from '@libs/game-puzzle-shared-ts/feed-config';
 import type { HintStage } from '@libs/game-puzzle-shared-ts/hint-stage';
+import type { PuzzlePickState } from '@libs/game-puzzle-shared-ts/pick-state';
 import type { PuzzleHistoryPly } from '@libs/game-puzzle-shared-ts/move-history';
 import type { SolveStatus } from '@libs/game-puzzle-shared-ts/solve-status';
 import type { PuzzleStatusKind } from '@libs/game-puzzle-shared-ts/status-kind';
@@ -10,7 +11,6 @@ import type { SpeakingAvatarSpeaker } from '@pkgs/ui-root-client-ts/speaking-ava
 import type { JSX } from '@solidjs/web';
 import type { Accessor } from 'solid-js';
 import type { PuzzleMoveNavProps } from './puzzle-move-history-nav';
-import type { PuzzlePlayPlace, PuzzlePlayStage } from './puzzle-play-places';
 import type { PuzzleMoveWriting } from './use-puzzle-notation';
 
 export type PuzzlePlayCoach = {
@@ -48,17 +48,13 @@ export type PuzzleFeedThemes = {
 export type PuzzleFeedSettingsModel = {
   readonly status: PuzzleFeedSettingsStatus;
   readonly denial?: DenialView | undefined;
-  readonly saved: PuzzleFeedConfig;
-  readonly savedReady: boolean;
-  readonly savedTarget: number;
-  readonly draft: PuzzleFeedConfig;
-  readonly draftTarget: number;
+  readonly config: PuzzleFeedConfig;
+  readonly target: number;
   readonly profileRating: number;
   readonly matched: number;
   readonly total: number;
   readonly themes: PuzzleFeedThemes | null;
   readonly onChange: (patch: Partial<PuzzleFeedConfig>) => void;
-  readonly onDone: () => void;
 };
 
 export type PuzzleShareModel = {
@@ -73,14 +69,22 @@ export type PuzzleResultModel = {
   readonly themes: readonly string[];
 };
 
+export type PuzzleSetupViewProps = {
+  readonly stage: PuzzlePickState;
+  readonly feed: PuzzleFeedSettingsModel;
+  /** Rated puzzles left today; empty when unlimited. */
+  readonly allowanceLabel: string;
+  /** The rated limit's resolved denial, for `limited`. */
+  readonly denial?: DenialView | undefined;
+  readonly onStart: () => void;
+  /** Drop history and theme filters so every synced puzzle is eligible. */
+  readonly onIncludeAllPuzzles: () => void;
+  readonly notices?: JSX.Element;
+  /** Test-only pick probe (hidden). */
+  readonly probe?: JSX.Element;
+};
+
 export type PuzzleStageScreenViewProps = {
-  /** Where the feed stands (`puzzlePlayStageOf`). */
-  readonly stage: PuzzlePlayStage;
-  /** The small screen shown, one the stage allows. */
-  readonly place: PuzzlePlayPlace;
-  readonly onOpen: (place: PuzzlePlayPlace) => void;
-  /** One step back, to the place behind this one. */
-  readonly onBack: () => void;
   /** Opt-in width-driven board, with coaching and help after it on phones. */
   readonly boardSizing?: 'fit' | 'width' | undefined;
   readonly statusKind: PuzzleStatusKind;
@@ -117,16 +121,10 @@ export type PuzzleStageScreenViewProps = {
   readonly onRetry: () => void;
   readonly onSkip: () => void;
   readonly onNext: () => void;
-  /** The rated limit's resolved denial, for `limited`. */
-  readonly denial?: DenialView | undefined;
-  /** Drop history and theme filters so every synced puzzle is eligible. */
-  readonly onIncludeAllPuzzles: () => void;
-  readonly feed: PuzzleFeedSettingsModel;
+  readonly themeLabel?: ((theme: string) => string) | undefined;
   readonly result: PuzzleResultModel;
   /** Null while there is no puzzle to share. */
   readonly share: PuzzleShareModel | null;
-  /** A refused change, said on every screen of the template. */
-  readonly notices?: JSX.Element;
   /** Test-only pick probe (hidden). */
   readonly probe?: JSX.Element;
   /** Live regions and probes beside whichever screen shows. */

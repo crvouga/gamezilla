@@ -1,20 +1,19 @@
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { t } from '@lingui/core/macro';
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
-import { Button } from '@pkgs/ui-root-client-ts/button';
 import { ChipGroup } from '@pkgs/ui-root-client-ts/chip-group';
-import { EmbeddedScreen } from '@pkgs/ui-root-client-ts/embedded-screen';
+import { MenuSection } from '@pkgs/ui-root-client-ts/menu-section';
 import { EmptyState } from '@pkgs/ui-root-client-ts/empty-state';
 import { SearchIcon } from '@pkgs/ui-root-client-ts/icons';
 import { SearchArt } from '@pkgs/ui-root-client-ts/illustration';
-import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
+import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { P } from '@pkgs/ui-root-client-ts/text';
 import { TextInput } from '@pkgs/ui-root-client-ts/text-input';
 import type { JSX } from '@solidjs/web';
 import { type Accessor, createMemo, createSignal, Show } from 'solid-js';
 import type {
+  PuzzleFeedSettingsModel,
   PuzzleFeedThemes,
-  PuzzleStageScreenViewProps,
 } from './puzzle-play-screen-model';
 
 const NO_THEMES: PuzzleFeedThemes = { choices: [], label: (theme) => theme };
@@ -54,7 +53,7 @@ function ChosenCount(props: { readonly count: number }): JSX.Element {
 }
 
 function ThemeOptions(props: {
-  readonly feed: PuzzleStageScreenViewProps['feed'];
+  readonly feed: PuzzleFeedSettingsModel;
   readonly themes: Accessor<PuzzleFeedThemes>;
   readonly shown: Accessor<readonly string[]>;
   readonly chosen: Accessor<readonly string[]>;
@@ -95,24 +94,20 @@ function ThemeOptions(props: {
 }
 
 /**
- * The `feed-themes` place: the themes the feed is narrowed to; none means
- * every theme. A search narrows the list, a theme toggles, and each choice
- * goes to the draft the settings save.
+ * The themes the feed is narrowed to; none means every theme. A search
+ * narrows the list and a theme toggles.
  */
-export function PuzzleFeedThemesView(
-  props: PuzzleStageScreenViewProps
-): JSX.Element {
+export function PuzzleFeedThemesView(props: {
+  readonly feed: PuzzleFeedSettingsModel;
+}): JSX.Element {
   const [query, setQuery] = createSignal('');
   const themes = (): PuzzleFeedThemes => props.feed.themes ?? NO_THEMES;
   const shown = createMemo(() => matchingThemes(themes(), query()));
   const chosen = (): readonly string[] =>
-    props.feed.draft.themes.filter((theme) => themes().choices.includes(theme));
+    props.feed.config.themes.filter((theme) => themes().choices.includes(theme));
   return (
-    <EmbeddedScreen
-      screenId="puzzles-home-themes"
-      title={<Trans>Themes</Trans>}
-    >
-      <StackVertical gap="lg">
+    <MenuSection title={<Trans>Themes</Trans>}>
+      <StackVertical gap="lg" padding="md">
         <TextInput
           type="search"
           value={query()}
@@ -131,16 +126,7 @@ export function PuzzleFeedThemesView(
           shown={shown}
           chosen={chosen}
         />
-        <StackHorizontal>
-          <Button
-            title={<Trans>Done</Trans>}
-            size="lg"
-            flex={1}
-            onClick={() => props.onBack()}
-            dataSet={{ testid: Handles.chessPuzzleFeedThemeDone }}
-          />
-        </StackHorizontal>
       </StackVertical>
-    </EmbeddedScreen>
+    </MenuSection>
   );
 }

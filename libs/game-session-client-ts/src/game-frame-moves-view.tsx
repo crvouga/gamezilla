@@ -33,7 +33,10 @@ import { FrameNoticesView } from './game-frame-shell';
 import { FrameStage } from './game-frame-stage';
 import { FrameErrorView, FrameStatusView } from './game-frame-status-view';
 import type { FrameRecord } from './game-frame-view-types';
-import type { FramePlaceProps } from './game-session-screen-view';
+import type {
+  FramePlaceProps,
+  FramePlayProps,
+} from './game-session-screen-view';
 
 export type FrameReviewHandlers = {
   readonly onSeek: (ply: number) => void;
@@ -164,10 +167,10 @@ function RecordOutline(props: { readonly record: FrameRecord }): JSX.Element {
 }
 
 /** The history strip opens a selected move on the review board. */
-export function FrameMovesCard(props: Props): JSX.Element {
+export function FrameMovesCard(props: FramePlayProps): JSX.Element {
   const review = (ply: number): void => {
     props.onSeek(ply);
-    props.onOpen({ screen: 'moves' });
+    props.onOpenMoves();
   };
   return (
     <Show when={props.record?.turns === true ? props.record : null}>
@@ -368,11 +371,13 @@ function MovesCoach(props: RecordProps): JSX.Element {
 }
 
 /**
- * The moves place: the board at one position of the record, the four
- * steps under it, and every move beside it. It never plays: leaving it
- * returns the board to the game as it stands.
+ * The moves, over the Play screen: the board at one position of the
+ * record, the four steps under it, and every move beside it. It never
+ * plays: closing it returns the board to the game as it stands.
  */
-export function FrameMovesPlace(props: RecordProps): JSX.Element {
+export function FrameMovesPlace(
+  props: RecordProps & { readonly onClose: () => void }
+): JSX.Element {
   return (
     <GameScreen
       screenId="game-session-stage-moves"
@@ -384,7 +389,6 @@ export function FrameMovesPlace(props: RecordProps): JSX.Element {
           component: 'GameSessionContent',
           testid: 'game-session-content',
           phase: props.phase,
-          place: props.place.screen,
         }}
         notices={
           <FrameNoticesView connection={props.connection} error={props.error} />
@@ -423,7 +427,7 @@ export function FrameMovesPlace(props: RecordProps): JSX.Element {
       >
         {(information) => (
           <>
-            <FrameStage {...props} information={information} />
+            <FrameStage {...props} view="moves" information={information} />
             <FrameStatusView status={props.status} spokenOnly />
           </>
         )}

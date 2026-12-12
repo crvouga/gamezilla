@@ -83,7 +83,6 @@ export const HOST_CLOCK_ONLY: NonNullable<FrameSetup['options']> = {
 
 export const FRAME_CONFIGURING: Partial<GameSessionScreenViewProps> = {
   phase: 'configuring',
-  place: { screen: 'setup' },
   status: status({
     lineup: 'Red circle: avery. Yellow diamond: Bot (medium).',
     description: 'Ready to start.',

@@ -86,7 +86,6 @@ export function GameScreenProvider(props: {
   const shared = useSharedGameScreen();
   const session = useSpaceSessionStatus();
   const space = useSpaceRoomSessionId();
-  const history = useSpaceOpenRooms().history;
   const [personal, setPersonal] = createSignal<string | null>(() => {
     shared.screen();
     space();
@@ -119,9 +118,8 @@ export function GameScreenProvider(props: {
     },
     backFromBoard: (onlyHere: boolean) => {
       if (session?.readOnly) return;
-      const next = history.back(space() ?? '', props.game, screen());
-      if (onlyHere) setPersonal(next);
-      else show(next);
+      if (onlyHere) setPersonal(GAME_HOME_SCREEN);
+      else show(GAME_HOME_SCREEN);
     },
   };
   return <ScreenContext value={navigation}>{props.children}</ScreenContext>;

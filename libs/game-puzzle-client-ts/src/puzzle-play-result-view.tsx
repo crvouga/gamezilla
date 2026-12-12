@@ -8,11 +8,9 @@ import { Button } from '@pkgs/ui-root-client-ts/button';
 import { H2 } from '@pkgs/ui-root-client-ts/heading';
 import {
   ArrowRightIcon,
-  ListOrderedIcon,
   RotateCcwIcon,
   ShareIcon,
 } from '@pkgs/ui-root-client-ts/icons';
-import { MenuSection } from '@pkgs/ui-root-client-ts/menu-section';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { Text } from '@pkgs/ui-root-client-ts/text';
 import { useLayoutMode } from '@pkgs/ui-root-client-ts/use-layout-mode';
@@ -21,7 +19,7 @@ import type { JSX } from '@solidjs/web';
 import { createMemo, For, Match, Show, Switch } from 'solid-js';
 import type { PuzzleStageScreenViewProps } from './puzzle-play-screen-model';
 import { PuzzleRatingBadge } from './puzzle-rating-badge';
-import { PuzzleSettingsRow } from './puzzle-settings-row';
+import { PuzzleLineSteps } from './puzzle-play-solve-view';
 import { PuzzleShareLabel } from './puzzle-share-label';
 import { finishedAfterFailing } from './puzzle-status-line';
 import { PuzzleSummaryCard } from './puzzle-summary-card';
@@ -68,7 +66,7 @@ function ResultCaption(props: PuzzleStageScreenViewProps): JSX.Element {
 
 function ResultFacts(props: PuzzleStageScreenViewProps): JSX.Element {
   const themeLabel = (theme: string): string =>
-    props.feed.themes?.label(theme) ?? theme;
+    props.themeLabel?.(theme) ?? theme;
   return (
     <StackHorizontal gap="sm" wrap shrink>
       <Show when={props.result.puzzleRating > 0}>
@@ -91,26 +89,6 @@ function ResultFacts(props: PuzzleStageScreenViewProps): JSX.Element {
         </StackHorizontal>
       </Show>
     </StackHorizontal>
-  );
-}
-
-/** Onward from the result: the puzzle settings on wide screens. */
-export function PuzzleResultRows(
-  props: PuzzleStageScreenViewProps
-): JSX.Element {
-  const mode = useLayoutMode();
-  return (
-    <Show when={mode() === 'wide'}>
-      <StackVertical paddingX="lg">
-        <MenuSection>
-          <PuzzleSettingsRow
-            feed={props.feed}
-            allowanceLabel={props.allowanceLabel}
-            onOpen={() => props.onOpen({ screen: 'feed' })}
-          />
-        </MenuSection>
-      </StackVertical>
-    </Show>
   );
 }
 
@@ -162,20 +140,10 @@ function ResultSecondaryActions(
     readonly offersRetry: boolean;
   }
 ): JSX.Element {
-  const mode = useLayoutMode();
   return (
     <>
       <ResultLeadSecondary {...props} />
-      <Button
-        title={<Trans>Moves</Trans>}
-        icon={ListOrderedIcon}
-        intent="neutral"
-        variant="outline"
-        size="sm"
-        flex="content"
-        onClick={() => props.onOpen({ screen: 'line' })}
-        dataSet={{ testid: Handles.chessPuzzleSummaryClose }}
-      />
+      <PuzzleLineSteps {...props} />
       <Show when={props.share} keyed>
         {(link) => (
           <Button
@@ -189,14 +157,6 @@ function ResultSecondaryActions(
             dataSet={{ testid: Handles.chessPuzzleShareLink }}
           />
         )}
-      </Show>
-      <Show when={mode() === 'compact'}>
-        <PuzzleSettingsRow
-          compact
-          feed={props.feed}
-          allowanceLabel={props.allowanceLabel}
-          onOpen={() => props.onOpen({ screen: 'feed' })}
-        />
       </Show>
     </>
   );
@@ -291,7 +251,7 @@ export function PuzzleResultInfo(
 }
 
 /**
- * The `result` place, under the board that keeps the puzzle's last move:
+ * The result, under the board that keeps the puzzle's last move:
  * how it went (solved, the solution shown, skipped), the rating it made,
  * and what next. The status line over the board carries the coach's words
  * about it, and what the attempt did to the rating when it has no rated

@@ -25,10 +25,10 @@ import {
   frameStageHeldUp,
 } from './game-frame-status-view';
 import { GameSessionBoardLayout } from './game-session-board-layout';
-import type { FramePlaceProps } from './game-session-screen-view';
+import type { FramePlayProps } from './game-session-screen-view';
 import { createRailCommands } from './use-rail-commands';
 
-type Props = FramePlaceProps;
+type Props = FramePlayProps;
 
 function realTime(props: Props): boolean {
   return props.record !== null && !props.record.turns;

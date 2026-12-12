@@ -19,7 +19,7 @@ function formatSignedDelta(delta: number): string {
 function StatusLineTrailing(props: PuzzleStageScreenViewProps): JSX.Element {
   const change = (): number | null =>
     typeof props.ratingChange === 'number' &&
-    !(props.place.screen === 'result' && props.result.completion !== null)
+    !(puzzleShowsResult(props) && props.result.completion !== null)
       ? props.ratingChange
       : null;
   return (
@@ -45,6 +45,15 @@ function StatusLineTrailing(props: PuzzleStageScreenViewProps): JSX.Element {
         <SpectatorIndicator />
       </Show>
     </>
+  );
+}
+
+export function puzzleShowsResult(props: PuzzleStageScreenViewProps): boolean {
+  return (
+    !props.spectator &&
+    (props.status === 'solved' ||
+      props.status === 'revealed' ||
+      props.status === 'skipped')
   );
 }
 

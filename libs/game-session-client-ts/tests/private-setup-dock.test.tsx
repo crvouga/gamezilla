@@ -10,9 +10,7 @@ function arranging(state: {
   ready?: boolean;
 }): GameSessionScreenViewProps {
   const ready = state.ready === true;
-  return setupProps(
-    { screen: 'private-setup' },
-    {
+  return setupProps({
       setupBoard: <output data-testid="story-setup-board" />,
       setup: hostSetup({
         privateSetup: { complete: state.complete, locked: ready },

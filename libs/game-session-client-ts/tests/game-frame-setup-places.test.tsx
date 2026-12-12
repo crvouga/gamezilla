@@ -76,9 +76,7 @@ function theLobbyPart3(): void {
   test('a seat the viewer may change opens its own place; one they may not only reads', () => {
     const opened: GameSessionPlace[] = [];
     mountFrame(() =>
-      setupProps(
-        { screen: 'setup' },
-        {
+      setupProps({
           onOpen: (place) => opened.push(place),
           setup: hostSetup({
             seats: [
@@ -103,9 +101,7 @@ function theLobbyPart3(): void {
 function theLobbyPart4(): void {
   test('the lobby opens with what is played and keeps its one command in a dock', () => {
     mountFrame(() =>
-      setupProps(
-        { screen: 'setup' },
-        { goal: 'Count to ten before the other side does.' }
+      setupProps({ goal: 'Count to ten before the other side does.' }
       )
     );
     const mode = screen.getByTestId('game-session-mode');
@@ -132,9 +128,7 @@ function theLobbyPart5(): void {
   test('what is agreed sits behind its own row, each saying what is chosen', () => {
     const opened: GameSessionPlace[] = [];
     mountFrame(() =>
-      setupProps(
-        { screen: 'setup' },
-        {
+      setupProps({
           onOpen: (place) => opened.push(place),
           setup: hostSetup({
             privateSetup: { complete: false, locked: false },
@@ -185,9 +179,7 @@ function theLobbyPart6(): void {
     const chosen: unknown[] = [];
     let closed = 0;
     mountFrame(() =>
-      setupProps(
-        { screen: 'clock' },
-        {
+      setupProps({
           onChoose: async (input) => {
             chosen.push(input);
           },
@@ -229,9 +221,7 @@ function theLobbyPart7(): void {
     ]);
     cleanup();
     mountFrame(() =>
-      setupProps(
-        { screen: 'setup' },
-        {
+      setupProps({
           setup: hostSetup({
             start: {
               reason: { kind: 'unready', count: 1 },
@@ -257,9 +247,7 @@ function theLobbyPart8(): void {
   test('an incomplete private setup is the next thing to do, in place of a readiness that cannot be given', () => {
     const opened: GameSessionPlace[] = [];
     mountFrame(() =>
-      setupProps(
-        { screen: 'setup' },
-        {
+      setupProps({
           onOpen: (place) => opened.push(place),
           setup: hostSetup({
             privateSetup: { complete: false, locked: false },
@@ -286,9 +274,7 @@ function theLobbyPart9(): void {
   test('an invitation is answered where the invited person lands', () => {
     const chosen: unknown[] = [];
     mountFrame(() =>
-      setupProps(
-        { screen: 'setup' },
-        {
+      setupProps({
           viewerSide: null,
           play: FRAME_NO_PLAY,
           onChoose: async (input) => {
@@ -369,7 +355,7 @@ describe('the lobby', () => {
 function aSeatPart1(): void {
   // regression: setup-change-player-vague
   test('names every choice the host has, the holder it has marked', () => {
-    mountFrame(() => setupProps({ screen: 'seat', side: 'black' }));
+    mountFrame(() => setupProps());
     const text = (id: string) => screen.getByTestId(id).textContent ?? '';
     expect(screen.queryByTestId('game-session-black-bot')).toBeNull();
     expect(screen.queryByTestId('custom-black-difficulty-medium')).toBeNull();
@@ -389,9 +375,7 @@ function aSeatPart2(): void {
     const chosen: unknown[] = [];
     let closed = 0;
     mountFrame(() =>
-      setupProps(
-        { screen: 'seat', side: 'black' },
-        {
+      setupProps({
           onChoose: (input) => {
             chosen.push(input);
             return new Promise<void>((resolve) => {
@@ -421,9 +405,7 @@ function aSeatPart3(): void {
   test('a refused choice stays on the seat with every row to try again', async () => {
     let closed = 0;
     mountFrame(() =>
-      setupProps(
-        { screen: 'seat', side: 'black' },
-        {
+      setupProps({
           error: 'Only the host may change who sits here.',
           onChoose: () => Promise.reject(new Error('refused')),
           onClose: () => {
@@ -447,9 +429,7 @@ function aSeatPart4(): void {
   test('inviting is its own place: a person is one press, someone seated cannot be pressed', () => {
     const chosen: unknown[] = [];
     mountFrame(() =>
-      setupProps(
-        { screen: 'invite', side: 'black' },
-        {
+      setupProps({
           onChoose: async (input) => {
             chosen.push(input);
           },
@@ -494,9 +474,7 @@ describe('the confirmation', () => {
               place: { screen: 'commands' },
               onChoose: choose,
             })
-          : setupProps(
-              { screen: 'setup' },
-              { phase: phase(), onChoose: choose }
+          : setupProps({ phase: phase(), onChoose: choose }
             )
       );
       fireEvent.click(view.getByTestId(`game-session-${operation}`));

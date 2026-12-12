@@ -228,7 +228,6 @@ function leavingSetup(leaving: {
   readonly myId: Accessor<string>;
   readonly canCancel: Accessor<boolean>;
   readonly cancel: () => Promise<void>;
-  readonly back: () => void;
 }) {
   return async (): Promise<void> => {
     const game = leaving.current();
@@ -238,7 +237,6 @@ function leavingSetup(leaving: {
       leaving.canCancel()
     )
       await leaving.cancel().catch(() => undefined);
-    leaving.back();
   };
 }
 
@@ -358,7 +356,6 @@ export function useGameSessionScreen(
       myId,
       canCancel: permissions.canCancel,
       cancel: () => choices.choose({ operation: 'cancel' }),
-      back,
     }),
     openHistory,
   };

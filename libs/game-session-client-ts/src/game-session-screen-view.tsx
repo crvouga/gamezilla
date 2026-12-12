@@ -5,7 +5,10 @@ import type { GameSide } from '@pkgs/turn-game-shared-ts/game-rules';
 import type { JSX } from '@solidjs/web';
 import type { CoachReview } from './coach-review-view';
 import type { FrameReviewHandlers } from './game-frame-moves-view';
-import type { FrameConfirmOperation } from './game-frame-shell';
+import type {
+  FrameConfirm,
+  FrameConfirmOperation,
+} from './game-frame-shell';
 import type {
   FrameCoach,
   FrameConnection,
@@ -20,7 +23,6 @@ import type {
   FrameStatus,
   FrameTable,
 } from './game-frame-view-types';
-import type { GameSessionPlace } from './game-session-places';
 
 export type GameFrameScreenData = FrameReviewHandlers & {
   readonly title: JSX.Element;
@@ -106,25 +108,21 @@ export type GameFrameScreenData = FrameReviewHandlers & {
    */
   readonly onChallenge: (person: string) => Promise<void>;
   readonly onRandomSetup: () => Promise<void>;
-  /** Leave the game session for the space. */
+  /** Put the finished game away: the result's way out when no next game starts. */
   readonly onBack: () => void;
+  /** Resigning and cancelling, asked from outside the view too. */
+  readonly confirm?: FrameConfirm | undefined;
 };
 
-export type GameSessionScreenViewProps = GameFrameScreenData & {
-  /**
-   * The small screen shown, one of those the game's phase allows
-   * (`GAME_SESSION_PLACES`). The container reconciles it with the phase;
-   * a place the data cannot show falls back to the phase's home.
-   */
-  readonly place: GameSessionPlace;
-  /** Show another of the phase's places. */
-  readonly onOpen: (place: GameSessionPlace) => void;
-  /** One step back, towards the phase's home. */
-  readonly onClose: () => void;
-};
+export type GameSessionScreenViewProps = GameFrameScreenData;
 
 export type FramePlaceProps = GameSessionScreenViewProps & {
   readonly mode: PlayMode;
-  /** Ask to resign or cancel: confirmed over whichever place is shown. */
+  /** Ask to resign or cancel: confirmed over whichever screen is shown. */
   readonly onConfirm: (operation: FrameConfirmOperation) => void;
+};
+
+export type FramePlayProps = FramePlaceProps & {
+  /** The moves, over the Play screen until closed. */
+  readonly onOpenMoves: () => void;
 };

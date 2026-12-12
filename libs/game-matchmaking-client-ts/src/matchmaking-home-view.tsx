@@ -1,7 +1,6 @@
 import { timeControlOf } from '@libs/game-matchmaking-shared-ts/time-control';
 import type { DenialView } from '@libs/permissions-client-ts/denial-surface-view';
 import { GameSetupMode } from '@libs/spaces-client-ts/game-setup-mode';
-import { t } from '@lingui/core/macro';
 import { GameActionButton } from '@pkgs/game-ui-client-ts/game-action-button';
 import {
   GameLobbyDock,
@@ -11,13 +10,6 @@ import { Plural, Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { ActionNotice } from '@pkgs/ui-root-client-ts/action-notice';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { ClockIcon } from '@pkgs/ui-root-client-ts/icons';
-import {
-  RulesArt,
-  StatsArt,
-  TimeControlArt,
-} from '@pkgs/ui-root-client-ts/illustration';
-import { MenuRow } from '@pkgs/ui-root-client-ts/menu-row';
-import { MenuSection } from '@pkgs/ui-root-client-ts/menu-section';
 import { P, Text } from '@pkgs/ui-root-client-ts/text';
 import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
@@ -25,14 +17,11 @@ import {
   MultiplayerLobbyPlace,
   type MultiplayerPlaceFrame,
 } from './multiplayer-place-frame';
-import type { MultiplayerPlace } from './multiplayer-places';
-import {
-  MultiplayerRatingFigure,
-  type MultiplayerRatingView,
-} from './multiplayer-ratings';
+import { MultiplayerGuideView } from './multiplayer-guide-view';
+import type { MultiplayerRatingView } from './multiplayer-ratings';
+import { MultiplayerRatingsView } from './multiplayer-ratings-view';
+import { MultiplayerTimeControlView } from './multiplayer-time-control-view';
 import { ReturnOffer } from './return-to-game-offer';
-import { SpeedName } from './speed-name';
-import { timeControlWords } from './time-control-name';
 import type { UnfinishedGame } from './use-unfinished-game';
 
 export type MultiplayerFindChoice = {
@@ -71,7 +60,7 @@ type FindProps = MultiplayerPlaceFrame & {
    */
   readonly denial?: DenialView | undefined;
   readonly ratings: readonly MultiplayerRatingView[];
-  readonly onOpen: (place: MultiplayerPlace) => void;
+  readonly onChooseTimeControl: (timeControl: string) => void;
   /** Starts a search, at the chosen time control when the game is timed. */
   readonly onFind: (timeControl: string | undefined) => Promise<void>;
   /**
@@ -168,82 +157,21 @@ function PlayersNeeded(props: {
   );
 }
 
-function ratingAtStake(props: FindProps): MultiplayerRatingView | undefined {
-  if (!props.find.timed) return props.ratings[0];
-  const speed = timeControlOf(props.find.timeControl)?.speed;
-  return props.ratings.find((rating) => rating.pool === speed);
-}
-
-function TimeControlRow(props: FindProps): JSX.Element {
-  const words = () => timeControlWords(props.find.timeControl);
+function MatchNotes(props: FindProps): JSX.Element {
   return (
-    <MenuRow
-      leading={<TimeControlArt />}
-      title={words()}
-      caption={
-        <SpeedName speed={timeControlOf(props.find.timeControl)?.speed ?? ''} />
-      }
-      aria-label={t`Time control: ${words()}`}
-      onClick={() => props.onOpen({ screen: 'time-control' })}
-      dataSet={{
-        testid: 'multiplayer-open-time-control',
-        'time-control': props.find.timeControl,
-      }}
-    />
-  );
-}
-
-function TimeControlChoice(props: FindProps): JSX.Element {
-  return (
-    <Show when={props.find.timed}>
-      <MenuSection dataSet={{ testid: 'multiplayer-time-control-choice' }}>
-        <TimeControlRow {...props} />
-      </MenuSection>
-    </Show>
-  );
-}
-
-function MatchRows(props: FindProps): JSX.Element {
-  return (
-    <MenuSection
-      title={<Trans>Your match</Trans>}
-      footer={
-        <>
-          <Show when={props.find.players > 2}>
-            <Text variant="inherit" testId="multiplayer-find-players">
-              <PlayersNeeded find={props.find} />
-            </Text>{' '}
-          </Show>
-          <Text variant="inherit" testId="multiplayer-find-space">
-            <Trans>
-              The game opens in this space, where everyone can watch. Your
-              opponent plays from their own space.
-            </Trans>
-          </Text>
-        </>
-      }
-    >
-      <Show when={props.find.timed && props.returnTo !== undefined}>
-        <TimeControlRow {...props} />
+    <P variant="caption" tone="secondary">
+      <Show when={props.find.players > 2}>
+        <Text variant="inherit" testId="multiplayer-find-players">
+          <PlayersNeeded find={props.find} />
+        </Text>{' '}
       </Show>
-      <MenuRow
-        leading={<StatsArt />}
-        title={<Trans>Your ratings</Trans>}
-        value={
-          <Show when={ratingAtStake(props)}>
-            {(rating) => <MultiplayerRatingFigure rating={rating()} />}
-          </Show>
-        }
-        onClick={() => props.onOpen({ screen: 'ratings', from: 'home' })}
-        dataSet={{ testid: 'multiplayer-open-ratings' }}
-      />
-      <MenuRow
-        leading={<RulesArt />}
-        title={<Trans>How it works</Trans>}
-        onClick={() => props.onOpen({ screen: 'guide' })}
-        dataSet={{ testid: 'multiplayer-open-guide' }}
-      />
-    </MenuSection>
+      <Text variant="inherit" testId="multiplayer-find-space">
+        <Trans>
+          The game opens in this space, where everyone can watch. Your opponent
+          plays from their own space.
+        </Trans>
+      </Text>
+    </P>
   );
 }
 
@@ -327,7 +255,6 @@ function FindDock(props: FindProps): JSX.Element {
         </>
       }
     >
-      <TimeControlChoice {...props} />
       <Show when={props.forward} keyed>
         {(forward) => (
           <Button
@@ -347,12 +274,9 @@ function FindDock(props: FindProps): JSX.Element {
 }
 
 /**
- * Finding an opponent, or the other players of a bigger game: one compact
- * card of what will be played (ranked and rated over the game's name and
- * how it is won), the match's choices as rows (the clock, the rating it
- * plays for), how a search works under them, and the search's one command
- * in a dock at the foot of the screen — or, while the person has an
- * unfinished game, the way back to it in its place. Nothing is said twice.
+ * The setup of finding an opponent: what will be played, the clock inline,
+ * the person's ratings and how a search works, and the search's one command
+ * in a dock (or, while the person has an unfinished game, the way back).
  */
 export function MatchmakingHomeView(props: FindProps): JSX.Element {
   return (
@@ -394,7 +318,15 @@ export function MatchmakingHomeView(props: FindProps): JSX.Element {
       <Show when={props.returnTo === undefined ? props.gamesLeft : undefined}>
         {(gamesLeft) => <GamesLeftNotice gamesLeft={gamesLeft()} />}
       </Show>
-      <MatchRows {...props} />
+      <Show when={props.find.timed}>
+        <MultiplayerTimeControlView
+          timeControl={props.find.timeControl}
+          onChoose={props.onChooseTimeControl}
+        />
+      </Show>
+      <MatchNotes {...props} />
+      <MultiplayerRatingsView ratings={props.ratings} />
+      <MultiplayerGuideView />
     </MultiplayerLobbyPlace>
   );
 }
