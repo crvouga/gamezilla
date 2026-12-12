@@ -222,6 +222,7 @@ const resolved = () => fn(() => Promise.resolve());
 export function frameArgs(): GameSessionScreenViewProps {
   return {
     title: 'Connect Four',
+    ruleReminder: 'Four in a row counts across, down, or diagonally.',
     goal: 'Line up four discs in a row before your opponent does.',
     phase: 'none',
     viewerSide: 'white',
