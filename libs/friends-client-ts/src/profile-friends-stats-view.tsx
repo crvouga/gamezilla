@@ -8,6 +8,7 @@ import { Text } from '@pkgs/ui-root-client-ts/text';
 import type { JSX } from '@solidjs/web';
 import { For, Show } from 'solid-js';
 import { FriendProfileAvatar } from './friend-profile-avatar';
+import { FriendsCountPlaceholder } from './friends-count-placeholder';
 import { FriendsProfileRoute } from './friends-profile-routes';
 import { useFriends } from './use-friends';
 import { useFriendsProfileNavigation } from './use-friends-profile-chrome';
@@ -26,7 +27,7 @@ export function ProfileFriendsCount(): JSX.Element {
   return (
     <Show
       when={!friendsState.isLoading()}
-      fallback={<Text variant="label">–</Text>}
+      fallback={<FriendsCountPlaceholder />}
     >
       <Text variant="label" numeral testId={Handles.profileFriendsCount}>
         {String(friendsState.friends().length)}

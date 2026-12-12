@@ -44,7 +44,30 @@ function measureSokobanTools(radios: Element[]) {
   });
 }
 
-// regression: numberlink-endpoint-controls-clipped
+async function expectEndpointsInside(
+  page: Page,
+  state: string,
+  viewport: { width: number; height: number }
+) {
+  await open(page, `screens-games-numberlink-editor--${state}`, viewport);
+  const board = await page.getByTestId('numberlink-board').boundingBox();
+  if (!board) throw new Error('Numberlink board is missing');
+  const targets = await page
+    .locator('[data-cell][data-tone]')
+    .evaluateAll((cells) =>
+      cells.map((cell) => {
+        const { width, left, right } = cell.getBoundingClientRect();
+        return { width, left, right };
+      })
+    );
+  expect(targets.length).toBeGreaterThan(1);
+  for (const rect of targets) {
+    expect(rect.width).toBeGreaterThanOrEqual(24);
+    expect(rect.left).toBeGreaterThanOrEqual(board.x - 1);
+    expect(rect.right).toBeLessThanOrEqual(board.x + board.width + 1);
+  }
+}
+
 for (const viewport of [
   { width: 390, height: 844 },
   { width: 768, height: 1024 },
@@ -54,25 +77,19 @@ for (const viewport of [
     test(`storybook integration: Numberlink ${state} endpoint hit targets fit inside their canvas at ${viewport.width}/dark`, async ({
       page,
     }) => {
-      await open(page, `screens-games-numberlink-editor--${state}`, viewport);
-      const board = await page.getByTestId('numberlink-board').boundingBox();
-      if (!board) throw new Error('Numberlink board is missing');
-      const targets = await page
-        .locator('[data-cell][data-tone]')
-        .evaluateAll((cells) =>
-          cells.map((cell) => {
-            const { width, left, right } = cell.getBoundingClientRect();
-            return { width, left, right };
-          })
-        );
-      expect(targets.length).toBeGreaterThan(1);
-      for (const rect of targets) {
-        expect(rect.width).toBeGreaterThanOrEqual(24);
-        expect(rect.left).toBeGreaterThanOrEqual(board.x - 1);
-        expect(rect.right).toBeLessThanOrEqual(board.x + board.width + 1);
-      }
+      await expectEndpointsInside(page, state, viewport);
     });
 }
+
+// regression: numberlink-endpoint-controls-clipped
+test('storybook integration: literal tablet Numberlink endpoints fit their canvas', async ({
+  page,
+}) => {
+  await expectEndpointsInside(page, 'five-by-five', {
+    width: 768,
+    height: 1024,
+  });
+});
 
 test('storybook integration: Numberlink keyboard selection follows the endpoint itself', async ({
   page,
