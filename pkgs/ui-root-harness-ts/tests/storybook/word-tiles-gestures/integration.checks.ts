@@ -13,7 +13,6 @@ import {
   centerCell,
   point,
   rackTile,
-  squareAt,
   viewport,
 } from './board-targets';
 import { measureGestures, saveGestures } from './gesture-evidence';
@@ -27,7 +26,7 @@ test.describe('desktop', () => {
     viewport: { width: 1440, height: 900 },
     contextOptions: { reducedMotion: 'no-preference' },
   });
-  test('storybook integration: word-tiles gesture desktop zoom pan drag cancel and fit', async ({
+  test('storybook integration: word-tiles gesture desktop cancel, move and return', async ({
     page,
   }, info) => {
     await openStory(page, 'four-player-match');
@@ -36,31 +35,16 @@ test.describe('desktop', () => {
       body: await viewport(page).screenshot(),
       contentType: 'image/png',
     });
-    const anchor = await point(centerCell(page));
-    const before = await centerCell(page).boundingBox();
-    await page.mouse.move(anchor.x, anchor.y);
-    await page.keyboard.down('Control');
-    await page.mouse.wheel(0, -100);
-    await page.keyboard.up('Control');
-    await expect
-      .poll(async () => (await centerCell(page).boundingBox())?.width ?? 0)
-      .toBeGreaterThan((before?.width ?? 0) * 1.2);
-    expect(await squareAt(page, anchor)).toBe('h8');
-    const prior = await point(centerCell(page));
-    await page.mouse.down();
-    await page.mouse.move(anchor.x + 40, anchor.y + 30, { steps: 6 });
-    await page.mouse.up();
-    expect((await point(centerCell(page))).x - prior.x).toBeGreaterThan(20);
-    await expect(
-      page.locator('[data-state="tentative"][data-cell]')
-    ).toHaveCount(0);
     await dragCancelAndDrop(page, info);
     await assertPlacement(page);
     await saveGestures(page, info);
-    await page.getByRole('button', { name: 'Fit board', exact: true }).click();
-    await expect
-      .poll(async () => (await centerCell(page).boundingBox())?.width)
-      .toBe(before?.width);
+    const neighbor = page.getByTestId('game-session-board-cell-g8');
+    await centerCell(page).dragTo(neighbor);
+    await expect(neighbor).toHaveAttribute('data-state', 'tentative');
+    await expect(centerCell(page)).toHaveAttribute('data-state', 'empty');
+    await neighbor.dragTo(rackTile(page));
+    await expect(neighbor).toHaveAttribute('data-state', 'empty');
+    await expect(rackTile(page)).not.toHaveAttribute('data-placed', 'true');
   });
 });
 

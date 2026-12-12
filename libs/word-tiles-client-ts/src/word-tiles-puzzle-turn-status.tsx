@@ -25,6 +25,8 @@ export function wordTilesPuzzleStatus(
   const read = readPuzzle(definition);
   if (!read.valid) return null;
   const target = read.value.target;
+  if (read.value.nextRacks)
+    return t`Score ${target} points across three racks. Your words stay on the board.`;
   const score = puzzleProgress(state).score;
   return score === null
     ? t`Score at least ${target} points in one move.`

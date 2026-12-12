@@ -61,6 +61,7 @@ test(
         (client) => client.id === definition.id
       )?.puzzleContent?.frame;
       if (content === undefined || frame === undefined) continue;
+      await definition.turnGame?.rules.prepare?.();
       const puzzles = [
         ...(GAME_PUZZLE_PACKS.find((seeded) => seeded.gameId === definition.id)
           ?.packs ?? []),
