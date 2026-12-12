@@ -117,3 +117,44 @@ export function MenuSection(props: MenuSectionProps): JSX.Element {
     </Show>
   );
 }
+
+export type MenuSectionContentProps = {
+  children: JSX.Element;
+  dataSet?: ComponentDataSet | undefined;
+};
+
+/**
+ * Content on a menu screen that is not a panel of rows (a copy field, an
+ * action, a notice). On desktop it keeps to the rows' column, beside an
+ * empty label cell, so it lines up with the sections around it.
+ */
+export function MenuSectionContent(
+  props: MenuSectionContentProps
+): JSX.Element {
+  const layout = useMenuSectionLayout();
+  return (
+    <Show
+      when={layout() === 'aside'}
+      fallback={
+        <div
+          class="box gap-2"
+          {...dataAttrs({ component: 'MenuSectionContent', ...props.dataSet })}
+        >
+          {props.children}
+        </div>
+      }
+    >
+      <div
+        class={styles['sectionAside']}
+        {...dataAttrs({
+          component: 'MenuSectionContent',
+          layout: 'aside',
+          ...props.dataSet,
+        })}
+      >
+        <div class={styles['sectionAsideLabel']} />
+        <div class="box gap-2 min-w-0">{props.children}</div>
+      </div>
+    </Show>
+  );
+}

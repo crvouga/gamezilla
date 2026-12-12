@@ -4,10 +4,12 @@ import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { CopyToClipboardField } from '@pkgs/ui-root-client-ts/copy-to-clipboard-field';
 import { MenuRow } from '@pkgs/ui-root-client-ts/menu-row';
 import { MenuScreen } from '@pkgs/ui-root-client-ts/menu-screen';
-import { MenuSection } from '@pkgs/ui-root-client-ts/menu-section';
+import {
+  MenuSection,
+  MenuSectionContent,
+} from '@pkgs/ui-root-client-ts/menu-section';
 import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
-import { MenuAsideContent } from './menu-aside-content';
 
 export type CommitProvenance = {
   readonly fullHash: string;
@@ -34,7 +36,7 @@ function FullCommitField(props: {
   return (
     <Show when={props.provenance}>
       {(p) => (
-        <MenuAsideContent>
+        <MenuSectionContent>
           <CopyToClipboardField
             label={<Trans>Full commit</Trans>}
             helperText={t`Tap to copy`}
@@ -43,7 +45,7 @@ function FullCommitField(props: {
             selectable
             dataSet={{ testid: 'about-full-commit' }}
           />
-        </MenuAsideContent>
+        </MenuSectionContent>
       )}
     </Show>
   );
