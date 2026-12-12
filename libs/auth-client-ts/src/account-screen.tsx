@@ -9,6 +9,8 @@ import { useSignOutEverywhere } from './use-sign-out-everywhere';
 export type AccountScreenProps = {
   /** Profile identity block (avatar + username + email). */
   readonly identity?: JSX.Element | undefined;
+  readonly canExportData: boolean;
+  readonly canDeleteAccount: boolean;
 };
 
 /** `/more/account`: wires `AccountScreenView` to the session and auth port. */
@@ -30,6 +32,8 @@ export function AccountScreen(props: AccountScreenProps): JSX.Element {
     <AccountScreenView
       signedIn={signedIn()}
       identity={props.identity}
+      canExportData={props.canExportData}
+      canDeleteAccount={props.canDeleteAccount}
       methods={methods.view()}
       removingMethod={methods.removing()}
       signingOutEverywhere={everywhere.confirming()}

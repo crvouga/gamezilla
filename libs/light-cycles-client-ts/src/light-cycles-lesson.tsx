@@ -67,7 +67,7 @@ function trailStep(arena: PracticeArena): LessonStep {
     explanation: () =>
       t`Riders move continuously and leave a solid light wall behind them. Steering left, right, up, or down changes direction at right angles.`,
     prompt: () =>
-      t`Comet is riding right. Turn up with the direction pad or the Up arrow while the arena has focus.`,
+      t`Comet is riding right. Swipe up on the arena or press the Up arrow while the arena has focus.`,
     success: () =>
       t`Comet turned and left a solid trail behind. Every rider must avoid it.`,
   };

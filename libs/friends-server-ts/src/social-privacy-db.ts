@@ -154,39 +154,6 @@ export async function loadPrivacySettings(
   return privacyFromRow(rows[0]);
 }
 
-export async function isBlockedEitherWay(
-  db: QueryDb,
-  userA: string,
-  userB: string
-): Promise<boolean> {
-  if (userA === userB) return false;
-  const rows = await db.query(sql<{ readonly id: string }>`
-    SELECT id FROM friends_blocks
-    WHERE deleted_at IS NULL AND blocker_id = ${userA} AND blocked_id = ${userB}
-    UNION ALL
-    SELECT id FROM friends_blocks
-    WHERE deleted_at IS NULL AND blocker_id = ${userB} AND blocked_id = ${userA}
-    LIMIT 1
-  `);
-  return rows.length > 0;
-}
-
-export async function viewerRelation(
-  db: QueryDb,
-  viewerId: string,
-  targetId: string
-): Promise<'self' | 'friend' | 'other'> {
-  if (viewerId === targetId) return 'self';
-  const [low, high] =
-    viewerId < targetId ? [viewerId, targetId] : [targetId, viewerId];
-  const rows = await db.query(sql<{ readonly id: string }>`
-    SELECT id FROM friends_friendships
-    WHERE user_low = ${low} AND user_high = ${high} AND deleted_at IS NULL
-    LIMIT 1
-  `);
-  return rows.length > 0 ? 'friend' : 'other';
-}
-
 export function parseStringList(raw: unknown): readonly string[] {
   if (Array.isArray(raw)) {
     return raw.filter((item): item is string => typeof item === 'string');

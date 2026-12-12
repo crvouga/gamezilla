@@ -12,6 +12,7 @@ import {
 import type { LightCyclesState } from '@libs/light-cycles-shared-ts/light-cycles-state';
 import { t } from '@lingui/core/macro';
 import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
+import { useSpaceSessionStatus } from '@pkgs/space-ui-client-ts/space-shell';
 import {
   type FrameBoardPaint,
   type GameFrame,
@@ -23,9 +24,9 @@ import {
 import type { GameSimulationControls } from '@pkgs/turn-game-shared-ts/game-presentation';
 import type { GameSide } from '@pkgs/turn-game-shared-ts/game-rules';
 import type { JSX } from '@solidjs/web';
-import { createMemo } from 'solid-js';
+import { createMemo, merge } from 'solid-js';
 import { decodeLightCycles } from './light-cycles-decode';
-import { steeringLine } from './light-cycles-view';
+import { roundLabel, steeringLine } from './light-cycles-view';
 
 const LightCyclesBoardView = deferredComponent(
   () => import('./light-cycles-board-view'),
@@ -47,7 +48,7 @@ function roundWins(state: LightCyclesState | null, side: GameSide): number {
 }
 
 function arenaStatus(state: LightCyclesState): string {
-  return t`Round ${state.round}`;
+  return roundLabel(state);
 }
 
 function rideHere(
@@ -69,17 +70,41 @@ function rideHere(
   ];
 }
 
+function roomBoard(source: GameFrameBoardProps) {
+  const room = useSpaceSessionStatus();
+  if (!room) return source;
+  const waiting = () => room.paused === true && source.simulation !== undefined;
+  const position = createMemo<string>((last) =>
+    waiting() && last !== undefined ? last : source.position
+  );
+  return merge(source, {
+    get position() {
+      return position();
+    },
+    get simulation() {
+      const controls = source.simulation;
+      if (!waiting() || !controls) return controls;
+      return { ...controls, paused: true, sides: [] };
+    },
+  });
+}
+
 function lightCyclesBoard(
-  props: GameFrameBoardProps,
+  source: GameFrameBoardProps,
   readPosition: PositionReader
 ): GameFrameBoardSession<JSX.Element> {
+  const props = roomBoard(source);
   const line = createMemo(() => {
+    if (props.simulation?.paused || props.simulation?.stale)
+      return props.viewer
+        ? t`${LIGHT_CYCLES_RIDERS[props.viewer].name} · Reconnecting…`
+        : t`Reconnecting…`;
     const state = readPosition(props.position);
     return state === null ? null : steeringLine(state, props.simulation);
   });
   return {
     Board: () => LightCyclesBoardView(props),
-    actions: () => rideHere(props.simulation),
+    actions: () => (props.simulation?.paused ? [] : rideHere(props.simulation)),
     line,
   };
 }
@@ -123,6 +148,44 @@ function lightCyclesOptions(
         readPosition(position)?.targetScore ?? LIGHT_CYCLES_CONFIG.targetScore,
       encode: String,
     },
+    {
+      kind: 'choice',
+      id: 'finish',
+      label: () => t`Match rule`,
+      default: 'standard',
+      options: [
+        { value: 'standard', label: () => t`First to target` },
+        { value: 'overtime', label: () => t`Win by two` },
+      ],
+      read: (position) =>
+        readPosition(position)?.overtime ? 'overtime' : 'standard',
+      encode: String,
+    },
+    {
+      kind: 'choice',
+      id: 'arena',
+      label: () => t`Arena`,
+      default: 'open',
+      options: [
+        { value: 'open', label: () => t`Open grid` },
+        { value: 'circuit', label: () => t`Circuit · rotating barriers` },
+      ],
+      read: (position) =>
+        readPosition(position)?.circuit ? 'circuit' : 'open',
+      encode: String,
+    },
+    {
+      kind: 'choice',
+      id: 'edges',
+      label: () => t`Edges`,
+      default: 'walls',
+      options: [
+        { value: 'walls', label: () => t`Solid walls` },
+        { value: 'gates', label: () => t`Gates · cross to opposite edge` },
+      ],
+      read: (position) => (readPosition(position)?.gates ? 'gates' : 'walls'),
+      encode: String,
+    },
   ];
 }
 
@@ -161,8 +224,12 @@ export function lightCyclesFrame(
     players: lightCyclesPlayers(count),
     options: lightCyclesOptions(readPosition),
     seats: lightCyclesSeats(readPosition),
-    target: (position) =>
-      t`First to ${readPosition(position)?.targetScore ?? LIGHT_CYCLES_CONFIG.targetScore}`,
+    target: (position) => {
+      const state = readPosition(position);
+      return state?.overtime
+        ? t`${state.targetScore} wins · lead by two`
+        : t`First to ${state?.targetScore ?? LIGHT_CYCLES_CONFIG.targetScore}`;
+    },
     createBoard: (props) => lightCyclesBoard(props, readPosition),
     turnStatus: (position) => {
       const state = readPosition(position);

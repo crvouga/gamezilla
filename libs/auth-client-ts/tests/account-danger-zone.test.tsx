@@ -28,6 +28,8 @@ function mountAccount(): void {
           <StaticAppRouterProvider router={router}>
             <AccountScreenView
               signedIn
+              canExportData
+              canDeleteAccount
               methods={{
                 status: 'ready',
                 syncFailed: false,
