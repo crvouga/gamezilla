@@ -28,6 +28,7 @@ function countLoadingStages(page: HTMLElement) {
   return { seen, [Symbol.dispose]: () => observer.disconnect() };
 }
 
+// regression: space-started-here-shows-role-loading
 test('a host starts, closes and reopens their space without a loading stage', async () => {
   await using s = await openConformanceHarness();
   const host = 'alice';

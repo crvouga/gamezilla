@@ -1,0 +1,4 @@
+{
+  "summary": "While the profile's friend count code was downloading, its placeholder used the stat text style, four pixels taller than the count's own label style, so everything under the identity moved up when the number arrived. Verify Nightly's Lighthouse audit reported the shift on /profile. Both waits now show one shared placeholder.",
+  "regressionTest": "libs/friends-client-ts/tests/profile-friends-count-loading.test.tsx"
+}
