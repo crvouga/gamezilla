@@ -55,7 +55,8 @@ test('storybook integration: three Word Tiles players keep every fact inside its
   const chips = page.locator('[data-component="GamePlayerChip"]');
   await expect(chips).toHaveCount(3);
   await expect(chips.getByText('7 tiles', { exact: true })).toHaveCount(3);
-  await expect(chips.getByText('10', { exact: true })).toBeVisible();
+  for (const score of ['112', '120'])
+    await expect(chips.getByText(score, { exact: true })).toBeVisible();
   expect(await containedItems(chips, facts)).toEqual([]);
   await openGame(
     page,

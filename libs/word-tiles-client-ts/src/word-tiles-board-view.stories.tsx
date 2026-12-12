@@ -18,6 +18,8 @@ import {
   CAT_AND_TOE_MOVES,
   STORY_LEXICON,
   STORY_LEXICON_KEY,
+  TWO_BINGOS,
+  TWO_BINGOS_MOVES,
 } from './word-tiles-board-view.example';
 import { checkEnlargedCoordinates } from './word-tiles-coordinate.example';
 import { findAndPlace } from './word-tiles-find-square.example';
@@ -163,20 +165,16 @@ export const WordListUnavailable: Story = {
   },
 };
 
-/** Three seats: the third player's turn with all scores and rack counts visible. */
+/** Three seats after two bingos: the third player's turn, with three-digit scores and every rack count beside them. */
 export const ThreePlayers: Story = {
-  args: {
-    position: encodePosition({
-      ...newPosition(3, STORY_LEXICON_KEY),
-      board: CAT_AND_TOE,
-      scores: [10, 4, 0],
-      bag: 74,
-      turn: 2,
-    }),
-    hand: null,
-    interactive: false,
+  args: { position: TWO_BINGOS, hand: null, interactive: false },
+  parameters: {
+    table: {
+      viewer: null,
+      turn: 'red',
+      moves: TWO_BINGOS_MOVES,
+    } satisfies GameTableStory,
   },
-  parameters: WATCHING_RED,
 };
 
 /** Four seats: every rack's count beside its seat, one board between them. */
