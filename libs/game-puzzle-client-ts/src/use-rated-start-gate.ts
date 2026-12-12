@@ -30,8 +30,15 @@ export function createRatedStartGate(
   permissions: Pick<Permissions, 'isLoading' | 'can' | 'consume'>,
   { clock, timers }: ClockContextValue
 ): RatedStartGate {
-  const [denial, setDenial] = createSignal<Decision | null>(null);
+  const [denial, setDenial] = createSignal<{
+    decision: Decision;
+    clearWhenAllowed: boolean;
+  } | null>(null);
   let retryHandle: unknown = null;
+
+  const isKnownAllowed = (): boolean =>
+    !permissions.isLoading() &&
+    permissions.can(ACTION.puzzleRatedSolve).allowed;
 
   const clearRetry = (): void => {
     if (retryHandle !== null) timers.clearTimeout(retryHandle);
@@ -44,20 +51,9 @@ export function createRatedStartGate(
   onCleanup(clearRetry);
 
   createEffect(
-    () => ({
-      known: !permissions.isLoading(),
-      allowed: permissions.can(ACTION.puzzleRatedSolve).allowed,
-      denied: denial() !== null,
-    }),
-    (now, before) => {
-      if (
-        now.known &&
-        now.allowed &&
-        now.denied &&
-        (before?.known === false || before?.allowed === false)
-      ) {
-        untrack(retry);
-      }
+    () => denial()?.clearWhenAllowed === true && isKnownAllowed(),
+    (shouldClear) => {
+      if (shouldClear) untrack(retry);
     }
   );
 
@@ -69,7 +65,7 @@ export function createRatedStartGate(
       return true;
     }
     clearRetry();
-    setDenial(decision);
+    setDenial({ decision, clearWhenAllowed: !isKnownAllowed() });
     if (decision.resetsAtMs !== undefined) {
       retryHandle = timers.setTimeout(
         retry,
@@ -79,5 +75,5 @@ export function createRatedStartGate(
     return false;
   };
 
-  return { denial, start };
+  return { denial: () => denial()?.decision ?? null, start };
 }

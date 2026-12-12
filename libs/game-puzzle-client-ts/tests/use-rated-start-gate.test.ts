@@ -82,3 +82,18 @@ test('keeps a consume denial while permissions remain known and allowed', async 
   flush();
   expect(gate.denial()).toBe(DENIED);
 });
+
+test('keeps a consume denial through a loading cycle when the permission stays allowed', async () => {
+  const { gate, setLoading } = mountGate(ALLOWED);
+  expect(await gate.start('puzzle-1')).toBe(false);
+  flush();
+  expect(gate.denial()).toBe(DENIED);
+
+  setLoading(true);
+  flush();
+  expect(gate.denial()).toBe(DENIED);
+
+  setLoading(false);
+  flush();
+  expect(gate.denial()).toBe(DENIED);
+});
