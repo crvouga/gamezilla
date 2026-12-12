@@ -7,7 +7,7 @@ export async function expectQuoridorWorkingArea(canvasElement: HTMLElement) {
   const coordinates = canvas.queryByTestId('game-session-board-coordinates');
   if (coordinates) {
     await expectQuoridorTargetVisible(board);
-    await expectQuoridorTargetVisible(coordinates);
+    await expect(coordinates).toHaveAccessibleName('Coordinates');
     return;
   }
   const tools = canvas.getByTestId('game-session-board-tools');

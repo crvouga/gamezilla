@@ -78,7 +78,7 @@
   max-width: none;
 }
 @container game-column (min-width: 880px) {
-  .column > [data-panel="true"]:nth-child(n) {
+  .column.column > [data-panel="true"][data-has-stage][data-has-aside] {
     --game-board-measure: max(20rem, 100dvh - 10rem);
     grid-template-columns: minmax(0, 1fr) clamp(19rem, 28cqi, 24rem);
     grid-template-rows: 4.5rem auto minmax(0, 1fr) auto;

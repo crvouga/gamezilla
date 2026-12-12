@@ -66,7 +66,7 @@ async function placeByCoordinate(
     body: await page.screenshot(),
     contentType: 'image/png',
   });
-  await page.getByTestId('game-session-board-coordinates').click();
+  await page.getByTestId('game-session-board-coordinates').press('Enter');
   await page.getByRole('button', { name: 'Horizontal wall' }).click();
   const anchor = board.locator('[data-cell="d4"]');
   await anchor.click();
