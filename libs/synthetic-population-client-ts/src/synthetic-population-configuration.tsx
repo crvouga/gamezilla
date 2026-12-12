@@ -3,6 +3,7 @@ import {
   type SyntheticPopulationConfig,
   syntheticPopulationConfigSchema,
 } from '@libs/synthetic-population-shared-ts/config';
+import { numberFormat } from '@pkgs/intl-format-client-ts/intl-format';
 import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { MenuSection } from '@pkgs/ui-root-client-ts/menu-section';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
@@ -91,7 +92,7 @@ function useOutOfBoundsError(): (
   return (field, value) => {
     if (!isNumericField(field) || withinBounds(field, value)) return undefined;
     const bounds = syntheticPopulationConfigSchema.shape[field];
-    const format = new Intl.NumberFormat(i18n().locale);
+    const format = numberFormat(i18n().locale);
     const min = format.format(bounds.minValue ?? 0);
     const max = format.format(bounds.maxValue ?? 0);
     return t`Enter a whole number from ${min} to ${max}`;
