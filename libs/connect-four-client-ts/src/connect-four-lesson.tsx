@@ -5,6 +5,7 @@ import {
   turnLessonStep,
 } from '@libs/how-to-play-client-ts/lesson';
 import { t } from '@lingui/core/macro';
+import { tacticalChallenges } from './connect-four-challenges';
 import { ConnectFourGameBoard } from './connect-four-presentation';
 
 const board = practiceBoard(ConnectFourGameBoard);
@@ -64,4 +65,5 @@ export const connectFourLesson: GameLesson = [
     success: () =>
       t`Four on the diagonal! Watching diagonals catches opponents who only guard vertical stacks.`,
   }),
+  ...tacticalChallenges,
 ];

@@ -8,6 +8,7 @@ import type { GameSession } from '@libs/game-session-shared-ts/game-session-stat
 import { GameSessionsAttr } from '@libs/game-session-shared-ts/game-session-state';
 import { scenarioAction } from '@libs/harness-ts/actor-ui';
 import { type ProductHarness, productExtra } from '@libs/harness-ts/harness';
+import { partitioned } from '@libs/harness-ts/observations';
 import {
   openRoomCommandProbe,
   type RoomAnswer,
@@ -18,7 +19,9 @@ import { present } from '@pkgs/assert-root-shared-ts/present';
 import { hostLimit } from '@pkgs/gherkin-shared-ts/registry';
 import { openGameHistory } from './game-history-actions';
 import { openGameHistoryRecord } from './game-history-review';
+import { readGameSessionProbe } from './game-session-probe';
 import { splitCommittedProposal } from './played-rules';
+import { awaitDeviceDroppedByProbe } from './probe-dropped-device';
 
 function historyChoices(
   game: GameSession,
@@ -196,6 +199,41 @@ async function sendHistoryMove(
   }
 }
 
+function roomGame(s: ProductHarness, spaceId: string): GameSession {
+  const state = s.harness.roomNode.inspect(`space:${spaceId}`)?.committedState;
+  if (state === undefined) throw new Error('history has no room');
+  const game = GameSessionsAttr.from(state).current;
+  if (game === null) throw new Error('history needs a game');
+  return game;
+}
+
+async function showsGame(
+  s: ProductHarness,
+  actor: string,
+  game: GameSession
+): Promise<boolean> {
+  const probe = await readGameSessionProbe(s, actor);
+  if (probe === null) return true;
+  return probe.connected && probe.current?.moves.length === game.moves.length;
+}
+
+async function awaitSeatDevices(
+  s: ProductHarness,
+  spaceId: string,
+  devices: ReadonlyMap<string, SeatDevice>
+): Promise<void> {
+  const game = roomGame(s, spaceId);
+  for (const { actorName } of devices.values()) {
+    if (partitioned(s).some((pair) => pair.split('|').includes(actorName)))
+      continue;
+    await awaitDeviceDroppedByProbe(
+      s,
+      () => showsGame(s, actorName, game),
+      `${actorName} to reconnect after the history`
+    );
+  }
+}
+
 export const playGameSessionHistory = scenarioAction({
   name: 'playGameSessionHistory',
   act: async (s, args: HistoryArgs) => {
@@ -215,6 +253,7 @@ export const playGameSessionHistory = scenarioAction({
       probes.close();
     }
     await s.session.advanceTime(0);
+    await awaitSeatDevices(s, args.spaceId, devices);
   },
 });
 
