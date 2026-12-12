@@ -86,3 +86,16 @@ test('a board a pixel narrower at the same height still narrows to fit', () => {
   };
   expect(boardRoomFit({ ...room, heightAt })).toBe(322);
 });
+
+// regression: square-board-a-pixel-short-is-clipped
+test('a square board a pixel short of its room takes the pixel, so centring leaves no half', () => {
+  expect(
+    boardRoomLimit({
+      width: 879,
+      height: 730,
+      chrome: 0,
+      boardWidth: 729,
+      boardHeight: 729,
+    })
+  ).toBe(730);
+});
