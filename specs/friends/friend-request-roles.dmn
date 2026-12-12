@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="https://www.omg.org/spec/DMN/20191111/MODEL/" id="friend-request-role-decisions" name="Who may act on a friend request" namespace="urn:product:decisions">
+  <decision id="friend-request-roles" name="May this person act on this friend request?">
+    <description>A guest needs an account to act on a friend request. Only the person who sent a friend request may cancel it, and only the person it was sent to may accept or decline it.</description>
+    <decisionTable id="friend-request-roles-table" hitPolicy="UNIQUE">
+      <input id="who" label="who is asking">
+        <inputExpression id="who-expression" typeRef="string"><text>who is asking</text></inputExpression>
+        <inputValues id="who-values"><text>"guest","free account","Plus member"</text></inputValues>
+      </input>
+      <input id="part" label="their part in the request">
+        <inputExpression id="part-expression" typeRef="string"><text>their part in the request</text></inputExpression>
+        <inputValues id="part-values"><text>"sent it","received it","neither"</text></inputValues>
+      </input>
+      <input id="capability" label="what they want to do">
+        <inputExpression id="capability-expression" typeRef="string"><text>what they want to do</text></inputExpression>
+        <inputValues id="capability-values"><text>"cancel a friend request","answer a friend request"</text></inputValues>
+      </input>
+      <output id="answer" name="answer" typeRef="string">
+        <outputValues id="answer-values"><text>"yes","no"</text></outputValues>
+      </output>
+      <output id="reason" name="reason" typeRef="string">
+        <outputValues id="reason-values"><text>"none","not theirs","needs an account"</text></outputValues>
+      </output>
+      <rule id="guest-needs-an-account">
+        <description>A guest is asked to make an account before acting on a friend request.</description>
+        <inputEntry id="guest-needs-an-account-in-1"><text>"guest"</text></inputEntry>
+        <inputEntry id="guest-needs-an-account-in-2"><text>-</text></inputEntry>
+        <inputEntry id="guest-needs-an-account-in-3"><text>-</text></inputEntry>
+        <outputEntry id="guest-needs-an-account-out-1"><text>"no"</text></outputEntry>
+        <outputEntry id="guest-needs-an-account-out-2"><text>"needs an account"</text></outputEntry>
+      </rule>
+      <rule id="sender-cancels">
+        <description>The sender may cancel their request.</description>
+        <inputEntry id="sender-cancels-in-1"><text>"free account","Plus member"</text></inputEntry>
+        <inputEntry id="sender-cancels-in-2"><text>"sent it"</text></inputEntry>
+        <inputEntry id="sender-cancels-in-3"><text>"cancel a friend request"</text></inputEntry>
+        <outputEntry id="sender-cancels-out-1"><text>"yes"</text></outputEntry>
+        <outputEntry id="sender-cancels-out-2"><text>"none"</text></outputEntry>
+      </rule>
+      <rule id="sender-does-not-answer">
+        <description>The sender may not answer their own request.</description>
+        <inputEntry id="sender-does-not-answer-in-1"><text>"free account","Plus member"</text></inputEntry>
+        <inputEntry id="sender-does-not-answer-in-2"><text>"sent it"</text></inputEntry>
+        <inputEntry id="sender-does-not-answer-in-3"><text>"answer a friend request"</text></inputEntry>
+        <outputEntry id="sender-does-not-answer-out-1"><text>"no"</text></outputEntry>
+        <outputEntry id="sender-does-not-answer-out-2"><text>"not theirs"</text></outputEntry>
+      </rule>
+      <rule id="recipient-answers">
+        <description>The person a request was sent to may accept or decline it.</description>
+        <inputEntry id="recipient-answers-in-1"><text>"free account","Plus member"</text></inputEntry>
+        <inputEntry id="recipient-answers-in-2"><text>"received it"</text></inputEntry>
+        <inputEntry id="recipient-answers-in-3"><text>"answer a friend request"</text></inputEntry>
+        <outputEntry id="recipient-answers-out-1"><text>"yes"</text></outputEntry>
+        <outputEntry id="recipient-answers-out-2"><text>"none"</text></outputEntry>
+      </rule>
+      <rule id="recipient-does-not-cancel">
+        <description>The person a request was sent to may not cancel it.</description>
+        <inputEntry id="recipient-does-not-cancel-in-1"><text>"free account","Plus member"</text></inputEntry>
+        <inputEntry id="recipient-does-not-cancel-in-2"><text>"received it"</text></inputEntry>
+        <inputEntry id="recipient-does-not-cancel-in-3"><text>"cancel a friend request"</text></inputEntry>
+        <outputEntry id="recipient-does-not-cancel-out-1"><text>"no"</text></outputEntry>
+        <outputEntry id="recipient-does-not-cancel-out-2"><text>"not theirs"</text></outputEntry>
+      </rule>
+      <rule id="others-do-nothing">
+        <description>Nobody else may act on the request.</description>
+        <inputEntry id="others-do-nothing-in-1"><text>"free account","Plus member"</text></inputEntry>
+        <inputEntry id="others-do-nothing-in-2"><text>"neither"</text></inputEntry>
+        <inputEntry id="others-do-nothing-in-3"><text>-</text></inputEntry>
+        <outputEntry id="others-do-nothing-out-1"><text>"no"</text></outputEntry>
+        <outputEntry id="others-do-nothing-out-2"><text>"not theirs"</text></outputEntry>
+      </rule>
+    </decisionTable>
+  </decision>
+</definitions>

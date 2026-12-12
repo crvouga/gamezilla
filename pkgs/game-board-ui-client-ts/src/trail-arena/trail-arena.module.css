@@ -8,11 +8,14 @@
   background: none;
   overflow: visible;
   color: var(--ui-color-text);
-  touch-action: pan-y;
+  touch-action: auto;
   user-select: none;
   -webkit-user-select: none;
 }
 .arena[data-interactive="true"] {
+  touch-action: pinch-zoom;
+}
+.arena[data-interactive="true"][data-shared] {
   touch-action: none;
 }
 @media (max-width: 879px) {
@@ -39,86 +42,46 @@
   overflow: visible;
 }
 
-.arena [data-rider="0"] {
-  --rider-color: var(--ui-color-game-light-cycles-accent);
-}
-.arena [data-rider="1"] {
-  --rider-color: var(--ui-color-game-light-cycles-one);
-}
-.arena [data-rider="2"] {
-  --rider-color: var(--ui-color-game-light-cycles-two);
-}
-.arena [data-rider="3"] {
-  --rider-color: var(--ui-color-game-light-cycles-ink);
-}
-
 .ground {
   stroke: none;
 }
 .floor {
-  stroke: var(--ui-color-game-light-cycles-surface);
-  stroke-width: 0.12;
+  stroke: var(--ui-color-game-light-cycles-muted);
+  stroke-width: 0.1;
 }
 .gridDot {
-  fill: var(--ui-color-border);
+  fill: var(--ui-color-game-light-cycles-muted);
+  opacity: 0.48;
 }
 .datum {
   fill: none;
-  stroke: var(--ui-color-outline);
-  stroke-width: 0.1;
-  opacity: 0.5;
+  stroke: var(--ui-color-game-light-cycles-surface);
+  stroke-width: 0.12;
 }
 .wall {
   fill: none;
   stroke-width: 0.48;
 }
 
-.ink {
-  fill: var(--rider-color);
-}
-.wash {
-  fill: var(--rider-color);
-  fill-opacity: 0.28;
-}
-.stripe {
-  fill: none;
-  stroke: var(--rider-color);
-  stroke-width: 0.34;
-  stroke-linecap: square;
-}
-.outline {
-  fill: none;
-  stroke: var(--rider-color);
-  stroke-width: 0.14;
-}
 .trail {
   stroke: var(--ui-color-game-light-cycles-canvas);
-  stroke-width: 0.06;
+  stroke-width: 0.08;
   stroke-linejoin: round;
 }
 
 .ring {
   fill: none;
   stroke: var(--ui-color-text);
-  stroke-width: 0.14;
-  stroke-dasharray: 1.8 0.48;
+  stroke-width: 0.2;
+  stroke-dasharray: 1.1 1.178;
+  stroke-linecap: round;
+  stroke-dashoffset: -0.59;
 }
-.chassis {
-  fill: var(--rider-color);
-  stroke: var(--ui-color-background);
-  stroke-width: 0.1;
-  stroke-linejoin: round;
-}
-.visor {
-  fill: none;
-  stroke: var(--ui-color-background);
-  stroke-width: 0.16;
-  stroke-linejoin: round;
-}
+
 .next {
   fill: var(--ui-color-text);
   stroke: var(--ui-color-background);
-  stroke-width: 0.08;
+  stroke-width: 0.13;
   stroke-linejoin: round;
 }
 .disc {
@@ -142,10 +105,13 @@
 .head[data-alive="false"] .mark {
   fill: var(--rider-color);
 }
-.head[data-alive="false"] .chassis {
-  display: none;
-}
 
+.impact {
+  fill: none;
+  opacity: 0;
+  stroke: var(--ui-color-destructive-surface);
+  stroke-width: 0.12;
+}
 .crashBadge {
   fill: var(--ui-color-destructive-surface);
   stroke: var(--ui-color-background);
@@ -219,13 +185,25 @@
   border-left: var(--ui-space-hairline) solid var(--ui-color-outline);
 }
 
-.arena:not([data-zoom="1"]) {
+.arena[data-follow]:not([data-follow="arena"]) .drawing {
   overflow: hidden;
 }
 @media (prefers-reduced-motion: no-preference) {
+  .impact {
+    animation: impact var(--ui-duration-normal) var(--ui-easing-standard);
+  }
   .next,
   .crashBadge {
     animation: signal-arrival var(--ui-duration-fast) var(--ui-easing-standard);
+  }
+}
+@keyframes impact {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: scale(2);
   }
 }
 @keyframes signal-arrival {
@@ -237,49 +215,43 @@
   }
 }
 
-.inspectionViewport {
-  position: absolute;
-  inset: calc(var(--ui-control-size-md) + 2 * var(--ui-space-1)) 0 0;
-  touch-action: none;
-  cursor: grab;
-}
-.inspectionViewport:active {
-  cursor: grabbing;
-}
-.inspectionViewport:focus-visible {
-  outline: var(--ui-space-hairline) solid var(--ui-color-focus-ring);
-}
-.cameraPicker {
-  z-index: 1;
-  max-width: calc(100% - 2 * var(--ui-space-2));
-  min-height: var(--ui-control-size-md);
-  padding-block: 0;
-  padding-inline: var(--ui-space-4) var(--ui-space-2);
-  font: inherit;
-  font-size: var(--ui-font-size-sm);
-  font-weight: var(--ui-font-weight-semibold);
-  color: var(--ui-color-text);
-  text-overflow: ellipsis;
-  background-color: var(--ui-color-surface-elevated);
-  border: 0;
-  border-radius: var(--ui-radius-full);
+.head[role="button"] {
   cursor: pointer;
-  position: absolute;
-  inset-block-start: var(--ui-space-2);
-  inset-inline-end: var(--ui-space-2);
-  inline-size: min(13rem, 60%);
+  outline: none;
 }
-.cameraPicker:focus-visible {
-  outline: 2px solid var(--ui-color-focus-ring);
-  outline-offset: 2px;
+.focusBrackets {
+  fill: none;
+  stroke: var(--rider-color);
+  stroke-width: 0.14;
+  stroke-linecap: round;
+  opacity: 0.45;
 }
-
+.head[aria-pressed="true"] .focusBrackets,
+.head:hover .focusBrackets,
+.head:focus-visible .focusBrackets {
+  opacity: 1;
+  stroke-width: 0.22;
+}
+.head:focus-visible .focusBrackets {
+  stroke: var(--ui-color-focus-ring);
+}
+.head:active .focusBrackets {
+  stroke: var(--ui-color-text);
+}
 @media (prefers-reduced-motion: no-preference) {
   .followingField {
     transition: transform var(--ui-duration-fast) linear;
   }
 }
 
-.arena[data-clear-corner="right"] .cameraPicker {
-  translate: calc(100% + 2 * var(--ui-space-2) - 100cqi);
+.barrier {
+  stroke: var(--ui-color-game-light-cycles-muted);
+  stroke-width: 0.13;
+}
+.gate {
+  fill: none;
+  stroke: var(--ui-color-game-light-cycles-accent);
+  stroke-width: 0.19;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }

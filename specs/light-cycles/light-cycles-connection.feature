@@ -3,7 +3,7 @@ Feature: Keep riding when someone loses the connection
   When a rider's person loses the connection, everyone else wants the arena to keep going and the away person's rider to crash fairly, so one missing person never stops or decides a round for the others.
 
   Background:
-    Given Alice rides Comet, Bob rides Ember and Carol rides Nova in a Light Cycles Trio on their own devices
+    Given Alice rides Comet, Bob rides Ember and Carol rides Nova in a Light Cycles Trio in Eve's space
 
   Rule: The arena keeps going for everyone while a person is away, and their rider keeps going straight
 
@@ -105,13 +105,13 @@ Feature: Keep riding when someone loses the connection
       And Alice, Bob and Carol are all away
 
     Scenario: A watcher sees the game called off when everyone riding has been away for 30 seconds
-      Given Dave is watching the Light Cycles game in Alice's space with a connection
+      Given Dave is watching the Light Cycles game in Eve's space with a connection
       When 30 seconds pass
       Then Dave sees the Light Cycles game is called off with no winner
       And Dave sees Comet has 1 round win and Ember has 0
 
     Scenario: A watcher sees the game still going when everyone riding has been away for 29 seconds
-      Given Dave is watching the Light Cycles game in Alice's space with a connection
+      Given Dave is watching the Light Cycles game in Eve's space with a connection
       When 29 seconds pass
       Then Dave sees the Light Cycles game is still unfinished
 

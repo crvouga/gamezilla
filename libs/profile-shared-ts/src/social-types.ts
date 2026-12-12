@@ -140,15 +140,3 @@ export function formatVisibleLocation(
   if (details.country) parts.push(details.country);
   return parts.length > 0 ? parts.join(', ') : null;
 }
-
-export function canViewByVisibility(
-  level: VisibilityLevel,
-  relation: 'self' | 'friend' | 'other',
-  accountPrivate: boolean
-): boolean {
-  if (relation === 'self') return true;
-  if (level === 'nobody') return false;
-  if (accountPrivate && relation !== 'friend') return false;
-  if (level === 'friends') return relation === 'friend';
-  return true;
-}

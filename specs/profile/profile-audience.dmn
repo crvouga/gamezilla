@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="https://www.omg.org/spec/DMN/20191111/MODEL/" id="profile-audience-decisions" name="Who sees each part of a profile" namespace="urn:product:decisions">
+  <decision id="profile-audience" name="May this person see this part of the profile?">
+    <description>A person always sees their whole profile. Each part of a profile is shown to everyone, to friends, or to nobody, as its owner chose; a private account shows its parts to friends only, and nobody sees anything of a person who blocked them or whom they blocked.</description>
+    <decisionTable id="profile-audience-table" hitPolicy="UNIQUE">
+      <input id="who" label="who is asking">
+        <inputExpression id="who-expression" typeRef="string"><text>who is asking</text></inputExpression>
+        <inputValues id="who-values"><text>"guest","free account","Plus member"</text></inputValues>
+      </input>
+      <input id="relation" label="who they are to the person">
+        <inputExpression id="relation-expression" typeRef="string"><text>who they are to the person</text></inputExpression>
+        <inputValues id="relation-values"><text>"themselves","a friend","someone else","blocked"</text></inputValues>
+      </input>
+      <input id="private" label="the account is private">
+        <inputExpression id="private-expression" typeRef="string"><text>the account is private</text></inputExpression>
+        <inputValues id="private-values"><text>"yes","no"</text></inputValues>
+      </input>
+      <input id="audience" label="the part is shown to">
+        <inputExpression id="audience-expression" typeRef="string"><text>the part is shown to</text></inputExpression>
+        <inputValues id="audience-values"><text>"everyone","friends","nobody"</text></inputValues>
+      </input>
+      <input id="capability" label="what they want to do">
+        <inputExpression id="capability-expression" typeRef="string"><text>what they want to do</text></inputExpression>
+        <inputValues id="capability-values"><text>"see a profile","see a profile's activity","see a profile's friends","see a profile's matches","see a profile's stats","see whether someone is online"</text></inputValues>
+      </input>
+      <output id="answer" name="answer" typeRef="string">
+        <outputValues id="answer-values"><text>"yes","no"</text></outputValues>
+      </output>
+      <output id="reason" name="reason" typeRef="string">
+        <outputValues id="reason-values"><text>"none","blocked","hidden","private account","friends only"</text></outputValues>
+      </output>
+      <rule id="self-sees-all">
+        <description>A person sees all of their own profile.</description>
+        <inputEntry id="self-sees-all-in-1"><text>-</text></inputEntry>
+        <inputEntry id="self-sees-all-in-2"><text>"themselves"</text></inputEntry>
+        <inputEntry id="self-sees-all-in-3"><text>-</text></inputEntry>
+        <inputEntry id="self-sees-all-in-4"><text>-</text></inputEntry>
+        <inputEntry id="self-sees-all-in-5"><text>-</text></inputEntry>
+        <outputEntry id="self-sees-all-out-1"><text>"yes"</text></outputEntry>
+        <outputEntry id="self-sees-all-out-2"><text>"none"</text></outputEntry>
+      </rule>
+      <rule id="blocked-sees-nothing">
+        <description>Nobody sees the profile of someone they blocked or who blocked them.</description>
+        <inputEntry id="blocked-sees-nothing-in-1"><text>-</text></inputEntry>
+        <inputEntry id="blocked-sees-nothing-in-2"><text>"blocked"</text></inputEntry>
+        <inputEntry id="blocked-sees-nothing-in-3"><text>-</text></inputEntry>
+        <inputEntry id="blocked-sees-nothing-in-4"><text>-</text></inputEntry>
+        <inputEntry id="blocked-sees-nothing-in-5"><text>-</text></inputEntry>
+        <outputEntry id="blocked-sees-nothing-out-1"><text>"no"</text></outputEntry>
+        <outputEntry id="blocked-sees-nothing-out-2"><text>"blocked"</text></outputEntry>
+      </rule>
+      <rule id="friend-sees-shared">
+        <description>A friend sees each part shown to everyone or to friends.</description>
+        <inputEntry id="friend-sees-shared-in-1"><text>-</text></inputEntry>
+        <inputEntry id="friend-sees-shared-in-2"><text>"a friend"</text></inputEntry>
+        <inputEntry id="friend-sees-shared-in-3"><text>-</text></inputEntry>
+        <inputEntry id="friend-sees-shared-in-4"><text>"everyone","friends"</text></inputEntry>
+        <inputEntry id="friend-sees-shared-in-5"><text>-</text></inputEntry>
+        <outputEntry id="friend-sees-shared-out-1"><text>"yes"</text></outputEntry>
+        <outputEntry id="friend-sees-shared-out-2"><text>"none"</text></outputEntry>
+      </rule>
+      <rule id="hidden-from-friends">
+        <description>A part shown to nobody is hidden from friends too.</description>
+        <inputEntry id="hidden-from-friends-in-1"><text>-</text></inputEntry>
+        <inputEntry id="hidden-from-friends-in-2"><text>"a friend"</text></inputEntry>
+        <inputEntry id="hidden-from-friends-in-3"><text>-</text></inputEntry>
+        <inputEntry id="hidden-from-friends-in-4"><text>"nobody"</text></inputEntry>
+        <inputEntry id="hidden-from-friends-in-5"><text>-</text></inputEntry>
+        <outputEntry id="hidden-from-friends-out-1"><text>"no"</text></outputEntry>
+        <outputEntry id="hidden-from-friends-out-2"><text>"hidden"</text></outputEntry>
+      </rule>
+      <rule id="private-hides">
+        <description>A private account shows nothing to someone who is not a friend.</description>
+        <inputEntry id="private-hides-in-1"><text>-</text></inputEntry>
+        <inputEntry id="private-hides-in-2"><text>"someone else"</text></inputEntry>
+        <inputEntry id="private-hides-in-3"><text>"yes"</text></inputEntry>
+        <inputEntry id="private-hides-in-4"><text>-</text></inputEntry>
+        <inputEntry id="private-hides-in-5"><text>-</text></inputEntry>
+        <outputEntry id="private-hides-out-1"><text>"no"</text></outputEntry>
+        <outputEntry id="private-hides-out-2"><text>"private account"</text></outputEntry>
+      </rule>
+      <rule id="public-sees-everyone-parts">
+        <description>Anyone sees a public account's parts shown to everyone.</description>
+        <inputEntry id="public-sees-everyone-parts-in-1"><text>-</text></inputEntry>
+        <inputEntry id="public-sees-everyone-parts-in-2"><text>"someone else"</text></inputEntry>
+        <inputEntry id="public-sees-everyone-parts-in-3"><text>"no"</text></inputEntry>
+        <inputEntry id="public-sees-everyone-parts-in-4"><text>"everyone"</text></inputEntry>
+        <inputEntry id="public-sees-everyone-parts-in-5"><text>-</text></inputEntry>
+        <outputEntry id="public-sees-everyone-parts-out-1"><text>"yes"</text></outputEntry>
+        <outputEntry id="public-sees-everyone-parts-out-2"><text>"none"</text></outputEntry>
+      </rule>
+      <rule id="public-friends-only">
+        <description>A part shown to friends is hidden from everyone else.</description>
+        <inputEntry id="public-friends-only-in-1"><text>-</text></inputEntry>
+        <inputEntry id="public-friends-only-in-2"><text>"someone else"</text></inputEntry>
+        <inputEntry id="public-friends-only-in-3"><text>"no"</text></inputEntry>
+        <inputEntry id="public-friends-only-in-4"><text>"friends"</text></inputEntry>
+        <inputEntry id="public-friends-only-in-5"><text>-</text></inputEntry>
+        <outputEntry id="public-friends-only-out-1"><text>"no"</text></outputEntry>
+        <outputEntry id="public-friends-only-out-2"><text>"friends only"</text></outputEntry>
+      </rule>
+      <rule id="public-hidden">
+        <description>A part shown to nobody is hidden from everyone else.</description>
+        <inputEntry id="public-hidden-in-1"><text>-</text></inputEntry>
+        <inputEntry id="public-hidden-in-2"><text>"someone else"</text></inputEntry>
+        <inputEntry id="public-hidden-in-3"><text>"no"</text></inputEntry>
+        <inputEntry id="public-hidden-in-4"><text>"nobody"</text></inputEntry>
+        <inputEntry id="public-hidden-in-5"><text>-</text></inputEntry>
+        <outputEntry id="public-hidden-out-1"><text>"no"</text></outputEntry>
+        <outputEntry id="public-hidden-out-2"><text>"hidden"</text></outputEntry>
+      </rule>
+    </decisionTable>
+  </decision>
+</definitions>
