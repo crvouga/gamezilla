@@ -339,10 +339,10 @@ test('a single runner executes the same PR gate and a missing matrix never passe
   const shards = fieldOf(source['jobs'], 'verify-shards');
   const end = fieldOf(source['jobs'], 'verify-end');
   expect(fieldOf(shards, 'if')).toBe(
-    'github.event.pull_request.changed_files > 6'
+    "needs.verify-size.outputs.shards != '[1]'"
   );
   expect(fieldOf(fieldOf(end, 'env'), 'VERIFY_PR_SHARD')).toBe(
-    "${{ github.event.pull_request.changed_files <= 6 && '1/1' || '' }}"
+    "${{ needs.verify-size.outputs.shards == '[1]' && '1/1' || '' }}"
   );
   const matrix = listItems(fieldOf(shards, 'steps'), 'steps');
   const final = listItems(fieldOf(end, 'steps'), 'steps');
@@ -352,6 +352,13 @@ test('a single runner executes the same PR gate and a missing matrix never passe
     expect(fieldOf(final.at(-2), field)).toEqual(fieldOf(matrix.at(-2), field));
   const check = fieldOf(final[1], 'run');
   if (typeof check !== 'string') throw new Error('missing verdict guard');
+  expect(
+    runBudget(check, {
+      SIZE_RESULT: 'failure',
+      SHARDS_RESULT: 'skipped',
+      VERIFY_PR_SHARD: '1/1',
+    })
+  ).toBe(1);
   for (const SHARDS_RESULT of [
     'success',
     'skipped',
@@ -362,7 +369,12 @@ test('a single runner executes the same PR gate and a missing matrix never passe
     for (const VERIFY_PR_SHARD of ['1/1', '']) {
       const expected = VERIFY_PR_SHARD ? 'skipped' : 'success';
       expect(
-        runBudget(check, { ...process.env, SHARDS_RESULT, VERIFY_PR_SHARD })
+        runBudget(check, {
+          ...process.env,
+          SIZE_RESULT: 'success',
+          SHARDS_RESULT,
+          VERIFY_PR_SHARD,
+        })
       ).toBe(SHARDS_RESULT === expected ? 0 : 1);
     }
   }
@@ -398,6 +410,104 @@ esac
         env,
       });
       expect(result.status).toBe(Number(STATUS));
+    }
+  } finally {
+    removeTree(dir);
+  }
+});
+
+function runnerDemand(demand?: string) {
+  return {
+    ACTIVE:
+      demand === 'unavailable'
+        ? ''
+        : JSON.stringify({
+            total_count:
+              demand === 'incomplete' || demand === 'scope' || !demand ? 2 : 1,
+            workflow_runs:
+              demand === 'scope'
+                ? [
+                    { id: 1 },
+                    {
+                      id: 2,
+                      path: '.github/workflows/factory-scope.yml',
+                      head_sha: 'test-head',
+                    },
+                  ]
+                : !demand
+                  ? [{ id: 1 }, { id: 2 }]
+                  : [{ id: 1 }],
+          }),
+    QUEUED: JSON.stringify({
+      total_count: demand === 'queued' ? 1 : 0,
+      workflow_runs: demand === 'queued' ? [{ id: 2 }] : [],
+    }),
+  };
+}
+
+function sizingCommand() {
+  const source = parseWorkflowYaml(
+    readFileSync(
+      join(import.meta.dirname, '../../../.github/workflows/verify-pr.yml'),
+      'utf8'
+    ),
+    'verify-pr.yml'
+  );
+  const job = fieldOf(source['jobs'], 'verify-size');
+  const steps = listItems(fieldOf(job, 'steps'), 'steps');
+  const command = fieldOf(steps[1], 'run');
+  if (typeof command !== 'string') throw new Error('missing PR sizing');
+  return command;
+}
+
+test('PR sizing accounts for shared sources, renames and runner demand', () => {
+  const command = sizingCommand();
+  const dir = mkdtempSync(join(tmpdir(), 'pr-size-'));
+  try {
+    writeFileSync(
+      join(dir, 'gh'),
+      '#!/bin/sh\ncase "$2" in */actions/runs?status=queued*) echo "$QUEUED" ;; */actions/runs*) echo "$ACTIVE" ;; */contents/bun.lock*) cat "$LOCK" ;; *) echo "$FILES" ;; esac\n',
+      {
+        mode: 0o755,
+      }
+    );
+    for (const [count, file, expected, demand] of [
+      [1, { filename: 'README.md' }, 1],
+      [1, { filename: 'pkgs/turn-game-shared-ts/src/game-simulation.ts' }, 12],
+      [
+        1,
+        {
+          filename: 'other.ts',
+          previous_filename: 'libs/game-simulation-shared-ts/src/replica.ts',
+        },
+        12,
+      ],
+      [8, { filename: 'apps/product-ts/src/main.tsx' }, 2],
+      [1, { filename: 'pkgs/chess-board-root-harness-ts/src/scene.ts' }, 1],
+      [41, { filename: 'libs/profile-client-ts/tests/example.test.ts' }, 1],
+      [1, { filename: 'libs/profile-client-ts/src/profile.ts' }, 8],
+      [101, { filename: 'README.md' }, 12, 'unavailable'],
+      [101, { filename: 'README.md' }, 16, 'idle'],
+      [101, { filename: 'README.md' }, 16, 'scope'],
+      [101, { filename: 'README.md' }, 12, 'queued'],
+      [101, { filename: 'README.md' }, 12, 'incomplete'],
+      [1, { filename: 'README.md' }, 1, 'idle'],
+    ] as const) {
+      const env = {
+        ...stageEnv(dir),
+        NUMBER: '1',
+        ...runnerDemand(demand),
+        COUNT: String(count),
+        PR_HEAD: 'test-head',
+        LOCK: join(import.meta.dirname, '../../../bun.lock'),
+        FILES: JSON.stringify(Array.from({ length: count }, () => file)),
+      };
+      writeFileSync(env.GITHUB_OUTPUT, '');
+      expect(runBudget(command, env)).toBe(0);
+      const shards = Array.from({ length: expected }, (_, index) => index + 1);
+      expect(readFileSync(env.GITHUB_OUTPUT, 'utf8').trim()).toBe(
+        'shards=' + JSON.stringify(shards)
+      );
     }
   } finally {
     removeTree(dir);

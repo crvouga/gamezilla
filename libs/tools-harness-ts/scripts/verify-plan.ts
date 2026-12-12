@@ -16,9 +16,11 @@ import { writePlatformCacheKey } from './turbo-platform-key';
 import type { RunPlan } from './turbo-preflight';
 import {
   planFromDryRun,
+  planFromTasks,
   resolveRemoteHits,
   wallArtifactQuery,
 } from './turbo-preflight';
+import { BATCH_ID } from './unit-batch';
 import { resolveRunDeadlineSeconds } from './verify-budget';
 import { cacheDiagnostics } from './verify-cache-diagnostics';
 import {
@@ -35,6 +37,7 @@ import {
 } from './verify-shards';
 import { readScheduleCosts } from './verify-task-costs';
 import { estimateScheduledTask, shardSummary } from './verify-task-estimates';
+import { groupedVerifyTasks } from './verify-unit-batches';
 
 const ROOT = join(import.meta.dirname, '../../..');
 const DIRECTORY = join(ROOT, '.cache/verify-ci');
@@ -221,11 +224,15 @@ export async function createVerifyPlan(): Promise<void> {
     local,
     env
   );
-  const lookupMs = Number(process.hrtime.bigint() - lookupStarted) / 1e6;
   const repoWide = repoWideInputs(raw.globalCacheInputs);
-  const tasks = scheduledTasks(raw, resolved, costs);
+  const selected = scheduledTasks(raw, resolved, costs);
   if (env['VERIFY_CACHE_MODE'] === 'cold')
-    for (const task of tasks) Object.assign(task, { hit: false, source: null });
+    for (const task of selected)
+      Object.assign(task, { hit: false, source: null });
+  const { tasks, slots } = groupedVerifyTasks(selected, env);
+  if (slots.length)
+    await resolveBatches(tasks, env, remoteResponses, responsesByHash);
+  const lookupMs = Number(process.hrtime.bigint() - lookupStarted) / 1e6;
   const plan = planShards(tasks, env);
   writePlanningRecords(plan, {
     started,
@@ -241,16 +248,20 @@ export async function createVerifyPlan(): Promise<void> {
   printLine(`repo-wide hash inputs: ${JSON.stringify(repoWide)}`);
   schedulePlan(plan);
   printCacheMisses(tasks, responsesByHash);
-  writeContext(env);
+  writeContext(env, slots);
 }
 
-function writeContext(env: NodeJS.ProcessEnv): void {
+function writeContext(
+  env: NodeJS.ProcessEnv,
+  unitBatches: readonly string[]
+): void {
   const manifest = profileManifest(env);
   writeFileSync(join(DIRECTORY, 'profile.json'), JSON.stringify(manifest));
   printLine(`profile: ${JSON.stringify(manifest)}`);
   writeFileSync(
     join(DIRECTORY, 'context.json'),
     JSON.stringify({
+      unitBatches,
       secretsRange: env[SECRETS_RANGE_ENV],
       platformKey: readFileSync(join(ROOT, 'turbo-platform-key.json'), 'utf8'),
     })
@@ -259,9 +270,30 @@ function writeContext(env: NodeJS.ProcessEnv): void {
 
 if (import.meta.main) await createVerifyPlan();
 
-async function resolveCache(local: RunPlan, env: NodeJS.ProcessEnv) {
-  const remoteResponses: Record<number, number> = {};
-  const responsesByHash: Record<string, number> = {};
+async function resolveBatches(
+  tasks: VerifyTask[],
+  env: NodeJS.ProcessEnv,
+  remoteResponses: Record<number, number>,
+  responsesByHash: Record<string, number>
+) {
+  const batches = tasks.filter((task) => task.taskId.startsWith(BATCH_ID));
+  const { resolved } = await resolveCache(
+    planFromTasks(batches),
+    env,
+    remoteResponses,
+    responsesByHash
+  );
+  const byId = new Map(resolved.tasks.map((task) => [task.taskId, task]));
+  for (const task of batches)
+    Object.assign(task, present(byId.get(task.taskId), 'batch cache status'));
+}
+
+async function resolveCache(
+  local: RunPlan,
+  env: NodeJS.ProcessEnv,
+  remoteResponses: Record<number, number> = {},
+  responsesByHash: Record<string, number> = {}
+) {
   const query = wallArtifactQuery(env, (status, hash) => {
     responsesByHash[hash] = status;
     remoteResponses[status] = (remoteResponses[status] ?? 0) + 1;

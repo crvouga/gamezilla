@@ -54,15 +54,13 @@ const FULL_ROOM: readonly SpaceShellPerson[] = [
   { id: PLAYBOT.id, kind: 'bot', name: PLAYBOT.name },
 ];
 
-function home(frame: HomeFrame = {}) {
-  return (args: HomeArgs, { globals }: HomeContext) => {
-    const viewpoint = spaceStoryViewpointOf(globals);
-    return (
-      <StorySpaceViewpoint {...frame} viewpoint={viewpoint}>
-        <SpaceHomeScreenView {...args} can={viewpoint.can} />
-      </StorySpaceViewpoint>
-    );
-  };
+function home(args: HomeArgs, { globals }: HomeContext, frame: HomeFrame = {}) {
+  const viewpoint = spaceStoryViewpointOf(globals);
+  return (
+    <StorySpaceViewpoint {...frame} viewpoint={viewpoint}>
+      <SpaceHomeScreenView {...args} can={viewpoint.can} />
+    </StorySpaceViewpoint>
+  );
 }
 
 function homeHeading(viewpoint: SpaceStoryViewpoint): RegExp {
@@ -103,7 +101,7 @@ const meta = {
     can: spaceStoryViewpointOf({}).can,
     onSelectGame: fn(),
   },
-  render: home(),
+  render: (args, context) => home(args, context),
 } satisfies Meta<typeof SpaceHomeScreenView>;
 export default meta;
 type Story = StoryObj<typeof meta>;
@@ -137,10 +135,11 @@ export const Viewpoint: Story = {
 
 /** A long space name truncates in the bar; the launcher is unchanged. */
 export const LongName: Story = {
-  render: home({
-    spaceName:
-      'Friday game night with the whole family and friends from out of town',
-  }),
+  render: (args, context) =>
+    home(args, context, {
+      spaceName:
+        'Friday game night with the whole family and friends from out of town',
+    }),
 };
 
 /** Someone who cannot pick sees the same games and that the host is choosing. */
@@ -180,14 +179,16 @@ export const OpenSettings: Story = {
 /** The host alone in their space: "Pick a game", every game fitted to one person. */
 export const HostAlone: Story = {
   globals: HOST,
-  render: home({ people: HOST_ONLY }),
+  render: (args, context) => home(args, context, { people: HOST_ONLY }),
 };
 
 /**
  * A full space (eight people and a bot): games that seat fewer than are
  * here say the rest watch, and the quick actions find opponents.
  */
-export const ManyPeople: Story = { render: home({ people: FULL_ROOM }) };
+export const ManyPeople: Story = {
+  render: (args, context) => home(args, context, { people: FULL_ROOM }),
+};
 
 /** The host's recent game actions sit under the quick actions, newest first. */
 export const WithRecentActions: Story = {
@@ -203,22 +204,25 @@ export const WithRecentActions: Story = {
 /** A guest whose host has dropped off: the notice says the space will reconnect. */
 export const GuestHostOffline: Story = {
   globals: { spaceViewpoint: 'guestHostOffline' },
-  render: home({ people: [] }),
+  render: (args, context) => home(args, context, { people: [] }),
 };
 
 /** Something just happened in the space: the activity button tells it in a few words. */
 export const WithActivity: Story = {
-  render: home({
-    activity: {
-      id: 'joined-jordan',
-      text: 'jordan_plays joined',
-      tone: 'arrival',
-    },
-  }),
+  render: (args, context) =>
+    home(args, context, {
+      activity: {
+        id: 'joined-jordan',
+        text: 'jordan_plays joined',
+        tone: 'arrival',
+      },
+    }),
 };
 
 /** The space is still being reached: its own bar over a loading stage. */
-export const Loading: Story = { render: home({ status: 'loading' }) };
+export const Loading: Story = {
+  render: (args, context) => home(args, context, { status: 'loading' }),
+};
 
 /**
  * The viewer has an unfinished game elsewhere: the way back to it sits at
@@ -227,7 +231,7 @@ export const Loading: Story = { render: home({ status: 'loading' }) };
 export const WithReturnToGame: Story = {
   render: (args, context) => (
     <SpaceOfferProvider offer={ReturnToGameOffer}>
-      {home()(args, context)}
+      {home(args, context)}
     </SpaceOfferProvider>
   ),
 };

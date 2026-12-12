@@ -63,7 +63,7 @@ Feature: Every device in a space follows the host
       And Bob is shown the game's choices within 15 seconds
 
     @regression:guest-steers-the-space
-    Scenario: A guest cannot take the space to another of the game's screens
+    Scenario: A guest cannot take the space to a different space view
       Given Alice is hosting a space that Bob joined from the link
       And Alice has picked the game for the space
       When Bob opens one of the game's choices
