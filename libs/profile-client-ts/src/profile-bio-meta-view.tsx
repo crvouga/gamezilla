@@ -117,10 +117,13 @@ function StatTile(props: {
   );
 }
 
-export function profileWinRate(view: UserProfileViewResult): number | null {
+export const NO_MATCHES_YET = '—';
+
+export function profileWinRate(view: UserProfileViewResult): string | null {
   const { matchesCount, winsCount } = view;
   if (matchesCount === null || winsCount === null) return null;
-  return matchesCount === 0 ? 0 : Math.round((winsCount / matchesCount) * 100);
+  if (matchesCount === 0) return NO_MATCHES_YET;
+  return `${String(Math.round((winsCount / matchesCount) * 100))}%`;
 }
 
 function ProfileStatTiles(props: {
@@ -166,7 +169,7 @@ function ProfileStatTiles(props: {
         <Show when={winRate() !== null}>
           <StatTile
             label={<Trans>Win rate</Trans>}
-            value={`${String(winRate() ?? 0)}%`}
+            value={winRate() ?? NO_MATCHES_YET}
             onPress={() => props.onSelectTab?.('stats')}
           />
         </Show>

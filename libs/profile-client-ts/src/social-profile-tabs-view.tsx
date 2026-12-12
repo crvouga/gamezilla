@@ -23,7 +23,7 @@ import { type TabItem, Tabs } from '@pkgs/ui-root-client-ts/tabs';
 import type { JSX } from '@solidjs/web';
 import { createMemo, For, Match, Show, Switch } from 'solid-js';
 import { DeviceAvatar } from './device-avatar';
-import { profileWinRate } from './profile-bio-meta-view';
+import { NO_MATCHES_YET, profileWinRate } from './profile-bio-meta-view';
 import { useProfileScreenSlots } from './profile-screen-slots';
 import { SocialActivityFeedView } from './social-activity-feed-view';
 import { useUserActivityFeed, useUserFriendsList } from './use-social-profile';
@@ -164,7 +164,7 @@ function StatsSummary(props: {
             },
             {
               label: <Trans>Win rate</Trans>,
-              value: `${String(profileWinRate(view()) ?? 0)}%`,
+              value: profileWinRate(view()) ?? NO_MATCHES_YET,
             },
           ]}
         />
