@@ -20,7 +20,7 @@ test('wide app-frame command bar horizontal centering applies to puzzle attempts
     /:global\(\[data-component="AppFrame"\]\[data-mode="wide"\]\)\s*\[data-game-fixed="true"\]:not\(\[data-puzzle-attempt\]\)\s*\.commandBar\[data-layout="bar"\]/
   );
   expect(COMMAND_BAR).toMatch(
-    /:global\(\[data-component="AppFrame"\]\[data-mode="wide"\]\)\s*\[data-game-fixed="true"\]\s+\.commandBar\[data-layout="bar"\]\s*\{[^}]*flex-direction:\s*row;[^}]*justify-content:\s*safe center;/
+    /:global\(\[data-component="AppFrame"\]\[data-mode="wide"\]\)\s*\[data-game-fixed="true"\]:not\(\[data-space-session\] \[data-bottom-actions\]\)\s*\.commandBar\[data-layout="bar"\]\s*\{[^}]*flex-direction:\s*row;[^}]*justify-content:\s*safe center;/
   );
 });
 
