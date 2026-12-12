@@ -1,8 +1,7 @@
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { ReturnToGame } from '@pkgs/game-ui-client-ts/return-to-game';
-import type { SpaceMatrix } from '@pkgs/space-ui-client-ts/fixtures/space-story-globals';
+import { SPACE_STORY_VIEWPOINT_MATRIX } from '@pkgs/space-ui-client-ts/fixtures/space-story-globals';
 import {
-  SPACE_STORY_VIEWPOINTS,
   type SpaceStoryViewpoint,
   spaceStoryViewpointOf,
 } from '@pkgs/space-ui-client-ts/fixtures/space-story-viewpoint';
@@ -125,10 +124,7 @@ export const HostChoosing: Story = { globals: HOST };
  */
 export const Viewpoint: Story = {
   parameters: {
-    spaceMatrix: {
-      games: ['light-cycles'],
-      viewpoints: SPACE_STORY_VIEWPOINTS,
-    } satisfies SpaceMatrix,
+    spaceMatrix: SPACE_STORY_VIEWPOINT_MATRIX,
   },
   play: async ({ canvasElement, globals }) => {
     await expect(

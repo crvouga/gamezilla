@@ -1,8 +1,5 @@
-import type { SpaceMatrix } from '@pkgs/space-ui-client-ts/fixtures/space-story-globals';
-import {
-  SPACE_STORY_VIEWPOINTS,
-  spaceStoryViewpointOf,
-} from '@pkgs/space-ui-client-ts/fixtures/space-story-viewpoint';
+import { SPACE_STORY_VIEWPOINT_MATRIX } from '@pkgs/space-ui-client-ts/fixtures/space-story-globals';
+import { spaceStoryViewpointOf } from '@pkgs/space-ui-client-ts/fixtures/space-story-viewpoint';
 import { expect, fn, within } from 'storybook/test';
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
 import { PeopleExample } from './space-management.example';
@@ -37,10 +34,7 @@ type Story = StoryObj<typeof meta>;
  */
 export const Viewpoint: Story = {
   parameters: {
-    spaceMatrix: {
-      games: ['light-cycles'],
-      viewpoints: SPACE_STORY_VIEWPOINTS,
-    } satisfies SpaceMatrix,
+    spaceMatrix: SPACE_STORY_VIEWPOINT_MATRIX,
   },
   play: async ({ canvasElement, globals }) => {
     const viewpoint = spaceStoryViewpointOf(globals);

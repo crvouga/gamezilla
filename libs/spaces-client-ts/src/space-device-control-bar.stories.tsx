@@ -1,7 +1,6 @@
 import { useTimers } from '@pkgs/clock-client-ts/solid';
-import type { SpaceMatrix } from '@pkgs/space-ui-client-ts/fixtures/space-story-globals';
+import { SPACE_STORY_VIEWPOINT_MATRIX } from '@pkgs/space-ui-client-ts/fixtures/space-story-globals';
 import {
-  SPACE_STORY_VIEWPOINTS,
   type SpaceStoryViewpoint,
   spaceStoryViewpointOf,
   spaceStoryViewpointWith,
@@ -233,10 +232,7 @@ export const TakeControl: Story = {
  */
 export const Viewpoint: Story = {
   parameters: {
-    spaceMatrix: {
-      games: ['light-cycles'],
-      viewpoints: SPACE_STORY_VIEWPOINTS,
-    } satisfies SpaceMatrix,
+    spaceMatrix: SPACE_STORY_VIEWPOINT_MATRIX,
   },
   render: (_args, { globals }) => {
     const viewpoint = spaceStoryViewpointOf(globals);

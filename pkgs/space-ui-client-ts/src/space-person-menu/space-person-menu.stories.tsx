@@ -1,10 +1,7 @@
 import { expect, fn, userEvent, within } from 'storybook/test';
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
-import type { SpaceMatrix } from '../../storybook/fixtures/space-story-globals';
-import {
-  SPACE_STORY_VIEWPOINTS,
-  spaceStoryViewpointOf,
-} from '../../storybook/fixtures/space-story-viewpoint';
+import { SPACE_STORY_VIEWPOINT_MATRIX } from '../../storybook/fixtures/space-story-globals';
+import { spaceStoryViewpointOf } from '../../storybook/fixtures/space-story-viewpoint';
 import { SpacePersonMenu } from './index';
 import Example from './space-person-menu.example';
 
@@ -60,10 +57,7 @@ export const AddBot: StoryObj<Args> = {
  */
 export const Viewpoint: StoryObj<Args> = {
   parameters: {
-    spaceMatrix: {
-      games: ['light-cycles'],
-      viewpoints: SPACE_STORY_VIEWPOINTS,
-    } satisfies SpaceMatrix,
+    spaceMatrix: SPACE_STORY_VIEWPOINT_MATRIX,
   },
   render: (args, { globals }) => (
     <Example {...args} viewpoint={spaceStoryViewpointOf(globals)} />

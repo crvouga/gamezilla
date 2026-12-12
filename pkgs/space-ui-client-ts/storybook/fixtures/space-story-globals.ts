@@ -3,9 +3,10 @@ import type {
   SpaceExampleGameKey,
   SpaceExamplePlayKey,
 } from './space-example-games';
-import type {
-  SpaceStoryViewpoint,
-  SpaceStoryViewpointId,
+import {
+  SPACE_STORY_VIEWPOINTS,
+  type SpaceStoryViewpoint,
+  type SpaceStoryViewpointId,
 } from './space-story-viewpoint';
 
 export const SPACE_STORY_GAMES = [
@@ -23,6 +24,11 @@ export type SpaceStoryPlayGame = Exclude<SpaceStoryGame, 'chess'>;
 export type SpaceMatrix = {
   readonly games: readonly SpaceStoryGame[];
   readonly viewpoints: readonly SpaceStoryViewpointId[];
+};
+
+export const SPACE_STORY_VIEWPOINT_MATRIX: SpaceMatrix = {
+  games: SPACE_STORY_GAMES.slice(0, 1),
+  viewpoints: SPACE_STORY_VIEWPOINTS,
 };
 
 export function spaceStoryGame(
