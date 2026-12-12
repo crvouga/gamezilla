@@ -16,7 +16,11 @@ import { Notice } from '@pkgs/ui-root-client-ts/notice';
 import { Pressable } from '@pkgs/ui-root-client-ts/pressable';
 import { ProfileScreenLayout } from '@pkgs/ui-root-client-ts/profile-screen-layout';
 import { Spinner } from '@pkgs/ui-root-client-ts/spinner';
-import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
+import {
+  Stack,
+  StackHorizontal,
+  StackVertical,
+} from '@pkgs/ui-root-client-ts/stack';
 import { Surface } from '@pkgs/ui-root-client-ts/surface';
 import { P } from '@pkgs/ui-root-client-ts/text';
 import { ToastStack } from '@pkgs/ui-root-client-ts/toast-stack';
@@ -205,10 +209,11 @@ function ProfileFacts(props: {
   const joined = useJoinedLabel(() => props.joinedAt);
   return (
     <Show when={props.friendsCount !== undefined || joined() !== null}>
-      <StackHorizontal
+      <Stack
+        direction={{ base: 'vertical', md: 'horizontal' }}
         wrap
-        align="center"
-        gap="md"
+        align="baseline"
+        gap={{ base: 'xs', md: 'md' }}
         testId={Handles.profileFacts}
       >
         <Show when={props.friendsCount !== undefined}>
@@ -224,7 +229,7 @@ function ProfileFacts(props: {
             </P>
           )}
         </Show>
-      </StackHorizontal>
+      </Stack>
     </Show>
   );
 }
