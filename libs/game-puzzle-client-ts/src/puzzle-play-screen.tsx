@@ -40,11 +40,18 @@ import { usePuzzleShare } from './use-puzzle-share';
 function PuzzlePlayerBoardSlot(props: {
   size: number;
   p: PuzzlePlayerChromeModel;
+  line: ReturnType<typeof usePuzzleLine>;
   timing: PuzzleReadinessTiming | undefined;
 }): JSX.Element {
   const { client } = usePuzzleGame();
   const Board = dynamic(() => client.Board);
   const p = props.p;
+  const browse = () =>
+    client.directBoard &&
+    !p.isSpectator() &&
+    (p.status() !== 'solving' || !p.atFrontier())
+      ? props.line().nav.onNavigate
+      : undefined;
   observePuzzleBoard(props.timing, () => ({
     id:
       props.size > 0 && p.status() !== 'loading' && p.boardPosition()
@@ -59,6 +66,7 @@ function PuzzlePlayerBoardSlot(props: {
     >
       <Board
         mode="play"
+        onBrowse={browse()}
         testId="chess-puzzle-board"
         size={props.size}
         position={p.boardPosition() ?? ''}
@@ -90,10 +98,11 @@ function PuzzlePlayerBoardSlot(props: {
 
 function boardSlotFor(
   p: PuzzlePlayerChromeModel,
-  timing: PuzzleReadinessTiming | undefined
+  timing: PuzzleReadinessTiming | undefined,
+  line: ReturnType<typeof usePuzzleLine>
 ) {
   return (size: Accessor<number>): JSX.Element => (
-    <PuzzlePlayerBoardSlot size={size()} p={p} timing={timing} />
+    <PuzzlePlayerBoardSlot line={line} size={size()} p={p} timing={timing} />
   );
 }
 
@@ -188,7 +197,7 @@ function PuzzlePlayerChrome(props: {
       allowanceLabel={allowance.label()}
       ratingChange={result.ratingChange()}
       legend={<PuzzleLegend p={p} myId={myId()} />}
-      board={boardSlotFor(p, props.timing)}
+      board={boardSlotFor(p, props.timing, line)}
       line={line()}
       status={p.status()}
       hintStage={p.hintStage()}

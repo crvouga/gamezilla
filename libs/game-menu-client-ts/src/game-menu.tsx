@@ -138,6 +138,7 @@ function GameChoices(props: {
         gameId={props.game.shared.id}
         tile={props.game.tile}
         subtitle={<Subtitle />}
+        Study={props.game.presentation?.Study}
         lesson={props.game.lesson}
         cues={props.game.puzzleContent?.cues ?? props.game.presentation?.cues}
         progress={model.progress}

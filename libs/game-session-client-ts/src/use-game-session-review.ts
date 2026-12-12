@@ -54,6 +54,7 @@ export function useGameSessionReview(model: ReviewModel) {
   };
   return {
     game,
+    reviewing,
     fen,
     lastAction,
     live,

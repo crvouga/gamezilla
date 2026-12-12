@@ -63,6 +63,9 @@
 .shell:has([data-action="focus-board"][aria-pressed="true"])
   :is(
     [data-game-heading],
+    [data-screen="game-replay"]
+      [data-game-column]
+      > [data-component="ScreenIntro"],
     [data-game-players],
     [data-game-information],
     [data-game-slot="coach"]

@@ -32,6 +32,7 @@ function ReviewBoardSurface(props: {
   return (
     <Show when={model.ready()} fallback={<LoadingState size="lg" />}>
       <Board
+        onBrowse={client.directBoard ? model.onNavigate : undefined}
         mode="review"
         testId="chess-puzzle-review-board"
         size={props.size}
@@ -135,7 +136,10 @@ function PuzzleReview(props: {
     },
   });
 
-  const swipe = puzzleSwipeHandlers(model.onNavigate);
+  const { client } = usePuzzleGame();
+  const swipe = client.directBoard
+    ? undefined
+    : puzzleSwipeHandlers(model.onNavigate);
   return (
     <BoardFit
       height="bounded"

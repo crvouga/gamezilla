@@ -366,6 +366,28 @@ function gameOver(phase: Props['phase']): boolean {
   return phase === 'completed' || phase === 'cancelled';
 }
 
+function ReviewActions(props: RecordProps): JSX.Element {
+  return (
+    <>
+      <Show
+        when={!props.directBoard}
+        fallback={
+          <P variant="caption">
+            <Trans>Tap either half of the board, or swipe it, to step.</Trans>
+          </P>
+        }
+      >
+        <RecordSteps {...props} />
+      </Show>
+      <CoachReviewCommands
+        review={props.coachReview}
+        ply={props.record.displayedPly}
+        onSeek={props.onSeek}
+      />
+    </>
+  );
+}
+
 function MovesCoach(props: RecordProps): JSX.Element {
   return (
     <Show
@@ -432,16 +454,7 @@ export function FrameMovesPlace(
             dataSet={{ testid: 'game-session-back-to-live' }}
           />
         }
-        actions={
-          <>
-            <RecordSteps {...props} />
-            <CoachReviewCommands
-              review={props.coachReview}
-              ply={props.record.displayedPly}
-              onSeek={props.onSeek}
-            />
-          </>
-        }
+        actions={<ReviewActions {...props} />}
         history={<ReviewHistory {...props} />}
       >
         {(information) => (

@@ -14,7 +14,7 @@ import type { JSX } from '@solidjs/web';
 import { Button as SdkButton } from '@ui-sdk/solid/button';
 import { For, onSettled, Show } from 'solid-js';
 import styles from '../chess-board/chess-board.module.css';
-import figures from '../chess-board-pieces/figures.module.css';
+import { figureBackground } from '../chess-board-pieces/figures';
 
 type PromotionKind = NonNullable<Move['promotion']>;
 const ORDERED: readonly PromotionKind[] = ['q', 'r', 'b', 'n'];
@@ -106,12 +106,16 @@ function PromotionChoice(props: {
       }}
       type="button"
       aria-label={name()}
+      data-promotion-choice={props.kind}
       data-testid={chessBoardPromotionTestId(props.boardTestId, props.kind)}
       onClick={() => props.onPick(props.kind)}
     >
       <span
-        class={`${styles['piece']} ${figures['figure']} ${styles['promotionPiece']}`}
+        class={`${styles['piece']} ${styles['promotionPiece']}`}
         data-piece={`${props.color}${props.kind}`}
+        style={{
+          'background-image': figureBackground(`${props.color}${props.kind}`),
+        }}
         aria-hidden="true"
       />
       <span class="text textBodyBold text-board-card-ink">{name()}</span>
@@ -119,14 +123,29 @@ function PromotionChoice(props: {
   );
 }
 
-function PromotionStack(props: {
+function focusAdjacentChoice(
+  panel: HTMLElement,
+  target: EventTarget | null,
+  step: 1 | -1
+): void {
+  const choices = [
+    ...panel.querySelectorAll<HTMLElement>('[data-promotion-choice]'),
+  ];
+  const index = choices.findIndex((el) => el === target);
+  const start = index < 0 && step < 0 ? 0 : index;
+  choices[(start + step + choices.length) % choices.length]?.focus();
+}
+
+type PromotionStackProps = {
   readonly boardTestId: string;
   readonly layout: StackLayout;
   readonly color: PieceColor;
   readonly theme: BoardTheme;
   readonly onPick: (p: PromotionKind) => void;
   readonly onCancel: () => void;
-}): JSX.Element {
+};
+
+function PromotionStack(props: PromotionStackProps): JSX.Element {
   const cancel = () => (
     <CancelChip
       boardTestId={props.boardTestId}
@@ -150,6 +169,13 @@ function PromotionStack(props: {
         if (e.key === 'Escape') {
           e.preventDefault();
           props.onCancel();
+        } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+          e.preventDefault();
+          focusAdjacentChoice(
+            e.currentTarget,
+            e.target,
+            e.key === 'ArrowDown' ? 1 : -1
+          );
         }
       }}
     >
@@ -175,6 +201,29 @@ function PromotionStack(props: {
   );
 }
 
+function requireFreshPress(el: HTMLDivElement): void {
+  let pressed = false;
+  el.addEventListener('pointerdown', (e) => {
+    pressed = true;
+    e.stopPropagation();
+  });
+  el.addEventListener('pointercancel', () => {
+    pressed = false;
+  });
+  el.addEventListener(
+    'click',
+    (e) => {
+      if (!pressed && e.detail > 0) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+      pressed = false;
+    },
+    true
+  );
+  el.addEventListener('contextmenu', (e) => e.preventDefault());
+}
+
 /** Promotion picker stacked on the destination file. */
 export function ChessBoardPromotion(
   props: ChessBoardPromotionProps
@@ -192,10 +241,7 @@ export function ChessBoardPromotion(
       style={{ 'background-color': props.theme.promotion.backdrop }}
       data-component="ChessBoardPromotion"
       role="presentation"
-      ref={(el) => {
-        el.addEventListener('pointerdown', (e) => e.stopPropagation());
-        el.addEventListener('contextmenu', (e) => e.preventDefault());
-      }}
+      ref={requireFreshPress}
       onClick={() => props.onCancel()}
       onKeyDown={(e) => {
         e.stopPropagation();

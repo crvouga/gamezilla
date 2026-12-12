@@ -4,6 +4,7 @@ import {
   chessBoardLookProps,
   useChessBoardLook,
 } from '@libs/chess-puzzle-client-ts/chess-board-preferences';
+import { ChessStudy } from '@libs/chess-puzzle-client-ts/chess-puzzles-client';
 import type { GameClientPresentation } from '@libs/game-menu-client-ts/game-client';
 import { t } from '@lingui/core/macro';
 import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
@@ -92,7 +93,8 @@ export function ChessGameBoard(
       fenSyncKey={props.syncKey}
       lastMove={chessMoveSquares(props.lastAction)}
       orientation={requireTwoPlayerSide(props.orientation)}
-      interactive={props.interactive}
+      onBrowse={props.onBrowse}
+      interactive={props.interactive && !props.onBrowse}
       sound={props.sound === false ? false : undefined}
       endSound={false}
       arrival={props.arrival}
@@ -111,6 +113,8 @@ export function ChessGameBoard(
   );
 }
 export const chessPresentation: GameClientPresentation = {
+  Study: ChessStudy,
+  directBoard: true,
   canFlip: true,
   cues: 'board-owned',
   name: () => t`chess`,

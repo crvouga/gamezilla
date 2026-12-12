@@ -81,6 +81,7 @@ function useFramePresentationFacts(model: FrameProps['model']) {
     goal: (): string | undefined => shown()?.goal?.(),
     ruleReminder: (): string | undefined => shown()?.ruleReminder?.(),
     boardFit: () => shown()?.frame.boardFit,
+    directBoard: () => shown()?.directBoard,
     canFlip: () => shown()?.canFlip,
     boardAlign: () => shown()?.frame.boardAlign,
     boardWorkspace: () => shown()?.frame.boardWorkspace === true,
@@ -189,10 +190,12 @@ function useFrameState(props: FrameProps) {
 
 type FrameState = ReturnType<typeof useFrameState>;
 
-function FrameScreenView(props: {
+type FrameScreenViewProps = {
   readonly frame: FrameState;
   readonly title: JSX.Element;
-}): JSX.Element {
+};
+
+function FrameScreenView(props: FrameScreenViewProps): JSX.Element {
   const frame = props.frame;
   const model = frame.model;
   return (
@@ -226,6 +229,7 @@ function FrameScreenView(props: {
       setupBoard={<GameSessionSetupBoard model={model} />}
       boardState={frame.boardState()}
       boardFit={frame.shown.boardFit()}
+      directBoard={frame.shown.directBoard()}
       canFlip={frame.shown.canFlip()}
       boardAlign={frame.shown.boardAlign()}
       boardWorkspace={frame.shown.boardWorkspace()}

@@ -7,7 +7,7 @@ export async function recordNavigation(page: Page, info: TestInfo) {
     const sample = (event: Event) => {
       if (
         !(event.target instanceof Element) ||
-        !event.target.closest('[data-chess-inspection]')
+        !event.target.closest('[data-component="ChessBoard"]')
       )
         return;
       const start = performance.now();
@@ -16,7 +16,6 @@ export async function recordNavigation(page: Page, info: TestInfo) {
       );
     };
     window.addEventListener('pointermove', sample, true);
-    window.addEventListener('wheel', sample, true);
     return samples;
   });
   return async () => {

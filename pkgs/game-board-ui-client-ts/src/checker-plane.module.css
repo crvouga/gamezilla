@@ -1,0 +1,8 @@
+.plane {
+  background-color: var(--checker-light);
+  background-image: repeating-conic-gradient(
+    var(--checker-dark) 0% 25%,
+    var(--checker-light) 0% 50%
+  );
+  background-size: var(--checker-repeat) var(--checker-repeat);
+}

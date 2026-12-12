@@ -2,10 +2,9 @@ import type { ChessBoardProps } from '@pkgs/chess-board-root-shared-ts/chess-boa
 import { useTimers } from '@pkgs/clock-client-ts/solid';
 import { useOptionalHaptics } from '@pkgs/device-client-ts/solid';
 import type { JSX } from '@solidjs/web';
-import { createEffect, Show, untrack } from 'solid-js';
+import { createEffect, createSignal, merge, Show, untrack } from 'solid-js';
 import { createBoardController } from '../chess-board-controller';
 import { ChessBoardFrame } from '../chess-board-frame/index';
-import { ChessBoardInspection } from '../chess-board-inspection/index';
 import { ChessBoardView } from '../chess-board-view/index';
 import { ChessBoardGuidance } from './guidance';
 import { ChessBoardLayout } from './layout';
@@ -18,22 +17,27 @@ import { ChessBoardLayout } from './layout';
  * `transform`, slides are Web Animations on `transform`, and a drag writes
  * one style per pointer event with no framework work.
  */
-export function ChessBoard(props: ChessBoardProps): JSX.Element {
+export function ChessBoard(input: ChessBoardProps): JSX.Element {
+  const [turned, setTurned] = createSignal(false);
+  const props = merge(input, {
+    get orientation() {
+      const original = input.orientation ?? 'white';
+      if (!turned()) return original;
+      return original === 'white' ? ('black' as const) : ('white' as const);
+    },
+  });
   const timers = useTimers();
   const ctrl = createBoardController({
     props,
     timers,
     haptics: useOptionalHaptics(),
+    turn: () => setTurned((v) => !v),
   });
   createEffect(
     () => (props.onSelectionChange ? ctrl.model.interaction().selected : null),
     (square) => untrack(() => props.onSelectionChange)?.(square)
   );
-  const board = () => (
-    <ChessBoardInspection fixed={props.size !== undefined} ctrl={ctrl}>
-      <ChessBoardView props={props} ctrl={ctrl} />
-    </ChessBoardInspection>
-  );
+  const board = () => <ChessBoardView props={props} ctrl={ctrl} />;
   return (
     <ChessBoardLayout
       fitSquare={props.fitSquare}
@@ -52,7 +56,7 @@ export function ChessBoard(props: ChessBoardProps): JSX.Element {
         fallback={board()}
       >
         <ChessBoardFrame
-          orientation={props.orientation ?? 'white'}
+          orientation={props.orientation}
           ranks={props.coordinatePlacement === 'outside-end' ? 'end' : 'start'}
         >
           {board()}

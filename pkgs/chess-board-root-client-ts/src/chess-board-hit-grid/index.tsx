@@ -32,6 +32,7 @@ export type ChessBoardHitGridProps = {
   readonly onSquareFocus: (square: Square) => void;
   readonly onSquareActivate: (square: Square) => void;
   readonly interactive: boolean;
+  readonly browsing?: boolean;
   readonly cursor: Square;
   readonly position: Accessor<Position>;
   readonly selected: Accessor<Square | null>;
@@ -81,6 +82,11 @@ export function ChessBoardHitGrid(props: ChessBoardHitGridProps): JSX.Element {
         {(square) => {
           const label = createMemo(() => {
             const name = squareName(square, props.position());
+            if (props.browsing) {
+              const left =
+                square.charAt(0) < 'e' === (props.orientation === 'white');
+              return name + (left ? ', Previous move' : ', Next move');
+            }
             const feedback = props.cellFeedback()?.[square]?.label;
             return feedback === undefined ? name : `${name}, ${feedback}`;
           });

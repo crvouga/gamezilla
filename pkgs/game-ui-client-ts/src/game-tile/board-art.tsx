@@ -1,3 +1,5 @@
+import { COLOR_PALETTES } from '@pkgs/ui-root-shared-ts/color-palette';
+import { CSS_VAR_COLORS } from '@pkgs/ui-root-shared-ts/css-vars';
 import type { JSX } from '@solidjs/web';
 import { createUniqueId, For, Show } from 'solid-js';
 export const FLEET_COLORS = {
@@ -139,54 +141,46 @@ export function Resting(props: {
   );
 }
 
-const KING =
-  'M13 9h4v4h4v4h-4v3q5-4 8 0 3 5-5 8v2l5 3v3H5v-3l5-3v-2q-8-3-5-8 3-4 8 0v-3H9v-4h4z';
-const KNIGHT =
-  'M21 25q0-5 5-8l1-3-5 3-3-1 1-3 4-5V5l3 3 3-1 1 3q6 3 5 15l2 3H19v-2z';
-const BOARD_DARK = 'var(--ui-color-board-dark)';
-const BOARD_LIGHT = 'var(--ui-color-board-light)';
-const WHITE_PIECE = 'var(--ui-color-board-card-face)';
-const BLACK_PIECE = 'var(--ui-color-board-card-ink)';
+export const figurePaper = COLOR_PALETTES.dark.boardCardFace;
+export const figureInk = COLOR_PALETTES.dark.boardCardInk;
+export const figureViewBox = '0 0 48 48';
+export const figureStroke = 2;
 
-function ChessPieces(): JSX.Element {
+export type Figure = { readonly body: string; readonly cuts: string };
+
+export const crownedKing: Figure = {
+  body: 'M21 4H27V9H32V14H27V19C36 11 45 20 39 28L34 34V37L37 40V42H11V40L14 37V34L9 28C3 20 12 11 21 19V14H16V9H21Z',
+  cuts: 'M14 32Q24 29 34 32M15 37H33M24 20V26',
+};
+
+export const carvedKnight: Figure = {
+  body: 'M10 42V38L13 35Q14 30 22 25L24 20L14 26L7 23L8 19L17 10L18 4L24 9L29 6L30 11Q39 16 36 35L38 39V42Z',
+  cuts: 'M17 16L19 15M28 14Q35 20 33 31M14 36H34',
+};
+
+function MiniFigure(props: {
+  figure: Figure;
+  white: boolean;
+  transform: string;
+}): JSX.Element {
   return (
-    <>
-      <ellipse
-        cx="28"
-        cy="28"
-        rx="9"
-        ry="2.2"
-        fill={SCRIM}
-        fill-opacity=".25"
-      />
+    <g
+      transform={props.transform}
+      stroke={props.white ? figureInk : figurePaper}
+      stroke-width={figureStroke}
+      stroke-linejoin="round"
+      stroke-linecap="round"
+    >
       <path
-        d={KNIGHT}
-        fill={BLACK_PIECE}
-        stroke={HIGHLIGHT}
-        stroke-opacity=".35"
-        stroke-width=".6"
-        stroke-linejoin="round"
+        d={props.figure.body}
+        fill={props.white ? figurePaper : figureInk}
       />
-      <ellipse
-        cx="15"
-        cy="34.5"
-        rx="10.5"
-        ry="2.2"
-        fill={SCRIM}
-        fill-opacity=".25"
-      />
-      <path
-        d={KING}
-        fill={WHITE_PIECE}
-        stroke={BOARD_DARK}
-        stroke-width=".7"
-        stroke-linejoin="round"
-      />
-    </>
+      <path d={props.figure.cuts} fill="none" />
+    </g>
   );
 }
 
-/** Maple and walnut squares in a walnut frame, with an ivory king beside an ebony knight. */
+/** Two full-scale playing figures on a four-square crop. */
 export function Checkered(): JSX.Element {
   const squares = createUniqueId();
   return (
@@ -200,18 +194,18 @@ export function Checkered(): JSX.Element {
           height="17.5"
           patternUnits="userSpaceOnUse"
         >
-          <rect width="8.75" height="8.75" fill={BOARD_LIGHT} />
+          <rect width="8.75" height="8.75" fill={CSS_VAR_COLORS.boardLight} />
           <rect
             x="8.75"
             y="8.75"
             width="8.75"
             height="8.75"
-            fill={BOARD_LIGHT}
+            fill={CSS_VAR_COLORS.boardLight}
           />
         </pattern>
       </defs>
-      <IconFrame fill={BOARD_DARK} />
-      <IconWell fill={BOARD_DARK} />
+      <IconFrame fill={CSS_VAR_COLORS.boardDark} />
+      <IconWell fill={CSS_VAR_COLORS.boardDark} />
       <IconWell fill={`url(#${squares})`} />
       <rect
         x="2.5"
@@ -223,7 +217,16 @@ export function Checkered(): JSX.Element {
         stroke={SCRIM}
         stroke-opacity=".3"
       />
-      <ChessPieces />
+      <MiniFigure
+        figure={carvedKnight}
+        white={false}
+        transform="translate(12 1) scale(.63)"
+      />
+      <MiniFigure
+        figure={crownedKing}
+        white
+        transform="translate(-1 8) scale(.66)"
+      />
       <IconRim />
     </>
   );

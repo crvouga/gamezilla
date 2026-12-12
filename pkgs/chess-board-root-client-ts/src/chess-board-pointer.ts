@@ -22,8 +22,14 @@ import type { HapticsPort } from '@pkgs/device-shared-ts/haptics';
 import { type Accessor, flush } from 'solid-js';
 import { attemptQuietly } from './attempt-quietly';
 import type { UserShapes } from './chess-board-user-shapes';
+import type { ReviewInput } from './chess-review-input';
 
 export type BoardPointerArgs = {
+  readonly review: (
+    square: Square,
+    event: PointerEvent,
+    box: BoardBox
+  ) => ReviewInput | undefined;
   readonly boardPx: Accessor<number>;
   readonly orientation: Accessor<BoardOrientation>;
   readonly enableUserArrows: Accessor<boolean>;
@@ -77,6 +83,7 @@ export class BoardPointer {
   private readonly boxes = createBoardBoxCache();
   private host: HTMLElement | null = null;
   private press: Press | null = null;
+  private review: ReviewInput | undefined;
   private listeners: PressListeners | null = null;
 
   constructor(private readonly args: BoardPointerArgs) {}
@@ -123,7 +130,12 @@ export class BoardPointer {
   }
 
   private readonly onDown = (e: PointerEvent): void => {
-    if (this.press !== null || this.host === null) return;
+    if (this.press !== null) {
+      if (e.pointerType === 'touch' && e.pointerId !== this.press.pointerId)
+        this.cancelPress();
+      return;
+    }
+    if (this.host === null) return;
     if (e.button !== 0 && e.button !== 2) return;
     e.preventDefault();
     if (e.button === 2) this.downSecondary(e);
@@ -146,13 +158,14 @@ export class BoardPointer {
     this.args.userShapes.clear();
     this.startPress(e, { pointerId: e.pointerId, button: 'primary', touch });
     const square = this.squareOf(e);
+    if (square) this.review = this.args.review(square, e, this.box());
     this.args.session.down(square, e.clientX, e.clientY, e.pointerType);
-    flush();
     if (square !== null) {
       this.args.setCursor(square);
       this.focusSquare(square, touch);
     }
     if (this.args.session.state().kind === 'drag') {
+      flush();
       this.beginDrag(e, touch);
       this.followDrag(e);
     }
@@ -189,6 +202,8 @@ export class BoardPointer {
   private endPress(): void {
     const pointerId = this.press?.pointerId;
     const listeners = this.listeners;
+    if (this.review && this.host) delete this.host.dataset['travel'];
+    this.review = undefined;
     this.press = null;
     this.listeners = null;
     this.boxes.clear();
@@ -211,6 +226,7 @@ export class BoardPointer {
       this.cancelPress();
       return;
     }
+    if (this.review && this.host) this.review.preview(this.host, e);
     if (this.args.session.state().kind !== 'drag') return;
     this.args.session.move(e.clientX, e.clientY);
     this.followDrag(e);
@@ -221,7 +237,12 @@ export class BoardPointer {
     if (press === null || e.pointerId !== press.pointerId) return;
     const box = this.box();
     const square = squareAt(box, toBoardPoint(box, e), this.args.orientation());
+    const review = this.review;
     this.endPress();
+    if (review?.finish(e)) {
+      this.args.session.cancel();
+      return;
+    }
     if (press.button === 'secondary') {
       this.args.userShapes.end(square);
       return;
@@ -279,6 +300,7 @@ export class BoardPointer {
   }
 
   private releaseDrag(moved: boolean, box: BoardBox): void {
+    if (this.args.drag.element() === null) return;
     const el = this.args.drag.end(box);
     this.args.hover.hide();
     this.host?.classList.remove(this.args.dragActiveClass);

@@ -10,6 +10,7 @@ import type { GameTileMotif } from '@pkgs/game-ui-client-ts/game-tile';
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { useGameCuePort } from '@pkgs/turn-game-client-ts/game-cue-port';
 import type { GameCues } from '@pkgs/turn-game-shared-ts/game-cue';
+import type { GameStudyProps } from '@pkgs/turn-game-shared-ts/game-presentation';
 import type { IconComponent } from '@pkgs/ui-root-client-ts/create-icon';
 import {
   AutomationArt,
@@ -49,10 +50,12 @@ const ICON: Readonly<Record<string, IconComponent>> = {
   [SHARED_GAME_SCREEN.matchmakingHome]: MatchmakingArt,
   [SHARED_GAME_SCREEN.historyHome]: HistoryArt,
   [SHARED_GAME_SCREEN.settings]: SettingsArt,
+  study: ThemeArt,
   [HOW_TO_PLAY_CHOICE]: RulesArt,
 };
 
 export type GameHomeScreenViewProps = {
+  readonly Study?: ((props: GameStudyProps) => JSX.Element) | undefined;
   /** The game's name. */
   readonly title: string;
   readonly gameId: string;
@@ -94,6 +97,18 @@ function GameMenuHub(props: GameHomeScreenViewProps): JSX.Element {
     ...props.choices.map((choice) =>
       menuChoice(choice, () => props.onChoose(choice.screen))
     ),
+    ...(props.Study
+      ? [
+          menuChoice(
+            {
+              screen: 'study',
+              title: <Trans>Practice and analysis</Trans>,
+              caption: undefined,
+            },
+            () => props.onOpen({ screen: 'study' })
+          ),
+        ]
+      : []),
     ...(props.lesson === undefined
       ? []
       : [
@@ -137,7 +152,12 @@ export function GameHomeScreenView(
   });
   return (
     <Switch>
-      <Match when={props.place.screen === 'home'}>
+      <Match when={props.place.screen === 'study' && props.Study} keyed>
+        {(Study) => <Study onExit={() => props.onOpen({ screen: 'home' })} />}
+      </Match>
+      <Match
+        when={props.place.screen === 'home' || props.place.screen === 'study'}
+      >
         <GameMenuHub {...props} />
       </Match>
       <Match when={props.place.screen !== 'home'}>

@@ -137,12 +137,8 @@ function scriptViolations(
 }
 
 const DRAWN_GRADIENTS: Readonly<Record<string, readonly string[]>> = {
-  'src/chess-board/chess-board.module.css': [
-    '.background',
-    '.wash[data-kind="check"]',
-    '.hint',
-    '.hintCapture',
-  ],
+  'src/checker-plane.module.css': ['.plane'],
+  'src/chess-board/chess-board.module.css': ['.hint', '.hintCapture'],
   'src/chess-board-squares/move-marks.module.css': [
     '.mark[data-kind="check"]::after',
   ],

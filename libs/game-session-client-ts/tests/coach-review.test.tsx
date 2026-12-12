@@ -57,6 +57,40 @@ const slip = verdict(4, 'mistake', {
   better: { action: 'x', label: 'X', reason: 'It wins the knight.' },
 });
 
+test('a replay retry translates the move number and opens the position before the mistake', () => {
+  const moves = [1, 2, 3, 4].map((n) => ({
+    label: `m${n}`,
+    before: `p${n - 1}`,
+    after: `p${n}`,
+  }));
+  const lines = retryLines(
+    {
+      id: 'g',
+      position: 'p4',
+      participants: [],
+      result: 'draw',
+      winners: [],
+      reason: '',
+      moves,
+      setup: null,
+      hand: null,
+      endedAt: null,
+      matched: false,
+    },
+    [slip],
+    'black',
+    4
+  );
+  expect(lines).toEqual([
+    {
+      position: 'p3',
+      actions: ['x'],
+      title: 'Retry move 2',
+      explanation: 'It wins the knight.',
+    },
+  ]);
+});
+
 function watchedReview(dispose: () => void) {
   const sought: number[] = [];
   const coach = useCoachReview(

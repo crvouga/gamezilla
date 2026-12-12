@@ -10,7 +10,7 @@ test.use({
   trace: 'retain-on-failure',
 });
 
-const viewport = (page: Page) => page.locator('[data-chess-inspection]');
+const viewport = (page: Page) => page.locator('[data-component="ChessBoard"]');
 async function capture(page: Page, info: TestInfo, name: string) {
   await info.attach(name, {
     body: await viewport(page).screenshot(),
@@ -109,19 +109,8 @@ async function pinch(page: Page, info: TestInfo) {
       { ...other, x: other.x - step * 6, y: other.y - step * 4 },
     ]);
   }
-  await expect(viewport(page)).toHaveAttribute(
-    'data-chess-inspection',
-    'magnified'
-  );
-  await capture(page, info, 'pinch-midpoint');
   await send('touchCancel', []);
-  const actual = await squareCenter(page, 'd4');
-  await page.touchscreen.tap(actual.x, actual.y);
-  await expect(viewport(page).getByText('d4, empty')).toBeVisible();
-  await capture(page, info, 'inspect-d4');
-  const fit = page.getByRole('button', { name: 'Fit board' });
-  await expect(fit).toBeVisible();
-  await fit.tap();
+  await capture(page, info, 'cancelled-drag');
   await expect(page.locator('[data-piece-square="e2"]')).toHaveAttribute(
     'data-piece',
     'wp'
@@ -129,29 +118,13 @@ async function pinch(page: Page, info: TestInfo) {
   await cdp.detach();
 }
 
-async function trackpad(page: Page, info: TestInfo) {
-  const point = await squareCenter(page, 'c4');
-  await page.mouse.move(point.x, point.y);
-  await page.keyboard.down('Control');
-  await page.mouse.wheel(0, -200);
-  await page.keyboard.up('Control');
-  await expect(viewport(page)).toHaveAttribute(
-    'data-chess-inspection',
-    'magnified'
-  );
-  await page.mouse.wheel(30, 40);
-  await capture(page, info, 'trackpad-pan');
-  await page.keyboard.press('Escape');
-  await expect(viewport(page)).toHaveAttribute('data-chess-inspection', 'fit');
-}
-
 for (const width of [390, 1440]) {
-  test.describe(`chess inspection ${width}`, () => {
+  test.describe(`chess input ${width}`, () => {
     test.use({
       viewport: { width, height: 900 },
     });
     for (const motion of ['reduce', 'no-preference'] as const) {
-      test(`chess inspection cancels the gesture then resumes play with ${motion}`, async ({
+      test(`chess input cancels the gesture then resumes play with ${motion}`, async ({
         page,
       }, info) => {
         await page.emulateMedia({ reducedMotion: motion });
@@ -163,13 +136,9 @@ for (const width of [390, 1440]) {
         await capture(page, info, 'fitted');
         const finishTiming = await recordNavigation(page, info);
         if (width === 390) await pinch(page, info);
-        else await trackpad(page, info);
-        await finishTiming();
-        await expect(viewport(page)).toHaveAttribute(
-          'data-chess-inspection',
-          'fit'
-        );
+
         await dragPawn(page, info, motion === 'reduce', width === 390);
+        await finishTiming();
       });
     }
   });
