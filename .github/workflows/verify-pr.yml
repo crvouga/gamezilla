@@ -111,9 +111,9 @@ jobs:
 
           const { COUNT, NUMBER, PR_HEAD, GITHUB_REPOSITORY, GITHUB_OUTPUT } = process.env;
           const count = Number(COUNT);
-          async function read(path) {
+          async function read(path, timeout = 6000) {
             const args = ['api', 'repos/' + GITHUB_REPOSITORY + '/' + path, '-H', 'Accept: application/vnd.github.raw+json'];
-            const { stdout } = await promisify(execFile)('gh', args, { timeout: 6000, maxBuffer: 4 * 1024 ** 2 });
+            const { stdout } = await promisify(execFile)('gh', args, { timeout, maxBuffer: 4 * 1024 ** 2 });
             return stdout;
           }
 
@@ -154,10 +154,30 @@ jobs:
             return reach > 64 ? 12 : reach > 32 ? 8 : reach > 12 ? 4 : reach > 5 || count > 6 ? 2 : 1;
           }
 
-          const runners = await size().catch(() => {
+          async function availableWidth(width) {
+            if (width !== 12) return width;
+            // Leave four hosted slots for release and verdict jobs. Only expand
+            // when the API confirms only this PR and its companion scope check are active.
+            const since = encodeURIComponent('>=' + new Date(Date.now() - 3600000).toISOString().slice(0, 19) + 'Z');
+            const pages = await Promise.all(['queued', 'in_progress'].map(async status => {
+              const path = 'actions/runs?status=' + status + '&created=' + since + '&per_page=20';
+              const page = JSON.parse(await read(path, 2000));
+              if (page.total_count !== page.workflow_runs.length) throw new Error('Incomplete demand data');
+              return page.workflow_runs;
+            }));
+            const runs = pages.flat().filter(run =>
+              run.path !== '.github/workflows/factory-scope.yml' || run.head_sha !== PR_HEAD
+            );
+            const own = run => String(run.id) === process.env.GITHUB_RUN_ID;
+            return runs.some(own) && runs.every(own) ? 16 : width;
+          }
+
+          const width = await size().catch(() => {
             console.log('::warning::Workspace estimate unavailable, sizing by file count');
             return count > 40 ? 12 : count > 20 ? 8 : count > 10 ? 4 : count > 6 ? 2 : 1;
           });
+          const runners = await availableWidth(width).catch(() => width);
+          console.log('PR verification runners:', runners);
           const shards = Array.from({ length: runners }, (_, i) => i + 1);
           appendFileSync(GITHUB_OUTPUT, 'shards=' + JSON.stringify(shards) + '\n');
           JS
