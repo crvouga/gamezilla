@@ -80,6 +80,7 @@ test('waiting: a watcher waits for the host and has nothing to set', () => {
   expect(shown('chess-puzzle-feed-pool')).toBe(false);
 });
 
+// regression: puzzle-feed-settings-unlabelled
 test('every setting is inline, and each choice is applied as it is made', () => {
   const patches: Partial<PuzzleFeedConfig>[] = [];
   mountSetup({
