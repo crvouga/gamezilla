@@ -78,6 +78,15 @@ describe('study paths', () => {
   });
 });
 
+test('revisiting a branch or its prefix does not consume a saved slot', () => {
+  const line = branch('e2e4', 'c7c5', 'g1f3');
+  const book = [line, branch('d2d4')];
+  expect(remember(book, branch('e2e4'))).toBe(book);
+  expect(remember(book, branch('e2e4', 'c7c5'))).toBe(book);
+  expect(remember(book, line)).toBe(book);
+  expect(remember(book, branch('e2e4', 'e7e5'))).toHaveLength(3);
+});
+
 async function session(kv = chessSavedKv({}), practice = true) {
   const { clock, timers } = createHarnessClock();
   let state: StudyState | undefined;

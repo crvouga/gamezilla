@@ -70,6 +70,11 @@ export function remember(
   book: readonly Entry[],
   entry: Entry
 ): readonly Entry[] {
+  if (
+    entry.result === 'branch' &&
+    book.some((item) => item.result === 'branch' && startsWith(item, entry))
+  )
+    return book;
   const keep = book.filter((item) => {
     if (entry.result === 'branch')
       return item.result !== 'branch' || !startsWith(entry, item);
@@ -106,7 +111,11 @@ export function useStudyBook() {
     entries,
     ready,
     persistent,
-    save: (entry: Entry) => write((book) => remember(book, entry)),
+    save: (entry: Entry) => {
+      const current = entries();
+      const next = remember(current, entry);
+      if (next !== current) write(next);
+    },
     remove: (entry: Entry) =>
       write((book) => book.filter((item) => item !== entry)),
     result: (line: StudyPath) =>
