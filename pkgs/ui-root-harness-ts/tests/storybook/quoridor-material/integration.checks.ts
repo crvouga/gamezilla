@@ -72,6 +72,40 @@ test('quoridor-material-evidence Hill coordinates stay visible at 390x844', asyn
   );
 });
 
+function courtPaint(el: Element, tile: boolean) {
+  const style = (selector: string, pseudo?: string) => {
+    const part = el.querySelector(selector);
+    if (!part) throw new Error('Missing court part ' + selector);
+    return getComputedStyle(part, pseudo);
+  };
+  return {
+    bed: tile
+      ? style(':scope > rect').fill
+      : getComputedStyle(el).backgroundColor,
+    square: tile
+      ? style('rect[y="15"][width="10"]').fill
+      : style('[data-cell="a5"]').backgroundColor,
+    goal: tile
+      ? style('rect[y="3"][width="10"]').fill
+      : style('[data-cell="a9"]').backgroundColor,
+    rail: tile
+      ? style('g > rect[width="22"]').fill
+      : style('[data-wall]', '::before').backgroundColor,
+    seals: ['one', 'two'].map((id) => {
+      const pawn = `[data-identity="${id}"]`;
+      const face = tile ? style(pawn + ' circle') : style(pawn + ' > span');
+      const mark = tile
+        ? style(pawn + ' rect')
+        : style(pawn + ' > span', '::before');
+      return [
+        tile ? face.fill : face.backgroundColor,
+        tile ? mark.fill : mark.backgroundColor,
+        mark.clipPath,
+      ];
+    }),
+  };
+}
+
 test('Classic and its miniature share the court, walls and cut-out pawn seals', async ({
   page,
 }) => {
@@ -81,26 +115,11 @@ test('Classic and its miniature share the court, walls and cut-out pawn seals', 
     'screens-games-quoridor-classic--your-turn',
     scenario
   );
-  const board = page.locator('[data-board-theme="quoridor"]');
-  const court = await board.evaluate((el) => {
-    const style = (selector: string, pseudo?: string) =>
-      getComputedStyle(el.querySelector(selector)!, pseudo);
-    return {
-      bed: getComputedStyle(el).backgroundColor,
-      square: style('[data-cell="a5"]').backgroundColor,
-      goal: style('[data-cell="a9"]').backgroundColor,
-      rail: style('[data-wall]', '::before').backgroundColor,
-      seals: ['one', 'two'].map((id) => {
-        const pawn = `[data-identity="${id}"] > span`;
-        return [
-          style(pawn).backgroundColor,
-          style(pawn, '::before').backgroundColor,
-          style(pawn, '::before').clipPath,
-        ];
-      }),
-    };
-  });
+  const court = await page
+    .locator('[data-board-theme="quoridor"]')
+    .evaluate(courtPaint, false);
   expect(court.seals[0]).not.toEqual(court.seals[1]);
+  for (const seal of court.seals) expect(seal[2]).not.toBe('none');
   await verifyStoryScenario(
     page,
     'games-shared-game-tile--quoridor-icon',
@@ -108,25 +127,6 @@ test('Classic and its miniature share the court, walls and cut-out pawn seals', 
   );
   const tiles = page.locator('[data-motif="walls"] svg');
   await expect(tiles).toHaveCount(2);
-  for (const tile of await tiles.all()) {
-    const miniature = await tile.evaluate((el) => {
-      const style = (selector: string) =>
-        getComputedStyle(el.querySelector(selector)!);
-      return {
-        bed: style(':scope > rect').fill,
-        square: style('rect[y="15"][width="10"]').fill,
-        goal: style('rect[y="3"][width="10"]').fill,
-        rail: style('g > rect[width="22"]').fill,
-        seals: ['one', 'two'].map((id) => {
-          const pawn = `[data-identity="${id}"]`;
-          return [
-            style(pawn + ' circle').fill,
-            style(pawn + ' rect').fill,
-            style(pawn + ' rect').clipPath,
-          ];
-        }),
-      };
-    });
-    expect(miniature).toEqual(court);
-  }
+  for (const tile of await tiles.all())
+    expect(await tile.evaluate(courtPaint, true)).toEqual(court);
 });

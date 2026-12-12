@@ -6,12 +6,28 @@ import '../quoridor-art.css';
 
 const TRACK = [0, 1, 2] as const;
 
-function Seal(props: { identity: 'one' | 'two'; x: number; y: number }): JSX.Element {
+function Seal(props: {
+  identity: 'one' | 'two';
+  x: number;
+  y: number;
+}): JSX.Element {
   return (
-    <g data-identity={props.identity} transform={`translate(${props.x} ${props.y})`}>
+    <g
+      data-identity={props.identity}
+      transform={`translate(${props.x} ${props.y})`}
+    >
       <circle r="4.3" fill="var(--quoridor-pawn)" />
-      <rect x="-2.25" y="-2.25" width="4.5" height="4.5"
-        fill="var(--quoridor-bed)" style={{'transform-box':'fill-box','clip-path':'var(--quoridor-seal)'}} />
+      <rect
+        x="-2.25"
+        y="-2.25"
+        width="4.5"
+        height="4.5"
+        fill="var(--quoridor-bed)"
+        style={{
+          'transform-box': 'fill-box',
+          'clip-path': 'var(--quoridor-seal)',
+        }}
+      />
     </g>
   );
 }
@@ -23,8 +39,14 @@ export function Walls(): JSX.Element {
       <IconFrame fill="var(--quoridor-bed)" />
       {TRACK.flatMap((row) =>
         TRACK.map((col) => (
-          <rect x={3 + col * 12} y={3 + row * 12} width="10" height="10" rx="2"
-            fill={row === 0 ? 'var(--quoridor-goal)' : 'var(--quoridor-square)'} />
+          <rect
+            x={3 + col * 12}
+            y={3 + row * 12}
+            width="10"
+            height="10"
+            rx="2"
+            fill={row === 0 ? 'var(--quoridor-goal)' : 'var(--quoridor-square)'}
+          />
         ))
       )}
       <g fill="var(--quoridor-rail)">

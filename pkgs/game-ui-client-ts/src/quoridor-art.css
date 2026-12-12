@@ -13,11 +13,13 @@
   --quoridor-pawn: var(--ui-color-game-quoridor-three);
   --quoridor-seal: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
 }
-:is([data-board-theme="quoridor"], [data-motif="walls"]) [data-identity="three"] {
+:is([data-board-theme="quoridor"], [data-motif="walls"])
+  [data-identity="three"] {
   --quoridor-pawn: var(--ui-color-game-quoridor-two);
   --quoridor-seal: polygon(50% 0, 100% 92%, 0 92%);
 }
-:is([data-board-theme="quoridor"], [data-motif="walls"]) [data-identity="four"] {
+:is([data-board-theme="quoridor"], [data-motif="walls"])
+  [data-identity="four"] {
   --quoridor-pawn: var(--quoridor-rail);
   --quoridor-seal: inset(9% round 8%);
 }

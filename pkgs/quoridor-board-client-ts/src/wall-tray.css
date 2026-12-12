@@ -14,8 +14,8 @@
 [data-wall-piece] {
   display: grid;
   place-items: center;
-  width: var(--wall-length);
-  height: calc(var(--ui-control-size-md) - var(--ui-space-1));
+  width: var(--ui-control-size-md);
+  height: var(--ui-control-size-md);
   margin: 0;
   padding: 0;
   border: 0;
@@ -42,7 +42,7 @@
 [data-wall-bar],
 [data-wall-face] {
   display: block;
-  border-radius: calc(var(--ui-space-1) / 2);
+  border-radius: var(--ui-radius-full);
   background-color: var(--ui-color-game-quoridor-ink);
 }
 [data-wall-piece="h"] [data-wall-bar] {
