@@ -41,6 +41,17 @@ const STORY_LOBBY_SPACES: readonly SpaceCardData[] = LOBBY_SPACES.map(
   })
 );
 
+function withLobbyActions(
+  spaces: readonly SpaceCardData[]
+): readonly SpaceCardData[] {
+  return spaces.map((space) => ({
+    ...space,
+    canStop: space.hostedByViewer,
+    canRename: space.hostedByViewer,
+    canLeave: !space.hostedByViewer && space.viewerId !== undefined,
+  }));
+}
+
 const meta = {
   id: 'screens-spaces-home',
   title: 'Screens/Space/Enter and leave/Spaces home',
@@ -90,14 +101,14 @@ export const Empty: Story = { args: { hostedCount: 0, spaces: [] } };
  * you"; a lone card spans the row on a wide screen.
  */
 export const JoinableOnly: Story = {
-  args: { hostedCount: 0, spaces: [JOINED_SPACE] },
+  args: { hostedCount: 0, spaces: withLobbyActions([JOINED_SPACE]) },
 };
 
 /** Hosting more than one space (kept after paid access ended). */
 export const HostingSeveral: Story = {
   args: {
     hostedCount: 2,
-    spaces: [HOSTED_SPACE, SECOND_HOSTED_SPACE, LONG_SPACE],
+    spaces: withLobbyActions([HOSTED_SPACE, SECOND_HOSTED_SPACE, LONG_SPACE]),
   },
 };
 
@@ -126,7 +137,10 @@ export const WithStoppedSpaces: Story = {
 
 /** A long name gets two lines; a long host name ends in an ellipsis. */
 export const LongContent: Story = {
-  args: { hostedCount: 0, spaces: [LONG_SPACE, JOINED_SPACE] },
+  args: {
+    hostedCount: 0,
+    spaces: withLobbyActions([LONG_SPACE, JOINED_SPACE]),
+  },
 };
 
 /** A refused create / end / leave floats over the lobby, naming the way to retry. */
@@ -176,7 +190,10 @@ export const EmptyWithStoppedSpaces: Story = {
  * active now) with its own Join.
  */
 export const WithRecommendedSpaces: Story = {
-  args: { hostedCount: 1, spaces: [HOSTED_SPACE, FRIEND_SPACE] },
+  args: {
+    hostedCount: 1,
+    spaces: withLobbyActions([HOSTED_SPACE, FRIEND_SPACE]),
+  },
   render: (args) => (
     <SpacesScreenView
       {...args}
