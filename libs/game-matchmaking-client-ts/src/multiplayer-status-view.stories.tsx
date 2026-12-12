@@ -30,7 +30,7 @@ export const Loading: Story = {};
 /** A watcher in a space whose host has no game: the way back is one press. */
 export const Unavailable: Story = { args: { stage: 'unavailable' } };
 
-/** Someone outside this space may not watch its game: nothing unlocks it. */
+/** Someone outside this space may not watch its game: nothing unlocks it, and the way back is one press. */
 export const Denied: Story = {
   args: {
     stage: 'denied',
@@ -42,6 +42,13 @@ export const Denied: Story = {
         reason: 'not_granted',
       },
     },
+  },
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(
+      await canvas.findByRole('button', { name: 'Back to Connect Four' })
+    );
+    await expect(args.onLeave).toHaveBeenCalled();
   },
 };
 
