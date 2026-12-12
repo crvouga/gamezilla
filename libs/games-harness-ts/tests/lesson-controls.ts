@@ -325,6 +325,7 @@ export const practiceControls: Readonly<Record<string, readonly Action[]>> = {
     (ui) => ui.get('practice-board').key('arrowDown'),
     (ui) => ui.get('practice-board').key('arrowDown'),
     (ui) => ui.get('practice-board').key('arrowUp'),
+    (ui) => ui.get('practice-board').key('arrowUp'),
   ],
   'word-tiles': words,
   'word-tiles-3': words,
