@@ -88,7 +88,9 @@ const ART_SIZE = 24;
 function trailKey(breadcrumbs: readonly ScreenBaseBreadcrumb[]): string {
   return breadcrumbs
     .slice(0, -1)
-    .map(({ name, href }) => (typeof name === 'string' ? name : (href ?? '')))
+    .map(({ name, href }, index) =>
+      typeof name === 'string' ? name : (href ?? `#${index}`)
+    )
     .join(' / ');
 }
 
