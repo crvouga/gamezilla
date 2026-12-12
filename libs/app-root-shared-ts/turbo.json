@@ -21,7 +21,6 @@
         "@pkgs/http-client-shared-ts#src",
         "@pkgs/keyword-shared-ts#src",
         "@pkgs/kv-root-shared-ts#src",
-        "@pkgs/llm-root-shared-ts#src",
         "@pkgs/logger-shared-ts#src",
         "@pkgs/object-store-root-shared-ts#src",
         "@pkgs/observability-root-shared-ts#src",

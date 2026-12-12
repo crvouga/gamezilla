@@ -653,9 +653,6 @@
   "pkgs/keyword-shared-ts": {
     "SRP-MOD-EXPORTS": 1
   },
-  "pkgs/llm-root-server-ts": {
-    "SRP-PKG-COHESION": 1
-  },
   "pkgs/matchmaking-root-harness-ts": {
     "SRP-MOD-EXPORTS": 4,
     "SRP-PKG-COHESION": 1

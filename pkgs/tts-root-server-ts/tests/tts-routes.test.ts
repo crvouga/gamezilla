@@ -20,5 +20,6 @@ test('only immutable generated coach MP3s are served', async () => {
   const res = await app.request(url);
   expect(res.headers.get('Cache-Control')).toContain('immutable');
   expect(res.headers.get('Content-Type')).toBe('audio/mpeg');
+  expect(res.headers.get('Content-Length')).toBe('1');
   expect(await res.text()).toBe('*');
 });

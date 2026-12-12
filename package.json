@@ -197,7 +197,6 @@
     "@crvouga/mockingbird-ui": "^0.2.0",
     "@crvouga/mockingbird-service-github": "^1.18.2",
     "@crvouga/mockingbird-service-oauth": "^3.19.2",
-    "@crvouga/mockingbird-service-openai": "^1.18.2",
     "@crvouga/mockingbird-service-paddle": "^2.19.2",
     "@crvouga/mockingbird-service-postgres": "^3.23.0",
     "@crvouga/mockingbird-service-s3": "^4.7.1",

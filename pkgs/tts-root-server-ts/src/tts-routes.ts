@@ -13,6 +13,7 @@ export function createCoachAudioApp(blob: ObjectStore) {
     return new Response(stored.body, {
       headers: {
         'Content-Type': 'audio/mpeg',
+        'Content-Length': String(stored.size),
         'Cache-Control': 'public, max-age=31536000, immutable',
         'Cross-Origin-Resource-Policy': 'cross-origin',
       },

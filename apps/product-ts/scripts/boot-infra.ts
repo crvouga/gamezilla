@@ -4,8 +4,6 @@ import { join } from 'node:path';
 import { runLocalMigrate } from '@apps/product-api-ts/scripts/run-local-postgres-migrate';
 import { runLocalSeed } from '@apps/product-api-ts/scripts/run-local-postgres-seed';
 import { createServer as createGitHubServer } from '@crvouga/mockingbird-service-github/server';
-import { DEFAULT_TOKEN } from '@crvouga/mockingbird-service-openai';
-import { createServer as createOpenAiServer } from '@crvouga/mockingbird-service-openai/server';
 import { present } from '@pkgs/assert-root-shared-ts/present';
 import { startMockingbirdPostgres } from '@pkgs/postgres-mockingbird-server-ts/start';
 import {
@@ -70,10 +68,6 @@ export async function startS3(args: { readonly port: number }): Promise<{
   return { endpoint: s3.endpoint, stop: s3.stop };
 }
 
-export function startOpenAi(args: { readonly port: number }) {
-  return createOpenAiServer({ port: args.port });
-}
-
 const BUG_REPORT_REPOSITORY = { owner: 'localhost', name: 'bug-reports' };
 
 export async function startGitHub(args: { readonly port: number }) {
@@ -93,26 +87,17 @@ export async function startGitHub(args: { readonly port: number }) {
 }
 
 async function startOutsideServices() {
-  const openai = await startOpenAi({ port: await freshPort() });
-  try {
-    const gitHub = await startGitHub({ port: await freshPort() });
-    return {
-      openAiUrl: openai.url,
-      gitHubUrl: gitHub.url,
-      async close() {
-        await gitHub.close();
-        await openai.close();
-      },
-    };
-  } catch (error) {
-    await openai.close();
-    throw error;
-  }
+  const gitHub = await startGitHub({ port: await freshPort() });
+  return {
+    gitHubUrl: gitHub.url,
+    async close() {
+      await gitHub.close();
+    },
+  };
 }
 
 export type InfraAddresses = {
   readonly databaseUrl: string;
-  readonly openAiUrl: string;
   readonly gitHubUrl: string | null;
   readonly s3Endpoint: string | null;
   readonly observability: {
@@ -126,8 +111,6 @@ export function infraEnv(infra: InfraAddresses): Record<string, string> {
   return {
     LOCALHOST_STACK: '1',
     DATABASE_URL: infra.databaseUrl,
-    OPENAI_API_KEY: DEFAULT_TOKEN,
-    OPENAI_BASE_URL: infra.openAiUrl,
     ...(infra.gitHubUrl === null
       ? {}
       : {
@@ -239,7 +222,6 @@ export async function bootInfra(args: {
     observabilityGrafanaUrl: observability?.grafanaUrl ?? null,
     env: infraEnv({
       databaseUrl: postgres.url,
-      openAiUrl: outside.openAiUrl,
       gitHubUrl: outside.gitHubUrl,
       s3Endpoint: s3?.endpoint ?? null,
       observability,

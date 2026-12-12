@@ -1,11 +1,13 @@
 import { deferredModule } from '@pkgs/async-root-shared-ts/deferred';
-import { useHttpClient } from '@pkgs/http-client-client-ts/solid';
+import {
+  useHttpClient,
+  useOptionalOriginAvailability,
+} from '@pkgs/http-client-client-ts/solid';
 import { useObjectStore } from '@pkgs/object-store-root-client-ts/solid';
 import type { ObjectStore } from '@pkgs/object-store-root-shared-ts/interface';
 import { defineContext } from '@pkgs/solid-context-client-ts/define-context';
 import { useAudioPlaybackPort } from '@pkgs/sounds-client-ts/solid';
 import type { AudioPlaybackPort } from '@pkgs/sounds-shared-ts/ports';
-import { coachRecordings } from '@pkgs/tts-root-shared-ts/coach-script';
 import type {
   TtsAudioFormat,
   TtsSynthesizeResponse,
@@ -22,7 +24,9 @@ import {
   type ParentProps,
   untrack,
 } from 'solid-js';
+import { type CoachDownload, createCoachDownload } from './coach-download';
 import type { playSynthesized } from './play-synthesized';
+import type { RecordingRequest } from './tts-client';
 import type {
   TtsPlayerController,
   TtsPlayerSnapshot,
@@ -42,7 +46,7 @@ const IDLE_SNAPSHOT: TtsPlayerSnapshot = {
 type OpenRecording = () => Promise<TtsSynthesizeResponse>;
 
 type TtsRuntime = {
-  readonly preloadRecording: (args: TtsArgs) => Promise<OpenRecording>;
+  readonly preloadRecording: (args: RecordingRequest) => Promise<OpenRecording>;
   readonly loadRecording: (args: TtsArgs) => Promise<TtsSynthesizeResponse>;
   readonly player: TtsPlayerController;
   readonly runPlay: typeof playSynthesized;
@@ -91,33 +95,6 @@ async function buildTtsRuntime(options: {
   };
 }
 
-function preloadRecordings(
-  load: () => Promise<TtsRuntime>,
-  signal: AbortSignal,
-  recordings: Map<string, OpenRecording>
-) {
-  const lines = coachRecordings().values();
-  async function worker() {
-    for (const text of lines) {
-      if (signal.aborted) return;
-      await load()
-        .then((rt) =>
-          rt.preloadRecording({
-            text,
-            voice: DEFAULT_TTS_VOICE,
-            format: 'mp3',
-            signal,
-          })
-        )
-        .then((result) => {
-          if (!signal.aborted) recordings.set(text, result);
-        })
-        .catch(() => undefined);
-    }
-  }
-  for (let index = 0; index < 4; index++) void worker();
-}
-
 function createRuntimeLoader(options: LazyTtsOptions) {
   let runtime: TtsRuntime | null = null;
   let pending: Promise<TtsRuntime> | null = null;
@@ -164,20 +141,22 @@ function createRuntimeLoader(options: LazyTtsOptions) {
 }
 
 function createLazyTtsController(options: LazyTtsOptions) {
-  const recordings = new Map<string, OpenRecording>();
+  const [progress, report] = createSignal<CoachDownload | null>(null);
   let preloadOnly = false;
   let active: AbortSignal | undefined;
   const runtime = createRuntimeLoader(options);
   const loadRuntime = runtime.load;
+  const download = createCoachDownload(loadRuntime, report);
   return {
-    warm: (signal: AbortSignal) => {
+    progress,
+    warm: (online: boolean) => {
       preloadOnly = true;
-      preloadRecordings(loadRuntime, signal, recordings);
+      void download.refresh(online);
     },
     loadRecording: (args: TtsArgs): Promise<TtsSynthesizeResponse> =>
       loadRuntime().then((rt) => rt.loadRecording(args)),
     play: async (args: TtsArgs): Promise<void> => {
-      const ready = recordings.get(args.text);
+      const ready = download.ready.get(args.text);
       if (preloadOnly && (!ready || runtime.playing())) return;
       active = args.signal;
       const rt = await loadRuntime();
@@ -197,7 +176,7 @@ function createLazyTtsController(options: LazyTtsOptions) {
     dispose: (): void => {
       active = undefined;
       runtime.dispose();
-      recordings.clear();
+      download.dispose();
     },
   };
 }
@@ -212,6 +191,8 @@ export type TtsArgs = {
 export type TtsCurrent = { readonly text: string; readonly url: string };
 
 export type TtsApi = {
+  readonly progress: Accessor<CoachDownload | null>;
+  readonly repair: () => void;
   readonly loadRecording: (args: TtsArgs) => Promise<TtsSynthesizeResponse>;
   readonly play: (args: TtsArgs) => Promise<void>;
   readonly stop: (owner?: AbortSignal) => void;
@@ -253,12 +234,22 @@ export function TtsProvider(props: TtsProviderProps): JSX.Element {
       setCurrentText,
     })
   );
-  const preload = new AbortController();
-  if (untrack(() => props.preloadCoach)) controller.warm(preload.signal);
-  onCleanup(() => {
-    preload.abort();
-    controller.dispose();
-  });
+  const origin = useOptionalOriginAvailability();
+  const online = () => !origin || origin.getSnapshot().phase === 'available';
+  const repair = () => controller.warm(online());
+  if (untrack(() => props.preloadCoach)) {
+    let available = online();
+    controller.warm(available);
+    if (origin)
+      onCleanup(
+        origin.subscribe(() => {
+          if (available === online()) return;
+          available = online();
+          controller.warm(available);
+        })
+      );
+  }
+  onCleanup(controller.dispose);
 
   const current = createMemo<TtsCurrent | null>(() => {
     const url = snapshot().currentUrl;
@@ -266,6 +257,8 @@ export function TtsProvider(props: TtsProviderProps): JSX.Element {
     return url !== null && text !== null ? { text, url } : null;
   });
   const api: TtsApi = {
+    progress: controller.progress,
+    repair,
     loadRecording: controller.loadRecording,
     play: controller.play,
     stop: controller.stop,
@@ -277,6 +270,10 @@ export function TtsProvider(props: TtsProviderProps): JSX.Element {
   return (
     <TtsContext.Provider value={api}>{props.children}</TtsContext.Provider>
   );
+}
+
+export function useOptionalTts() {
+  return TtsContext.useOptional();
 }
 
 export function useTts(): TtsApi {
