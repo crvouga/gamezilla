@@ -298,6 +298,9 @@ test('setup installs with no secret in the environment, restoring generation fro
   expect(
     jsonField(jsonRecordField(steps[generate], 'env'), 'TURBO_TOKEN')
   ).toBe('');
+  expect(
+    jsonField(jsonRecordField(steps[generate], 'env'), 'PRODUCT_IDENTITY_MODE')
+  ).toBe('fixture');
   const pr = Bun.YAML.parse(
     readFileSync(join(root, '.github/workflows/verify-pr.yml'), 'utf8')
   );
