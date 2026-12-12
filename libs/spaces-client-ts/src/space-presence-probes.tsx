@@ -1,6 +1,9 @@
 import { useMyId } from '@libs/auth-client-ts/use-current-user';
 import { SpaceDeviceControlAttr } from '@libs/spaces-device-shared-ts/space-device-state';
-import { isPresentSpaceClient } from '@libs/spaces-device-shared-ts/space-presence-client-id';
+import {
+  isPresentSpaceClient,
+  spaceDeviceClientId,
+} from '@libs/spaces-device-shared-ts/space-presence-client-id';
 import { SpaceMembersRoomAttr } from '@libs/spaces-shared-ts/space-members-messages';
 import {
   memberIsIdle,
@@ -124,7 +127,7 @@ function useSpacePresenceReadings() {
       if (control !== undefined)
         controls.push({
           spaceId,
-          clientId: entry.clientId,
+          clientId: spaceDeviceClientId(entry.clientId),
           token: control.token,
         });
       collectSpacePeople({
