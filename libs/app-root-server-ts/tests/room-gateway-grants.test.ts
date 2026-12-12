@@ -284,7 +284,7 @@ function requestTicket(
   });
   if (authorization !== undefined) headers.set('Authorization', authorization);
   return apiRequestAsyncLocalStorage.run(store, async () =>
-    app.request('/room-ticket', {
+    app.request('/room/ticket', {
       method: 'POST',
       headers,
       body: JSON.stringify({ topic }),

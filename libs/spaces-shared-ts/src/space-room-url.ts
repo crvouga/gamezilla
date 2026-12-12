@@ -46,7 +46,7 @@ export async function requestRoomTicket(
     'Content-Type': 'application/json',
   });
   if (installId !== null) headers.set('x-anon-id', installId);
-  const response = await post(`${apiUrl.replace(/\/$/, '')}/api/room-ticket`, {
+  const response = await post(`${apiUrl.replace(/\/$/, '')}/api/room/ticket`, {
     method: 'POST',
     headers,
     body: JSON.stringify({ topic }),

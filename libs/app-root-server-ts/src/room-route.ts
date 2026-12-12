@@ -39,7 +39,7 @@ type RoomActor = {
 
 export function createRoomApp(roomGrants: ComposedSubServers['roomGrants']) {
   return new Hono<ApiHonoEnv>()
-    .post('/room-ticket', issueRoomTicket)
+    .post('/room/ticket', issueRoomTicket)
     .get('/room', async (c) => {
       const topic =
         new URL(c.req.raw.url).searchParams.get('topic')?.trim() ?? '';

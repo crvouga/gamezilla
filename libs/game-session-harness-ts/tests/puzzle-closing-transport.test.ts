@@ -74,7 +74,7 @@ test('a hosted closing connection uses the actual device admission and stack roo
       const [request] = requests;
       if (request === undefined) throw new Error('no ticket request was sent');
       expect(request.method).toBe('POST');
-      expect(request.url).toBe('http://stack.test/api/room-ticket');
+      expect(request.url).toBe('http://stack.test/api/room/ticket');
       expect(request.headers.get('Authorization')).toBe(
         'Bearer device-session'
       );
