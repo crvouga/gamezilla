@@ -23,6 +23,7 @@ import { isSqliteClosedError } from '@pkgs/sync-engine-shared-ts/is-pubsub-close
 import type { QueryObservers } from '@pkgs/sync-engine-snapshots-client-ts/query-observer';
 import { attachPushIfConfigured, detachPush } from './attach-configured-push';
 import { mutationCanceller } from './cancel-unaccepted-mutation';
+import { LOCAL_WRITE_CAPTURE } from './create-mutation-client';
 import { interruptedOnFailure } from './interrupted-on-failure';
 import { seedLastSyncedAt } from './last-synced';
 import { clearLocalCache, migrateLocalSchema } from './local-schema-migrate';
@@ -474,11 +475,10 @@ export async function createLocalSyncEngine(
   options: CreateLocalSyncEngineOptions
 ): Promise<SyncEngine> {
   const merged = withFrameworkOptions(options);
-  const needsReplay = await migrateLocalSchema(
-    merged.db,
-    merged.localSchema,
-    merged
-  );
+  const [needsReplay] = await Promise.all([
+    migrateLocalSchema(merged.db, merged.localSchema, merged),
+    LOCAL_WRITE_CAPTURE.load().catch(() => undefined),
+  ]);
   const bus = createTableChangeBus();
   if (needsReplay)
     await reapplyPendingAfterWipe(
