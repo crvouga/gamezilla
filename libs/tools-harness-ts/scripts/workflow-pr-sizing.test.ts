@@ -62,17 +62,35 @@ function sizingCommand() {
   return command;
 }
 
+function scanJobs(active: number) {
+  return JSON.stringify({
+    total_count: active + 1,
+    jobs: active
+      ? [
+          { status: 'completed' },
+          ...Array.from({ length: active }, () => ({ status: 'in_progress' })),
+        ]
+      : [],
+  });
+}
+
 test('large PRs can use spare runners beside bounded maintenance workflows', () => {
   const dir = mkdtempSync(join(tmpdir(), 'pr-bounded-demand-'));
   try {
     writeFileSync(
       join(dir, 'gh'),
-      '#!/bin/sh\ncase "$2" in */actions/runs?status=queued*) echo "$QUEUED" ;; *) echo "$ACTIVE" ;; esac\n',
+      '#!/bin/sh\ncase "$2" in */jobs?*) echo "$JOBS" ;; */actions/runs?status=queued*) echo "$QUEUED" ;; *) echo "$ACTIVE" ;; esac\n',
       { mode: 0o755 }
     );
     const bounded = ['deploy', 'ci-watchdog', 'ci-failure-issues'];
-    for (const [workflows, expected] of [
+    for (const [workflows, expected, jobs = 0] of [
       [bounded, 16],
+      [['codeql'], 15, 5],
+      [['codeql', 'factory-scope'], 14, 5],
+      [['codeql'], 16, 3],
+      [['codeql'], 12, 9],
+      [['codeql'], 12],
+      [['codeql', 'verify-pr'], 12, 3],
       [[...bounded, 'ci-watchdog'], 12],
       [['verify-nightly'], 12],
       [['verify-pr'], 12],
@@ -81,13 +99,17 @@ test('large PRs can use spare runners beside bounded maintenance workflows', () 
         { id: 1 },
         ...workflows.map((name, i) => ({
           id: i + 2,
-          path: '.github/workflows/' + name + '.yml',
+          path:
+            name === 'codeql'
+              ? 'dynamic/github-code-scanning/codeql'
+              : '.github/workflows/' + name + '.yml',
         })),
       ];
       const env = {
         ...sizingEnv(dir),
         ...runnerDemand('idle'),
         COUNT: '101',
+        JOBS: scanJobs(jobs),
         ACTIVE: JSON.stringify({
           total_count: runs.length,
           workflow_runs: runs,
@@ -190,10 +212,11 @@ test('only narrow follow-ups to substantially completed runs reduce runner deman
   try {
     mockRunHistory(dir);
     const file = '.github/workflows/verify-pr.yml';
-    for (const [passed, change, expected] of [
+    for (const [passed, change, expected, elapsed = 50] of [
       [12, { filename: file }, 4],
       [9, { filename: 'libs/tools-harness-ts/scripts/verify.ts' }, 6],
       [8, { filename: file }, 12],
+      [10, { filename: file }, 12, 121],
       [12, { filename: 'turbo.json' }, 12],
       [12, { filename: file, previous_filename: 'bun.lock' }, 12],
     ] as const) {
@@ -210,6 +233,9 @@ test('only narrow follow-ups to substantially completed runs reduce runner deman
               status: 'completed',
               head_sha: previous,
               created_at: '2026-01-01T00:00:00Z',
+              updated_at: new Date(
+                Date.UTC(2026, 0, 1, 0, 0, elapsed)
+              ).toISOString(),
             },
           ],
         }),
