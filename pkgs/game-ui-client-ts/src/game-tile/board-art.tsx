@@ -318,63 +318,69 @@ export function Fleet(): JSX.Element {
   );
 }
 
-const SPADE =
-  'M0-6C3-3 6-1 6 2A3 3 0 0 1 1 3.5Q1 5 2.5 6.5H-2.5Q-1 5-1 3.5A3 3 0 0 1-6 2C-6-1-3-3 0-6Z';
-const HEART =
-  'M0 5.5C-7 .5-6.5-4.5-3.2-4.5-1.5-4.5-.5-3.5 0-2.5.5-3.5 1.5-4.5 3.2-4.5 6.5-4.5 7 .5 0 5.5Z';
+export const deck = {
+  rail: 'var(--ui-color-game-hearts-canvas)',
+  felt: 'var(--ui-color-game-hearts-surface)',
+  trim: 'var(--ui-color-game-hearts-accent)',
+  paper: 'var(--ui-color-board-card-face)',
+  black: 'var(--ui-color-board-card-ink)',
+  red: 'var(--ui-color-board-card-ink-red)',
+} as const;
+
+export const suits = {
+  hearts: {
+    symbol: '♥',
+    ink: deck.red,
+    path: 'M12 22C9 19 1 14 1 8A6 6 0 0 1 12 5A6 6 0 0 1 23 8C23 14 15 19 12 22Z',
+  },
+  spades: {
+    symbol: '♠',
+    ink: deck.black,
+    path: 'M12 1C9 5 1 9 1 14A5.5 5.5 0 0 0 11 17Q11 20 7 23H17Q13 20 13 17A5.5 5.5 0 0 0 23 14C23 9 15 5 12 1Z',
+  },
+  clubs: {
+    symbol: '♣',
+    ink: deck.black,
+    path: 'M8 10A5.5 5.5 0 1 1 16 10A5.5 5.5 0 1 1 13 17Q13 20 17 23H7Q11 20 11 17A5.5 5.5 0 1 1 8 10Z',
+  },
+  diamonds: {
+    symbol: '♦',
+    ink: deck.red,
+    path: 'M12 0L22 12L12 24L2 12Z',
+  },
+} as const;
+export type PlayingSuit = keyof typeof suits;
 
 function PlayingCard(props: {
   transform: string;
-  suit: string;
-  ink: string;
+  suit: PlayingSuit;
 }): JSX.Element {
+  const pip = () => suits[props.suit];
   return (
-    <g transform={props.transform}>
+    <g transform={props.transform} fill={pip().ink}>
       <rect
-        y="1"
-        width="17"
-        height="24"
-        rx="2.4"
-        fill={SCRIM}
-        fill-opacity=".3"
+        width="18"
+        height="25"
+        rx="2"
+        fill={deck.paper}
+        stroke={deck.rail}
+        stroke-width=".6"
       />
-      <rect
-        width="17"
-        height="24"
-        rx="2.4"
-        fill="var(--ui-color-board-card-face)"
-      />
-      <path
-        d={props.suit}
-        transform="translate(8.5 13.5) scale(.95)"
-        fill={props.ink}
-      />
-      <path
-        d={props.suit}
-        transform="translate(3.6 4.6) scale(.34)"
-        fill={props.ink}
-      />
+      <path d={pip().path} transform="translate(3 7) scale(.5)" />
+      <path d={pip().path} transform="translate(1.6 1.8) scale(.18)" />
+      <path d={pip().path} transform="translate(16.4 23.2) scale(-.18)" />
     </g>
   );
 }
 
-/** A black spade and a red heart fanned on the Hearts felt. */
+/** The same paper and die-cut pips as the playable hand. */
 export function Cards(): JSX.Element {
   return (
     <>
-      <IconFrame fill={gameColor('hearts', 'canvas')} />
-      <IconWell fill={gameColor('hearts', 'surface')} />
-      <PlayingCard
-        transform="translate(5 8) rotate(-12 8.5 12)"
-        suit={SPADE}
-        ink="var(--ui-color-board-card-ink)"
-      />
-      <PlayingCard
-        transform="translate(18 8) rotate(10 8.5 12)"
-        suit={HEART}
-        ink="var(--ui-color-board-card-ink-red)"
-      />
-      <IconRim />
+      <IconFrame fill={deck.rail} />
+      <IconWell fill={deck.felt} />
+      <PlayingCard transform="translate(5 9) rotate(-16 9 12)" suit="spades" />
+      <PlayingCard transform="translate(17 6) rotate(13 9 12)" suit="hearts" />
     </>
   );
 }
