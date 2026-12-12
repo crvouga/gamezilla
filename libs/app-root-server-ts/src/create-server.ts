@@ -273,8 +273,9 @@ function createServerRouter(args: {
   shell
     .route(
       '/',
-      new AuthApiRoutes(env.clock, env.createId, (userIds) =>
+      new AuthApiRoutes(env.clock, env.createId, (userIds, tables) =>
         notifyUserChannels(userIds, 'auth-domain-write', {
+          tables,
           pubsub: env.events ?? undefined,
         })
       ).build()
