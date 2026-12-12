@@ -137,7 +137,7 @@ function chrome(): SpaceScreenChromeValue {
     spaceId: SPACE_ID,
     spaceName: 'crvouga’s space',
     title: 'crvouga’s space',
-    role: 'host',
+    runsRoom: true,
     hostName: 'crvouga',
     people: [
       { id: USER_ID, kind: 'person', name: 'crvouga', host: true, you: true },

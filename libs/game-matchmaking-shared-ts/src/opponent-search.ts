@@ -162,7 +162,11 @@ export async function beginOpponentSearch(
   if (await replayOpponentSearchReceipt(ctx, input.requestId, 'begin')) return;
   await refuseWhenAlreadyLooking(ctx);
   const scope = await requireMultiplayerSpace(ctx, input.spaceId, permissions);
-  requireInMutationSnapshot(permissions, PERMISSION.spacesSelectGame, scope);
+  requireInMutationSnapshot(
+    permissions,
+    PERMISSION.matchmakingSeekForSpace,
+    scope
+  );
   await requireMultiplayerDeviceControl(ctx, input);
   const control = requireOfferedMatchChoice(
     input.timeControl,

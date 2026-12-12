@@ -2,7 +2,6 @@ import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { useTimers } from '@pkgs/clock-client-ts/solid';
 import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { SpaceSessionStatusProvider } from '@pkgs/space-ui-client-ts/space-shell';
-import type { SpaceRole } from '@pkgs/space-ui-client-ts/space-types';
 import { Badge } from '@pkgs/ui-root-client-ts/badge';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { Icon } from '@pkgs/ui-root-client-ts/icon';
@@ -19,7 +18,7 @@ import { createEffect, createMemo, createSignal, Show } from 'solid-js';
 import { useSpaceDeviceControl } from './use-space-device-control';
 
 type DeviceControlProps = {
-  readonly role?: SpaceRole;
+  readonly runsRoom?: boolean;
   readonly hostName?: string;
   readonly hostOffline?: boolean;
   readonly hostWaiting?: boolean;
@@ -38,7 +37,7 @@ function spaceReadOnly(props: DeviceControlProps): boolean {
     props.following ||
     !!props.checking ||
     !!props.hostOffline ||
-    (props.role === 'guest' && !props.online)
+    (props.runsRoom !== true && !props.online)
   );
 }
 
@@ -83,7 +82,7 @@ function waiting(props: DeviceControlProps) {
 
 function useControlCopy(props: DeviceControlProps) {
   const { t } = useLingui();
-  const role = () => (props.role === 'guest' ? t`Guest` : t`Host`);
+  const role = () => (props.runsRoom === true ? t`Host` : t`Guest`);
   const host = () => props.hostName || t`The host`;
   const title = () => {
     if (props.following) return t`Spectating`;
@@ -96,9 +95,9 @@ function useControlCopy(props: DeviceControlProps) {
     if (props.checking) return t`Waiting for the space to sync…`;
     if (!props.online) {
       if (props.following) return t`Reconnect to use this device.`;
-      return props.role === 'guest'
-        ? t`Play paused until you reconnect.`
-        : t`Solo play only while offline.`;
+      return props.runsRoom === true
+        ? t`Solo play only while offline.`
+        : t`Play paused until you reconnect.`;
     }
     if (props.following && props.failed)
       return t`Couldn’t switch devices. Try again.`;
@@ -230,7 +229,7 @@ export function SpaceControlSession(
 }
 
 export function SpaceDeviceControlProvider(props: {
-  readonly role: SpaceRole;
+  readonly runsRoom: boolean;
   readonly hostName: string;
   readonly hostOffline: boolean;
   readonly checking: boolean;
@@ -239,7 +238,7 @@ export function SpaceDeviceControlProvider(props: {
   const control = useSpaceDeviceControl();
   return (
     <SpaceControlSession
-      role={props.role}
+      runsRoom={props.runsRoom}
       hostName={props.hostName}
       hostOffline={props.hostOffline}
       checking={

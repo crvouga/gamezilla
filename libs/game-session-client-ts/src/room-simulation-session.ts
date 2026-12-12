@@ -1,4 +1,5 @@
 import type { GameSessionChoice } from '@libs/game-session-shared-ts/game-session-choice';
+import { gameSessionCreatorCan } from '@libs/game-session-shared-ts/game-session-creator-permission';
 import { soloGameSession } from '@libs/game-session-shared-ts/game-session-local';
 import {
   type GameSession,
@@ -23,6 +24,7 @@ import {
   type SimulationOrigin,
   UNKNOWN_SIMULATION_ORIGIN,
 } from '@libs/game-simulation-shared-ts/simulation-replica-origin';
+import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
 import type { SpaceOpenRoomEntry } from '@libs/spaces-client-ts/space-open-rooms-store';
 import { SpaceDeviceControlAttr } from '@libs/spaces-shared-ts/space-device-control';
 import { present } from '@pkgs/assert-root-shared-ts/present';
@@ -75,7 +77,7 @@ function startLocalSimulation(
   if (
     !ownsControl() ||
     !soloGameSession(game, rules) ||
-    game.creator !== options.owner
+    !gameSessionCreatorCan(game, options.owner, PERMISSION.gameSessionRunLocal)
   )
     return null;
   return new LocalSimulationSession({
