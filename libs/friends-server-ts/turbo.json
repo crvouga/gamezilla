@@ -8,6 +8,7 @@
         "@libs/friends-shared-ts#src",
         "@libs/notifications-server-ts#src",
         "@libs/notifications-shared-ts#src",
+        "@libs/permissions-shared-ts#src",
         "@libs/profile-shared-ts#src",
         "@libs/sub-shared-ts#src",
         "@pkgs/clock-shared-ts#src",
