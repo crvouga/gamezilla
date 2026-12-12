@@ -169,7 +169,8 @@ function SpeechBubbleText(props: {
  *
  * Words stay readable while speech loads. The live region remains mounted
  * as messages change; its minimum height reserves space without truncating
- * words, and shorter words sit in its middle, level with the speaker. */
+ * words, and words start on its first line, so a message that gains or loses
+ * a line never moves the lines already shown. */
 export function SpeechBubble(props: SpeechBubbleProps): JSX.Element {
   const lines = () => props.numberOfLines ?? DEFAULT_NUMBER_OF_LINES;
   const room = () => lines() * BUBBLE_LINE_HEIGHT;
@@ -203,7 +204,7 @@ export function SpeechBubble(props: SpeechBubbleProps): JSX.Element {
           <div class="box min-h-9 justify-center">{props.header}</div>
         </Show>
         <div
-          class="box shrink-0 justify-center"
+          class="box shrink-0 justify-start"
           style={{ 'min-height': `${room()}px` }}
         >
           <SpeechBubbleText
