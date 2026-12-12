@@ -38,7 +38,7 @@ async function measureDrops(page: Page, info: TestInfo, cpuRate: number) {
         samples,
         longTasks,
         metric:
-          'activation click capture to next requestAnimationFrame with updated board (ms)',
+          'pointer release or keyboard click capture to next requestAnimationFrame with updated board (ms)',
         limitation:
           'Synthetic CPU throttle during the seven measured drops only; no physical-device or compositor presentation claim.',
       },

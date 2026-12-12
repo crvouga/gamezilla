@@ -91,7 +91,7 @@ const READ_BOARD_GEOMETRY = `(() => {
 
   // On short or narrow screens the scrollable board is intentional.
   if (innerHeight < 700 || (stage.closest('[data-game-column]')?.clientWidth ?? 0) < 880) return parts;
-  const rack = board.querySelector('[data-inspecting="false"][data-cells]');
+  const rack = board.querySelector('[data-game-surface="connect-four"][data-cells]');
   if (rack) {
     add('Connect Four rack', rack.getBoundingClientRect(), board);
     for (const column of rack.querySelectorAll('[data-column]')) {
