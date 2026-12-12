@@ -473,7 +473,7 @@ for (const count of [2, 3, 4] as const) {
     expect(view.inputs).toEqual([]);
   });
 }
-test('rider taps tolerate jitter but never follow after cancellation, an out-and-back swipe or pinch', () => {
+test('rider taps tolerate jitter but never follow after cancellation, an out-and-back swipe or second contact', () => {
   const view = board(['white'], running(lightCyclesStart(3, 3)));
   const field = view.getByTestId('arena-arena');
   const head = view.getByTestId('arena-arena-rider-0');
@@ -505,25 +505,18 @@ test('rider taps tolerate jitter but never follow after cancellation, an out-and
   fireEvent.pointerUp(field, { ...tap, pointerId: 8, clientX: 240 });
   fireEvent.pointerMove(field, { ...tap, clientX: 155 });
   fireEvent.pointerUp(field, tap);
-  expect(Number(field.dataset['zoom'])).toBeCloseTo(2);
   expect(field.dataset['follow']).toBe('arena');
   expect(view.inputs).toEqual([['white', { round: 1, heading: 'up' }]]);
-  fireEvent.keyDown(field, { key: 'Home' });
-  expect(field.dataset['zoom']).toBe('1');
-  fireEvent.wheel(head, { deltaY: -110, clientX: 100, clientY: 100 });
-  expect(Number(field.dataset['zoom'])).toBeGreaterThan(1);
   fireEvent.pointerDown(field, { ...tap, clientX: 100, clientY: 180 });
   fireEvent.pointerUp(field, { ...tap, clientX: 100, clientY: 180 });
   expect(view.inputs.at(-1)).toEqual(['white', { round: 1, heading: 'down' }]);
 });
 
-test('a live update keeps inspection scale and a swipe in progress', () => {
+test('a live update keeps a swipe in progress', () => {
   const start = running(lightCyclesStart(3, 3));
   const view = board(['white'], start);
   const field = view.getByTestId('arena-arena');
   field.setPointerCapture = () => {};
-  fireEvent.keyDown(field, { key: 'Home' });
-  fireEvent.keyDown(field, { key: '+' });
   const touch = {
     pointerType: 'touch',
     pointerId: 1,
@@ -533,7 +526,6 @@ test('a live update keeps inspection scale and a swipe in progress', () => {
   };
   fireEvent.pointerDown(field, touch);
   view.set({ ...start, phaseTick: 2 });
-  expect(field.dataset['zoom']).toBe('1.5');
   fireEvent.pointerMove(field, { ...touch, clientY: 68 });
   expect(view.inputs).toEqual([['white', { round: 1, heading: 'up' }]]);
 });

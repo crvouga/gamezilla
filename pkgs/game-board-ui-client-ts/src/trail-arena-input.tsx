@@ -1,8 +1,7 @@
 import { useUiCue } from '@pkgs/ui-root-client-ts/theme-context';
 import { definePrimitive } from '@ui-sdk/core';
 import { createParts } from '@ui-sdk/solid/primitive';
-import { createEffect, onCleanup, untrack } from 'solid-js';
-import type { ArenaCamera, inspectionCamera } from './trail-arena/geometry';
+import { createEffect, onCleanup } from 'solid-js';
 
 import type {
   TrailArenaProps,
@@ -143,16 +142,7 @@ const arena = definePrimitive({
 
 export const { Root: ArenaSurface } = createParts(arena, { root: 'div' });
 
-function point(event: MouseEvent, rect: DOMRect) {
-  return {
-    x: (event.clientX - rect.left) / rect.width,
-    y: (event.clientY - rect.top) / rect.height,
-  };
-}
-
 type Navigation = {
-  controller: ReturnType<typeof inspectionCamera>;
-  view: () => ArenaCamera;
   followed: () => TrailRiderIndex | undefined;
   select: (target: TrailRiderIndex | 'arena') => void;
 };
@@ -198,92 +188,6 @@ function targetAt(
   return { rider, direction };
 }
 
-function cameraActions(nav: Navigation) {
-  const cue = useUiCue();
-  const fit = () => {
-    nav.select('arena');
-    nav.controller.fit();
-  };
-  const toggle = (rider: TrailRiderIndex) => {
-    const followed = nav.followed();
-    fit();
-    if (rider !== followed) nav.select(rider);
-    cue('choose');
-  };
-  const release = () => {
-    if (nav.followed() === undefined) return;
-    nav.controller.adopt(nav.view());
-    nav.select('arena');
-  };
-  return { fit, toggle, release };
-}
-
-function cameraKey(
-  event: KeyboardEvent,
-  nav: Navigation,
-  actions: ReturnType<typeof cameraActions>,
-  steering: boolean
-) {
-  if (event.ctrlKey || event.metaKey || event.altKey || event.defaultPrevented)
-    return;
-  const camera = nav.controller;
-  const keys: Record<string, () => void> = {
-    '+': () => camera.scale(1.5),
-    '=': () => camera.scale(1.5),
-    '-': () => camera.scale(1 / 1.5),
-    Home: actions.fit,
-    Escape: actions.fit,
-    ArrowLeft: () => camera.pan(-0.15, 0),
-    ArrowRight: () => camera.pan(0.15, 0),
-    ArrowUp: () => camera.pan(0, -0.15),
-    ArrowDown: () => camera.pan(0, 0.15),
-  };
-  if (steering && !event.shiftKey && event.key.startsWith('Arrow')) return;
-  const action = Object.hasOwn(keys, event.key) ? keys[event.key] : undefined;
-  if (!action) return;
-  event.preventDefault();
-  actions.release();
-  action();
-}
-
-function wheelUnit(event: WheelEvent, rect: DOMRect) {
-  return event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? rect.height : 1;
-}
-function skipWheel(event: WheelEvent) {
-  return event.metaKey || event.altKey || (!event.deltaY && !event.deltaX);
-}
-function bindWheel(
-  svg: SVGSVGElement,
-  nav: Navigation,
-  actions: ReturnType<typeof cameraActions>
-) {
-  const wheel = (event: WheelEvent) => {
-    if (skipWheel(event)) return;
-    const rect = svg.getBoundingClientRect();
-    if (!rect.width || !rect.height) return;
-    const unit = wheelUnit(event, rect);
-    const anchor = point(event, rect);
-    const pan =
-      event.shiftKey || Math.abs(event.deltaX) > Math.abs(event.deltaY);
-    if (nav.view().zoom === 1 && (pan || event.deltaY > 0)) return;
-    event.preventDefault();
-    actions.release();
-    if (pan)
-      nav.controller.pan(
-        (event.deltaX * unit) / rect.width,
-        (event.deltaY * unit) / rect.height
-      );
-    else
-      nav.controller.move(
-        anchor,
-        anchor,
-        Math.exp((-event.deltaY * unit) / 260)
-      );
-  };
-  svg.addEventListener('wheel', wheel, { passive: false });
-  return () => svg.removeEventListener('wheel', wheel);
-}
-
 function updateTap(contact: Contact, event: PointerEvent) {
   if (
     Math.hypot(event.clientX - contact.startX, event.clientY - contact.startY) >
@@ -305,11 +209,11 @@ function beginContact(
   const slot =
     controlledSlots(props) > 1 && x - rect.left < rect.width / 2 ? 1 : 0;
   const [first] = contacts.values();
-  event.preventDefault();
+  if (event.pointerType === 'mouse') event.preventDefault();
   element.focus({ preventScroll: true });
   element.setPointerCapture(event.pointerId);
   if (first) first.tap = false;
-  const tap = !first && props.round !== undefined && !event.shiftKey;
+  const tap = !first && props.round !== undefined;
   contacts.set(event.pointerId, {
     slot,
     x,
@@ -320,137 +224,59 @@ function beginContact(
     tap,
     ...targetAt(event, props, slot),
   });
-  return first?.slot === slot;
+  if (first?.slot === slot) contacts.clear();
 }
-type Context = {
-  props: TrailArenaProps;
-  nav: Navigation;
-  actions: ReturnType<typeof cameraActions>;
-};
-function tapBoard(
-  event: BoardPointer,
-  contact: Contact,
-  { props, nav, actions }: Context,
-  drawing: SVGSVGElement
-) {
-  if (contact.rider !== undefined) actions.toggle(contact.rider);
-  else if (props.enabled && controlledSlots(props) > 0) {
-    if (contact.direction) props.onDirection(contact.direction, contact.slot);
-  } else if (nav.view().zoom > 1) actions.fit();
-  else {
-    const anchor = point(event, drawing.getBoundingClientRect());
-    nav.controller.move(anchor, anchor, 2);
-  }
-}
-function bindDrawing(
-  { props, nav, actions }: Context,
-  clear: () => void,
-  setDrawing: (svg: SVGSVGElement) => void
-) {
-  let releaseWheel: (() => void) | undefined;
-  onCleanup(() => {
-    releaseWheel?.();
-    window.removeEventListener('blur', clear);
-  });
-  return (svg: SVGSVGElement) => {
-    setDrawing(svg);
-    if (untrack(() => props.round) !== undefined)
-      releaseWheel = bindWheel(svg, nav, actions);
-    window.addEventListener('blur', clear);
-  };
-}
-function moveContact(
-  event: BoardPointer,
-  { props, nav, actions }: Context,
-  contacts: Map<number, Contact>,
-  inspect: SVGSVGElement | undefined
-) {
-  const contact = contacts.get(event.pointerId);
-  if (!contact) return;
-  updateTap(contact, event);
-  if (!inspect) {
-    moveSwipe(props, contacts, event);
-    return;
-  }
-  if (contact.tap) return;
-  const rect = inspect.getBoundingClientRect();
-  if (!rect.width || !rect.height) return;
-  actions.release();
-  nav.controller.drag(
-    event.pointerId,
-    point(event, rect),
-    rect.width / rect.height
-  );
-}
-function resetSession(
-  props: TrailArenaProps,
-  nav: Navigation,
-  clear: () => void
-) {
+
+export function trailArenaInput(props: TrailArenaProps, nav: Navigation) {
+  const contacts = new Map<number, Contact>();
+  const cue = useUiCue();
+  const clear = () => contacts.clear();
   let previous = '';
   createEffect(
     () => [sessionKey(props.enabled, props.riders), props.round].join(':'),
     (session) => {
-      if (previous === session) return;
+      if (previous !== session) clear();
       previous = session;
-      clear();
-      nav.controller.fit();
     }
   );
-}
-export function trailArenaInput(props: TrailArenaProps, nav: Navigation) {
-  const contacts = new Map<number, Contact>();
-  const actions = cameraActions(nav);
-  const context = { props, nav, actions };
-  const steering = () => props.enabled && controlledSlots(props) > 0;
-  let drawing: SVGSVGElement;
-  let inspecting = false;
-  function clear() {
-    contacts.clear();
-    nav.controller.clear();
-    inspecting = false;
+  if (typeof window !== 'undefined') {
+    window.addEventListener('blur', clear);
+    onCleanup(() => window.removeEventListener('blur', clear));
   }
-  resetSession(props, nav, clear);
-  const bind = bindDrawing(context, clear, (svg) => {
-    drawing = svg;
-  });
+  const toggle = (rider: TrailRiderIndex) => {
+    nav.select(nav.followed() === rider ? 'arena' : rider);
+    cue('choose');
+  };
   function pointerDown(event: BoardPointer) {
     if (
       event.button !== 0 ||
       contacts.size >= 2 ||
-      (!steering() && props.round === undefined)
+      (props.round === undefined && (!props.enabled || !controlledSlots(props)))
     )
       return;
-    const pinch = beginContact(props, contacts, event);
-    if (props.round === undefined) return;
-    nav.controller.start(
-      event.pointerId,
-      point(event, drawing.getBoundingClientRect())
-    );
-    if (!steering() || event.shiftKey || pinch) inspecting = true;
+    beginContact(props, contacts, event);
   }
   function pointerUp(event: BoardPointer) {
     const contact = contacts.get(event.pointerId);
     if (!contact) return;
     contacts.delete(event.pointerId);
-    nav.controller.end(event.pointerId);
-    if (!contacts.size) inspecting = false;
     updateTap(contact, event);
     if (event.type !== 'pointerup' || !contact.tap) return;
-    tapBoard(event, contact, context, drawing);
+    if (contact.rider !== undefined) toggle(contact.rider);
+    else if (props.enabled && contact.direction)
+      props.onDirection(contact.direction, contact.slot);
   }
   return {
     clear,
-    bind,
-    toggle: actions.toggle,
+    toggle,
     pointerDown,
     pointerMove(event: BoardPointer) {
-      moveContact(event, context, contacts, inspecting ? drawing : undefined);
+      const contact = contacts.get(event.pointerId);
+      if (!contact) return;
+      updateTap(contact, event);
+      moveSwipe(props, contacts, event);
     },
     pointerUp,
-    keyDown(event: KeyboardEvent) {
-      if (props.round !== undefined) cameraKey(event, nav, actions, steering());
-      steerFromKey(props, event);
-    },
+    keyDown: (event: KeyboardEvent) => steerFromKey(props, event),
   };
 }

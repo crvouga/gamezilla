@@ -25,7 +25,7 @@ function touch(element: HTMLElement, type: string, id: number, x: number) {
   );
 }
 
-test('a watcher can lift one finger to pan and taking a rider follows their cycle with a fresh gesture', () => {
+test('a spectator can scroll and taking control requires a fresh gesture', () => {
   const [riding, setRiding] = createSignal(false);
   const inputs: unknown[] = [];
   const view = renderInDevice(() => (
@@ -56,24 +56,21 @@ test('a watcher can lift one finger to pan and taking a rider follows their cycl
   ));
   const surface = view.getByRole('application', { name: 'Light Cycles arena' });
   const arena = view.getByTestId('board-arena');
-  const drawing = view.getByTestId('board-arena-drawing');
-  const fit = drawing.getAttribute('viewBox');
-  drawing.getBoundingClientRect = () => new DOMRect(0, 0, 400, 280);
   surface.setPointerCapture = () => {};
-  surface.hasPointerCapture = () => true;
-  arena.setPointerCapture = () => {};
+  const wheel = new WheelEvent('wheel', {
+    bubbles: true,
+    cancelable: true,
+    ctrlKey: true,
+    deltaY: -100,
+  });
+  surface.dispatchEvent(wheel);
+  expect(wheel.defaultPrevented).toBe(false);
   touch(surface, 'pointerdown', 1, 100);
-  touch(surface, 'pointerdown', 2, 160);
-  touch(surface, 'pointermove', 2, 220);
-  expect(arena.getAttribute('data-zoom')).toBe('2');
-  touch(surface, 'pointerup', 2, 220);
-  const magnified = drawing.getAttribute('viewBox');
   touch(surface, 'pointermove', 1, 80);
-  expect(drawing.getAttribute('viewBox')).not.toBe(magnified);
+  expect(arena.getAttribute('data-follow')).toBe('arena');
   setRiding(true);
   flush();
   expect(view.getByRole('application')).toBe(surface);
-  expect(drawing.getAttribute('viewBox')).toBe(fit);
   expect(arena.getAttribute('data-follow')).toBe('0');
   touch(arena, 'pointermove', 1, 140);
   touch(arena, 'pointerup', 1, 140);

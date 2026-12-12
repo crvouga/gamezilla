@@ -8,14 +8,14 @@
   background: none;
   overflow: visible;
   color: var(--ui-color-text);
-  touch-action: pan-y;
+  touch-action: auto;
   user-select: none;
   -webkit-user-select: none;
 }
-.arena[data-round] {
-  touch-action: none;
-}
 .arena[data-interactive="true"] {
+  touch-action: pinch-zoom;
+}
+.arena[data-interactive="true"][data-shared] {
   touch-action: none;
 }
 @media (max-width: 879px) {
@@ -185,7 +185,7 @@
   border-left: var(--ui-space-hairline) solid var(--ui-color-outline);
 }
 
-.arena:not([data-zoom="1"]) .drawing {
+.arena[data-follow]:not([data-follow="arena"]) .drawing {
   overflow: hidden;
 }
 @media (prefers-reduced-motion: no-preference) {

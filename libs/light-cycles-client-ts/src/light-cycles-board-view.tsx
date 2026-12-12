@@ -293,11 +293,11 @@ function arenaPreferences() {
 function gestureHint(wide: boolean, steering: boolean) {
   if (wide)
     return steering
-      ? t`Drag to steer · Click a rider to follow or release · Scroll to zoom`
-      : t`Click a rider to follow or release · Scroll to zoom · Drag to pan`;
+      ? t`Drag to steer · Click a rider to follow or release`
+      : t`Click a rider to follow or release`;
   return steering
-    ? t`Swipe to steer · Tap rider to focus · Pinch to zoom`
-    : t`Tap rider to focus · Pinch to zoom · Drag to pan`;
+    ? t`Swipe to steer · Tap a rider to follow or release`
+    : t`Tap a rider to follow or release`;
 }
 
 function Arena(props: ArenaProps): JSX.Element {

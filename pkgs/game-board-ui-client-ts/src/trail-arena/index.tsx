@@ -8,14 +8,7 @@ import {
   controlledSlots,
   trailArenaInput,
 } from '../trail-arena-input';
-import {
-  type ArenaCamera,
-  FIT,
-  FOLLOW_ZOOM,
-  followAxis,
-  inspectionCamera,
-  trailShapes,
-} from './geometry';
+import { FOLLOW_ZOOM, followAxis, trailShapes } from './geometry';
 import {
   ArenaOverlay,
   ArenaPatterns,
@@ -68,13 +61,9 @@ function arenaShape(width: number, height: number, room: number) {
  */
 export function TrailArena(props: TrailArenaProps): JSX.Element {
   const arenaId = `trail-arena-${createUniqueId()}`;
-  const [camera, setCamera] = createSignal(FIT);
-  const controller = inspectionCamera(setCamera);
   const follow = riderCamera(props);
   const origin = followOrigin(props, follow);
   const input = trailArenaInput(props, {
-    controller,
-    view: () => origin() ?? camera(),
     followed: () => follow.rider()?.index,
     select: follow.select,
   });
@@ -89,7 +78,7 @@ export function TrailArena(props: TrailArenaProps): JSX.Element {
       style={arenaShape(props.width, props.height, wallRoom(props))}
       data-interactive={String(interactive())}
       data-dimmed={String(props.dimmed === true)}
-      data-zoom={zoomOf(follow, camera())}
+      data-shared={controlledSlots(props) > 1 ? '' : undefined}
       data-round={props.round}
       data-follow={follow.rider()?.index ?? 'arena'}
       data-width={props.width}
@@ -119,7 +108,6 @@ export function TrailArena(props: TrailArenaProps): JSX.Element {
         arenaId={arenaId}
         follow={follow}
         input={input}
-        camera={camera}
         origin={origin}
       />
     </ArenaSurface>
@@ -131,19 +119,14 @@ function Drawing(props: {
   arenaId: string;
   follow: RiderCamera;
   input: ReturnType<typeof trailArenaInput>;
-  camera: () => ArenaCamera;
   origin: ReturnType<typeof followOrigin>;
 }) {
   return (
     <>
       <svg
-        ref={props.input.bind}
         class={styles['drawing']}
         data-testid={`${props.board.testId}-drawing`}
-        viewBox={arenaBox(
-          props.board,
-          props.follow.rider() ? FIT : props.camera()
-        )}
+        viewBox={arenaBox(props.board)}
         preserveAspectRatio="xMidYMid meet"
         aria-hidden={props.board.round === undefined ? 'true' : undefined}
       >
@@ -166,7 +149,7 @@ function Drawing(props: {
       </svg>
       <Show when={props.board.round !== undefined}>
         <VisuallyHidden id={`${props.arenaId}-help`}>
-          {t`Tap a rider or press Enter on it to toggle follow. Plus and minus zoom, Shift and arrows pan, Home fits the arena.`}
+          {t`Tap a rider or press Enter on it to toggle follow.`}
         </VisuallyHidden>
         <SpokenTurns board={props.board} />
       </Show>
@@ -179,15 +162,11 @@ function Drawing(props: {
   );
 }
 type RiderCamera = ReturnType<typeof riderCamera>;
-function zoomOf(follow: RiderCamera, camera: ArenaCamera): number {
-  return follow.rider() ? FOLLOW_ZOOM : camera.zoom;
-}
-
-function arenaBox(board: TrailArenaProps, camera: ArenaCamera) {
+function arenaBox(board: TrailArenaProps) {
   const margin = wallRoom(board);
   const width = board.width + 2 * margin;
   const height = board.height + 2 * margin;
-  return `${camera.x * width - margin} ${camera.y * height - margin} ${width / camera.zoom} ${height / camera.zoom}`;
+  return `${-margin} ${-margin} ${width} ${height}`;
 }
 
 function riderCamera(props: TrailArenaProps) {
@@ -218,7 +197,9 @@ function riderCamera(props: TrailArenaProps) {
 }
 
 function followOrigin(board: TrailArenaProps, follow: RiderCamera) {
-  type Tracking = ArenaCamera & {
+  type Tracking = {
+    x: number;
+    y: number;
     session: string;
     jump: boolean;
     transform: string;
@@ -248,7 +229,6 @@ function followOrigin(board: TrailArenaProps, follow: RiderCamera) {
       session,
       x: x / width,
       y: y / height,
-      zoom: FOLLOW_ZOOM,
       jump,
       transform: `matrix(${FOLLOW_ZOOM},0,0,${FOLLOW_ZOOM},${offset(x)},${offset(y)})`,
     };
