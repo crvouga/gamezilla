@@ -112,6 +112,8 @@ const SILENT: Readonly<Record<string, string>> = {
     'the submit button is a Button, which cues the press that submits',
   'ui-root-client-ts/test-command-probe/index.tsx':
     'a test-only probe that is never mounted in the product',
+  'ui-root-client-ts/speaking-avatar/index.tsx':
+    'the head only opens Coach settings, a modal that plays modal-open as it appears; its mute Switch cues itself',
   'game-coach-client-ts/evaluation-graph/index.tsx':
     'a drag through the game would sound every move it passes, so scrubbing is silent',
   'game-board-ui-client-ts/direction-pad/index.tsx':
@@ -134,6 +136,10 @@ const SILENT: Readonly<Record<string, string>> = {
     'pan and pinch only move the view; the tile drag it hosts is cued by TileRack where it drops',
   'game-board-ui-client-ts/word-tile-board/word-tile-overview.tsx':
     'the button opens a surface that plays modal-open as it appears',
+  'game-board-ui-client-ts/trail-arena/index.tsx':
+    'a hidden steer button turns a rider, which the Light Cycles game answers with its own steer cue',
+  'game-board-ui-client-ts/trail-arena/parts.tsx':
+    'a rider press calls the follow toggle of trailArenaInput, which plays choose where the camera switches',
   'battleship-board-client-ts/navigable-grid/bind.ts':
     'pan, pinch, wheel and zoom keys only move the view; a ship drag is handed to the setup, which voices where it lands',
   'quoridor-board-client-ts/surface.tsx':

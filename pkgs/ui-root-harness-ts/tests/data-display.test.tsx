@@ -11,10 +11,14 @@ import { MenuSection } from '@pkgs/ui-root-client-ts/menu-section';
 import { PaginationControls } from '@pkgs/ui-root-client-ts/pagination-controls';
 import { useRelativeTimeLabel } from '@pkgs/ui-root-client-ts/relative-time';
 import { SoundIndicator } from '@pkgs/ui-root-client-ts/sound-indicator';
-import { SpeakingAvatar } from '@pkgs/ui-root-client-ts/speaking-avatar';
+import {
+  SpeakingAvatar,
+  type SpeakingAvatarSpeechArgs,
+} from '@pkgs/ui-root-client-ts/speaking-avatar';
 import { StatusDot } from '@pkgs/ui-root-client-ts/status-dot';
+import { SurfaceStackProvider } from '@pkgs/ui-root-client-ts/surface-stack';
 import { fireEvent, screen } from '@solidjs/testing-library';
-import { createSignal, flush } from 'solid-js';
+import { type Accessor, createSignal, flush } from 'solid-js';
 import { cssOf, renderUi } from './render';
 
 function byComponent(name: string): HTMLElement {
@@ -258,22 +262,29 @@ describe('SpeakingAvatar', () => {
     );
   });
 
-  test('with a speaker, the head toggles mute (aria-pressed)', () => {
-    const speaker = mock(() => ({
+  test('with a speaker, the head opens coach settings where the coach is muted', () => {
+    const speaker = mock((args: Accessor<SpeakingAvatarSpeechArgs>) => ({
       isLoading: () => false,
-      isSpeaking: () => false,
+      isSpeaking: () => args().enabled,
     }));
-    renderUi(() => <SpeakingAvatar message="Hi" speaker={speaker} />);
+    renderUi(() => (
+      <SurfaceStackProvider>
+        <SpeakingAvatar message="Hi" speaker={speaker} />
+      </SurfaceStackProvider>
+    ));
     expect(speaker).toHaveBeenCalledTimes(1);
-    const head = screen.getByRole('button');
-    expect(head).toHaveAttribute('aria-pressed', 'false');
-    fireEvent.click(head);
-    expect(head).toHaveAttribute('aria-pressed', 'true');
-    expect(
-      screen
-        .getAllByRole('status')
-        .some((node) => node.hasAttribute('aria-label'))
-    ).toBe(true);
+    const root = byComponent('SpeakingAvatar');
+    expect(root).toHaveAttribute('data-speaking', 'false');
+    expect(screen.getByRole('status', { name: 'Sound on' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Coach settings' }));
+    flush();
+    const mute = screen.getByRole('switch', { name: 'Mute coach' });
+    expect(mute).toHaveAttribute('aria-checked', 'false');
+    fireEvent.click(mute);
+    flush();
+    expect(mute).toHaveAttribute('aria-checked', 'true');
+    expect(root).toHaveAttribute('data-muted', 'true');
+    expect(screen.getByRole('status', { name: 'Sound off' })).toBeTruthy();
   });
 });
 
