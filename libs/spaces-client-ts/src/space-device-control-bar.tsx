@@ -267,12 +267,17 @@ export function SpaceControlSession(
   props: DeviceControlProps & { readonly children: JSX.Element }
 ): JSX.Element {
   const readOnly = createMemo(() => spaceReadOnly(props));
+  const transient = createMemo(
+    () =>
+      !props.following && !props.hostOffline && (props.checking || props.online)
+  );
   return (
     <SpaceSessionStatusProvider
       following={props.following}
       paused={readOnly() && !!waiting(props)}
       readOnly={readOnly()}
       liveReadOnly={liveReadOnly(props)}
+      transientNotice={transient()}
       toolbar={<SpaceDeviceControlBar {...props} />}
       content={<DeviceNotice {...props} />}
     >
