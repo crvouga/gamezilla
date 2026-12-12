@@ -92,6 +92,8 @@ function ExportRequestControl(props: {
         >
           <Button
             title={t`Request personal-data export`}
+            intent="neutral"
+            variant="outline"
             onClick={() => props.choice.onReviewReplace()}
             dataSet={{ testid: 'privacy-export-request' }}
           />
