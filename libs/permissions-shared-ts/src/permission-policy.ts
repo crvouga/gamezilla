@@ -190,6 +190,7 @@ export const DEFAULT_PERMISSION_POLICY: PermissionPolicy<
         PERMISSION.spacesSelectGame,
         PERMISSION.spacesShowScreen,
         PERMISSION.spacesLeadPuzzle,
+        PERMISSION.spacesLeadClassroom,
         PERMISSION.spacesRunRoom,
         PERMISSION.gameSessionCreate,
         PERMISSION.gameSessionConfigure,

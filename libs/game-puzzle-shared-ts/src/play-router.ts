@@ -53,21 +53,12 @@ function reject(error: RoomError): HandleResult {
   return { ok: false, error };
 }
 
-function unauthorized(reason: string): HandleResult {
-  return reject({ type: ROOM_ERROR_TYPE.unauthorized, reason });
-}
-
 function conflict(reason: string): HandleResult {
   return reject({ type: ROOM_ERROR_TYPE.conflict, reason });
 }
 
 function internal(reason: string): HandleResult {
   return reject({ type: ROOM_ERROR_TYPE.internal, reason });
-}
-
-function isHostOf(state: RoomState, identity: string): boolean {
-  const host = PuzzlePlayAttr.hostIdentity.from(state);
-  return host !== null && host === identity;
 }
 
 function acceptedMovePayload(args: {
@@ -131,9 +122,6 @@ function handleSubmitMove(
   action: string,
   lookup: PuzzleGameLookup
 ): HandleResult {
-  if (!isHostOf(state, ctx.identity)) {
-    return unauthorized('only the puzzle host may submit moves');
-  }
   const status = PuzzlePlayAttr.status.from(state);
   if (status !== PUZZLE_PLAY_STATUS.solving) {
     return conflict(`cannot submit move while status is ${status}`);
@@ -213,7 +201,7 @@ function handleStart(
   payload: { puzzleId: string; fen: string; moves: string },
   lookup: PuzzleGameLookup
 ): HandleResult {
-  if (PuzzlePlayAttr.hostIdentity.from(state) !== null) {
+  if (PuzzlePlayAttr.driverIdentity.from(state) !== null) {
     return conflict('puzzle play already started; clear first');
   }
   const { puzzleId, fen, moves } = payload;
@@ -264,14 +252,7 @@ function handleStart(
   };
 }
 
-function handleReset(
-  state: RoomState,
-  identity: string,
-  lookup: PuzzleGameLookup
-): HandleResult {
-  if (!isHostOf(state, identity)) {
-    return unauthorized('only the puzzle host may reset');
-  }
+function handleReset(state: RoomState, lookup: PuzzleGameLookup): HandleResult {
   const status = PuzzlePlayAttr.status.from(state);
   if (status === PUZZLE_PLAY_STATUS.idle) {
     return conflict('no puzzle in play to reset');
@@ -353,11 +334,7 @@ function resetToSetup(
   };
 }
 
-function handleClear(state: RoomState, identity: string): HandleResult {
-  const host = PuzzlePlayAttr.hostIdentity.from(state);
-  if (host !== null && host !== identity) {
-    return unauthorized('only the puzzle host may clear');
-  }
+function handleClear(): HandleResult {
   return { ok: true, events: [PuzzlePlayCleared({})] };
 }
 
@@ -366,9 +343,8 @@ function handleReclaim(state: RoomState, identity: string): HandleResult {
   if (status === PUZZLE_PLAY_STATUS.idle) {
     return conflict('no puzzle in play to reclaim');
   }
-  const host = PuzzlePlayAttr.hostIdentity.from(state);
-  if (host === identity) {
-    return conflict('caller is already the puzzle host');
+  if (PuzzlePlayAttr.driverIdentity.from(state) === identity) {
+    return conflict('caller already drives the puzzle');
   }
   return {
     ok: true,
@@ -376,19 +352,13 @@ function handleReclaim(state: RoomState, identity: string): HandleResult {
   };
 }
 
-function handleHint(
-  state: RoomState,
-  identity: string,
-  lookup: PuzzleGameLookup
-): HandleResult {
+function handleHint(state: RoomState, lookup: PuzzleGameLookup): HandleResult {
   const game = gameInPlay(state, lookup);
-  if (game === null && isHostOf(state, identity))
-    return conflict(
-      `cannot request hint while status is ${PuzzlePlayAttr.status.from(state)}`
-    );
   return game === null
-    ? unauthorized('only the puzzle host may request a hint')
-    : handleRequestHint(state, identity, game);
+    ? conflict(
+        `cannot request hint while status is ${PuzzlePlayAttr.status.from(state)}`
+      )
+    : handleRequestHint(state, game);
 }
 
 function handleShow(
@@ -397,12 +367,10 @@ function handleShow(
   lookup: PuzzleGameLookup
 ): HandleResult {
   const game = gameInPlay(state, lookup);
-  if (game === null && isHostOf(state, ctx.identity))
-    return conflict(
-      `cannot show the solution while status is ${PuzzlePlayAttr.status.from(state)}`
-    );
   return game === null
-    ? unauthorized('only the puzzle host may show the solution')
+    ? conflict(
+        `cannot show the solution while status is ${PuzzlePlayAttr.status.from(state)}`
+      )
     : handleShowSolution(state, ctx, game);
 }
 
@@ -418,25 +386,17 @@ export function createPuzzlePlayCommandRouter(
     .on(SubmitPuzzleMove, (state, ctx, c) =>
       handleSubmitMove(state, ctx, c.payload.uci, lookup)
     )
-    .on(ResetPuzzlePlay, (state, ctx) =>
-      handleReset(state, ctx.identity, lookup)
+    .on(ResetPuzzlePlay, (state) => handleReset(state, lookup))
+    .on(StepBackPuzzlePlay, (state) => handleStepSeek(state, 'back', lookup))
+    .on(StepForwardPuzzlePlay, (state) =>
+      handleStepSeek(state, 'forward', lookup)
     )
-    .on(StepBackPuzzlePlay, (state, ctx) =>
-      handleStepSeek(state, ctx.identity, 'back', lookup)
+    .on(SeekPuzzlePlay, (state, _ctx, c) =>
+      handleSeek(state, c.payload.solveIdx, lookup)
     )
-    .on(StepForwardPuzzlePlay, (state, ctx) =>
-      handleStepSeek(state, ctx.identity, 'forward', lookup)
-    )
-    .on(SeekPuzzlePlay, (state, ctx, c) =>
-      handleSeek(state, ctx.identity, c.payload.solveIdx, lookup)
-    )
-    .on(ClearPuzzlePlay, (state, ctx) => handleClear(state, ctx.identity))
-    .on(RequestPuzzleHint, (state, ctx) =>
-      handleHint(state, ctx.identity, lookup)
-    )
-    .on(RevealPuzzleSolution, (state, ctx) =>
-      handleRevealSolution(state, ctx.identity)
-    )
+    .on(ClearPuzzlePlay, () => handleClear())
+    .on(RequestPuzzleHint, (state) => handleHint(state, lookup))
+    .on(RevealPuzzleSolution, (state) => handleRevealSolution(state))
     .on(ReclaimPuzzlePlay, (state, ctx) => handleReclaim(state, ctx.identity))
     .on(SkipPuzzlePlay, (state, ctx) => handleSkip(state, ctx))
     .on(ShowPuzzleSolution, (state, ctx) => handleShow(state, ctx, lookup))
