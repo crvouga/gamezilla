@@ -126,6 +126,7 @@ function createLazyTtsController(options: LazyTtsOptions) {
         if (disposed) return;
         options.setCurrentText(args.text);
         await rt.player.play(result.url);
+        await rt.player.settledStart();
       });
     },
     stop: (): void => {
@@ -263,6 +264,10 @@ export function createSpeak(args: Accessor<SpeakArgs>): SpeakResult {
           voice: spoken.voice ?? DEFAULT_TTS_VOICE,
           format: spoken.format ?? 'mp3',
           signal: controller.signal,
+        })
+        .then(() => {
+          if (controller.signal.aborted || tts.isPlaying()) return;
+          setIsLoading(false);
         })
         .catch(() => {
           if (controller.signal.aborted) return;
