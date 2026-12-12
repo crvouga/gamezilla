@@ -3,10 +3,7 @@ import { join } from 'node:path';
 import { wallClock } from '@pkgs/clock-shared-ts/wall';
 import { createNodeFsObjectStore } from '@pkgs/object-store-node-fs-server-ts/impl-node-fs';
 import { wallNodeFs } from '@pkgs/object-store-node-fs-server-ts/wall-node-fs';
-import {
-  computeHarnessMockingbirdPostgresSeedFingerprint,
-  ensureHarnessMockingbirdPostgresSeedBuffer,
-} from '@pkgs/sql-client-root-harness-ts/boot-harness-mockingbird-postgres';
+import { ensureHarnessMockingbirdPostgresSeedBuffer } from '@pkgs/sql-client-root-harness-ts/boot-harness-mockingbird-postgres';
 import type { HarnessComposition } from './composition';
 import { compositionMigratePostgres } from './migrate-composition';
 import { harnessPostgresSeedFingerprintSource } from './postgres-seed-fingerprint';
@@ -20,21 +17,6 @@ function cacheDir(): string {
 
 function seedKey(composition: HarnessComposition): string {
   return `harness-seed-${composition.name}.pgmm.json`;
-}
-
-export function harnessSeedPgmmPath(composition: HarnessComposition): string {
-  return join(cacheDir(), seedKey(composition));
-}
-
-export async function computeHarnessMockingbirdPostgresSeedFp(
-  composition: HarnessComposition
-): Promise<string> {
-  return computeHarnessMockingbirdPostgresSeedFingerprint({
-    fingerprintSource: await harnessPostgresSeedFingerprintSource(
-      REPO_ROOT,
-      composition
-    ),
-  });
 }
 
 export async function ensureHarnessMockingbirdPostgresSeed(
