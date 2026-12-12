@@ -21,6 +21,7 @@ import {
 import { PuzzleStatsReturnContext } from './puzzle-stats-return';
 import { PuzzleStatsScreenView } from './puzzle-stats-screen-view';
 import { usePuzzleHistory } from './use-puzzle-history';
+import { useCanLeadSpacePuzzle } from './use-puzzle-space-role';
 
 /**
  * A game's puzzle stats in a space: the stats' place machine over the
@@ -34,6 +35,7 @@ export function PuzzleStatsScreen(props: {
 }): JSX.Element {
   const dispatch = useSpaceRoomDispatch();
   const gameScreen = useGameScreen();
+  const leads = useCanLeadSpacePuzzle();
   const choices = useGameChoicesName();
   const history = usePuzzleHistory();
   const returning = PuzzleStatsReturnContext.useOptional();
@@ -59,6 +61,10 @@ export function PuzzleStatsScreen(props: {
   };
 
   const openReview = (entry: PuzzleGameLogEntry): void => {
+    if (!leads()) {
+      gameScreen.show(PUZZLE_SCREEN.review);
+      return;
+    }
     if (returning !== undefined) returning.toLog = true;
     dispatch(
       SelectReviewPuzzle({

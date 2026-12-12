@@ -133,7 +133,11 @@ function createClassroomRoom() {
   };
 }
 
-const HOST_GRANTS = [PERMISSION.spacesLeave, PERMISSION.spacesSelectGame];
+const HOST_GRANTS = [
+  PERMISSION.spacesLeave,
+  PERMISSION.spacesSelectGame,
+  PERMISSION.spacesShowScreen,
+];
 const GUEST_GRANTS = [PERMISSION.spacesLeave];
 
 async function openRoom() {
@@ -171,7 +175,10 @@ async function openRoom() {
       GUEST_GRANTS,
       ShowGameScreen({ screen: GAME_HOME_SCREEN })
     )
-  ).toEqual({ ok: false, reason: 'the host leads the classroom' });
+  ).toEqual({
+    ok: false,
+    reason: 'only the host changes what the space shows',
+  });
   const chosen = await room.send(
     'host',
     HOST_GRANTS,
@@ -318,4 +325,25 @@ test('switching games clears classroom host and board state', async () => {
   expect(GamesRoomAttr.screen.from(room.state())).toBe(GAME_HOME_SCREEN);
   expect(ClassroomHost.from(room.state())).toBeNull();
   expect(ClassroomBoard.from(room.state())).toBeNull();
+});
+
+// regression: guests steered the space's shared screen
+test('only the host changes the screen the space shows', async () => {
+  const room = createClassroomRoom();
+  await room.send('host', HOST_GRANTS, SelectGame({ game: FIRST.id }));
+  expect(
+    await room.send(
+      'guest',
+      GUEST_GRANTS,
+      ShowGameScreen({ screen: 'puzzles' })
+    )
+  ).toEqual({
+    ok: false,
+    reason: 'only the host changes what the space shows',
+  });
+  expect(GamesRoomAttr.screen.from(room.state())).toBe(GAME_HOME_SCREEN);
+  expect(
+    await room.send('host', HOST_GRANTS, ShowGameScreen({ screen: 'puzzles' }))
+  ).toMatchObject({ ok: true });
+  expect(GamesRoomAttr.screen.from(room.state())).toBe('puzzles');
 });

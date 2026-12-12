@@ -13,6 +13,7 @@ import { useGameScreen } from '@libs/spaces-client-ts/use-game-screen';
 import { useSpaceRoomDispatch } from '@libs/spaces-client-ts/use-space-room-selector';
 import { useGameCuePort } from '@pkgs/turn-game-client-ts/game-cue-port';
 import type { Accessor } from 'solid-js';
+import { useIsPuzzleDriver } from './use-puzzle-space-role';
 
 export function isUnfinishedPuzzleStatus(
   status: PuzzlePlayStatus | 'loading'
@@ -83,6 +84,7 @@ export function usePuzzlePlayerHandlers(args: HandlersArgs): {
 } {
   const dispatch = useSpaceRoomDispatch();
   const gameScreen = useGameScreen();
+  const drives = useIsPuzzleDriver();
   const { onHint, onSolution } = useHintSolutionHandlers({
     hintStage: args.hintStage,
     appendUsedHint: args.appendUsedHint,
@@ -94,7 +96,7 @@ export function usePuzzlePlayerHandlers(args: HandlersArgs): {
   };
 
   const backToRoot = (): void => {
-    if (!isUnfinishedPuzzleStatus(args.status())) {
+    if (drives() && !isUnfinishedPuzzleStatus(args.status())) {
       dispatch(ClearPuzzlePlay({}));
     }
     gameScreen.showChoices();

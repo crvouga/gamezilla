@@ -1583,6 +1583,8 @@
       },
       "devDependencies": {
         "@libs/account-privacy-harness-ts": "workspace:*",
+        "@libs/chess-game-shared-ts": "workspace:*",
+        "@libs/game-puzzle-shared-ts": "workspace:*",
         "@libs/permissions-harness-ts": "workspace:*",
         "@libs/permissions-shared-ts": "workspace:*",
         "@libs/spaces-client-ts": "workspace:*",
