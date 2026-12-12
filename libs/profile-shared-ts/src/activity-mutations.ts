@@ -1,3 +1,5 @@
+import { requireInMutation } from '@libs/permissions-shared-ts/mutation-permission';
+import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import { defineMutation } from '@pkgs/sync-engine-shared-ts/define-mutation';
 import { z } from 'zod';
@@ -37,11 +39,21 @@ export const deleteActivityPostMutation = defineMutation({
     id: z.string().min(1).max(64),
   }),
   async run({ tx, env }, { id }) {
+    const posts = await tx.query(sql<{ readonly author_id: string }>`
+      SELECT author_id FROM profile_activity_posts
+      WHERE id = ${id} AND deleted_at IS NULL
+      LIMIT 1
+    `);
+    const post = posts[0];
+    if (post === undefined) return;
+    await requireInMutation({ tx, env }, PERMISSION.profileDeleteActivity, {
+      activityAuthorId: post.author_id,
+    });
     const now = (env.serverNow ?? env.now)().toISOString();
     await tx.run(sql`
       UPDATE profile_activity_posts
       SET deleted_at = ${now}
-      WHERE id = ${id} AND author_id = ${env.actorId} AND deleted_at IS NULL
+      WHERE id = ${id} AND deleted_at IS NULL
     `);
   },
 });

@@ -1,7 +1,9 @@
 import { expect, test } from 'bun:test';
+import { BILLING_TABLES } from '@libs/billing-shared-ts/tables';
 import { MULTIPLAYER_TABLES } from '@libs/game-matchmaking-shared-ts/multiplayer-tables';
 import { profileMatchRunners } from '@libs/game-session-server-ts/profile-match-runners';
 import { openConformanceDb } from '@libs/permissions-shared-ts/world';
+import { PROFILE_TABLES } from '@libs/profile-shared-ts/tables';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import sql, { Sql } from '@pkgs/sql-root-shared-ts/sql';
 import type { QueryCtx } from '@pkgs/sync-engine-shared-ts/queries-types';
@@ -77,7 +79,11 @@ async function seed(db: SqlClient) {
 }
 
 async function open() {
-  const db = await openConformanceDb(MULTIPLAYER_TABLES);
+  const db = await openConformanceDb([
+    ...MULTIPLAYER_TABLES,
+    ...PROFILE_TABLES,
+    ...BILLING_TABLES,
+  ]);
   await seed(db);
   const [record, activity, leaderboard] = profileMatchRunners(rules);
   return { db, record, activity, leaderboard };
@@ -160,12 +166,25 @@ test('the leaderboard ranks everyone the viewer played and is empty for a newcom
   }
 });
 
-test('only the person themself can read their record', async () => {
+test('a stranger cannot read a record its owner keeps to themself', async () => {
   const { db, record } = await open();
   try {
+    await db.run(sql`INSERT INTO profile_privacy_settings (
+      id, owner_id, account_private, profile_visibility, activity_visibility,
+      friends_visibility, matches_visibility, stats_visibility,
+      presence_visibility, friend_requests_policy, space_invites_policy,
+      created_at, updated_at, deleted_at
+    ) VALUES (
+      'privacy:me', 'me', ${false}, 'everyone', 'everyone', 'everyone',
+      'everyone', 'nobody', 'everyone', 'everyone', 'everyone',
+      '2026-10-01', '2026-10-01', NULL
+    )`);
     expect(
       await record.authorize?.(ctxFor(db, 'stranger'), { userId: 'me' })
     ).toBe(false);
+    expect(await record.authorize?.(ctxFor(db, 'me'), { userId: 'me' })).toBe(
+      true
+    );
   } finally {
     await db.disconnect();
   }

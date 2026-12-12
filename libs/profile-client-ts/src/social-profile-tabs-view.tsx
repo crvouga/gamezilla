@@ -1,3 +1,5 @@
+import { useCan } from '@libs/permissions-client-ts/use-can';
+import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
 import { parseAvatarConfig } from '@libs/profile-shared-ts/avatar-config';
 import type {
   UserFriendEntry,
@@ -255,6 +257,10 @@ function ActivityTabContent(props: {
 }): JSX.Element {
   const feed = useUserActivityFeed(() => props.userId);
   const slots = useProfileScreenSlots();
+  const canPost = useCan(PERMISSION.profilePostActivity);
+  const canDelete = useCan(PERMISSION.profileDeleteActivity, () => ({
+    activityAuthorId: props.userId,
+  }));
   const feedRegion = createMemo(() => queryRegion(feed.query(), (val) => val));
   const feedData = () => {
     const r = feedRegion();
@@ -267,10 +273,10 @@ function ActivityTabContent(props: {
       restricted={feedData()?.restricted === true}
       items={feedData()?.items ?? []}
       isPosting={feed.isPosting()}
-      onCreatePost={props.isOwnProfile ? feed.createPost : undefined}
-      onDeletePost={
-        props.isOwnProfile ? (id) => void feed.deletePost(id) : undefined
+      onCreatePost={
+        props.isOwnProfile && canPost() ? feed.createPost : undefined
       }
+      onDeletePost={canDelete() ? (id) => void feed.deletePost(id) : undefined}
       art={{
         game: slots.gameArt,
         user: (userId, name) => (

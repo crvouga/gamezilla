@@ -82,3 +82,28 @@ export async function decideLimitForActor(
   const subject = resolveSubject(policy, access.facts, []);
   return decideLimit(policy, subject, args.limit, args.used);
 }
+
+export type ScopedDecider = (
+  key: AppGrantKey,
+  scope?: AccessScope | undefined
+) => Decision;
+
+export async function scopedDeciderForActor(
+  db: AccessReader,
+  args: {
+    readonly identity: AccessIdentity;
+    readonly nowMs: number;
+    readonly clientAtMs: number;
+  }
+): Promise<ScopedDecider> {
+  const access = await readAccess(db, args.identity, args.nowMs);
+  const policy = policyAt(access.policy, args.clientAtMs);
+  return (key, scope) =>
+    decideGrant({
+      actorId: args.identity.actorId,
+      policy,
+      facts: access.facts,
+      key,
+      scope,
+    });
+}

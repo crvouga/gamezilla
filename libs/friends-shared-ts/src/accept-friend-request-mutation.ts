@@ -1,3 +1,4 @@
+import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
 import { Outbox } from '@pkgs/outbox-shared-ts/outbox';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import { defineMutation } from '@pkgs/sync-engine-shared-ts/define-mutation';
@@ -6,7 +7,7 @@ import { MutationError } from '@pkgs/sync-engine-shared-ts/mutations-types';
 import { z } from 'zod';
 
 import { canonicalUserPair } from './canonical-pair';
-import { friendsActor } from './friends-actor';
+import { friendsActor, requireRequestPart } from './friends-actor';
 import {
   FRIENDS_BLOCKED,
   FRIENDS_FORBIDDEN,
@@ -55,6 +56,41 @@ async function blockedEitherDirection(
   return rows.length > 0;
 }
 
+async function recordFriendship(
+  tx: MutationDb,
+  pair: {
+    readonly actor: string;
+    readonly request: FriendRequestRow;
+    readonly now: string;
+  }
+): Promise<void> {
+  const { actor, request, now } = pair;
+  const requestId = request.id;
+  await tx.run(sql`
+    UPDATE friends_requests
+    SET status = 'accepted', updated_at = ${now}, responded_at = ${now}
+    WHERE status = 'pending'
+      AND (
+        (from_user_id = ${actor} AND to_user_id = ${request.from_user_id})
+        OR (from_user_id = ${request.from_user_id} AND to_user_id = ${actor})
+      )
+  `);
+  const { userLow, userHigh } = canonicalUserPair(actor, request.from_user_id);
+  await tx.run(sql`
+    INSERT INTO friends_friendships (
+      id, user_low, user_high, created_at, source_request_id, deleted_at
+    )
+    VALUES (
+      ${pairId(userLow, userHigh)}, ${userLow}, ${userHigh}, ${now},
+      ${requestId}, ${null}
+    )
+    ON CONFLICT (user_low, user_high) DO UPDATE SET
+      deleted_at = NULL,
+      created_at = excluded.created_at,
+      source_request_id = excluded.source_request_id
+  `);
+}
+
 export const acceptFriendRequestMutation = defineMutation({
   name: 'acceptFriendRequest',
   pendingUx: 'pending',
@@ -67,9 +103,14 @@ export const acceptFriendRequestMutation = defineMutation({
         'account_deleted',
         'This request is no longer available because the account was deleted.'
       );
-    if (request.to_user_id !== actor) {
-      throw new MutationError(FRIENDS_FORBIDDEN, 'Cannot accept this request.');
-    }
+    await requireRequestPart(
+      { tx, env },
+      {
+        key: PERMISSION.friendsAnswerRequest,
+        request,
+        refusal: 'Cannot accept this request.',
+      }
+    );
     if (request.status === 'accepted') return;
     if (request.status !== 'pending') {
       throw new MutationError(
@@ -84,32 +125,7 @@ export const acceptFriendRequestMutation = defineMutation({
       );
     }
     const now = env.now().toISOString();
-    await tx.run(sql`
-      UPDATE friends_requests
-      SET status = 'accepted', updated_at = ${now}, responded_at = ${now}
-      WHERE status = 'pending'
-        AND (
-          (from_user_id = ${actor} AND to_user_id = ${request.from_user_id})
-          OR (from_user_id = ${request.from_user_id} AND to_user_id = ${actor})
-        )
-    `);
-    const { userLow, userHigh } = canonicalUserPair(
-      actor,
-      request.from_user_id
-    );
-    await tx.run(sql`
-      INSERT INTO friends_friendships (
-        id, user_low, user_high, created_at, source_request_id, deleted_at
-      )
-      VALUES (
-        ${pairId(userLow, userHigh)}, ${userLow}, ${userHigh}, ${now},
-        ${requestId}, ${null}
-      )
-      ON CONFLICT (user_low, user_high) DO UPDATE SET
-        deleted_at = NULL,
-        created_at = excluded.created_at,
-        source_request_id = excluded.source_request_id
-    `);
+    await recordFriendship(tx, { actor, request, now });
     await new Outbox({ tx, env }).send({
       id: `friends.outbox/request-accepted:${requestId}`,
       message: FriendRequestAccepted({
