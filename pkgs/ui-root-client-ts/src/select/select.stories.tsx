@@ -66,6 +66,7 @@ export const States: StoryObj = {
 
 /** Choose one value from a known set of options; the parent retains the selection. */
 export const Controlled: StoryObj<typeof meta> = {
+  parameters: { layout: 'padded' },
   render: (args) => {
     const [, updateArgs] = useArgs();
     return (
