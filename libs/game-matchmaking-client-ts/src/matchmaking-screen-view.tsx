@@ -147,6 +147,16 @@ function ConfirmModal(props: Props): JSX.Element {
   );
 }
 
+const SCREENS_WITH_THEIR_OWN_ALERT_STACK: ReadonlySet<
+  MultiplayerPlace['screen']
+> = new Set<MultiplayerPlace['screen']>([
+  'private-setup',
+  'stage',
+  'commands',
+  'moves',
+  'result',
+]);
+
 function frameOf(props: Props): MultiplayerPlaceFrame {
   return {
     get stage() {
@@ -177,6 +187,7 @@ function frameOf(props: Props): MultiplayerPlaceFrame {
             (props.place.screen === 'stage' ||
               props.place.screen === 'commands')
           }
+          inGame={SCREENS_WITH_THEIR_OWN_ALERT_STACK.has(props.place.screen)}
         />
       );
     },

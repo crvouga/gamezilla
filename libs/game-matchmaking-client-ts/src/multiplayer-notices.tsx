@@ -68,29 +68,42 @@ export function MultiplayerNotices(props: {
    * its command instead.
    */
   readonly docked?: boolean | undefined;
+  /**
+   * Shown on the game's own screen, whose alerts already float in its own
+   * stack: a second stack there would leave the first an empty card.
+   */
+  readonly inGame?: boolean | undefined;
 }): JSX.Element {
+  const alerts = (): JSX.Element => (
+    <>
+      <Show when={props.error}>
+        {(error) => (
+          <RefusalNotice error={error()} searching={props.searching} />
+        )}
+      </Show>
+      <Show
+        when={
+          !props.online &&
+          props.playing !== true &&
+          props.searching !== true &&
+          props.docked !== true
+        }
+      >
+        <OfflineNotice />
+      </Show>
+    </>
+  );
   return (
     <>
       <Show when={props.docked === true ? undefined : props.denial}>
         {(denied) => <DenialSurfaceView denial={denied()} />}
       </Show>
-      <ToastStack>
-        <Show when={props.error}>
-          {(error) => (
-            <RefusalNotice error={error()} searching={props.searching} />
-          )}
-        </Show>
-        <Show
-          when={
-            !props.online &&
-            props.playing !== true &&
-            props.searching !== true &&
-            props.docked !== true
-          }
-        >
-          <OfflineNotice />
-        </Show>
-      </ToastStack>
+      <Show
+        when={props.inGame === true}
+        fallback={<ToastStack>{alerts()}</ToastStack>}
+      >
+        {alerts()}
+      </Show>
     </>
   );
 }
