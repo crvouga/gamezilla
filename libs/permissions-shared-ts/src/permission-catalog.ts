@@ -69,6 +69,7 @@ export const PERMISSION = defineCatalog({
   spacesSelectGame: 'spaces:select-game',
   spacesShowScreen: 'spaces:show-screen',
   spacesLeadPuzzle: 'spaces:lead-puzzle',
+  spacesLeadClassroom: 'spaces:lead-classroom',
   spacesRunRoom: 'spaces:run-room',
   spacesInviteUser: 'spaces:invite-user',
 });

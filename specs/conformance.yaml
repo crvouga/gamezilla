@@ -118,6 +118,7 @@ product:
     - { id: make the game choice, context: spaces, decided by: space-roles }
     - { id: change what the space shows, context: spaces, decided by: space-roles }
     - { id: lead the space puzzle, context: spaces, decided by: space-roles }
+    - { id: lead the space classroom, context: spaces, decided by: space-roles }
     - { id: run the space from their device, context: spaces, decided by: space-roles }
     - { id: invite someone to a space, context: spaces, decided by: space-invite-reach }
 

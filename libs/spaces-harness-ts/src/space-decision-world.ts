@@ -12,7 +12,11 @@ import type {
 import { OperationRefused } from '@libs/permissions-shared-ts/server';
 import { spaceRoomGrants } from '@libs/spaces-server-ts/space-room-grants';
 import type { GameDefinition } from '@libs/spaces-shared-ts/game';
-import { SelectGame, ShowGameScreen } from '@libs/spaces-shared-ts/games';
+import {
+  CLASSROOM_SCREEN,
+  SelectGame,
+  ShowGameScreen,
+} from '@libs/spaces-shared-ts/games';
 import {
   spaceOpenSessionEntityId,
   spaceUserEntityId,
@@ -160,4 +164,8 @@ export const chooseGame: ServerOperation = roomCommandOperation(
 
 export const showSpaceScreen: ServerOperation = roomCommandOperation(
   ShowGameScreen({ screen: 'puzzle' })
+);
+
+export const leadSpaceClassroom: ServerOperation = roomCommandOperation(
+  ShowGameScreen({ screen: CLASSROOM_SCREEN })
 );
