@@ -141,6 +141,7 @@ export function SpaceHomeScreenView(
         role={model.chrome.role}
         onBack={model.chrome.onBack}
         backLabel={model.chrome.backLabel}
+        backDisabled={model.chrome.backDisabled}
         onMembers={model.chrome.onMembers}
         onActivity={model.chrome.onActivity}
         activity={model.chrome.activity}
