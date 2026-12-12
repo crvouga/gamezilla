@@ -34,6 +34,7 @@ export type PathGridRejection = {
 };
 
 export type PathGridBoardProps = {
+  readonly editing?: boolean | undefined;
   readonly terrain?: PathTerrain | undefined;
   readonly traceFocus?: ((index: number) => number) | undefined;
   readonly columns: number;
@@ -116,6 +117,7 @@ export function pathGridSegment(from: Point, to: Point, grid: Grid): number[] {
   return cells;
 }
 
+export const PATH_TAP_SLOP = 8;
 const EDGE = 1e-6;
 const SETTLE_MARGIN = 0.2;
 
@@ -230,6 +232,7 @@ function listenForEscape(
 type PathGridSession = {
   active: number | null;
   previous: Point | null;
+  origin: Point | null;
   traced: boolean;
   stopEscape: () => void;
 };
@@ -265,6 +268,14 @@ function traceSample(
   box: DOMRect
 ): void {
   const { props, session } = ctx;
+  if (
+    session.origin &&
+    Math.hypot(
+      sample.clientX - session.origin.x,
+      sample.clientY - session.origin.y
+    ) > PATH_TAP_SLOP
+  )
+    session.origin = null;
   const raw = rawGridPoint(sample, box, props);
   const previous = session.previous;
   if (raw === null || previous === null) return;
@@ -318,9 +329,11 @@ function beginTrace(ctx: PointerContext, event: PointerEvent): void {
   const cell = props.terrain?.hex
     ? hexAt(props, start)
     : Math.floor(start.y) * props.columns + Math.floor(start.x);
-  if (cell === null || props.terrain?.holes.has(cell)) return;
+  if (cell === null || (!props.editing && props.terrain?.holes.has(cell)))
+    return;
   event.preventDefault();
   session.active = event.pointerId;
+  session.origin = { x: event.clientX, y: event.clientY };
   session.previous = start;
   session.traced = false;
   session.stopEscape = listenForEscape(element(), () =>
@@ -338,7 +351,7 @@ function endTrace(ctx: PointerContext, event: PointerEvent): void {
   const pointer = activePointer(ctx);
   if (pointer === null) return;
   if (!session.traced) {
-    cancelTrace(ctx, 'stationary', false);
+    cancelTrace(ctx, session.origin ? 'stationary' : 'interrupted', false);
     return;
   }
   session.active = null;
@@ -358,6 +371,7 @@ export function createPathGridPointer(
     bounds,
     session: {
       active: null,
+      origin: null,
       previous: null,
       traced: false,
       stopEscape: () => undefined,

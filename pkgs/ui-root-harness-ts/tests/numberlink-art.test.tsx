@@ -48,9 +48,10 @@ test('the paths tile is a solved miniature of the live path grid', () => {
       expect(cssOf(mustQuery(`[data-tone="${lines[index]?.tone}"]`))).toContain(
         `--path-color:${color}`
       );
-      expect(route.parentElement?.textContent).toBe(
-        String(index + 1).repeat(2)
-      );
+      expect(route.parentElement?.textContent).toBe('');
+      expect(
+        route.parentElement?.querySelectorAll(`path[data-digit="${index + 1}"]`)
+      ).toHaveLength(2);
     }
   } finally {
     view.unmount();

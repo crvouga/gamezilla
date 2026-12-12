@@ -188,15 +188,19 @@ export function Paths(): JSX.Element {
                     transform={`translate(${pathX(cell, 3)} ${pathY(cell, 3)})`}
                   >
                     <circle r={PATH_ART.diameter / 2} />
-                    <text
-                      text-anchor="middle"
-                      y="16"
-                      font-size="46"
-                      font-weight="bold"
-                      fill={PATH_ART.canvas}
-                    >
-                      {label}
-                    </text>
+                    <path
+                      data-digit={label}
+                      d={
+                        label === '1'
+                          ? 'M-8 -8L2 -15V15M-7 15H11'
+                          : 'M-10 -8C-9 -19 11 -19 10 -7C10 0 -2 5 -10 15H11'
+                      }
+                      fill="none"
+                      stroke={PATH_ART.canvas}
+                      stroke-width="8"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    />
                   </g>
                 )}
               </For>

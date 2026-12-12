@@ -12,6 +12,7 @@ import {
   createEffect,
   createMemo,
   createSignal,
+  createUniqueId,
   For,
   onCleanup,
   Show,
@@ -24,6 +25,7 @@ import type {
   PathGridLine,
 } from '../path-grid-pointer';
 import { createPathGridPointer, TraceSurface } from '../path-grid-pointer';
+import { EndpointGlyph } from './endpoint';
 import { cellBox, center, extent, hexKey, runs } from './geometry';
 import styles from './path-grid-board.module.css';
 import { PortalMark, TerrainMarks } from './terrain';
@@ -42,39 +44,7 @@ export type {
   PathGridTraceCancellation,
 } from '../path-grid-pointer';
 
-export function endpointLines(label: string): readonly string[] {
-  if (label.length <= 4) return [label];
-  const middle = label.length / 2;
-  const spaces = [...label.matchAll(/ /g)].map((match) => match.index);
-  const space = spaces.sort(
-    (a, b) => Math.abs(a - middle) - Math.abs(b - middle)
-  )[0];
-  if (space !== undefined)
-    return [label.slice(0, space), label.slice(space + 1)];
-  const split = Math.ceil(middle);
-  return [`${label.slice(0, split)}-`, label.slice(split)];
-}
-
-function EndpointGlyph(props: { endpoint: PathGridEndpoint }): JSX.Element {
-  const lines = createMemo(() => endpointLines(props.endpoint.label));
-  return (
-    <span
-      class={styles['endpoint']}
-      aria-hidden="true"
-      data-tracing={String(props.endpoint.tracing === true)}
-      data-shape={props.endpoint.label.length > 2 ? 'tag' : 'ring'}
-      style={{
-        '--endpoint-lines': lines().length,
-        '--endpoint-columns': Math.max(...lines().map((line) => line.length)),
-        '--endpoint-glyph': /^\d+$/.test(props.endpoint.label) ? 0.6 : 0.8,
-      }}
-    >
-      <For each={lines()}>
-        {(line) => <span class={styles['endpoint-line']}>{line}</span>}
-      </For>
-    </span>
-  );
-}
+export { endpointLines } from './endpoint';
 
 function PathCell(props: {
   board: PathGridBoardProps;
@@ -274,6 +244,7 @@ function boardControls(
   const pointer = createPathGridPointer(props, host, viewport.bounds);
   const navigation = boardNavigation(viewport, pointer, host);
   const interrupt = () => {
+    navigation.cancelInspection();
     pointer.cancel();
     viewport.cancelContacts();
   };
@@ -309,7 +280,9 @@ function boardControls(
     viewport,
     navigation,
     zoomKey(event: KeyboardEvent, index: number) {
+      if (event.key === 'Escape') navigation.cancelInspection();
       if (!viewport.key(event, index)) return false;
+      navigation.cancelInspection();
       pointer.cancel('interrupted', true);
       if (viewport.points.size) viewport.inspect();
       return true;
@@ -493,11 +466,7 @@ function pathGridStyle(size: ReturnType<typeof extent>) {
   };
 }
 
-/**
- * A fitted rectangular path surface. Rules and every interaction decision
- * belong to its consumer. Its game surface adapts across light and dark themes.
- */
-export function PathGridBoard(props: PathGridBoardProps): JSX.Element {
+function createPathSurface(props: PathGridBoardProps) {
   const [focus, setFocus] = createSignal(0);
   const [input, setInput] = createSignal<'keyboard' | 'pointer'>('keyboard');
   const { cells, endpoints } = createBoardIndexes(props);
@@ -516,37 +485,73 @@ export function PathGridBoard(props: PathGridBoardProps): JSX.Element {
     keyboard: () => setInput('keyboard'),
     focus: setFocus,
   });
+  return {
+    focus,
+    setFocus,
+    input,
+    setInput,
+    cells,
+    endpoints,
+    tracing,
+    controls,
+    viewport,
+    navigation,
+    view,
+    key,
+  };
+}
+
+/**
+ * A fitted rectangular path surface. Rules and every interaction decision
+ * belong to its consumer. Its game surface adapts across light and dark themes.
+ */
+export function PathGridBoard(props: PathGridBoardProps): JSX.Element {
+  const hintId = createUniqueId();
+  const surface = createPathSurface(props);
+  const { viewport, navigation, view } = surface;
   return (
     <TraceSurface
       board={props}
-      ref={controls.attach}
+      ref={surface.controls.attach}
       class={styles['board']}
       data-game-surface="numberlink"
       role="group"
       aria-label={props.label}
-      aria-describedby={props.describedBy}
+      aria-describedby={
+        viewport.enabled() && props.navigationHint
+          ? [props.describedBy, hintId].filter(Boolean).join(' ')
+          : props.describedBy
+      }
       title={viewport.enabled() ? props.navigationHint : undefined}
       data-testid={props.testId}
-      data-tracing={String(tracing())}
-      data-input={input()}
+      data-tracing={String(surface.tracing())}
+      data-inspectable={viewport.enabled() ? '' : undefined}
+      data-input={surface.input()}
       data-pannable={viewport.zoomed() ? '' : undefined}
       {...dataAttrs({ component: 'PathGridBoard' })}
       data-hex={props.terrain?.hex ? '' : undefined}
       style={pathGridStyle(extent(props))}
-      onPointerDown={(event) => pointerDownOnBoard(event, navigation, setInput)}
+      onPointerDown={(event) =>
+        pointerDownOnBoard(event, navigation, surface.setInput)
+      }
       onKeyDown={(event) => keyDownOnBoard(event, view)}
       onPointerMove={navigation.move}
       onPointerUp={navigation.up}
       onPointerCancel={navigation.lost}
       onLostPointerCapture={navigation.lost}
     >
+      <Show when={viewport.enabled() && props.navigationHint}>
+        <span hidden id={hintId}>
+          {props.navigationHint}
+        </span>
+      </Show>
       <PathPlane
         board={props}
-        cells={cells}
-        endpoints={endpoints}
-        focus={focus}
-        setFocus={setFocus}
-        onKey={key}
+        cells={surface.cells}
+        endpoints={surface.endpoints}
+        focus={surface.focus}
+        setFocus={surface.setFocus}
+        onKey={surface.key}
         transform={viewport.transform}
       />
       <Show when={viewport.zoomed()}>

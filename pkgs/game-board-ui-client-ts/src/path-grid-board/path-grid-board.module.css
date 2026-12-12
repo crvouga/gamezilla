@@ -21,7 +21,7 @@
   -webkit-user-select: none;
   -webkit-touch-callout: none;
 }
-.board[data-tracing="true"] {
+.board[data-inspectable] {
   touch-action: none;
 }
 .plane {

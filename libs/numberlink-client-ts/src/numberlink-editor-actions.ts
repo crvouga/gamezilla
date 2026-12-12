@@ -65,28 +65,14 @@ function firstFreeLabel(pairs: readonly EndpointPair[]): number {
 
 export function withNewNumberlinkPair(
   board: NumberlinkDefinition,
-  id: string
-): NumberlinkDefinition | null {
-  const open: Cell[] = [];
-  for (let y = 0; y < board.height && open.length < 2; y++)
-    for (let x = 0; x < board.width && open.length < 2; x++) {
-      const cell = { x, y };
-      if (
-        !reserved(board, cell) &&
-        !board.pairs.some((pair) =>
-          pair.endpoints.some((at) => sameCell(at, cell))
-        )
-      )
-        open.push(cell);
-    }
-  const first = open[0];
-  const second = open[1];
-  if (first === undefined || second === undefined) return null;
+  id: string,
+  endpoints: readonly [Cell, Cell]
+): NumberlinkDefinition {
   const label = String(firstFreeLabel(board.pairs));
   const color = PAIR_COLORS[board.pairs.length % PAIR_COLORS.length] ?? 'red';
   return {
     ...board,
-    pairs: [...board.pairs, { id, label, color, endpoints: [first, second] }],
+    pairs: [...board.pairs, { id, label, color, endpoints }],
   };
 }
 

@@ -136,7 +136,7 @@ function createDrawingCommands(
       ports.state(),
       cell(index)
     );
-    if (action === null) rejection.reject(index);
+
     drawing.set(action);
   };
   const finish = (): void => {

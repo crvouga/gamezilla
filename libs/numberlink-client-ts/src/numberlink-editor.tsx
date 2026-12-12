@@ -8,12 +8,12 @@ import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { ConfirmationModal } from '@pkgs/ui-root-client-ts/confirmation-modal';
 import { EditorWorkbench } from '@pkgs/ui-root-client-ts/editor-workbench';
-import { PlusIcon, Trash2Icon, XIcon } from '@pkgs/ui-root-client-ts/icons';
+import { XIcon } from '@pkgs/ui-root-client-ts/icons';
 import { Notice } from '@pkgs/ui-root-client-ts/notice';
 import { NumberStepper } from '@pkgs/ui-root-client-ts/number-stepper';
-import { SegmentedControl } from '@pkgs/ui-root-client-ts/segmented-control';
+
 import { Select } from '@pkgs/ui-root-client-ts/select';
-import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
+import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { TextInput } from '@pkgs/ui-root-client-ts/text-input';
 import { useCreateId } from '@pkgs/uuid-client-ts/solid';
 import type { JSX } from '@solidjs/web';
@@ -70,89 +70,34 @@ function PairTools(props: {
   );
 }
 
-function PairPlacement(props: {
-  editor: Editor;
-  disabled: boolean;
-}): JSX.Element {
-  const { t } = useLingui();
-  return (
-    <StackVertical gap="sm" testId="numberlink-placement">
-      <Select
-        label={t`Pair`}
-        value={props.editor.selected()}
-        options={(props.editor.board()?.pairs ?? []).map((pair) => ({
-          value: pair.id,
-          label: pair.label,
-        }))}
-        disabled={props.disabled}
-        onValueChange={props.editor.setSelected}
-      />
-      <Show when={props.editor.pair()}>
-        <SegmentedControl
-          aria-label={t`Endpoint to move`}
-          dataSet={{ testid: 'numberlink-move' }}
-          segments={[
-            { key: 'first' as const, label: t`First endpoint` },
-            { key: 'second' as const, label: t`Second endpoint` },
-          ]}
-          selected={props.editor.endpoint() === 0 ? 'first' : 'second'}
-          onSelect={(endpoint) =>
-            props.editor.setEndpoint(endpoint === 'first' ? 0 : 1)
-          }
-          disabled={props.disabled}
-        />
-        <Show when={props.editor.pair()}>
-          {(pair) => (
-            <NumberlinkPlacementTarget
-              pair={pair()}
-              endpoint={props.editor.endpoint()}
-            />
-          )}
-        </Show>
-      </Show>
-    </StackVertical>
-  );
-}
-
 function RemoveEndpoints(props: {
   editor: Editor;
   disabled: boolean;
 }): JSX.Element {
-  const [operation, setOperation] = createSignal<
-    { kind: 'pair'; id: string } | { kind: 'all' } | null
-  >(null);
+  const [all, setAll] = createSignal(false);
+  const close = () => {
+    setAll(false);
+    props.editor.setRemoving(null);
+  };
   return (
     <>
-      <StackHorizontal gap="sm" wrap>
-        <Button
-          flex="content"
-          icon={Trash2Icon}
-          title={<Trans>Remove pair</Trans>}
-          disabled={props.disabled || props.editor.pair() === undefined}
-          onClick={() =>
-            setOperation({ kind: 'pair', id: props.editor.selected() })
-          }
-          intent="neutral"
-          variant="outline"
-        />
-        <Button
-          flex="content"
-          icon={XIcon}
-          title={<Trans>Clear endpoints</Trans>}
-          disabled={props.disabled || props.editor.board()?.pairs.length === 0}
-          onClick={() => setOperation({ kind: 'all' })}
-          intent="neutral"
-          variant="outline"
-        />
-      </StackHorizontal>
+      <Button
+        flex="content"
+        icon={XIcon}
+        title={<Trans>Clear endpoints</Trans>}
+        disabled={props.disabled || props.editor.board()?.pairs.length === 0}
+        onClick={() => setAll(true)}
+        intent="neutral"
+        variant="outline"
+      />
       <ConfirmationModal
-        visible={operation() !== null}
-        onCancel={() => setOperation(null)}
+        visible={all() || props.editor.removing() !== null}
+        onCancel={close}
         title={
-          operation()?.kind === 'pair' ? (
-            <Trans>Remove this pair?</Trans>
-          ) : (
+          all() ? (
             <Trans>Clear every endpoint?</Trans>
+          ) : (
+            <Trans>Remove this pair?</Trans>
           )
         }
         message={
@@ -164,10 +109,10 @@ function RemoveEndpoints(props: {
         confirmLabel={<Trans>Remove endpoints</Trans>}
         variant="destructive"
         onConfirm={() => {
-          const pending = operation();
-          setOperation(null);
-          if (pending?.kind === 'pair') props.editor.remove(pending.id);
-          else if (pending?.kind === 'all') props.editor.clear();
+          const id = props.editor.removing();
+          if (all()) props.editor.clear();
+          else if (id !== null) props.editor.remove(id);
+          close();
         }}
       />
     </>
@@ -213,11 +158,57 @@ function selectedCellIndex(
   return cell === undefined ? undefined : cell.y * board.width + cell.x;
 }
 
+function createPlacementGesture(editor: () => Editor) {
+  let source: number | undefined;
+  let draft: NumberlinkDefinition | null = null;
+  let destination: number | undefined;
+  const [target, showTarget] = createSignal<number>();
+  function setTarget(index: number | undefined) {
+    destination = index;
+    showTarget(index);
+  }
+  function reset() {
+    source = undefined;
+    setTarget(undefined);
+  }
+  function release(tap: boolean) {
+    const from = source;
+    const to = destination;
+    reset();
+    if (from === undefined || draft !== editor().board()) return;
+    if (tap) editor().place(from);
+    else if (to !== undefined && to !== from) editor().move(to, from);
+  }
+  return {
+    target,
+    start(index: number) {
+      draft = editor().board();
+      source = index;
+      setTarget(index);
+    },
+    move(index: number) {
+      const from = source;
+      if (from === undefined || !draft || editor().tools.tool() !== 'pair')
+        return;
+      const width = draft.width;
+      if (
+        draft.pairs.some((pair) =>
+          pair.endpoints.some((c) => c.y * width + c.x === from)
+        )
+      )
+        setTarget(index);
+    },
+    release,
+    reset,
+  };
+}
+
 function EditorCanvas(props: {
   editor: Editor;
   board: NumberlinkDefinition;
   disabled: boolean;
 }): JSX.Element {
+  const gesture = createPlacementGesture(() => props.editor);
   return (
     <>
       <NumberlinkBoard
@@ -225,7 +216,16 @@ function EditorCanvas(props: {
         state={{ paths: [] }}
         disabled={props.disabled}
         onActivate={props.editor.place}
-        selectedCell={selectedCellIndex(props.editor, props.board)}
+        editing
+        onTraceStart={gesture.start}
+        onTraceMove={gesture.move}
+        onTraceEnd={() => gesture.release(false)}
+        onTraceCancel={(reason) =>
+          reason === 'stationary' ? gesture.release(true) : gesture.reset()
+        }
+        selectedCell={
+          gesture.target() ?? selectedCellIndex(props.editor, props.board)
+        }
       />
       <Show when={props.editor.error()}>
         {(error) => <Notice tone="error">{error()}</Notice>}
@@ -239,7 +239,6 @@ function EditorTools(props: {
   board: NumberlinkDefinition;
   disabled: boolean;
 }): JSX.Element {
-  const { t } = useLingui();
   return (
     <>
       <TerrainTools
@@ -248,29 +247,23 @@ function EditorTools(props: {
         disabled={props.disabled}
       />
       <Show when={props.editor.tools.tool() === 'pair'}>
-        <Show when={props.board.pairs.length > 0}>
-          <PairPlacement editor={props.editor} disabled={props.disabled} />
-        </Show>
         <Show when={props.editor.pair()}>
           {(pair) => (
-            <PairTools
-              editor={props.editor}
-              pair={pair()}
-              disabled={props.disabled}
-            />
+            <>
+              <NumberlinkPlacementTarget
+                pair={pair()}
+                endpoint={props.editor.endpoint()}
+              />
+              <PairTools
+                editor={props.editor}
+                pair={pair()}
+                disabled={props.disabled}
+              />
+            </>
           )}
         </Show>
-        <Button
-          fullWidth
-          icon={PlusIcon}
-          title={t`Add pair`}
-          intent={props.board.pairs.length > 0 ? 'neutral' : 'primary'}
-          variant={props.board.pairs.length > 0 ? 'outline' : 'solid'}
-          disabled={props.disabled}
-          onClick={props.editor.add}
-        />
-        <RemoveEndpoints editor={props.editor} disabled={props.disabled} />
       </Show>
+      <RemoveEndpoints editor={props.editor} disabled={props.disabled} />
       <BoardSettings
         editor={props.editor}
         board={props.board}

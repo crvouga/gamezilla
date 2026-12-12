@@ -2,6 +2,7 @@ import { createEffect, createSignal } from 'solid-js';
 import {
   capturePointer,
   type createPathGridPointer,
+  PATH_TAP_SLOP,
   type PathGridBoardProps,
 } from '../path-grid-pointer';
 import { center, extent } from './geometry';
@@ -119,7 +120,8 @@ export function createBoardViewport(
   const view = camera();
   const points = new Map<number, Point>();
   let navigating = false;
-  const enabled = () => board.onTraceStart !== undefined && !board.disabled;
+  const enabled = () =>
+    board.onTraceStart !== undefined && !(board.editing && board.disabled);
   function release(id: number) {
     points.delete(id);
     if (!points.size) navigating = false;
@@ -150,8 +152,8 @@ export function createBoardViewport(
   }
   return {
     ...view,
-    emptyStart: (e: PointerEvent) =>
-      view.view().scale > 1 && emptyStart(board, e),
+    emptyStart: (e: PointerEvent) => emptyStart(board, e),
+    board,
     enabled,
     points,
     release,
@@ -174,13 +176,24 @@ export function createBoardViewport(
 type Viewport = ReturnType<typeof createBoardViewport>;
 type Trace = ReturnType<typeof createPathGridPointer>;
 
+function wheelZoom(board: HTMLElement | undefined, e: WheelEvent) {
+  return (
+    e.ctrlKey ||
+    (!e.deltaX && board?.contains(board.ownerDocument.activeElement))
+  );
+}
+function wheelUnit(mode: number, box: DOMRect) {
+  return mode === 1 ? 16 : mode === 2 ? box.height : 1;
+}
 function wheelNavigation(
   view: Viewport,
   trace: Trace,
   root: () => HTMLDivElement | undefined
 ) {
   return (e: WheelEvent) => {
-    if (!view.enabled() || (!e.ctrlKey && view.view().scale === 1)) return;
+    if (!view.enabled() || e.metaKey || e.altKey) return;
+    const zoom = wheelZoom(root(), e);
+    if (!zoom && view.view().scale === 1) return;
     const box = root()?.getBoundingClientRect();
     if (!box) return;
     e.preventDefault();
@@ -190,8 +203,8 @@ function wheelNavigation(
       x: (e.clientX - box.left) / box.width,
       y: (e.clientY - box.top) / box.height,
     };
-    const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? box.height : 1;
-    if (e.ctrlKey) view.change(p, p, Math.exp(-e.deltaY * unit * 0.01));
+    const unit = wheelUnit(e.deltaMode, box);
+    if (zoom) view.change(p, p, Math.exp(-e.deltaY * unit * 0.01));
     else
       view.change(
         p,
@@ -202,6 +215,14 @@ function wheelNavigation(
         1
       );
   };
+}
+
+function zoomAt(view: Viewport, box: DOMRect, e: PointerEvent) {
+  const p = {
+    x: (e.clientX - box.left) / box.width,
+    y: (e.clientY - box.top) / box.height,
+  };
+  view.change(p, p, view.view().scale === 1 ? 2 : 1 / view.view().scale);
 }
 
 function doubleTap(view: Viewport, root: () => HTMLDivElement | undefined) {
@@ -232,11 +253,7 @@ function doubleTap(view: Viewport, root: () => HTMLDivElement | undefined) {
         e.timeStamp - last.time < 350 &&
         Math.hypot(e.clientX - last.point.x, e.clientY - last.point.y) < 16
       ) {
-        const p = {
-          x: (e.clientX - box.left) / box.width,
-          y: (e.clientY - box.top) / box.height,
-        };
-        view.change(p, p, view.view().scale === 1 ? 2 : 1 / view.view().scale);
+        zoomAt(view, box, e);
         last = undefined;
       } else last = { time: e.timeStamp, point: start };
       start = undefined;
@@ -244,12 +261,108 @@ function doubleTap(view: Viewport, root: () => HTMLDivElement | undefined) {
   };
 }
 
-export function boardNavigation(
+function inspection(
   view: Viewport,
   trace: Trace,
   root: () => HTMLDivElement | undefined
 ) {
   const taps = doubleTap(view, root);
+  const pan = createPanTap(view);
+  let press: PointerEvent | undefined;
+  function cancel() {
+    press = undefined;
+    pan.cancel();
+    taps.cancel();
+  }
+  function moved(e: PointerEvent) {
+    return (
+      !press ||
+      Math.hypot(e.clientX - press.clientX, e.clientY - press.clientY) >
+        PATH_TAP_SLOP
+    );
+  }
+  return {
+    cancel,
+    begin(e: PointerEvent, multi: boolean, empty: boolean) {
+      press = multi ? undefined : e;
+      pan.begin(e, multi, empty);
+      if (multi || !empty || view.board.editing) taps.cancel();
+      else taps.begin(e);
+    },
+    move(e: PointerEvent) {
+      if (moved(e)) press = undefined;
+      taps.move(e);
+      return pan.hold(e);
+    },
+    end(e: PointerEvent) {
+      if (!view.points.has(e.pointerId)) return;
+      if (
+        press &&
+        press.pointerId === e.pointerId &&
+        !moved(e) &&
+        e.timeStamp - press.timeStamp >= 600
+      ) {
+        const box = root()?.getBoundingClientRect();
+        cancel();
+        trace.cancel('interrupted', true);
+        if (box) zoomAt(view, box, e);
+        return;
+      }
+      press = undefined;
+      pan.end(e);
+      taps.end(e);
+    },
+  };
+}
+function createPanTap(view: Viewport) {
+  let start: { id: number; cell: number; x: number; y: number } | undefined;
+  function hold(e: PointerEvent) {
+    if (!start || start.id !== e.pointerId) return false;
+    if (Math.hypot(e.clientX - start.x, e.clientY - start.y) <= PATH_TAP_SLOP)
+      return true;
+    start = undefined;
+    return false;
+  }
+  return {
+    begin(e: PointerEvent, multi: boolean, empty: boolean) {
+      start = undefined;
+      if (
+        multi ||
+        !empty ||
+        !view.zoomed() ||
+        !view.board.editing ||
+        !(e.target instanceof Element)
+      )
+        return;
+      const cell = Number(
+        e.target.closest('[data-cell]')?.getAttribute('data-cell')
+      );
+      start = { id: e.pointerId, cell, x: e.clientX, y: e.clientY };
+    },
+    hold,
+    end(e: PointerEvent) {
+      if (start && view.points.has(e.pointerId) && hold(e) && view.enabled())
+        view.board.onActivate?.(start.cell);
+      start = undefined;
+    },
+    cancel() {
+      start = undefined;
+    },
+  };
+}
+
+function outsideContact(board: HTMLElement | undefined, e: PointerEvent) {
+  return (
+    board && e.pointerType === 'touch' && !e.composedPath().includes(board)
+  );
+}
+export function boardNavigation(
+  view: Viewport,
+  trace: Trace,
+  root: () => HTMLDivElement | undefined
+) {
+  const inspect = inspection(view, trace, root);
+  const wheel = wheelNavigation(view, trace, root);
   function down(e: PointerEvent) {
     if (!view.enabled() || (e.button !== 0 && e.button !== 1)) {
       trace.down(e);
@@ -257,9 +370,9 @@ export function boardNavigation(
     }
     view.points.set(e.pointerId, { x: e.clientX, y: e.clientY });
     const multi = view.points.size > 1 || e.button === 1 || view.navigating();
-    if (multi) taps.cancel();
-    else taps.begin(e);
-    if (multi || view.emptyStart(e)) {
+    const empty = view.emptyStart(e);
+    inspect.begin(e, multi, empty);
+    if (multi || view.board.disabled || (view.zoomed() && empty)) {
       trace.cancel('interrupted', true);
       view.inspect();
       capturePointer(root(), e.pointerId);
@@ -268,34 +381,31 @@ export function boardNavigation(
   }
   return {
     down,
+    cancelInspection: inspect.cancel,
     up(e: PointerEvent) {
+      inspect.end(e);
       if (!view.navigating()) trace.up(e);
-      if (view.points.has(e.pointerId)) taps.end(e);
       view.release(e.pointerId);
     },
     move(e: PointerEvent) {
-      taps.move(e);
+      if (inspect.move(e)) return;
       if (!view.move(e)) trace.move(e);
     },
     lost(e: PointerEvent) {
+      if (view.points.has(e.pointerId)) inspect.cancel();
       trace.lost(e);
-      if (view.points.has(e.pointerId)) taps.cancel();
       view.release(e.pointerId);
     },
     outside(e: PointerEvent) {
-      const board = root();
-      if (
-        !board ||
-        e.pointerType !== 'touch' ||
-        !view.points.size ||
-        e.composedPath().includes(board)
-      )
-        return;
+      if (!view.points.size || !outsideContact(root(), e)) return;
+      inspect.cancel();
       trace.cancel('interrupted', true);
-      taps.cancel();
       view.inspect();
     },
-    wheel: wheelNavigation(view, trace, root),
+    wheel: (event: WheelEvent) => {
+      inspect.cancel();
+      wheel(event);
+    },
   };
 }
 

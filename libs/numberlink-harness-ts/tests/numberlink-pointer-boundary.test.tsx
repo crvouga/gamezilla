@@ -273,3 +273,88 @@ test('a second finger abandons the provisional route through both releases', () 
     f.view.unmount();
   }
 });
+
+test('in-cell drags and coasting back to the start never tap-clear a saved line', () => {
+  const f = playerFixture();
+  try {
+    f.pointer('pointerdown', 0);
+    f.pointer('pointerup', 2);
+    const saved = f.state();
+    for (const x of [60, 120, 250]) {
+      f.pointer('pointerdown', 0);
+      f.pointerAt('pointermove', x, 40);
+      f.pointer('pointerup', 0);
+      expect(f.state()).toBe(saved);
+    }
+    f.pointer('pointerdown', 0);
+    f.pointerAt('pointerup', 44, 42);
+    expect(f.actions).toHaveLength(2);
+    expect(savedPairIds(f.definition, f.state())).toEqual([]);
+  } finally {
+    f.view.unmount();
+  }
+});
+
+test('a hold and focused wheel inspect a connected pipe without clearing or starting it', () => {
+  const f = playerFixture();
+  const contact = (type: string, timeStamp: number) => {
+    const e = new PointerEvent(type, {
+      pointerId: 4,
+      pointerType: 'touch',
+      isPrimary: true,
+      button: 0,
+      bubbles: true,
+      clientX: 40,
+      clientY: 40,
+    });
+    Object.defineProperty(e, 'timeStamp', { value: timeStamp });
+    fireEvent(f.view.getByTestId('numberlink-board-cell-0'), e);
+  };
+  try {
+    f.pointer('pointerdown', 0);
+    f.pointer('pointerup', 2);
+    contact('pointerdown', 100);
+    contact('pointerup', 850);
+    expect(f.board.hasAttribute('data-pannable')).toBe(true);
+    const first = f.view.getByTestId('numberlink-board-cell-0');
+    fireEvent.keyDown(first, { key: '0' });
+    expect(f.board.hasAttribute('data-pannable')).toBe(false);
+    contact('pointerdown', 1000);
+    const wheel = new MouseEvent('wheel', {
+      bubbles: true,
+      clientX: 40,
+      clientY: 40,
+      cancelable: true,
+    });
+    Object.defineProperties(wheel, {
+      deltaX: { value: 0 },
+      deltaY: { value: -50 },
+      deltaMode: { value: 0 },
+    });
+    fireEvent(first, wheel);
+    contact('pointerup', 1050);
+    expect(f.board.hasAttribute('data-pannable')).toBe(true);
+    expect(f.actions).toHaveLength(1);
+  } finally {
+    f.view.unmount();
+  }
+});
+
+test('a read-only follower can inspect a board without editing its paths', () => {
+  const f = playerFixture();
+  try {
+    f.pointer('pointerdown', 0);
+    f.pointer('pointerup', 2);
+    f.setDisabled(true);
+    const first = f.view.getByTestId('numberlink-board-cell-0');
+    fireEvent.keyDown(first, { key: '+' });
+    expect(f.board.hasAttribute('data-pannable')).toBe(true);
+    f.pointer('pointerdown', 0);
+    f.pointer('pointermove', 1);
+    f.pointer('pointerup', 1);
+    expect(f.actions).toHaveLength(1);
+    expect(first.getAttribute('aria-disabled')).toBe('true');
+  } finally {
+    f.view.unmount();
+  }
+});

@@ -19,7 +19,7 @@ test('the editor identifies the selected endpoint and updates its location after
     expect(
       f.view.getByTestId('numberlink-placement-target').textContent
     ).toContain('A1');
-    fireEvent.click(f.view.getByRole('radio', { name: 'Second endpoint' }));
+    fireEvent.click(f.view.getByTestId('numberlink-board-cell-2'));
     expect(selected()?.getAttribute('data-cell')).toBe('2');
     expect(
       f.view.getByTestId('numberlink-placement-target').textContent
@@ -70,6 +70,42 @@ test('builder saves paired features atomically and can erase them after a draft 
     tool('Cutout');
     click(1);
     expect(f.board().holes).toEqual([{ x: 1, y: 0 }]);
+  } finally {
+    f.view.unmount();
+  }
+});
+
+test('zoomed editor taps place once while panning and Escape leave the draft alone', () => {
+  const f = editorFixture();
+  const root = f.view.getByTestId('numberlink-board');
+  const tile = f.view.getByTestId('numberlink-board-cell-1');
+  root.getBoundingClientRect = () => new DOMRect(0, 0, 240, 240);
+  const send = (type: string, x: number) =>
+    fireEvent(
+      tile,
+      new PointerEvent(type, {
+        pointerId: 5,
+        isPrimary: true,
+        button: 0,
+        bubbles: true,
+        clientX: x,
+        clientY: 50,
+      })
+    );
+  try {
+    fireEvent.keyDown(tile, { key: '+' });
+    send('pointerdown', 120);
+    send('pointermove', 75);
+    send('pointerup', 120);
+    expect(f.changes).toHaveLength(0);
+    send('pointerdown', 120);
+    fireEvent.keyDown(tile, { key: 'Escape' });
+    send('pointerup', 120);
+    expect(f.changes).toHaveLength(0);
+    send('pointerdown', 120);
+    send('pointerup', 122);
+    expect(f.changes).toHaveLength(1);
+    expect(f.board().pairs[0]?.endpoints[0]).toEqual({ x: 1, y: 0 });
   } finally {
     f.view.unmount();
   }

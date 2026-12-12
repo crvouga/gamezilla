@@ -159,7 +159,7 @@ export const numberlinkLesson: GameLesson = [
     objective: () => t`Draw an unbroken path between a pair.`,
     title: () => t`Join matching numbers`,
     explanation: () =>
-      t`On a square grid, draw horizontally and vertically. Paths can only cross at a bridge.`,
+      t`On a square grid, draw horizontally and vertically. Paths can only cross at a bridge. Tap a number to clear its pipe, or drag from it to redraw.`,
     prompt: () =>
       t`Join the 1s across the top row. Drag between them, or press Enter at a 1, use the arrows and press Enter again.`,
     success: () =>

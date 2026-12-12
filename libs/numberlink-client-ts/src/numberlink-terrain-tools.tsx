@@ -15,7 +15,7 @@ import { Select } from '@pkgs/ui-root-client-ts/select';
 import type { JSX } from '@solidjs/web';
 import { createSignal, Show } from 'solid-js';
 
-type Tool = 'pair' | 'hole' | 'wall' | 'bridge' | 'portal' | 'erase';
+type Tool = 'new' | 'pair' | 'hole' | 'wall' | 'bridge' | 'portal' | 'erase';
 type Change = (next: NumberlinkDefinition | null, refusal: string) => boolean;
 function erase(board: NumberlinkDefinition, cell: Cell): NumberlinkDefinition {
   const other = (c: Cell) => !sameCell(c, cell);
@@ -94,12 +94,13 @@ function taken(board: NumberlinkDefinition, cell: Cell) {
   );
 }
 
-export function createTerrainTools(
-  board: () => NumberlinkDefinition | null,
-  change: Change,
-  placePair: (index: number) => void
-) {
-  const { t } = useLingui();
+function invalidPair(tool: Tool, board: NumberlinkDefinition, cell: Cell) {
+  return ['new', 'portal'].includes(tool) && taken(board, cell);
+}
+function needsAnchor(tool: Tool, first: number | undefined) {
+  return first === undefined && ['new', 'wall', 'portal'].includes(tool);
+}
+function createToolSelection(board: () => NumberlinkDefinition | null) {
   const [tool, setTool] = createSignal<Tool>('pair');
   const [anchor, setAnchor] = createSignal<{
     board: NumberlinkDefinition;
@@ -113,6 +114,16 @@ export function createTerrainTools(
     setAnchor(null);
     setTool(value);
   };
+  return { tool, pending, select, setAnchor };
+}
+export function createTerrainTools(
+  board: () => NumberlinkDefinition | null,
+  change: Change,
+  placePair: (index: number) => void,
+  add: (first: Cell, second: Cell) => void
+) {
+  const { t } = useLingui();
+  const { tool, pending, select, setAnchor } = createToolSelection(board);
   const shape = shapeControl(board, change, () => setAnchor(null));
   const place = (index: number) => {
     const current = board();
@@ -126,16 +137,21 @@ export function createTerrainTools(
       y: Math.floor(i / current.width),
     });
     const first = pending();
-    if (first === undefined && ['wall', 'portal'].includes(tool())) {
-      if (tool() === 'portal' && taken(current, cell(index))) {
-        change(null, t`Choose an empty cell for the portal.`);
-        return;
-      }
+    if (invalidPair(tool(), current, cell(index))) {
+      change(null, t`Choose a free tile.`);
+      return;
+    }
+    if (needsAnchor(tool(), first)) {
       setAnchor({ board: current, index });
       return;
     }
     setAnchor(null);
     if (first === index) return;
+    if (first !== undefined && tool() === 'new') {
+      add(cell(first), cell(index));
+      select('pair');
+      return;
+    }
     const next = feature(
       current,
       tool(),
@@ -152,22 +168,29 @@ export function createTerrainTools(
   return { tool, pending, select, shape, place };
 }
 
-export function TerrainTools(props: {
+function toolHint(props: {
   controls: ReturnType<typeof createTerrainTools>;
   board: NumberlinkDefinition;
-  disabled: boolean;
-}): JSX.Element {
+}) {
   const { t } = useLingui();
-  const hint = () => {
-    const tool = props.controls.tool();
+  const pairedHint = (tool: Tool) => {
+    const first = props.controls.pending() === undefined;
+    if (tool === 'new')
+      return first
+        ? t`Choose two free tiles for the new pair.`
+        : t`Choose its partner or tap again to cancel.`;
     if (tool === 'portal')
-      return props.controls.pending() === undefined
+      return first
         ? t`Choose the first portal.`
         : t`Choose its exit or tap the first portal to cancel.`;
-    if (tool === 'wall')
-      return props.controls.pending() === undefined
-        ? t`Tap two neighbors to add or remove their wall.`
-        : t`Choose a neighbor or tap the same cell to cancel.`;
+    return first
+      ? t`Tap two neighbors to add or remove their wall.`
+      : t`Choose a neighbor or tap the same cell to cancel.`;
+  };
+  const hint = () => {
+    const tool = props.controls.tool();
+    if (tool === 'new' || tool === 'portal' || tool === 'wall')
+      return pairedHint(tool);
     if (tool === 'hole')
       return t`Tap empty cells to cut them out of the board.`;
     if (tool === 'bridge')
@@ -175,9 +198,18 @@ export function TerrainTools(props: {
         ? t`Cross each bridge with three straight paths.`
         : t`Cross each bridge with two straight paths.`;
     if (tool === 'erase')
-      return t`Tap to remove a feature, its paired portal and any adjoining walls.`;
-    return '';
+      return t`Tap a number to remove its pair, or a tile to erase its features and adjoining walls.`;
+    return t`Drag a number or tap it, then tap a free tile to move it.`;
   };
+  return hint;
+}
+export function TerrainTools(props: {
+  controls: ReturnType<typeof createTerrainTools>;
+  board: NumberlinkDefinition;
+  disabled: boolean;
+}): JSX.Element {
+  const { t } = useLingui();
+  const hint = toolHint(props);
   return (
     <>
       <SegmentedControl
@@ -194,6 +226,7 @@ export function TerrainTools(props: {
         label={t`Board tool`}
         options={[
           { value: 'pair', label: t`Endpoints` },
+          { value: 'new', label: t`New pair` },
           { value: 'hole', label: t`Cutout` },
           { value: 'bridge', label: t`Bridge` },
           { value: 'portal', label: t`Portal pair` },

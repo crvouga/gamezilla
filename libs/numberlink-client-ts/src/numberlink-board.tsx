@@ -16,6 +16,7 @@ import { createLayout } from './numberlink-layout';
 
 type NumberlinkBoardProps = Pick<
   PathGridBoardProps,
+  | 'editing'
   | 'disabled'
   | 'selectedCell'
   | 'rejected'
@@ -175,10 +176,15 @@ export function NumberlinkBoard(props: NumberlinkBoardProps): JSX.Element {
   );
   return (
     <PathGridBoard
+      editing={props.editing}
       columns={props.definition.width}
       rows={props.definition.height}
       label={t`Numberlink board`}
-      navigationHint={t`Pinch to zoom. Drag with two fingers to pan. Double-tap to zoom or fit. Use + and − to zoom, or 0 to fit.`}
+      navigationHint={
+        props.editing
+          ? t`Pinch or hold still and release to zoom. Drag with two fingers to pan. Scroll while focused or use + and − to zoom, or 0 to fit.`
+          : t`Drag to trace. Tap a number to clear its pipe. Delete clears the focused pipe. Pinch, hold and release, or double-tap empty space to zoom. Drag with two fingers to pan. Scroll while focused or use + and − to zoom, or 0 to fit.`
+      }
       testId="numberlink-board"
       endpoints={endpoints()}
       lines={lines()}

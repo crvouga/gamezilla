@@ -51,7 +51,7 @@ async function edit(device: ContentJourneyDevice): Promise<void> {
     );
   }
   await draftSaved(device);
-  await contentTap(device, 'numberlink-move-first');
+  await contentTap(device, 'numberlink-board-cell-1');
   await contentTap(device, 'numberlink-board-cell-0');
   await contentInput(device, 'numberlink-pair-label', 'A');
 }
