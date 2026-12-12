@@ -89,6 +89,13 @@
     }
   }
 }
+.playerRail:not(:has(.chipTrailing)) .chipFrame {
+  column-gap: 0;
+  & .chipNameLine > *,
+  & .chipLines > .chipFacts {
+    margin-inline-start: var(--ui-space-1);
+  }
+}
 .chipTrailing {
   order: 1;
 }
