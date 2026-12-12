@@ -1,5 +1,6 @@
 export type Contact = { x: number; y: number };
 type Interaction = {
+  tap?: (point: Contact) => void;
   move: (point: Contact) => void;
   release: (point: Contact) => void;
   cancel: () => void;
@@ -46,6 +47,7 @@ function pointerDownOn(
   start: (event: PointerEvent) => Interaction | undefined,
   e: PointerEvent
 ): void {
+  if (state.contacts.size === 0) state.consumed.clear();
   state.consumed.delete(e.pointerId);
   if (!state.active && state.contacts.size === 0) {
     if (!beginGesture(host, state, start, e)) return;
@@ -78,6 +80,10 @@ function pointerEndOn(state: ContactState, e: PointerEvent): void {
   state.contacts.delete(e.pointerId);
   if (state.contacts.size === 0) {
     if (state.moved) state.active?.release(point(e));
+    else if (e.pointerType === 'touch' && state.active?.tap) {
+      state.consumed.add(e.pointerId);
+      state.active.tap(point(e));
+    }
     state.active = undefined;
   }
 }

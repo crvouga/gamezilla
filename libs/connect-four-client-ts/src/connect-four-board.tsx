@@ -115,6 +115,7 @@ type BoardProps = {
   position: string;
   interactive: boolean;
   drawToAnswer?: boolean;
+  suggested?: string | null | undefined;
   testId: string;
   onDrop: (column: number) => void;
 };
@@ -134,7 +135,13 @@ function createConnectFourView(props: BoardProps) {
     if (!playable()) return null;
     return confirming() ? 'choose' : 'drop';
   };
-  return { confirming, game, playable, choice, action };
+  const columnLabel = (column: number, occupied: number, full: boolean) => {
+    const label = columnLabelText(column, occupied, full, action(column));
+    return props.suggested === String(column)
+      ? t`Suggested move. ${label}`
+      : label;
+  };
+  return { confirming, game, playable, choice, columnLabel };
 }
 
 export function ConnectFourBoard(props: BoardProps): JSX.Element {
@@ -153,7 +160,9 @@ export function ConnectFourBoard(props: BoardProps): JSX.Element {
       active={game().turn}
       winning={game().winning}
       lastCell={lastDisc() ? lastCell() : undefined}
-      chosen={choice.chosen()}
+      chosen={
+        choice.chosen() ?? (props.suggested ? Number(props.suggested) : null)
+      }
       animated={animated()}
       interactive={view.playable()}
       finished={game().result !== 0}
@@ -170,22 +179,11 @@ export function ConnectFourBoard(props: BoardProps): JSX.Element {
       fullColumnPrompt={(column) =>
         t`Column ${column + 1} is full. Choose another column.`
       }
-      inspection={{
-        enlarge: t`Inspect board (I)`,
-        fit: t`Fit board (Esc)`,
-        guidance: t`Drag to pan · Fit board to return`,
-        columnLabel: (column, occupied, full) =>
-          full
-            ? t`Column ${column + 1}, full`
-            : t`Column ${column + 1}, ${occupied} of 6 occupied`,
-      }}
       keyboardHelp={keyboardHelpText(view.playable())}
       cellLabel={(column, row, disc) =>
         cellLabelText(game(), column, row, disc)
       }
-      columnLabel={(column, occupied, full) =>
-        columnLabelText(column, occupied, full, view.action(column))
-      }
+      columnLabel={view.columnLabel}
       onDrop={choice.drop}
     />
   );

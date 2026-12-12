@@ -15,6 +15,8 @@ export type DriverKey =
   | 'letterW'
   | 'letterA'
   | 'letterS'
+  | 'letterC'
+  | 'letterZ'
   | 'letterD';
 
 export type KeyPhase = 'keydown' | 'keyup';
@@ -37,4 +39,6 @@ export const DRIVER_KEY_TO_DOM: Record<DriverKey, string> = {
   letterA: 'a',
   letterS: 's',
   letterD: 'd',
+  letterC: 'c',
+  letterZ: 'z',
 };

@@ -87,6 +87,15 @@ function winsAt(board: readonly Cell[], cell: number, player: Disc): boolean {
       4
   );
 }
+export function winningDrops(
+  game: ConnectFour,
+  side: Disc = game.turn
+): number[] {
+  return legalColumns(game).filter((column) => {
+    const cell = landingCell(game, column);
+    return cell !== null && winsAt(game.board, cell, side);
+  });
+}
 export function dropDisc(
   game: ConnectFour,
   column: number,

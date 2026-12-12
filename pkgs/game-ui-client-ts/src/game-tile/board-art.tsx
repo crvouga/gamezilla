@@ -232,62 +232,70 @@ export function Checkered(): JSX.Element {
   );
 }
 
-const COLUMNS = [0, 1, 2, 3] as const;
-const ROWS = [0, 1, 2, 3] as const;
+export const rackPaint = {
+  surface: 'var(--ui-color-game-connect-four-surface)',
+  hole: 'var(--ui-color-game-connect-four-hole)',
+  red: 'var(--ui-color-game-connect-four-one)',
+  gold: 'var(--ui-color-game-connect-four-two)',
+  circle: 'var(--ui-color-game-connect-four-on-one)',
+  diamond: 'var(--ui-color-game-connect-four-on-two)',
+};
 
-function discIsPlaced(row: number, column: number): boolean {
-  return row >= 2 || (row === 1 && column === 2);
-}
-
-function discIsFirstPlayers(row: number, column: number): boolean {
-  return row === 3 || column === 2;
-}
-
-function Socket(props: { row: number; column: number }): JSX.Element {
-  const cx = () => 7.25 + props.column * 8.5;
-  const cy = () => 7.25 + props.row * 8.5;
+/** A 40-unit stamp shared by the live rack and the miniature. */
+export function DiscStamp(props: { side: number }): JSX.Element {
   return (
-    <>
+    <g fill={props.side === 1 ? rackPaint.circle : rackPaint.diamond}>
       <circle
-        cx={cx()}
-        cy={cy()}
-        r="3.5"
-        fill={gameColor('connect-four', 'canvas')}
+        cx="20"
+        cy="20"
+        r="15"
+        fill="none"
+        stroke={props.side === 1 ? rackPaint.circle : rackPaint.diamond}
+        stroke-opacity=".38"
+        stroke-width="1.5"
       />
-      <Show when={discIsPlaced(props.row, props.column)}>
-        <circle
-          cx={cx()}
-          cy={cy()}
-          r="3.5"
-          fill={gameColor(
-            'connect-four',
-            discIsFirstPlayers(props.row, props.column) ? 'one' : 'two'
-          )}
-        />
-        <circle
-          cx={cx()}
-          cy={cy()}
-          r="2.2"
-          fill="none"
-          stroke={SCRIM}
-          stroke-opacity=".22"
-          stroke-width=".6"
-        />
-      </Show>
-    </>
+      <path
+        d={
+          props.side === 1
+            ? 'M13 20a7 7 0 1 0 14 0a7 7 0 1 0-14 0'
+            : 'M20 10 30 20 20 30 10 20Z'
+        }
+      />
+    </g>
   );
 }
 
-/** A cobalt rack with matte red and gold discs seated in dark sockets, like the board. */
+const RACK = [
+  [0, 1, 0],
+  [1, 2, 0],
+  [2, 1, 2],
+] as const;
+
 export function DiscsIcon(): JSX.Element {
   return (
     <>
-      <IconFrame fill={gameColor('connect-four', 'surface')} />
-      <IconWell fill={gameColor('connect-four', 'canvas')} opacity={0.55} />
-      {ROWS.flatMap((row) =>
-        COLUMNS.map((column) => <Socket row={row} column={column} />)
+      <IconFrame fill={rackPaint.surface} />
+      {RACK.flatMap((row, y) =>
+        row.map((side, x) => (
+          <g transform={`translate(${3 + x * 12} ${3 + y * 12}) scale(.25)`}>
+            <circle
+              cx="20"
+              cy="20"
+              r="20"
+              fill={
+                side === 0
+                  ? rackPaint.hole
+                  : side === 1
+                    ? rackPaint.red
+                    : rackPaint.gold
+              }
+            />
+            <Show when={side !== 0}>
+              <DiscStamp side={side} />
+            </Show>
+          </g>
+        ))
       )}
-      <IconRim />
     </>
   );
 }
