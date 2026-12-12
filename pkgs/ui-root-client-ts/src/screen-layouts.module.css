@@ -238,6 +238,10 @@
   flex-direction: column;
   flex-shrink: 0;
   min-width: 0;
+  overflow: hidden;
+  scrollbar-gutter: stable;
+  padding: var(--ui-space-1);
+  margin: calc(-1 * var(--ui-space-1));
 }
 .well {
   box-sizing: content-box;
