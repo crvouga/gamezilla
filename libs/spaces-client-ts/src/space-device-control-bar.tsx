@@ -12,6 +12,7 @@ import {
 } from '@pkgs/ui-root-client-ts/icons';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { Text } from '@pkgs/ui-root-client-ts/text';
+import { useLayoutMode } from '@pkgs/ui-root-client-ts/use-layout-mode';
 import { VisuallyHidden } from '@pkgs/ui-root-client-ts/visually-hidden';
 import type { JSX } from '@solidjs/web';
 import { createEffect, createMemo, createSignal, Show } from 'solid-js';
@@ -162,6 +163,8 @@ function DeviceNotice(props: DeviceControlProps): JSX.Element {
 export function SpaceDeviceControlBar(props: DeviceControlProps): JSX.Element {
   const copy = useControlCopy(props);
   const { t } = useLingui();
+  const mode = useLayoutMode();
+  const badgeShown = (): boolean => mode() === 'wide' || !props.following;
   return (
     <StackHorizontal
       role="status"
@@ -179,13 +182,15 @@ export function SpaceDeviceControlBar(props: DeviceControlProps): JSX.Element {
       }}
     >
       <Show when={copy.title()}>
-        <StackVertical>
-          <Badge
-            label={copy.title()}
-            intent={waiting(props) ? 'warning' : 'info'}
-            icon={waiting(props) ? WifiOffIcon : EyeIcon}
-          />
-        </StackVertical>
+        <Show when={badgeShown()}>
+          <StackVertical>
+            <Badge
+              label={copy.title()}
+              intent={waiting(props) ? 'warning' : 'info'}
+              icon={waiting(props) ? WifiOffIcon : EyeIcon}
+            />
+          </StackVertical>
+        </Show>
         <VisuallyHidden>
           {copy.role()}{' '}
           <Show when={props.following}>

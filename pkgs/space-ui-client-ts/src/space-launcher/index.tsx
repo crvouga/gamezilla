@@ -169,9 +169,11 @@ export function SpaceLauncher(props: SpaceLauncherProps): JSX.Element {
           <SwapText>{copy.status()}</SwapText>
         </h2>
         <p class={`text textBody ${styles['muted']} ${styles['hint']}`}>
-          <Show when={!props.can.chooseGame}>
-            <Spinner size="sm" decorative />
-          </Show>
+          <span class={styles['hintMark']}>
+            <Show when={!props.can.chooseGame}>
+              <Spinner size="sm" decorative />
+            </Show>
+          </span>
           <SwapText>{copy.hint()}</SwapText>
         </p>
       </section>

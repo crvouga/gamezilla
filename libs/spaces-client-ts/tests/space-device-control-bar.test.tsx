@@ -96,11 +96,15 @@ test('a guest cannot play while disconnected, checking the host or spectating', 
   expect(
     screen.getByRole('button', { name: 'People in this space' })
   ).toBeTruthy();
-  expect(screen.queryByRole('button', { name: 'Leave space' })).toBeNull();
+  expect(
+    screen.getByRole('button', { name: 'Leave space' }).hasAttribute('disabled')
+  ).toBe(true);
   expect(disabled()).toBe(true);
   setHostOffline(true);
   flush();
-  expect(screen.getByRole('button', { name: 'Leave space' })).toBeTruthy();
+  expect(
+    screen.getByRole('button', { name: 'Leave space' }).hasAttribute('disabled')
+  ).toBe(false);
   expect(
     screen
       .getByRole('button', { name: 'Take over on this device' })

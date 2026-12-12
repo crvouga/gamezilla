@@ -415,7 +415,8 @@ function SpaceTools(props: SpaceBarProps): JSX.Element {
         label={t`Space settings`}
         shortLabel={t`Settings`}
         icon={SettingsIcon}
-        onPress={session?.following ? undefined : props.onSettings}
+        onPress={props.onSettings}
+        disabled={session?.following}
         testId={props.testIds?.settings}
       />
       <BarButton
@@ -441,11 +442,8 @@ function SpaceTools(props: SpaceBarProps): JSX.Element {
         shortLabel={t`Leave`}
         icon={LogOutIcon}
         destructive
-        onPress={
-          props.onStop || (session?.following && !session.paused)
-            ? undefined
-            : props.onLeave
-        }
+        onPress={props.onStop ? undefined : props.onLeave}
+        disabled={session?.following && !session.paused}
         testId={props.testIds?.leave}
       />
       <BarButton
@@ -454,7 +452,8 @@ function SpaceTools(props: SpaceBarProps): JSX.Element {
         shortLabel={t`Stop`}
         icon={PowerIcon}
         destructive
-        onPress={session?.following ? undefined : props.onStop}
+        onPress={props.onStop}
+        disabled={session?.following}
         testId={props.testIds?.stop}
       />
     </div>

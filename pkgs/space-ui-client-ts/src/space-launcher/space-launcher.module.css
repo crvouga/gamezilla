@@ -26,10 +26,14 @@
 }
 .hint {
   display: flex;
-  align-items: flex-start;
-  justify-content: center;
-  min-block-size: 2lh;
+  flex-direction: column;
+  align-items: center;
+  min-block-size: calc(var(--ui-space-4) + var(--ui-space-2) + 2lh);
   gap: var(--ui-space-2);
+}
+.hintMark {
+  display: flex;
+  block-size: var(--ui-space-4);
 }
 .games {
   display: flex;
