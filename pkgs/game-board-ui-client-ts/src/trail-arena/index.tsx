@@ -405,6 +405,7 @@ function SpokenTurns(props: { board: TrailArenaProps }) {
             <For each={['up', 'right', 'down', 'left'] as const}>
               {(heading) => (
                 <button
+                  onPointerDown={(event) => event.stopPropagation()}
                   type="button"
                   tabindex={-1}
                   data-testid={`${props.board.testId}-steer-${read().index}-${heading}`}

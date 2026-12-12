@@ -512,3 +512,24 @@ test('rider taps tolerate jitter but never follow after cancellation, an out-and
   fireEvent.pointerUp(field, { ...tap, clientX: 100, clientY: 180 });
   expect(view.inputs.at(-1)).toEqual(['white', { round: 1, heading: 'down' }]);
 });
+
+test('a live update keeps inspection scale and a swipe in progress', () => {
+  const start = running(lightCyclesStart(3, 3));
+  const view = board(['white'], start);
+  const field = view.getByTestId('arena-arena');
+  field.setPointerCapture = () => {};
+  fireEvent.keyDown(field, { key: 'Home' });
+  fireEvent.keyDown(field, { key: '+' });
+  const touch = {
+    pointerType: 'touch',
+    pointerId: 1,
+    button: 0,
+    clientX: 98,
+    clientY: 90,
+  };
+  fireEvent.pointerDown(field, touch);
+  view.set({ ...start, phaseTick: 2 });
+  expect(field.dataset['zoom']).toBe('1.5');
+  fireEvent.pointerMove(field, { ...touch, clientY: 68 });
+  expect(view.inputs).toEqual([['white', { round: 1, heading: 'up' }]]);
+});

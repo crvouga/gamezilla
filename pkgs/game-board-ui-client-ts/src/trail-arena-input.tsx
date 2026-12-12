@@ -387,9 +387,12 @@ function resetSession(
   nav: Navigation,
   clear: () => void
 ) {
+  let previous = '';
   createEffect(
     () => [sessionKey(props.enabled, props.riders), props.round].join(':'),
-    () => {
+    (session) => {
+      if (previous === session) return;
+      previous = session;
       clear();
       nav.controller.fit();
     }

@@ -289,6 +289,16 @@ function arenaPreferences() {
   };
 }
 
+function gestureHint(wide: boolean, steering: boolean) {
+  if (wide)
+    return steering
+      ? t`Drag to steer · Click a rider to follow or release · Scroll to zoom`
+      : t`Click a rider to follow or release · Scroll to zoom · Drag to pan`;
+  return steering
+    ? t`Swipe to steer · Tap rider to focus · Pinch to zoom`
+    : t`Tap rider to focus · Pinch to zoom · Drag to pan`;
+}
+
 function Arena(props: ArenaProps): JSX.Element {
   const instructionsId = createUniqueId();
   const statusId = createUniqueId();
@@ -329,10 +339,8 @@ function Arena(props: ArenaProps): JSX.Element {
         instructionsId={`${canSteerHere() ? instructionsId : statusId} ${descriptionId}`}
         testId={`${props.board.testId}-arena`}
       />
-      <Text variant="caption" tone="secondary">
-        {canSteerHere()
-          ? t`Swipe to steer · Tap rider to focus · Pinch to zoom`
-          : t`Tap rider to focus · Pinch to zoom · Drag to pan`}
+      <Text variant="caption" tone="secondary" align="center">
+        {gestureHint(mode() === 'wide', canSteerHere())}
       </Text>
       <Show when={mode() === 'wide'}>
         <SteeringKeys sides={controlled()} testId={props.board.testId} />
