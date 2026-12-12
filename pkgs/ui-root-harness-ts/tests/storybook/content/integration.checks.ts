@@ -124,22 +124,39 @@ for (const width of [390, 768, 1440]) {
 
 // regression: account-connect-error-label-clipped
 for (const sample of [
-  { story: 'loading', label: 'Saving…' },
-  { story: 'success', label: 'Saved' },
-  { story: 'retry', label: 'Could not save' },
+  {
+    feedback: 'loading',
+    story: 'components-inputs-button--loading',
+    owner: 'button.btn',
+    label: 'Saving…',
+  },
+  {
+    feedback: 'success',
+    story: 'patterns-asynchronous-save--saved',
+    owner: '[data-testid="toast"]',
+    label: 'Saved',
+  },
+  {
+    feedback: 'retry',
+    story: 'patterns-asynchronous-save--failed',
+    owner: '[data-testid="toast-retry"]',
+    label: 'Try again',
+  },
 ])
-  test(`storybook integration: ${sample.story} feedback fits beyond the shorter idle label`, async ({
+  test(`storybook integration: ${sample.feedback} feedback fits beyond the shorter idle label`, async ({
     page,
   }) => {
-    await open(page, `components-inputs-button--${sample.story}`, 390);
-    const label = page
-      .locator('button p:not([aria-hidden="true"] p)')
+    await open(page, sample.story, 390);
+    const owner = page.locator(sample.owner);
+    await expect(owner).toHaveCount(1);
+    const label = owner
+      .locator('p:not([aria-hidden="true"] p)')
       .filter({ hasText: sample.label });
     await expect(label).toBeVisible();
     expect(await textBounds(label)).toEqual([]);
-    const box = await page.getByRole('button').boundingBox();
+    const box = await owner.boundingBox();
     expect(box).not.toBeNull();
-    if (box === null) throw new Error('Feedback button is missing');
+    if (box === null) throw new Error('Feedback surface is missing');
     expect(box.x).toBeGreaterThanOrEqual(0);
     expect(box.x + box.width).toBeLessThanOrEqual(390);
   });
