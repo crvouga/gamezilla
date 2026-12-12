@@ -278,7 +278,7 @@ function prScopeCommand(): string {
     ),
     'verify-pr.yml'
   );
-  const plan = fieldOf(source['jobs'], 'verify-plan');
+  const plan = fieldOf(source['jobs'], 'verify-shards');
   const scope = listItems(fieldOf(plan, 'steps'), 'steps').find(
     (step) => fieldOf(step, 'id') === 'scope'
   );
@@ -287,53 +287,41 @@ function prScopeCommand(): string {
   return command;
 }
 
-test('PR scope rejects partial pages and preserves unusual paths and renames', () => {
+test('PR scope uses the merge base and includes deleted, renamed and unusual paths', () => {
   const dir = mkdtempSync(join(tmpdir(), 'pr-scope-'));
   try {
     const command = prScopeCommand();
     writeFileSync(
-      join(dir, 'gh'),
-      '#!/bin/sh\nprintf "%s" "$PAGES"\nexit "$STATUS"\n',
+      join(dir, 'git'),
+      `#!/bin/bash
+[[ "$*" == "diff --no-renames --name-only -z base...head --" ]] || exit 2
+printf '%b' "$CHANGED"
+exit "$STATUS"
+`,
       { mode: 0o755 }
     );
     const env = {
       ...stageEnv(dir),
-      FILE_COUNT: '1',
-      PR_NUMBER: '3',
+      PR_BASE: 'base',
+      PR_HEAD: 'head',
       STATUS: '0',
-      PAGES: '[[{"filename":"README.md"}]]',
+      CHANGED: 'README.md\\0',
     };
     expect(runBudget(command, env)).toBe(0);
-    expect(readFileSync(env.GITHUB_OUTPUT, 'utf8')).toContain('docs=true');
+    expect(readFileSync(env.GITHUB_OUTPUT, 'utf8')).toBe(
+      'docs=true\ninfra=false\n'
+    );
     expect(runBudget(command, { ...env, STATUS: '1' })).not.toBe(0);
-    expect(runBudget(command, { ...env, FILE_COUNT: '2' })).not.toBe(0);
-    for (const [filename, shards] of [
-      ['libs/tools-harness-ts/scripts/ci-duration.ts', 4],
-      ['libs/tools-harness-ts/package.json', 4],
-      ['libs/runtime-server-ts/src/main.ts', 8],
-      ['bun.lock', 16],
+    for (const [CHANGED, infra] of [
+      ['README.md\\0libs/infra-server-ts/main.ts\\0', true],
+      ['README.md\nSECURITY.md\\0', false],
+      ['', false],
     ] as const) {
       writeFileSync(env.GITHUB_OUTPUT, '');
-      expect(
-        runBudget(command, { ...env, PAGES: JSON.stringify([[{ filename }]]) })
-      ).toBe(0);
-      const ids = Array.from({ length: shards }, (_, i) => i + 1);
-      expect(readFileSync(env.GITHUB_OUTPUT, 'utf8')).toContain(
-        `shards=${JSON.stringify(ids)}`
+      expect(runBudget(command, { ...env, CHANGED })).toBe(0);
+      expect(readFileSync(env.GITHUB_OUTPUT, 'utf8')).toBe(
+        `docs=false\ninfra=${String(infra)}\n`
       );
-    }
-    for (const entry of [
-      {
-        filename: 'README.md',
-        previous_filename: 'libs/infra-server-ts/main.ts',
-      },
-      { filename: 'README.md\nSECURITY.md' },
-    ]) {
-      writeFileSync(env.GITHUB_OUTPUT, '');
-      expect(
-        runBudget(command, { ...env, PAGES: JSON.stringify([[entry]]) })
-      ).toBe(0);
-      expect(readFileSync(env.GITHUB_OUTPUT, 'utf8')).toContain('docs=false');
     }
   } finally {
     removeTree(dir);
