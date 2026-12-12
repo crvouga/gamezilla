@@ -19,6 +19,7 @@ import { useSyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-context';
 import { dynamic, type JSX } from '@solidjs/web';
 import { createMemo, Show } from 'solid-js';
 import { ContentAttemptControls } from './content-attempt-controls';
+import { useContentAttemptHint } from './content-attempt-hint';
 import {
   ContentAttemptNext,
   ContentAttemptNextButton,
@@ -275,6 +276,7 @@ type AttemptSlotInput = {
   readonly restart: ReturnType<typeof useContentAttemptRestart>;
   readonly position: ReturnType<typeof useContentPositionChoice>;
   readonly play: (action: string) => void;
+  readonly hint: ReturnType<typeof useContentAttemptHint>;
 };
 
 function attemptPlaySlots(
@@ -329,6 +331,7 @@ function attemptControlSlots(
           restart={input.restart}
           progress={input.rulesChanged() ? null : input.progress()}
           unreadable={input.unreadable()}
+          hint={input.hint}
         />
       );
     },
@@ -360,6 +363,11 @@ function AttemptBody(props: {
   const position = useContentPositionChoice(() => props.attempt);
   const standing = useAttemptStanding(props);
   const play = useAttemptPlay(props, standing);
+  const hint = useContentAttemptHint({
+    definition: () => props.source.definition,
+    standing,
+    play,
+  });
   const slots: AttemptSlotInput = {
     get attempt() {
       return props.attempt;
@@ -371,6 +379,7 @@ function AttemptBody(props: {
     restart,
     position,
     play,
+    hint,
   };
   return (
     <PuzzlePackStageScreenView
