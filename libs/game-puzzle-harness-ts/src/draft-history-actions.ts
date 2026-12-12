@@ -4,6 +4,7 @@ import {
   workingContentDraft,
 } from '@libs/game-puzzle-shared-ts/content-library';
 import { decodePackDefinition } from '@libs/game-puzzle-shared-ts/content-pack';
+import { storedText } from '@libs/moderation-shared-ts/user-written';
 import { defineAction } from '@pkgs/harness-root-shared-ts/define-action';
 import { fireEvent } from '@solidjs/testing-library';
 import { builderField, openBuilderDetails } from './builder-session';
@@ -64,7 +65,7 @@ async function typeTitle(editing: Editing, title: string): Promise<void> {
   fireEvent.input(builderField(editing.view, 'Title'), {
     target: { value: title },
   });
-  await settle(editing, (draft) => draft.title === title);
+  await settle(editing, (draft) => storedText(draft.title) === title);
 }
 
 async function typeDetails(editing: Editing, valid: boolean): Promise<void> {
@@ -79,7 +80,7 @@ async function typeDetails(editing: Editing, valid: boolean): Promise<void> {
 const MAX_PACK_MOVES = 256;
 
 function packItemTitle(library: ContentLibrary, puzzleId: string): string {
-  return workingContentDraft(library, puzzleId)?.title ?? '';
+  return storedText(workingContentDraft(library, puzzleId)?.title) ?? '';
 }
 
 async function packOrder(

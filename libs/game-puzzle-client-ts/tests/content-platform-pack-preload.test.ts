@@ -5,6 +5,7 @@ import {
 } from '@libs/game-puzzle-client-ts/content-subscription-plan';
 import type { ContentAttempt } from '@libs/game-puzzle-shared-ts/attempt-types';
 import type { ContentRevision } from '@libs/game-puzzle-shared-ts/content-types';
+import { markWritten } from '@libs/moderation-shared-ts/user-written';
 import type { ContentPages } from '@libs/puzzle-draft-client-ts/use-content-pages';
 import { present } from '@pkgs/assert-root-shared-ts/present';
 import { createSignal } from 'solid-js';
@@ -48,8 +49,8 @@ function revision(id: string, kind: 'pack' | 'puzzle', definition: string) {
     game_id: GAME_ID,
     kind,
     edition: 1,
-    title: id,
-    description: '',
+    title: markWritten('puzzleTitle', id),
+    description: markWritten('puzzleDescription', ''),
     difficulty: '',
     definition,
     rules_version: 1,

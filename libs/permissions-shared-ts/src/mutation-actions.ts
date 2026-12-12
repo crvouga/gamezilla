@@ -15,8 +15,6 @@ export const MUTATION_ACTIONS: Readonly<
   patchAvatar: PERMISSION.profileEdit,
   updateProfileDetails: PERMISSION.profileEdit,
   updatePrivacySettings: PERMISSION.profileEdit,
-  createActivityPost: PERMISSION.profilePostActivity,
-  deleteActivityPost: 'public',
   toggleActivityReaction: PERMISSION.profileReact,
   confirmAccountDeletion: PERMISSION.profileDeleteAccount,
   requestPersonalDataExport: PERMISSION.profileExportData,

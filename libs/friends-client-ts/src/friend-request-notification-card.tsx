@@ -1,3 +1,4 @@
+import { storedText } from '@libs/moderation-shared-ts/user-written';
 import { NotificationCardDefault } from '@libs/notifications-client-ts/notification-card-default';
 import type { Notification } from '@libs/notifications-shared-ts/notification';
 import type { NotificationCardActions } from '@libs/notifications-shared-ts/notification-action';
@@ -62,10 +63,10 @@ export function FriendRequestNotificationCard(
         onPress={onPress}
         openLabel={t`Respond`}
         {...(leading() !== undefined ? { leading: leading() } : {})}
-        {...(profile().username.length > 0
+        {...(storedText(profile().username).length > 0
           ? {
               testID: Handles.notificationsFriendRequestCard(
-                profile().username
+                storedText(profile().username)
               ),
             }
           : {})}

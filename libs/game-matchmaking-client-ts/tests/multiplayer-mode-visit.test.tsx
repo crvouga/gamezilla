@@ -1,9 +1,6 @@
 import { afterEach, expect, test } from 'bun:test';
-import {
-  MULTIPLAYER_PLACES,
-  multiplayerStageOf,
-} from '@libs/game-matchmaking-client-ts/multiplayer-places';
 import { useShownMultiplayerGame } from '@libs/game-matchmaking-client-ts/use-multiplayer-data';
+import { multiplayerStageOf } from '@libs/game-matchmaking-client-ts/use-multiplayer-stage';
 import type { MultiplayerGame } from '@libs/game-matchmaking-shared-ts/game-state';
 import type { GameScreenHistory } from '@libs/spaces-client-ts/game-screen-history';
 import {
@@ -22,8 +19,8 @@ const FINISHED: MultiplayerGame = {
   reason: 'resignation',
 };
 
-function homeOf(game: MultiplayerGame | null): string {
-  const stage = multiplayerStageOf({
+function stageOf(game: MultiplayerGame | null): string {
+  return multiplayerStageOf({
     denied: false,
     loading: false,
     game:
@@ -33,7 +30,6 @@ function homeOf(game: MultiplayerGame | null): string {
     searching: false,
     mayFind: true,
   });
-  return MULTIPLAYER_PLACES.home[stage].screen;
 }
 
 function mountSpace(initial: MultiplayerGame) {
@@ -44,7 +40,7 @@ function mountSpace(initial: MultiplayerGame) {
   let place = away;
   function Mode() {
     const shown = useShownMultiplayerGame(game);
-    place = () => homeOf(shown());
+    place = () => stageOf(shown());
     return <p>{place()}</p>;
   }
   function Space() {
@@ -84,27 +80,27 @@ function mountSpace(initial: MultiplayerGame) {
 
 test('coming back after a finished game opens on the setup', () => {
   const space = mountSpace(FINISHED);
-  expect(space.enter()).toBe('home');
+  expect(space.enter()).toBe('idle');
   space.leave();
-  expect(space.enter()).toBe('home');
+  expect(space.enter()).toBe('idle');
 });
 
 test('a game that finishes in the mode shows its result until the person leaves', () => {
   const space = mountSpace(MATCH);
-  expect(space.enter()).toBe('stage');
-  expect(space.play(FINISHED)).toBe('result');
+  expect(space.enter()).toBe('playing');
+  expect(space.play(FINISHED)).toBe('finished');
   space.leave();
-  expect(space.enter()).toBe('home');
+  expect(space.enter()).toBe('idle');
 });
 
 test('a game left going is still shown, and how it ended once it ends meanwhile', () => {
   const space = mountSpace(MATCH);
-  expect(space.enter()).toBe('stage');
+  expect(space.enter()).toBe('playing');
   space.leave();
-  expect(space.enter()).toBe('stage');
+  expect(space.enter()).toBe('playing');
   space.leave();
   expect(space.play(FINISHED)).toBe('not in the mode');
-  expect(space.enter()).toBe('result');
+  expect(space.enter()).toBe('finished');
   space.leave();
-  expect(space.enter()).toBe('home');
+  expect(space.enter()).toBe('idle');
 });

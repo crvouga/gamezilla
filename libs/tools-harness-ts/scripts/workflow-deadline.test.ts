@@ -415,3 +415,36 @@ esac
     removeTree(dir);
   }
 });
+
+test('PR admission only publishes complete sizing inputs and still enforces the deadline', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'pr-admission-'));
+  try {
+    const command = budgetCommand('verify-pr.yml');
+    writeFileSync(
+      join(dir, 'gh'),
+      `#!/bin/bash
+case "$2" in
+  */pulls/12/files*) echo '[{"filename":"README.md"}]' ;;
+  */contents/bun.lock*) echo 'incomplete'; exit 1 ;;
+  */actions/runs/1) echo "$CREATED" ;;
+  *) exit 2 ;;
+esac
+`,
+      { mode: 0o755 }
+    );
+    const env = {
+      ...stageEnv(dir),
+      GITHUB_JOB: 'verify-size',
+      COUNT: '1',
+      NUMBER: '12',
+      PR_HEAD: 'head',
+    };
+    expectIncompleteAtAdmission(command, env);
+    expect(readFileSync(join(dir, 'pr-files'), 'utf8').trim()).toBe(
+      '[{"filename":"README.md"}]'
+    );
+    expect(() => readFileSync(join(dir, 'pr-lock'))).toThrow();
+  } finally {
+    removeTree(dir);
+  }
+});

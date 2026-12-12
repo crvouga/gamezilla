@@ -1,3 +1,4 @@
+import { userWritten } from '@libs/moderation-shared-ts/user-written';
 import { defineQuery } from '@pkgs/sync-engine-shared-ts/define-query';
 import { z } from 'zod';
 
@@ -7,7 +8,6 @@ export const spaceRecommendationReasonSchema = z.enum([
   'friends_inside',
   'hosted_by_friend',
   'nearby_host',
-  'shared_games',
   'active_now',
 ]);
 
@@ -17,13 +17,13 @@ export type SpaceRecommendationReason = z.infer<
 
 export const recommendedSpaceSchema = z.object({
   spaceId: z.string().min(1),
-  title: z.string(),
+  title: userWritten('spaceTitle').nullable(),
   hostId: z.string().min(1),
-  hostUsername: z.string().nullable(),
+  hostUsername: userWritten('username').nullable(),
   hostAvatarConfig: z.unknown().nullable(),
   participantCount: z.number().int().min(0),
   friendsInsideCount: z.number().int().min(0),
-  hostLocationLabel: z.string().nullable(),
+  hostLocationLabel: userWritten('placeName').nullable(),
   reason: spaceRecommendationReasonSchema,
   score: z.number().int().min(0),
 });

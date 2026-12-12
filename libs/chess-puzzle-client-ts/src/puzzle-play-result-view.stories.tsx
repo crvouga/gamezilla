@@ -40,8 +40,6 @@ const meta = {
   args: {
     ...PUZZLE_PLAY_STORY_ARGS,
     boardSizing: 'width',
-    stage: 'finished',
-    place: { screen: 'result' },
     statusKind: 'solved',
     status: 'solved',
     elapsedMs: 41_000,
@@ -159,23 +157,5 @@ export const RetryAndShare: Story = {
     await expect(args.onRetry).toHaveBeenCalled();
     await userEvent.click(await canvas.findByTestId('chess-puzzle-share-link'));
     await expect(args.share?.onShare).toHaveBeenCalled();
-  },
-};
-
-/** The line's row leaves the result for the board, and Back returns. */
-export const StepThroughTheLine: Story = {
-  play: async ({ args, canvasElement }) => {
-    const canvas = within(canvasElement);
-    await userEvent.click(
-      await canvas.findByTestId('chess-puzzle-summary-close')
-    );
-    await expect(args.onOpen).toHaveBeenCalledWith({ screen: 'line' });
-    await expect(
-      await canvas.findByTestId('chess-puzzle-move-nav-back')
-    ).toBeVisible();
-    await expect(canvas.queryByTestId('chess-puzzle-summary')).toBeNull();
-    await expect(
-      await canvas.findByTestId('chess-puzzle-action-next')
-    ).toBeVisible();
   },
 };

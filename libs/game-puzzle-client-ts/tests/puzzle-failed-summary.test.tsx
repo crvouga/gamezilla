@@ -20,7 +20,6 @@ const COMPLETION: PuzzleCompletion = {
 };
 
 const SOLVED_AFTER_A_WRONG_MOVE: Partial<PuzzleStageScreenViewProps> = {
-  stage: 'finished',
   statusKind: 'solved',
   status: 'solved',
   ratingChange: 1,
@@ -38,7 +37,7 @@ const hidden = (node: Element): boolean =>
 
 // regression: puzzle-failed-summary-contradicts-itself
 test('result: a line finished after a wrong move says failed, and the coach says why over the board', () => {
-  mountPlay('result', SOLVED_AFTER_A_WRONG_MOVE);
+  mountPlay(SOLVED_AFTER_A_WRONG_MOVE);
   expect(screen.getByTestId('chess-puzzle-status-label').textContent).toBe(
     'Failed'
   );
@@ -52,7 +51,7 @@ test('result: a line finished after a wrong move says failed, and the coach says
 
 // regression: puzzle-failed-summary-contradicts-itself
 test('result: a failed attempt that raised the rating is not painted as a success', () => {
-  mountPlay('result', SOLVED_AFTER_A_WRONG_MOVE);
+  mountPlay(SOLVED_AFTER_A_WRONG_MOVE);
   const change = screen.getByTestId('chess-puzzle-summary-delta');
   expect(change.textContent).toBe('+1');
   expect(change.className).not.toContain('text-success');
@@ -61,7 +60,7 @@ test('result: a failed attempt that raised the rating is not painted as a succes
 });
 
 test('result: a clean solve that raised the rating keeps the success paint', () => {
-  mountPlay('result', {
+  mountPlay({
     ...SOLVED_AFTER_A_WRONG_MOVE,
     result: {
       ...present(

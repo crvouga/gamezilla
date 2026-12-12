@@ -1,4 +1,5 @@
 import { withShippedModeration } from '@libs/moderation-client-ts/moderation-story.example';
+import { markWritten } from '@libs/moderation-shared-ts/user-written';
 import { ProfileScreenView } from '@libs/profile-client-ts/profile-screen-view';
 import {
   STORY_FRIEND_COUNT,
@@ -66,7 +67,10 @@ export const Populated: Story = {
   render: (args) => (
     <Dashboard
       activity={args}
-      identity={{ ...STORY_IDENTITY, username: 'mika' }}
+      identity={{
+        ...STORY_IDENTITY,
+        username: markWritten('username', 'mika'),
+      }}
       friendCount={STORY_FRIEND_COUNT}
       playing
       leaderboard={<PopulatedMatchLeaderboard />}
@@ -94,7 +98,7 @@ export const FirstVisit: Story = {
       activity={args}
       identity={{
         ...STORY_IDENTITY,
-        username: 'crvouga',
+        username: markWritten('username', 'crvouga'),
         joinedAt: '2026-10-01T00:00:00.000Z',
       }}
       friendCount={0}

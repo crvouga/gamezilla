@@ -19,7 +19,8 @@
     "@pkgs/moderation-shared-ts": "workspace:*",
     "@pkgs/sync-engine-shared-ts": "workspace:*",
     "@pkgs/word-filter-shared-ts": "workspace:*",
-    "unique-names-generator": "catalog:"
+    "unique-names-generator": "catalog:",
+    "zod": "catalog:"
   },
   "devDependencies": {
     "@pkgs/property-shared-ts": "workspace:*",

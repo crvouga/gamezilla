@@ -9,51 +9,24 @@ import { Button } from '@pkgs/ui-root-client-ts/button';
 import { Grid } from '@pkgs/ui-root-client-ts/grid';
 import { MenuSection } from '@pkgs/ui-root-client-ts/menu-section';
 import { StackHorizontal } from '@pkgs/ui-root-client-ts/stack';
-import { Text } from '@pkgs/ui-root-client-ts/text';
 import type { JSX } from '@solidjs/web';
-import { For, Show } from 'solid-js';
-import {
-  MultiplayerMenuPlace,
-  type MultiplayerPlaceFrame,
-} from './multiplayer-place-frame';
-import {
-  MultiplayerRatingFigure,
-  type MultiplayerRatingView,
-} from './multiplayer-ratings';
+import { For } from 'solid-js';
 import { SpeedIcon, SpeedName } from './speed-name';
 import { timeControlChoiceText, timeControlWords } from './time-control-name';
-
-function SpeedSectionTitle(props: {
-  readonly speed: ClockSpeed;
-  readonly rating?: MultiplayerRatingView | undefined;
-}): JSX.Element {
-  return (
-    <StackHorizontal align="center" gap="xs">
-      <SpeedIcon speed={props.speed} />
-      <SpeedName speed={props.speed} />
-      <Show when={props.rating}>
-        {(rating) => (
-          <>
-            {' · '}
-            <Text variant="inherit" numeral tone="secondary">
-              <MultiplayerRatingFigure rating={rating()} />
-            </Text>
-          </>
-        )}
-      </Show>
-    </StackHorizontal>
-  );
-}
 
 function SpeedSection(props: {
   readonly speed: ClockSpeed;
   readonly timeControl: string;
-  readonly rating?: MultiplayerRatingView | undefined;
   readonly onChoose: (timeControl: string) => void;
 }): JSX.Element {
   return (
     <MenuSection
-      title={<SpeedSectionTitle speed={props.speed} rating={props.rating} />}
+      title={
+        <StackHorizontal align="center" gap="xs">
+          <SpeedIcon speed={props.speed} />
+          <SpeedName speed={props.speed} />
+        </StackHorizontal>
+      }
       footer={
         props.speed === 'daily' ? <Trans>Max time per move</Trans> : undefined
       }
@@ -80,44 +53,22 @@ function SpeedSection(props: {
 }
 
 /**
- * The clock a search is for: every offered time control, grouped by its
- * speed with the person's pool rating, the chosen one marked. Pressing one
- * chooses it and returns to finding an opponent; Back keeps the choice as
- * it was.
+ * The clock a search is for, inline on the setup: every offered time
+ * control, grouped by its speed, the chosen one marked.
  */
-export function MultiplayerTimeControlView(
-  props: MultiplayerPlaceFrame & {
-    /** The time control chosen now. */
-    readonly timeControl: string;
-    /** The person's ratings across speeds, shown quietly beside each speed. */
-    readonly ratings?: readonly MultiplayerRatingView[] | undefined;
-    /** Chooses a time control and returns to finding an opponent. */
-    readonly onChoose: (timeControl: string) => void;
-  }
-): JSX.Element {
-  const ratingFor = (speed: ClockSpeed): MultiplayerRatingView | undefined =>
-    props.ratings?.find((candidate) => candidate.pool === speed);
+export function MultiplayerTimeControlView(props: {
+  readonly timeControl: string;
+  readonly onChoose: (timeControl: string) => void;
+}): JSX.Element {
   return (
-    <MultiplayerMenuPlace
-      {...props}
-      title={<Trans>Time control</Trans>}
-      subtitle={
-        <Trans>
-          Each player's time for the whole game, plus seconds added every move.
-          Chosen now: {timeControlWords(props.timeControl)}.
-        </Trans>
-      }
-    >
-      <For each={MULTIPLAYER_SPEEDS}>
-        {(speed) => (
-          <SpeedSection
-            speed={speed}
-            timeControl={props.timeControl}
-            rating={ratingFor(speed)}
-            onChoose={props.onChoose}
-          />
-        )}
-      </For>
-    </MultiplayerMenuPlace>
+    <For each={MULTIPLAYER_SPEEDS}>
+      {(speed) => (
+        <SpeedSection
+          speed={speed}
+          timeControl={props.timeControl}
+          onChoose={props.onChoose}
+        />
+      )}
+    </For>
   );
 }

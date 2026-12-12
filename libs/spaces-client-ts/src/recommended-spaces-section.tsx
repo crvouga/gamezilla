@@ -1,3 +1,9 @@
+import { useModeration } from '@libs/moderation-client-ts/moderation-context';
+import {
+  placeText,
+  spaceTitleText,
+  usernameText,
+} from '@libs/moderation-shared-ts/display';
 import {
   type RecommendedSpace,
   recommendedSpaces,
@@ -17,16 +23,17 @@ import { SpaceMarkView } from './space-mark';
 
 function useRecommendationReason(space: () => RecommendedSpace): () => string {
   const { t } = useLingui();
+  const moderation = useModeration();
   return () => {
-    const { reason, friendsInsideCount, hostLocationLabel } = space();
+    const { reason, friendsInsideCount, hostLocationLabel, hostId } = space();
     if (reason === 'friends_inside') {
       return friendsInsideCount === 1
         ? t`1 friend inside`
         : t`${String(friendsInsideCount)} friends inside`;
     }
     if (reason === 'hosted_by_friend') return t`Hosted by a friend`;
-    if (reason === 'nearby_host') return hostLocationLabel ?? t`Nearby`;
-    if (reason === 'shared_games') return t`Shared favorite games`;
+    if (reason === 'nearby_host')
+      return placeText(moderation(), hostLocationLabel, hostId) ?? t`Nearby`;
     return t`Active now`;
   };
 }
@@ -37,23 +44,25 @@ function RecommendedSpaceRow(props: {
 }): JSX.Element {
   const { t } = useLingui();
   const reason = useRecommendationReason(() => props.space);
+  const moderation = useModeration();
+  const title = (): string =>
+    spaceTitleText(moderation(), props.space.title, props.space.spaceId) ??
+    t`Space`;
   const caption = (): string => {
-    const host = props.space.hostUsername;
-    if (host !== null && props.space.reason === 'hosted_by_friend')
-      return t`Hosted by your friend ${host}`;
-    return host === null || host === ''
-      ? reason()
+    const host = usernameText(
+      moderation(),
+      props.space.hostUsername,
+      props.space.hostId
+    );
+    if (host === '') return reason();
+    return props.space.reason === 'hosted_by_friend'
+      ? t`Hosted by your friend ${host}`
       : t`${reason()} · ${host} hosts`;
   };
   return (
     <MenuRow
-      leading={
-        <SpaceMarkView
-          spaceId={props.space.spaceId}
-          title={props.space.title}
-        />
-      }
-      title={props.space.title}
+      leading={<SpaceMarkView spaceId={props.space.spaceId} title={title()} />}
+      title={title()}
       caption={
         <Text variant="inherit" lines={1}>
           {caption()}
@@ -62,7 +71,7 @@ function RecommendedSpaceRow(props: {
       accessory={
         <Button
           title={t`Join`}
-          aria-label={t`Join space ${props.space.title}`}
+          aria-label={t`Join space ${title()}`}
           size="sm"
           intent="neutral"
           variant="outline"

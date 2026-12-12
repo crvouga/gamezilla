@@ -4,6 +4,7 @@ import type {
   FriendshipStatus,
 } from '@libs/friends-shared-ts/friends-types';
 import { useModeration } from '@libs/moderation-client-ts/moderation-context';
+import { storedText } from '@libs/moderation-shared-ts/user-written';
 import type { DenialView } from '@libs/permissions-client-ts/denial-surface-view';
 import { DenialSurfaceView } from '@libs/permissions-client-ts/denial-surface-view';
 import { ProfileBioMetaView } from '@libs/profile-client-ts/profile-bio-meta-view';
@@ -78,7 +79,7 @@ function useMenuActions(props: FriendUserScreenViewProps) {
     status: () => props.status,
     onRemove: () => props.onRequestRemove(),
     onBlock: () => props.onRequestBlock(),
-    username: () => props.profile.username,
+    username: () => storedText(props.profile.username),
     onShare: () => props.onShareProfile,
   });
 }
@@ -180,7 +181,6 @@ function FriendUserWords(props: FriendUserScreenViewProps): JSX.Element {
   return (
     <FriendProfileHeader
       profile={props.profile}
-      displayName={props.profileView?.displayName}
       joinedAt={props.profileView?.joinedAt}
       status={
         <>
@@ -239,7 +239,7 @@ function FriendUserShownView(props: FriendUserScreenViewProps): JSX.Element {
       />
       {props.tabsContent}
       <FriendUserDangerModals
-        username={props.profile.username}
+        username={storedText(props.profile.username)}
         removeOpen={props.confirming === 'remove'}
         blockOpen={props.confirming === 'block'}
         onCloseRemove={() => props.onCancelConfirm()}

@@ -25,7 +25,7 @@ import {
 } from '@pkgs/turn-game-shared-ts/game-rules';
 import { cleanup, fireEvent, screen } from '@solidjs/testing-library';
 import { createMemo, createRoot, createSignal, flush } from 'solid-js';
-import { GAME, mountPlaces } from './multiplayer-places-fixture';
+import { GAME, mountScreen } from './matchmaking-screen-fixture';
 import {
   frameFixture,
   renderMatchFrame,
@@ -153,27 +153,29 @@ function createCommandHarness(options: {
 
 describe('zero-remount menus and instant setup controls', () => {
   test('opening and closing the game menu keeps the live board mounted without remounting', () => {
-    const view = mountPlaces({ stage: 'playing' });
+    mountScreen({ stage: 'playing' });
     const boardBefore = screen.getByTestId('slot-board');
     screen.getByTestId('multiplayer-open-commands').click();
-    expect(view.place()).toBe('commands');
+    flush();
+    expect(screen.queryByTestId('multiplayer-commands-close')).not.toBeNull();
     expect(screen.getByTestId('slot-board')).toBe(boardBefore);
     screen.getByTestId('multiplayer-commands-close').click();
-    expect(view.place()).toBe('stage');
+    flush();
     expect(screen.getByTestId('slot-board')).toBe(boardBefore);
   });
 
   test('opening and closing the game menu during private setup keeps the setup panel mounted', () => {
-    const view = mountPlaces({
+    mountScreen({
       stage: 'setup',
       props: { game: { ...GAME, leave: 'abort' } },
     });
     const setupBefore = screen.getByTestId('slot-setup');
     screen.getByTestId('multiplayer-open-commands').click();
-    expect(view.place()).toBe('commands');
+    flush();
+    expect(screen.queryByTestId('multiplayer-commands-close')).not.toBeNull();
     expect(screen.getByTestId('slot-setup')).toBe(setupBefore);
     screen.getByTestId('multiplayer-commands-close').click();
-    expect(view.place()).toBe('private-setup');
+    flush();
     expect(screen.getByTestId('slot-setup')).toBe(setupBefore);
   });
 });
@@ -201,7 +203,7 @@ describe('instant setup controls and confirm copy', () => {
   });
 
   test('confirm modal uses clear Keep playing and Game resigned copy', async () => {
-    const view = mountPlaces({
+    const view = mountScreen({
       stage: 'playing',
       props: { confirming: 'resign' },
     });

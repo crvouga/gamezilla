@@ -1,6 +1,7 @@
 import { CONTENT_TABLES } from '@libs/game-puzzle-shared-ts/content-tables';
 import { createPuzzleContentMutation } from '@libs/game-puzzle-shared-ts/create-content-mutation';
 import { publishPuzzleContentMutation } from '@libs/game-puzzle-shared-ts/publish-content-mutation';
+import { shippedModerationRules } from '@libs/moderation-shared-ts/moderation-rules';
 import {
   openConformanceDb,
   uniqueTables,
@@ -16,7 +17,7 @@ import { pileContent } from './pile-game';
 export const CONTENT_BODY = {
   title: 'River',
   description: 'A gentle beginning',
-  difficulty: 'Gentle',
+  difficulty: 'Hard',
   definition: 'pile:3:white',
 };
 
@@ -95,6 +96,7 @@ export async function withContentFixture(
         isAnon: true,
         now: () => new Date(0),
         createId: () => 'unused',
+        contentRules: shippedModerationRules().current(),
       },
     });
   } finally {

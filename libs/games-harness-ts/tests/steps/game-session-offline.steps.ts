@@ -1,12 +1,15 @@
 import { expect } from 'bun:test';
+import { reviewGameSessionMove } from '@libs/game-session-harness-ts/game-history-actions';
 import {
   firstLegalMove,
   makeGameSessionMove,
 } from '@libs/game-session-harness-ts/game-session-moves';
 import { gameSessionView } from '@libs/game-session-harness-ts/game-session-probe';
 import { gameSessionShownUnrated } from '@libs/game-session-harness-ts/game-session-reads';
-import { Given, Then } from '@libs/harness-ts/define';
+import { restoreNetwork } from '@libs/harness-ts/actions';
+import { Given, Then, When } from '@libs/harness-ts/define';
 import { cutConnection } from '@libs/harness-ts/platform';
+import type { HarnessWorld } from '@libs/harness-ts/spec-world';
 import {
   choose,
   clockChoice,
@@ -63,7 +66,7 @@ Then('the game session is unrated', async (w) => {
   await current(w);
   expect(await w.s.read(gameSessionShownUnrated, hostOf(w))).toBe(true);
 });
-Then("the game session keeps her move and the bot's reply", async (w) => {
+async function expectSavedMoves(w: HarnessWorld): Promise<void> {
   const remembered: unknown = w.memo.get(OFFLINE_MOVES);
   if (!isMoveList(remembered))
     throw new Error('The moves kept while offline were not remembered');
@@ -85,4 +88,27 @@ Then("the game session keeps her move and the bot's reply", async (w) => {
     firstLegalMove(turnGameOf(w), rules.initial())
   );
   expect(game.moves).toEqual(kept);
+}
+
+Then("the game session keeps her move and the bot's reply", async (w) => {
+  await expectSavedMoves(w);
 });
+
+When(
+  '{actor} reviews the starting position of the saved bot game',
+  async (w, actor: string) => {
+    await expectSavedMoves(w);
+    await w.s.apply(reviewGameSessionMove, actor, 0);
+  }
+);
+
+Then(
+  "the game session keeps her move and the bot's reply through both reconnects",
+  async (w) => {
+    await w.s.apply(restoreNetwork);
+    await expectSavedMoves(w);
+    await cutConnection(w, hostOf(w));
+    await w.s.apply(restoreNetwork);
+    await expectSavedMoves(w);
+  }
+);

@@ -7,7 +7,7 @@ import {
   pickGame,
 } from '@libs/game-session-harness-ts/game-navigation';
 import { operateGameSession } from '@libs/game-session-harness-ts/game-session-controls';
-import { gameSessionPlace } from '@libs/game-session-harness-ts/game-session-places';
+import { gameSessionScreen } from '@libs/game-session-harness-ts/game-session-places';
 import { gameSessionView } from '@libs/game-session-harness-ts/game-session-probe';
 import { actorUi, scenarioAction } from '@libs/harness-ts/actor-ui';
 import { startSpace } from '@libs/spaces-harness-ts/space-actions';
@@ -35,9 +35,9 @@ async function openMode(screen: string) {
 
 type World = Awaited<ReturnType<typeof openMode>>;
 
-async function placeBecomes(s: World, place: string) {
-  return s.until((world) => gameSessionPlace(world, 'alice'), {
-    pred: (shown) => shown === place,
+async function screenBecomes(s: World, screen: 'setup' | 'play') {
+  return s.until((world) => gameSessionScreen(world, 'alice'), {
+    pred: (shown) => shown === screen,
   });
 }
 
@@ -48,16 +48,39 @@ async function leaveAndReturn(s: World, screen: string) {
   await s.apply(openGameChoice, 'alice', screen);
 }
 
-test('a bot game that ended is gone when Play Bots is opened again', async () => {
-  await using s = await openMode('vs-bot');
+async function resignBotGame(s: World) {
   await s.apply(tap, 'game-session-start');
   await s.until((world) => gameSessionView(world, 'alice'), {
     pred: (view) => view.current?.status === 'active',
   });
+  await screenBecomes(s, 'play');
   await s.apply(operateGameSession, 'alice', { operation: 'resign' });
-  await placeBecomes(s, 'result');
+  await s.until((world) => gameSessionView(world, 'alice'), {
+    pred: (view) => view.current?.status === 'completed',
+  });
+}
+
+test('Play Bots runs main, Setup and Play in one line, Back retracing it', async () => {
+  await using s = await openMode('vs-bot');
+  const ui = await s.read((world) => actorUi(world, 'alice'));
+  expect(await screenBecomes(s, 'setup')).toBe('setup');
+  await resignBotGame(s);
+  expect(await screenBecomes(s, 'play')).toBe('play');
+  await ui.get('game-session-result-headline').expect.visible();
+  await s.apply(goBackInGame, 'alice');
+  expect(await screenBecomes(s, 'setup')).toBe('setup');
+  await ui.get('game-session-start').expect.visible();
+  await s.apply(goBackInGame, 'alice');
+  await ui.get(Handles.gameChoices).expect.visible();
+}, 120_000);
+
+test('a bot game that ended is gone when Play Bots is opened again', async () => {
+  await using s = await openMode('vs-bot');
+  await resignBotGame(s);
+  await s.apply(goBackInGame, 'alice');
+  await screenBecomes(s, 'setup');
   await leaveAndReturn(s, 'vs-bot');
-  expect(await placeBecomes(s, 'home')).toBe('home');
+  expect(await screenBecomes(s, 'setup')).toBe('setup');
   const ui = await s.read((world) => actorUi(world, 'alice'));
   await ui.get('game-session-start').expect.visible();
 }, 120_000);
@@ -65,19 +88,43 @@ test('a bot game that ended is gone when Play Bots is opened again', async () =>
 test('a friend game set up and left opens Play with friends on its start', async () => {
   await using s = await openMode('vs-human');
   await s.apply(tap, 'game-session-create');
-  await placeBecomes(s, 'setup');
+  await s.until((world) => gameSessionView(world, 'alice'), {
+    pred: (view) => view.current?.status === 'configuring',
+  });
   await leaveAndReturn(s, 'vs-human');
-  expect(await placeBecomes(s, 'home')).toBe('home');
+  await s.until((world) => gameSessionView(world, 'alice'), {
+    pred: (view) => view.current === null,
+  });
+  expect(await screenBecomes(s, 'setup')).toBe('setup');
+  const ui = await s.read((world) => actorUi(world, 'alice'));
+  await ui.get('game-session-create').expect.visible();
 }, 120_000);
 
-test('going back from a search stops it', async () => {
+test('Find opponents runs main, Setup and Play in one line, Back stopping the search', async () => {
   await using s = await openConformanceHarness();
   await s.apply(seekGameOpponent, 'alice', 'chess');
   await s.until(waitingSearchCount, { pred: (waiting) => waiting === 1 });
   const ui = await s.read((world) => actorUi(world, 'alice'));
+  await ui.get('multiplayer-waiting').expect.visible();
   await s.apply(goBackInGame, 'alice');
-  await ui.get(Handles.gameChoices).expect.visible();
+  await ui.get('multiplayer-find').expect.visible();
   expect(
     await s.until(waitingSearchCount, { pred: (waiting) => waiting === 0 })
   ).toBe(0);
+  await s.apply(goBackInGame, 'alice');
+  await ui.get(Handles.gameChoices).expect.visible();
+}, 120_000);
+
+test('Solve puzzles goes choices, Setup, Play and back the same way', async () => {
+  await using s = await openMode('puzzle');
+  const ui = await s.read((world) => actorUi(world, 'alice'));
+  await ui.get(Handles.chessPuzzleStart).expect.visible();
+  await ui.get(Handles.chessPuzzleBoardFrame).expect.hidden();
+  await s.apply(tap, Handles.chessPuzzleStart);
+  await ui.get(Handles.chessPuzzleBoardFrame).expect.visible();
+  await s.apply(goBackInGame, 'alice');
+  await ui.get(Handles.chessPuzzleStart).expect.visible();
+  await ui.get(Handles.chessPuzzleBoardFrame).expect.hidden();
+  await s.apply(goBackInGame, 'alice');
+  await ui.get(Handles.gameChoices).expect.visible();
 }, 120_000);

@@ -1,6 +1,6 @@
 @domain:journeys
 Feature: Going back from a Classic Quoridor game
-  Alice can keep playing when she changes her mind about resigning. Once she resigns she returns to where she chose to play.
+  Alice can keep playing when she changes her mind about resigning. Once she resigns she returns to the bot setup.
 
   Rule: Going back only ends play when the player confirms
 
@@ -12,4 +12,4 @@ Feature: Going back from a Classic Quoridor game
       Then Alice moves to e2 and sees the bot reply
       When Alice goes back from playing Classic Quoridor and is asked whether to resign
       And Alice confirms she wants to resign and go back
-      Then Alice sees the game choices in the same space
+      Then Alice sees the bot setup in the same space

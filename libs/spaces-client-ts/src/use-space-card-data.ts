@@ -1,4 +1,5 @@
 import { useMyId } from '@libs/auth-client-ts/use-current-user';
+import { storedText } from '@libs/moderation-shared-ts/user-written';
 import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
 import { useSyncedProfiles } from '@libs/profile-client-ts/use-synced-profiles';
 import { type Accessor, createMemo } from 'solid-js';
@@ -95,7 +96,7 @@ export function useSpaceCardData(
       spaceId: spaceId(),
       title: title(),
       host: hostPerson(),
-      hostUsername: hostUsername.username(),
+      hostUsername: storedText(hostUsername.username()),
       badge: stopped ? 'none' : isOpen() ? 'current' : 'live',
       active: currentPresence.status === 'active',
       hostedByViewer,

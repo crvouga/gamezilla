@@ -1,4 +1,4 @@
-import { gameSessionPlace } from '@libs/game-session-harness-ts/game-session-places';
+import { gameSessionScreen } from '@libs/game-session-harness-ts/game-session-places';
 import { gameSessionStartOffered } from '@libs/game-session-harness-ts/game-session-reads';
 import { readGameSessionScreen } from '@libs/game-session-harness-ts/game-session-screen';
 import type { ProductHarness } from '@libs/harness-ts/harness';
@@ -36,11 +36,11 @@ export async function pongLocalView(s: ProductHarness, actor = 'alice') {
   const screen = await readGameSessionScreen(s, actor);
   const current = screen?.current;
   const stage = await localStageOf(s, actor, current);
-  const place = await gameSessionPlace(s, actor);
+  const place = await gameSessionScreen(s, actor);
   return {
     localStage: stage,
     localOpponent: localOpponentOf(current),
-    gameShown: current != null && place !== null && place !== 'home',
+    gameShown: current != null && place !== null,
     controlledPaddles: await pongControlledPaddles(s, actor, PONG_BOARD),
   };
 }

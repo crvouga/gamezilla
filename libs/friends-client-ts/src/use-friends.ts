@@ -1,5 +1,6 @@
 import { useMyId } from '@libs/auth-client-ts/use-current-user';
 import type { Friend } from '@libs/friends-shared-ts/friends-types';
+import type { UserWritten } from '@libs/moderation-shared-ts/user-written';
 import type { Sql } from '@pkgs/sql-root-shared-ts/sql';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import { createQuery } from '@pkgs/sync-engine-client-ts/create-query';
@@ -8,7 +9,7 @@ import { type Accessor, createMemo } from 'solid-js';
 
 type FriendRow = {
   readonly friend_id: string;
-  readonly username: string;
+  readonly username: UserWritten<'username'>;
   readonly avatar_config: string | null;
   readonly friends_since: string;
 };
