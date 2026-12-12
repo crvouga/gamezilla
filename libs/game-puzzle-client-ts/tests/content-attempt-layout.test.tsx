@@ -260,6 +260,23 @@ test('a saved completion says it is saved once, in its own notice', () => {
   );
 });
 
+test('a completed puzzle still being saved shows the pending position in its notice', () => {
+  mount(390, 'progress', { complete: true, saving: true });
+  expect(screen.getByTestId('content-attempt-complete').textContent).toBe(
+    'Puzzle solvedSaving your position…'
+  );
+});
+
+test('a completed puzzle with a save error shows the previous saved position in its notice', () => {
+  mount(390, 'progress', {
+    complete: true,
+    changeError: 'The change was not saved.',
+  });
+  expect(screen.getByTestId('content-attempt-complete').textContent).toBe(
+    'Puzzle solvedYour previous position is still saved on this device.'
+  );
+});
+
 // regression: puzzle-refused-move-claimed-saved
 test('a change that was not saved and rules this app lacks are said on both screens', () => {
   for (const place of ['attempt', 'progress'] as const) {

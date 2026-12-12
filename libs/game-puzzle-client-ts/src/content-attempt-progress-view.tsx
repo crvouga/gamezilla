@@ -101,7 +101,11 @@ function AttemptCompletion(props: PuzzlePackStageScreenViewProps): JSX.Element {
     <Show when={props.complete}>
       <Notice dataSet={{ testid: 'content-attempt-complete' }}>
         <P variant="bodyBold">
-          {props.playtest ? t`Playtest solved` : t`Completion saved`}
+          {props.playtest
+            ? t`Playtest solved`
+            : completionSaved(props)
+              ? t`Completion saved`
+              : t`Puzzle solved`}
         </P>
         <P variant="caption">
           {completionSaved(props) ? (
@@ -117,8 +121,10 @@ function AttemptCompletion(props: PuzzlePackStageScreenViewProps): JSX.Element {
             </>
           ) : props.playtest ? (
             t`Return to the builder to validate and publish this puzzle.`
+          ) : props.saving ? (
+            t`Saving your position…`
           ) : (
-            t`Your completion is saved. You can keep playing or choose another puzzle.`
+            t`Your previous position is still saved on this device.`
           )}
         </P>
       </Notice>
