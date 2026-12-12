@@ -35,6 +35,7 @@
   },
   "devDependencies": {
     "@libs/app-config-shared-ts": "workspace:*",
+    "@libs/moderation-shared-ts": "workspace:*",
     "@pkgs/db-schema-root-shared-ts": "workspace:*",
     "@pkgs/db-schema-sqlite-shared-ts": "workspace:*",
     "@pkgs/sql-client-sqlite-root-shared-ts": "workspace:*",

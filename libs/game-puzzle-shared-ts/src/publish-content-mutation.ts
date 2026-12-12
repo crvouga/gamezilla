@@ -1,3 +1,4 @@
+import { storedText } from '@libs/moderation-shared-ts/user-written';
 import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import { defineMutation } from '@pkgs/sync-engine-shared-ts/define-mutation';
@@ -65,7 +66,7 @@ async function writeContentRevision(
     INSERT INTO puzzle_content_revisions
       (id, document_id, owner_id, game_id, kind, edition, title, description, difficulty, definition, rules_version)
     VALUES (${draft.id}, ${doc.id}, ${doc.owner_id}, ${doc.game_id}, ${doc.kind}, ${edition.edition},
-      ${draft.title.trim()}, ${draft.description}, ${draft.difficulty}, ${definition}, ${rulesVersion})
+      ${storedText(draft.title).trim()}, ${draft.description}, ${draft.difficulty}, ${definition}, ${rulesVersion})
     ON CONFLICT (id) DO UPDATE SET
       edition = excluded.edition, title = excluded.title,
       description = excluded.description, difficulty = excluded.difficulty,

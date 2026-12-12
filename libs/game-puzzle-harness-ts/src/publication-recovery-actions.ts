@@ -2,6 +2,7 @@ import {
   discoverContent,
   readContentLibrary,
 } from '@libs/game-puzzle-shared-ts/content-library';
+import { storedText } from '@libs/moderation-shared-ts/user-written';
 import { defineAction } from '@pkgs/harness-root-shared-ts/define-action';
 import {
   contentClient,
@@ -33,7 +34,7 @@ async function arrangeRecoveryPack(
         'counting'
       );
       return titles.every((title) =>
-        published.some((entry) => entry.title === title)
+        published.some((entry) => storedText(entry.title) === title)
       );
     });
 }

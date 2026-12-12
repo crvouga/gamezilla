@@ -5,6 +5,7 @@ import {
 import { useSessionAccountEmail } from '@libs/auth-client-ts/use-current-user';
 import { useModeration } from '@libs/moderation-client-ts/moderation-context';
 import { usernameLabel } from '@libs/moderation-shared-ts/display';
+import type { UserWritten } from '@libs/moderation-shared-ts/user-written';
 import { parseAvatarConfig } from '@libs/profile-shared-ts/avatar-config';
 import type { JSX } from '@solidjs/web';
 import {
@@ -16,11 +17,11 @@ import {
 } from 'solid-js';
 import { DeviceAvatar } from './device-avatar';
 import { useMyProfileId } from './public-use-my-profile-id';
-import { useProfileColumn } from './use-profile-column';
+import { useProfileColumn, useProfileUsername } from './use-profile-column';
 
 function PublishIdentity(props: {
   readonly profileId: string | null;
-  readonly username: Accessor<string | null>;
+  readonly username: Accessor<UserWritten<'username'> | null>;
   readonly avatarConfigRaw: Accessor<string | null>;
   readonly isLoading: Accessor<boolean>;
 }): JSX.Element {
@@ -63,7 +64,7 @@ function PublishIdentity(props: {
 function PublishFromProfile(props: {
   readonly profileId: string;
 }): JSX.Element {
-  const username = useProfileColumn(() => props.profileId, 'username');
+  const username = useProfileUsername(() => props.profileId);
   const avatarConfigRaw = useProfileColumn(
     () => props.profileId,
     'avatarConfig'

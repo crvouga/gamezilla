@@ -18,6 +18,7 @@ import type { QueryResponse } from '@pkgs/sync-engine-shared-ts/v2';
 import type { WriteCaptureSnapshot } from '@pkgs/sync-engine-shared-ts/write-capture';
 import type { CreateId } from '@pkgs/uuid-shared-ts/create-id';
 import type { HarnessHandleMutationsOpts } from './http-bridge-types';
+import { UNRESTRICTED_CONTENT } from './unrestricted-content';
 
 export type HarnessServerAuth = {
   readonly actorId: string;
@@ -92,6 +93,7 @@ export function createHandleMutations(
         mutations: rows,
         now: ctx.now,
         createId: ctx.createId,
+        contentRulesAt: () => UNRESTRICTED_CONTENT,
         ...(ctx.executors === undefined ? {} : { executors: ctx.executors }),
         ...(failAfter !== undefined
           ? {

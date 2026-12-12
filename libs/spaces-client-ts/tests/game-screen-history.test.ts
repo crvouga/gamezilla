@@ -95,3 +95,14 @@ test('switching game or closing the space also leaves the mode', () => {
   expect(history.shows('friday', 'game-3', true)).toBe(false);
   expect(history.spent('friday').size).toBe(0);
 });
+
+test('a restored puzzle result lasts until the solver leaves puzzles', () => {
+  const history = new GameScreenHistory();
+  expect(history.showsPuzzle('friday', 'attempt', true)).toBe(true);
+  history.visit('friday', 'game', 'puzzles');
+  expect(history.showsPuzzle('friday', 'attempt', true)).toBe(true);
+  history.visit('friday', 'game', 'choices');
+  history.visit('friday', 'game', 'puzzles');
+  expect(history.showsPuzzle('friday', 'attempt', true)).toBe(false);
+  expect(history.showsPuzzle('saturday', 'attempt', true)).toBe(true);
+});

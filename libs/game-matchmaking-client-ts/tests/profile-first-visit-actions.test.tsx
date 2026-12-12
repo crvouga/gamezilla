@@ -3,6 +3,7 @@ import { EmptyMatchActivity } from '@libs/game-matchmaking-client-ts/profile-mat
 import { EmptyMatchLeaderboard } from '@libs/game-matchmaking-client-ts/profile-match-leaderboard.example';
 import { ModerationProvider } from '@libs/moderation-client-ts/moderation-context';
 import { shippedModerationRules } from '@libs/moderation-shared-ts/moderation-rules';
+import { markWritten } from '@libs/moderation-shared-ts/user-written';
 import { ProfileScreenView } from '@libs/profile-client-ts/profile-screen-view';
 import {
   STORY_IDENTITY,
@@ -44,7 +45,10 @@ test('a first visit keeps profile actions above the match record and adds no act
               <ModerationProvider rules={shippedModerationRules()}>
                 <ProfileScreenView
                   status="ready"
-                  identity={{ ...STORY_IDENTITY, username: 'crvouga' }}
+                  identity={{
+                    ...STORY_IDENTITY,
+                    username: markWritten('username', 'crvouga'),
+                  }}
                   standInName={null}
                   usernameChange={null}
                   friendsStats={<StoryFriendsStats count={0} />}

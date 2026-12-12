@@ -1,4 +1,5 @@
 import { afterEach, expect, test } from 'bun:test';
+import { LOCK_ON_MS } from '@libs/battleship-client-ts/battleship-board';
 import { battleshipGameClient } from '@libs/battleship-client-ts/battleship-game-client';
 import { battleshipAutomation } from '@libs/battleship-shared-ts/battleship-automation';
 import { encodeBattleshipPosition } from '@libs/battleship-shared-ts/battleship-position';
@@ -30,7 +31,7 @@ function boardDriver(
   return createSolidDomDriver({
     clock: time.clock,
     pump: async () => {
-      time.clock.advance(150);
+      time.clock.advance(LOCK_ON_MS / 2);
       await Promise.resolve();
     },
     harness: {

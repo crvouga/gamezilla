@@ -1,6 +1,9 @@
 import { afterEach, beforeAll, expect, test } from 'bun:test';
 import { RecommendedFriendCard } from '@libs/friends-client-ts/recommended-friends-section';
 import type { RecommendedFriend } from '@libs/friends-shared-ts/recommended-friends-query';
+import { ModerationProvider } from '@libs/moderation-client-ts/moderation-context';
+import { shippedModerationRules } from '@libs/moderation-shared-ts/moderation-rules';
+import { writtenText } from '@libs/moderation-shared-ts/user-written';
 import { prefetchAvatarStyles } from '@libs/profile-client-ts/avatar-style';
 import { FriendsRowsSection } from '@libs/profile-client-ts/social-profile-tabs-view';
 import {
@@ -34,7 +37,11 @@ const STORED_AVATAR = serializeAvatarConfig(
 function renderWide(ui: () => JSX.Element): HTMLElement {
   const { container } = renderWithI18n(() => (
     <ThemeProvider fixedLayout={{ width: 1440, height: 900 }}>
-      <StaticAppRouterProvider router={router}>{ui()}</StaticAppRouterProvider>
+      <ModerationProvider rules={shippedModerationRules()}>
+        <StaticAppRouterProvider router={router}>
+          {ui()}
+        </StaticAppRouterProvider>
+      </ModerationProvider>
     </ThemeProvider>
   ));
   return container;
@@ -51,11 +58,8 @@ function suggestion(
 ): RecommendedFriend {
   return {
     userId,
-    username,
-    displayName: null,
+    username: writtenText('username', username),
     avatarConfig,
-    bio: null,
-    locationLabel: null,
     distanceKm: null,
     mutualFriendsCount: 0,
     score: 1,
@@ -70,8 +74,7 @@ function friend(
 ): UserFriendEntry {
   return {
     userId,
-    username,
-    displayName: null,
+    username: writtenText('username', username),
     avatarConfig,
     isMutual: false,
     relation: 'friend',
